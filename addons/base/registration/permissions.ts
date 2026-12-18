@@ -23,6 +23,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('base.tax.manage', { label: 'Vergi tanımla ve oran değiştir' })
   permissions.define('base.sequence.manage', { label: 'Numara serilerinin biçimini değiştir' })
   permissions.define('base.settings.manage', { label: 'Şirket ayarlarını değiştir ve kurulu modülleri görüntüle' })
+  permissions.define('base.custom-field.manage', { label: 'Kayıt türlerine özel alan tanımla' })
   permissions.define('base.audit.read', { label: 'Denetim kaydını görüntüle' })
   permissions.define('base.approval-rule.manage', { label: 'Onay kurallarını tanımla' })
   permissions.define('base.approval.read', {

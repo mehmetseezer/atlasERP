@@ -4,66 +4,13 @@
  */
 import type { QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPartnerWorkspace, type PartnerSummaryDto, type PartnerWorkspaceDto } from '../contracts/index.ts'
-import { missingInfo } from '../domain/partner.ts'
+import { duplicateGroups, missingInfo } from '../domain/partner.ts'
+import { loadSettings } from './settings.ts'
 import { partnerScope, rolesOf, toSummary, type ContactsDeps } from './partners.ts'
 import type { PartnerRow } from './rows.ts'
 
 const READ = { permission: 'contacts.partner.read' } as const
 const LIMIT = 10
-
-const LEGAL_WORDS = new Set([
-  'aş',
-  'a',
-  'ş',
-  'ltd',
-  'şti',
-  'limited',
-  'şirketi',
-  'anonim',
-  'sanayi',
-  've',
-  'ticaret',
-  'san',
-  'tic',
-])
-
-/** Unvanı karşılaştırma için sadeleştirir: büyük/küçük harf, noktalama ve şirket türü ekleri. */
-export function normalizeName(name: string): string {
-  return name
-    .toLocaleLowerCase('tr')
-    .replace(/[.,'"()&/-]/g, ' ')
-
-    .split(/\s+/)
-    .filter((w) => w && !LEGAL_WORDS.has(w))
-    .join(' ')
-}
-
-const digits = (v: string) => v.replace(/\D/g, '').slice(-10)
-
-export function duplicateGroups(rows: readonly PartnerRow[]): Array<{ reason: string; ids: string[] }> {
-  const keys: Array<[string, (r: PartnerRow) => string]> = [
-    ['Aynı unvan', (r) => normalizeName(r.name)],
-    ['Aynı telefon', (r) => (digits(r.phone).length === 10 ? digits(r.phone) : '')],
-    ['Aynı e-posta', (r) => r.email.toLocaleLowerCase('tr')],
-  ]
-  const seen = new Set<string>()
-  const out: Array<{ reason: string; ids: string[] }> = []
-  for (const [reason, key] of keys) {
-    const buckets = new Map<string, string[]>()
-    for (const r of rows) {
-      const k = key(r)
-      if (k) buckets.set(k, [...(buckets.get(k) ?? []), r.id])
-    }
-    for (const ids of buckets.values()) {
-      const sig = [...ids].sort().join(',')
-      if (ids.length > 1 && !seen.has(sig)) {
-        seen.add(sig)
-        out.push({ reason, ids })
-      }
-    }
-  }
-  return out
-}
 
 export function workspaceQueryHandlers(deps: ContactsDeps) {
   const workspace: QueryHandlerRegistration<Record<string, never>, PartnerWorkspaceDto> = {
@@ -103,7 +50,12 @@ export function workspaceQueryHandlers(deps: ContactsDeps) {
         .sort((a, b) => (a.risk_status === b.risk_status ? byName(a, b) : a.risk_status === 'blocked' ? -1 : 1))
 
       const index = new Map(rows.map((r) => [r.id, r]))
-      const duplicates = duplicateGroups(rows).map((g) => ({
+      const settings = await loadSettings(deps)
+      const duplicates = duplicateGroups(rows, {
+        name: settings.duplicate_by_name === 1,
+        phone: settings.duplicate_by_phone === 1,
+        email: settings.duplicate_by_email === 1,
+      }).map((g) => ({
         reason: g.reason,
         partners: g.ids.map((id) => summary(index.get(id)!)),
       }))

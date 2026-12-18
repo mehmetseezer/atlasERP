@@ -23,10 +23,12 @@ import {
   partnerColumns,
   partnerScope,
   readPartner,
+  requiredContactIssues,
   rolesOf,
   type ContactsDeps,
 } from './partners.ts'
 import type { GroupRow, PartnerRow } from './rows.ts'
+import { loadSettings } from './settings.ts'
 
 export const MAX_IMPORT_ROWS = 1000
 
@@ -181,6 +183,7 @@ export function transferCommandHandlers(deps: ContactsDeps) {
       const companyId = ctx.companyId!
       const visible = await partnerScope(ctx)
       const l = deps.refs.lists
+      const settings = await loadSettings(deps)
       const [countries, taxOffices, currencies, groups, existing] = await Promise.all([
         l.countries(),
         l.taxOffices(),
@@ -274,6 +277,7 @@ export function transferCommandHandlers(deps: ContactsDeps) {
           foreignTaxId: value.foreignTaxId ?? '',
         }))
           issue(fieldKey(i.path), i.message)
+        for (const i of requiredContactIssues(settings, value)) issue(fieldKey(i.path), i.message)
         if (!countrySet.has(value.countryCode)) issue('country', `ülke kodu bulunamadı (${value.countryCode})`)
         if (value.currencyCode && !currencySet.has(value.currencyCode))
           issue('currency', `para birimi bulunamadı (${value.currencyCode})`)
@@ -336,8 +340,8 @@ export function transferCommandHandlers(deps: ContactsDeps) {
           code,
           ...partnerColumns(p.input),
           sales_rep_user_id: null,
-          credit_limit: null,
-          credit_limit_currency: null,
+          credit_limit: p.input.roles.includes('customer') ? settings.default_credit_limit : null,
+          credit_limit_currency: p.input.roles.includes('customer') ? settings.default_credit_currency : null,
           risk_status: 'normal',
           blocked_reason: '',
           is_active: p.input.isActive === false ? 0 : 1,

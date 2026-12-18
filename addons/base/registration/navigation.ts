@@ -101,6 +101,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [
           { id: 'admin.sequences', label: 'Numara serileri', icon: 'ti ti-list-numbers', route: 'sequences.index' },
           { id: 'admin.settings', label: 'Şirket ayarları', icon: 'ti ti-adjustments', route: 'settings.index' },
+          { id: 'admin.custom-fields', label: 'Özel alanlar', icon: 'ti ti-forms', route: 'custom-fields.index' },
           { id: 'admin.modules', label: 'Modüller', icon: 'ti ti-puzzle', route: 'modules.index' },
           { id: 'admin.audit', label: 'Denetim kaydı', icon: 'ti ti-history', route: 'audit.index' },
         ],

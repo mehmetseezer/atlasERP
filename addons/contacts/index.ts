@@ -15,6 +15,8 @@ import {
 import { creditCommandHandlers, creditQueryHandlers } from './application/credit.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
 import { workspaceQueryHandlers } from './application/workspace.ts'
+import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
+import { PartnerDeleteCheck } from './contracts/index.ts'
 
 let queries: QueryBus | undefined
 
@@ -29,11 +31,14 @@ export default defineModule({
       }),
     }
     registerPermissions(ctx.permissions)
+    ctx.extensions.declare(PartnerDeleteCheck)
+    ctx.customFields.target({ type: 'contacts.partner', label: 'Cari' })
     registerPublishers(ctx.events.publish)
     for (const handler of [
       ...contactsCommandHandlers(deps),
       ...creditCommandHandlers(deps),
       ...transferCommandHandlers(deps),
+      ...settingsCommandHandlers(deps),
     ])
       ctx.commands.register(handler as never)
     for (const handler of [
@@ -41,6 +46,7 @@ export default defineModule({
       ...creditQueryHandlers(deps),
       ...workspaceQueryHandlers(deps),
       ...transferQueryHandlers(deps),
+      ...settingsQueryHandlers(deps),
     ])
       ctx.queries.register(handler as never)
     ctx.sequences.define(PARTNER_SEQUENCE)

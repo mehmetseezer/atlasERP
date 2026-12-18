@@ -5,6 +5,7 @@ import * as groups from './controllers/groups.controller.ts'
 import * as credit from './controllers/credit.controller.ts'
 import * as transfer from './controllers/transfer.controller.ts'
 import { workspace } from './controllers/workspace.controller.ts'
+import * as settingsPage from './controllers/settings.controller.ts'
 
 /** Cariler ekranları: /contacts/... (Modül Kitapçığı contacts, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -13,6 +14,7 @@ export function registerRoutes(http: HttpRegistry): void {
   const update = { permission: 'contacts.partner.update' }
   const settings = { permission: 'contacts.settings.manage' }
   const risk = { permission: 'contacts.partner.risk' }
+  const remove = { permission: 'contacts.partner.delete' }
   const exporting = { permission: 'contacts.partner.export' }
   const importing = { permission: 'contacts.partner.import' }
   type Method = 'GET' | 'POST'
@@ -29,6 +31,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/partners', 'partners.store', create, partners.store],
     ['GET', '/partners/:id', 'partners.show', read, partners.show],
     ['POST', '/partners/:id', 'partners.update', update, partners.update],
+    ['GET', '/partners/:id/delete', 'partners.delete', remove, (ctx) => partners.confirmDelete(ctx)],
+    ['POST', '/partners/:id/delete', 'partners.destroy', remove, partners.destroy],
     ['POST', '/partners/:id/credit', 'partners.credit', risk, credit.credit],
     ['POST', '/partners/:id/risk', 'partners.risk', risk, credit.risk],
   ]
@@ -47,7 +51,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/groups/new', 'partner-groups.new', settings, groups.create],
     ['POST', '/groups', 'partner-groups.store', settings, groups.store],
     ['GET', '/groups/:id', 'partner-groups.show', read, groups.show],
-    ['POST', '/groups/:id', 'partner-groups.update', settings, groups.update]
+    ['POST', '/groups/:id', 'partner-groups.update', settings, groups.update],
+    ['GET', '/settings', 'settings.show', read, settingsPage.show],
+    ['POST', '/settings', 'settings.update', settings, settingsPage.update]
   )
   // /partners/:id kalıbından önce bağlanmalı ("import" bir cari kimliği sanılmasın).
   http.route({

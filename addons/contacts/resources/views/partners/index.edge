@@ -13,6 +13,7 @@
     breadcrumbs: [{ label: 'Cariler' }, { label: title }],
     meta: [{ text: partners.length + ' cari' }]
   })
+  @include('contacts::partials/_messages')
   @if(partners.length)
     @component('ui::components/list_factbox', {})
       @component('ui::components/data_table', {})

@@ -6,6 +6,7 @@ import type {
   GroupRow,
   PartnerRow,
   PersonRow,
+  SettingsRow,
 } from '../application/rows.ts'
 
 export function contactsTables(data: RegisterContext['data']): ContactsTables {
@@ -15,5 +16,6 @@ export function contactsTables(data: RegisterContext['data']): ContactsTables {
     people: data.table<PersonRow>('contacts_people'),
     bankAccounts: data.table<BankAccountRow>('contacts_bank_accounts'),
     groups: data.table<GroupRow>('contacts_groups'),
+    settings: data.table<SettingsRow>('contacts_settings'),
   }
 }

@@ -1,0 +1,65 @@
+{{-- Cariler · Kurulum · Cari ayarları --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(v = values)
+@let(locked = !canEdit)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Cari ayarları', active: true }],
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }] : []
+  })
+  @!component('ui::components/page_header', {
+    title: 'Cari ayarları',
+    breadcrumbs: [{ label: 'Cariler' }, { label: 'Kurulum' }, { label: 'Cari ayarları' }]
+  })
+  @include('contacts::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Cari kartı', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Zorunlu alanlar' })
+          @!component('ui::components/switch', { name: 'requirePhone', value: 'true', checked: v.requirePhone, label: 'Telefon zorunlu', disabled: locked })
+          @!component('ui::components/switch', { name: 'requireEmail', value: 'true', checked: v.requireEmail, label: 'E-posta zorunlu', disabled: locked })
+          <p class="ax-field__hint">Fatura adresi olmayan müşteri ve tedarikçi kartta her zaman uyarılır; fatura kesilemez.</p>
+        @end
+        @component('ui::components/field_group', { title: 'Cari kodu' })
+          <p class="ax-muted" style="margin: 0">Kod boş bırakılırsa "Cari kodu" serisinden (CR-000001) verilir. Seriyi <a href="{{ links.sequences }}">Numara serileri</a> ekranından değiştirebilirsiniz.</p>
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Mükerrer kontrolü', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ölçütler' })
+          @!component('ui::components/switch', { name: 'duplicateByName', value: 'true', checked: v.duplicateByName, label: 'Unvan benzerliği', description: 'Büyük/küçük harf, noktalama ve A.Ş., Ltd. Şti. gibi ekler yok sayılır.', disabled: locked })
+          @!component('ui::components/switch', { name: 'duplicateByPhone', value: 'true', checked: v.duplicateByPhone, label: 'Aynı telefon', disabled: locked })
+          @!component('ui::components/switch', { name: 'duplicateByEmail', value: 'true', checked: v.duplicateByEmail, label: 'Aynı e-posta', disabled: locked })
+          <p class="ax-field__hint">VKN ve TCKN tekilliği her zaman zorunludur.</p>
+        @end
+        @component('ui::components/field_group', { title: 'Sorumlu' })
+          @!component('ui::components/select', { name: 'duplicateOwnerUserId', label: 'Mükerrer şüphesinde bildirilecek kişi', value: v.duplicateOwnerUserId, options: userOptions, searchable: true, placeholder: 'Bildirim gönderme', disabled: locked, error: err('duplicateOwnerUserId') })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Kredi ve risk', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Varsayılan kredi limiti' })
+          @!component('ui::components/input', { name: 'defaultCreditLimit', label: 'Limit', value: v.defaultCreditLimit, placeholder: 'Tanımsız', readonly: locked, error: err('defaultCreditLimit'), hint: 'Yeni açılan müşterilere verilir.', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/select', { name: 'defaultCreditCurrency', label: 'Para birimi', value: v.defaultCreditCurrency, options: currencyOptions, searchable: true, placeholder: 'Seçin', disabled: locked, error: err('defaultCreditCurrency') })
+        @end
+        @component('ui::components/field_group', { title: 'Risk aşımı' })
+          @!component('ui::components/select', { name: 'riskBehavior', label: 'Limit aşıldığında satışta', value: v.riskBehavior, options: [{ value: 'warn', label: 'Uyar' }, { value: 'block', label: 'Engelle' }], disabled: locked, error: err('riskBehavior') })
+          <div class="ax-field">
+            <span class="ax-field__label">Risk değişikliğinde bildirilecekler (finans)</span>
+            @each(u in userOptions)
+              @!component('ui::components/checkbox', { name: 'riskNotifyUserIds[]', id: 'notify-' + u.value, value: u.value, checked: (v.riskNotifyUserIds || []).includes(u.value), label: u.label, disabled: locked })
+            @end
+            @if(err('riskNotifyUserIds'))
+              <span class="ax-field__error">{{ err('riskNotifyUserIds') }}</span>
+            @end
+            <p class="ax-field__hint">Carinin satış temsilcisi her zaman bilgilendirilir.</p>
+          </div>
+        @end
+      </div>
+    @end
+  </form>
+@end

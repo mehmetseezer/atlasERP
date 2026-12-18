@@ -1,7 +1,7 @@
 {
   "id": "contacts",
   "name": "Cariler",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -37,6 +37,10 @@
       {
         "name": "contacts_groups",
         "scope": "company"
+      },
+      {
+        "name": "contacts_settings",
+        "scope": "company"
       }
     ]
   },
@@ -62,6 +66,7 @@
     "contacts.partner.read-all",
     "contacts.partner.create",
     "contacts.partner.update",
+    "contacts.partner.delete",
     "contacts.partner.risk",
     "contacts.partner.export",
     "contacts.partner.import",

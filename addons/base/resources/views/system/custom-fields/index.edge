@@ -1,0 +1,51 @@
+{{-- Sistem yönetimi · Kurulum · Özel alanlar --}}
+@let(current = targets.find((t) => t.type === resourceType))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Özel alanlar', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: targets.length ? [{ text: 'Yeni alan', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Kayıt türü', items: [{ text: 'Tümü', icon: 'ti ti-filter', href: links.filter(''), active: !resourceType }, ...targets.map((t) => ({ text: t.label, href: links.filter(t.type), active: t.type === resourceType }))] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Özel alanlar',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Özel alanlar' }],
+    meta: [{ text: fields.length + ' alan' }, { text: current ? current.label : 'Tüm kayıt türleri' }]
+  })
+  @include('base::partials/_messages')
+  @if(fields.length)
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Etiket</th>
+          <th scope="col">Kod</th>
+          <th scope="col">Kayıt türü</th>
+          <th scope="col">Tür</th>
+          <th scope="col">Zorunlu</th>
+          <th scope="col">Filtrelenebilir</th>
+          <th scope="col" class="ax-num">Kullanım</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(f in fields)
+          <tr>
+            <td><a href="{{ links.show(f.id) }}">{{ f.label }}</a></td>
+            <td class="ax-mono">{{ f.code }}</td>
+            <td>{{ f.targetLabel }}</td>
+            <td>{{ typeLabels[f.type] }}</td>
+            <td>{{ f.required ? 'Evet' : 'Hayır' }}</td>
+            <td>{{ f.filterable ? 'Evet' : 'Hayır' }}</td>
+            <td class="ax-num">{{ f.usage }}</td>
+            <td>
+              @!component('ui::components/badge', { text: f.active ? 'Etkin' : 'Pasif', variant: f.active ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @elseif(targets.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-forms', title: 'Henüz özel alan yok', description: 'Kayıtlara kurumunuza özgü bilgi eklemek için yeni alan tanımlayın. Alanlar ilgili kartta "Ek bilgiler" bölümünde görünür.' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-forms', title: 'Özel alan eklenebilen kayıt türü yok', description: 'Özel alanı destekleyen modüller kurulduğunda kayıt türleri burada görünür.' })
+  @end
+@end

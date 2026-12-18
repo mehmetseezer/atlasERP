@@ -8,6 +8,7 @@ import type { ParameterStore } from './parameters.ts'
 import type { NotificationService } from './notifications.ts'
 import type { CacheService } from './cache.ts'
 import type { SavedViewService } from './saved-views.ts'
+import type { CustomFieldService } from './custom-fields.ts'
 
 export const ServicesTokens = {
   Sequences: new Token<SequenceService>('services.sequences'),
@@ -21,4 +22,5 @@ export const ServicesTokens = {
   Notifications: new Token<NotificationService>('services.notifications'),
   Cache: new Token<CacheService>('services.cache'),
   SavedViews: new Token<SavedViewService>('services.saved-views'),
+  CustomFields: new Token<CustomFieldService>('services.custom-fields'),
 } as const

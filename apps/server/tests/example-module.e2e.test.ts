@@ -61,8 +61,8 @@ describe('Example modülü uçtan uca', () => {
     const first = await boot()
     expect(first.kernel.state).toBe('READY')
     expect(first.modules().status()).toEqual([
-      { id: 'base', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'contacts', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'base', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'example', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
     expect(await first.database().health()).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true })
@@ -79,8 +79,8 @@ describe('Example modülü uçtan uca', () => {
     // Kontrollü restart sonrası modül READY ve kendi namespace'iyle kayıtlı
     const app = await boot()
     expect(app.modules().status()).toEqual([
-      { id: 'base', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'contacts', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'base', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'example', version: '1.0.0', state: 'READY', installState: 'ENABLED' },
     ])
     expect(app.modules().health()).toBe('ok')

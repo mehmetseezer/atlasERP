@@ -2,7 +2,13 @@
  * contacts sözleşmeleri (Modül Kitapçığı contacts, "Sözleşmeler"). Diğer modüller cariye
  * yalnızca bu sorgu, komut ve olaylarla erişir.
  */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineDecisionPoint,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+} from '@atlas/sdk'
 
 export type PartnerKindDto = 'company' | 'person'
 export type PartnerRoleDto = 'customer' | 'supplier' | 'prospect'
@@ -58,6 +64,8 @@ export interface PartnerDto {
   readonly website: string
   readonly mersisNo: string
   readonly notes: string
+  /** Belirlenmiş alıcı: satış faturasında KDV tevkifatı uygulanır */
+  readonly isDesignatedBuyer: boolean
   readonly isActive: boolean
   readonly version: number
   readonly createdAt: string
@@ -134,7 +142,10 @@ export interface PartnerInput {
   readonly website?: string
   readonly mersisNo?: string
   readonly notes?: string
+  readonly isDesignatedBuyer?: boolean
   readonly isActive?: boolean
+  /** Özel alan değerleri (alan kodu → değer; ADR-0010). Verilirse zorunlu alanlar denetlenir. */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 export interface PartnerTaxProfileDto {
@@ -144,6 +155,8 @@ export interface PartnerTaxProfileDto {
   readonly nationalId: string
   readonly taxOfficeId: string | null
   readonly foreignTaxId: string
+  /** Tevkifat grubu: belirlenmiş alıcı mı */
+  readonly isDesignatedBuyer: boolean
 }
 
 export interface AddressInput {
@@ -343,3 +356,45 @@ export const ImportPartners = defineCommand<
   { readonly rows: readonly PartnerImportRow[]; readonly dryRun?: boolean },
   PartnerImportResultDto
 >('contacts.import-partners.v1')
+
+/** Cari ayarları (Modül Kitapçığı contacts, "Ayarlar"). Kod serisi base numara serilerinden yönetilir. */
+export interface ContactsSettingsDto {
+  readonly requirePhone: boolean
+  readonly requireEmail: boolean
+  readonly duplicateByName: boolean
+  readonly duplicateByPhone: boolean
+  readonly duplicateByEmail: boolean
+  /** Yeni müşteriye verilen kredi limiti (ondalık metin) */
+  readonly defaultCreditLimit: string | null
+  readonly defaultCreditCurrency: string | null
+  /** Risk aşımında satış davranışı: uyar ya da engelle (sales okur) */
+  readonly riskBehavior: 'warn' | 'block'
+  /** Risk değişikliği bildirimi alacak kullanıcılar (finans) */
+  readonly riskNotifyUserIds: readonly string[]
+  /** Mükerrer şüphesinde bildirim alacak sorumlu */
+  readonly duplicateOwnerUserId: string | null
+  readonly version: number
+}
+export const GetContactsSettings = defineQuery<Record<string, never>, ContactsSettingsDto>('contacts.get-settings.v1')
+export const UpdateContactsSettings = defineCommand<
+  Omit<ContactsSettingsDto, 'version' | 'defaultCreditLimit' | 'defaultCreditCurrency' | 'duplicateOwnerUserId'> & {
+    readonly version: number
+    readonly defaultCreditLimit?: string
+    readonly defaultCreditCurrency?: string
+    readonly duplicateOwnerUserId?: string
+  },
+  ContactsSettingsDto
+>('contacts.update-settings.v1')
+
+/**
+ * Cari kartını siler (adres, kişi ve banka hesaplarıyla). Belgesi olan cari silinemez: belge
+ * tutan modüller `PartnerDeleteCheck` karar noktasına "hayır" katkısı yapar.
+ */
+export const DeletePartner = defineCommand<{ readonly id: string }, void>('contacts.delete-partner.v1')
+export const PartnerDeleteCheck = defineDecisionPoint<{ readonly partnerId: string }>('contacts.partner-delete')
+
+/** Cari kartının "Ek bilgiler" bölümü: etkin özel alan tanımları ve (id verilirse) kartın değerleri. */
+export const GetPartnerCustomFields = defineQuery<
+  { readonly id?: string },
+  { definitions: CustomFieldDefinition[]; values: CustomFieldValues }
+>('contacts.get-partner-custom-fields.v1')

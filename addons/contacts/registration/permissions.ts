@@ -10,6 +10,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('contacts.partner.update', {
     label: 'Cari kartını, adreslerini, iletişim kişilerini ve banka hesaplarını düzenle',
   })
+  permissions.define('contacts.partner.delete', { label: 'Belgesi olmayan cari kartını sil' })
   permissions.define('contacts.partner.risk', { label: 'Kredi limitini ve risk durumunu değiştir' })
   permissions.define('contacts.partner.export', { label: 'Carileri dışa aktar' })
   permissions.define('contacts.partner.import', { label: 'Carileri içe aktar' })

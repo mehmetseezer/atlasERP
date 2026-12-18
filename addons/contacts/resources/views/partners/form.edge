@@ -7,7 +7,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: partner ? 'Cari' : 'Yeni cari', active: true }],
-    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'partner-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: partner ? links.index : links.index }] }] : []
+    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'partner-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(canDelete ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []
   })
   <div style="height: 14px"></div>
   @if(partner)
@@ -78,6 +78,7 @@
             @component('ui::components/field_group', { title: 'Diğer' })
               @!component('ui::components/input', { name: 'foreignTaxId', label: 'Yabancı vergi numarası', value: v.foreignTaxId, readonly: locked, error: err('foreignTaxId'), hint: 'Yurt dışı carilerde; VKN aranmaz' })
               @!component('ui::components/input', { name: 'mersisNo', label: 'MERSİS no', value: v.mersisNo, readonly: locked, error: err('mersisNo'), attributes: { inputmode: 'numeric', maxlength: 16 } })
+              @!component('ui::components/switch', { name: 'isDesignatedBuyer', value: 'true', checked: v.isDesignatedBuyer, label: 'Belirlenmiş alıcı', description: 'Satış faturasında KDV tevkifatı uygulanır (kamu kurumu, büyük mükellef).', disabled: locked })
             @end
           </div>
         @end
@@ -104,6 +105,11 @@
               @!component('ui::components/select', { name: 'paymentTermSupplierId', label: 'Alışta ödeme koşulu', value: v.paymentTermSupplierId, options: termOptions, placeholder: 'Yok', disabled: locked, error: err('paymentTermSupplierId'), hint: 'Tedarikçi olarak' })
             @end
           </div>
+        @end
+        @if(customFields.definitions.length)
+          @component('ui::components/accordion', { title: 'Ek bilgiler', open: !partner || customFields.open, summary: partner ? customFields.summary : null })
+            @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: locked })
+          @end
         @end
         @component('ui::components/accordion', { title: 'Notlar', open: false })
           @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: v.notes, rows: 3, readonly: locked, error: err('notes'), maxlength: 2000 })

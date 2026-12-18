@@ -1,0 +1,18 @@
+{{-- Cariler · Cari silme onayı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Sil', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: partner.code + ' · ' + partner.name,
+    breadcrumbs: [{ label: 'Cariler' }, { label: partner.code, url: links.show }, { label: 'Sil' }]
+  })
+  @include('contacts::partials/_messages')
+  @!component('ui::components/alert', { variant: 'warning', message: 'Cari kartı adresleri, iletişim kişileri ve banka hesaplarıyla birlikte kalıcı olarak silinir; bu işlem geri alınamaz. Belgesi olan cari silinemez; onun yerine kartı pasife alın.', layout: 'multiline' })
+  <form id="delete-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/kv_list', { items: [{ label: 'Kod', value: partner.code }, { label: 'Unvan', value: partner.name }, { label: 'Adres', value: String(partner.addresses.length) }, { label: 'İletişim kişisi', value: String(partner.people.length) }, { label: 'Banka hesabı', value: String(partner.bankAccounts.length) }] })
+  </form>
+@end
