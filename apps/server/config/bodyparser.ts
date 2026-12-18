@@ -1,6 +1,8 @@
 import { defineConfig } from '@adonisjs/core/bodyparser'
+import { uploadRoutes } from '../http/upload_routes.ts'
 
-/** PDF 8.4 adım 3 / 8.10: body limiti → 413. Dosya yükleme Storage servisiyle gelecek. */
+/** PDF 8.4 adım 3 / 8.10: body limiti → 413. */
+
 const bodyParserConfig = defineConfig({
   allowedMethods: ['POST', 'PUT', 'PATCH', 'DELETE'],
   form: {
@@ -16,7 +18,7 @@ const bodyParserConfig = defineConfig({
     types: ['application/json', 'application/vnd.api+json', 'application/csp-report'],
   },
   multipart: {
-    autoProcess: false,
+    autoProcess: uploadRoutes,
     convertEmptyStringsToNull: true,
     trimWhitespaces: true,
     processManually: [],

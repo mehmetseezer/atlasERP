@@ -70,6 +70,11 @@ export interface HandlerContext {
   readonly cache: CacheAccess
   /** Transaction başarıyla commit edilince çalışır (yalnızca command; önbellek temizliği vb.). */
   afterCommit(fn: () => void | Promise<void>): void
+  /**
+   * Çağıran bu izne aktif şirkette sahip mi? Kayıt kuralları için (ör. "yalnızca
+   * kendi müşterileri"): handler erişim izni yine bus'ta denetlenir.
+   */
+  can(permission: string): Promise<boolean>
 }
 
 export interface CommandHandlerRegistration<I, O> {

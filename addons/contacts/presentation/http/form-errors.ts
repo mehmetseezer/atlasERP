@@ -12,7 +12,7 @@ export function formFailure(error: unknown): FormFailure {
   if (error instanceof ValidationError) {
     const fields: Record<string, string> = {}
     for (const issue of error.issues) fields[issue.path] ??= issue.message
-    return { message: 'Lütfen işaretli alanları düzeltin.', fields }
+    return { message: error.issues.length ? 'Lütfen işaretli alanları düzeltin.' : error.message, fields }
   }
   if (error instanceof ConcurrencyError) {
     return {

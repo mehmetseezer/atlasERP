@@ -1,0 +1,123 @@
+{{-- Cariler · Çalışma alanı (yeni, eksik bilgili, riskli cariler ve mükerrer şüphesi) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Cariler', active: true }],
+    groups: [{ caption: 'Kayıt', items: [...(canCreate ? [{ text: 'Yeni cari', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : []), ...(canImport ? [{ text: 'İçe aktar', icon: 'ti ti-upload', href: links.import }] : [])] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Cariler',
+    breadcrumbs: [{ label: 'Cariler' }, { label: 'Çalışma alanı' }]
+  })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        <div class="ax-tiles">
+          @each(t in tiles)
+            @!component('ui::components/stat_card', t)
+          @end
+        </div>
+      </section>
+
+      <section id="risky">
+        <h2 class="ax-ws__title">Riskli cariler</h2>
+        @if(data.risky.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Unvan</th>
+              <th scope="col">Risk</th>
+              <th scope="col">Telefon</th>
+            @end
+            @each(p in data.risky)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: riskLabels[p.riskStatus], variant: riskBadges[p.riskStatus] })
+                </td>
+                <td>{{ p.phone }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-shield', title: 'Riskli cari yok', description: 'İzlemeye alınan ya da bloke edilen cariler burada görünür.' })
+        @end
+      </section>
+
+      <section id="missing">
+        <h2 class="ax-ws__title">Eksik bilgili cariler</h2>
+        @if(data.missingInfo.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Unvan</th>
+              <th scope="col">Eksik</th>
+            @end
+            @each(p in data.missingInfo)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td>{{ p.missing.join(' ') }}</td>
+              </tr>
+            @end
+          @end
+          @if(data.counts.missingInfo > data.missingInfo.length)
+            <p class="ax-muted" style="margin: 6px 0 0">İlk {{ data.missingInfo.length }} cari gösteriliyor ({{ data.counts.missingInfo }} cari).</p>
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Eksik bilgili cari yok', description: 'Fatura adresi, telefon ya da e-postası eksik cariler burada görünür.' })
+        @end
+      </section>
+
+      <section id="duplicates">
+        <h2 class="ax-ws__title">Mükerrer şüphesi</h2>
+        @if(data.duplicateSuspects.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Neden</th>
+              <th scope="col">Cariler</th>
+            @end
+            @each(g in data.duplicateSuspects)
+              <tr>
+                <td style="white-space: nowrap">{{ g.reason }}</td>
+                <td>
+                  @each((p, i) in g.partners)
+                    {{ i ? ' · ' : '' }}<a href="{{ links.show(p.id) }}">{{ p.code }}</a> {{ p.name }}
+                  @end
+                </td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-copy', title: 'Mükerrer şüphesi yok', description: 'Aynı unvan, telefon ya da e-postayı paylaşan etkin cariler burada görünür.' })
+        @end
+      </section>
+
+      <section id="new">
+        <h2 class="ax-ws__title">Bu ay açılan cariler</h2>
+        @if(data.newThisMonth.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Kod</th>
+              <th scope="col">Unvan</th>
+              <th scope="col">Açılış</th>
+            @end
+            @each(p in data.newThisMonth)
+              <tr>
+                <td class="ax-mono" style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
+                <td>{{ p.name }}</td>
+                <td style="white-space: nowrap">{{ date(p.createdAt) }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-address-book', title: 'Bu ay açılan cari yok' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

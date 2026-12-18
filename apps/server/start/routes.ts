@@ -16,6 +16,7 @@ import { userPrincipal } from '@atlas/kernel'
 import { atlasApplication } from '../http/atlas_state.ts'
 import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
+import { uploadRoutes } from '../http/upload_routes.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
 
@@ -135,5 +136,6 @@ router
   .as('logout')
 
 for (const route of atlas.container.resolve(RuntimeTokens.Presentation).routes()) {
+  if (route.definition.uploads) uploadRoutes.push(route.path)
   router.route(route.path, [route.method], routeHandler(route)).as(route.name)
 }

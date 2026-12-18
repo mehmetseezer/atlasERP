@@ -1,6 +1,7 @@
 /**
  * Cari listeleri ve cari kartı (Modül Kitapçığı contacts, "Ekranlar ve menü").
  */
+import { AuthorizationError } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreatePartner,
@@ -46,7 +47,9 @@ const saved = (ctx: HttpRequestContext) =>
       ? { saved: 'Değişiklik kaydedildi.' }
       : ctx.query.saved === 'removed'
         ? { saved: 'Kayıt silindi.' }
-        : {}
+        : ctx.query.saved === 'risk'
+          ? { saved: 'Risk bilgisi kaydedildi.' }
+          : {}
 
 // --- Listeler ----------------------------------------------------------------------------
 
@@ -59,11 +62,13 @@ const LIST_TITLES: Record<string, { title: string; route: string; empty: string 
 
 async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
-  const [rows, groups, cities, canCreate] = await Promise.all([
+  const [rows, groups, cities, canCreate, canExport, canImport] = await Promise.all([
     ctx.queries.ask(ListPartners, { ...(role ? { role } : {}), ...(includeInactive ? { includeInactive } : {}) }),
     ctx.queries.ask(ListPartnerGroups, {}),
     ctx.queries.ask(GetPartnerLookups, { sets: ['cities'] }),
     ctx.can('contacts.partner.create'),
+    ctx.can('contacts.partner.export'),
+    ctx.can('contacts.partner.import'),
   ])
   const meta = LIST_TITLES[role ?? 'all']!
   const groupName = new Map(groups.map((g) => [g.id, g.name]))
@@ -84,7 +89,11 @@ async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Prom
     riskBadges: RISK_BADGES,
     kindLabels: KIND_LABELS,
     canCreate,
+    canExport,
+    canImport,
     links: {
+      export: `${ctx.url('partners.export')}${role ? `?role=${role}` : ''}`,
+      import: ctx.url('partners.import'),
       create: `${ctx.url('partners.new')}${role ? `?role=${role}` : ''}`,
       toggleInactive: includeInactive ? here : `${here}?inactive=1`,
       show: (id: string) => ctx.url('partners.show', { id }),
@@ -102,11 +111,11 @@ export const prospects = (ctx: HttpRequestContext) => partnerList(ctx, 'prospect
 async function lookups(ctx: HttpRequestContext) {
   const [lk, groups] = await Promise.all([
     ctx.queries.ask(GetPartnerLookups, {
-      sets: ['countries', 'taxOffices', 'currencies', 'paymentTerms', 'incoterms'],
+      sets: ['countries', 'taxOffices', 'currencies', 'paymentTerms', 'incoterms', 'users'],
     }),
     ctx.queries.ask(ListPartnerGroups, {}),
   ])
-  const { countries, taxOffices, currencies, paymentTerms: terms, incoterms } = lk
+  const { countries, taxOffices, currencies, paymentTerms: terms, incoterms, users } = lk
   return {
     countryOptions: countries.map((c) => ({ value: c.code, label: c.name, sublabel: c.code })),
     taxOfficeOptions: taxOffices.map((o) => ({ value: o.id, label: o.name, sublabel: `${o.cityName} · ${o.code}` })),
@@ -114,7 +123,9 @@ async function lookups(ctx: HttpRequestContext) {
     termOptions: terms.map((t) => ({ value: t.id, label: t.name, sublabel: t.summary })),
     incotermOptions: incoterms.map((i) => ({ value: i.code, label: `${i.code} · ${i.name}` })),
     groupOptions: groups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
+    userOptions: users.map((u) => ({ value: u.id, label: u.name })),
     names: {
+      user: new Map(users.map((u) => [u.id, u.name])),
       country: new Map(countries.map((c) => [c.code, c.name])),
       taxOffice: new Map(taxOffices.map((o) => [o.id, `${o.name} (${o.cityName})`])),
       term: new Map(terms.map((t) => [t.id, t.name])),
@@ -165,6 +176,7 @@ const formValues = (ctx: HttpRequestContext): Values => ({
   foreignTaxId: str(ctx.body.foreignTaxId),
   roles: list(ctx.body.roles),
   groupId: str(ctx.body.groupId),
+  salesRepUserId: str(ctx.body.salesRepUserId),
   currencyCode: str(ctx.body.currencyCode),
   paymentTermCustomerId: str(ctx.body.paymentTermCustomerId),
   paymentTermSupplierId: str(ctx.body.paymentTermSupplierId),
@@ -191,6 +203,7 @@ function toInput(v: Values): PartnerInput {
     ...text('taxOfficeId'),
     ...text('foreignTaxId'),
     ...text('groupId'),
+    ...text('salesRepUserId'),
     ...text('currencyCode'),
     ...text('paymentTermCustomerId'),
     ...text('paymentTermSupplierId'),
@@ -203,16 +216,24 @@ function toInput(v: Values): PartnerInput {
   }
 }
 
-async function partnerForm(
+/** 150000.00 → 150.000,00 */
+export function formatAmount(value: string): string {
+  const [int = '0', frac = ''] = value.split('.')
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return frac ? `${grouped},${frac}` : grouped
+}
+
+export async function partnerForm(
   ctx: HttpRequestContext,
   data: { partner?: PartnerDetailDto; values: Values },
-  extra: { failure?: FormFailure; saved?: string },
+  extra: { failure?: FormFailure; saved?: string; creditFailure?: FormFailure; creditValues?: Values },
   status?: number
 ): Promise<HttpResponse> {
   const partner = data.partner
-  const [l, canUpdate, children] = await Promise.all([
+  const [l, canUpdate, canRisk, children] = await Promise.all([
     lookups(ctx),
     partner ? ctx.can('contacts.partner.update') : Promise.resolve(true),
+    partner ? ctx.can('contacts.partner.risk') : Promise.resolve(false),
     partner ? childNames(ctx, partner) : Promise.resolve(undefined),
   ])
   const id = partner?.id ?? ''
@@ -229,7 +250,19 @@ async function partnerForm(
       ...data,
       ...extra,
       canEdit: partner ? canUpdate : true,
+      canRisk,
+      riskOpen:
+        Boolean(extra.creditFailure) ||
+        ctx.query.saved === 'risk' ||
+        (partner ? partner.riskStatus !== 'normal' : false),
       children,
+      riskOptions: Object.entries(RISK_LABELS).map(([value, label]) => ({ value, label })),
+      creditValues: extra.creditValues ?? {
+        creditLimit: partner?.creditLimit ?? '',
+        currency: partner?.creditLimitCurrency ?? partner?.currencyCode ?? 'TRY',
+        status: partner?.riskStatus ?? 'normal',
+        reason: '',
+      },
       kindOptions: Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label })),
       roleOptions: Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label })),
       kindLabels: KIND_LABELS,
@@ -243,6 +276,10 @@ async function partnerForm(
             taxOffice: partner.taxOfficeId ? (l.names.taxOffice.get(partner.taxOfficeId) ?? '') : '',
             country: l.names.country.get(partner.countryCode) ?? partner.countryCode,
             group: partner.groupId ? (l.names.group.get(partner.groupId) ?? '') : '',
+            salesRep: partner.salesRepUserId ? (l.names.user.get(partner.salesRepUserId) ?? '') : '',
+            creditLimit: partner.creditLimit
+              ? `${formatAmount(partner.creditLimit)} ${partner.creditLimitCurrency ?? ''}`.trim()
+              : '',
             customerTerm: partner.paymentTermCustomerId ? (l.names.term.get(partner.paymentTermCustomerId) ?? '') : '',
             supplierTerm: partner.paymentTermSupplierId ? (l.names.term.get(partner.paymentTermSupplierId) ?? '') : '',
             invoice: invoice
@@ -256,6 +293,8 @@ async function partnerForm(
         index: ctx.url('partners.index'),
         action: partner ? ctx.url('partners.update', { id }) : ctx.url('partners.store'),
         existing: existing ? ctx.url('partners.show', { id: existing }) : '',
+        credit: partner ? ctx.url('partners.credit', { id }) : '',
+        risk: partner ? ctx.url('partners.risk', { id }) : '',
         addresses: childLinks('addresses'),
         people: childLinks('people'),
         banks: childLinks('bank-accounts'),
@@ -282,8 +321,14 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+/** Bulunamayan kart listeye döner; başka temsilcinin carisi 403 olarak kalır (kayıt kuralı). */
+export const missingAs = (error: unknown): undefined => {
+  if (error instanceof AuthorizationError) throw error
+  return undefined
+}
+
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const partner = await ctx.queries.ask(GetPartner, { id: ctx.params.id! }).catch(() => undefined)
+  const partner = await ctx.queries.ask(GetPartner, { id: ctx.params.id! }).catch(missingAs)
   if (!partner) return respond.redirect(ctx.url('partners.index'))
   return partnerForm(ctx, { partner, values: { ...partner } }, saved(ctx))
 }
@@ -300,8 +345,9 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     })
     return respond.redirect(`${ctx.url('partners.show', { id })}?saved=1`)
   } catch (error) {
-    const partner = await ctx.queries.ask(GetPartner, { id }).catch(() => undefined)
+    const failure = formFailure(error)
+    const partner = await ctx.queries.ask(GetPartner, { id }).catch(missingAs)
     if (!partner) return respond.redirect(ctx.url('partners.index'))
-    return partnerForm(ctx, { partner, values }, { failure: formFailure(error) }, 422)
+    return partnerForm(ctx, { partner, values }, { failure }, 422)
   }
 }

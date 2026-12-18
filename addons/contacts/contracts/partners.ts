@@ -23,8 +23,10 @@ export interface PartnerSummaryDto {
   readonly phone: string
   readonly email: string
   readonly groupId: string | null
+  readonly salesRepUserId: string | null
   readonly riskStatus: RiskStatusDto
   readonly isActive: boolean
+  readonly createdAt: string
 }
 
 export interface PartnerDto {
@@ -46,6 +48,11 @@ export interface PartnerDto {
   readonly paymentTermSupplierId: string | null
   readonly incoterm: string | null
   readonly riskStatus: RiskStatusDto
+  /** Son risk değişikliğinin gerekçesi */
+  readonly riskReason: string
+  /** Ondalık metin ("150000.00"); null ise limit tanımsız */
+  readonly creditLimit: string | null
+  readonly creditLimitCurrency: string | null
   readonly email: string
   readonly phone: string
   readonly website: string
@@ -117,6 +124,7 @@ export interface PartnerInput {
   readonly foreignTaxId?: string
   readonly roles: readonly PartnerRoleDto[]
   readonly groupId?: string
+  readonly salesRepUserId?: string
   readonly currencyCode?: string
   readonly paymentTermCustomerId?: string
   readonly paymentTermSupplierId?: string
@@ -239,7 +247,7 @@ export const UpdatePartnerGroup = defineCommand<
 >('contacts.update-partner-group.v1')
 
 export type LookupSet =
-  'countries' | 'cities' | 'districts' | 'taxOffices' | 'currencies' | 'paymentTerms' | 'incoterms' | 'banks'
+  'countries' | 'cities' | 'districts' | 'taxOffices' | 'currencies' | 'paymentTerms' | 'incoterms' | 'banks' | 'users'
 
 /** Cari ekranlarının seçim listeleri (base ana verisi); istenmeyen kümeler boş döner. */
 export interface PartnerLookupsDto {
@@ -251,6 +259,7 @@ export interface PartnerLookupsDto {
   readonly paymentTerms: ReadonlyArray<{ id: string; name: string; summary: string }>
   readonly incoterms: ReadonlyArray<{ code: string; name: string }>
   readonly banks: ReadonlyArray<{ id: string; name: string; eftCode: string }>
+  readonly users: ReadonlyArray<{ id: string; name: string }>
 }
 
 /** `cityCodes` verilmezse ilçeler bütün Türkiye illeri için döner. */
@@ -262,3 +271,75 @@ export const GetPartnerLookups = defineQuery<
   },
   PartnerLookupsDto
 >('contacts.get-partner-lookups.v1')
+
+/** Kredi limiti ve risk tanımı. Kullanılan tutar `finance`'tan gelir; bu sorgu yalnızca tanımı döner. */
+export interface PartnerCreditDto {
+  readonly partnerId: string
+  readonly code: string
+  readonly name: string
+  readonly creditLimit: string | null
+  readonly currency: string | null
+  readonly riskStatus: RiskStatusDto
+  readonly riskReason: string
+}
+
+export const GetPartnerCredit = defineQuery<{ readonly id: string }, PartnerCreditDto>('contacts.get-partner-credit.v1')
+
+/** Kredi limitini tanımlar ya da kaldırır (`creditLimit` boş). İzin: contacts.partner.risk */
+export const SetPartnerCreditLimit = defineCommand<
+  { readonly id: string; readonly creditLimit?: string; readonly currency?: string },
+  PartnerCreditDto
+>('contacts.set-partner-credit-limit.v1')
+
+/** Risk durumunu değiştirir; gerekçe zorunlu, etkinlik akışına yazılır. finance otomatik bloke için de kullanır. */
+export const SetPartnerRiskStatus = defineCommand<
+  { readonly id: string; readonly status: RiskStatusDto; readonly reason: string },
+  PartnerCreditDto
+>('contacts.set-partner-risk-status.v1')
+
+/** Cariler çalışma alanı sayıları ve kısa listeleri */
+export interface PartnerWorkspaceDto {
+  readonly total: number
+  readonly counts: {
+    readonly newThisMonth: number
+    readonly missingInfo: number
+    readonly risky: number
+    readonly duplicateSuspects: number
+  }
+  readonly newThisMonth: readonly PartnerSummaryDto[]
+  readonly missingInfo: ReadonlyArray<PartnerSummaryDto & { readonly missing: readonly string[] }>
+  readonly risky: readonly PartnerSummaryDto[]
+  readonly duplicateSuspects: ReadonlyArray<{
+    readonly reason: string
+    readonly partners: readonly PartnerSummaryDto[]
+  }>
+}
+export const GetPartnerWorkspace = defineQuery<Record<string, never>, PartnerWorkspaceDto>(
+  'contacts.get-partner-workspace.v1'
+)
+
+/** Dışa aktarma: sütun başlıkları ve satırlar (içe aktarma aynı başlıkları okur). */
+export interface PartnerExportDto {
+  readonly columns: ReadonlyArray<{ readonly key: string; readonly label: string }>
+  readonly rows: ReadonlyArray<Readonly<Record<string, string>>>
+}
+export const ExportPartners = defineQuery<
+  { readonly role?: PartnerRoleDto; readonly includeInactive?: boolean },
+  PartnerExportDto
+>('contacts.export-partners.v1')
+
+/** İçe aktarma satırı: anahtar dosyadaki başlık (Türkçe ad ya da sütun anahtarı). */
+export type PartnerImportRow = Readonly<Record<string, string>>
+export interface PartnerImportResultDto {
+  readonly created: number
+  readonly updated: number
+  /** Kodu eşleşen ama değişikliği olmayan satırlar */
+  readonly unchanged: number
+  /** Hata varsa hiçbir satır yazılmaz; satır numarası başlık satırı 1 olacak şekilde verilir */
+  readonly errors: ReadonlyArray<{ readonly row: number; readonly field: string; readonly message: string }>
+}
+/** En çok 1.000 satır; `dryRun` ile yalnızca denetler. Var olan kod güncellenir, yeni kod açılır. */
+export const ImportPartners = defineCommand<
+  { readonly rows: readonly PartnerImportRow[]; readonly dryRun?: boolean },
+  PartnerImportResultDto
+>('contacts.import-partners.v1')

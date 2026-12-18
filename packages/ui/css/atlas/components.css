@@ -1170,6 +1170,34 @@ a.ax-kpi:hover,
   color: var(--ax-fg-3);
 }
 
+/* Dosya seçici (Fluent: ikincil düğme + dosya adı) */
+.ax-file {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ax-fg-2);
+}
+.ax-file::file-selector-button {
+  margin-right: 10px;
+  min-height: var(--ax-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--ax-border-strong);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ax-file::file-selector-button:hover {
+  background: var(--ax-surface-2);
+}
+.ax-file:focus-visible {
+  outline: 2px solid var(--ax-focus-outer);
+  outline-offset: 2px;
+}
+
 .ax-input {
   position: relative;
   display: flex;
@@ -2480,10 +2508,37 @@ textarea.ax-control {
 }
 
 /* Kayıt listesi (basit satır listesi) */
-.ax-list { list-style: none; margin: 0; padding: 0; }
-.ax-list__item { padding: 10px 0; border-bottom: 1px solid var(--ax-border); }
-.ax-list__item:last-child { border-bottom: 0; }
-.ax-list__title { margin: 0; font: var(--ax-body1-strong); color: var(--ax-fg-1); }
-.ax-list__body { margin: 2px 0 0; font: var(--ax-body1); color: var(--ax-fg-2); white-space: pre-line; }
-.ax-list__meta { margin: 4px 0 0; font: var(--ax-caption1); color: var(--ax-fg-3); }
-.ax-list__empty { padding: 24px 0; text-align: center; font: var(--ax-body1); color: var(--ax-fg-3); }
+.ax-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ax-list__item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-list__item:last-child {
+  border-bottom: 0;
+}
+.ax-list__title {
+  margin: 0;
+  font: var(--ax-body1-strong);
+  color: var(--ax-fg-1);
+}
+.ax-list__body {
+  margin: 2px 0 0;
+  font: var(--ax-body1);
+  color: var(--ax-fg-2);
+  white-space: pre-line;
+}
+.ax-list__meta {
+  margin: 4px 0 0;
+  font: var(--ax-caption1);
+  color: var(--ax-fg-3);
+}
+.ax-list__empty {
+  padding: 24px 0;
+  text-align: center;
+  font: var(--ax-body1);
+  color: var(--ax-fg-3);
+}

@@ -1,0 +1,65 @@
+{{-- Cariler · İçe aktarma (CSV; en çok 1.000 satır, hatalar satır numarasıyla) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'İçe aktar', active: true }],
+    groups: [{ caption: 'Dosya', items: [{ text: 'Yükle', icon: 'ti ti-upload', variant: 'primary', type: 'submit', form: 'import-form' }, { text: 'Şablonu indir', icon: 'ti ti-download', href: links.template, attributes: { 'data-turbo': 'false', download: '' } }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Carileri içe aktar',
+    breadcrumbs: [{ label: 'Cariler' }, { label: 'Tüm cariler', url: links.index }, { label: 'İçe aktar' }]
+  })
+  @if(failure)
+    @!component('ui::components/alert', { variant: 'danger', message: [failure.message, ...Object.entries(failure.fields).filter(([k]) => k !== 'file').map(([k, m]) => `${k}: ${m}`)].join(' '), layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(result && !result.errors.length)
+    @!component('ui::components/alert', { variant: dryRun ? 'info' : 'success', message: dryRun ? `Dosya hatasız: ${result.created} yeni cari açılacak, ${result.updated} cari güncellenecek, ${result.unchanged} cari değişmeden kalacak. Kaydetmek için "Yalnızca denetle" işaretini kaldırıp yeniden yükleyin.` : `İçe aktarma tamamlandı: ${result.created} yeni cari, ${result.updated} güncellenen cari, ${result.unchanged} değişmeyen cari.`, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(result && result.errors.length)
+    @!component('ui::components/alert', { variant: 'danger', message: `${fileName}: ${result.errors.length} hata bulundu, hiçbir kayıt yazılmadı.`, layout: 'singleline' })
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col" class="ax-num">Satır</th>
+        <th scope="col">Sütun</th>
+        <th scope="col">Hata</th>
+      @end
+      @each(e in result.errors)
+        <tr>
+          <td class="ax-num">{{ e.row }}</td>
+          <td>{{ e.field }}</td>
+          <td>{{ e.message }}</td>
+        </tr>
+      @end
+    @end
+    <div style="height: 16px"></div>
+  @end
+  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Dosya', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yükleme' })
+          <div class="ax-field">
+            <div class="ax-field__top"><label for="file" class="ax-field__label">CSV dosyası<span class="ax-field__req" aria-hidden="true">*</span></label></div>
+            <input id="file" name="file" type="file" accept=".csv,.txt,text/csv" required class="ax-file" />
+            <p class="ax-field__hint">Excel'de "Farklı kaydet → CSV UTF-8" ya da "CSV (noktalı virgülle ayrılmış)" seçin.</p>
+            @if(failure && failure.fields.file)
+              <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ failure.fields.file }}</span></p>
+            @end
+          </div>
+          @!component('ui::components/checkbox', { name: 'dryRun', label: 'Yalnızca denetle, kaydetme', checked: dryRun, value: '1' })
+        @end
+        @component('ui::components/field_group', { title: 'Kurallar' })
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>İlk satır başlıktır; sütun adları şablondaki gibidir.</li>
+            <li>Bir dosyada en çok 1.000 satır aktarılır.</li>
+            <li>Kodu var olan cari güncellenir, kodu boş ya da yeni olan cari açılır.</li>
+            <li>Bir satır bile hatalıysa hiçbir kayıt yazılmaz.</li>
+          </ul>
+        @end
+      </div>
+    @end
+  </form>
+@end

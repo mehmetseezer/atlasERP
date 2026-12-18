@@ -153,6 +153,12 @@ export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>('bas
 export const ListUsers = defineQuery<{ readonly includeInactive?: boolean }, UserDto[]>('base.list-users.v1')
 /** Rolün bu şirketteki etkin kullanıcıları (onay ve atama için). */
 export const ListUsersByRole = defineQuery<{ readonly roleId: string }, UserDto[]>('base.list-users-by-role.v1')
+/** Aktif şirketin etkin kullanıcıları, yalnızca ad (temsilci, sorumlu seçimi için; ek izin istemez). */
+export interface ColleagueDto {
+  readonly id: string
+  readonly name: string
+}
+export const ListColleagues = defineQuery<Record<string, never>, ColleagueDto[]>('base.list-colleagues.v1')
 export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>('base.get-user.v1')
 export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>('base.list-roles.v1')
 export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-role.v1')

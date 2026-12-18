@@ -1,3 +1,4 @@
+import { AuthenticationError } from '@atlas/kernel'
 import type { QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCompany,
@@ -7,6 +8,8 @@ import {
   ListRoles,
   ListUsers,
   ListUsersByRole,
+  ListColleagues,
+  type ColleagueDto,
   type CompanyDto,
   type RoleDto,
   type UserDetailDto,
@@ -62,6 +65,16 @@ export function queryHandlers(deps: BaseDeps) {
         rows = rows.filter((r) => members.has(r.id))
       }
       return Promise.all(rows.map((r) => toUserDto(deps, r)))
+    },
+  }
+  const listColleagues: QueryHandlerRegistration<Record<string, never>, ColleagueDto[]> = {
+    query: ListColleagues,
+    access: { public: true },
+    async handle(_input, ctx) {
+      if (!ctx.principal) throw new AuthenticationError('Kimlik doğrulaması gerekli.')
+      const members = new Set((await deps.t.userCompanies.find({ company_id: ctx.companyId! })).map((m) => m.user_id))
+      const rows = await deps.t.users.find({ is_active: 1 }, { orderBy: [['name', 'asc']] })
+      return rows.filter((r) => members.has(r.id)).map((r) => ({ id: r.id, name: r.name }))
     },
   }
   const getUser: QueryHandlerRegistration<{ id: string }, UserDetailDto> = {
@@ -125,5 +138,5 @@ export function queryHandlers(deps: BaseDeps) {
     },
   }
 
-  return [listUsersByRole, listCompanies, getCompany, listUsers, getUser, listRoles, getRole] as const
+  return [listUsersByRole, listCompanies, getCompany, listUsers, listColleagues, getUser, listRoles, getRole] as const
 }

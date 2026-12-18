@@ -1,5 +1,6 @@
 {{-- Cariler · Cari kartı (Modül Kitapçığı contacts: Genel, Adresler, İletişim kişileri, Ticari koşullar, Banka hesapları) --}}
 @let(err = (k) => failure && failure.fields[k])
+@let(cerr = (k) => creditFailure && creditFailure.fields[k])
 @let(v = values)
 @let(locked = !canEdit)
 @component('ui::components/layout')
@@ -89,8 +90,11 @@
             @end
           </div>
         @end
-        @component('ui::components/accordion', { title: 'Ticari koşullar', open: !partner, summary: partner ? [{ label: 'Para birimi', value: partner.currencyCode || '–' }, { label: 'Satış vadesi', value: summary.customerTerm || '–' }, { label: 'Alış vadesi', value: summary.supplierTerm || '–' }, { label: 'Teslim', value: partner.incoterm || '–' }] : null })
+        @component('ui::components/accordion', { title: 'Ticari koşullar', open: !partner, summary: partner ? [{ label: 'Para birimi', value: partner.currencyCode || '–' }, { label: 'Satış vadesi', value: summary.customerTerm || '–' }, { label: 'Alış vadesi', value: summary.supplierTerm || '–' }, { label: 'Teslim', value: partner.incoterm || '–' }, { label: 'Temsilci', value: summary.salesRep || '–' }] : null })
           <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Satış' })
+              @!component('ui::components/select', { name: 'salesRepUserId', label: 'Satış temsilcisi', value: v.salesRepUserId, options: userOptions, searchable: true, placeholder: 'Atanmamış', disabled: locked, error: err('salesRepUserId'), hint: 'Yalnızca kendi müşterilerini gören kullanıcılar için' })
+            @end
             @component('ui::components/field_group', { title: 'Varsayılanlar' })
               @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: currencyOptions, searchable: true, placeholder: 'Şirket para birimi', disabled: locked, error: err('currencyCode') })
               @!component('ui::components/select', { name: 'incoterm', label: 'Teslim koşulu', value: v.incoterm, options: incotermOptions, placeholder: 'Yok', disabled: locked, error: err('incoterm') })
@@ -195,10 +199,43 @@
             <p class="ax-muted" style="margin: 0">Banka hesabı yok.</p>
           @end
         @end
+        <div id="risk"></div>
+        @component('ui::components/accordion', { title: 'Risk', open: riskOpen, summary: [{ label: 'Durum', value: riskLabels[partner.riskStatus] }, { label: 'Kredi limiti', value: summary.creditLimit || 'Tanımsız' }] })
+          @if(creditFailure)
+            @!component('ui::components/alert', { variant: 'danger', message: creditFailure.message, layout: 'singleline' })
+            <div style="height: 10px"></div>
+          @end
+          @if(canRisk)
+            <div class="ax-form-grid">
+              <form method="POST" action="{{ links.credit }}" data-turbo="false">
+                {{ csrfField() }}
+                @component('ui::components/field_group', { title: 'Kredi limiti' })
+                  @!component('ui::components/input', { name: 'creditLimit', label: 'Limit', value: creditValues.creditLimit, inputmode: 'decimal', placeholder: 'Tanımsız', error: cerr('creditLimit'), hint: 'Boş bırakılırsa limit kaldırılır. Kullanılan tutarı finans hesaplar.' })
+                  @!component('ui::components/select', { name: 'currency', label: 'Para birimi', value: creditValues.currency, options: currencyOptions, searchable: true, error: cerr('currency') })
+                  <div>
+                    @!component('ui::components/button', { text: 'Limiti kaydet', icon: 'ti ti-device-floppy', type: 'submit', size: 'sm', variant: 'secondary' })
+                  </div>
+                @end
+              </form>
+              <form method="POST" action="{{ links.risk }}" data-turbo="false">
+                {{ csrfField() }}
+                @component('ui::components/field_group', { title: 'Risk durumu' })
+                  @!component('ui::components/select', { name: 'status', label: 'Durum', value: creditValues.status, options: riskOptions, error: cerr('status'), hint: 'Bloke cariye satış siparişi onaylanamaz.' })
+                  @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: creditValues.reason, rows: 2, required: true, maxlength: 500, error: cerr('reason') })
+                  <div>
+                    @!component('ui::components/button', { text: 'Durumu değiştir', icon: 'ti ti-shield', type: 'submit', size: 'sm', variant: 'secondary' })
+                  </div>
+                @end
+              </form>
+            </div>
+          @else
+            @!component('ui::components/kv_list', { items: [{ label: 'Risk durumu', value: riskLabels[partner.riskStatus] }, { label: 'Kredi limiti', value: summary.creditLimit || 'Tanımsız' }, { label: 'Son gerekçe', value: partner.riskReason || '–' }] })
+          @end
+        @end
       @end
     </div>
     @if(partner)
-      @component('ui::components/factbox_pane', { boxes: [{ id: 'invoice', title: 'Fatura adresi' }, { id: 'contact', title: 'Birincil kişi' }, { id: 'record', title: 'Kayıt bilgisi', open: false }] })
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'invoice', title: 'Fatura adresi' }, { id: 'contact', title: 'Birincil kişi' }, { id: 'risk', title: 'Risk' }, { id: 'record', title: 'Kayıt bilgisi', open: false }] })
         @slot('invoice')
           @if(summary.invoice)
             <div class="ax-factbox__text">{{ summary.invoice }}</div>
@@ -218,6 +255,9 @@
           @else
             <div class="ax-factbox__text">İletişim kişisi girilmemiş.</div>
           @end
+        @end
+        @slot('risk')
+          @!component('ui::components/kv_list', { items: [{ label: 'Durum', value: riskLabels[partner.riskStatus] }, { label: 'Kredi limiti', value: summary.creditLimit || 'Tanımsız' }, ...(partner.riskReason ? [{ label: 'Gerekçe', value: partner.riskReason }] : [])] })
         @end
         @slot('record')
           @!component('ui::components/kv_list', { items: [{ label: 'Açılış', value: partner.createdAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Son değişiklik', value: partner.updatedAt.slice(0, 10).split('-').reverse().join('.') }, { label: 'Sürüm', value: String(partner.version) }] })
