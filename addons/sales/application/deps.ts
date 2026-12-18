@@ -1,0 +1,51 @@
+/** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
+import type { Partners, Products, References } from './ports/catalog.ts'
+import type { SalesTables } from './rows.ts'
+
+export interface SalesDeps {
+  readonly t: SalesTables
+  readonly partners: Partners
+  readonly products: Products
+  readonly refs: References
+}
+
+const p = (permission: string) => ({ permission }) as const
+
+export const Q_READ = p('sales.quotation.read')
+export const Q_CREATE = p('sales.quotation.create')
+export const Q_UPDATE = p('sales.quotation.update')
+export const Q_DELETE = p('sales.quotation.delete')
+export const Q_SEND = p('sales.quotation.send')
+export const Q_CONFIRM = p('sales.quotation.confirm')
+export const O_READ = p('sales.order.read')
+export const O_CREATE = p('sales.order.create')
+export const O_UPDATE = p('sales.order.update')
+export const O_DELETE = p('sales.order.delete')
+export const O_CONFIRM = p('sales.order.confirm')
+export const O_CANCEL = p('sales.order.cancel')
+export const O_CLOSE = p('sales.order.close')
+export const TERMS = p('sales.discount-agreement.manage')
+export const SETTINGS = p('sales.settings.manage')
+/** Kayıt kuralı "kendi kayıtları": bu izin yoksa yalnızca kendi ve temsilcisiz belgeler görünür. */
+export const READ_ALL = 'sales.order.read-all'
+/** Liste fiyatının altına birim fiyatla inmek (iş kuralı 1: normalde iskonto kullanılır). */
+export const OVERRIDE_PRICE = 'sales.order.override-price'
+
+export const QUOTATION_SEQUENCE = {
+  code: 'sales.quotation',
+  pattern: 'TK-{YYYY}-{SEQ:5}',
+  reset: 'yearly',
+  label: 'Satış teklifi',
+} as const
+export const ORDER_SEQUENCE = {
+  code: 'sales.order',
+  pattern: 'SS-{YYYY}-{SEQ:5}',
+  reset: 'yearly',
+  label: 'Satış siparişi',
+} as const
+
+export const QUOTATION_RESOURCE = 'sales.quotation'
+export const ORDER_RESOURCE = 'sales.order'
+
+/** Yerel para birimi: kur base'de "1 birimin TL karşılığı" olarak tutulur. */
+export const LOCAL_CURRENCY = 'TRY'

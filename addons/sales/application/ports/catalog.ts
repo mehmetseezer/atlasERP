@@ -1,0 +1,70 @@
+/**
+ * Satışın diğer modüllerden okudukları (Bölüm 4.4). Uygulamaları infrastructure/adapters/ içindedir:
+ * cariler (contacts), ürün ve fiyat (product), vergi, kur ve ortak listeler (base).
+ */
+type Rate = { readonly numerator: number; readonly denominator: number }
+
+export interface CustomerRef {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+  readonly isActive: boolean
+  readonly isCustomer: boolean
+  readonly countryCode: string
+  readonly currencyCode: string | null
+  readonly paymentTermId: string | null
+  readonly incoterm: string | null
+  readonly salesRepUserId: string | null
+  readonly riskStatus: string
+  readonly isDesignatedBuyer: boolean
+  readonly addresses: ReadonlyArray<{ id: string; type: string; text: string; isDefault: boolean }>
+  readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean }>
+}
+
+export interface Partners {
+  /** Kayıt kuralı cariler modülünde uygulanır: görme yetkisi yoksa hata döner. */
+  get(id: string): Promise<CustomerRef | undefined>
+  customers(): Promise<Array<{ id: string; code: string; name: string }>>
+}
+
+export interface SellableRef {
+  readonly sellable: boolean
+  readonly reason: string
+  readonly saleUomCode: string
+  readonly saleTaxIds: readonly string[]
+  readonly withholdingCode: string
+}
+
+export interface PriceRef {
+  readonly found: boolean
+  readonly price: string
+  readonly includesTax: boolean
+  readonly pricelistId: string | null
+}
+
+export interface Products {
+  variants(): Promise<Array<{ id: string; code: string; name: string }>>
+  sellable(variantId: string, date: string): Promise<SellableRef>
+  price(input: {
+    variantId: string
+    qty: string
+    uom: string
+    date: string
+    currency: string
+    pricelistId?: string
+  }): Promise<PriceRef>
+  pricelists(): Promise<Array<{ id: string; code: string; name: string; currencyCode: string }>>
+  units(): Promise<Array<{ code: string; name: string }>>
+}
+
+export interface References {
+  /** Belge tarihinde geçerli satış vergileri (oran geçmişi çözülür). */
+  taxes(taxIds: readonly string[], date: string): Promise<Array<{ id: string; type: string; rate: Rate }>>
+  withholdingRate(code: string): Promise<Rate | undefined>
+  /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
+  rate(currencyCode: string, date: string): Promise<string | undefined>
+  currencies(): Promise<string[]>
+  paymentTerms(): Promise<Array<{ id: string; name: string }>>
+  incoterms(): Promise<Array<{ code: string; name: string }>>
+  users(): Promise<Array<{ id: string; name: string }>>
+}

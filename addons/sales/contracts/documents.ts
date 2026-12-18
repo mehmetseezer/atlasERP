@@ -1,0 +1,316 @@
+/**
+ * Satış sözleşmeleri (Modül Kitapçığı sales, "Sözleşmeler"): teklif, sipariş, müşteri ticari
+ * ayarı, kayıp nedeni ve ayarlar. Tutarlar belge para biriminde ondalık metindir.
+ */
+import { defineCommand, defineQuery } from '@atlas/sdk'
+
+export type QuotationStatusDto = 'draft' | 'sent' | 'won' | 'lost' | 'expired' | 'superseded'
+export type OrderStatusDto = 'draft' | 'pending_approval' | 'on_hold' | 'confirmed' | 'done' | 'cancelled'
+export type LineTypeDto = 'product' | 'section' | 'note'
+export type InvoicePolicyDto = 'ordered' | 'delivered'
+export type DeliveryStatusDto = 'none' | 'partial' | 'full'
+export type InvoiceStatusDto = 'none' | 'to_invoice' | 'partial' | 'full'
+
+export interface SalesLineDto {
+  readonly id: string
+  readonly sequence: number
+  readonly type: LineTypeDto
+  readonly variantId: string | null
+  readonly variantCode: string
+  readonly description: string
+  readonly qty: string
+  readonly uomCode: string | null
+  /** Fiyat listesinden bulunan fiyat (yoksa null) */
+  readonly listPrice: string | null
+  readonly unitPrice: string
+  readonly priceIncludesTax: boolean
+  readonly discounts: readonly [string, string, string]
+  /** Zincir iskonto karşılığı tek oran, yüzde metni (ör. "14.5") */
+  readonly discountPercent: string
+  readonly taxRate: string
+  readonly exemptionCode: string
+  readonly withholdingCode: string
+  readonly gross: string
+  readonly discount: string
+  readonly subtotal: string
+  readonly tax: string
+  readonly withholding: string
+  readonly total: string
+  readonly isOptional: boolean
+}
+
+export interface OrderLineDto extends SalesLineDto {
+  readonly qtyDelivered: string
+  readonly qtyInvoiced: string
+  readonly qtyReturned: string
+}
+
+export interface DocumentTotalsDto {
+  readonly subtotal: string
+  readonly discount: string
+  readonly tax: string
+  readonly withholding: string
+  readonly total: string
+  /** Şirket para birimindeki toplam */
+  readonly totalLocal: string
+}
+
+interface DocumentBase {
+  readonly id: string
+  readonly number: string
+  readonly customerId: string
+  readonly customerCode: string
+  readonly customerName: string
+  readonly contactPersonId: string | null
+  readonly invoiceAddressId: string | null
+  readonly deliveryAddressId: string | null
+  readonly documentDate: string
+  readonly currencyCode: string
+  readonly rate: string
+  readonly pricelistId: string | null
+  readonly paymentTermId: string | null
+  readonly incoterm: string | null
+  readonly salesRepUserId: string | null
+  readonly totals: DocumentTotalsDto
+  readonly notesCustomer: string
+  readonly notesInternal: string
+  readonly version: number
+  readonly createdAt: string
+}
+
+export interface QuotationDto extends DocumentBase {
+  readonly revision: number
+  /** Süresi dolan açık teklif `expired` döner */
+  readonly status: QuotationStatusDto
+  readonly validUntil: string
+  readonly lostReasonId: string | null
+  readonly lostNote: string
+  readonly orderId: string | null
+}
+export interface QuotationDetailDto extends QuotationDto {
+  readonly lines: readonly SalesLineDto[]
+}
+
+export interface SalesOrderDto extends DocumentBase {
+  readonly status: OrderStatusDto
+  readonly quotationId: string | null
+  readonly customerPoNo: string
+  readonly customerPoDate: string
+  readonly requestedDate: string
+  readonly invoicePolicy: InvoicePolicyDto
+  readonly deliveryStatus: DeliveryStatusDto
+  readonly invoiceStatus: InvoiceStatusDto
+  readonly holdReason: string
+  readonly confirmedAt: string
+}
+export interface SalesOrderDetailDto extends SalesOrderDto {
+  readonly lines: readonly OrderLineDto[]
+}
+
+/** Belge başlığı girdisi (teklif ve sipariş ortak). */
+export interface DocumentHeaderInput {
+  readonly customerId: string
+  readonly contactPersonId?: string
+  readonly invoiceAddressId?: string
+  readonly deliveryAddressId?: string
+  readonly documentDate?: string
+  readonly currencyCode?: string
+  readonly pricelistId?: string
+  readonly paymentTermId?: string
+  readonly incoterm?: string
+  readonly salesRepUserId?: string
+  readonly notesCustomer?: string
+  readonly notesInternal?: string
+}
+
+export interface QuotationInput extends DocumentHeaderInput {
+  readonly validUntil?: string
+  /** CreateQuotation: crm ve portal satırlarla birlikte açar */
+  readonly lines?: SalesLineInput[]
+  readonly source?: string
+}
+
+export interface SalesOrderInput extends DocumentHeaderInput {
+  readonly customerPoNo?: string
+  readonly customerPoDate?: string
+  readonly requestedDate?: string
+  readonly invoicePolicy?: InvoicePolicyDto
+  readonly lines?: SalesLineInput[]
+}
+
+export interface SalesLineInput {
+  readonly type?: LineTypeDto
+  readonly variantId?: string
+  readonly description?: string
+  readonly qty?: string
+  readonly uomCode?: string
+  /** Boşsa fiyat listesinden bulunur (iş kuralı 1) */
+  readonly unitPrice?: string
+  readonly discount1?: string
+  readonly discount2?: string
+  readonly discount3?: string
+  readonly isOptional?: boolean
+}
+
+export interface CustomerTermsDto {
+  readonly customerId: string
+  readonly pricelistId: string | null
+  /** Bu müşteride izin verilen en yüksek satır iskontosu (yüzde metni) */
+  readonly maxDiscount: string | null
+  readonly invoicePolicy: InvoicePolicyDto | null
+  readonly notes: string
+  readonly version: number
+}
+
+export interface LostReasonDto {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+  readonly isActive: boolean
+  readonly version: number
+}
+
+export interface SalesSettingsDto {
+  readonly quotationValidityDays: number
+  readonly defaultInvoicePolicy: InvoicePolicyDto
+  readonly discountLevels: 1 | 2 | 3
+  readonly creditCheck: 'off' | 'warn' | 'block'
+  readonly deliveryTolerance: string
+  readonly showMargin: boolean
+  readonly version: number
+}
+
+/** Belge ekranı için seçenek listeleri (diğer modüllerden okunur). */
+export interface SalesLookupsDto {
+  readonly customers: ReadonlyArray<{ id: string; code: string; name: string }>
+  readonly variants: ReadonlyArray<{ id: string; code: string; name: string }>
+  readonly pricelists: ReadonlyArray<{ id: string; code: string; name: string; currencyCode: string }>
+  readonly currencies: readonly string[]
+  readonly paymentTerms: ReadonlyArray<{ id: string; name: string }>
+  readonly incoterms: ReadonlyArray<{ code: string; name: string }>
+  readonly users: ReadonlyArray<{ id: string; name: string }>
+  readonly lostReasons: ReadonlyArray<{ id: string; name: string }>
+  readonly units: ReadonlyArray<{ code: string; name: string }>
+}
+
+/** Müşteri seçilince belgeye önerilen varsayılanlar. */
+export interface CustomerDefaultsDto {
+  readonly customerId: string
+  readonly currencyCode: string
+  readonly paymentTermId: string | null
+  readonly incoterm: string | null
+  readonly salesRepUserId: string | null
+  readonly pricelistId: string | null
+  readonly invoiceAddressId: string | null
+  readonly deliveryAddressId: string | null
+  readonly addresses: ReadonlyArray<{ id: string; type: string; text: string }>
+  readonly people: ReadonlyArray<{ id: string; name: string }>
+  readonly riskStatus: string
+}
+
+export interface ListFilter {
+  readonly status?: string
+  readonly customerId?: string
+}
+
+// --- Sorgular -------------------------------------------------------------------------------
+
+export const ListQuotations = defineQuery<ListFilter, QuotationDto[]>('sales.list-quotations.v1')
+export const GetQuotation = defineQuery<{ readonly id: string }, QuotationDetailDto>('sales.get-quotation.v1')
+export const ListSalesOrders = defineQuery<ListFilter, SalesOrderDto[]>('sales.list-orders.v1')
+export const GetSalesOrder = defineQuery<{ readonly id: string }, SalesOrderDetailDto>('sales.get-order.v1')
+export const ListOpenOrdersByCustomer = defineQuery<{ readonly customerId: string }, SalesOrderDto[]>(
+  'sales.list-open-orders-by-customer.v1'
+)
+/** Onaylı ama faturalanmamış sipariş tutarı (şirket para biriminde); finance risk hesabı da kullanır. */
+export const GetOpenOrderExposure = defineQuery<
+  { readonly customerId: string; readonly excludeOrderId?: string },
+  { readonly amount: string; readonly currencyCode: string; readonly orderCount: number }
+>('sales.get-open-order-exposure.v1')
+export const GetSalesLookups = defineQuery<Record<string, never>, SalesLookupsDto>('sales.get-lookups.v1')
+export const GetCustomerDefaults = defineQuery<{ readonly customerId: string }, CustomerDefaultsDto>(
+  'sales.get-customer-defaults.v1'
+)
+export const ListCustomerTerms = defineQuery<Record<string, never>, CustomerTermsDto[]>('sales.list-customer-terms.v1')
+export const GetCustomerTerms = defineQuery<{ readonly customerId: string }, CustomerTermsDto>(
+  'sales.get-customer-terms.v1'
+)
+export const ListLostReasons = defineQuery<{ readonly includeInactive?: boolean }, LostReasonDto[]>(
+  'sales.list-lost-reasons.v1'
+)
+export const GetSalesSettings = defineQuery<Record<string, never>, SalesSettingsDto>('sales.get-settings.v1')
+
+// --- Komutlar -------------------------------------------------------------------------------
+
+export const CreateQuotation = defineCommand<QuotationInput, QuotationDetailDto>('sales.create-quotation.v1')
+export const UpdateQuotation = defineCommand<
+  QuotationInput & { readonly id: string; readonly version: number },
+  QuotationDetailDto
+>('sales.update-quotation.v1')
+/** Satırların tamamını değiştirir; fiyat, vergi ve toplamlar yeniden hesaplanır. */
+export const SaveQuotationLines = defineCommand<
+  { readonly id: string; readonly version: number; readonly lines: SalesLineInput[] },
+  QuotationDetailDto
+>('sales.save-quotation-lines.v1')
+export const SendQuotation = defineCommand<{ readonly id: string; readonly version: number }, QuotationDetailDto>(
+  'sales.send-quotation.v1'
+)
+export const MarkQuotationWon = defineCommand<{ readonly id: string; readonly version: number }, QuotationDetailDto>(
+  'sales.mark-quotation-won.v1'
+)
+export const MarkQuotationLost = defineCommand<
+  { readonly id: string; readonly version: number; readonly reasonId: string; readonly note?: string },
+  QuotationDetailDto
+>('sales.mark-quotation-lost.v1')
+/** Tekliften sipariş açar; opsiyonel satırlardan yalnızca seçilenler aktarılır (iş kuralı 13). */
+export const ConfirmQuotation = defineCommand<
+  { readonly id: string; readonly version: number; readonly optionalLineIds?: string[] },
+  { readonly orderId: string; readonly orderNumber: string }
+>('sales.confirm-quotation.v1')
+export const DeleteQuotation = defineCommand<{ readonly id: string }, void>('sales.delete-quotation.v1')
+
+export const CreateSalesOrder = defineCommand<SalesOrderInput, SalesOrderDetailDto>('sales.create-order.v1')
+export const UpdateSalesOrder = defineCommand<
+  SalesOrderInput & { readonly id: string; readonly version: number },
+  SalesOrderDetailDto
+>('sales.update-order.v1')
+export const SaveSalesOrderLines = defineCommand<
+  { readonly id: string; readonly version: number; readonly lines: SalesLineInput[] },
+  SalesOrderDetailDto
+>('sales.save-order-lines.v1')
+export const ConfirmSalesOrder = defineCommand<{ readonly id: string; readonly version: number }, SalesOrderDetailDto>(
+  'sales.confirm-order.v1'
+)
+export const CancelSalesOrder = defineCommand<
+  { readonly id: string; readonly version: number; readonly reason?: string },
+  SalesOrderDetailDto
+>('sales.cancel-order.v1')
+export const CloseSalesOrder = defineCommand<{ readonly id: string; readonly version: number }, SalesOrderDetailDto>(
+  'sales.close-order.v1'
+)
+export const DeleteSalesOrder = defineCommand<{ readonly id: string }, void>('sales.delete-order.v1')
+
+export const SaveCustomerTerms = defineCommand<
+  {
+    readonly customerId: string
+    readonly pricelistId?: string
+    readonly maxDiscount?: string
+    readonly invoicePolicy?: InvoicePolicyDto
+    readonly notes?: string
+  },
+  CustomerTermsDto
+>('sales.save-customer-terms.v1')
+export const SaveLostReason = defineCommand<
+  {
+    readonly id?: string
+    readonly version?: number
+    readonly code: string
+    readonly name: string
+    readonly isActive?: boolean
+  },
+  LostReasonDto
+>('sales.save-lost-reason.v1')
+export const UpdateSalesSettings = defineCommand<
+  Omit<SalesSettingsDto, 'version'> & { readonly version: number },
+  SalesSettingsDto
+>('sales.update-settings.v1')

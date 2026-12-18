@@ -1,0 +1,101 @@
+{
+  "id": "sales",
+  "name": "Satış ve pazarlama",
+  "version": "1.0.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "product": "^1.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "data": {
+    "tablePrefix": "sales_",
+    "tables": [
+      {
+        "name": "sales_quotations",
+        "scope": "company"
+      },
+      {
+        "name": "sales_quotation_lines",
+        "scope": "company"
+      },
+      {
+        "name": "sales_orders",
+        "scope": "company"
+      },
+      {
+        "name": "sales_order_lines",
+        "scope": "company"
+      },
+      {
+        "name": "sales_customer_terms",
+        "scope": "company"
+      },
+      {
+        "name": "sales_lost_reasons",
+        "scope": "company"
+      },
+      {
+        "name": "sales_settings",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "sales.quotation-sent.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.quotation-won.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.quotation-lost.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.order-confirmed.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.order-cancelled.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.order-done.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "sales.quotation.read",
+    "sales.quotation.create",
+    "sales.quotation.update",
+    "sales.quotation.delete",
+    "sales.quotation.send",
+    "sales.quotation.confirm",
+    "sales.order.read",
+    "sales.order.read-all",
+    "sales.order.create",
+    "sales.order.update",
+    "sales.order.delete",
+    "sales.order.confirm",
+    "sales.order.cancel",
+    "sales.order.close",
+    "sales.order.override-price",
+    "sales.discount-agreement.manage",
+    "sales.settings.manage"
+  ]
+}

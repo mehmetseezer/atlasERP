@@ -1,0 +1,57 @@
+{{-- Satış ve pazarlama · Ana veriler · Müşteri ticari ayarları --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Müşteri ticari ayarları', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Müşteri ticari ayarları', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Ana veriler' }, { label: 'Müşteri ticari ayarları' }], meta: [{ text: rows.length + ' müşteri' }] })
+  @include('sales::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Müşteri</th>
+        <th scope="col">Fiyat listesi</th>
+        <th scope="col" class="ax-num">En yüksek iskonto</th>
+        <th scope="col">Faturalanacak miktar</th>
+        <th scope="col">Not</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>
+            @if(canManage)
+              <a href="{{ r.editUrl }}">{{ r.customerName }}</a>
+            @else
+              {{ r.customerName }}
+            @end
+            <span class="ax-muted">{{ r.customerCode }}</span>
+          </td>
+          <td>{{ r.pricelistName }}</td>
+          <td class="ax-num">{{ r.discountText }}</td>
+          <td>{{ r.policyText }}</td>
+          <td>{{ r.notes || '–' }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Henüz müşteriye özel ayar yok', description: 'Bir müşteriye özel fiyat listesi bağladığınızda teklif ve siparişte önce o listeye bakılır.' })
+  @end
+  @if(canManage)
+    <form id="terms-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+      {{ csrfField() }}
+      @component('ui::components/accordion', { title: values.customerId ? 'Müşteri ayarını düzenle' : 'Müşteri ayarı ekle', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Müşteri' })
+            @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, options: customerOptions, searchable: true, placeholder: 'Müşteri seçin', required: true, error: err('customerId') })
+            @!component('ui::components/select', { name: 'pricelistId', label: 'Fiyat listesi', value: values.pricelistId, options: pricelistOptions, placeholder: 'Belgedeki liste', error: err('pricelistId'), hint: 'Fiyat bulma sırasında ilk bu listeye bakılır.' })
+          @end
+          @component('ui::components/field_group', { title: 'Koşullar' })
+            @!component('ui::components/input', { name: 'maxDiscount', label: 'En yüksek satır iskontosu (%)', value: values.maxDiscount, error: err('maxDiscount'), attributes: { inputmode: 'decimal' } })
+            @!component('ui::components/select', { name: 'invoicePolicy', label: 'Faturalanacak miktar', value: values.invoicePolicy, options: policyOptions, placeholder: 'Satış ayarındaki', error: err('invoicePolicy') })
+            @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, rows: 2, error: err('notes') })
+            <div>
+              @!component('ui::components/button', { text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit' })
+            </div>
+          @end
+        </div>
+      @end
+    </form>
+  @end
+@end

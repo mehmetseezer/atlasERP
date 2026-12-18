@@ -1,0 +1,23 @@
+import type { PublisherRegistry } from '@atlas/sdk'
+import {
+  OrderCancelledV1,
+  OrderConfirmedV1,
+  OrderDoneV1,
+  QuotationLostV1,
+  QuotationSentV1,
+  QuotationWonV1,
+  parseOrderConfirmedV1,
+  parseOrderRefV1,
+  parseQuotationLostV1,
+  parseQuotationSentV1,
+  parseQuotationWonV1,
+} from '../../contracts/index.ts'
+
+export function registerPublishers(publish: PublisherRegistry): void {
+  publish.register({ event: QuotationSentV1, validate: parseQuotationSentV1 })
+  publish.register({ event: QuotationWonV1, validate: parseQuotationWonV1 })
+  publish.register({ event: QuotationLostV1, validate: parseQuotationLostV1 })
+  publish.register({ event: OrderConfirmedV1, validate: parseOrderConfirmedV1 })
+  publish.register({ event: OrderCancelledV1, validate: parseOrderRefV1 })
+  publish.register({ event: OrderDoneV1, validate: parseOrderRefV1 })
+}
