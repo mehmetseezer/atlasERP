@@ -2,11 +2,18 @@
  * Cari listeleri ve cari kartı (Modül Kitapçığı contacts, "Ekranlar ve menü").
  */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  respond,
+  type CustomFieldDefinition,
+  type CustomFieldValue,
+  type HttpRequestContext,
+  type HttpResponse,
+} from '@atlas/sdk'
 import {
   CreatePartner,
   DeletePartner,
   GetPartner,
+  GetPartnerCustomFields,
   GetPartnerLookups,
   ListPartnerGroups,
   ListPartners,
@@ -194,6 +201,35 @@ const formValues = (ctx: HttpRequestContext): Values => ({
   isActive: flag(ctx.body.isActive),
 })
 
+/** Özel alan değerinin özet metni (bölüm başlığında). */
+function customText(d: CustomFieldDefinition, v: CustomFieldValue | undefined): string {
+  if (v === undefined || v === '') return '–'
+  if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır'
+  const label = (x: string) => d.options.find((o) => o.value === x)?.label ?? x
+  if (Array.isArray(v)) return v.map(label).join(', ') || '–'
+  if (d.type === 'decimal') return formatAmount(String(v))
+  if (d.type === 'date') return String(v).split('-').reverse().join('.')
+  return label(String(v))
+}
+
+/**
+ * Formdan gelen `custom[kod]` değerlerini alan tanımına göre toplar: çoklu seçim liste, diğerleri
+ * tek değer (evet/hayır için gizli "false" ile işaretli kutunun son değeri). Tanım yoksa gönderilmez.
+ */
+async function customInput(ctx: HttpRequestContext): Promise<Record<string, unknown> | undefined> {
+  const { definitions } = await ctx.queries.ask(GetPartnerCustomFields, {})
+  if (definitions.length === 0) return undefined
+  const body =
+    ctx.body.custom && typeof ctx.body.custom === 'object' ? (ctx.body.custom as Record<string, unknown>) : {}
+  const out: Record<string, unknown> = {}
+  for (const d of definitions) {
+    const raw = body[d.code]
+    if (d.type === 'multiselect') out[d.code] = list(raw)
+    else out[d.code] = Array.isArray(raw) ? raw[raw.length - 1] : (raw ?? null)
+  }
+  return out
+}
+
 function toInput(v: Values): PartnerInput {
   const text = (k: string) => (typeof v[k] === 'string' && v[k] !== '' ? { [k]: v[k] as string } : {})
   return {
@@ -219,6 +255,7 @@ function toInput(v: Values): PartnerInput {
     ...text('mersisNo'),
     ...text('notes'),
     ...(v.isDesignatedBuyer ? { isDesignatedBuyer: true } : {}),
+    ...(v.custom ? { custom: v.custom as Record<string, unknown> } : {}),
   }
 }
 
@@ -236,13 +273,17 @@ export async function partnerForm(
   status?: number
 ): Promise<HttpResponse> {
   const partner = data.partner
-  const [l, canUpdate, canRisk, canDelete, children] = await Promise.all([
+  const [l, canUpdate, canRisk, canDelete, children, custom] = await Promise.all([
     lookups(ctx),
     partner ? ctx.can('contacts.partner.update') : Promise.resolve(true),
     partner ? ctx.can('contacts.partner.risk') : Promise.resolve(false),
     partner ? ctx.can('contacts.partner.delete') : Promise.resolve(false),
     partner ? childNames(ctx, partner) : Promise.resolve(undefined),
+    ctx.queries.ask(GetPartnerCustomFields, partner ? { id: partner.id } : {}),
   ])
+  const customErrors: Record<string, string> = {}
+  for (const [path, message] of Object.entries(extra.failure?.fields ?? {}))
+    if (path.startsWith('custom.')) customErrors[path.slice(7)] = message
   const id = partner?.id ?? ''
   const childLinks = (kind: 'addresses' | 'people' | 'bank-accounts') => ({
     create: partner ? ctx.url(`${kind}.new`, { id }) : '',
@@ -264,6 +305,18 @@ export async function partnerForm(
         ctx.query.saved === 'risk' ||
         (partner ? partner.riskStatus !== 'normal' : false),
       children,
+      customFields: {
+        // Zorunlu ama boş alan varsa bölüm açık gelir (kapalı bölümdeki zorunlu alan formu sessizce durdurmasın).
+        open:
+          Object.keys(customErrors).length > 0 ||
+          custom.definitions.some((d) => d.required && customText(d, custom.values[d.code]) === '–'),
+        summary: custom.definitions
+          .slice(0, 3)
+          .map((d) => ({ label: d.label, value: customText(d, custom.values[d.code]) })),
+        definitions: custom.definitions,
+        values: (data.values.custom as Record<string, unknown> | undefined) ?? custom.values,
+        errors: customErrors,
+      },
       riskOptions: Object.entries(RISK_LABELS).map(([value, label]) => ({ value, label })),
       creditValues: extra.creditValues ?? {
         creditLimit: partner?.creditLimit ?? '',
@@ -321,7 +374,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const values = formValues(ctx)
+  const values: Values = { ...formValues(ctx), custom: await customInput(ctx) }
   try {
     const partner = await ctx.commands.dispatch(CreatePartner, toInput(values))
     return respond.redirect(`${ctx.url('partners.show', { id: partner.id })}?saved=1`)
@@ -344,7 +397,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const id = ctx.params.id!
-  const values = formValues(ctx)
+  const values: Values = { ...formValues(ctx), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdatePartner, {
       ...toInput(values),

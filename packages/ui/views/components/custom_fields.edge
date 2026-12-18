@@ -1,0 +1,48 @@
+{{--
+  Atlas v4 — Özel alanlar (ADR-0010): kayıt formunun "Ek bilgiler" alanları.
+  Props: definitions (CustomFieldDefinition[]), values (kod → değer), errors (kod → hata metni),
+         disabled, prefix (form adı öneki, varsayılan 'custom')
+  Alan adları `custom[kod]` biçimindedir; çoklu seçim `custom[kod][]`. Evet/hayır alanı işaretsiz
+  gönderildiğinde "false" gider.
+--}}
+@let(definitions = $props.get('definitions') || [])
+@let(values = $props.get('values') || {})
+@let(errors = $props.get('errors') || {})
+@let(disabled = Boolean($props.get('disabled')))
+@let(prefix = $props.get('prefix') || 'custom')
+@let(fieldName = (d) => prefix + '[' + d.code + ']')
+@let(display = (d) => values[d.code] === undefined || values[d.code] === null ? '' : (d.type === 'decimal' ? String(values[d.code]).replace('.', ',') : String(values[d.code])))
+<div class="ax-form-grid">
+  @component('ui::components/field_group', { title: 'Ek bilgiler' })
+    @each(d in definitions)
+      @if(d.type === 'longtext')
+        @!component('ui::components/textarea', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), rows: 3, maxlength: d.maxLength || undefined, required: d.required, disabled: disabled, hint: d.help || undefined, error: errors[d.code] })
+      @elseif(d.type === 'integer')
+        @!component('ui::components/input', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), type: 'number', step: 1, min: d.min === null ? undefined : d.min, max: d.max === null ? undefined : d.max, required: d.required, disabled: disabled, hint: d.help || undefined, error: errors[d.code] })
+      @elseif(d.type === 'decimal')
+        @!component('ui::components/input', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), inputmode: 'decimal', required: d.required, disabled: disabled, hint: d.help || ('En çok ' + (d.scale === null ? 2 : d.scale) + ' ondalık basamak'), error: errors[d.code] })
+      @elseif(d.type === 'date')
+        @!component('ui::components/datepicker', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), required: d.required, disabled: disabled, hint: d.help || undefined, error: errors[d.code] })
+      @elseif(d.type === 'boolean')
+        <input type="hidden" name="{{ fieldName(d) }}" value="false">
+        @!component('ui::components/switch', { name: fieldName(d), id: 'cf_' + d.code, value: 'true', checked: values[d.code] === true || values[d.code] === 'true', label: d.label, description: d.help || undefined, disabled: disabled })
+      @elseif(d.type === 'select')
+        @!component('ui::components/select', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), options: d.options, placeholder: 'Seçin', required: d.required, disabled: disabled, hint: d.help || undefined, error: errors[d.code] })
+      @elseif(d.type === 'multiselect')
+        <div class="ax-field" role="group" aria-labelledby="cf_{{ d.code }}_label">
+          <span class="ax-field__label" id="cf_{{ d.code }}_label">{{ d.label }}{{ d.required ? ' *' : '' }}</span>
+          @each(o in d.options)
+            @!component('ui::components/checkbox', { name: fieldName(d) + '[]', id: 'cf_' + d.code + '_' + o.value, value: o.value, label: o.label, checked: Array.isArray(values[d.code]) && values[d.code].includes(o.value), disabled: disabled })
+          @end
+          @if(errors[d.code])
+            <p class="ax-field__error">{{ errors[d.code] }}</p>
+          @elseif(d.help)
+            <p class="ax-field__hint">{{ d.help }}</p>
+          @end
+        </div>
+      @else
+        @!component('ui::components/input', { name: fieldName(d), id: 'cf_' + d.code, label: d.label, value: display(d), required: d.required, disabled: disabled, hint: d.help || (d.type === 'link' ? 'Bağlı kaydın kimliği' : undefined), error: errors[d.code] })
+      @end
+    @end
+  @end
+</div>

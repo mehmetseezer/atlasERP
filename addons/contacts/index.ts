@@ -32,6 +32,7 @@ export default defineModule({
     }
     registerPermissions(ctx.permissions)
     ctx.extensions.declare(PartnerDeleteCheck)
+    ctx.customFields.target({ type: 'contacts.partner', label: 'Cari' })
     registerPublishers(ctx.events.publish)
     for (const handler of [
       ...contactsCommandHandlers(deps),

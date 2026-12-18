@@ -2,7 +2,13 @@
  * contacts sözleşmeleri (Modül Kitapçığı contacts, "Sözleşmeler"). Diğer modüller cariye
  * yalnızca bu sorgu, komut ve olaylarla erişir.
  */
-import { defineCommand, defineDecisionPoint, defineQuery } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineDecisionPoint,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+} from '@atlas/sdk'
 
 export type PartnerKindDto = 'company' | 'person'
 export type PartnerRoleDto = 'customer' | 'supplier' | 'prospect'
@@ -138,6 +144,8 @@ export interface PartnerInput {
   readonly notes?: string
   readonly isDesignatedBuyer?: boolean
   readonly isActive?: boolean
+  /** Özel alan değerleri (alan kodu → değer; ADR-0010). Verilirse zorunlu alanlar denetlenir. */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 export interface PartnerTaxProfileDto {
@@ -384,3 +392,9 @@ export const UpdateContactsSettings = defineCommand<
  */
 export const DeletePartner = defineCommand<{ readonly id: string }, void>('contacts.delete-partner.v1')
 export const PartnerDeleteCheck = defineDecisionPoint<{ readonly partnerId: string }>('contacts.partner-delete')
+
+/** Cari kartının "Ek bilgiler" bölümü: etkin özel alan tanımları ve (id verilirse) kartın değerleri. */
+export const GetPartnerCustomFields = defineQuery<
+  { readonly id?: string },
+  { definitions: CustomFieldDefinition[]; values: CustomFieldValues }
+>('contacts.get-partner-custom-fields.v1')

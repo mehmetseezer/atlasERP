@@ -1,0 +1,85 @@
+{{-- Sistem yönetimi · Kurulum · Özel alan tanımı --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(locked = Boolean(field && field.usage > 0))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Özel alan', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'custom-field-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  <div style="height: 14px"></div>
+  @if(field)
+    @!component('ui::components/record_header', {
+      number: field.code,
+      title: field.label,
+      variant: 'primary',
+      badge: field.active ? { text: 'Etkin', variant: 'success' } : { text: 'Pasif', variant: 'neutral' },
+      meta: [{ icon: 'ti ti-forms', text: field.targetLabel }, { text: typeLabels[field.type] }]
+    })
+  @else
+    @!component('ui::components/page_header', {
+      title: 'Yeni özel alan',
+      breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Özel alanlar', href: links.index }, { label: 'Yeni' }]
+    })
+  @end
+  @include('base::partials/_messages')
+  <div class="ax-workarea">
+    <div class="ax-workarea__main">
+      <form id="custom-field-form" method="POST" action="{{ links.action }}" data-turbo="false" x-data="{ type: {{ JSON.stringify(values.type) }} }" @change="if ($event.target.name === 'type') type = $event.target.value">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ values.version }}">
+        @component('ui::components/accordion', { title: 'Genel', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Alan' })
+              @!component('ui::components/select', { name: 'resourceType', label: 'Kayıt türü', value: values.resourceType, options: targetOptions, required: true, disabled: Boolean(field), error: err('resourceType'), hint: field ? 'Kayıt türü sonradan değiştirilemez.' : undefined })
+              @!component('ui::components/input', { name: 'label', label: 'Etiket', value: values.label, required: true, error: err('label') })
+              @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, required: true, disabled: Boolean(field), error: err('code'), hint: 'Küçük harf, rakam ve alt çizgi (ör. sektor). İçe/dışa aktarmada sütun adıdır; sonradan değiştirilemez.' })
+              @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, options: typeOptions, required: true, disabled: locked, error: err('type'), hint: locked ? field.usage + ' kayıtta değeri olduğu için türü değiştirilemez.' : undefined })
+            @end
+            @component('ui::components/field_group', { title: 'Davranış' })
+              @!component('ui::components/switch', { name: 'required', value: 'true', checked: values.required, label: 'Zorunlu', description: 'Kart kaydedilirken boş bırakılamaz.' })
+              @!component('ui::components/switch', { name: 'filterable', value: 'true', checked: values.filterable, label: 'Filtrelenebilir', description: 'Listelerde ve raporlarda bu alana göre arama yapılabilir.' })
+              @if(field)
+                @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active, label: 'Etkin', description: 'Pasif alan kartta görünmez; kayıtlı değerleri silinmez.' })
+              @end
+              @!component('ui::components/input', { name: 'sequence', label: 'Sıra', value: values.sequence, type: 'number', min: 0, max: 9999, error: err('sequence'), hint: 'Kartta küçük sıra önce gösterilir.' })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Değer kuralları', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Tür ayarları' })
+              <div x-show="type === 'text' || type === 'longtext'">
+                @!component('ui::components/input', { name: 'maxLength', label: 'En çok karakter', value: values.maxLength, type: 'number', min: 1, error: err('maxLength'), hint: 'Boş bırakılırsa metinde 255, uzun metinde 4000.' })
+              </div>
+              <div x-show="type === 'decimal'">
+                @!component('ui::components/input', { name: 'scale', label: 'Ondalık basamak', value: values.scale, type: 'number', min: 0, max: 6, error: err('scale') })
+              </div>
+              <div x-show="type === 'integer' || type === 'decimal'">
+                @!component('ui::components/input', { name: 'min', label: 'En az', value: values.min, error: err('min') })
+                @!component('ui::components/input', { name: 'max', label: 'En çok', value: values.max, error: err('max') })
+              </div>
+              <div x-show="type === 'select' || type === 'multiselect'">
+                @!component('ui::components/textarea', { name: 'options', label: 'Seçenekler', value: values.options, rows: 6, error: err('options'), hint: 'Her satıra bir seçenek. Kodu ayrı tutmak için "kod=Etiket" yazın (ör. kobi=KOBİ). Kullanımdaki seçenek kaldırılamaz.' })
+              </div>
+              <div x-show="type === 'link'">
+                @!component('ui::components/select', { name: 'linkType', label: 'Bağlanacak kayıt türü', value: values.linkType, options: targetOptions, placeholder: 'Seçin', error: err('linkType') })
+              </div>
+              <p class="ax-muted" x-show="type === 'date' || type === 'boolean'">Bu tür için ek ayar yok.</p>
+            @end
+            @component('ui::components/field_group', { title: 'Yardım' })
+              @!component('ui::components/textarea', { name: 'help', label: 'Açıklama', value: values.help, rows: 3, maxlength: 200, error: err('help'), hint: 'Kartta alanın altında gösterilir.' })
+            @end
+          </div>
+        @end
+      </form>
+    </div>
+    @if(field)
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'usage', title: 'Kullanım' }] })
+        @slot('usage')
+          @!component('ui::components/kv_list', { items: [{ label: 'Değeri olan kayıt', value: String(field.usage) }, { label: 'Kayıt türü', value: field.targetLabel }, { label: 'Sürüm', value: String(field.version) }] })
+        @end
+      @end
+    @end
+  </div>
+@end

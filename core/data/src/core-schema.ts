@@ -343,6 +343,51 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       ALTER TABLE core_sequence_overrides ADD COLUMN pending_reset TEXT CHECK (pending_reset IS NULL OR pending_reset IN ('never','yearly','monthly'));
       ALTER TABLE core_sequence_overrides ADD COLUMN pending_from TEXT;`,
   },
+  {
+    // ADR-0010: tipli, şirket kapsamlı özel alanlar. Tanım ve değer ayrı tablodadır; sahip tabloya kolon eklenmez.
+    // Değerler tipli kolonlarda tutulur (JSON içinde sorgu yok); çoklu seçim her seçenek için bir satırdır.
+    id: '0020_core_custom_fields',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_custom_fields (
+        id TEXT PRIMARY KEY,
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        code TEXT NOT NULL,
+        label TEXT NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('text','longtext','integer','decimal','date','boolean','select','multiselect','link')),
+        required INTEGER NOT NULL DEFAULT 0,
+        filterable INTEGER NOT NULL DEFAULT 0,
+        options TEXT,
+        min_value INTEGER,
+        max_value INTEGER,
+        max_length INTEGER,
+        scale INTEGER,
+        link_type TEXT,
+        help TEXT,
+        sequence INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        version INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS core_custom_fields_code_uq ON core_custom_fields (company_id, resource_type, code);
+      CREATE TABLE IF NOT EXISTS core_custom_values (
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        field_id TEXT NOT NULL REFERENCES core_custom_fields (id),
+        seq INTEGER NOT NULL DEFAULT 0,
+        value_text TEXT,
+        value_int INTEGER,
+        value_date TEXT,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, field_id, resource_id, seq)
+      );
+      CREATE INDEX IF NOT EXISTS core_custom_values_resource_idx ON core_custom_values (company_id, resource_type, resource_id);
+      CREATE INDEX IF NOT EXISTS core_custom_values_text_idx ON core_custom_values (company_id, field_id, value_text);
+      CREATE INDEX IF NOT EXISTS core_custom_values_int_idx ON core_custom_values (company_id, field_id, value_int);
+      CREATE INDEX IF NOT EXISTS core_custom_values_date_idx ON core_custom_values (company_id, field_id, value_date);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -358,6 +403,8 @@ export const CORE_TABLES = [
   'core_files',
   'core_activity',
   'core_followers',
+  'core_custom_fields',
+  'core_custom_values',
   'core_jobs',
   'core_schedule_locks',
   'core_secrets',

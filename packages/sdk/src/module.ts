@@ -10,6 +10,7 @@ import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterRegistry } from './parameters.ts'
 import type { IdentityRegistry } from './identity.ts'
 import type { AdministrationRegistry } from './administration.ts'
+import type { CustomFieldRegistry } from './custom-fields.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -119,6 +120,8 @@ export interface RegisterContext {
   readonly extensions: ExtensionRegistry
   /** Tarihli parametre tanımları (varsayılan dönem değerleriyle). */
   readonly parameters: ParameterRegistry
+  /** Özel alan hedefleri: kurumun alan ekleyebileceği kayıt türleri (ADR-0010). */
+  readonly customFields: CustomFieldRegistry
   /** Yalnızca 'identity' kabiliyeti bildirilmişse: kimlik sağlayıcıyı bağlar. */
   readonly identity: IdentityRegistry
   /** Yalnızca 'administration' kabiliyeti ve core güveniyle: numara serileri, modüller, denetim kaydı. */

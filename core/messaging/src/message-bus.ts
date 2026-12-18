@@ -21,6 +21,7 @@ import type {
   ParameterAccess,
   NotificationAccess,
   CacheAccess,
+  CustomFieldAccess,
   SecretAccess,
   JobQueueAccess,
   HandlerAccess,
@@ -68,6 +69,8 @@ export interface MessageBusOptions {
   parameters?: { access(): ParameterAccess }
   notifications?: { accessFor(owner: string): NotificationAccess }
   cache?: { accessFor(owner: string): CacheAccess }
+  /** Özel alanlar (core-services CustomFieldService, ADR-0010). */
+  customFields?: { access(): CustomFieldAccess }
 }
 
 /** Bus'ın etkinlik akışından beklediği yüzey. */
@@ -164,6 +167,23 @@ export class MessageBus implements CommandBus, QueryBus {
 
   ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O> {
     return this.#measured('query', query.name, input) as Promise<O>
+  }
+
+  /** Query'de yalnızca okuma; servis yoksa okuma boş döner, yazma hata verir. */
+  #customFields(kind: 'command' | 'query'): CustomFieldAccess {
+    const service = this.#options.customFields?.access()
+    const write = (): never => {
+      if (kind === 'query') throw new InfrastructureError('Query handler özel alan yazamaz.')
+      throw new InfrastructureError('Özel alan servisi yapılandırılmamış.')
+    }
+    return {
+      definitions: (type) => (service ? service.definitions(type) : Promise.resolve([])),
+      values: (type, id) => (service ? service.values(type, id) : Promise.resolve({})),
+      search: (type, code, value) => (service ? service.search(type, code, value) : Promise.resolve([])),
+      set: (type, id, input, options) =>
+        service && kind === 'command' ? service.set(type, id, input, options) : write(),
+      remove: (type, id) => (service && kind === 'command' ? service.remove(type, id) : write()),
+    }
   }
 
   async #measured(kind: 'command' | 'query', name: string, input: unknown, idempotencyKey?: string): Promise<unknown> {
@@ -301,6 +321,7 @@ export class MessageBus implements CommandBus, QueryBus {
         delete: () => {},
         getOrSet: (_k, _t, load) => load(),
       },
+      customFields: this.#customFields(kind),
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')

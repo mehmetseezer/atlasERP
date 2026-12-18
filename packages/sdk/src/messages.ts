@@ -7,6 +7,7 @@ import type { ExtensionAccess } from './extension-access.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
 import type { CacheAccess, NotificationAccess } from './notifications.ts'
+import type { CustomFieldAccess } from './custom-fields.ts'
 
 /**
  * Command/Query tanımları contracts/ altında durur; diğer modüller bunları
@@ -68,6 +69,8 @@ export interface HandlerContext {
   readonly notifications: NotificationAccess
   /** Modül ve şirket kapsamlı önbellek. */
   readonly cache: CacheAccess
+  /** Özel alan değerleri (ADR-0010); yazma command transaction'ı içinde. */
+  readonly customFields: CustomFieldAccess
   /** Transaction başarıyla commit edilince çalışır (yalnızca command; önbellek temizliği vb.). */
   afterCommit(fn: () => void | Promise<void>): void
   /**

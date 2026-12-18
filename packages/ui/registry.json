@@ -2168,6 +2168,38 @@
           }
         }
       }
+    },
+    "custom-fields": {
+      "partial": "ui::components/custom_fields",
+      "file": "views/components/custom_fields.edge",
+      "label": "Custom fields",
+      "icon": "ti ti-forms",
+      "category": "forms",
+      "builder": false,
+      "slots": [],
+      "description": "Özel alanlar (ADR-0010): kayıt formunun \"Ek bilgiler\" alanları",
+      "props": {
+        "definitions": {
+          "type": "array",
+          "description": "CustomFieldDefinition listesi"
+        },
+        "values": {
+          "type": "object",
+          "description": "Alan kodu → değer"
+        },
+        "errors": {
+          "type": "object",
+          "description": "Alan kodu → hata metni"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "prefix": {
+          "type": "string",
+          "default": "custom"
+        }
+      }
     }
   }
 }

@@ -34,6 +34,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       'base.tax.manage',
       'base.sequence.manage',
       'base.settings.manage',
+      'base.custom-field.manage',
       'base.audit.read',
       'base.approval-rule.manage',
       'base.approval.read',

@@ -9,6 +9,8 @@ import {
   InputReader,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -51,6 +53,7 @@ import {
   type PersonDto,
   type PersonInput,
   type PersonRoleDto,
+  GetPartnerCustomFields,
 } from '../contracts/index.ts'
 import {
   ADDRESS_TYPES,
@@ -243,6 +246,18 @@ export function readPartner(r: InputReader): PartnerInput {
 }
 
 // --- Yardımcılar -------------------------------------------------------------------------
+
+/** Özel alan hedefi (ADR-0010): cari kartındaki "Ek bilgiler". */
+export const PARTNER_RESOURCE = 'contacts.partner'
+
+/** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
+function withCustom<T extends PartnerInput>(value: T, input: unknown): T {
+  const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
+  if (custom === undefined) return value
+  if (!custom || typeof custom !== 'object' || Array.isArray(custom))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+  return { ...value, custom: custom as Record<string, unknown> }
+}
 
 const partnerNotFound = () => new NotFoundError('Cari bulunamadı.')
 
@@ -516,6 +531,20 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
+  const customFields: QueryHandlerRegistration<
+    { id?: string },
+    { definitions: CustomFieldDefinition[]; values: CustomFieldValues }
+  > = {
+    query: GetPartnerCustomFields,
+    access: READ,
+    async handle(input, ctx) {
+      const definitions = await ctx.customFields.definitions(PARTNER_RESOURCE)
+      if (!input?.id) return { definitions, values: {} }
+      const row = await loadPartner(deps, ctx, String(input.id))
+      return { definitions, values: await ctx.customFields.values(PARTNER_RESOURCE, row.id) }
+    },
+  }
+
   const get: QueryHandlerRegistration<{ id: string }, PartnerDetailDto> = {
     query: GetPartner,
     access: READ,
@@ -656,7 +685,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
-  return [list, find, get, addresses, taxProfile, groups, lookups]
+  return [list, find, get, addresses, taxProfile, groups, lookups, customFields]
 }
 
 const toGroup = (g: GroupRow, partnerCount: number): PartnerGroupDto => ({
@@ -685,7 +714,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const r = new InputReader(input)
       const value = readPartner(r)
       r.done()
-      return value
+      return withCustom(value, input)
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
@@ -711,6 +740,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
         updated_at: now,
       }
       await deps.t.partners.insert(row)
+      if (input.custom) await ctx.customFields.set(PARTNER_RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource('contacts.partner', row.id)
       await notifyDuplicates(deps, ctx, row, settings)
       ctx.publish(
@@ -731,7 +761,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const value = readPartner(r)
       r.done()
-      return { ...value, id, version }
+      return { ...withCustom(value, input), id, version }
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
@@ -750,6 +780,15 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       }
       const { names: changed, diff } = changedFields(before, patch)
       const version = await deps.t.partners.updateVersioned({ id: before.id }, input.version, patch)
+      if (input.custom) {
+        const was = await ctx.customFields.values(PARTNER_RESOURCE, before.id)
+        const now = await ctx.customFields.set(PARTNER_RESOURCE, before.id, input.custom, { complete: true })
+        for (const code of new Set([...Object.keys(was), ...Object.keys(now)])) {
+          if (JSON.stringify(was[code]) === JSON.stringify(now[code])) continue
+          diff[`custom.${code}`] = { before: was[code] ?? null, after: now[code] ?? null }
+          changed.push(`custom.${code}`)
+        }
+      }
       ctx.audit.resource('contacts.partner', before.id, diff)
       if (changed.length > 0)
         ctx.publish(PartnerUpdatedV1, { partnerId: before.id, changed }, { aggregateId: before.id })
@@ -1079,6 +1118,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       await deps.t.addresses.delete({ partner_id: row.id })
       await deps.t.people.delete({ partner_id: row.id })
       await deps.t.bankAccounts.delete({ partner_id: row.id })
+      await ctx.customFields.remove(PARTNER_RESOURCE, row.id)
       await deps.t.partners.delete({ id: row.id })
       ctx.audit.resource('contacts.partner', row.id, {
         code: { before: row.code, after: null },

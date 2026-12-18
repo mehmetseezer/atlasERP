@@ -1,4 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
+import { customFieldCommandHandlers, customFieldQueryHandlers } from './application/custom-fields.ts'
 import { defineModule } from '@atlas/sdk'
 import { baseTables } from './infrastructure/identity/tables.ts'
 import { masterDataTables } from './infrastructure/master-data/tables.ts'
@@ -92,6 +93,8 @@ export default defineModule({
     for (const handler of systemCommandHandlers(system)) ctx.commands.register(handler as never)
     for (const handler of systemQueryHandlers(system)) ctx.queries.register(handler as never)
     ctx.sequences.define(APPROVAL_SEQUENCE)
+    for (const handler of customFieldCommandHandlers(system)) ctx.commands.register(handler as never)
+    for (const handler of customFieldQueryHandlers(system)) ctx.queries.register(handler as never)
 
     const approval: ApprovalDeps = {
       rules: ctx.data.table<ApprovalRuleRow>('base_approval_rules'),

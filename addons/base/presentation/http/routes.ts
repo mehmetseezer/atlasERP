@@ -4,6 +4,7 @@ import { roleControllers, type PermissionCatalog } from './controllers/roles.con
 import * as companies from './controllers/companies.controller.ts'
 import * as master from './controllers/master-data.controller.ts'
 import * as finance from './controllers/finance.controller.ts'
+import * as customFields from './controllers/custom-fields.controller.ts'
 import * as system from './controllers/system.controller.ts'
 import * as approval from './controllers/approval.controller.ts'
 import * as ws from './controllers/workspace.controller.ts'
@@ -236,6 +237,42 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     handle: system.settingsUpdate,
   })
   http.route({ method: 'GET', path: '/modules', name: 'modules.index', access: settingsManage, handle: system.modules })
+  const fieldManage = { permission: 'base.custom-field.manage' }
+  http.route({
+    method: 'GET',
+    path: '/custom-fields',
+    name: 'custom-fields.index',
+    access: fieldManage,
+    handle: customFields.index,
+  })
+  http.route({
+    method: 'GET',
+    path: '/custom-fields/new',
+    name: 'custom-fields.create',
+    access: fieldManage,
+    handle: customFields.create,
+  })
+  http.route({
+    method: 'POST',
+    path: '/custom-fields',
+    name: 'custom-fields.store',
+    access: fieldManage,
+    handle: customFields.store,
+  })
+  http.route({
+    method: 'GET',
+    path: '/custom-fields/:id',
+    name: 'custom-fields.show',
+    access: fieldManage,
+    handle: customFields.show,
+  })
+  http.route({
+    method: 'POST',
+    path: '/custom-fields/:id',
+    name: 'custom-fields.update',
+    access: fieldManage,
+    handle: customFields.update,
+  })
   http.route({
     method: 'GET',
     path: '/audit',

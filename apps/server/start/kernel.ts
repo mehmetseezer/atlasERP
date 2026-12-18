@@ -72,6 +72,7 @@ import {
   NotificationService,
   ParameterStore,
   SavedViewService,
+  CustomFieldService,
   Scheduler,
   SequenceService,
   ServicesTokens,
@@ -356,6 +357,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const activity = new ActivityService({ tx, context, ids, files, audit, notifications })
       container.register(ServicesTokens.Cache, { useValue: cache })
       container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
+      const customFields = new CustomFieldService({ tx, context, ids })
+      container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
@@ -371,6 +374,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         parameters,
         notifications,
         cache,
+        customFields,
         ids,
         logger,
         authorizer: container.resolve(SecurityTokens.Authorizer),
@@ -397,6 +401,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         jobs,
         extensions,
         parameters,
+        customFields,
         identity: identityHost(container),
         audit: container.resolve(SecurityTokens.Audit),
         logger,

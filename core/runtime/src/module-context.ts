@@ -22,7 +22,13 @@ import type {
   AdminModule,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
-import type { ExtensionRegistry, JobQueue, ParameterStore, SequenceService } from '@atlas/core-services'
+import type {
+  CustomFieldService,
+  ExtensionRegistry,
+  JobQueue,
+  ParameterStore,
+  SequenceService,
+} from '@atlas/core-services'
 import type { PresentationRegistry } from './presentation.ts'
 
 export interface ModuleContextDeps {
@@ -41,6 +47,8 @@ export interface ModuleContextDeps {
   readonly jobs: JobQueue
   readonly extensions: ExtensionRegistry
   readonly parameters: ParameterStore
+  /** Özel alanlar (ADR-0010). Verilmezse hedef bildirimi yok sayılır (yalnızca testler). */
+  readonly customFields?: CustomFieldService
   /** Kimlik sağlayıcı bağlantısı (core-security IdentityBridge + CredentialStore). */
   readonly identity?: IdentityHost
   /** Yönetim portu için denetim kaydı (verilmezse arama boş döner). */
@@ -175,6 +183,11 @@ export function createRegisterContext(
         deps.parameters.define(owner, definition)
       },
     },
+    customFields: {
+      target(target) {
+        deps.customFields?.declareTarget(owner, target)
+      },
+    },
     jobs: {
       register(registration) {
         deps.jobs.register(owner, registration as JobRegistration<unknown>)
@@ -252,6 +265,7 @@ export function rollbackModule(owner: string, deps: ModuleContextDeps): void {
   deps.jobs.removeOwner(owner)
   deps.extensions.removeOwner(owner)
   deps.parameters.removeOwner(owner)
+  deps.customFields?.removeOwner(owner)
   deps.identity?.removeOwner(owner)
 }
 
@@ -264,6 +278,14 @@ function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
     modules: {
       list: () => (deps.modulesInfo ? deps.modulesInfo() : Promise.resolve([])),
     },
+    customFields: {
+      targets: () => deps.customFields?.targets() ?? [],
+      list: (companyId, resourceType) =>
+        deps.customFields ? deps.customFields.list(companyId, resourceType) : Promise.resolve([]),
+      get: (companyId, id) => requireCustomFields(deps).get(companyId, id),
+      save: (companyId, input) => requireCustomFields(deps).save(companyId, input),
+      usage: (companyId, id) => (deps.customFields ? deps.customFields.usage(companyId, id) : Promise.resolve(0)),
+    },
     audit: {
       async search(filter) {
         if (!deps.audit) return { entries: [], hasMore: false }
@@ -275,4 +297,9 @@ function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
       },
     },
   }
+}
+
+function requireCustomFields(deps: ModuleContextDeps): CustomFieldService {
+  if (!deps.customFields) throw new ValidationError('Özel alan servisi yapılandırılmamış.')
+  return deps.customFields
 }

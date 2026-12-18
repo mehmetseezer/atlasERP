@@ -4,6 +4,7 @@
  * kabiliyetini bildiren ve güveni 'core' olan modüle (base) açar.
  */
 import type { SequenceReset } from './sequences.ts'
+import type { CustomFieldDefinition, CustomFieldDefinitionInput, CustomFieldTarget } from './custom-fields.ts'
 
 export interface AdminSequence {
   readonly code: string
@@ -91,6 +92,17 @@ export interface AdministrationAccess {
   }
   readonly audit: {
     search(filter: AdminAuditFilter): Promise<{ entries: AdminAuditEntry[]; hasMore: boolean }>
+  }
+  readonly customFields: {
+    /** Modüllerin bildirdiği hedef kayıt türleri. */
+    targets(): CustomFieldTarget[]
+    /** Şirketin alan tanımları (pasifler dahil). */
+    list(companyId: string, resourceType?: string): Promise<CustomFieldDefinition[]>
+    get(companyId: string, id: string): Promise<CustomFieldDefinition>
+    /** Yeni tanım veya sürüm denetimli güncelleme. Kod ve tür değer varken değişmez. Yazma transaction'ı gerektirir. */
+    save(companyId: string, input: CustomFieldDefinitionInput): Promise<CustomFieldDefinition>
+    /** Alanda kayıtlı değer sayısı. */
+    usage(companyId: string, id: string): Promise<number>
   }
 }
 
