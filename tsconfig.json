@@ -13,6 +13,7 @@
     "packages/*/bin/**/*.ts",
     "packages/*/src/**/*.ts",
     "packages/*/tests/**/*.ts",
+    "packages/cli/templates/**/*.ts",
     "addons/*/**/*.ts",
     "vitest.config.ts"
   ],

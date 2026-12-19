@@ -1,5 +1,13 @@
 #!/usr/bin/env node
-// atlas CLI giriş noktası — komut haritası (Bölüm 9.3) Aşama 7'de eklenecek.
-// Şimdilik yalnızca `atlas arch:check` için kök betiğe yönlendirme yapılır: `npm run arch:check`.
-console.error('atlas CLI henüz uygulanmadı. Mimari denetim için: npm run arch:check')
-process.exitCode = 1
+/**
+ * atlas CLI giriş noktası (Mimari Kitapçık 9). Statik komutlar (module:new, make:entity) burada;
+ * runtime komutları için: node apps/server/bin/console.ts <komut>.
+ * Kök dizinden: npm run atlas -- <komut> ...
+ */
+import { run } from '../src/cli.ts'
+
+process.exitCode = run(process.argv.slice(2), {
+  cwd: process.env.INIT_CWD ?? process.cwd(),
+  out: (line) => console.log(line),
+  err: (line) => console.error(line),
+})

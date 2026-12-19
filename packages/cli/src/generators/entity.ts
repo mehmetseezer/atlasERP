@@ -1,0 +1,188 @@
+/**
+ * atlas make:entity <modül> <kayıt> --fields ...: bir kayıt türünü uçtan uca üretir ve modülün
+ * kayıt dosyalarına (`// atlas:` işaretçileri) bağlar.
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import * as tpl from '../../templates/entity/index.ts'
+import { parseFields } from '../fields.ts'
+import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
+import { insertAt, Plan, PlanError } from '../plan.ts'
+
+export interface EntityOptions {
+  readonly root: string
+  readonly module: string
+  readonly name: string
+  readonly fields: string
+  readonly label?: string
+  readonly pluralLabel?: string
+  readonly plural?: string
+  readonly icon?: string
+  readonly addons?: string
+}
+
+interface Manifest {
+  id: string
+  name: string
+  data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
+  permissions: string[]
+}
+
+export function makeEntity(o: EntityOptions): Plan {
+  const dir = join(o.root, o.addons ?? 'addons', o.module)
+  const manifestPath = join(dir, 'module.json')
+  if (!existsSync(manifestPath)) throw new PlanError(`${o.addons ?? 'addons'}/${o.module}/module.json bulunamadı.`)
+  if (!KEBAB.test(o.name)) throw new PlanError(`"${o.name}": kayıt adı küçük harf ve tire olmalı (örnek: stock-level)`)
+  const plural = o.plural ?? pluralOf(o.name)
+  if (!KEBAB.test(plural)) throw new PlanError(`"${plural}": çoğul ad küçük harf ve tire olmalı`)
+  if (plural === o.name) throw new PlanError('çoğul ad tekil addan farklı olmalı (--plural)')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest
+  const fields = parseFields(o.fields)
+  const table = `${manifest.data.tablePrefix}${snake(plural)}`
+  if (manifest.data.tables.some((t) => t.name === table)) throw new PlanError(`${table} tablosu modülde zaten var.`)
+  const label = o.label?.trim() || upperFirst(o.name.replace(/-/g, ' '))
+  const c: tpl.EntityContext = {
+    module: { id: manifest.id, name: manifest.name },
+    name: o.name,
+    pascal: pascal(o.name),
+    camel: camel(o.name),
+    plural,
+    pluralPascal: pascal(plural),
+    pluralCamel: camel(plural),
+    label,
+    pluralLabel: o.pluralLabel?.trim() || label,
+    table,
+    icon: o.icon || 'ti ti-list',
+    fields,
+  }
+  const plan = new Plan(o.root)
+  const at = (path: string) => join(dir, path)
+  const perms = ['read', 'create', 'update', 'delete'].map((a) => `${c.module.id}.${c.name}.${a}`)
+  const PERM_LABEL: Record<string, string> = {
+    read: `${c.pluralLabel} kayıtlarını görüntüle`,
+    create: `Yeni ${c.label.toLocaleLowerCase('tr-TR')} kaydı aç`,
+    update: `${c.label} kaydını düzenle`,
+    delete: `${c.label} kaydını sil`,
+  }
+
+  // Yeni dosyalar
+  plan.create(
+    at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_create_${table}.sql`),
+    tpl.migration(c)
+  )
+  plan.create(at(`contracts/${c.name}.ts`), tpl.contracts(c))
+  plan.create(at(`application/${c.name}.ts`), tpl.application(c))
+  plan.create(at(`presentation/http/controllers/${c.name}.controller.ts`), tpl.controller(c))
+  plan.create(at(`resources/views/${c.plural}/index.edge`), tpl.listView(c))
+  plan.create(at(`resources/views/${c.plural}/form.edge`), tpl.formView(c))
+  plan.create(at(`resources/views/${c.plural}/delete.edge`), tpl.deleteView(c))
+  plan.create(at(`tests/unit/${c.name}.test.ts`), tpl.unitTest(c))
+
+  // Kayıt dosyaları
+  plan.edit(manifestPath, (text) => {
+    const m = JSON.parse(text) as Manifest
+    m.data.tables.push({ name: table, scope: 'company' })
+    m.permissions.push(...perms.filter((p) => !m.permissions.includes(p)))
+    return `${JSON.stringify(m, null, 2)}\n`
+  })
+  plan.edit(at('contracts/index.ts'), insertAt('exports', `export * from './${c.name}.ts'`))
+  plan.edit(at('application/tables.ts'), (text) =>
+    insertAt(
+      'table-types',
+      `${c.pluralCamel}: ScopedTable<${c.pascal}Row>`
+    )(
+      insertAt(
+        'row-imports',
+        `import type { ${c.pascal}Row } from './${c.name}.ts'`
+      )(
+        text.includes("import type { ScopedTable } from '@atlas/sdk'")
+          ? text
+          : `import type { ScopedTable } from '@atlas/sdk'\n${text}`
+      )
+    )
+  )
+  plan.edit(at('infrastructure/tables.ts'), (text) =>
+    insertAt(
+      'tables',
+      `${c.pluralCamel}: data.table<${c.pascal}Row>(${q(table)}),`
+    )(insertAt('row-imports', `import type { ${c.pascal}Row } from '../application/${c.name}.ts'`)(text))
+  )
+  plan.edit(at('index.ts'), (text) =>
+    insertAt(
+      'queries',
+      `...${c.camel}QueryHandlers(t.${c.pluralCamel}),`
+    )(
+      insertAt(
+        'commands',
+        `...${c.camel}CommandHandlers(t.${c.pluralCamel}),`
+      )(
+        insertAt(
+          'imports',
+          `import { ${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`
+        )(text)
+      )
+    )
+  )
+  plan.edit(
+    at('registration/permissions.ts'),
+    insertAt(
+      'permissions',
+      perms.map((p) => `permissions.define(${q(p)}, { label: ${q(PERM_LABEL[p.split('.').pop()!]!)} })`)
+    )
+  )
+  plan.edit(
+    at('registration/navigation.ts'),
+    insertAt('navigation', [
+      `{`,
+      `  id: ${q(`${c.module.id}.${c.plural}`)},`,
+      `  label: ${q(c.pluralLabel)},`,
+      `  icon: ${q(c.icon)},`,
+      `  route: ${q(`${c.plural}.index`)},`,
+      `  permission: ${q(perms[0]!)},`,
+      `},`,
+    ])
+  )
+  const r = (method: string, path: string, name: string, action: string, handler: string) =>
+    `['${method}', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(`${c.module.id}.${c.name}.${action}`)}), ${c.camel}.${handler}],`
+  plan.edit(at('presentation/http/routes.ts'), (text) =>
+    insertAt('routes', [
+      r('GET', '', 'index', 'read', 'index'),
+      r('GET', '/new', 'new', 'create', 'create'),
+      r('POST', '', 'store', 'create', 'store'),
+      r('GET', '/:id', 'show', 'read', 'show'),
+      r('POST', '/:id', 'update', 'update', 'update'),
+      r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
+      r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
+    ])(insertAt('imports', `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`)(text))
+  )
+  plan.edit(at('presentation/http/controllers/workspace.controller.ts'), (text) =>
+    insertAt('tiles', [
+      `if (await ctx.can(${q(perms[0]!)})) {`,
+      `  const href = ctx.url(${q(`${c.plural}.index`)})`,
+      `  const count = (await ctx.queries.ask(List${c.pluralPascal}, {})).length`,
+      `  tiles.push({ title: ${q(c.pluralLabel)}, value: String(count), icon: ${q(c.icon)}, href })`,
+      `  links.push({ label: ${q(c.pluralLabel)}, href })`,
+      `}`,
+    ])(
+      text.includes("from '../../../contracts/index.ts'")
+        ? text.replace(
+            /import \{ ([^}]*) \} from '\.\.\/\.\.\/\.\.\/contracts\/index\.ts'/,
+            (_m, names: string) =>
+              `import { ${[...names.split(',').map((n) => n.trim()), `List${c.pluralPascal}`].sort().join(', ')} } from '../../../contracts/index.ts'`
+          )
+        : insertAt('imports', `import { List${c.pluralPascal} } from '../../../contracts/index.ts'`)(text)
+    )
+  )
+  return plan
+}
+
+/** Sıradaki migration numarası: 0001, 0002, ... */
+function nextMigration(dir: string): string {
+  const used = existsSync(dir)
+    ? readdirSync(dir)
+        .map((f) => /^(\d{4})_/.exec(f)?.[1])
+        .filter((n): n is string => !!n)
+        .map(Number)
+    : []
+  return String((used.length ? Math.max(...used) : 0) + 1).padStart(4, '0')
+}
