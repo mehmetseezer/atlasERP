@@ -107,9 +107,9 @@
       "2": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::negatif stok kapalıyken fazla çıkış reddedilir", "apps/server/tests/stock-transfers.e2e.test.ts::negatif stok açıkken eksiye çıkışa izin verilir"] },
       "3": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::kısmi sevk: 10 adetten 6 doğrulanır"] },
       "4": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::seri takipli üründe aynı seri ikinci kez girilemez"] },
-      "5": { "pending": "Rezervasyon üçüncü dilimde; FEFO kitapçıkta v1.1." },
+      "5": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::FEFO: son kullanma tarihi en yakın lot rezerve edilir"] },
       "6": { "pending": "Sayım dördüncü dilimde." },
-      "7": { "pending": "Satış ve satın alma komutları (idempotency) üçüncü dilimde." },
+      "7": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::aynı kaynak için ikinci komut yeni emir açmaz"] },
       "8": { "pending": "Stok dönem kilidi kitapçıkta v1.1." }
     }
   },

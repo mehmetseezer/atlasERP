@@ -225,11 +225,13 @@ describe('Satış · kredi, onay, sevk ve fatura', () => {
     expect(o.invoiceStatus).toBe('none')
     const lineId = o.lines[0]!.id
     const delivery = {
-      deliveryId: '01DLV00000000000000000001A',
-      deliveryNo: 'SV-2026-00001',
+      transferId: '01DLV00000000000000000001A',
+      transferNo: 'SV-2026-00001',
+      warehouseId: '01WH0000000000000000000000',
+      doneDate: '2026-12-19',
       sourceType: 'sales.order',
       sourceId: o.id,
-      lines: [{ sourceLineId: lineId, qty: '6' }],
+      lines: [{ lineId: 'L1', sourceLineId: lineId, variantId: '01VAR000000000000000000000', qty: '6', uomCode: 'C62', lots: [] }],
     }
     expect(await event('stock.delivery-done.v1', delivery, '01EVTDELIVERY0000000000001')).toEqual(['delivered'])
     // Aynı olay (inbox) ve aynı belge yeni olay kimliğiyle (kaynak belge × satır) tekrar gelir
@@ -262,9 +264,11 @@ describe('Satış · kredi, onay, sevk ve fatura', () => {
     // Kalan 4 sevk ve 10 fatura: sipariş tamamlanır
     await event('stock.delivery-done.v1', {
       ...delivery,
-      deliveryId: '01DLV00000000000000000002B',
-      deliveryNo: 'SV-2026-00002',
-      lines: [{ sourceLineId: lineId, qty: '4' }],
+      transferId: '01DLV00000000000000000002B',
+      transferNo: 'SV-2026-00002',
+      warehouseId: '01WH0000000000000000000000',
+      doneDate: '2026-12-19',
+      lines: [{ lineId: 'L1', sourceLineId: lineId, variantId: '01VAR000000000000000000000', qty: '4', uomCode: 'C62', lots: [] }],
     })
     await event('finance.invoice-posted.v1', {
       invoiceId: '01INV00000000000000000002B',
@@ -281,18 +285,22 @@ describe('Satış · kredi, onay, sevk ve fatura', () => {
     await expect(
       event('stock.delivery-done.v1', {
         ...base,
-        deliveryId: '01DLV00000000000000000003C',
-        deliveryNo: 'SV-2026-00003',
-        lines: [{ sourceLineId: o.lines[0]!.id, qty: '11' }],
+        transferId: '01DLV00000000000000000003C',
+        transferNo: 'SV-2026-00003',
+        warehouseId: '01WH0000000000000000000000',
+        doneDate: '2026-12-19',
+        lines: [{ lineId: 'L1', sourceLineId: o.lines[0]!.id, variantId: '01VAR000000000000000000000', qty: '11', uomCode: 'C62', lots: [] }],
       })
     ).rejects.toThrow(/toleransı/)
     const s = await q<Record<string, unknown> & { version: number }>('sales.get-settings.v1', {})
     await run('sales.update-settings.v1', { ...s, deliveryTolerance: '10' })
     await event('stock.delivery-done.v1', {
       ...base,
-      deliveryId: '01DLV00000000000000000003C',
-      deliveryNo: 'SV-2026-00003',
-      lines: [{ sourceLineId: o.lines[0]!.id, qty: '11' }],
+      transferId: '01DLV00000000000000000003C',
+      transferNo: 'SV-2026-00003',
+      warehouseId: '01WH0000000000000000000000',
+      doneDate: '2026-12-19',
+      lines: [{ lineId: 'L1', sourceLineId: o.lines[0]!.id, variantId: '01VAR000000000000000000000', qty: '11', uomCode: 'C62', lots: [] }],
     })
     const now = await get(o.id)
     expect(now.lines[0]!.qtyDelivered).toBe('11')

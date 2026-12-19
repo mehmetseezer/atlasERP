@@ -13,5 +13,7 @@ export interface Catalog {
   product(variantId: string): Promise<StockProduct | undefined>
   /** Etkin stoklu ürünler (en çok 100) */
   find(search?: string): Promise<StockProduct[]>
+  /** Ürüne özel çevrim dahil birim çevrimi; sonuç hedef birimin basamağına yuvarlanır. */
+  convert(variantId: string, qty: string, from: string, to: string): Promise<string>
   currencyCode(): Promise<string>
 }

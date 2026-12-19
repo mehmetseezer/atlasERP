@@ -14,6 +14,7 @@ import { locationCommandHandlers, locationQueryHandlers } from './application/lo
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfers.ts'
 import { stockQueryHandlers } from './application/stock-queries.ts'
+import { orderCommandHandlers } from './application/orders.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -38,6 +39,7 @@ export default defineModule({
       ...locationCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       ...transferCommandHandlers(deps),
+      ...orderCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [

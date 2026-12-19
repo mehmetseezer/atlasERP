@@ -42,11 +42,13 @@ describe('Satış · iade, proforma, raporlar ve çalışma alanı', () => {
     harness.deliverEvent(
       'stock.delivery-done.v1',
       {
-        deliveryId: `01DLV${String(++seq).padStart(21, '0')}`,
-        deliveryNo: `SV-2026-${String(seq).padStart(5, '0')}`,
+        transferId: `01DLV${String(++seq).padStart(21, '0')}`,
+        transferNo: `SV-2026-${String(seq).padStart(5, '0')}`,
+        warehouseId: '01WH0000000000000000000000',
+        doneDate: '2026-12-19',
         sourceType: 'sales.order',
         sourceId: o.id,
-        lines: [{ sourceLineId: o.lines[0]!.id, qty }],
+        lines: [{ lineId: 'L1', sourceLineId: o.lines[0]!.id, variantId: '01VAR000000000000000000000', qty, uomCode: 'C62', lots: [] }],
       },
       companyId,
       `01EVT${String(seq).padStart(21, '0')}`

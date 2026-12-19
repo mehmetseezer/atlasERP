@@ -386,6 +386,17 @@ export function returnCommandHandlers(deps: SalesDeps) {
         })),
       })
       await ctx.activity.note('sales.order', order.id, `${row.number} iadesi onaylandı (${lines.length} satır).`)
+      // İş kuralı 10: sağlam iade stoka, hasarlı iade karantinaya girer (stock kuruluysa).
+      if (deps.modules.has('stock')) {
+        const receipt = await deps.stock.receiveReturn({
+          returnId: row.id,
+          returnNo: row.number,
+          customerId: row.customer_id,
+          date: now.slice(0, 10),
+          lines: lines.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '', damaged: l.condition === 'damaged' })),
+        })
+        if (receipt) await ctx.activity.note('sales.order', order.id, `${row.number} iadesi için stok girişi ${receipt} açıldı.`)
+      }
       ctx.audit.resource(RETURN_RESOURCE, row.id, { status: { before: row.status, after: 'confirmed' } })
       return returnDetail(deps, ctx, row.id)
     },

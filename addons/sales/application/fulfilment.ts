@@ -276,6 +276,36 @@ async function markConfirmed(deps: SalesDeps, ctx: Ctx, id: string, before: stri
         : 'Stok modülü kurulu değil; sipariş onayla birlikte sevk edilmiş sayıldı.'
     )
   if (finished) ctx.publish(OrderDoneV1, { orderId: o.id, number: o.number, customerId: o.customer_id })
+  if (deps.modules.has('stock')) await requestDelivery(deps, ctx, o, products)
+}
+
+/**
+ * stock kuruluysa onayla birlikte sevk emri açılır (iş kuralı 6). Stoklu olmayan satırlar
+ * (hizmet, sarf) sevk adımı olmadan sevk edilmiş sayılır.
+ */
+async function requestDelivery(deps: SalesDeps, ctx: Ctx, o: OrderRow, products: readonly OrderLineRow[]) {
+  if (!products.length) return
+  const r = await deps.stock.deliver({
+    orderId: o.id,
+    orderNo: o.number,
+    customerId: o.customer_id,
+    date: o.requested_date || ctx.now().toISOString().slice(0, 10),
+    lines: products.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '' })),
+  })
+  if (r.transferNo) await ctx.activity.note(ORDER_RESOURCE, o.id, `Sevk emri ${r.transferNo} açıldı.`)
+  if (!r.skippedLineIds.length) return
+  const skipped = new Set(r.skippedLineIds)
+  for (const l of products.filter((x) => skipped.has(x.id)))
+    await upsertMove(deps, ctx, {
+      order_id: o.id,
+      order_line_id: l.id,
+      kind: 'delivery',
+      source_type: 'sales.non-stock',
+      source_id: o.id,
+      source_no: o.number,
+      qty: l.qty,
+    })
+  await recompute(deps, ctx, o.id)
 }
 
 /** ConfirmSalesOrder akışı (orders.ts doğrulamadan sonra çağırır). */

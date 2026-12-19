@@ -1,0 +1,67 @@
+/**
+ * Üst modüllerin (sales, purchase, pos, manufacturing) stoka verdiği komutlar (Modül Kitapçığı
+ * stock, "Sözleşmeler"; Bölüm 2: komut aşağı, olay yukarı). Komut çağıranın transaction'ına
+ * katılır. Aynı kaynak için açık emir varsa yenisi açılmaz, var olan döner (kabul 7).
+ */
+import { defineCommand } from '@atlas/sdk'
+import type { SourceRef, TransferDto } from './transfer.ts'
+
+export interface OrderLineInput {
+  /** Kaynak belgenin satırı; sevk olayında geri döner */
+  readonly sourceLineId: string
+  readonly variantId: string
+  readonly qty: string
+  /** Kaynak belgenin birimi; boşsa stok birimi */
+  readonly uomCode?: string
+  /** Girişte birim maliyet (ölçek 4) */
+  readonly unitCost?: string
+  /** Girişte karantinaya (iadede hasarlı mal) */
+  readonly quarantine?: boolean
+}
+
+export interface OrderResult {
+  /** Stoklu satır yoksa null */
+  readonly transfer: TransferDto | null
+  /** Stoklu olmayan (hizmet, sarf) satırlar: kaynak belge bunları sevk edilmiş sayabilir */
+  readonly skippedLineIds: readonly string[]
+  /** Aynı kaynak için daha önce açılmış emir döndüyse true */
+  readonly existing: boolean
+}
+
+export interface DeliveryOrderInput {
+  readonly source: SourceRef
+  readonly lines: readonly OrderLineInput[]
+  /** Boşsa ilk etkin ana depo */
+  readonly warehouseId?: string
+  readonly partnerId?: string
+  readonly deliveryAddress?: string
+  readonly date: string
+}
+
+export interface ReceiptOrderInput {
+  readonly source: SourceRef
+  readonly lines: readonly OrderLineInput[]
+  readonly warehouseId?: string
+  readonly partnerId?: string
+  readonly date: string
+  /** Müşteri iadesi girişi için `return_in`; varsayılan `receipt` */
+  readonly kind?: 'receipt' | 'return_in'
+}
+
+/** İzin: stock.order.request. Sevk emri açılır ve onaylanır (`ready` ya da `waiting`); kaynağın rezervasyonu emre geçer. */
+export const CreateDeliveryOrder = defineCommand<DeliveryOrderInput, OrderResult>('stock.create-delivery-order.v1')
+/** İzin: stock.order.request. Mal kabul (ya da müşteri iadesi) emri açılır ve onaylanır. */
+export const CreateReceiptOrder = defineCommand<ReceiptOrderInput, OrderResult>('stock.create-receipt-order.v1')
+/** İzin: stock.order.request. Kaynağın açık emirleri iptal edilir, rezervasyonu çözülür; iptal edilen emir sayısı döner. */
+export const CancelTransferBySource = defineCommand<{ readonly source: SourceRef }, { readonly cancelled: number }>(
+  'stock.cancel-transfer-by-source.v1'
+)
+/** İzin: stock.order.request. Sevk emrinden önce rezervasyon (sipariş onayında); rezerve edilen miktarlar döner. */
+export const ReserveStock = defineCommand<
+  { readonly source: SourceRef; readonly warehouseId?: string; readonly lines: readonly OrderLineInput[] },
+  { readonly lines: ReadonlyArray<{ readonly sourceLineId: string; readonly reserved: string }> }
+>('stock.reserve-stock.v1')
+/** İzin: stock.order.request. Kaynağın sevk emrine bağlanmamış rezervasyonlarını çözer. */
+export const ReleaseReservation = defineCommand<{ readonly source: SourceRef }, { readonly released: number }>(
+  'stock.release-reservation.v1'
+)

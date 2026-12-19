@@ -133,6 +133,7 @@ const headerInput = (h: Header) => ({
 const asLineInput = (l: TransferDto['lines'][number]): TransferLineInput => ({
   variantId: l.variantId,
   qty: l.qtyDemand,
+  uomCode: l.uomCode,
   fromLocationId: l.fromLocationId,
   toLocationId: l.toLocationId,
   ...(l.sourceLineId ? { sourceLineId: l.sourceLineId } : {}),

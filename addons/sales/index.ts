@@ -7,6 +7,7 @@ import { contactsPartners, registerPartnerChecks } from './infrastructure/adapte
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
 import { baseApprovals } from './infrastructure/adapters/approvals.ts'
+import { stockOrders } from './infrastructure/adapters/stock.ts'
 import { financeBalances } from './infrastructure/adapters/finance.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -42,6 +43,7 @@ export default defineModule({
       approvals: baseApprovals(commandBus),
       finance: financeBalances(),
       modules: { has: (id) => available?.(id) ?? false },
+      stock: stockOrders(commandBus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)

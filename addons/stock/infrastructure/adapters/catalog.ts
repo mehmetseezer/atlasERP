@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { GetCompany } from '@atlas/addon-base/contracts'
-import { FindProducts, GetProduct } from '@atlas/addon-product/contracts'
+import { ConvertProductQuantity, FindProducts, GetProduct } from '@atlas/addon-product/contracts'
 import type { Catalog } from '../../application/ports/catalog.ts'
 
 export function catalog(bus: () => QueryBus): Catalog {
@@ -22,6 +22,8 @@ export function catalog(bus: () => QueryBus): Catalog {
         .filter((p) => p.type === 'stockable')
         .map((p) => ({ variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking }))
     },
+    convert: async (variantId, quantity, from, to) =>
+      from === to ? quantity : (await bus().ask(ConvertProductQuantity, { variantId, quantity, from, to })).quantity,
     currencyCode: async () => (await bus().ask(GetCompany, {})).currencyCode,
   }
 }

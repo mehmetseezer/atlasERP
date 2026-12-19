@@ -97,3 +97,25 @@ export interface Finance {
 export interface Modules {
   has(id: 'stock' | 'finance'): boolean
 }
+
+/** stock (opsiyonel): sevk ve iade girişi emirleri (Modül Kitapçığı sales, "Bağımlılıklar"). */
+export interface StockOrders {
+  /** Sevk emri açar; stoklu olmayan satırların kimliklerini döner (bunlar sevk edilmiş sayılır). */
+  deliver(input: {
+    orderId: string
+    orderNo: string
+    customerId: string
+    date: string
+    lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
+  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[] }>
+  /** Siparişin açık sevk emirlerini iptal eder. */
+  cancel(orderId: string): Promise<number>
+  /** Onaylanan iade için müşteri iadesi girişi; hasarlı satırlar karantinaya. */
+  receiveReturn(input: {
+    returnId: string
+    returnNo: string
+    customerId: string
+    date: string
+    lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string; damaged: boolean }>
+  }): Promise<string | null>
+}
