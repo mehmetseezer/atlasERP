@@ -42,9 +42,10 @@ import { FLOW, RETURN_TYPE, SEQUENCE_OF, TRANSFER_TYPES, canDo } from '../domain
 import { SEQUENCES, TRANSFER, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
 import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
-import type { LocationRow, TransferLineRow, TransferRow } from './rows.ts'
+import type { LocationRow, QuantRow, TransferLineRow, TransferRow } from './rows.ts'
 import { loadSettings, type StockSettings } from './settings.ts'
-import { availableAt, locationMap, pickable } from './stock-queries.ts'
+import { locationMap, pickable } from './stock-queries.ts'
+import { expired, release, reserve, reservedFor, sortForPicking } from './reservations.ts'
 
 type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -69,6 +70,7 @@ function readLines(r: InputReader, input: unknown): TransferLineInput[] {
     const variantId = lr.text('variantId', { required: true, pattern: ID }) ?? ''
     const qty = lr.text('qty', { required: true }) ?? ''
     if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+    const uomCode = lr.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/ })
     const fromLocationId = lr.text('fromLocationId', { pattern: ID })
     const toLocationId = lr.text('toLocationId', { pattern: ID })
     const sourceLineId = lr.text('sourceLineId', { max: 64 })
@@ -78,6 +80,7 @@ function readLines(r: InputReader, input: unknown): TransferLineInput[] {
     return {
       variantId,
       qty,
+      ...(uomCode ? { uomCode } : {}),
       ...(fromLocationId ? { fromLocationId } : {}),
       ...(toLocationId ? { toLocationId } : {}),
       ...(sourceLineId ? { sourceLineId } : {}),
@@ -179,6 +182,13 @@ async function resolve(
       continue
     }
     if (product.type !== 'stockable') issues.push({ path: `lines.${i}.variantId`, message: `${product.code} stoklu ürün değil` })
+    if (line.uomCode && line.uomCode !== product.uomCode) {
+      if (product.tracking !== 'none') issues.push({ path: `lines.${i}.uomCode`, message: `takipli üründe stok birimi (${product.uomCode}) kullanılır` })
+      else
+        await deps.catalog.convert(product.variantId, '1', line.uomCode, product.uomCode).catch(() =>
+          issues.push({ path: `lines.${i}.uomCode`, message: `${line.uomCode} biriminden ${product.uomCode} birimine çevrim yok` })
+        )
+    }
     const lf = line.fromLocationId ? all.get(line.fromLocationId) : from
     const lt = line.toLocationId ? all.get(line.toLocationId) : to
     const under = (l: LocationRow | undefined, parent: LocationRow | undefined) =>
@@ -194,7 +204,7 @@ async function resolve(
 // ---------------------------------------------------------------------------------------------
 // Görünüm
 
-async function toDto(deps: StockDeps, t: TransferRow, all?: Map<string, LocationRow>): Promise<TransferDto> {
+export async function toDto(deps: StockDeps, t: TransferRow, all?: Map<string, LocationRow>): Promise<TransferDto> {
   const locs = all ?? (await locationMap(deps))
   const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
   const moves = t.status === 'done' ? await deps.t.moves.find({ transfer_id: t.id }) : []
@@ -294,7 +304,7 @@ async function writeLines(deps: StockDeps, ctx: Ctx, transferId: string, lines: 
       transfer_id: transferId,
       sequence: i + 1,
       variant_id: l.variantId,
-      uom_code: l.product.uomCode,
+      uom_code: l.uomCode ?? l.product.uomCode,
       qty_demand: format(parse(l.qty, QTY), QTY),
       qty_done: format(0n, QTY),
       from_location_id: l.from.id,
@@ -342,24 +352,46 @@ export async function createTransfer(
   return row
 }
 
-/** Çıkış yapan emirde her satır kaynakta karşılanıyor mu (negatif stok açıksa her zaman). */
-async function availabilityStatus(deps: StockDeps, s: StockSettings, t: TransferRow): Promise<'ready' | 'waiting'> {
-  const all = await locationMap(deps)
-  const from = all.get(t.from_location_id)
-  if (!from || !isStock(from) || s.negative_stock === 1) return 'ready'
-  const need = new Map<string, bigint>()
-  for (const l of await deps.t.transferLines.find({ transfer_id: t.id })) {
-    const key = `${l.variant_id}|${l.from_location_id}`
-    need.set(key, (need.get(key) ?? 0n) + parse(l.qty_demand, QTY) - parse(l.qty_done, QTY))
-  }
-  for (const [key, qty] of need) {
-    const [variantId, locId] = key.split('|') as [string, string]
-    if ((await availableAt(deps, all, variantId, all.get(locId)!)) < qty) return 'waiting'
-  }
-  return 'ready'
+/** Satır miktarını stok birimine çevirir (satır kaynak belgenin biriminde olabilir). */
+async function toStock(deps: StockDeps, line: TransferLineRow, qty: bigint, stockUom: string): Promise<bigint> {
+  if (line.uom_code === stockUom || qty === 0n) return qty
+  return parse(await deps.catalog.convert(line.variant_id, format(qty, QTY), line.uom_code, stockUom), QTY)
 }
 
-async function setStatus(deps: StockDeps, ctx: Ctx, t: TransferRow, status: TransferStatus, patch: Partial<TransferRow> = {}) {
+/**
+ * Çıkış yapan emrin satırlarını rezerve eder (durum makinesi: `ready` = rezerve edildi).
+ * Tamamı rezerve edilemezse `waiting`; negatif stok açıksa eksik kısım için de `ready`.
+ */
+export async function reserveLines(deps: StockDeps, ctx: Ctx, s: StockSettings, t: TransferRow): Promise<'ready' | 'waiting'> {
+  const all = await locationMap(deps)
+  const from = all.get(t.from_location_id)
+  if (!from || !isStock(from)) return 'ready'
+  let complete = true
+  for (const l of await deps.t.transferLines.find({ transfer_id: t.id })) {
+    const product = await deps.catalog.product(l.variant_id)
+    if (!product) continue
+    const open = await toStock(deps, l, parse(l.qty_demand, QTY) - parse(l.qty_done, QTY), product.uomCode)
+    const need = open - (await reservedFor(deps, l.id))
+    if (need <= 0n) continue
+    const got = await reserve(deps, ctx, s, all, {
+      variantId: l.variant_id,
+      from: all.get(l.from_location_id)!,
+      qty: need,
+      sourceType: t.source_type || 'stock.transfer',
+      sourceId: t.source_id || t.id,
+      sourceLineId: l.source_line_id,
+      transferLineId: l.id,
+    })
+    if (got < need) complete = false
+  }
+  return complete || s.negative_stock === 1 ? 'ready' : 'waiting'
+}
+
+export async function releaseTransfer(deps: StockDeps, ctx: Ctx, t: TransferRow, status: 'released' | 'consumed' = 'released') {
+  for (const l of await deps.t.transferLines.find({ transfer_id: t.id })) await release(deps, ctx, { transfer_line_id: l.id }, status)
+}
+
+export async function setStatus(deps: StockDeps, ctx: Ctx, t: TransferRow, status: TransferStatus, patch: Partial<TransferRow> = {}) {
   const updated_at = ctx.now().toISOString()
   await deps.t.transfers.update({ id: t.id }, { status, updated_at, version: t.version + 1, ...patch })
   ctx.audit.resource(TRANSFER_RESOURCE, t.id, { status: { before: t.status, after: status } })
@@ -369,7 +401,7 @@ async function setStatus(deps: StockDeps, ctx: Ctx, t: TransferRow, status: Tran
 /** Stok gelince `waiting` emirler kendiliğinden `ready` olur (durum makinesi). */
 async function promoteWaiting(deps: StockDeps, ctx: Ctx, s: StockSettings, warehouseId: string) {
   for (const t of await deps.t.transfers.find({ warehouse_id: warehouseId, status: 'waiting' }))
-    if ((await availabilityStatus(deps, s, t)) === 'ready') await setStatus(deps, ctx, t, 'ready')
+    if ((await reserveLines(deps, ctx, s, t)) === 'ready') await setStatus(deps, ctx, t, 'ready')
 }
 
 /** Doğrulama girdisinde lot/seri kırılımını doğrular. */
@@ -447,6 +479,11 @@ export async function validateTransfer(
   const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
   const byId = new Map(input.lines?.map((l) => [l.lineId, l]))
   for (const id of byId.keys()) if (!lines.some((l) => l.id === id)) throw invalid([{ path: 'lines', message: 'emirde olmayan satır' }])
+  // Kendi rezervasyonları çözülür; rezerve edilen quants önce kullanılır.
+  const preferred = new Set<string>()
+  for (const l of lines)
+    for (const r of await release(deps, ctx, { transfer_line_id: l.id }, 'consumed')) preferred.add(`${r.location_id}|${r.lot_id ?? ''}`)
+  const today_ = today(ctx)
   const posted: PostedMove[] = []
   const doneLines: Array<{ line: TransferLineRow; done: bigint; product: StockProduct; lots: Map<string, bigint> }> = []
   for (const line of lines) {
@@ -471,8 +508,9 @@ export async function validateTransfer(
       ...(line.unit_cost ? { unitCost: parse(line.unit_cost, COST) } : {}),
     }
     if (done === 0n) continue
+    const stockDone = await toStock(deps, line, done, product.uomCode)
     if (incoming) {
-      const parts = plan.length ? plan : [{ code: '', qty: format(done, QTY) }]
+      const parts = plan.length ? plan : [{ code: '', qty: format(stockDone, QTY) }]
       for (const p of parts) {
         const lot = p.code ? await lotFor(deps, ctx, line.variant_id, p.code, product.tracking === 'serial', (p as { expiryDate?: string }).expiryDate) : null
         const qty = parse(p.qty, QTY)
@@ -482,28 +520,31 @@ export async function validateTransfer(
     } else {
       // Kaynaktan çekilecek quants: verilen lotlar ya da (takipsiz/otomatik) eldekiler.
       const lotsById = new Map((await deps.t.lots.find({ variant_id: line.variant_id })).map((l) => [l.id, l]))
-      const candidates = (await pickable(deps, all, line.variant_id, from))
-        .filter((q) => (product.tracking === 'none' ? q.lot_id === null : q.lot_id !== null))
-        .sort((a, b) => {
-          const la = a.lot_id ? lotsById.get(a.lot_id) : undefined
-          const lb = b.lot_id ? lotsById.get(b.lot_id) : undefined
-          return (la?.expiry_date ?? '9999').localeCompare(lb?.expiry_date ?? '9999') || (la?.created_at ?? '').localeCompare(lb?.created_at ?? '') || all.get(a.location_id)!.path.localeCompare(all.get(b.location_id)!.path)
-        })
+      const key = (q: QuantRow) => `${q.location_id}|${q.lot_id ?? ''}`
+      const candidates = sortForPicking(
+        (await pickable(deps, all, line.variant_id, from)).filter((q) => (product.tracking === 'none' ? q.lot_id === null : q.lot_id !== null)),
+        lotsById,
+        all
+      )
+        // Otomatik seçimde SKT'si geçmiş lot alınmaz (FEFO açıksa); rezerve edilenler öne.
+        .filter((q) => plan.length || s.fefo !== 1 || !q.lot_id || !expired(lotsById.get(q.lot_id), today_))
+        .sort((a, b) => Number(preferred.has(key(b))) - Number(preferred.has(key(a))))
       const wanted = plan.length
         ? plan.map((p) => ({ lot: [...lotsById.values()].find((l) => l.code === p.code), qty: parse(p.qty, QTY), code: p.code }))
-        : [{ lot: undefined, qty: done, code: '' }]
+        : [{ lot: undefined, qty: stockDone, code: '' }]
       for (const w of wanted) {
         if (plan.length && !w.lot) throw new ConflictError(`${product.code}: ${w.code} lotu/serisi stokta yok.`)
         let left = w.qty
         for (const q of candidates) {
           if (left === 0n) break
           if (w.lot && q.lot_id !== w.lot.id) continue
-          const free = parse(q.qty, QTY)
+          // Başka emirlerin rezervasyonuna dokunulmaz.
+          const free = parse(q.qty, QTY) - parse(q.reserved_qty, QTY)
           if (free <= 0n) continue
           const take = min(left, free)
           const lot = q.lot_id ? lotsById.get(q.lot_id)! : null
           posted.push(await postMove(deps, ctx, s, { ...base, qty: take, from: all.get(q.location_id)!, lot }))
-          q.qty = format(free - take, QTY)
+          q.qty = format(parse(q.qty, QTY) - take, QTY)
           if (lot) lotTotals.set(lot.code, (lotTotals.get(lot.code) ?? 0n) + take)
           left -= take
         }
@@ -546,6 +587,7 @@ export async function validateTransfer(
         notes: t.notes,
         lines: rest.map(({ l, left }) => ({
           variantId: l.variant_id,
+          uomCode: l.uom_code,
           qty: format(left, QTY),
           fromLocationId: l.from_location_id,
           toLocationId: l.to_location_id,
@@ -555,7 +597,7 @@ export async function validateTransfer(
       },
       { backorderOfId: t.id, lineExtras: rest.map(({ l }) => ({ return_of_line_id: l.return_of_line_id })) }
     )
-    backorder = await setStatus(deps, ctx, backorder, await availabilityStatus(deps, s, backorder))
+    backorder = await setStatus(deps, ctx, backorder, await reserveLines(deps, ctx, s, backorder))
     await ctx.activity.note(TRANSFER_RESOURCE, t.id, `Kalan miktar için ${backorder.number} açıldı.`)
   }
 
@@ -717,7 +759,7 @@ export function transferCommandHandlers(deps: StockDeps) {
       const t = await load(deps, input.id, true)
       assertAction('confirm', t, 'onaylanamaz')
       const s = await loadSettings(deps)
-      return toDto(deps, await setStatus(deps, ctx, t, await availabilityStatus(deps, s, t)))
+      return toDto(deps, await setStatus(deps, ctx, t, await reserveLines(deps, ctx, s, t)))
     },
   }
 
@@ -729,7 +771,7 @@ export function transferCommandHandlers(deps: StockDeps) {
       const t = await load(deps, input.id, true)
       assertAction('check', t, 'stok denetlenmez')
       const s = await loadSettings(deps)
-      const status = await availabilityStatus(deps, s, t)
+      const status = await reserveLines(deps, ctx, s, t)
       return toDto(deps, status === t.status ? t : await setStatus(deps, ctx, t, status))
     },
   }
@@ -752,6 +794,7 @@ export function transferCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const t = await load(deps, input.id, true)
       assertAction('cancel', t, 'iptal edilemez; tamamlanmış emir için iade belgesi açın')
+      await releaseTransfer(deps, ctx, t)
       const done = await setStatus(deps, ctx, t, 'cancelled')
       ctx.publish(TransferCancelledV1, { transferId: t.id, transferNo: t.number, type: t.type, sourceType: t.source_type, sourceId: t.source_id })
       return toDto(deps, done)
@@ -819,6 +862,7 @@ export function transferCommandHandlers(deps: StockDeps) {
           notes: `${t.number} iadesi`,
           lines: picked.map(({ l, qty, cost }) => ({
             variantId: l.variant_id,
+            uomCode: l.uom_code,
             qty: format(qty, QTY),
             fromLocationId: l.to_location_id,
             toLocationId: l.from_location_id,

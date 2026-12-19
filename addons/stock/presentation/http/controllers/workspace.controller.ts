@@ -1,6 +1,6 @@
 /** Stok yönetimi · Depo çalışma alanı. Sevk/kabul kutucukları transfer dilimiyle gelir. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListLocations, ListWarehouses } from '../../../contracts/index.ts'
+import { ListLocations, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -25,6 +25,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       { label: 'Lokasyonlar', href: ctx.url('locations.index') },
       { label: 'Stok ayarları', href: ctx.url('settings.show') }
     )
+  }
+  if (await ctx.can('stock.transfer.read')) {
+    const today = new Date().toISOString().slice(0, 10)
+    const open = (await ctx.queries.ask(ListTransfers, {})).filter((t) => t.status === 'ready' || t.status === 'waiting' || t.status === 'draft')
+    const count = (f: (t: (typeof open)[number]) => boolean) => String(open.filter(f).length)
+    tiles.unshift(
+      { title: 'Bugün sevk edilecek', value: count((t) => t.type === 'delivery' && t.status === 'ready' && t.scheduledDate <= today), icon: 'ti ti-truck-delivery', href: `${ctx.url('deliveries.index')}?status=ready` },
+      { title: 'Bekleyen mal kabul', value: count((t) => (t.type === 'receipt' || t.type === 'return_in') && t.status !== 'draft'), icon: 'ti ti-inbox', href: `${ctx.url('receipts.index')}?status=ready` },
+      { title: 'Stok bekleyen sevk', value: count((t) => t.status === 'waiting'), icon: 'ti ti-alert-triangle', href: `${ctx.url('deliveries.index')}?status=waiting` },
+      { title: 'Geciken transfer', value: count((t) => t.scheduledDate < today), icon: 'ti ti-clock', href: ctx.url('internal.index') }
+    )
+    links.unshift({ label: 'Mal kabuller', href: ctx.url('receipts.index') }, { label: 'Sevkiyatlar', href: ctx.url('deliveries.index') })
   }
   // atlas:tiles
   return respond.view('stock::workspace', {

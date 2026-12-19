@@ -1,0 +1,273 @@
+/**
+ * Üst modüllerin stoka verdiği komutlar (Modül Kitapçığı stock, "Sözleşmeler"): sevk ve kabul
+ * emri, kaynağa göre iptal, rezervasyon. Aynı kaynak için açık emir varsa ikinci emir açılmaz
+ * (kabul 7); bus düzeyindeki idempotency anahtarı da aynı komutun tekrarını engeller.
+ */
+import { ValidationError } from '@atlas/kernel'
+import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
+import {
+  CancelTransferBySource,
+  CreateDeliveryOrder,
+  CreateReceiptOrder,
+  ReleaseReservation,
+  ReserveStock,
+  TransferCancelledV1,
+  type DeliveryOrderInput,
+  type OrderLineInput,
+  type OrderResult,
+  type ReceiptOrderInput,
+  type SourceRef,
+  type TransferType,
+} from '../contracts/index.ts'
+import { COST, QTY, format, isDecimal, parse } from '../domain/decimal.ts'
+import { LOCATION_RESOURCE, ORDER_REQUEST, type StockDeps } from './deps.ts'
+import { reserve } from './reservations.ts'
+import type { LocationRow, TransferRow, WarehouseRow } from './rows.ts'
+import { loadSettings } from './settings.ts'
+import { locationMap } from './stock-queries.ts'
+import { createTransfer, releaseTransfer, reserveLines, setStatus, toDto } from './transfers.ts'
+
+type Ctx = HandlerContext
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const OPEN = new Set(['draft', 'waiting', 'ready'])
+
+function readSourceRef(r: InputReader, input: unknown): SourceRef {
+  const sr = new InputReader((input as { source?: unknown })?.source ?? {})
+  const type = sr.text('type', { required: true, max: 60, pattern: /^[a-z]+\.[a-z-]+$/ }) ?? ''
+  const id = sr.text('id', { required: true, max: 64 }) ?? ''
+  const no = sr.text('no', { max: 60 }) ?? ''
+  for (const i of sr.issues) r.issues.push({ path: `source.${i.path}`, message: i.message })
+  return { type, id, no }
+}
+
+function readOrderLines(r: InputReader, input: unknown): OrderLineInput[] {
+  const raw = (input as { lines?: unknown })?.lines
+  if (!Array.isArray(raw) || !raw.length) {
+    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    return []
+  }
+  return raw.map((x, i) => {
+    const lr = new InputReader(x ?? {})
+    const sourceLineId = lr.text('sourceLineId', { required: true, max: 64 }) ?? ''
+    const variantId = lr.text('variantId', { required: true, pattern: ID }) ?? ''
+    const qty = lr.text('qty', { required: true }) ?? ''
+    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+    const uomCode = lr.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/ })
+    const unitCost = lr.text('unitCost')
+    if (unitCost && !isDecimal(unitCost, COST)) lr.issues.push({ path: 'unitCost', message: 'en çok 4 ondalık' })
+    const quarantine = lr.bool('quarantine') ?? false
+    for (const issue of lr.issues) r.issues.push({ path: `lines.${i}.${issue.path}`, message: issue.message })
+    return { sourceLineId, variantId, qty, ...(uomCode ? { uomCode } : {}), ...(unitCost ? { unitCost } : {}), ...(quarantine ? { quarantine } : {}) }
+  })
+}
+
+function readOrder(input: unknown, receipt: boolean) {
+  const r = new InputReader(input)
+  const source = readSourceRef(r, input)
+  const lines = readOrderLines(r, input)
+  const warehouseId = r.text('warehouseId', { pattern: ID })
+  const partnerId = r.text('partnerId', { pattern: ID })
+  const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
+  const date = r.text('date', { required: true, pattern: DATE }) ?? ''
+  const kind = receipt ? (r.text('kind') ?? 'receipt') : undefined
+  if (kind && kind !== 'receipt' && kind !== 'return_in') r.issues.push({ path: 'kind', message: 'receipt ya da return_in' })
+  r.done()
+  return {
+    source,
+    lines,
+    date,
+    ...(warehouseId ? { warehouseId } : {}),
+    ...(partnerId ? { partnerId } : {}),
+    ...(deliveryAddress ? { deliveryAddress } : {}),
+    ...(kind ? { kind: kind as 'receipt' | 'return_in' } : {}),
+  }
+}
+
+/** Verilen ya da ilk etkin ana depo. */
+async function warehouseFor(deps: StockDeps, id?: string): Promise<WarehouseRow> {
+  const all = (await deps.t.warehouses.find({ is_active: 1 }, { orderBy: [['code', 'asc']] }))
+  const w = id ? all.find((x) => x.id === id) : (all.find((x) => x.type === 'main') ?? all[0])
+  if (!w) throw new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message: id ? 'depo bulunamadı ya da pasif' : 'stok modülünde etkin depo tanımlı değil' }])
+  return w
+}
+
+/** Deponun karantina lokasyonu; yoksa ana lokasyonun altına açılır. */
+async function quarantineOf(deps: StockDeps, ctx: Ctx, w: WarehouseRow): Promise<LocationRow> {
+  const found = (await deps.t.locations.find({ warehouse_id: w.id, usage: 'quarantine' }, { orderBy: [['path', 'asc']] }))[0]
+  if (found) return found
+  const now = ctx.now().toISOString()
+  const row: LocationRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    warehouse_id: w.id,
+    parent_id: w.stock_location_id,
+    code: 'KARANTINA',
+    path: `${w.code}/KARANTINA`,
+    name: 'Karantina',
+    usage: 'quarantine',
+    system_key: 'quarantine',
+    is_blocked: 0,
+    barcode: '',
+    is_active: 1,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.locations.insert(row)
+  ctx.audit.resource(LOCATION_RESOURCE, row.id)
+  return row
+}
+
+async function existingFor(deps: StockDeps, source: SourceRef, type: TransferType): Promise<TransferRow | undefined> {
+  return (await deps.t.transfers.find({ source_type: source.type, source_id: source.id, type })).find(
+    (t) => t.status !== 'cancelled' && !t.backorder_of_id && !t.return_of_id
+  )
+}
+
+/** Stoklu satırları ayırır; diğerleri kaynak belgeye geri bildirilir. */
+async function split(deps: StockDeps, lines: readonly OrderLineInput[]) {
+  const stocked: OrderLineInput[] = []
+  const skipped: string[] = []
+  for (const l of lines) {
+    const p = await deps.catalog.product(l.variantId)
+    if (p && p.type === 'stockable') stocked.push(l)
+    else if (p) skipped.push(l.sourceLineId)
+    else throw new ValidationError('Geçersiz girdi', [{ path: 'lines', message: `ürün bulunamadı: ${l.variantId}` }])
+  }
+  return { stocked, skipped }
+}
+
+async function openOrder(
+  deps: StockDeps,
+  ctx: Ctx,
+  type: TransferType,
+  input: DeliveryOrderInput | ReceiptOrderInput
+): Promise<OrderResult> {
+  const { stocked, skipped } = await split(deps, input.lines)
+  const prior = await existingFor(deps, input.source, type)
+  if (prior) return { transfer: await toDto(deps, prior), skippedLineIds: skipped, existing: true }
+  if (!stocked.length) return { transfer: null, skippedLineIds: skipped, existing: false }
+  const w = await warehouseFor(deps, input.warehouseId)
+  const incoming = type !== 'delivery'
+  const quarantine = incoming && stocked.some((l) => l.quarantine) ? await quarantineOf(deps, ctx, w) : undefined
+  // Sevk emri açılınca kaynağın ön rezervasyonu çözülür; emir kendi rezervasyonunu yapar.
+  if (type === 'delivery') await releaseUnbound(deps, ctx, input.source)
+  const row = await createTransfer(deps, ctx, {
+    type,
+    warehouseId: w.id,
+    ...(input.partnerId ? { partnerId: input.partnerId } : {}),
+    ...('deliveryAddress' in input && input.deliveryAddress ? { deliveryAddress: input.deliveryAddress } : {}),
+    scheduledDate: input.date,
+    source: input.source,
+    lines: stocked.map((l) => ({
+      variantId: l.variantId,
+      qty: l.qty,
+      sourceLineId: l.sourceLineId,
+      ...(l.uomCode ? { uomCode: l.uomCode } : {}),
+      ...(l.unitCost ? { unitCost: l.unitCost } : {}),
+      ...(quarantine && l.quarantine ? { toLocationId: quarantine.id } : {}),
+    })),
+  })
+  const s = await loadSettings(deps)
+  const confirmed = await setStatus(deps, ctx, row, await reserveLines(deps, ctx, s, row))
+  return { transfer: await toDto(deps, confirmed), skippedLineIds: skipped, existing: false }
+}
+
+export function orderCommandHandlers(deps: StockDeps) {
+  const delivery: CommandHandlerRegistration<DeliveryOrderInput, OrderResult> = {
+    command: CreateDeliveryOrder,
+    access: ORDER_REQUEST,
+    validate: (input) => readOrder(input, false),
+    handle: (input, ctx) => openOrder(deps, ctx, 'delivery', input),
+  }
+  const receipt: CommandHandlerRegistration<ReceiptOrderInput, OrderResult> = {
+    command: CreateReceiptOrder,
+    access: ORDER_REQUEST,
+    validate: (input) => readOrder(input, true),
+    handle: (input, ctx) => openOrder(deps, ctx, input.kind ?? 'receipt', input),
+  }
+  const cancel: CommandHandlerRegistration<{ source: SourceRef }, { cancelled: number }> = {
+    command: CancelTransferBySource,
+    access: ORDER_REQUEST,
+    validate(input) {
+      const r = new InputReader(input)
+      const source = readSourceRef(r, input)
+      r.done()
+      return { source }
+    },
+    async handle(input, ctx) {
+      await releaseUnbound(deps, ctx, input.source)
+      let cancelled = 0
+      for (const t of await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })) {
+        if (!OPEN.has(t.status)) continue
+        await releaseTransfer(deps, ctx, t)
+        await setStatus(deps, ctx, t, 'cancelled')
+        ctx.publish(TransferCancelledV1, { transferId: t.id, transferNo: t.number, type: t.type, sourceType: t.source_type, sourceId: t.source_id })
+        cancelled++
+      }
+      return { cancelled }
+    },
+  }
+  const reserveStock: CommandHandlerRegistration<
+    { readonly source: SourceRef; readonly warehouseId?: string; readonly lines: readonly OrderLineInput[] },
+    { readonly lines: ReadonlyArray<{ readonly sourceLineId: string; readonly reserved: string }> }
+  > = {
+    command: ReserveStock,
+    access: ORDER_REQUEST,
+    validate(input) {
+      const r = new InputReader(input)
+      const source = readSourceRef(r, input)
+      const lines = readOrderLines(r, input)
+      const warehouseId = r.text('warehouseId', { pattern: ID })
+      r.done()
+      return { source, lines, ...(warehouseId ? { warehouseId } : {}) }
+    },
+    async handle(input, ctx) {
+      const w = await warehouseFor(deps, input.warehouseId)
+      const all = await locationMap(deps)
+      const s = await loadSettings(deps)
+      const out: Array<{ sourceLineId: string; reserved: string }> = []
+      for (const l of input.lines) {
+        const p = await deps.catalog.product(l.variantId)
+        if (!p || p.type !== 'stockable') {
+          out.push({ sourceLineId: l.sourceLineId, reserved: format(0n, QTY) })
+          continue
+        }
+        const qty = l.uomCode && l.uomCode !== p.uomCode ? await deps.catalog.convert(l.variantId, l.qty, l.uomCode, p.uomCode) : l.qty
+        const got = await reserve(deps, ctx, s, all, {
+          variantId: l.variantId,
+          from: all.get(w.stock_location_id)!,
+          qty: parse(qty, QTY),
+          sourceType: input.source.type,
+          sourceId: input.source.id,
+          sourceLineId: l.sourceLineId,
+          transferLineId: null,
+        })
+        out.push({ sourceLineId: l.sourceLineId, reserved: format(got, QTY) })
+      }
+      return { lines: out }
+    },
+  }
+  const releaseStock: CommandHandlerRegistration<{ source: SourceRef }, { released: number }> = {
+    command: ReleaseReservation,
+    access: ORDER_REQUEST,
+    validate: cancel.validate!,
+    handle: async (input, ctx) => ({ released: await releaseUnbound(deps, ctx, input.source) }),
+  }
+  return [delivery, receipt, cancel, reserveStock, releaseStock]
+}
+
+/** Kaynağın emre bağlanmamış rezervasyonlarını çözer (emre bağlı olanlar emirle yaşar). */
+async function releaseUnbound(deps: StockDeps, ctx: Ctx, source: SourceRef): Promise<number> {
+  const rows = (await deps.t.reservations.find({ source_type: source.type, source_id: source.id, status: 'active' })).filter((r) => !r.transfer_line_id)
+  const now = ctx.now().toISOString()
+  for (const r of rows) {
+    const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id })
+    if (q) {
+      const left = parse(q.reserved_qty, QTY) - parse(r.qty, QTY)
+      await deps.t.quants.update({ id: q.id }, { reserved_qty: format(left < 0n ? 0n : left, QTY), updated_at: now })
+    }
+    await deps.t.reservations.update({ id: r.id }, { status: 'released', updated_at: now })
+  }
+  return rows.length
+}

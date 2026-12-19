@@ -6,6 +6,7 @@ import type {
   LotRow,
   MoveRow,
   QuantRow,
+  ReservationRow,
   SettingsRow,
   StockTables,
   TransferLineRow,
@@ -28,6 +29,7 @@ export function stockTables(data: RegisterContext['data']): StockTables {
     costs: data.table<CostRow>('stock_average_costs'),
     costLayers: data.table<CostLayerRow>('stock_cost_layers'),
     valuations: data.table<ValuationRow>('stock_valuations'),
+    reservations: data.table<ReservationRow>('stock_reservations'),
     // atlas:tables
   }
 }

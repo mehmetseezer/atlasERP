@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Satış: teklif, sipariş, fiyat ve iskonto, vergi, kredi kontrolü, sevk ve fatura takibi, iade.",
+  "description": "Sat\u0131\u015f: teklif, sipari\u015f, fiyat ve iskonto, vergi, kredi kontrol\u00fc, sevk ve fatura takibi, iade.",
   "exports": {
     ".": "./index.ts",
     "./contracts": "./contracts/index.ts"
@@ -12,6 +12,7 @@
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
     "@atlas/addon-product": "*",
+    "@atlas/addon-stock": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

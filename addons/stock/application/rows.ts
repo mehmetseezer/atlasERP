@@ -172,6 +172,23 @@ export type ValuationRow = {
   created_at: string
 }
 
+export type ReservationRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  warehouse_id: string
+  location_id: string
+  lot_id: string | null
+  qty: string
+  source_type: string
+  source_id: string
+  source_line_id: string
+  transfer_line_id: string | null
+  status: 'active' | 'released' | 'consumed'
+  created_at: string
+  updated_at: string
+}
+
 export interface StockTables {
   warehouses: ScopedTable<WarehouseRow>
   locations: ScopedTable<LocationRow>
@@ -184,5 +201,6 @@ export interface StockTables {
   costs: ScopedTable<CostRow>
   costLayers: ScopedTable<CostLayerRow>
   valuations: ScopedTable<ValuationRow>
+  reservations: ScopedTable<ReservationRow>
   // atlas:table-types
 }

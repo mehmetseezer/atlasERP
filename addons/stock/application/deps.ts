@@ -11,6 +11,8 @@ export interface StockDeps {
 export const READ = { permission: 'stock.move.read' } as const
 export const WAREHOUSE_MANAGE = { permission: 'stock.warehouse.manage' } as const
 export const SETTINGS = { permission: 'stock.settings.manage' } as const
+/** Üst modüllerin (sales, purchase) sevk/kabul emri ve rezervasyon istemesi */
+export const ORDER_REQUEST = { permission: 'stock.order.request' } as const
 export const VALUATION_READ = { permission: 'stock.valuation.read' } as const
 export const TRANSFER = {
   read: { permission: 'stock.transfer.read' },

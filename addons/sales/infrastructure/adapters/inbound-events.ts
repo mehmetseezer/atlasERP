@@ -1,22 +1,16 @@
 /**
  * Satışın dinlediği stock ve finance olayları (Modül Kitapçığı sales, "Bağımlılıklar").
  *
- * stock ve finance henüz yazılmadı; olay sözleşmeleri o modüllerin `contracts/` paketine ait
- * olacak. O zamana kadar satışın beklediği biçim burada tanımlıdır ve o modüller bu biçimde
- * yayımlamalıdır. Modüller yazılınca bu dosya onların sözleşmelerini içe aktaran ince bir
- * eşleyiciye dönüşür; uygulama katmanı değişmez.
+ * stock olayları stock modülünün sözleşmesinden gelir; bu dosya yalnızca satışın iç biçimine
+ * eşler. finance henüz yazılmadı; beklenen biçim burada tanımlıdır ve finance bu biçimde
+ * yayımlamalıdır. Uygulama katmanı değişmez.
  */
 import { defineEvent } from '@atlas/sdk'
+import { DeliveryDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
 import type { InboundDelivery, InboundInvoice, InboundInvoiceCancel } from '../../application/ports/inbound.ts'
 
-export interface DeliveryDoneV1Payload {
-  readonly deliveryId: string
-  readonly deliveryNo: string
-  /** Kaynak belge: satış siparişi için `sales.order` */
-  readonly sourceType: string
-  readonly sourceId: string
-  readonly lines: ReadonlyArray<{ readonly sourceLineId: string; readonly qty: string }>
-}
+export { DeliveryDoneV1 }
+
 export interface InvoicePostedV1Payload {
   readonly invoiceId: string
   readonly invoiceNo: string
@@ -32,7 +26,6 @@ export interface InvoiceCancelledV1Payload {
   readonly invoiceNo: string
 }
 
-export const DeliveryDoneV1 = defineEvent<DeliveryDoneV1Payload>('stock.delivery-done.v1')
 export const InvoicePostedV1 = defineEvent<InvoicePostedV1Payload>('finance.invoice-posted.v1')
 export const InvoiceCancelledV1 = defineEvent<InvoiceCancelledV1Payload>('finance.invoice-cancelled.v1')
 
@@ -57,14 +50,15 @@ function lines(v: Record<string, unknown>): Record<string, unknown>[] {
   return v.lines.map((l, i) => obj(l, `lines[${i}]`))
 }
 
+/** stock.delivery-done.v1 → satış sevk hareketi (satır miktarı sipariş satırının biriminde). */
 export function toInboundDelivery(payload: unknown): InboundDelivery {
-  const v = obj(payload, 'payload')
+  const e = parseTransferDoneV1(payload)
   return {
-    sourceType: text(v, 'sourceType'),
-    orderId: text(v, 'sourceId'),
-    documentId: text(v, 'deliveryId'),
-    documentNo: text(v, 'deliveryNo'),
-    lines: lines(v).map((l) => ({ lineId: text(l, 'sourceLineId'), qty: qty(l) })),
+    sourceType: e.sourceType,
+    orderId: e.sourceId,
+    documentId: e.transferId,
+    documentNo: e.transferNo,
+    lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
   }
 }
 

@@ -410,8 +410,11 @@ export function orderCommandHandlers(deps: SalesDeps) {
         invoice_status: 'none',
         updated_at: ctx.now().toISOString(),
       })
-      if (o.status !== 'draft')
+      if (o.status !== 'draft') {
         ctx.publish(OrderCancelledV1, { orderId: o.id, number: o.number, customerId: o.customer_id })
+        // stock kuruluysa açık sevk emri iptal edilir, rezervasyon çözülür.
+        if (deps.modules.has('stock')) await deps.stock.cancel(o.id)
+      }
       ctx.audit.resource(ORDER_RESOURCE, o.id, {
         status: { before: o.status, after: 'cancelled' },
         reason: { after: input.reason ?? '' },

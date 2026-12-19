@@ -76,6 +76,8 @@ export interface TransferSummaryDto {
 export interface TransferLineInput {
   readonly variantId: string
   readonly qty: string
+  /** Boşsa ürünün stok birimi; takipli üründe stok birimi olmalı */
+  readonly uomCode?: string
   /** Boşsa emrin kaynak/hedef lokasyonu */
   readonly fromLocationId?: string
   readonly toLocationId?: string
