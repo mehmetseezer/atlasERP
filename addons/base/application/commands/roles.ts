@@ -8,7 +8,24 @@ import { invalidateAfterCommit, toRoleDto, type BaseDeps } from '../service.ts'
 type CreateRoleInput = {
   readonly name: string
   readonly description?: string
+  readonly reportsToRoleId?: string
   readonly permissions: readonly string[]
+}
+
+/** Üst rol aynı şirkette olmalı ve zincir döngü oluşturmamalı (GetManagerOf rol kuralı). */
+async function checkReportsTo(deps: BaseDeps, companyId: string, roleId: string | undefined, parentId: string): Promise<void> {
+  const roles = await deps.t.roles.find({ company_id: companyId })
+  const byId = new Map(roles.map((r) => [r.id, r]))
+  if (!byId.has(parentId)) {
+    throw new ValidationError('Üst rol bu şirkette bulunamadı.', [{ path: 'reportsToRoleId', message: 'bulunamadı' }])
+  }
+  let cursor: string | null | undefined = parentId
+  for (let depth = 0; cursor && depth <= roles.length; depth++) {
+    if (cursor === roleId) {
+      throw new ValidationError('Rol kendisine ya da alt rolüne bağlanamaz.', [{ path: 'reportsToRoleId', message: 'döngü' }])
+    }
+    cursor = byId.get(cursor)?.reports_to_role_id
+  }
 }
 
 export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<CreateRoleInput, RoleDto> {
@@ -19,12 +36,14 @@ export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Cr
       const r = new InputReader(input)
       const name = r.text('name', { required: true, max: 80 }) ?? ''
       const description = r.text('description', { max: 500 })
+      const reportsToRoleId = r.text('reportsToRoleId', { pattern: ID })
       const permissions = r.list('permissions', { pattern: PERMISSION })
       r.done()
-      return { name, ...(description ? { description } : {}), permissions }
+      return { name, ...(description ? { description } : {}), ...(reportsToRoleId ? { reportsToRoleId } : {}), permissions }
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
+      if (input.reportsToRoleId) await checkReportsTo(deps, companyId, undefined, input.reportsToRoleId)
       if (await deps.t.roles.findOne({ company_id: companyId, name: input.name })) {
         throw new ConflictError(`"${input.name}" adlı bir rol zaten var.`)
       }
@@ -36,6 +55,7 @@ export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Cr
         description: input.description ?? '',
         template_key: '',
         is_system_admin: 0,
+        reports_to_role_id: input.reportsToRoleId ?? null,
         version: 1,
         created_at: nowIso,
         updated_at: nowIso,
@@ -55,6 +75,8 @@ type UpdateRoleInput = {
   readonly version: number
   readonly name?: string
   readonly description?: string
+  /** '' üst rolü kaldırır. */
+  readonly reportsToRoleId?: string
   readonly permissions?: readonly string[]
 }
 
@@ -68,6 +90,8 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       const version = r.int('version', { required: true, min: 1 }) ?? 0
       const name = r.text('name', { max: 80 })
       const description = r.text('description', { max: 500 })
+      const hasParent = input !== null && typeof input === 'object' && 'reportsToRoleId' in input
+      const reportsToRoleId = hasParent ? (r.text('reportsToRoleId', { pattern: ID }) ?? '') : undefined
       const hasPermissions = input !== null && typeof input === 'object' && 'permissions' in input
       const permissions = hasPermissions ? r.list('permissions', { pattern: PERMISSION }) : undefined
       if (name === '') r.issues.push({ path: 'name', message: 'boş olamaz' })
@@ -77,6 +101,7 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
         version,
         ...(name ? { name } : {}),
         ...(description !== undefined ? { description } : {}),
+        ...(reportsToRoleId !== undefined ? { reportsToRoleId } : {}),
         ...(permissions ? { permissions } : {}),
       }
     },
@@ -101,13 +126,16 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       ) {
         throw new ConflictError(`"${input.name}" adlı bir rol zaten var.`)
       }
+      if (input.reportsToRoleId) await checkReportsTo(deps, before.company_id, before.id, input.reportsToRoleId)
       const patch = {
         name: input.name ?? before.name,
         description: input.description ?? before.description,
+        reports_to_role_id:
+          input.reportsToRoleId === undefined ? before.reports_to_role_id : input.reportsToRoleId || null,
         updated_at: ctx.now().toISOString(),
       }
       const version = await deps.t.roles.updateVersioned({ id: input.id }, input.version, patch)
-      let changes: AuditChanges = auditDiff(before, { ...before, ...patch }, ['name', 'description'])
+      let changes: AuditChanges = auditDiff(before, { ...before, ...patch }, ['name', 'description', 'reports_to_role_id'])
       if (input.permissions) {
         const previous = (await deps.t.rolePermissions.find({ role_id: input.id })).map((p) => p.permission).sort()
         await deps.t.rolePermissions.delete({ role_id: input.id })

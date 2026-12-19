@@ -52,6 +52,8 @@ export type RoleRow = {
   description: string
   template_key: string
   is_system_admin: number
+  /** Bağlı olduğu üst rol (GetManagerOf rol kuralı). */
+  reports_to_role_id: string | null
   version: number
   created_at: string
   updated_at: string

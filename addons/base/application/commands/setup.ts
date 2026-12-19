@@ -49,6 +49,7 @@ export function setupInstallationHandler(deps: BaseDeps): CommandHandlerRegistra
         description: 'Bütün modüllerde bütün işlemler.',
         template_key: 'system_admin',
         is_system_admin: 1,
+        reports_to_role_id: null,
         version: 1,
         created_at: nowIso,
         updated_at: nowIso,
