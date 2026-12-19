@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="turbo-cache-control" content="no-preview" />
     <meta name="csrf-token" content="{{ csrfToken || '' }}" />
+    <meta name="atlas-realtime" content="{{ typeof realtimeConfig !== 'undefined' && realtimeConfig ? JSON.stringify(realtimeConfig) : '' }}" />
     <meta name="atlas-user-scope" content="{{ auth?.user?.id || 'guest' }}:{{ activeCompany?.id || 'default' }}" />
     <title>{{ resolvePageTitle(sidebarMenus, request.url(), activeAddons) }}</title>
     {{-- İlk boyamadan önce tema, menü ve hareket tercihi uygulanır (yanıp sönme olmaz) --}}

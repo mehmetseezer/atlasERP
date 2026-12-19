@@ -101,7 +101,7 @@ export const rolesOf = (r: PartnerRow): PartnerRoleDto[] => [
   ...(r.is_prospect ? (['prospect'] as const) : []),
 ]
 
-function toPartner(r: PartnerRow): PartnerDto {
+export function toPartner(r: PartnerRow): PartnerDto {
   return {
     id: r.id,
     code: r.code,
@@ -131,6 +131,8 @@ function toPartner(r: PartnerRow): PartnerDto {
     notes: r.notes,
     isDesignatedBuyer: r.is_designated_buyer === 1,
     isActive: r.is_active === 1,
+    mergedIntoId: r.merged_into_id ?? null,
+    anonymizedAt: r.anonymized_at ?? null,
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -285,6 +287,15 @@ export async function loadPartner(deps: ContactsDeps, ctx: ScopeCtx, id: string)
   const row = await deps.t.partners.findOne({ id })
   if (!row) throw partnerNotFound()
   return assertVisible(ctx, row)
+}
+
+/** Anonimleştirilmiş kart salt okunurdur; birleştirilmiş kart yeniden etkinleştirilemez. */
+export function assertWritable(row: PartnerRow, activate = false): void {
+  if (row.anonymized_at) throw new ValidationError('Anonimleştirilmiş cari kartı değiştirilemez (KVKK).', [])
+  if (activate && row.merged_into_id)
+    throw new ValidationError('Birleştirilmiş kart yeniden etkinleştirilemez; kalan kartı kullanın.', [
+      { path: 'isActive', message: 'birleştirildi' },
+    ])
 }
 
 export async function lockPartner(deps: ContactsDeps, ctx: ScopeCtx, id: string): Promise<PartnerRow> {
@@ -767,9 +778,10 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const before = await lockPartner(deps, ctx, input.id)
+      const isActive = input.isActive ?? before.is_active === 1
+      assertWritable(before, isActive && before.is_active !== 1)
       await checkPartner(deps, companyId, input)
       await assertRequiredContact(deps, input)
-      const isActive = input.isActive ?? before.is_active === 1
       await assertUniqueIdentity(deps, companyId, { ...input, isActive }, before.id)
       if (input.code && input.code !== before.code && (await deps.t.partners.findOne({ code: input.code })))
         throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod başka bir caride kullanılıyor' }])
@@ -825,6 +837,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const partner = await lockPartner(deps, ctx, input.partnerId)
+      assertWritable(partner)
       const issues: Array<{ path: string; message: string }> = []
       if (!(await deps.refs.country(input.countryCode))) issues.push({ path: 'countryCode', message: 'listede yok' })
       if (input.cityCode && !(await deps.refs.city(input.cityCode, input.countryCode)))
@@ -885,6 +898,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     },
     async handle(input, ctx) {
       const partner = await lockPartner(deps, ctx, input.partnerId)
+      assertWritable(partner)
       const removed = await table.delete({ id: input.id, partner_id: partner.id })
       if (removed === 0) throw new NotFoundError(`${label} bulunamadı.`)
       await touchPartner(deps, ctx, partner, field)
@@ -917,6 +931,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const partner = await lockPartner(deps, ctx, input.partnerId)
+      assertWritable(partner)
       const existing = await deps.t.people.find({ partner_id: partner.id })
       const now = ctx.now().toISOString()
       const columns = {
@@ -977,6 +992,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
     async handle(input, ctx) {
       const companyId = ctx.companyId!
       const partner = await lockPartner(deps, ctx, input.partnerId)
+      assertWritable(partner)
       const issues: Array<{ path: string; message: string }> = []
       if (input.bankId && !(await deps.refs.bank(input.bankId))) issues.push({ path: 'bankId', message: 'listede yok' })
       if (!(await deps.refs.currency(input.currencyCode))) issues.push({ path: 'currencyCode', message: 'listede yok' })

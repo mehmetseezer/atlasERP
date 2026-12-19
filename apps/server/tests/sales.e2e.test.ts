@@ -321,6 +321,50 @@ describe('Satış · teklif ve sipariş', () => {
     expect((await q<Doc[]>('sales.list-orders.v1', {})).map((d) => d.id)).toContain(mine.id)
   })
 
+  it('cari birleştirme: açık belgesi olan kart birleştirilemez; kapanınca birleşir ve pasife alınır (contacts kabul 4)', async () => {
+    const foreignPartner = async (name: string, taxId: string) =>
+      (
+        await run<{ id: string }>('contacts.create-partner.v1', {
+          kind: 'company',
+          name,
+          countryCode: 'DE',
+          foreignTaxId: taxId,
+          roles: ['customer'],
+        })
+      ).id
+    const keep = await foreignPartner('Nord Handel GmbH', 'DE811111111')
+    const dup = await foreignPartner('Nord Handel GmbH (mükerrer)', 'DE822222222')
+    const open = await quotation(dup, [{ variantId, qty: '1' }])
+    await expect(run('contacts.merge-partners.v1', { keepId: keep, mergeId: dup })).rejects.toThrow(
+      new RegExp(`açık satış belgeleri var: ${open.number}`)
+    )
+    // Satış belgesi olan cari silinemez (geçmiş belgeler kimliğini korur).
+    await expect(run('contacts.delete-partner.v1', { id: plain })).rejects.toThrow(/satış belgeleri var/)
+    await expect(run('contacts.merge-partners.v1', { keepId: dup, mergeId: dup })).rejects.toThrow(/Geçersiz girdi/)
+
+    await run('sales.mark-quotation-lost.v1', { id: open.id, version: open.version, reasonId: lostReasonId })
+    const kept = await run<{ id: string }>('contacts.merge-partners.v1', {
+      keepId: keep,
+      mergeId: dup,
+      reason: 'Aynı firma iki kez açılmış',
+    })
+    expect(kept.id).toBe(keep)
+    const merged = await q<{ isActive: boolean; mergedIntoId: string | null }>('contacts.get-partner.v1', { id: dup })
+    expect(merged).toMatchObject({ isActive: false, mergedIntoId: keep })
+    // Geçmiş teklif kaybeden kartın kimliğini korur ve açılmaya devam eder.
+    expect((await q<Doc & { customerId: string }>('sales.get-quotation.v1', { id: open.id })).customerId).toBe(dup)
+    // Birleştirilmiş kart yeniden birleştirilemez ve etkinleştirilemez.
+    await expect(run('contacts.merge-partners.v1', { keepId: keep, mergeId: dup })).rejects.toThrow(/zaten pasif/)
+
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const form = await client.get(`/contacts/partners/${keep}/merge`)
+    expect(form.status).toBe(200)
+    expect(form.text).toContain('birleştirilsin')
+    const card = await client.get(`/contacts/partners/${dup}`)
+    expect(card.text).toContain('başka bir karta birleştirildi')
+  })
+
   it('ekranlar: listeler, belge kaydı, satır ekleme ve kurulum sayfaları', async () => {
     const client = harness.client()
     expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)

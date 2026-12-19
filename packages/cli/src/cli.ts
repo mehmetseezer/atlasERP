@@ -6,7 +6,9 @@
 import { FieldSpecError } from './fields.ts'
 import { makeEntity } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
+import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
 import { PlanError, type Plan } from './plan.ts'
+import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
 export interface CliIo {
   readonly cwd: string
@@ -20,10 +22,24 @@ Kullanım:
   atlas module:new <id> [--name "Stok"] [--description "..."] [--icon "ti ti-box"] [--order 300]
   atlas make:entity <modül> <kayıt> --fields "<alanlar>" [--label "Depo"] [--plural-label "Depolar"]
                     [--plural <kebab-çoğul>] [--icon "ti ti-building-warehouse"]
+                    [--states "draft=Taslak,active=Etkin" --transitions "activate=Etkinleştir:draft>active"]
+                    Durum makinesi: süreç adımları, "Süreç" düğmeleri, geçiş komutları ve izinleri.
+
+  atlas make:command <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
+  atlas make:query   <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
+                    Sözleşme + işleyici + test. İş kuralı yerine derlenmeyen bir yer tutucu bırakılır.
+  atlas make:event <modül> <ad> --fields "<alanlar>" [--realtime]
+                    contracts/events/<ad>.v1.ts, şema testi ve manifestte yayın kaydı.
+  atlas make:migration <modül> <ad> [--label "..."]
+  atlas make:permission <modül> <kaynak>.<eylem> --label "..."
 
 Alanlar: ad:tür[!][=Etiket], virgülle ayrılır. "!" zorunlu demektir.
   Türler: text, code, textarea, int, decimal, money, date, bool
   Örnek:  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
+
+  atlas module:validate [<modül>...] [--strict]
+                    Mimari Kitapçık 5.7 kontrol listesi; modül verilmezse hepsi denetlenir.
+                    Hata varsa 2 ile çıkar; --strict uyarıları da hata sayar.
 
 Ortak bayraklar:
   --dry-run   Dosyaları yazmadan ne üretileceğini gösterir
@@ -72,6 +88,8 @@ export function run(argv: readonly string[], io: CliIo): number {
       case '-h':
         io.out(HELP)
         return 0
+      case 'module:validate':
+        return validate(args, flags, io)
       case 'module:new': {
         if (!args[0]) throw new PlanError('modül kimliği gerekli: atlas module:new <id>')
         const order = text(flags.order)
@@ -103,7 +121,62 @@ export function run(argv: readonly string[], io: CliIo): number {
             plural: text(flags.plural),
             icon: text(flags.icon),
             addons: text(flags.addons),
+            states: text(flags.states),
+            transitions: text(flags.transitions),
           }),
+        })
+        break
+      }
+      case 'make:command':
+      case 'make:query': {
+        if (!args[0] || !args[1]) throw new PlanError(`kullanım: atlas ${command} <modül> <ad>`)
+        plan = makeMessage({
+          root: io.cwd,
+          module: args[0],
+          name: args[1],
+          kind: command === 'make:command' ? 'command' : 'query',
+          ...defined({
+            fields: text(flags.fields),
+            permission: text(flags.permission),
+            public: flags.public === true ? true : undefined,
+            label: text(flags.label),
+            addons: text(flags.addons),
+          }),
+        })
+        break
+      }
+      case 'make:event': {
+        if (!args[0] || !args[1]) throw new PlanError('kullanım: atlas make:event <modül> <ad> --fields "..."')
+        const fields = text(flags.fields)
+        if (!fields) throw new PlanError('--fields gerekli (olay yükünün alanları)')
+        plan = makeEvent({
+          root: io.cwd,
+          module: args[0],
+          name: args[1],
+          fields,
+          ...defined({ realtime: flags.realtime === true ? true : undefined, addons: text(flags.addons) }),
+        })
+        break
+      }
+      case 'make:migration': {
+        if (!args[0] || !args[1]) throw new PlanError('kullanım: atlas make:migration <modül> <ad>')
+        plan = makeMigration({
+          root: io.cwd,
+          module: args[0],
+          name: args[1],
+          ...defined({ label: text(flags.label), addons: text(flags.addons) }),
+        })
+        break
+      }
+      case 'make:permission': {
+        if (!args[0] || !args[1])
+          throw new PlanError('kullanım: atlas make:permission <modül> <kaynak>.<eylem> --label "..."')
+        plan = makePermission({
+          root: io.cwd,
+          module: args[0],
+          name: args[1],
+          label: text(flags.label) ?? '',
+          ...defined({ addons: text(flags.addons) }),
         })
         break
       }
@@ -120,6 +193,8 @@ export function run(argv: readonly string[], io: CliIo): number {
         io.out(
           `\nSıradaki adımlar:\n  atlas make:entity ${args[0]} <kayıt> --fields "..."\n  npm install\n  node apps/server/bin/console.ts modules:install ${args[0]} --enable`
         )
+      if ((command === 'make:command' || command === 'make:query') && flags['dry-run'] !== true)
+        io.out('\nİşleyicideki IS_KURALI_YAZILMADI satırı bilerek derlenmez: iş kuralını yazıp satırı silin.')
       if (command === 'make:entity' && flags['dry-run'] !== true)
         io.out(`\nKurulu bir modülde: node apps/server/bin/console.ts modules:upgrade ${args[0]}`)
     }
@@ -132,4 +207,45 @@ export function run(argv: readonly string[], io: CliIo): number {
     }
     throw error
   }
+}
+
+function validate(ids: string[], flags: Record<string, string | true>, io: CliIo): number {
+  const json = flags.json === true
+  const addons = text(flags.addons)
+  const options = { root: io.cwd, ...defined({ addons }) }
+  const targets = ids.length ? ids : discoverModules(options).map((m) => m.id)
+  if (targets.length === 0) {
+    io.err('Denetlenecek modül bulunamadı.')
+    return 2
+  }
+  const reports: ModuleReport[] = []
+  for (const id of targets) {
+    try {
+      reports.push(validateModule(id, options))
+    } catch (error) {
+      if (json) io.out(JSON.stringify({ ok: false, error: (error as Error).message }))
+      else io.err(`Hata: ${(error as Error).message}`)
+      return 2
+    }
+  }
+  const strict = flags.strict === true
+  const failed = reports.some((r) => r.errors > 0 || (strict && r.warnings > 0))
+  if (json) {
+    io.out(JSON.stringify({ ok: !failed, modules: reports.map(({ dir: _dir, ...r }) => r) }))
+    return failed ? 2 : 0
+  }
+  for (const r of reports) {
+    io.out(`${r.module}`)
+    for (const c of r.checks) {
+      const errors = c.findings.filter((f) => f.severity === 'error').length
+      const mark = errors ? '✗' : c.findings.length ? '!' : '✓'
+      io.out(`  ${mark} ${c.title}`)
+      for (const f of c.findings)
+        io.out(`      ${f.severity === 'error' ? 'hata' : 'uyarı'}: ${f.message}${f.file ? ` (${f.file})` : ''}`)
+    }
+  }
+  const errors = reports.reduce((n, r) => n + r.errors, 0)
+  const warnings = reports.reduce((n, r) => n + r.warnings, 0)
+  io.out(`\n${reports.length} modül denetlendi: ${errors} hata, ${warnings} uyarı.`)
+  return failed ? 2 : 0
 }

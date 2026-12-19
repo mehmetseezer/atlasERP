@@ -123,7 +123,13 @@ async function requestView(
       requestedAt: localTime(r.requestedAt),
       decidedAt: localTime(r.decidedAt),
       approverTypeLabels: APPROVER_TYPE_LABELS,
-      actions: r.actions.map((a) => ({ ...a, label: ACTION_LABELS[a.action] ?? a.action, when: localTime(a.at) })),
+      actions: r.actions.map((a) => ({
+        ...a,
+        // Vekâleten yapılan işlem geçmişte açıkça görünür (kabul kriteri 5).
+        who: a.onBehalfOfName ? `${a.userName} (vekâleten: ${a.onBehalfOfName})` : a.userName,
+        label: ACTION_LABELS[a.action] ?? a.action,
+        when: localTime(a.at),
+      })),
       comment: extra.comment ?? '',
       ...extra,
       links: {

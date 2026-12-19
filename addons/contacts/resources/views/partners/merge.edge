@@ -1,0 +1,24 @@
+{{-- Cariler · Mükerrer kartı birleştir (iş kuralı 7, kabul kriteri 4) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Birleştir', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Birleştir', icon: 'ti ti-link', variant: 'primary', type: 'submit', form: 'merge-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: partner.code + ' · ' + partner.name + ' birleştirilsin',
+    breadcrumbs: [{ label: 'Cariler' }, { label: partner.code, url: links.show }, { label: 'Birleştir' }]
+  })
+  @include('contacts::partials/_messages')
+  @!component('ui::components/alert', { variant: 'warning', message: 'Bu kart seçtiğiniz karta birleştirilir ve pasife alınır. Geçmiş belgeler bu kartın kimliğini korur; açık belgesi olan kart birleştirilemez.', layout: 'multiline' })
+  <form id="merge-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    <div class="ax-form-grid">
+      @component('ui::components/field_group', { title: 'Kalacak kart' })
+        @!component('ui::components/select', { name: 'keepId', label: 'Birleştirilecek cari', value: keepId, options: options, error: err('keepId'), required: true, searchable: true })
+        @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, error: err('reason'), rows: 2 })
+      @end
+    </div>
+  </form>
+@end

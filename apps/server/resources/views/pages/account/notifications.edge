@@ -1,0 +1,38 @@
+{{-- Hesap · Bildirim tercihleri (Modül Kitapçığı 02 · Bildirimler: tür bazında uygulama içi ve e-posta) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bildirim tercihleri', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'notification-prefs' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Bildirim tercihleri',
+    breadcrumbs: [{ label: 'Hesabım' }, { label: 'Bildirim tercihleri' }],
+    meta: [{ text: emailEnabled ? 'E-posta kanalı açık' : 'E-posta kanalı bu kurulumda kapalı' }]
+  })
+  @if(saved)
+    @!component('ui::components/alert', { variant: 'success', message: 'Tercihler kaydedildi.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <p class="ax-muted" style="margin: 0 0 12px">Onay talepleri gibi zorunlu bildirimler tercihten bağımsız olarak her zaman iletilir.</p>
+  <form id="notification-prefs" method="POST" action="/account/notifications" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Bildirim türü</th>
+          <th scope="col">Uygulama içi</th>
+          <th scope="col">E-posta</th>
+        @end
+        @each(row in rows)
+          <tr>
+            <td class="ax-mono">{{ row.kind }}<input type="hidden" name="kinds[]" value="{{ row.kind }}" /></td>
+            <td><input type="checkbox" name="in_app[]" value="{{ row.kind }}" aria-label="{{ row.kind }} uygulama içi" {{ row.inApp ? 'checked' : '' }} /></td>
+            <td><input type="checkbox" name="email[]" value="{{ row.kind }}" aria-label="{{ row.kind }} e-posta" {{ row.email ? 'checked' : '' }} {{ emailEnabled ? '' : 'disabled' }} /></td>
+          </tr>
+        @else
+          <tr><td colspan="3" class="ax-muted">Henüz bildirim almadınız; tercihler ilk bildirimden sonra burada görünür.</td></tr>
+        @end
+      @end
+    @end
+  </form>
+@end

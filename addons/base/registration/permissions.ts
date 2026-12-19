@@ -30,4 +30,5 @@ export function registerPermissions(permissions: PermissionRegistry): void {
     label: 'Kendi onay taleplerini ve onayını bekleyenleri görüntüle, onay ver',
   })
   permissions.define('base.approval.read-all', { label: 'Bütün onay taleplerini görüntüle' })
+  permissions.define('base.delegation.manage', { label: 'Bütün kullanıcıların vekâletlerini yönet' })
 }

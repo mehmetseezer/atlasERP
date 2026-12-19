@@ -85,15 +85,15 @@
       },
       {
         "name": "sales.order-confirmed.v1",
-        "realtime": false
+        "realtime": true
       },
       {
         "name": "sales.order-cancelled.v1",
-        "realtime": false
+        "realtime": true
       },
       {
         "name": "sales.order-done.v1",
-        "realtime": false
+        "realtime": true
       },
       {
         "name": "sales.return-confirmed.v1",

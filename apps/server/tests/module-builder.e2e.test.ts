@@ -23,6 +23,13 @@ interface Warehouse {
   version: number
 }
 
+interface Transfer {
+  id: string
+  code: string
+  status: string
+  version: number
+}
+
 describe('Module builder · module:new ve make:entity', () => {
   let tmp: string
   let harness: HttpHarness
@@ -51,6 +58,26 @@ describe('Module builder · module:new ve make:entity', () => {
     expect(
       atlas('make:entity', 'depo', 'bin-location', '--label', 'Raf', '--fields', 'name:text!=Ad,level:int!=Seviye')
     ).toBe(0)
+    expect(
+      atlas(
+        'make:entity',
+        'depo',
+        'transfer',
+        '--label',
+        'Transfer',
+        '--plural-label',
+        'Transferler',
+        '--fields',
+        'code:code!=Kod,note:text=Not',
+        '--states',
+        'draft=Taslak,approved=Onaylandı,done=Tamamlandı,cancelled=İptal',
+        '--transitions',
+        'approve=Onayla:draft>approved,complete=Tamamla:approved>done,cancel=İptal et:draft|approved>cancelled'
+      )
+    ).toBe(0)
+    expect(atlas('make:event', 'depo', 'transfer-done', '--fields', 'transferId:text!=Transfer,qty:int=Miktar')).toBe(0)
+    expect(atlas('make:permission', 'depo', 'report.read', '--label', 'Depo raporlarını görüntüle')).toBe(0)
+    expect(atlas('make:migration', 'depo', 'add-transfer-zone')).toBe(0)
     harness = await startHttpApp({
       installModules: ['base', 'depo'],
       env: { ATLAS_ADDONS_PATH: `${join(ROOT, 'addons')},${join(tmp, 'addons')}` },
@@ -154,5 +181,52 @@ describe('Module builder · module:new ve make:entity', () => {
     expect((await client.post(`/depo/warehouses/${id}/delete`)).status).toBe(303)
     const after = await ask<Warehouse[]>('depo.list-warehouses.v1', {})
     expect(after.map((w) => w.code)).toEqual(['IST-01'])
+  })
+
+  it('module:validate üretilen modülü temiz bulur (5.7)', () => {
+    out.length = 0
+    expect(atlas('module:validate', 'depo', '--strict')).toBe(0)
+    expect(out.join('\n')).toContain('0 hata, 0 uyarı')
+  })
+
+  it('durum makinesi: geçiş komutları, kaynak durum denetimi, düzenleme kilidi', async () => {
+    const t = await cmd<Transfer>('depo.create-transfer.v1', { code: 'TR-1' })
+    expect(t).toMatchObject({ status: 'draft', version: 1 })
+    await expect(cmd('depo.complete-transfer.v1', { id: t.id, version: 1 })).rejects.toThrow(
+      /"Tamamla" bu durumda yapılamaz \(şu an: Taslak\)/
+    )
+    const approved = await cmd<Transfer>('depo.approve-transfer.v1', { id: t.id, version: 1 })
+    expect(approved).toMatchObject({ status: 'approved', version: 2 })
+    await expect(cmd('depo.update-transfer.v1', { id: t.id, version: 2, code: 'TR-1', note: 'x' })).rejects.toThrow(
+      /Yalnızca "Taslak" durumundaki kayıt değiştirilebilir/
+    )
+    await expect(cmd('depo.delete-transfer.v1', { id: t.id })).rejects.toThrow(/Yalnızca "Taslak"/)
+    await expect(cmd('depo.approve-transfer.v1', { id: t.id, version: 1 })).rejects.toThrow()
+    const done = await cmd<Transfer>('depo.complete-transfer.v1', { id: t.id, version: 2 })
+    expect(done.status).toBe('done')
+    await expect(cmd('depo.cancel-transfer.v1', { id: t.id, version: 3 })).rejects.toThrow(/İptal et/)
+  })
+
+  it('süreç ekranı: adımlar, rozet, izinli ve duruma uygun düğmeler', async () => {
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const created = await client.post('/depo/transfers', { code: 'TR-2', note: 'Raf değişimi' })
+    expect(created.status).toBe(303)
+    const url = created.headers.get('location')!.split('?')[0]!
+    const draft = await client.get(url)
+    expect(draft.text).toContain('Süreç')
+    expect(draft.text).toContain('ax-step--current')
+    expect(draft.text).toMatch(/form="act-complete"[^>]*disabled|disabled[^>]*form="act-complete"/)
+    expect(draft.text).toContain('Bu durumda yapılamaz (şu an: Taslak)')
+    const approve = await client.post(`${url}/approve`, { version: '1' })
+    expect(approve.status).toBe(303)
+    const approved = await client.get(approve.headers.get('location')!)
+    expect(approved.text).toContain('Onaylandı')
+    expect(approved.text).not.toContain('Kaydet')
+    const list = await client.get('/depo/transfers')
+    expect(list.text).toContain('Onaylandı')
+    const again = await client.post(`${url}/approve`, { version: '2' })
+    expect(again.status).toBe(422)
+    expect(again.text).toContain('"Onayla" bu durumda yapılamaz (şu an: Onaylandı)')
   })
 })

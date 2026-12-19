@@ -18,6 +18,7 @@
     "icons": "node icons/build.mjs"
   },
   "dependencies": {
+    "@adonisjs/transmit-client": "^1.1.0",
     "@alpinejs/focus": "^3.17.6",
     "@fontsource/selawik": "^5.2.1",
     "@fontsource/source-code-pro": "^5.3.2",

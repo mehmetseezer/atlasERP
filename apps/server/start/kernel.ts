@@ -45,6 +45,7 @@ import {
   FieldCipher,
   ProtectionProvider,
   SecretStore,
+  ApiTokenStore,
   parseFieldKeys,
   type Authorizer,
   type MembershipStore,
@@ -69,6 +70,7 @@ import {
   JobWorker,
   CacheService,
   LocalBlobStore,
+  NotificationMailer,
   NotificationService,
   ParameterStore,
   SavedViewService,
@@ -76,7 +78,9 @@ import {
   Scheduler,
   SequenceService,
   ServicesTokens,
+  type MailTransport,
 } from '@atlas/core-services'
+import { createMailTransport } from './mail.ts'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -99,6 +103,8 @@ export interface CreateApplicationOptions {
   authorizer?: Authorizer
   /** YALNIZCA GELİŞTİRME: tüm izinlere sahip geliştirici kimliği (ATLAS_DEV_LOGIN). */
   devLogin?: { userId: string; companyId: string }
+  /** Bildirim e-postası taşıyıcısı (testler bellek taşıyıcısı verir); verilmezse config'ten kurulur. */
+  mailTransport?: MailTransport
 }
 
 export interface Application {
@@ -330,6 +336,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const protection = new ProtectionProvider(secrets, cipher)
       container.register(SecurityTokens.Cipher, { useValue: cipher })
       container.register(SecurityTokens.Secrets, { useValue: secrets })
+      container.register(SecurityTokens.ApiTokens, {
+        useValue: new ApiTokenStore({ tx, context, ids, audit, permissions }),
+      })
       const files = new FileService({
         tx,
         context,
@@ -352,6 +361,21 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const parameters = new ParameterStore({ tx, context })
       container.register(ServicesTokens.Parameters, { useValue: parameters })
       const notifications = new NotificationService({ tx, context, ids })
+      // Bildirim e-postası (Modül Kitapçığı 02): iş her profilde kayıtlı olmalı (kuyruğa alma da kaydı arar)
+      const mailTransport = options.mailTransport ?? createMailTransport(config, logger)
+      if (mailTransport) {
+        const identity = container.resolve(SecurityTokens.IdentityBridge)
+        const mailer = new NotificationMailer({
+          tx,
+          queue: jobs,
+          transport: mailTransport,
+          logger,
+          appUrl: config.appUrl,
+          recipient: (userId) => identity.user(userId),
+        })
+        notifications.attachEmail(mailer)
+        container.register(ServicesTokens.Mailer, { useValue: mailer })
+      }
       const cache = new CacheService({ context })
       container.register(ServicesTokens.Notifications, { useValue: notifications })
       const activity = new ActivityService({ tx, context, ids, files, audit, notifications })

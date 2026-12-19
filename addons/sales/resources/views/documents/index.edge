@@ -1,5 +1,6 @@
 {{-- Satış ve pazarlama · Satış teklifleri / Satış siparişleri --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'sales', events: ['sales.order-confirmed.v1', 'sales.order-cancelled.v1', 'sales.order-done.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: title, active: true }],
     groups: [

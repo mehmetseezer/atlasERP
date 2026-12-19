@@ -41,6 +41,10 @@
       {
         "name": "contacts_settings",
         "scope": "company"
+      },
+      {
+        "name": "contacts_merge_log",
+        "scope": "company"
       }
     ]
   },
@@ -57,6 +61,14 @@
       {
         "name": "contacts.partner-risk-changed.v1",
         "realtime": false
+      },
+      {
+        "name": "contacts.partners-merged.v1",
+        "realtime": false
+      },
+      {
+        "name": "contacts.partner-anonymized.v1",
+        "realtime": false
       }
     ],
     "subscribes": []
@@ -70,6 +82,8 @@
     "contacts.partner.risk",
     "contacts.partner.export",
     "contacts.partner.import",
+    "contacts.partner.merge",
+    "contacts.partner.anonymize",
     "contacts.settings.manage"
   ]
 }

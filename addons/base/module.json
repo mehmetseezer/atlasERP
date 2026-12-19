@@ -127,6 +127,10 @@
       {
         "name": "base_approval_actions",
         "scope": "company"
+      },
+      {
+        "name": "base_delegations",
+        "scope": "company"
       }
     ]
   },
@@ -178,6 +182,7 @@
     "base.audit.read",
     "base.approval-rule.manage",
     "base.approval.read",
-    "base.approval.read-all"
+    "base.approval.read-all",
+    "base.delegation.manage"
   ]
 }

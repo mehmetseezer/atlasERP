@@ -388,6 +388,28 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE INDEX IF NOT EXISTS core_custom_values_int_idx ON core_custom_values (company_id, field_id, value_int);
       CREATE INDEX IF NOT EXISTS core_custom_values_date_idx ON core_custom_values (company_id, field_id, value_date);`,
   },
+  {
+    // PDF 8.5 API token: 256 bit rastgele, yalnızca SHA-256 özeti saklanır; kapsam (ability) listesi,
+    // son kullanma, iptal ve son kullanım zamanı. Token bir kullanıcıya ve tek şirkete bağlıdır.
+    id: '0021_core_api_tokens',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_api_tokens (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL,
+        company_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        prefix TEXT NOT NULL,
+        abilities TEXT NOT NULL,
+        expires_at TEXT,
+        last_used_at TEXT,
+        revoked_at TEXT,
+        created_at TEXT NOT NULL,
+        created_by TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS core_api_tokens_hash_uq ON core_api_tokens (token_hash);
+      CREATE INDEX IF NOT EXISTS core_api_tokens_user_idx ON core_api_tokens (user_id, company_id);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -412,6 +434,7 @@ export const CORE_TABLES = [
   'core_parameters',
   'core_notifications',
   'core_notification_prefs',
+  'core_api_tokens',
   'core_saved_views',
   'core_schema',
 ] as const

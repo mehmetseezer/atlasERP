@@ -2200,6 +2200,28 @@
           "default": "custom"
         }
       }
+    },
+    "realtime": {
+      "partial": "ui::components/realtime",
+      "file": "views/components/realtime.edge",
+      "label": "Realtime source",
+      "icon": "ti ti-bell",
+      "category": "data",
+      "builder": false,
+      "slots": [],
+      "description": "PDF 14.5: modülün realtime olaylarında sayfayı Turbo refresh ile yeniler (görünmez öğe, veri taşımaz)",
+      "requiresContext": ["activeCompany"],
+      "js": ["window.Turbo"],
+      "props": {
+        "module": {
+          "type": "string",
+          "description": "Modül kanalı: company/{şirket}/{modül}"
+        },
+        "events": {
+          "type": "array",
+          "description": "Yenilemeyi tetikleyen olay adları; boşsa modülün bütün realtime olayları"
+        }
+      }
     }
   }
 }

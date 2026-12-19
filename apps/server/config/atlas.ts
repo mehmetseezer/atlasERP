@@ -77,5 +77,22 @@ export const appConfigSchema = defineConfig({
   inboxRetentionDays: { type: 'number', env: 'ATLAS_INBOX_RETENTION_DAYS', default: 30, min: 1 },
   /** Temizlik aralığı; scheduler (Aşama 6) gelene kadar dispatcher çalıştırır. */
   outboxPurgeIntervalMs: { type: 'number', env: 'ATLAS_OUTBOX_PURGE_INTERVAL_MS', default: 3600000, min: 60000 },
+  /**
+   * Bildirim e-postası (Modül Kitapçığı 02 · Bildirimler). none: kapalı; log: göndermez, loga yazar
+   * (geliştirme); smtp: SMTP_* ayarlarıyla gönderir. Gönderim her zaman kuyruktan yapılır.
+   */
+  mailTransport: { type: 'enum', env: 'ATLAS_MAIL_TRANSPORT', values: ['none', 'log', 'smtp'], default: 'none' },
+  mailFrom: { type: 'string', env: 'ATLAS_MAIL_FROM', optional: true },
+  smtpHost: { type: 'string', env: 'SMTP_HOST', optional: true },
+  smtpPort: { type: 'number', env: 'SMTP_PORT', default: 587, min: 1, max: 65535 },
+  /** true: doğrudan TLS (465); false: STARTTLS ile yükseltme (587) zorunlu tutulur. */
+  smtpSecure: { type: 'boolean', env: 'SMTP_SECURE', default: false },
+  smtpUser: { type: 'string', env: 'SMTP_USER', optional: true },
+  smtpPassword: { type: 'string', env: 'SMTP_PASSWORD', secret: true, optional: true },
+  /** E-postadaki bağlantıların kökü. */
+  appUrl: { type: 'string', env: 'APP_URL', default: 'http://localhost:3333' },
+  /** PDF 14.5: canlı iletim (Transmit/SSE). Relay bildirimleri ve realtime olayları bu aralıkla okur. */
+  realtimeEnabled: { type: 'boolean', env: 'ATLAS_REALTIME', default: true },
+  realtimePollMs: { type: 'number', env: 'ATLAS_REALTIME_POLL_MS', default: 1000, min: 100, max: 60000 },
   shutdownTimeoutMs: { type: 'number', env: 'ATLAS_SHUTDOWN_TIMEOUT_MS', default: 10000, min: 100 },
 })

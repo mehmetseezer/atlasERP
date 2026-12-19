@@ -4,6 +4,8 @@ import { RuntimeTokens } from '@atlas/core-runtime'
 import { createApplication, type Application } from '../start/kernel.ts'
 import { atlasApplicationOptions, setAtlasApplication } from './atlas_state.ts'
 import { registerShellGlobals } from './shell.ts'
+import { startRealtime } from './realtime.ts'
+import type { RealtimeRelay } from '@atlas/core-services'
 import { DEV_COMPANY_ID, DEV_USER_ID } from './dev_login.ts'
 
 /**
@@ -17,6 +19,7 @@ import { DEV_COMPANY_ID, DEV_USER_ID } from './dev_login.ts'
  */
 export default class AtlasProvider {
   #atlas: Application | undefined
+  #relay: RealtimeRelay | undefined
   readonly app: ApplicationService
 
   constructor(app: ApplicationService) {
@@ -43,7 +46,14 @@ export default class AtlasProvider {
     registerShellGlobals(edge)
   }
 
+  /** PDF 14.5: canlı iletim relay'i HTTP dinlemeye başlamadan hemen önce açılır. */
+  async start(): Promise<void> {
+    if (this.#atlas) this.#relay = await startRealtime(this.app, this.#atlas)
+  }
+
   async shutdown(): Promise<void> {
+    await this.#relay?.stop()
+    this.#relay = undefined
     if (!this.#atlas) return
     await this.#atlas.kernel.shutdown()
     setAtlasApplication(undefined)

@@ -39,6 +39,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       'base.approval-rule.manage',
       'base.approval.read',
       'base.approval.read-all',
+      'base.delegation.manage',
     ],
   },
   {

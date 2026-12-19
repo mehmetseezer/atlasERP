@@ -47,6 +47,9 @@ jobs:
       # Kuralların gerçekten kırmızı/yeşil verdiğini fixture'larla kanıtlar (Aşama 1 çıkış ölçütü).
       - name: Kural doğrulaması (fixtures)
         run: npm run arch:verify
+      # Mimari Kitapçık 5.7 kontrol listesi: her modül, uyarılar dahil.
+      - name: Modül doğrulaması (module:validate)
+        run: npm run atlas -- module:validate --strict
 
   unit:
     name: 3 · Unit + HTTP e2e

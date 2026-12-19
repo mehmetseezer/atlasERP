@@ -17,7 +17,7 @@ interface Detail extends RequestDto {
   cannotActReason: string | null
   canWithdraw: boolean
   steps: Array<{ step: number; state: string; approvers: Array<{ name: string; approved: boolean }> }>
-  actions: Array<{ action: string; userName: string; comment: string }>
+  actions: Array<{ action: string; userName: string; comment: string; onBehalfOfName?: string | null }>
 }
 
 describe('Base onay akışı', () => {
@@ -232,5 +232,120 @@ describe('Base onay akışı', () => {
         users.mudur1
       )
     ).rejects.toThrow(/onaylayabilecek kullanıcı yok/)
+  })
+
+  it('vekâlet: vekil talebi görür ve "vekâleten" onaylar; asıl kullanıcı da görür, ilk işlem geçerlidir (kabul 5)', async () => {
+    await run('base.create-approval-rule.v1', {
+      name: 'Teklif onayı',
+      documentType: 'sales.quotation',
+      priority: 10,
+      steps: [{ approverType: 'user', approverId: users.finans }],
+    })
+    const quotation = (n: number) =>
+      run<{ requestId: string }>(
+        'base.request-approval.v1',
+        { documentType: 'sales.quotation', documentId: `Q-${n}`, documentNo: `ST-${n}`, title: `Teklif ${n}` },
+        users.satici
+      )
+    const first = await quotation(1)
+    // Vekâlet yokken müdür2 talebi göremez ve onaylayamaz.
+    await expect(run('base.approve-request.v1', { id: first.requestId }, users.mudur2)).rejects.toThrow(
+      /onaylayıcısı değilsiniz/
+    )
+
+    const day = new Date().toISOString().slice(0, 10)
+    // Kendine vekâlet, geçmiş tarih ve başkası adına vekâlet (yetkisiz) reddedilir.
+    await expect(
+      run('base.create-delegation.v1', { delegateId: users.finans, validFrom: day, validTo: day }, users.finans)
+    ).rejects.toThrow(/kendisine/)
+    await expect(
+      run(
+        'base.create-delegation.v1',
+        { delegateId: users.mudur2, validFrom: '2020-01-01', validTo: '2020-01-02' },
+        users.finans
+      )
+    ).rejects.toThrow(/işaretli/)
+    await expect(
+      run(
+        'base.create-delegation.v1',
+        { userId: users.mudur1, delegateId: users.mudur2, validFrom: day, validTo: day },
+        users.finans
+      )
+    ).rejects.toThrow(/Başka kullanıcı adına/)
+    const delegation = await run<{ id: string; active: boolean; delegateName: string }>(
+      'base.create-delegation.v1',
+      {
+        delegateId: users.mudur2,
+        validFrom: day,
+        validTo: day,
+        documentTypes: ['sales.quotation'],
+        reason: 'Yıllık izin',
+      },
+      users.finans
+    )
+    expect(delegation).toMatchObject({ active: true, delegateName: 'mudur2' })
+    expect((await q<Array<{ id: string }>>('base.list-delegations.v1', {}, users.mudur2)).map((d) => d.id)).toEqual([
+      delegation.id,
+    ])
+
+    // Vekil ve asıl kullanıcı talebi görür.
+    for (const who of [users.mudur2, users.finans])
+      expect(
+        (await q<RequestDto[]>('base.list-approval-requests.v1', { scope: 'to-me' }, who)).map((r) => r.id)
+      ).toContain(first.requestId)
+    expect(await q<Detail>('base.get-approval-request.v1', { id: first.requestId }, users.mudur2)).toMatchObject({
+      canAct: true,
+    })
+    const approved = await run<RequestDto>(
+      'base.approve-request.v1',
+      { id: first.requestId, comment: 'İzindeyken' },
+      users.mudur2
+    )
+    expect(approved.status).toBe('approved')
+    const detail = await q<Detail>('base.get-approval-request.v1', { id: first.requestId }, users.satici)
+    expect(detail.actions.map((a) => [a.userName, a.onBehalfOfName])).toEqual([['mudur2', 'finans']])
+    const client = harness.client()
+    await client.login('admin@acme.test', 'Yonetici-Parola-1')
+    const show = await client.get(`/base/approvals/${first.requestId}`)
+    expect(show.text).toContain('mudur2 (vekâleten: finans)')
+    const page = await client.get('/base/delegations')
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('Yıllık izin')
+    expect(page.text).toContain('Geçerli')
+    const bad = await client.post('/base/delegations', {
+      delegateId: users.mudur2!,
+      validFrom: day,
+      validTo: '2000-01-01',
+    })
+    expect(bad.status).toBe(422)
+    expect(bad.text).toContain('başlangıçtan önce olamaz')
+    // İlk işlem geçerli: asıl kullanıcı artık işlem yapamaz.
+    await expect(run('base.approve-request.v1', { id: first.requestId }, users.finans)).rejects.toThrow(
+      /artık onay beklemiyor/
+    )
+
+    // Vekâlet belge türüyle sınırlı: satış siparişi talepleri vekile düşmez.
+    const order = await request('150000')
+    expect(
+      (await q<RequestDto[]>('base.list-approval-requests.v1', { scope: 'to-me' }, users.mudur2)).map((r) => r.id)
+    ).toContain(order.requestId) // müdür2 bu talebin kendi rolüyle onaylayıcısı
+    const second = await quotation(2)
+    // Asıl kullanıcı önce işlem yaparsa vekil artık yapamaz.
+    await run('base.approve-request.v1', { id: second.requestId }, users.finans)
+    await expect(run('base.approve-request.v1', { id: second.requestId }, users.mudur2)).rejects.toThrow(
+      /artık onay beklemiyor/
+    )
+
+    // Vekâlet kaldırılınca vekil yeni talebi göremez.
+    await run('base.revoke-delegation.v1', { id: delegation.id }, users.finans)
+    const third = await quotation(3)
+    await expect(run('base.approve-request.v1', { id: third.requestId }, users.mudur2)).rejects.toThrow(
+      /onaylayıcısı değilsiniz/
+    )
+    // Vekil, vekâlet sahibi bile olsa kendi belgesini onaylayamaz.
+    await run('base.create-delegation.v1', { delegateId: users.satici, validFrom: day, validTo: day }, users.finans)
+    await expect(run('base.approve-request.v1', { id: third.requestId }, users.satici)).rejects.toThrow(
+      /Kendi belgenizi/
+    )
   })
 })

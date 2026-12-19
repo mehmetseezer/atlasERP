@@ -6,6 +6,8 @@ import type { JobQueue, JobWorker, Scheduler } from './jobs.ts'
 import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterStore } from './parameters.ts'
 import type { NotificationService } from './notifications.ts'
+import type { NotificationMailer } from './notification-mailer.ts'
+import type { RealtimeRelay } from './realtime.ts'
 import type { CacheService } from './cache.ts'
 import type { SavedViewService } from './saved-views.ts'
 import type { CustomFieldService } from './custom-fields.ts'
@@ -20,6 +22,8 @@ export const ServicesTokens = {
   Extensions: new Token<ExtensionRegistry>('services.extensions'),
   Parameters: new Token<ParameterStore>('services.parameters'),
   Notifications: new Token<NotificationService>('services.notifications'),
+  Mailer: new Token<NotificationMailer>('services.mailer'),
+  Realtime: new Token<RealtimeRelay>('services.realtime'),
   Cache: new Token<CacheService>('services.cache'),
   SavedViews: new Token<SavedViewService>('services.saved-views'),
   CustomFields: new Token<CustomFieldService>('services.custom-fields'),

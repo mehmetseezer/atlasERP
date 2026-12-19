@@ -67,6 +67,10 @@ export interface PartnerDto {
   /** Belirlenmiş alıcı: satış faturasında KDV tevkifatı uygulanır */
   readonly isDesignatedBuyer: boolean
   readonly isActive: boolean
+  /** Birleştirildiyse kalan kartın kimliği (kart pasiftir). */
+  readonly mergedIntoId: string | null
+  /** KVKK anonimleştirme zamanı; doluysa kart salt okunur. */
+  readonly anonymizedAt: string | null
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
@@ -392,6 +396,28 @@ export const UpdateContactsSettings = defineCommand<
  */
 export const DeletePartner = defineCommand<{ readonly id: string }, void>('contacts.delete-partner.v1')
 export const PartnerDeleteCheck = defineDecisionPoint<{ readonly partnerId: string }>('contacts.partner-delete')
+
+/**
+ * Mükerrer carileri birleştirir (iş kuralı 7, kabul kriteri 4): `mergeId` kartı pasife alınır ve
+ * `keepId` kartına bağlanır; geçmiş belgeler kendi kimliğini korur. Birleşen kartın açık belgesi
+ * varsa tutan modül `PartnerMergeCheck` noktasına "hayır" der ve birleştirme reddedilir.
+ */
+export const MergePartners = defineCommand<
+  { readonly keepId: string; readonly mergeId: string; readonly reason?: string },
+  PartnerDto
+>('contacts.merge-partners.v1')
+export const PartnerMergeCheck = defineDecisionPoint<{ readonly partnerId: string; readonly intoPartnerId: string }>(
+  'contacts.partner-merge'
+)
+
+/**
+ * KVKK anonimleştirme (iş kuralı 9, kabul kriteri 6): yalnızca gerçek kişi kartı. Ad "Anonim kişi
+ * #<kod>" olur; telefon, e-posta, web, adres satırları ve iletişim kişileri silinir; TCKN/VKN
+ * yasal saklama için maskelenir. Geri alınamaz. Belgeler açılmaya devam eder.
+ */
+export const AnonymizePartner = defineCommand<{ readonly id: string; readonly reason: string }, PartnerDto>(
+  'contacts.anonymize-partner.v1'
+)
 
 /** Cari kartının "Ek bilgiler" bölümü: etkin özel alan tanımları ve (id verilirse) kartın değerleri. */
 export const GetPartnerCustomFields = defineQuery<

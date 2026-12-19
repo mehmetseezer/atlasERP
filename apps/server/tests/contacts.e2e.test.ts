@@ -219,4 +219,54 @@ describe('Cariler', () => {
     expect(dup.status).toBe(422)
     expect(dup.text).toContain('Mevcut cari kartını aç')
   })
+
+  it('KVKK: gerçek kişi kartı anonimleştirilir; ad, telefon, e-posta maskelenir, kart salt okunur olur (kabul 6)', async () => {
+    const [person] = await q<Partner[]>('contacts.find-partners.v1', { text: 'Ali Veli' })
+    await run('contacts.save-partner-address.v1', {
+      partnerId: person!.id,
+      type: 'invoice',
+      line1: 'Gizli Sok. No:5',
+      countryCode: 'TR',
+      cityCode,
+      districtId,
+    })
+    await run('contacts.save-partner-person.v1', { partnerId: person!.id, name: 'Veli Ali', email: 'veli@ornek.com' })
+    const [company] = await q<Partner[]>('contacts.find-partners.v1', { text: 'Delta Yeni' })
+    await expect(run('contacts.anonymize-partner.v1', { id: company!.id, reason: 'Talep' })).rejects.toThrow(
+      /yalnızca gerçek kişi/
+    )
+    await expect(run('contacts.anonymize-partner.v1', { id: person!.id })).rejects.toThrow(/Geçersiz girdi/)
+    const done = await run<Partner & { name: string; nationalId: string; anonymizedAt: string; isActive: boolean }>(
+      'contacts.anonymize-partner.v1',
+      { id: person!.id, reason: 'İlgili kişinin silme talebi' }
+    )
+    expect(done.name).toBe(`Anonim kişi #${done.code}`)
+    expect(done.nationalId).toBe('*********46')
+    expect(done.isActive).toBe(false)
+    expect(done.anonymizedAt).toBeTruthy()
+    const d = await q<
+      {
+        name: string
+        email: string
+        phone: string
+        people: Array<{ name: string; email: string }>
+        addresses: Array<{ line1: string }>
+      }
+    >('contacts.get-partner.v1', { id: person!.id })
+    expect([d.name, d.email, d.phone]).toEqual([`Anonim kişi #${done.code}`, '', ''])
+    expect(d.people.map((x) => [x.name, x.email])).toEqual([['Anonim kişi', '']])
+    expect(d.addresses.map((a) => a.line1)).toEqual(['-'])
+    // Salt okunur: güncelleme, alt kayıt ve ikinci anonimleştirme reddedilir.
+    await expect(run('contacts.save-partner-person.v1', { partnerId: person!.id, name: 'Yeniden' })).rejects.toThrow(
+      /Anonimleştirilmiş/
+    )
+    await expect(run('contacts.anonymize-partner.v1', { id: person!.id, reason: 'x' })).rejects.toThrow(/zaten/)
+    // Kart açılmaya devam eder; ekranda bilgilendirme görünür.
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const card = await client.get(`/contacts/partners/${person!.id}`)
+    expect(card.status).toBe(200)
+    expect(card.text).toContain('KVKK gereği anonimleştirildi')
+    expect(card.text).not.toContain('Ali Veli')
+  })
 })

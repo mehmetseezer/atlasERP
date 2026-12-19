@@ -21,7 +21,8 @@ const RESERVED = new Set(['id', 'companyId', 'version', 'createdAt', 'updatedAt'
 
 export class FieldSpecError extends Error {}
 
-export function parseFields(spec: string): Field[] {
+/** `allow`: komut girdisi gibi kayıt dışı yerlerde kullanılabilecek ayrılmış adlar (örnek: id). */
+export function parseFields(spec: string, options: { allow?: readonly string[] } = {}): Field[] {
   const out: Field[] = []
   for (const raw of spec
     .split(',')
@@ -31,7 +32,8 @@ export function parseFields(spec: string): Field[] {
     if (!m) throw new FieldSpecError(`"${raw}": ad:tür[!][=Etiket] biçiminde olmalı`)
     const [, name = '', type = '', bang, label] = m
     if (!CAMEL.test(name)) throw new FieldSpecError(`"${name}": alan adı camelCase olmalı (örnek: taxNumber)`)
-    if (RESERVED.has(name)) throw new FieldSpecError(`"${name}": bu ad her kayıtta zaten var`)
+    if (RESERVED.has(name) && !options.allow?.includes(name))
+      throw new FieldSpecError(`"${name}": bu ad her kayıtta zaten var`)
     if (!(FIELD_TYPES as readonly string[]).includes(type))
       throw new FieldSpecError(`"${raw}": tür ${FIELD_TYPES.join(', ')} olmalı`)
     if (out.some((f) => f.name === name)) throw new FieldSpecError(`"${name}": iki kez tanımlanmış`)
