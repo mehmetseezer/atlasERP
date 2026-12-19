@@ -25,6 +25,10 @@
  *   node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme A.Ş." [--tax-number <vkn>] --admin-name "Ad Soyad" --admin-email <e-posta>
  *                                     (ilk kurulum: base modülünü kurar, ilk şirketi ve yöneticiyi oluşturur; parola sorulur)
  *   node apps/server/bin/console.ts user:password <e-posta> [--must-change]  (parola sorulur)
+ *   node apps/server/bin/console.ts token:create <e-posta> --company <id> --name "Entegrasyon" --abilities sales.order.read,sales.order.create [--days 90]
+ *                                     (PDF 8.5 API token; değer yalnızca bir kez yazdırılır)
+ *   node apps/server/bin/console.ts token:list [<e-posta>]   (değerleri göstermeden)
+ *   node apps/server/bin/console.ts token:revoke <token-id>
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
  *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
  *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
@@ -327,6 +331,58 @@ try {
       )
       await app.container.resolve(SecurityTokens.Sessions).destroyByUser(user.id)
       console.log(`parola güncellendi, açık oturumlar kapatıldı: ${email}`)
+      break
+    }
+    case 'token:create': {
+      if (!modules.isAvailable('base')) throw new Error(baseUnavailableReason(modules))
+      const user = await app.container.resolve(SecurityTokens.IdentityBridge).findUserByEmail(requireId())
+      if (!user?.isActive) throw new Error(`etkin kullanıcı bulunamadı: ${requireId()}`)
+      const company = flag('--company')
+      if (!company) throw new Error('token:create --company <şirket-id> bekler')
+      if (!(await app.container.resolve(SecurityTokens.Memberships).isMember(user.id, company)))
+        throw new Error(`kullanıcı bu şirketin üyesi değil: ${company}`)
+      const days = flag('--days')
+      const { token, info } = await asSystem(() =>
+        app.container.resolve(SecurityTokens.ApiTokens).issue({
+          userId: user.id,
+          companyId: company,
+          name: flag('--name') ?? 'console',
+          abilities: (flag('--abilities') ?? '')
+            .split(',')
+            .map((a) => a.trim())
+            .filter(Boolean),
+          ...(days ? { expiresInDays: Number(days) } : {}),
+        })
+      )
+      console.log(`token üretildi: ${info.id} (${info.abilities.length} kapsam, son kullanma ${info.expiresAt})`)
+      console.log('değer yalnızca şimdi gösteriliyor:')
+      console.log(token)
+      break
+    }
+    case 'token:list': {
+      const user = id ? await app.container.resolve(SecurityTokens.IdentityBridge).findUserByEmail(id) : undefined
+      if (id && !user) throw new Error(`kullanıcı bulunamadı: ${id}`)
+      const rows = await app.container.resolve(SecurityTokens.ApiTokens).list(user ? { userId: user.id } : {})
+      if (!rows.length) console.log('token yok')
+      else
+        console.table(
+          rows.map((t) => ({
+            'id': t.id,
+            'ad': t.name,
+            'önek': t.prefix,
+            'kullanıcı': t.userId,
+            'şirket': t.companyId,
+            'kapsam': t.abilities.length,
+            'son kullanma': t.expiresAt,
+            'son kullanım': t.lastUsedAt ?? '-',
+            'durum': t.revokedAt ? 'iptal' : t.expiresAt <= new Date().toISOString() ? 'süresi doldu' : 'etkin',
+          }))
+        )
+      break
+    }
+    case 'token:revoke': {
+      await asSystem(() => app.container.resolve(SecurityTokens.ApiTokens).revoke(requireId()))
+      console.log(`token iptal edildi: ${requireId()}`)
       break
     }
     case 'audit:verify': {

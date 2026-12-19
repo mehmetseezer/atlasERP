@@ -215,7 +215,12 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       'notifications.read-all',
       'account.notifications',
       'account.notifications.save',
+      'account.api-tokens',
+      'account.api-tokens.create',
+      'account.api-tokens.revoke',
     ]
+    // Yalnızca Bearer token (api-tokens.e2e.test.ts tokensız 401'i doğrular)
+    platformSignedIn.push('api.me', 'api.command', 'api.query')
     const transmit = ['/__transmit/events', '/__transmit/subscribe', '/__transmit/unsubscribe']
     for (const route of await harness.routerRoutes()) {
       if (moduleRoutes.has(route.name ?? '')) continue

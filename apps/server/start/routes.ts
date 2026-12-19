@@ -12,6 +12,10 @@
  * Oturum isteyen platform uçları (modül dışı):
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
+ *   /account/api-tokens                        API anahtarları (PDF 8.5)
+ *
+ * Yalnızca Bearer token ile çalışan uçlar (oturum çerezi kullanılmaz):
+ *   /api/v1/me, /api/v1/commands/:name, /api/v1/queries/:name   (http/api_routes.ts)
  */
 import router from '@adonisjs/core/services/router'
 import { RuntimeTokens } from '@atlas/core-runtime'
@@ -23,6 +27,8 @@ import { routeHandler } from '../http/module_routes.ts'
 import { uploadRoutes } from '../http/upload_routes.ts'
 import transmit from '@adonisjs/transmit/services/main'
 import { registerNotificationRoutes } from '../http/notification_routes.ts'
+import { registerApiTokenRoutes } from '../http/api_token_routes.ts'
+import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
@@ -143,6 +149,8 @@ router
   .as('logout')
 
 registerNotificationRoutes()
+registerApiTokenRoutes()
+registerApiRoutes()
 if (atlas.config.realtimeEnabled)
   registerRealtimeRoutes(transmit as unknown as Parameters<typeof registerRealtimeRoutes>[0], atlas)
 

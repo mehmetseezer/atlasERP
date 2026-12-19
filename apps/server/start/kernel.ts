@@ -45,6 +45,7 @@ import {
   FieldCipher,
   ProtectionProvider,
   SecretStore,
+  ApiTokenStore,
   parseFieldKeys,
   type Authorizer,
   type MembershipStore,
@@ -335,6 +336,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const protection = new ProtectionProvider(secrets, cipher)
       container.register(SecurityTokens.Cipher, { useValue: cipher })
       container.register(SecurityTokens.Secrets, { useValue: secrets })
+      container.register(SecurityTokens.ApiTokens, {
+        useValue: new ApiTokenStore({ tx, context, ids, audit, permissions }),
+      })
       const files = new FileService({
         tx,
         context,
