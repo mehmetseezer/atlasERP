@@ -84,7 +84,11 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         label: 'Ana veriler',
         icon: 'ti ti-users',
         route: 'terms.index',
-        children: [{ id: 'sales.terms', label: 'Müşteri ticari ayarları', icon: 'ti ti-users', route: 'terms.index' }],
+        children: [
+          { id: 'sales.customers', label: 'Müşteriler', icon: 'ti ti-user-check', route: 'go.customers' },
+          { id: 'sales.terms', label: 'Müşteri ticari ayarları', icon: 'ti ti-users', route: 'terms.index' },
+          { id: 'sales.pricelists', label: 'Fiyat listeleri', icon: 'ti ti-tag', route: 'go.pricelists' },
+        ],
       },
       {
         id: 'sales.setup',
@@ -105,6 +109,20 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'İade nedenleri',
             icon: 'ti ti-list',
             route: 'return-reasons.index',
+            permission: 'sales.settings.manage',
+          },
+          {
+            id: 'sales.approval-rules',
+            label: 'Onay kuralları',
+            icon: 'ti ti-flow',
+            route: 'go.approval-rules',
+            permission: 'sales.settings.manage',
+          },
+          {
+            id: 'sales.sequences',
+            label: 'Numara serileri',
+            icon: 'ti ti-list-numbers',
+            route: 'go.sequences',
             permission: 'sales.settings.manage',
           },
           {

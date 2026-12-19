@@ -2,8 +2,9 @@
  * Satış raporları, satış yönetimi çalışma alanı ve proforma çıktısı (Modül Kitapçığı sales,
  * "Raporlar", "Ekranlar ve menü" ve iş kuralı 12).
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  ExportSalesOrders,
   GetOrderAging,
   GetPendingDeliveries,
   GetQuotation,
@@ -11,6 +12,8 @@ import {
   GetSalesSummary,
   GetSalesWorkspace,
   GetUninvoicedDeliveries,
+  RecordOrderPrint,
+  RecordQuotationPrint,
   type SalesSummaryDto,
 } from '../../../contracts/index.ts'
 import { dmy, trMoney, trPrice, trQty, type Kind } from './documents.controller.ts'
@@ -202,42 +205,97 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
 }
 
 /** Proforma çıktısı: numara verilmemişse belgeye geri döner (numara POST ile verilir). */
+type PrintableDoc = Awaited<ReturnType<typeof loadDoc>>
+
+async function loadDoc(ctx: HttpRequestContext, kind: Kind) {
+  return kind === 'quotation'
+    ? await ctx.queries.ask(GetQuotation, { id: ctx.params.id! })
+    : await ctx.queries.ask(GetSalesOrder, { id: ctx.params.id! })
+}
+
+/** Proforma ve A4 belge çıktısının ortak satır ve toplam görünümü. */
+function printBody(doc: PrintableDoc) {
+  return {
+    date: dmy(doc.documentDate),
+    lines: doc.lines.map((l) => ({
+      type: l.type,
+      code: l.variantCode,
+      description: l.description,
+      qty: trQty(l.qty),
+      uom: l.uomCode ?? '',
+      price: trPrice(l.unitPrice),
+      discount: Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : '',
+      subtotal: trMoney(l.subtotal),
+      optional: l.isOptional,
+    })),
+    totals: {
+      rows: [
+        { label: 'Brüt', value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
+        { label: 'İskonto', value: trMoney(doc.totals.discount) },
+        { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
+        { label: 'KDV', value: trMoney(doc.totals.tax) },
+        ...(Number(doc.totals.withholding) > 0 ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }] : []),
+      ],
+      grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
+    },
+  }
+}
+
 export function proforma(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const prefix = kind === 'quotation' ? 'quotations' : 'orders'
-    const doc =
-      kind === 'quotation'
-        ? await ctx.queries.ask(GetQuotation, { id: ctx.params.id! })
-        : await ctx.queries.ask(GetSalesOrder, { id: ctx.params.id! })
+    const doc = await loadDoc(ctx, kind)
     if (!doc.proformaNo) return respond.redirect(ctx.url(`${prefix}.show`, { id: doc.id }))
     return respond.view('sales::proforma', {
       doc,
       kindText: kind === 'quotation' ? 'Teklif' : 'Sipariş',
-      date: dmy(doc.documentDate),
-      lines: doc.lines.map((l) => ({
-        type: l.type,
-        code: l.variantCode,
-        description: l.description,
-        qty: trQty(l.qty),
-        uom: l.uomCode ?? '',
-        price: trPrice(l.unitPrice),
-        discount: Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : '',
-        subtotal: trMoney(l.subtotal),
-        optional: l.isOptional,
-      })),
-      totals: {
-        rows: [
-          { label: 'Brüt', value: trMoney(String(Number(doc.totals.subtotal) + Number(doc.totals.discount))) },
-          { label: 'İskonto', value: trMoney(doc.totals.discount) },
-          { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
-          { label: 'KDV', value: trMoney(doc.totals.tax) },
-          ...(Number(doc.totals.withholding) > 0
-            ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }]
-            : []),
-        ],
-        grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
-      },
+      ...printBody(doc),
       links: { back: ctx.url(`${prefix}.show`, { id: doc.id }) },
     })
   }
+}
+
+/**
+ * Teklif ve sipariş A4 çıktısı (Modül Kitapçığı 03 "Yazdırma"): şirket anteti şirket kartından gelir.
+ * Sayfa açıldığında yazdırma kaydedilir; etkinlik akışına "Yazdırıldı" düşer.
+ */
+export function print(kind: Kind) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const prefix = kind === 'quotation' ? 'quotations' : 'orders'
+    const doc = await loadDoc(ctx, kind)
+    const company = await ctx.commands.dispatch(kind === 'quotation' ? RecordQuotationPrint : RecordOrderPrint, { id: doc.id })
+    const extra =
+      'validUntil' in doc
+        ? [{ label: 'Geçerlilik', value: dmy(doc.validUntil) }]
+        : [
+            ...(doc.requestedDate ? [{ label: 'İstenen teslim', value: dmy(doc.requestedDate) }] : []),
+            ...(doc.customerPoNo ? [{ label: 'Müşteri sipariş no', value: doc.customerPoNo }] : []),
+          ]
+    return respond.view('sales::print', {
+      doc,
+      company,
+      title: kind === 'quotation' ? 'Satış teklifi' : 'Satış siparişi',
+      kindText: kind === 'quotation' ? 'Teklif' : 'Sipariş',
+      companyFacts: [
+        ...(company.taxOffice || company.taxNumber ? [{ label: 'Vergi dairesi / no', value: `${company.taxOffice} ${company.taxNumber}`.trim() }] : []),
+        ...(company.mersisNo ? [{ label: 'MERSİS no', value: company.mersisNo }] : []),
+        ...(company.phone ? [{ label: 'Telefon', value: company.phone }] : []),
+        ...(company.email ? [{ label: 'E-posta', value: company.email }] : []),
+      ],
+      extra,
+      ...printBody(doc),
+      links: { back: ctx.url(`${prefix}.show`, { id: doc.id }) },
+    })
+  }
+}
+
+/** Sipariş listesini CSV olarak verir (izin: sales.order.export; listedeki durum filtresiyle). */
+export async function exportOrders(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const status = typeof ctx.query.status === 'string' && /^[a-z_]{1,20}$/.test(ctx.query.status) ? ctx.query.status : ''
+  const data = await ctx.queries.ask(ExportSalesOrders, status ? { status } : {})
+  const csv = toCsv(
+    data.columns.map((c) => c.label),
+    data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
+  )
+  return { kind: 'download', filename: `satis-siparisleri-${today()}.csv`, contentType: 'text/csv; charset=utf-8', body: csv }
 }

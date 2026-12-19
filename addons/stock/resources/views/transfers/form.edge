@@ -10,7 +10,8 @@
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
       ...(validating ? [{ caption: 'Doğrulama', items: [{ text: 'Doğrula', icon: 'ti ti-circle-check', variant: 'primary', type: 'submit', form: 'validate-form' }] }] : []),
-      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : []),
+      ...(doc ? [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', href: links.print }] }] : [])
     ]
   })
   @if(doc)
@@ -171,6 +172,11 @@
           </div>
         </form>
       @end
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
     @end
   @end
 @end

@@ -18,6 +18,7 @@ import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './applica
 import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
 import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
+import { outputCommandHandlers } from './application/output.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
 
 let queries: QueryBus | undefined
@@ -55,6 +56,7 @@ export default defineModule({
       ...fulfilmentCommandHandlers(deps, orderDetail),
       ...returnCommandHandlers(deps),
       ...proformaCommandHandlers(deps),
+      ...outputCommandHandlers(deps),
       ...setupCommandHandlers(deps),
     ])
       ctx.commands.register(handler as never)

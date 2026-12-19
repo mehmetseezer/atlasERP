@@ -10,10 +10,12 @@ import {
   ConfirmTransfer,
   CreateTransfer,
   GetTransfer,
+  TransferPanel,
   ListLocations,
   ListStockProducts,
   ListTransfers,
   ListWarehouses,
+  RecordTransferPrint,
   ReturnTransfer,
   UpdateTransfer,
   ValidateTransfer,
@@ -168,10 +170,13 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
   const byId = new Map(locations.map((l) => [l.id, l]))
   const stockOptions = locations.filter((l) => l.warehouseId).map((l) => ({ value: l.id, label: l.path, sublabel: l.name }))
   const type = (doc?.type ?? header.type) as TransferType
+  // Genişleme noktası stock.transfer-panel: e-İrsaliye, kalite muayenesi gibi başka modüllerin panelleri.
+  const panels = doc ? await ctx.panels(TransferPanel, { transferId: doc.id, type: doc.type, status: doc.status }) : []
   return respond.view(
     'stock::transfers/form',
     {
       k,
+      panels,
       kind,
       doc: doc ?? null,
       type,
@@ -214,6 +219,7 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
         backorder: doc?.backorderOfId ? ctx.url('transfers.show', { id: doc.backorderOfId }) : '',
         returnOf: doc?.returnOfId ? ctx.url('transfers.show', { id: doc.returnOfId }) : '',
         moves: doc ? `${ctx.url('moves.index')}?transferId=${doc.id}` : '',
+        print: doc ? ctx.url('transfers.print', { id: doc.id }) : '',
       },
     },
     status
@@ -368,4 +374,49 @@ export function act(command: 'confirm' | 'check' | 'cancel' | 'return') {
       return page(ctx, kindOf(doc.type), doc, headerOf(doc), { failure: formFailure(error) }, 422)
     }
   }
+}
+
+/**
+ * İrsaliye / transfer A4 çıktısı (Modül Kitapçığı 03 "Yazdırma"): şirket anteti şirket kartından,
+ * taşıma bilgileri (e-İrsaliye alanları) belgeden gelir. Sayfa açıldığında etkinlik akışına "Yazdırıldı" düşer.
+ */
+export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
+  const company = await ctx.commands.dispatch(RecordTransferPrint, { id: doc.id })
+  const shipping = doc.type === 'delivery' || doc.type === 'return_out'
+  const fact = (label: string, value: string) => (value ? [{ label, value }] : [])
+  return respond.view('stock::transfers/print', {
+    doc,
+    company,
+    title: shipping ? 'Sevk irsaliyesi' : TYPE_LABEL[doc.type],
+    companyFacts: [
+      ...fact('Vergi dairesi / no', `${company.taxOffice} ${company.taxNumber}`.trim()),
+      ...fact('MERSİS no', company.mersisNo),
+      ...fact('Telefon', company.phone),
+      ...fact('E-posta', company.email),
+    ],
+    docFacts: [
+      { label: 'Belge no', value: doc.number },
+      { label: 'Planlanan tarih', value: trDate(doc.scheduledDate) },
+      ...fact('Sevk tarihi', trDate(doc.doneDate)),
+      ...fact('Kaynak belge', doc.source?.no ?? ''),
+      { label: 'Çıkış', value: doc.fromLocationPath },
+      { label: 'Varış', value: doc.toLocationPath },
+    ],
+    transport: [
+      ...fact('Teslimat adresi', doc.deliveryAddress),
+      ...fact('Taşıyıcı', doc.carrier),
+      ...fact('Taşıyıcı VKN/TCKN', doc.carrierTaxId),
+      ...fact('Araç plakası', doc.vehiclePlate),
+      ...fact('Dorse plakası', doc.trailerPlate),
+      ...fact('Sürücü', doc.driverName),
+      ...fact('Sürücü TCKN', doc.driverNationalId),
+    ],
+    lines: doc.lines.map((l) => ({
+      ...l,
+      qty: doc.status === 'done' ? l.qtyDone : l.qtyDemand,
+      lotText: l.lots.map((x) => (l.tracking === 'serial' ? x.code : `${x.code}: ${x.qty}`)).join(', '),
+    })),
+    links: { back: ctx.url('transfers.show', { id: doc.id }) },
+  })
 }

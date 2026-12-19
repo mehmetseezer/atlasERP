@@ -1,0 +1,66 @@
+{{-- Stok yönetimi · Stok · Lot kaydı: eldeki miktar, hareketler ve ek bilgiler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Lot', active: true }],
+    groups: canEdit && custom.definitions.length ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'lot-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: lot.code, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Lot ve seriler', href: links.list }, { label: lot.code }], meta: [{ text: lot.variantCode }, { text: lot.qty + ' ' + lot.uomCode + ' eldeki' }] })
+  @include('stock::partials/_messages')
+  @component('ui::components/accordion', { title: 'Genel', open: true })
+    @!component('ui::components/kv_list', { items: facts })
+  @end
+  @component('ui::components/accordion', { title: 'Eldeki miktar', open: true })
+    @if(lot.quants.length)
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Lokasyon</th>
+          <th scope="col" class="ax-num">Eldeki</th>
+          <th scope="col" class="ax-num">Rezerve</th>
+        @end
+        @each(q in lot.quants)
+          <tr>
+            <td>{{ q.locationPath }}</td>
+            <td class="ax-num">{{ q.qty }}</td>
+            <td class="ax-num">{{ q.reservedQty }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-field__hint">Bu lot stokta yok.</p>
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Hareketler', open: true })
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col">Hedef</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col" class="ax-num">Miktar</th>
+      @end
+      @each(m in moves)
+        <tr>
+          <td>{{ m.day }}</td>
+          <td>{{ m.from }}</td>
+          <td>{{ m.to }}</td>
+          <td>
+            @if(m.href)
+              <a href="{{ m.href }}">{{ m.reason }}</a>
+            @else
+              {{ m.reason }}
+            @end
+          </td>
+          <td class="ax-num">{{ m.qty }}</td>
+        </tr>
+      @end
+    @end
+  @end
+  @if(custom.definitions.length)
+    <form id="lot-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: custom.definitions, values: custom.values, errors: custom.errors, disabled: !canEdit })
+      @end
+    </form>
+  @end
+@end

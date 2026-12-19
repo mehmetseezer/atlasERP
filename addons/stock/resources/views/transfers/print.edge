@@ -1,0 +1,59 @@
+{{-- Stok yönetimi · İrsaliye / transfer A4 çıktısı (Modül Kitapçığı 03 "Yazdırma"; anteti şirket kartından) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Çıktı', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Belgeye dön', icon: 'ti ti-x', href: links.back }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
+      <div>
+        <div style="font-size: 18px; font-weight: 600">{{ company.tradeName || company.legalName }}</div>
+        @if(company.tradeName && company.tradeName !== company.legalName)
+          <div>{{ company.legalName }}</div>
+        @end
+        @if(company.address)
+          <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
+        @end
+      </div>
+      @!component('ui::components/kv_list', { items: companyFacts })
+    </header>
+    <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-top: 16px">
+      <div>
+        <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 600">{{ title }}</h1>
+        @if(transport.length)
+          @!component('ui::components/kv_list', { items: transport })
+        @end
+      </div>
+      @!component('ui::components/kv_list', { items: docFacts })
+    </div>
+    <div style="height: 16px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Sıra</th>
+        <th scope="col">Ürün kodu</th>
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Birim</th>
+        <th scope="col">Lot / seri</th>
+      @end
+      @each(l in lines)
+        <tr>
+          <td>{{ l.sequence }}</td>
+          <td class="ax-mono">{{ l.variantCode }}</td>
+          <td>{{ l.variantName }}</td>
+          <td class="ax-num">{{ l.qty }}</td>
+          <td>{{ l.uomCode }}</td>
+          <td>{{ l.lotText }}</td>
+        </tr>
+      @end
+    @end
+    @if(doc.notes)
+      <p style="margin-top: 16px; white-space: pre-line">{{ doc.notes }}</p>
+    @end
+    <footer style="display: flex; justify-content: space-between; margin-top: 48px">
+      <div>Teslim eden<br /><br />İmza</div>
+      <div>Teslim alan<br /><br />Kaşe / imza</div>
+    </footer>
+  </article>
+@end

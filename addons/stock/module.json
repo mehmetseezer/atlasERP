@@ -22,7 +22,8 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "stock_",
@@ -82,6 +83,10 @@
       {
         "name": "stock_count_lines",
         "scope": "company"
+      },
+      {
+        "name": "stock_cost_closings",
+        "scope": "company"
       }
     ]
   },
@@ -106,6 +111,14 @@
       {
         "name": "stock.valuation-posted.v1",
         "realtime": false
+      },
+      {
+        "name": "stock.delivery-requested.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.low-stock.v1",
+        "realtime": false
       }
     ],
     "subscribes": []
@@ -121,6 +134,7 @@
     "stock.transfer.cancel",
     "stock.order.request",
     "stock.valuation.read",
+    "stock.valuation.close",
     "stock.warehouse.manage",
     "stock.settings.manage",
     "stock.count.read",

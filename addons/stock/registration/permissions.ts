@@ -1,6 +1,6 @@
 import type { PermissionRegistry } from '@atlas/sdk'
 
-/** Modül Kitapçığı stock, "İzinler"; sayım ve değerleme kapanışı izinleri kendi dilimleriyle gelir. */
+/** Modül Kitapçığı stock, "İzinler". Yeniden sipariş kuralı izni (stock.reorder.manage) v1.1 ile gelir. */
 export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.workspace.read', { label: 'Stok yönetimi çalışma alanını görüntüle' })
   permissions.define('stock.move.read', { label: 'Stok durumunu, hareketleri, depo ve lokasyonları görüntüle' })
@@ -12,6 +12,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.transfer.cancel', { label: 'Transfer emrini iptal et' })
   permissions.define('stock.order.request', { label: 'Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste' })
   permissions.define('stock.valuation.read', { label: 'Stok maliyetini ve değerlemeyi görüntüle' })
+  permissions.define('stock.valuation.close', { label: 'Maliyet kapanışı yap (ay sonu stok değerini kaydet)' })
   permissions.define('stock.warehouse.manage', { label: 'Depo ve lokasyon tanımla' })
   permissions.define('stock.settings.manage', { label: 'Stok ayarlarını değiştir' })
   permissions.define('stock.count.read', { label: 'Sayımları görüntüle' })

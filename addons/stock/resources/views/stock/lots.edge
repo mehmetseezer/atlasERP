@@ -1,0 +1,38 @@
+{{-- Stok yönetimi · Stok · Lot ve seriler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Lot ve seriler', active: true }],
+    groups: [{ caption: 'Göster', items: filters }]
+  })
+  @!component('ui::components/page_header', { title: 'Lot ve seriler', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Lot ve seriler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @component('ui::components/field_group', { title: 'Ara' })
+      @!component('ui::components/input', { name: 'search', label: 'Lot / seri ya da tedarikçi lotu', value: search })
+      @!component('ui::components/button', { text: 'Ara', icon: 'ti ti-search', type: 'submit' })
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Lot / seri</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Takip</th>
+        <th scope="col">SKT</th>
+        <th scope="col">Tedarikçi lotu</th>
+        <th scope="col" class="ax-num">Eldeki</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.code }}</a></td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.isSerial ? 'Seri' : 'Lot' }}</td>
+          <td>{{ r.expiry }}</td>
+          <td>{{ r.supplierLot }}</td>
+          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-barcode', title: 'Lot yok', description: 'Lot ya da seri takipli ürünlerin girişleri burada listelenir.' })
+  @end
+@end

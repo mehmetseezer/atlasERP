@@ -14,6 +14,7 @@ export const SETTINGS = { permission: 'stock.settings.manage' } as const
 /** Üst modüllerin (sales, purchase) sevk/kabul emri ve rezervasyon istemesi */
 export const ORDER_REQUEST = { permission: 'stock.order.request' } as const
 export const VALUATION_READ = { permission: 'stock.valuation.read' } as const
+export const VALUATION_CLOSE = { permission: 'stock.valuation.close' } as const
 export const TRANSFER = {
   read: { permission: 'stock.transfer.read' },
   create: { permission: 'stock.transfer.create' },
@@ -33,6 +34,7 @@ export const WAREHOUSE_RESOURCE = 'stock.warehouse'
 export const LOCATION_RESOURCE = 'stock.location'
 export const TRANSFER_RESOURCE = 'stock.transfer'
 export const COUNT_RESOURCE = 'stock.count'
+export const LOT_RESOURCE = 'stock.lot'
 
 /** Belge numara serileri (base numara serileri ekranından değiştirilebilir). */
 export const SEQUENCES = {

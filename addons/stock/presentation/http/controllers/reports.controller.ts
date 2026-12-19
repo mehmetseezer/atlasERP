@@ -1,6 +1,18 @@
-/** Stok yönetimi · Raporlar: envanter (tarihe göre miktar ve değer), SKT raporu, sayım farkları. */
+/**
+ * Stok yönetimi · Raporlar: envanter (tarihe göre miktar ve değer), SKT raporu, sayım farkları,
+ * stok yaşlandırma, ABC analizi, devir hızı ve ölü stok.
+ */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetCountDifferences, GetExpiryReport, GetInventoryReport, ListWarehouses } from '../../../contracts/index.ts'
+import {
+  GetAbcReport,
+  GetAgingReport,
+  GetCountDifferences,
+  GetDeadStockReport,
+  GetExpiryReport,
+  GetInventoryReport,
+  GetTurnoverReport,
+  ListWarehouses,
+} from '../../../contracts/index.ts'
 
 const ID = /^[0-9A-Za-z_-]{10,40}$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -55,5 +67,68 @@ export async function countDifferences(ctx: HttpRequestContext): Promise<HttpRes
     canValue,
     rows: rows.map((r) => ({ ...r, day: trDate(r.countDate), sign: Number(r.difference) > 0 ? '+' + r.difference : r.difference })),
     links: { self: ctx.url('reports.count-differences'), count: (id: string) => ctx.url('counts.show', { id }) },
+  })
+}
+
+const trOrNull = (iso: string | null) => (iso ? trDate(iso) : '—')
+
+export async function aging(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const warehouseId = q(ctx, 'warehouseId', ID)
+  const asOf = q(ctx, 'asOf', DATE)
+  const report = await ctx.queries.ask(GetAgingReport, { ...(asOf ? { asOf } : {}), ...(warehouseId ? { warehouseId } : {}) })
+  return respond.view('stock::reports/aging', {
+    report,
+    day: trDate(report.asOf),
+    warehouseId,
+    rows: report.rows.map((r) => ({ ...r, oldest: trOrNull(r.oldestDate) })),
+    filters: await warehouseFilter(ctx, 'reports.aging', warehouseId, asOf ? { asOf } : {}),
+    links: { self: ctx.url('reports.aging') },
+  })
+}
+
+function periodView(ctx: HttpRequestContext) {
+  const from = q(ctx, 'from', DATE)
+  const to = q(ctx, 'to', DATE)
+  return { from, to, input: { ...(from ? { from } : {}), ...(to ? { to } : {}) } }
+}
+
+export async function abc(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const warehouseId = q(ctx, 'warehouseId', ID)
+  const p = periodView(ctx)
+  const report = await ctx.queries.ask(GetAbcReport, { ...p.input, ...(warehouseId ? { warehouseId } : {}) })
+  const VARIANT = { A: 'success', B: 'warning', C: 'neutral' } as const
+  return respond.view('stock::reports/abc', {
+    report,
+    warehouseId,
+    range: `${trDate(report.from)} – ${trDate(report.to)}`,
+    rows: report.rows.map((r) => ({ ...r, variant: VARIANT[r.class] })),
+    filters: await warehouseFilter(ctx, 'reports.abc', warehouseId, p.input),
+    links: { self: ctx.url('reports.abc') },
+  })
+}
+
+export async function turnover(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const warehouseId = q(ctx, 'warehouseId', ID)
+  const p = periodView(ctx)
+  const report = await ctx.queries.ask(GetTurnoverReport, { ...p.input, ...(warehouseId ? { warehouseId } : {}) })
+  return respond.view('stock::reports/turnover', {
+    report,
+    warehouseId,
+    range: `${trDate(report.from)} – ${trDate(report.to)}`,
+    filters: await warehouseFilter(ctx, 'reports.turnover', warehouseId, p.input),
+    links: { self: ctx.url('reports.turnover') },
+  })
+}
+
+export async function deadStock(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const warehouseId = q(ctx, 'warehouseId', ID)
+  const idleDays = Number(q(ctx, 'idleDays', /^\d{1,4}$/) || 180)
+  const report = await ctx.queries.ask(GetDeadStockReport, { idleDays: Math.max(1, idleDays), ...(warehouseId ? { warehouseId } : {}) })
+  return respond.view('stock::reports/dead-stock', {
+    report,
+    warehouseId,
+    rows: report.rows.map((r) => ({ ...r, last: trOrNull(r.lastConsumedOn) })),
+    filters: await warehouseFilter(ctx, 'reports.dead-stock', warehouseId, { idleDays: String(report.idleDays) }),
+    links: { self: ctx.url('reports.dead-stock') },
   })
 }

@@ -3,13 +3,15 @@
  * varsayılanlar geçerlidir (negatif stok kapalı, ortalama maliyet, tek adım).
  */
 import { ConcurrencyError, ValidationError } from '@atlas/kernel'
-import { InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
+import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetStockSettings,
+  ListStockAlertUsers,
   UpdateStockSettings,
   type StockSettingsDto,
   type StockSettingsInput,
 } from '../contracts/index.ts'
+import { VALUE, format, isDecimal, parse } from '../domain/decimal.ts'
 import { READ, SETTINGS, type StockDeps } from './deps.ts'
 import type { SettingsRow } from './rows.ts'
 import { SUPPORTED_STEPS } from './warehouses.ts'
@@ -26,6 +28,9 @@ export const DEFAULTS: StockSettings = {
   fefo: 0,
   count_freeze: 1,
   barcode_required: 0,
+  alert_user_ids: '',
+  expiry_alert_days: 30,
+  count_alert_value: '',
   version: 0,
 }
 
@@ -46,8 +51,13 @@ export const toSettings = (s: StockSettings): StockSettingsDto => ({
   fefo: s.fefo === 1,
   countFreeze: s.count_freeze === 1,
   barcodeRequired: s.barcode_required === 1,
+  alertUserIds: alertUsers(s),
+  expiryAlertDays: s.expiry_alert_days,
+  countAlertValue: s.count_alert_value,
   version: s.version,
 })
+
+export const alertUsers = (s: Pick<StockSettings, 'alert_user_ids'>): string[] => s.alert_user_ids.split(',').filter(Boolean)
 
 function oneOf<T extends string>(r: InputReader, path: string, allowed: readonly T[], fallback: T, message: string): T {
   const v = (r.text(path) ?? fallback) as T
@@ -55,7 +65,7 @@ function oneOf<T extends string>(r: InputReader, path: string, allowed: readonly
   return v
 }
 
-export function readSettingsInput(r: InputReader): StockSettingsInput {
+export function readSettingsInput(r: InputReader, raw: unknown = {}): StockSettingsInput {
   const version = r.int('version', { required: true, min: 0 }) ?? 0
   const steps = (path: 'deliverySteps' | 'receiptSteps') => {
     const v = r.int(path, { min: 1, max: 3 }) ?? 1
@@ -80,6 +90,25 @@ export function readSettingsInput(r: InputReader): StockSettingsInput {
     fefo: r.bool('fefo') ?? false,
     countFreeze: r.bool('countFreeze') ?? true,
     barcodeRequired: r.bool('barcodeRequired') ?? false,
+    ...alertInput(r, (raw ?? {}) as Record<string, unknown>),
+  }
+}
+
+function alertInput(r: InputReader, raw: Record<string, unknown>): Partial<Pick<StockSettingsInput, 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue'>> {
+  const alertUserIds = 'alertUserIds' in raw ? r.list('alertUserIds', { pattern: ID, max: 20 }) : undefined
+  const expiryAlertDays = r.int('expiryAlertDays', { min: 1, max: 365 })
+  const given = r.text('countAlertValue', { max: 20 })
+  let countAlertValue: string | undefined
+  if (given !== undefined) {
+    const t = given.trim().replace(',', '.')
+    if (t === '') countAlertValue = ''
+    else if (!isDecimal(t, 2) || t.startsWith('-')) r.issues.push({ path: 'countAlertValue', message: 'pozitif tutar olmalı (en çok 2 ondalık)' })
+    else countAlertValue = format(parse(t, VALUE), VALUE)
+  }
+  return {
+    ...(alertUserIds !== undefined ? { alertUserIds } : {}),
+    ...(expiryAlertDays !== undefined ? { expiryAlertDays } : {}),
+    ...(countAlertValue !== undefined ? { countAlertValue } : {}),
   }
 }
 
@@ -89,7 +118,12 @@ export function settingsQueryHandlers(deps: StockDeps) {
     access: READ,
     handle: async () => toSettings(await loadSettings(deps)),
   }
-  return [get]
+  const users: QueryHandlerRegistration<Record<string, never>, Array<{ id: string; name: string }>> = {
+    query: ListStockAlertUsers,
+    access: READ,
+    handle: () => deps.catalog.users(),
+  }
+  return [get, users]
 }
 
 export function settingsCommandHandlers(deps: StockDeps) {
@@ -98,7 +132,7 @@ export function settingsCommandHandlers(deps: StockDeps) {
     access: SETTINGS,
     validate(input) {
       const r = new InputReader(input)
-      const value = readSettingsInput(r)
+      const value = readSettingsInput(r, input)
       r.done()
       return value
     },
@@ -118,6 +152,15 @@ export function settingsCommandHandlers(deps: StockDeps) {
       }
       const row = await deps.t.settings.findOne({})
       const current = row ?? DEFAULTS
+      if (input.alertUserIds) {
+        const known = new Set((await deps.catalog.users()).map((u) => u.id))
+        if (input.alertUserIds.some((id) => !known.has(id))) throw new ValidationError('Geçersiz girdi', [{ path: 'alertUserIds', message: 'kullanıcı bulunamadı' }])
+      }
+      const alerts = {
+        alert_user_ids: input.alertUserIds ? [...new Set(input.alertUserIds)].join(',') : current.alert_user_ids,
+        expiry_alert_days: input.expiryAlertDays ?? current.expiry_alert_days,
+        count_alert_value: input.countAlertValue ?? current.count_alert_value,
+      }
       // İş kuralı 7: maliyet yöntemi ve bazı stok hareketi gördükten sonra değiştirilemez.
       if ((current.default_cost_method !== input.defaultCostMethod || current.cost_basis !== input.costBasis) && (await deps.t.moves.count()) > 0)
         throw new ValidationError('Geçersiz girdi', [
@@ -127,13 +170,13 @@ export function settingsCommandHandlers(deps: StockDeps) {
           },
         ])
       let version = 1
-      if (row) version = await deps.t.settings.updateVersioned({ id: row.id }, input.version, columns)
+      if (row) version = await deps.t.settings.updateVersioned({ id: row.id }, input.version, { ...columns, ...alerts })
       else {
         if (input.version !== 0) throw new ConcurrencyError('Stok ayarları siz düzenlerken değişti; sayfayı yenileyin.')
-        await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, version, ...columns })
+        await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, version, ...columns, ...alerts })
       }
       ctx.audit.resource('stock.settings', ctx.companyId!)
-      return toSettings({ ...columns, version })
+      return toSettings({ ...columns, ...alerts, version })
     },
   }
   return [update]

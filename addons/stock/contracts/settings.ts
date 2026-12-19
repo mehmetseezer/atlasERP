@@ -18,12 +18,25 @@ export interface StockSettingsDto {
   /** Yeni sayımda "hareketleri dondur" varsayılanı */
   readonly countFreeze: boolean
   readonly barcodeRequired: boolean
+  /** Kritik stok, SKT, geciken transfer ve sayım farkı bildirimlerinin alıcıları */
+  readonly alertUserIds: readonly string[]
+  /** SKT'si bu kadar gün içinde dolan lotlar bildirilir */
+  readonly expiryAlertDays: number
+  /** Onaylanan sayımın mutlak fark değeri bu tutarı aşarsa bildirim; boş = kapalı (ölçek 2) */
+  readonly countAlertValue: string
   readonly version: number
 }
 
-export type StockSettingsInput = Omit<StockSettingsDto, 'version'> & { readonly version: number }
+type AlertFields = 'alertUserIds' | 'expiryAlertDays' | 'countAlertValue'
+/** Bildirim alanları verilmezse mevcut değerler korunur. */
+export type StockSettingsInput = Omit<StockSettingsDto, 'version' | AlertFields> &
+  Partial<Pick<StockSettingsDto, AlertFields>> & { readonly version: number }
 
 /** İzin: stock.move.read */
 export const GetStockSettings = defineQuery<Record<string, never>, StockSettingsDto>('stock.get-settings.v1')
 /** İzin: stock.settings.manage */
 export const UpdateStockSettings = defineCommand<StockSettingsInput, StockSettingsDto>('stock.update-settings.v1')
+/** İzin: stock.move.read. Bildirim alıcısı seçilebilecek kullanıcılar. */
+export const ListStockAlertUsers = defineQuery<Record<string, never>, Array<{ readonly id: string; readonly name: string }>>(
+  'stock.list-alert-users.v1'
+)

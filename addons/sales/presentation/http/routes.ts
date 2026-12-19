@@ -1,15 +1,26 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type RouteAccess } from '@atlas/sdk'
 import * as docs from './controllers/documents.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
 import * as setup from './controllers/setup.controller.ts'
+
+/** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
+export const SHORTCUTS = [
+  ['customers', '/contacts/customers', 'sales.order.read'],
+  ['pricelists', '/product/pricelists', 'sales.order.read'],
+  ['approval-rules', '/base/approval-rules', 'sales.settings.manage'],
+  ['sequences', '/base/sequences', 'sales.settings.manage'],
+] as const
 
 /** Satış ekranları: /sales/... (Modül Kitapçığı sales, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
   const p = (permission: string) => ({ permission })
   type Method = 'GET' | 'POST'
   type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
-  const routes: Array<[Method, string, string, RouteAccess, Handler]> = []
+  const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
+    // /orders/:id'den önce: sabit yol parametreli yola takılmasın.
+    ['GET', '/orders/export', 'orders.export', p('sales.order.export'), reports.exportOrders],
+  ]
   for (const kind of ['quotation', 'order'] as const) {
     const prefix = kind === 'quotation' ? 'quotations' : 'orders'
     const perm = (action: string) => p(`sales.${kind}.${action}`)
@@ -25,7 +36,8 @@ export function registerRoutes(http: HttpRegistry): void {
       ['POST', `/${prefix}/:id/actions/:action`, `${prefix}.act`, perm('read'), docs.act(kind)],
       ['GET', `/${prefix}/:id/delete`, `${prefix}.delete`, perm('delete'), docs.confirmDelete(kind)],
       ['POST', `/${prefix}/:id/delete`, `${prefix}.destroy`, perm('delete'), docs.destroy(kind)],
-      ['GET', `/${prefix}/:id/proforma`, `${prefix}.proforma`, perm('read'), reports.proforma(kind)]
+      ['GET', `/${prefix}/:id/proforma`, `${prefix}.proforma`, perm('read'), reports.proforma(kind)],
+      ['GET', `/${prefix}/:id/print`, `${prefix}.print`, perm('read'), reports.print(kind)]
     )
   }
   routes.push(
@@ -52,7 +64,17 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/return-reasons', 'return-reasons.store', p('sales.settings.manage'), setup.reasonsSave('return')],
     ['POST', '/return-reasons/:id', 'return-reasons.update', p('sales.settings.manage'), setup.reasonsSave('return')],
     ['GET', '/settings', 'settings.show', p('sales.settings.manage'), setup.settingsShow],
-    ['POST', '/settings', 'settings.update', p('sales.settings.manage'), setup.settingsUpdate]
+    ['POST', '/settings', 'settings.update', p('sales.settings.manage'), setup.settingsUpdate],
+    // Satış menüsünden başka modüllerin ekranlarına kısayollar (Modül Kitapçığı sales, "Ekranlar ve menü").
+    // Menü yalnızca modülün kendi route'una bağlanabildiği için bu route'lar hedefe yönlendirir;
+    // hedef ekran kendi iznini ayrıca denetler.
+    ...SHORTCUTS.map(([name, to, permission]): [Method, string, string, RouteAccess, Handler] => [
+      'GET',
+      `/go/${name}`,
+      `go.${name}`,
+      p(permission),
+      () => Promise.resolve(respond.redirect(to, 302)),
+    ])
   )
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
 }

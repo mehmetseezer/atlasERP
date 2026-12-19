@@ -3,6 +3,7 @@
  * yuvarlama (kabul 2), vergi profili, teklif → sipariş (opsiyonel satırlar), sipariş onayı stock
  * kurulu değilken (kabul 7), iptal ve kapatma, "kendi kayıtları" kuralı (kabul 8) ve ekranlar.
  */
+import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
@@ -391,5 +392,52 @@ describe('Satış · teklif ve sipariş', () => {
     expect((await client.get('/sales/settings')).status).toBe(200)
     expect((await client.get(`/sales/quotations/${id}/delete`)).status).toBe(200)
     expect((await client.post(`/sales/quotations/${id}/delete`)).status).toBe(303)
+  })
+
+  it('yazdırma: A4 çıktı şirket anteti taşır, etkinlik akışına "Yazdırıldı" düşer; sipariş dışa aktarma izin ister', async () => {
+    const order = await run<Doc>('sales.create-order.v1', { customerId: plain, lines: [{ variantId, qty: '3' }] })
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const printed = await client.get(`/sales/orders/${order.id}/print`)
+    expect(printed.status).toBe(200)
+    expect(printed.text).toContain('Acme Ticaret A.Ş.')
+    expect(printed.text).toContain('Satış siparişi')
+    expect(printed.text).toContain(order.number)
+    expect(printed.text).toContain('Kaşe / imza')
+    const quotation = await run<Doc>('sales.create-quotation.v1', { customerId: plain, validUntil: '2099-12-31', lines: [{ variantId, qty: '1' }] })
+    expect((await client.get(`/sales/quotations/${quotation.id}/print`)).text).toContain('Satış teklifi')
+    const db = new Database(harness.dbFile, { readonly: true })
+    const notes = db
+      .prepare("SELECT resource_type, body FROM core_activity WHERE resource_id IN (?, ?) AND body = 'Yazdırıldı.'")
+      .all(order.id, quotation.id) as Array<{ resource_type: string }>
+    db.close()
+    expect(notes.map((n) => n.resource_type).sort()).toEqual(['sales.order', 'sales.quotation'])
+    expect((await client.get(`/sales/orders/${order.id}`)).text).toContain('Yazdır')
+
+    const csv = await client.get('/sales/orders/export')
+    expect(csv.status).toBe(200)
+    expect(csv.headers.get('content-type')).toContain('text/csv')
+    expect(csv.text).toContain(order.number)
+    expect(csv.text).toContain('Delta Gıda A.Ş.')
+    expect((await client.get('/sales/orders')).text).toContain('Dışa aktar')
+    await expect(q('sales.export-orders.v1', {}, repA)).rejects.toThrow(/yetkiniz yok/)
+  })
+
+  it('menü: müşteriler, fiyat listeleri, onay kuralları ve numara serileri kısayolları', async () => {
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    for (const [from, to] of [
+      ['/sales/go/customers', '/contacts/customers'],
+      ['/sales/go/pricelists', '/product/pricelists'],
+      ['/sales/go/approval-rules', '/base/approval-rules'],
+      ['/sales/go/sequences', '/base/sequences'],
+    ] as const) {
+      const r = await client.get(from)
+      expect(r.status, from).toBe(302)
+      expect(r.headers.get('location'), from).toBe(to)
+      expect((await client.get(to)).status, to).toBe(200)
+    }
+    const menu = (await client.get('/sales/orders')).text
+    for (const label of ['Müşteriler', 'Fiyat listeleri', 'Onay kuralları', 'Numara serileri']) expect(menu).toContain(label)
   })
 })

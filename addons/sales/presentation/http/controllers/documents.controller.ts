@@ -123,11 +123,12 @@ export function index(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const k = KINDS[kind]
     const status = typeof ctx.query.status === 'string' ? ctx.query.status : ''
-    const [docs, canCreate] = await Promise.all([
+    const [docs, canCreate, canExport] = await Promise.all([
       kind === 'quotation'
         ? ctx.queries.ask(ListQuotations, status ? { status } : {})
         : ctx.queries.ask(ListSalesOrders, status ? { status } : {}),
       ctx.can(k.create),
+      kind === 'order' ? ctx.can('sales.order.export') : Promise.resolve(false),
     ])
     const labels = statusOf(kind)
     return respond.view('sales::documents/index', {
@@ -136,6 +137,7 @@ export function index(kind: Kind) {
       status,
       statusLabel: status ? (labels[status]?.text ?? status) : '',
       canCreate,
+      canExport,
       rows: docs.map((d) => ({
         id: d.id,
         number: d.number,
@@ -152,6 +154,7 @@ export function index(kind: Kind) {
       links: {
         create: ctx.url(`${k.prefix}.new`),
         all: ctx.url(`${k.prefix}.index`),
+        export: kind === 'order' ? `${ctx.url('orders.export')}${status ? `?status=${status}` : ''}` : '',
         show: (id: string) => ctx.url(`${k.prefix}.show`, { id }),
       },
     })
@@ -315,6 +318,8 @@ async function form(
   // Proforma (iş kuralı 12): numara ilk basışta verilir, sonra aynı numara kullanılır.
   if (doc && doc.lines.some((l) => l.type === 'product') && !(kind === 'order' && s === 'cancelled'))
     actions.push({ text: 'Proforma', icon: 'ti ti-printer', form: 'act-proforma' })
+  // A4 belge çıktısı (Modül Kitapçığı 03 "Yazdırma"): yazdırma etkinlik akışına düşer.
+  if (doc) actions.push({ text: 'Yazdır', icon: 'ti ti-printer', href: ctx.url(`${k.prefix}.print`, { id: doc.id }) })
   const deletable = doc && canDelete && (kind === 'quotation' ? s === 'draft' : s === 'draft' || s === 'cancelled')
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>
