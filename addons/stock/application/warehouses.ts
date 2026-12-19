@@ -1,0 +1,207 @@
+/**
+ * Depolar (Modül Kitapçığı stock, "Varlıklar"). Depo açılırken ana iç lokasyonu (kod = depo
+ * kodu) ve şirketin sanal lokasyonları açılır. MVP tek adımlı kabul/sevk çalıştırır; iki ve üç
+ * adımlı akış v1.1'dedir. İskelet `atlas make:entity stock warehouse` ile üretildi.
+ */
+import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
+import {
+  CreateWarehouse,
+  DeleteWarehouse,
+  GetWarehouse,
+  ListWarehouses,
+  UpdateWarehouse,
+  type WarehouseDto,
+  type WarehouseInput,
+  type WarehouseType,
+} from '../contracts/index.ts'
+import { LOCATION_RESOURCE, READ, WAREHOUSE_MANAGE, WAREHOUSE_RESOURCE, type StockDeps } from './deps.ts'
+import { CODE, VIRTUAL_ROOT, ensureVirtualLocations } from './locations.ts'
+import type { WarehouseRow } from './rows.ts'
+
+const TYPES: readonly WarehouseType[] = ['main', 'store', 'transit', 'consignment']
+/** Bu sürümde çalışan adım sayısı (kitapçık "Sürüm aşamaları": iki/üç adım v1.1). */
+export const SUPPORTED_STEPS = [1] as const
+
+export function toWarehouse(r: WarehouseRow, locationCount = 0): WarehouseDto {
+  return {
+    id: r.id,
+    code: r.code,
+    name: r.name,
+    type: r.type,
+    address: r.address,
+    deliverySteps: r.delivery_steps,
+    receiptSteps: r.receipt_steps,
+    stockLocationId: r.stock_location_id,
+    locationCount,
+    isActive: r.is_active === 1,
+    version: r.version,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }
+}
+
+function readSteps(r: InputReader, path: 'deliverySteps' | 'receiptSteps'): number {
+  const v = r.int(path, { min: 1, max: 3 }) ?? 1
+  if (!(SUPPORTED_STEPS as readonly number[]).includes(v))
+    r.issues.push({ path, message: 'bu sürümde tek adımlı akış çalışır; iki ve üç adım sonraki sürümde' })
+  return v
+}
+
+/** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
+export function readWarehouseInput(r: InputReader): WarehouseInput {
+  const code = (r.text('code', { required: true, max: 10 }) ?? '').toUpperCase()
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  if (code === VIRTUAL_ROOT) r.issues.push({ path: 'code', message: `${VIRTUAL_ROOT} sanal lokasyonlara ayrılmıştır` })
+  const name = r.text('name', { required: true, max: 200 }) ?? ''
+  const type = (r.text('type') ?? 'main') as WarehouseType
+  if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: 'ana, mağaza, transit ya da konsinye olmalı' })
+  const address = r.text('address', { max: 2000 }) ?? ''
+  const deliverySteps = readSteps(r, 'deliverySteps')
+  const receiptSteps = readSteps(r, 'receiptSteps')
+  const isActive = r.bool('isActive') ?? true
+  return { code, name, type, address, deliverySteps, receiptSteps, isActive }
+}
+
+const columnsOf = (input: WarehouseInput) => ({
+  name: input.name,
+  type: input.type,
+  address: input.address ?? '',
+  delivery_steps: input.deliverySteps ?? 1,
+  receipt_steps: input.receiptSteps ?? 1,
+  is_active: input.isActive === false ? 0 : 1,
+})
+
+const validateId = (input: unknown) => {
+  const r = new InputReader(input)
+  const id = r.text('id', { required: true, pattern: ID }) ?? ''
+  r.done()
+  return { id }
+}
+
+export function warehouseQueryHandlers(deps: StockDeps) {
+  const count = async (id: string) => deps.t.locations.count({ warehouse_id: id })
+  const list: QueryHandlerRegistration<{ activeOnly?: boolean }, WarehouseDto[]> = {
+    query: ListWarehouses,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input ?? {})
+      const activeOnly = r.bool('activeOnly') ?? false
+      r.done()
+      return { activeOnly }
+    },
+    async handle(input) {
+      const rows = await deps.t.warehouses.find(input.activeOnly ? { is_active: 1 } : {}, { orderBy: [['code', 'asc']] })
+      return Promise.all(rows.map(async (w) => toWarehouse(w, await count(w.id))))
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, WarehouseDto> = {
+    query: GetWarehouse,
+    access: READ,
+    validate: validateId,
+    async handle(input) {
+      const row = await deps.t.warehouses.findOne({ id: input.id })
+      if (!row) throw new NotFoundError('Depo bulunamadı.')
+      return toWarehouse(row, await count(row.id))
+    },
+  }
+  return [list, get]
+}
+
+export function warehouseCommandHandlers(deps: StockDeps) {
+  const create: CommandHandlerRegistration<WarehouseInput, WarehouseDto> = {
+    command: CreateWarehouse,
+    access: WAREHOUSE_MANAGE,
+    validate(input) {
+      const r = new InputReader(input)
+      const value = readWarehouseInput(r)
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      if (await deps.t.warehouses.findOne({ code: input.code }))
+        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+      if (await deps.t.locations.findOne({ path: input.code }))
+        throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kodla bir lokasyon var' }])
+      await ensureVirtualLocations(deps, ctx)
+      const now = ctx.now().toISOString()
+      const id = ctx.newId()
+      const locationId = ctx.newId()
+      const row: WarehouseRow = {
+        id,
+        company_id: ctx.companyId!,
+        code: input.code,
+        ...columnsOf(input),
+        stock_location_id: locationId,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.warehouses.insert(row)
+      await deps.t.locations.insert({
+        id: locationId,
+        company_id: ctx.companyId!,
+        warehouse_id: id,
+        parent_id: null,
+        code: input.code,
+        path: input.code,
+        name: input.name,
+        usage: 'internal',
+        system_key: 'stock',
+        is_blocked: 0,
+        barcode: '',
+        is_active: 1,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      })
+      ctx.audit.resource(WAREHOUSE_RESOURCE, id)
+      ctx.audit.resource(LOCATION_RESOURCE, locationId)
+      return toWarehouse(row, 1)
+    },
+  }
+
+  const update: CommandHandlerRegistration<WarehouseInput & { id: string; version: number }, WarehouseDto> = {
+    command: UpdateWarehouse,
+    access: WAREHOUSE_MANAGE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const value = readWarehouseInput(r)
+      r.done()
+      return { ...value, id, version }
+    },
+    async handle(input, ctx) {
+      const before = await deps.t.warehouses.lockForUpdate({ id: input.id })
+      if (!before) throw new NotFoundError('Depo bulunamadı.')
+      if (input.code !== before.code)
+        throw new ValidationError('Geçersiz girdi', [
+          { path: 'code', message: 'depo kodu değiştirilemez (lokasyon yolları bu koda bağlı)' },
+        ])
+      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const version = await deps.t.warehouses.updateVersioned({ id: before.id }, input.version, patch)
+      if (input.name !== before.name)
+        await deps.t.locations.update({ id: before.stock_location_id }, { name: input.name, updated_at: patch.updated_at })
+      ctx.audit.resource(WAREHOUSE_RESOURCE, before.id)
+      return toWarehouse({ ...before, ...patch, version }, await deps.t.locations.count({ warehouse_id: before.id }))
+    },
+  }
+
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeleteWarehouse,
+    access: WAREHOUSE_MANAGE,
+    validate: validateId,
+    async handle(input, ctx) {
+      const row = await deps.t.warehouses.lockForUpdate({ id: input.id })
+      if (!row) throw new NotFoundError('Depo bulunamadı.')
+      if ((await deps.t.locations.count({ warehouse_id: row.id })) > 1)
+        throw new ConflictError('Lokasyonu olan depo silinemez; lokasyonları silin ya da depoyu pasife alın.')
+      await deps.t.locations.delete({ warehouse_id: row.id })
+      await deps.t.warehouses.delete({ id: row.id })
+      ctx.audit.resource(WAREHOUSE_RESOURCE, row.id)
+    },
+  }
+
+  return [create, update, remove]
+}

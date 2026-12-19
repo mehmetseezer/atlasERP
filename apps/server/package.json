@@ -15,6 +15,7 @@
     "@adonisjs/static": "^2.0.2",
     "@adonisjs/transmit": "^3.0.3",
     "@adonisjs/vite": "^6.0.5",
+    "@atlas/addon-stock": "*",
     "@atlas/core-data": "*",
     "@atlas/core-kernel": "*",
     "@atlas/core-messaging": "*",
