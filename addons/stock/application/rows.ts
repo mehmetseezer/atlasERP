@@ -1,6 +1,6 @@
 /** Tablo satırları ve modülün tablo kümesi (infrastructure/tables.ts bağlar). */
 import type { ScopedTable } from '@atlas/sdk'
-import type { LocationUsage, WarehouseType } from '../contracts/index.ts'
+import type { LocationUsage, TransferStatus, TransferType, WarehouseType } from '../contracts/index.ts'
 
 export type WarehouseRow = {
   id: string
@@ -52,9 +52,137 @@ export type SettingsRow = {
   updated_at: string
 }
 
+export type TransferRow = {
+  id: string
+  company_id: string
+  number: string
+  type: TransferType
+  status: TransferStatus
+  warehouse_id: string
+  from_location_id: string
+  to_location_id: string
+  partner_id: string | null
+  delivery_address: string
+  scheduled_date: string
+  done_date: string | null
+  source_type: string
+  source_id: string
+  source_no: string
+  carrier: string
+  carrier_tax_id: string
+  vehicle_plate: string
+  trailer_plate: string
+  driver_name: string
+  driver_national_id: string
+  backorder_of_id: string | null
+  return_of_id: string | null
+  notes: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type TransferLineRow = {
+  id: string
+  company_id: string
+  transfer_id: string
+  sequence: number
+  variant_id: string
+  uom_code: string
+  qty_demand: string
+  qty_done: string
+  from_location_id: string
+  to_location_id: string
+  source_line_id: string
+  unit_cost: string | null
+  return_of_line_id: string | null
+}
+
+export type LotRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  code: string
+  is_serial: number
+  expiry_date: string | null
+  production_date: string | null
+  supplier_lot: string
+  created_at: string
+}
+
+export type MoveRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  qty: string
+  from_location_id: string
+  to_location_id: string
+  lot_id: string | null
+  date: string
+  transfer_id: string | null
+  transfer_line_id: string | null
+  unit_cost: string
+  value: string
+  reason: string
+  created_at: string
+}
+
+export type QuantRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  location_id: string
+  lot_id: string | null
+  qty: string
+  reserved_qty: string
+  updated_at: string
+}
+
+export type CostRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  warehouse_id: string
+  method: 'average' | 'fifo'
+  qty: string
+  avg_cost: string
+  updated_at: string
+}
+
+export type CostLayerRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  warehouse_id: string
+  move_id: string
+  qty_remaining: string
+  unit_cost: string
+  created_at: string
+}
+
+export type ValuationRow = {
+  id: string
+  company_id: string
+  move_id: string
+  variant_id: string
+  qty: string
+  value: string
+  account_role: 'inventory' | 'cogs' | 'variance' | 'scrap'
+  posted: number
+  created_at: string
+}
+
 export interface StockTables {
   warehouses: ScopedTable<WarehouseRow>
   locations: ScopedTable<LocationRow>
   settings: ScopedTable<SettingsRow>
+  transfers: ScopedTable<TransferRow>
+  transferLines: ScopedTable<TransferLineRow>
+  lots: ScopedTable<LotRow>
+  moves: ScopedTable<MoveRow>
+  quants: ScopedTable<QuantRow>
+  costs: ScopedTable<CostRow>
+  costLayers: ScopedTable<CostLayerRow>
+  valuations: ScopedTable<ValuationRow>
   // atlas:table-types
 }

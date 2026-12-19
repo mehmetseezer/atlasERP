@@ -1,14 +1,34 @@
 /** Uygulama katmanının bağımlılıkları ve izinleri (Modül Kitapçığı stock, "İzinler"). */
+import type { Catalog } from './ports/catalog.ts'
 import type { StockTables } from './rows.ts'
 
 export interface StockDeps {
   readonly t: StockTables
+  readonly catalog: Catalog
 }
 
 /** Stok ekranlarını ve kurulum listelerini okumak */
 export const READ = { permission: 'stock.move.read' } as const
 export const WAREHOUSE_MANAGE = { permission: 'stock.warehouse.manage' } as const
 export const SETTINGS = { permission: 'stock.settings.manage' } as const
+export const VALUATION_READ = { permission: 'stock.valuation.read' } as const
+export const TRANSFER = {
+  read: { permission: 'stock.transfer.read' },
+  create: { permission: 'stock.transfer.create' },
+  update: { permission: 'stock.transfer.update' },
+  confirm: { permission: 'stock.transfer.confirm' },
+  validate: { permission: 'stock.transfer.validate' },
+  cancel: { permission: 'stock.transfer.cancel' },
+} as const
 
 export const WAREHOUSE_RESOURCE = 'stock.warehouse'
 export const LOCATION_RESOURCE = 'stock.location'
+export const TRANSFER_RESOURCE = 'stock.transfer'
+
+/** Belge numara serileri (base numara serileri ekranından değiştirilebilir). */
+export const SEQUENCES = {
+  receipt: { code: 'stock.receipt', pattern: 'MK-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Mal kabul' },
+  delivery: { code: 'stock.delivery', pattern: 'SV-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Sevkiyat' },
+  internal: { code: 'stock.internal', pattern: 'TR-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Depo transferi' },
+  return: { code: 'stock.return', pattern: 'IA-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok iadesi' },
+} as const

@@ -1,0 +1,47 @@
+/**
+ * stock.valuation-posted.v1: değerleme kayıtları (iskelet: atlas make:event). accounting bu
+ * olayla stok, satılan malın maliyeti, fark ve fire fişlerini keser; stok finansı bilmez.
+ */
+import { defineEvent } from '@atlas/sdk'
+import { arr, decimal, nullable, obj, text } from './parse.ts'
+
+export type AccountRole = 'inventory' | 'cogs' | 'variance' | 'scrap'
+const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap']
+
+export interface ValuationPostedV1Payload {
+  readonly transferId: string | null
+  readonly date: string
+  readonly currencyCode: string
+  readonly entries: ReadonlyArray<{
+    readonly valuationId: string
+    readonly moveId: string
+    readonly variantId: string
+    readonly qty: string
+    /** Ölçek 2; artı: stok değeri arttı (giriş), eksi: azaldı */
+    readonly value: string
+    readonly accountRole: AccountRole
+  }>
+}
+
+export const ValuationPostedV1 = defineEvent<ValuationPostedV1Payload>('stock.valuation-posted.v1')
+
+export function parseValuationPostedV1(payload: unknown): ValuationPostedV1Payload {
+  const v = obj(payload)
+  return {
+    transferId: nullable(v, 'transferId'),
+    date: text(v, 'date'),
+    currencyCode: text(v, 'currencyCode'),
+    entries: arr(v, 'entries').map((e) => {
+      const accountRole = text(e, 'accountRole') as AccountRole
+      if (!ROLES.includes(accountRole)) throw new Error('accountRole geçersiz')
+      return {
+        valuationId: text(e, 'valuationId'),
+        moveId: text(e, 'moveId'),
+        variantId: text(e, 'variantId'),
+        qty: decimal(e, 'qty'),
+        value: decimal(e, 'value'),
+        accountRole,
+      }
+    }),
+  }
+}

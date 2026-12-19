@@ -120,6 +120,23 @@ describe('Stok yönetimi · kurulum', () => {
     expect(saved).toMatchObject({ negativeStock: true, version: 1 })
   })
 
+  it('FIFO: 100 × 10,00 ve 100 × 12,00 sonrası 50 çıkış en eski katmandan 500,00 değerlenir (kabul 1)', async () => {
+    const s = await q<Record<string, unknown>>('stock.get-settings.v1', {})
+    await run('stock.update-settings.v1', { ...s, defaultCostMethod: 'fifo', negativeStock: false })
+    const p = await run<{ variants: Array<{ id: string }> }>('product.create-product.v1', { name: 'Cıvata', type: 'stockable', uomCode: 'C62' })
+    const variantId = p.variants[0]!.id
+    for (const unitCost of ['10', '12']) {
+      const t = await run<{ id: string }>('stock.create-transfer.v1', { type: 'receipt', warehouseId: main.id, scheduledDate: '2026-12-19', lines: [{ variantId, qty: '100', unitCost }] })
+      await run('stock.confirm-transfer.v1', { id: t.id })
+      await run('stock.validate-transfer.v1', { id: t.id })
+    }
+    const d = await run<{ id: string }>('stock.create-transfer.v1', { type: 'delivery', warehouseId: main.id, scheduledDate: '2026-12-19', lines: [{ variantId, qty: '50' }] })
+    await run('stock.confirm-transfer.v1', { id: d.id })
+    await run('stock.validate-transfer.v1', { id: d.id })
+    const moves = await q<Array<{ value: string; unitCost: string }>>('stock.list-moves.v1', { transferId: d.id })
+    expect(moves[0]).toMatchObject({ value: '500.00', unitCost: '10.0000' })
+  })
+
   it('ekranlar açılır ve formdan depo ile lokasyon açılır', async () => {
     const client = harness.client()
     expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)

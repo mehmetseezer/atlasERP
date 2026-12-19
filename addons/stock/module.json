@@ -1,7 +1,7 @@
 {
   "id": "stock",
   "name": "Stok yönetimi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -21,7 +21,8 @@
     "routes",
     "views",
     "navigation",
-    "migrations"
+    "migrations",
+    "events"
   ],
   "data": {
     "tablePrefix": "stock_",
@@ -37,16 +38,76 @@
       {
         "name": "stock_settings",
         "scope": "company"
+      },
+      {
+        "name": "stock_transfers",
+        "scope": "company"
+      },
+      {
+        "name": "stock_transfer_lines",
+        "scope": "company"
+      },
+      {
+        "name": "stock_lots",
+        "scope": "company"
+      },
+      {
+        "name": "stock_moves",
+        "scope": "company"
+      },
+      {
+        "name": "stock_quants",
+        "scope": "company"
+      },
+      {
+        "name": "stock_average_costs",
+        "scope": "company"
+      },
+      {
+        "name": "stock_cost_layers",
+        "scope": "company"
+      },
+      {
+        "name": "stock_valuations",
+        "scope": "company"
       }
     ]
   },
   "events": {
-    "publishes": [],
+    "publishes": [
+      {
+        "name": "stock.delivery-done.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.receipt-done.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.return-received.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.transfer-cancelled.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.valuation-posted.v1",
+        "realtime": false
+      }
+    ],
     "subscribes": []
   },
   "permissions": [
     "stock.workspace.read",
     "stock.move.read",
+    "stock.transfer.read",
+    "stock.transfer.create",
+    "stock.transfer.update",
+    "stock.transfer.confirm",
+    "stock.transfer.validate",
+    "stock.transfer.cancel",
+    "stock.valuation.read",
     "stock.warehouse.manage",
     "stock.settings.manage"
   ]

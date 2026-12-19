@@ -1,0 +1,48 @@
+{{-- Stok yönetimi · Stok · Stok hareketleri (değişmez kayıt, salt okuma) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Stok hareketleri', active: true }],
+    groups: filtered ? [{ caption: 'Süzgeç', items: [{ text: 'Tüm hareketler', icon: 'ti ti-filter-off', href: links.all }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Stok hareketleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok hareketleri' }], meta: [{ text: rows.length + ' hareket' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">Belge</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col">Hedef</th>
+        <th scope="col">Lot / seri</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        @if(canValue)
+          <th scope="col" class="ax-num">Birim maliyet</th>
+          <th scope="col" class="ax-num">Tutar</th>
+        @end
+      @end
+      @each(m in rows)
+        <tr>
+          <td>{{ m.day }}</td>
+          <td>
+            @if(m.transferId)
+              <a href="{{ links.transfer(m.transferId) }}">{{ m.transferNumber }}</a>
+            @else
+              {{ m.reason }}
+            @end
+          </td>
+          <td>{{ m.variantCode }} · {{ m.variantName }}</td>
+          <td>{{ m.fromLocationPath }}</td>
+          <td>{{ m.toLocationPath }}</td>
+          <td>{{ m.lotCode || '' }}</td>
+          <td class="ax-num">{{ m.qty }}</td>
+          @if(canValue)
+            <td class="ax-num">{{ m.unitCost }}</td>
+            <td class="ax-num">{{ m.value }}</td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-arrows-exchange', title: 'Hareket yok', description: 'Transfer emirleri doğrulandığında hareketler burada görünür.' })
+  @end
+@end

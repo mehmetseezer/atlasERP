@@ -15,6 +15,6 @@ Yeni modül eklerken `matrix.json`'a modülün bölümünü ekleyin; test adı d
 | --- | --- | --- | --- |
 | base | 6 | 6 | — |
 | contacts | 6 | 6 | — |
-| product | 6 | 5 | #5 stok hareketi sonrası tür kilidi (stock modülüyle) |
-| stock | 8 | 0 | dilim 2–4 ile gelecek; #5 FEFO ve #8 dönem kilidi v1.1 |
+| product | 6 | 6 | — |
+| stock | 8 | 4 | #6 sayım (dilim 4), #7 idempotency (dilim 3); #5 FEFO ve #8 dönem kilidi v1.1 |
 | sales | 8 | 8 | — |

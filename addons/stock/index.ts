@@ -1,40 +1,60 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule } from '@atlas/sdk'
+import { defineModule, type QueryBus } from '@atlas/sdk'
 import { stockTables } from './infrastructure/tables.ts'
+import { catalog } from './infrastructure/adapters/catalog.ts'
+import { registerProductChecks } from './infrastructure/adapters/product-checks.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
-import { LOCATION_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
+import { LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
+import { transferCommandHandlers, transferQueryHandlers } from './application/transfers.ts'
+import { stockQueryHandlers } from './application/stock-queries.ts'
 // atlas:imports
+
+let queries: QueryBus | undefined
 
 export default defineModule({
   register(ctx) {
-    const deps: StockDeps = { t: stockTables(ctx.data) }
+    // Ürün ve şirket bilgisi product/base sorgularıyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queries) throw new Error('stock modülü henüz hazır değil')
+      return queries
+    }
+    const deps: StockDeps = { t: stockTables(ctx.data), catalog: catalog(bus) }
     registerPermissions(ctx.permissions)
+    registerPublishers(ctx.events.publish)
+    registerProductChecks(ctx.extensions, deps.t)
     ctx.customFields.target({ type: WAREHOUSE_RESOURCE, label: 'Depo' })
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
+    ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })
+    for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
     const commands: unknown[] = [
       ...warehouseCommandHandlers(deps),
       ...locationCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
+      ...transferCommandHandlers(deps),
       // atlas:commands
     ]
-    const queries: unknown[] = [
+    const queryHandlers: unknown[] = [
       ...warehouseQueryHandlers(deps),
       ...locationQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
+      ...transferQueryHandlers(deps),
+      ...stockQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
-    for (const handler of queries) ctx.queries.register(handler as never)
+    for (const handler of queryHandlers) ctx.queries.register(handler as never)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },
   boot(ctx) {
+    queries = ctx.queries
     ctx.logger.info('stock modülü hazır')
   },
 })

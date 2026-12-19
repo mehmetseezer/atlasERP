@@ -10,6 +10,30 @@ export function registerNavigation(navigation: NavigationRegistry): void {
     order: 300,
     children: [
       { id: 'stock.workspace', label: 'Depo çalışma alanı', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
+      {
+        id: 'stock.operations',
+        label: 'İşlemler',
+        icon: 'ti ti-arrows-exchange',
+        route: 'receipts.index',
+        permission: 'stock.transfer.read',
+        children: [
+          { id: 'stock.receipts', label: 'Mal kabuller', icon: 'ti ti-inbox', route: 'receipts.index', permission: 'stock.transfer.read' },
+          { id: 'stock.deliveries', label: 'Sevkiyatlar', icon: 'ti ti-truck-delivery', route: 'deliveries.index', permission: 'stock.transfer.read' },
+          { id: 'stock.internal', label: 'Depo transferleri', icon: 'ti ti-arrows-exchange', route: 'internal.index', permission: 'stock.transfer.read' },
+          { id: 'stock.returns', label: 'İadeler', icon: 'ti ti-arrow-back-up', route: 'returns.index', permission: 'stock.transfer.read' },
+        ],
+      },
+      {
+        id: 'stock.stock',
+        label: 'Stok',
+        icon: 'ti ti-packages',
+        route: 'quants.index',
+        permission: 'stock.move.read',
+        children: [
+          { id: 'stock.quants', label: 'Stok durumu', icon: 'ti ti-packages', route: 'quants.index', permission: 'stock.move.read' },
+          { id: 'stock.moves', label: 'Stok hareketleri', icon: 'ti ti-list', route: 'moves.index', permission: 'stock.move.read' },
+        ],
+      },
       // atlas:navigation
       {
         id: 'stock.setup',
