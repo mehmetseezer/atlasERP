@@ -1,0 +1,66 @@
+{{-- Sistem yönetimi · Onay · Vekâletler (iş kuralı 9) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vekâletler', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Vekâlet ver', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'delegation-form' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Vekâletler',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Onay' }, { label: 'Vekâletler' }],
+    meta: [{ text: rows.length + ' vekâlet' }]
+  })
+  @include('base::partials/_messages')
+  @component('ui::components/accordion', { title: 'Yeni vekâlet', open: true })
+    <form id="delegation-form" method="POST" action="{{ links.store }}" data-turbo="false">
+      {{ csrfField() }}
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimden kime' })
+          @if(canManage)
+            @!component('ui::components/select', { name: 'userId', label: 'Vekâlet veren', value: values.userId, options: userOptions, error: err('userId'), placeholder: 'Ben', hint: 'Boş bırakılırsa siz', searchable: true })
+          @end
+          @!component('ui::components/select', { name: 'delegateId', label: 'Vekil', value: values.delegateId, options: delegateOptions, error: err('delegateId'), required: true, searchable: true })
+        @end
+        @component('ui::components/field_group', { title: 'Süre ve kapsam' })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, error: err('validFrom'), required: true })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, error: err('validTo'), required: true })
+          @!component('ui::components/input', { name: 'documentTypes', label: 'Belge türleri', value: values.documentTypes, error: err('documentTypes'), hint: 'Virgülle ayırın (örnek: sales.order). Boş: bütün belgeler' })
+          @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: values.reason, error: err('reason'), rows: 2 })
+        @end
+      </div>
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Vekâlet veren</th>
+        <th scope="col">Vekil</th>
+        <th scope="col">Süre</th>
+        <th scope="col">Belge türleri</th>
+        <th scope="col">Gerekçe</th>
+        <th scope="col">Durum</th>
+        <th scope="col"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.userName }}</td>
+          <td>{{ r.delegateName }}</td>
+          <td class="ax-mono" style="white-space: nowrap">{{ r.period }}</td>
+          <td>{{ r.types }}</td>
+          <td>{{ r.reason || '–' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td>
+            <form method="POST" action="{{ r.revoke }}" data-turbo="false">
+              {{ csrfField() }}
+              @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', variant: 'subtle' })
+            </form>
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-user-share', title: 'Vekâlet yok', description: 'İzinli olacağınız dönem için onaylarınızı bir vekile devredebilirsiniz.' })
+  @end
+@end

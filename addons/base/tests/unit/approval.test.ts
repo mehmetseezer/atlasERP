@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { canAct, ruleMatches, selectRule, stepComplete, toScaled, type RuleCandidate } from '../../domain/approval.ts'
+import {
+  canAct,
+  delegationCovers,
+  pickActor,
+  ruleMatches,
+  selectRule,
+  stepComplete,
+  toScaled,
+  type RuleCandidate,
+} from '../../domain/approval.ts'
 
 const rule = (over: Partial<RuleCandidate>): RuleCandidate => ({
   id: 'r1',
@@ -66,5 +75,21 @@ describe('onay kuralları', () => {
     expect(canAct({ status: 'pending', requestedBy: 'x', userId: 'a', step })).toBe('already-acted')
     expect(canAct({ status: 'approved', requestedBy: 'x', userId: 'b', step })).toBe('not-pending')
     expect(canAct({ status: 'pending', requestedBy: 'x', userId: 'b', step })).toBeNull()
+  })
+
+  it('vekâlet: tarih aralığı iki uç dahil, belge türü süzgeci boşsa hepsi', () => {
+    const d = { validFrom: '2026-07-01', validTo: '2026-07-15', documentTypes: [] as string[] }
+    expect(delegationCovers(d, 'sales.order', '2026-07-01')).toBe(true)
+    expect(delegationCovers(d, 'sales.order', '2026-07-15')).toBe(true)
+    expect(delegationCovers(d, 'sales.order', '2026-07-16')).toBe(false)
+    expect(delegationCovers({ ...d, documentTypes: ['sales.quotation'] }, 'sales.order', '2026-07-05')).toBe(false)
+  })
+
+  it('vekil, onay vermemiş ilk vekâlet verenin yerine işlem yapar; kendisi onaylayıcıysa kendisi', () => {
+    const step = { approverType: 'role_any' as const, approvers: ['a', 'b'], approvedBy: ['a'] }
+    expect(pickActor('a', step, new Set())).toEqual({ as: 'a', onBehalfOf: null })
+    expect(pickActor('v', step, new Set(['a', 'b']))).toEqual({ as: 'b', onBehalfOf: 'b' })
+    expect(pickActor('v', step, new Set(['a']))).toEqual({ as: 'a', onBehalfOf: 'a' })
+    expect(pickActor('v', step, new Set(['z']))).toEqual({ as: 'v', onBehalfOf: null })
   })
 })

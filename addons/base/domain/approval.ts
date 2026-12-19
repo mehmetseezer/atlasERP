@@ -116,3 +116,34 @@ export function canAct(input: {
   if (input.step.approvedBy.includes(input.userId)) return 'already-acted'
   return null
 }
+
+// --- Vekâlet (iş kuralı 9) ---------------------------------------------------------------------
+
+export interface DelegationWindow {
+  /** YYYY-AA-GG, iki uç dahil */
+  readonly validFrom: string
+  readonly validTo: string
+  /** Boş: bütün belge türleri */
+  readonly documentTypes: readonly string[]
+}
+
+/** Vekâlet bu gün ve belge türü için geçerli mi? */
+export function delegationCovers(d: DelegationWindow, documentType: string | null, today: string): boolean {
+  if (today < d.validFrom || today > d.validTo) return false
+  return documentType === null || d.documentTypes.length === 0 || d.documentTypes.includes(documentType)
+}
+
+/**
+ * Kullanıcı adımda kimin yerine işlem yapar: kendisi onaylayıcıysa kendisi; değilse vekâlet veren
+ * onaylayıcılardan henüz onay vermemiş ilki. Asıl kullanıcı da işlem yapabilir; ilk işlem geçerlidir.
+ */
+export function pickActor(
+  userId: string,
+  step: StepState,
+  principals: ReadonlySet<string>
+): { readonly as: string; readonly onBehalfOf: string | null } {
+  if (step.approvers.includes(userId)) return { as: userId, onBehalfOf: null }
+  const candidates = step.approvers.filter((id) => principals.has(id))
+  const who = candidates.find((id) => !step.approvedBy.includes(id)) ?? candidates[0]
+  return who ? { as: who, onBehalfOf: who } : { as: userId, onBehalfOf: null }
+}

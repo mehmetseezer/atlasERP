@@ -33,12 +33,14 @@ import {
   DOCUMENT_TYPE,
   canAct,
   isDecimal,
+  pickActor,
   selectRule,
   stepComplete,
   toScaled,
   type ApprovalStatus,
   type ApproverType,
 } from '../domain/approval.ts'
+import { delegatesOf, delegatorsOf, today, type DelegationRow } from './delegation.ts'
 import type { RoleRow, UserCompanyRow, UserRoleRow, UserRow } from './ports/identity-store.ts'
 import { ID, InputReader } from './validate.ts'
 import { APPROVAL_SEQUENCE } from './system.ts'
@@ -101,6 +103,8 @@ export interface ApprovalDeps {
   readonly requests: ScopedTable<ApprovalRequestRow>
   readonly approvers: ScopedTable<ApprovalRequestApproverRow>
   readonly actions: ScopedTable<ApprovalActionRow>
+  /** Vekâletler (iş kuralı 9) */
+  readonly delegations: ScopedTable<DelegationRow>
   readonly users: ScopedTable<UserRow>
   readonly userCompanies: ScopedTable<UserCompanyRow>
   readonly roles: ScopedTable<RoleRow>
@@ -282,8 +286,9 @@ async function resolveApprovers(
 
 async function stepState(deps: ApprovalDeps, request: ApprovalRequestRow, step: number) {
   const approvers = await deps.approvers.find({ request_id: request.id, step })
+  // Vekâleten verilen onay asıl onaylayıcı adına sayılır.
   const approvedBy = (await deps.actions.find({ request_id: request.id, step, action: 'approve' })).map(
-    (a) => a.user_id
+    (a) => a.on_behalf_of ?? a.user_id
   )
   return {
     approverType: (approvers[0]?.approver_type ?? 'user') as ApproverType,
@@ -292,8 +297,15 @@ async function stepState(deps: ApprovalDeps, request: ApprovalRequestRow, step: 
   }
 }
 
-async function notifyStep(ctx: HandlerContext, request: ApprovalRequestRow, approverIds: readonly string[]) {
-  await ctx.notifications.notify(approverIds, {
+async function notifyStep(
+  deps: ApprovalDeps,
+  ctx: HandlerContext,
+  request: ApprovalRequestRow,
+  approverIds: readonly string[]
+) {
+  // Vekiller de bildirim alır; asıl onaylayıcılar almaya devam eder (iş kuralı 9).
+  const delegates = await delegatesOf(deps.delegations, approverIds, request.document_type, today(ctx))
+  await ctx.notifications.notify([...approverIds, ...delegates], {
     kind: 'base.approval-requested',
     title: `Onayınız bekleniyor: ${request.title}`,
     body: `${request.document_no} · adım ${request.step}/${request.step_count}`,
@@ -311,6 +323,26 @@ function eventBase(request: ApprovalRequestRow, companyId: string) {
     documentId: request.document_id,
     documentNo: request.document_no,
   }
+}
+
+/** Oturumdaki kullanıcı bu adımda kim olarak işlem yapar (kendisi ya da vekâleten). */
+async function actorFor(
+  deps: ApprovalDeps,
+  ctx: Pick<HandlerContext, 'now'>,
+  row: ApprovalRequestRow,
+  me: string,
+  step: { approvers: readonly string[]; approvedBy: readonly string[]; approverType: ApproverType }
+) {
+  const principals = step.approvers.includes(me)
+    ? new Set<string>()
+    : await delegatorsOf(deps.delegations, me, row.document_type, today(ctx))
+  return pickActor(me, step, principals)
+}
+
+/** canAct + vekil kendi belgesini de onaylayamaz. */
+function denialFor(row: ApprovalRequestRow, me: string, as: string, step: Parameters<typeof canAct>[0]['step']) {
+  if (row.requested_by === me && row.status === 'pending') return 'own-document' as const
+  return canAct({ status: row.status as ApprovalStatus, requestedBy: row.requested_by, userId: as, step })
 }
 
 async function lockPending(deps: ApprovalDeps, id: string): Promise<ApprovalRequestRow> {
@@ -389,14 +421,23 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
         rows = await deps.requests.find({ requested_by: me, ...(input.status ? { status: input.status } : {}) }, order)
       } else {
         // Onayımı bekleyenler: şu anki adımın onaylayıcısıyım ve henüz onay vermedim.
-        const mine = await deps.approvers.find({ user_id: me })
-        const steps = new Map(mine.map((a) => [`${a.request_id}|${a.step}`, true]))
-        const approved = new Set(
-          (await deps.actions.find({ user_id: me, action: 'approve' })).map((a) => `${a.request_id}|${a.step}`)
-        )
-        rows = (await deps.requests.find({ status: 'pending' }, order)).filter(
-          (r) => steps.has(`${r.id}|${r.step}`) && !approved.has(`${r.id}|${r.step}`) && r.requested_by !== me
-        )
+        // Vekâlet: vekâlet verenlerin bekleyen talepleri de listelenir (iş kuralı 9).
+        const pending = await deps.requests.find({ status: 'pending' }, order)
+        const day = today(ctx)
+        const delegations = (await deps.delegations.find({ delegate_id: me })).length > 0
+        const out: ApprovalRequestRow[] = []
+        for (const r of pending) {
+          if (r.requested_by === me) continue
+          const step = await stepState(deps, r, r.step)
+          const principals = step.approvers.includes(me)
+            ? new Set<string>()
+            : delegations
+              ? await delegatorsOf(deps.delegations, me, r.document_type, day)
+              : new Set<string>()
+          const { as } = pickActor(me, step, principals)
+          if (step.approvers.includes(as) && !step.approvedBy.includes(as)) out.push(r)
+        }
+        rows = out
       }
       return rows.map((row) => toRequestDto(row, names))
     },
@@ -416,12 +457,16 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
       const row = await deps.requests.findOne({ id: input.id })
       if (!row) throw requestNotFound(input.id)
       const allApprovers = await deps.approvers.find({ request_id: row.id }, { orderBy: [['step', 'asc']] })
-      const involved = row.requested_by === me || allApprovers.some((a) => a.user_id === me)
+      const principals = await delegatorsOf(deps.delegations, me, row.document_type, today(ctx))
+      const involved =
+        row.requested_by === me || allApprovers.some((a) => a.user_id === me || principals.has(a.user_id))
       // Talebi yalnızca sahibi, onaylayıcıları ve "tümünü görme" izni olanlar açabilir.
       if (!involved && !(await canReadAll(deps, ctx))) throw requestNotFound(input.id)
       const names = await nameMaps(deps)
       const actions = await deps.actions.find({ request_id: row.id }, { orderBy: [['created_at', 'asc']] })
-      const approvedAt = new Set(actions.filter((a) => a.action === 'approve').map((a) => `${a.step}|${a.user_id}`))
+      const approvedAt = new Set(
+        actions.filter((a) => a.action === 'approve').map((a) => `${a.step}|${a.on_behalf_of ?? a.user_id}`)
+      )
       const steps: Array<ApprovalRequestDetailDto['steps'][number]> = []
       for (let step = 1; step <= row.step_count; step++) {
         const list = allApprovers.filter((a) => a.step === step)
@@ -448,12 +493,8 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
         })
       }
       const current = await stepState(deps, row, row.step)
-      const denial = canAct({
-        status: row.status as ApprovalStatus,
-        requestedBy: row.requested_by,
-        userId: me,
-        step: current,
-      })
+      const { as } = pickActor(me, current, principals)
+      const denial = denialFor(row, me, as, current)
       return {
         ...toRequestDto(row, names),
         steps,
@@ -462,6 +503,7 @@ export function approvalQueryHandlers(deps: ApprovalDeps) {
           userId: a.user_id,
           userName: names.user(a.user_id),
           onBehalfOf: a.on_behalf_of,
+          onBehalfOfName: a.on_behalf_of ? names.user(a.on_behalf_of) : null,
           action: a.action as ApprovalActionDto['action'],
           comment: a.comment,
           at: a.created_at,
@@ -639,7 +681,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       }
       const first = resolved[0]!.users
       ctx.publish(ApprovalRequestedV1, { ...eventBase(row, companyId), step: 1, approverIds: first })
-      await notifyStep(ctx, row, first)
+      await notifyStep(deps, ctx, row, first)
       ctx.audit.resource('approval-request', id, { status: { before: null, after: 'pending' } })
       return { required: true, requestId: id, no: row.no }
     },
@@ -662,12 +704,8 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       const companyId = ctx.companyId!
       const row = await lockPending(deps, input.id)
       const current = await stepState(deps, row, row.step)
-      const denial = canAct({
-        status: row.status as ApprovalStatus,
-        requestedBy: row.requested_by,
-        userId: me,
-        step: current,
-      })
+      const actor = await actorFor(deps, ctx, row, me, current)
+      const denial = denialFor(row, me, actor.as, current)
       if (denial) throw new DomainError(ACT_DENIAL_MESSAGES[denial], { details: { reason: denial } })
       const now = ctx.now().toISOString()
       await deps.actions.insert({
@@ -675,19 +713,19 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         request_id: row.id,
         step: row.step,
         user_id: me,
-        on_behalf_of: null,
+        on_behalf_of: actor.onBehalfOf,
         action: 'approve',
         comment: input.comment ?? '',
         created_at: now,
       })
-      const done = stepComplete({ ...current, approvedBy: [...current.approvedBy, me] })
+      const done = stepComplete({ ...current, approvedBy: [...current.approvedBy, actor.as] })
       if (done && row.step < row.step_count) {
         const next = row.step + 1
         await deps.requests.updateVersioned({ id: row.id }, row.version, { step: next })
         const nextApprovers = (await deps.approvers.find({ request_id: row.id, step: next })).map((a) => a.user_id)
         const updated = { ...row, step: next }
         ctx.publish(ApprovalRequestedV1, { ...eventBase(row, companyId), step: next, approverIds: nextApprovers })
-        await notifyStep(ctx, updated, nextApprovers)
+        await notifyStep(deps, ctx, updated, nextApprovers)
         ctx.audit.resource('approval-request', row.id, { step: { before: row.step, after: next } })
       } else if (done) {
         await deps.requests.updateVersioned({ id: row.id }, row.version, { status: 'approved', decided_at: now })
@@ -715,12 +753,8 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
       const me = userId(ctx)
       const row = await lockPending(deps, input.id)
       const current = await stepState(deps, row, row.step)
-      const denial = canAct({
-        status: row.status as ApprovalStatus,
-        requestedBy: row.requested_by,
-        userId: me,
-        step: current,
-      })
+      const actor = await actorFor(deps, ctx, row, me, current)
+      const denial = denialFor(row, me, actor.as, current)
       if (denial) throw new DomainError(ACT_DENIAL_MESSAGES[denial], { details: { reason: denial } })
       const now = ctx.now().toISOString()
       await deps.actions.insert({
@@ -728,7 +762,7 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         request_id: row.id,
         step: row.step,
         user_id: me,
-        on_behalf_of: null,
+        on_behalf_of: actor.onBehalfOf,
         action: 'reject',
         comment: input.comment,
         created_at: now,

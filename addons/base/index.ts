@@ -39,6 +39,7 @@ import {
   type ApprovalRuleRow,
   type ApprovalRuleStepRow,
 } from './application/approval.ts'
+import { delegationHandlers, type DelegationRow } from './application/delegation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
 
@@ -102,6 +103,7 @@ export default defineModule({
       requests: ctx.data.table<ApprovalRequestRow>('base_approval_requests'),
       approvers: ctx.data.table<ApprovalRequestApproverRow>('base_approval_request_approvers'),
       actions: ctx.data.table<ApprovalActionRow>('base_approval_actions'),
+      delegations: ctx.data.table<DelegationRow>('base_delegations'),
       users: t.users,
       userCompanies: t.userCompanies,
       roles: t.roles,
@@ -110,6 +112,9 @@ export default defineModule({
     }
     for (const handler of approvalCommandHandlers(approval)) ctx.commands.register(handler as never)
     for (const handler of approvalQueryHandlers(approval)) ctx.queries.register(handler as never)
+    const delegation = delegationHandlers(approval)
+    for (const handler of delegation.commands) ctx.commands.register(handler as never)
+    for (const handler of delegation.queries) ctx.queries.register(handler as never)
 
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)

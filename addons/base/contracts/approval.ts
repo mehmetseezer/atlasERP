@@ -45,7 +45,9 @@ export interface ApprovalActionDto {
   readonly step: number
   readonly userId: string
   readonly userName: string
+  /** Vekâleten yapılan işlemde asıl onaylayıcı (iş kuralı 9). */
   readonly onBehalfOf: string | null
+  readonly onBehalfOfName: string | null
   readonly action: 'approve' | 'reject' | 'withdraw'
   readonly comment: string
   readonly at: string
@@ -128,3 +130,40 @@ export const ListApprovalRequests = defineQuery<
 export const GetApprovalRequest = defineQuery<{ readonly id: string }, ApprovalRequestDetailDto>(
   'base.get-approval-request.v1'
 )
+
+// --- Vekâlet (iş kuralı 9) ---------------------------------------------------------------------
+
+export interface DelegationDto {
+  readonly id: string
+  readonly userId: string
+  readonly userName: string
+  readonly delegateId: string
+  readonly delegateName: string
+  /** YYYY-AA-GG, iki uç dahil */
+  readonly validFrom: string
+  readonly validTo: string
+  /** Boş: bütün belge türleri */
+  readonly documentTypes: readonly string[]
+  readonly reason: string
+  /** Bugün geçerli mi */
+  readonly active: boolean
+  readonly createdAt: string
+}
+
+export interface CreateDelegationInput {
+  /** Verilmezse oturumdaki kullanıcı; başkası için base.delegation.manage gerekir. */
+  readonly userId?: string
+  readonly delegateId: string
+  readonly validFrom: string
+  readonly validTo: string
+  readonly documentTypes?: readonly string[]
+  readonly reason?: string
+}
+
+/** Kendi vekâletleri; scope 'all' için base.delegation.manage gerekir. */
+export const ListDelegations = defineQuery<{ readonly scope?: 'mine' | 'all' }, DelegationDto[]>(
+  'base.list-delegations.v1'
+)
+export const CreateDelegation = defineCommand<CreateDelegationInput, DelegationDto>('base.create-delegation.v1')
+/** Vekâleti veren, vekil ya da base.delegation.manage sahibi kaldırabilir. */
+export const RevokeDelegation = defineCommand<{ readonly id: string }, void>('base.revoke-delegation.v1')

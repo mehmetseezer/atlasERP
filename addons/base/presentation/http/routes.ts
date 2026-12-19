@@ -7,6 +7,7 @@ import * as finance from './controllers/finance.controller.ts'
 import * as customFields from './controllers/custom-fields.controller.ts'
 import * as system from './controllers/system.controller.ts'
 import * as approval from './controllers/approval.controller.ts'
+import * as delegation from './controllers/delegation.controller.ts'
 import * as ws from './controllers/workspace.controller.ts'
 
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
@@ -318,6 +319,27 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     name: 'approvals.withdraw',
     access: approvalRead,
     handle: approval.requestWithdraw,
+  })
+  http.route({
+    method: 'GET',
+    path: '/delegations',
+    name: 'delegations.index',
+    access: approvalRead,
+    handle: delegation.index,
+  })
+  http.route({
+    method: 'POST',
+    path: '/delegations',
+    name: 'delegations.store',
+    access: approvalRead,
+    handle: delegation.store,
+  })
+  http.route({
+    method: 'POST',
+    path: '/delegations/:id/revoke',
+    name: 'delegations.revoke',
+    access: approvalRead,
+    handle: delegation.revoke,
   })
   http.route({
     method: 'GET',

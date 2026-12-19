@@ -91,6 +91,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [
           { id: 'admin.approvals', label: 'Onay talepleri', icon: 'ti ti-clipboard-check', route: 'approvals.index' },
           { id: 'admin.approval-rules', label: 'Onay kuralları', icon: 'ti ti-flow', route: 'approval-rules.index' },
+          { id: 'admin.delegations', label: 'Vekâletler', icon: 'ti ti-user-share', route: 'delegations.index' },
         ],
       },
       {
