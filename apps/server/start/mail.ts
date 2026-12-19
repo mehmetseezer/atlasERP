@@ -19,7 +19,7 @@ export interface MailConfig {
 export class SmtpMailTransport implements MailTransport {
   readonly name = 'smtp'
   readonly #from: string
-  readonly #transporter: nodemailer.Transporter
+  readonly #transporter: ReturnType<typeof nodemailer.createTransport>
 
   constructor(config: MailConfig) {
     if (!config.smtpHost) throw new Error('ATLAS_MAIL_TRANSPORT=smtp için SMTP_HOST gerekli.')

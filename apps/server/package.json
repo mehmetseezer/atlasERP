@@ -27,7 +27,7 @@
     "@atlas/ui": "^0.1.0",
     "@vinejs/vine": "^4.4.0",
     "edge.js": "^6.5.3",
-    "nodemailer": "^7.0.13"
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
     "@atlas/addon-base": "*",
