@@ -2,7 +2,7 @@
  * Stok ayarları (Modül Kitapçığı stock, "Ayarlar"). Şirket başına tek satır; satır yoksa
  * varsayılanlar geçerlidir (negatif stok kapalı, ortalama maliyet, tek adım).
  */
-import { ConcurrencyError } from '@atlas/kernel'
+import { ConcurrencyError, ValidationError } from '@atlas/kernel'
 import { InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetStockSettings,
@@ -117,6 +117,15 @@ export function settingsCommandHandlers(deps: StockDeps) {
         updated_at: now,
       }
       const row = await deps.t.settings.findOne({})
+      const current = row ?? DEFAULTS
+      // İş kuralı 7: maliyet yöntemi ve bazı stok hareketi gördükten sonra değiştirilemez.
+      if ((current.default_cost_method !== input.defaultCostMethod || current.cost_basis !== input.costBasis) && (await deps.t.moves.count()) > 0)
+        throw new ValidationError('Geçersiz girdi', [
+          {
+            path: current.default_cost_method !== input.defaultCostMethod ? 'defaultCostMethod' : 'costBasis',
+            message: 'stok hareketi olduktan sonra değiştirilemez; değişiklik dönem başında değerleme farkı fişiyle yapılır',
+          },
+        ])
       let version = 1
       if (row) version = await deps.t.settings.updateVersioned({ id: row.id }, input.version, columns)
       else {

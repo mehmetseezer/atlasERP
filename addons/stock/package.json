@@ -9,6 +9,8 @@
     "./contracts": "./contracts/index.ts"
   },
   "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-product": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

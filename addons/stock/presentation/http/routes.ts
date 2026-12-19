@@ -3,6 +3,8 @@ import * as workspace from './controllers/workspace.controller.ts'
 import * as warehouse from './controllers/warehouse.controller.ts'
 import * as location from './controllers/location.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
+import * as transfers from './controllers/transfers.controller.ts'
+import * as stock from './controllers/stock.controller.ts'
 // atlas:imports
 
 /** Stok yönetimi ekranları: /stock/... */
@@ -10,6 +12,7 @@ export function registerRoutes(http: HttpRegistry): void {
   const p = (permission: string): RouteAccess => ({ permission })
   const READ = p('stock.move.read')
   const MANAGE = p('stock.warehouse.manage')
+  const T = (action: string) => p(`stock.transfer.${action}`)
   type Method = 'GET' | 'POST'
   type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
@@ -30,6 +33,22 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/locations/:id/delete', 'locations.destroy', MANAGE, location.destroy],
     ['GET', '/settings', 'settings.show', READ, settings.show],
     ['POST', '/settings', 'settings.update', p('stock.settings.manage'), settings.update],
+    ...(Object.keys(transfers.KINDS) as transfers.Kind[]).flatMap((kind): Array<[Method, string, string, RouteAccess, Handler]> => [
+      ['GET', `/${kind}`, `${kind}.index`, T('read'), transfers.index(kind)],
+      ['GET', `/${kind}/new`, `${kind}.new`, T('create'), transfers.create(kind)],
+      ['POST', `/${kind}`, `${kind}.store`, T('create'), transfers.store(kind)],
+    ]),
+    ['GET', '/transfers/:id', 'transfers.show', T('read'), transfers.show],
+    ['POST', '/transfers/:id', 'transfers.update', T('update'), transfers.update],
+    ['POST', '/transfers/:id/lines', 'transfers.lines.store', T('update'), transfers.addLine],
+    ['POST', '/transfers/:id/lines/:lineId/remove', 'transfers.lines.remove', T('update'), transfers.removeLine],
+    ['POST', '/transfers/:id/confirm', 'transfers.confirm', T('confirm'), transfers.act('confirm')],
+    ['POST', '/transfers/:id/check', 'transfers.check', T('confirm'), transfers.act('check')],
+    ['POST', '/transfers/:id/cancel', 'transfers.cancel', T('cancel'), transfers.act('cancel')],
+    ['POST', '/transfers/:id/return', 'transfers.return', T('create'), transfers.act('return')],
+    ['POST', '/transfers/:id/validate', 'transfers.validate', T('validate'), transfers.validate],
+    ['GET', '/quants', 'quants.index', READ, stock.quants],
+    ['GET', '/moves', 'moves.index', READ, stock.moves],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })

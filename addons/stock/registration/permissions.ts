@@ -1,9 +1,16 @@
 import type { PermissionRegistry } from '@atlas/sdk'
 
-/** Modül Kitapçığı stock, "İzinler"; sonraki dilimler transfer, sayım ve değerleme izinlerini ekler. */
+/** Modül Kitapçığı stock, "İzinler"; sayım ve değerleme kapanışı izinleri kendi dilimleriyle gelir. */
 export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.workspace.read', { label: 'Stok yönetimi çalışma alanını görüntüle' })
   permissions.define('stock.move.read', { label: 'Stok durumunu, hareketleri, depo ve lokasyonları görüntüle' })
+  permissions.define('stock.transfer.read', { label: 'Mal kabul, sevkiyat ve transferleri görüntüle' })
+  permissions.define('stock.transfer.create', { label: 'Transfer emri ve iade belgesi aç' })
+  permissions.define('stock.transfer.update', { label: 'Taslak transfer emrini düzenle' })
+  permissions.define('stock.transfer.confirm', { label: 'Transfer emrini onayla' })
+  permissions.define('stock.transfer.validate', { label: 'Transfer emrini doğrula (stok hareketi oluşturur)' })
+  permissions.define('stock.transfer.cancel', { label: 'Transfer emrini iptal et' })
+  permissions.define('stock.valuation.read', { label: 'Stok maliyetini ve değerlemeyi görüntüle' })
   permissions.define('stock.warehouse.manage', { label: 'Depo ve lokasyon tanımla' })
   permissions.define('stock.settings.manage', { label: 'Stok ayarlarını değiştir' })
   // atlas:permissions

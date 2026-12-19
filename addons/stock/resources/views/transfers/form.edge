@@ -1,0 +1,176 @@
+{{-- Stok yönetimi · Transfer emri kaydı (kimlik bandı, Genel, Satırlar, Doğrulama, Taşıma) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(lerr = (key) => lineFailure && lineFailure.fields[key])
+@let(h = header)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? k.one : k.fresh, active: true }],
+    links: [...(links.backorder ? [{ label: 'Asıl emri aç', icon: 'ti ti-file-description', href: links.backorder }] : []), ...(links.returnOf ? [{ label: 'İade edilen emri aç', icon: 'ti ti-file-description', href: links.returnOf }] : []), ...(doc && doc.status === 'done' ? [{ label: 'Stok hareketleri', icon: 'ti ti-list', href: links.moves }] : [])],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
+      ...(validating ? [{ caption: 'Doğrulama', items: [{ text: 'Doğrula', icon: 'ti ti-circle-check', variant: 'primary', type: 'submit', form: 'validate-form' }] }] : []),
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: typeLabel + ' · ' + doc.fromLocationPath + ' → ' + doc.toLocationPath,
+      variant: badge.variant === 'danger' ? 'danger' : (badge.variant === 'success' ? 'success' : (badge.variant === 'warning' ? 'warning' : (badge.variant === 'neutral' ? 'neutral' : 'primary'))),
+      badge: badge,
+      meta: [{ icon: 'ti ti-calendar', text: 'Planlanan ' + text.scheduled }, ...(text.done ? [{ icon: 'ti ti-calendar-event', text: 'Tamamlanan ' + text.done }] : []), ...(doc.source ? [{ icon: 'ti ti-file-invoice', text: doc.source.no || doc.source.id }] : []), { icon: 'ti ti-list', text: lines.length + ' satır' }],
+      steps: steps
+    })
+  @else
+    @!component('ui::components/page_header', { title: k.fresh, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: k.title, url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('stock::partials/_messages')
+
+  <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Emir' })
+          @if(!doc && options.types.length > 1)
+            @!component('ui::components/select', { name: 'type', label: 'Tür', value: h.type, options: options.types, required: true, error: err('type') })
+          @else
+            <input type="hidden" name="type" value="{{ h.type }}" />
+          @end
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, disabled: !!doc || !editable, error: err('warehouseId') })
+          @!component('ui::components/input', { name: 'scheduledDate', label: 'Planlanan tarih', type: 'date', value: h.scheduledDate, required: true, readonly: !editable, error: err('scheduledDate') })
+        @end
+        @component('ui::components/field_group', { title: 'Lokasyonlar' })
+          @if(type === 'internal')
+            @!component('ui::components/select', { name: 'fromLocationId', label: 'Kaynak', value: h.fromLocationId, options: options.stock, searchable: true, placeholder: 'Deponun ana lokasyonu', disabled: !editable, error: err('fromLocationId') })
+            @!component('ui::components/select', { name: 'toLocationId', label: 'Hedef', value: h.toLocationId, options: options.stock, searchable: true, required: true, disabled: !editable, error: err('toLocationId'), hint: 'Başka depo seçilirse depolar arası transfer olur.' })
+          @elseif(incoming)
+            @!component('ui::components/select', { name: 'toLocationId', label: 'Hedef lokasyon', value: h.toLocationId, options: options.stock, searchable: true, placeholder: 'Deponun ana lokasyonu', disabled: !editable, error: err('toLocationId') })
+          @else
+            @!component('ui::components/select', { name: 'fromLocationId', label: 'Kaynak lokasyon', value: h.fromLocationId, options: options.stock, searchable: true, placeholder: 'Deponun ana lokasyonu (altındakilerden toplanır)', disabled: !editable, error: err('fromLocationId') })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'deliveryAddress', label: 'Teslim adresi', value: h.deliveryAddress, rows: 2, readonly: !editable, error: err('deliveryAddress') })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: h.notes, rows: 2, readonly: !editable, error: err('notes') })
+        @end
+      </div>
+    @end
+    @if(!incoming)
+      @component('ui::components/accordion', { title: 'Taşıma (e-İrsaliye)', open: false })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Taşıyıcı' })
+            @!component('ui::components/input', { name: 'carrier', label: 'Taşıyıcı', value: h.carrier, readonly: !editable, error: err('carrier') })
+            @!component('ui::components/input', { name: 'carrierTaxId', label: 'Taşıyıcı VKN/TCKN', value: h.carrierTaxId, readonly: !editable, error: err('carrierTaxId'), attributes: { inputmode: 'numeric' } })
+          @end
+          @component('ui::components/field_group', { title: 'Araç ve sürücü' })
+            @!component('ui::components/input', { name: 'vehiclePlate', label: 'Araç plakası', value: h.vehiclePlate, readonly: !editable, error: err('vehiclePlate') })
+            @!component('ui::components/input', { name: 'trailerPlate', label: 'Dorse plakası', value: h.trailerPlate, readonly: !editable, error: err('trailerPlate') })
+            @!component('ui::components/input', { name: 'driverName', label: 'Sürücü adı', value: h.driverName, readonly: !editable, error: err('driverName') })
+            @!component('ui::components/input', { name: 'driverNationalId', label: 'Sürücü TCKN', value: h.driverNationalId, readonly: !editable, error: err('driverNationalId'), attributes: { inputmode: 'numeric', maxlength: 11 } })
+          @end
+        </div>
+      @end
+    @end
+    @if(!doc)
+      @component('ui::components/accordion', { title: 'İlk satır', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Ürün' })
+            @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: lv.variantId, options: options.products, searchable: true, required: true, placeholder: 'Stoklu ürün seçin', error: err('variantId') })
+            @!component('ui::components/input', { name: 'qty', label: 'Miktar (stok birimi)', value: lv.qty, required: true, error: err('qty'), attributes: { inputmode: 'decimal' } })
+            @if(incoming)
+              @!component('ui::components/input', { name: 'unitCost', label: 'Birim maliyet', value: lv.unitCost, error: err('unitCost'), hint: 'Boşsa güncel maliyet.', attributes: { inputmode: 'decimal' } })
+            @end
+          @end
+        </div>
+      @end
+    @end
+  </form>
+
+  @if(doc)
+    @component('ui::components/accordion', { title: 'Satırlar', open: true })
+      <form id="validate-form" method="POST" action="{{ links.validate }}" data-turbo="false">
+        {{ csrfField() }}
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col" class="ax-num">#</th>
+            <th scope="col">Ürün</th>
+            <th scope="col">Kaynak → Hedef</th>
+            <th scope="col" class="ax-num">Talep</th>
+            <th scope="col" class="ax-num">Yapılan</th>
+            @if(incoming)
+              <th scope="col" class="ax-num">Birim maliyet</th>
+            @end
+            <th scope="col">Lot / seri</th>
+            @if(validating)
+              <th scope="col">Bu doğrulamada</th>
+            @end
+            @if(editable)
+              <th scope="col"></th>
+            @end
+          @end
+          @each(l in lines)
+            <tr>
+              <td class="ax-num">{{ l.sequence }}</td>
+              <td>{{ l.variantCode }} · {{ l.variantName }}<br><small class="ax-muted">{{ l.uomCode }}{{ l.tracking === 'lot' ? ' · lot takipli' : (l.tracking === 'serial' ? ' · seri takipli' : '') }}</small></td>
+              <td>{{ l.from }} → {{ l.to }}</td>
+              <td class="ax-num">{{ l.qtyDemand }}</td>
+              <td class="ax-num">{{ l.qtyDone }}</td>
+              @if(incoming)
+                <td class="ax-num">{{ l.unitCost || '—' }}</td>
+              @end
+              <td>{{ l.lotText }}</td>
+              @if(validating)
+                <td style="min-width: 260px">
+                  @if(Number(l.remaining) > 0)
+                    <input class="ax-input ax-input--sm" name="qty_{{ l.id }}" value="{{ l.remaining }}" inputmode="decimal" aria-label="{{ l.variantCode }} yapılan miktar" style="width: 110px" />
+                    @if(l.tracking !== 'none')
+                      <input class="ax-input ax-input--sm" name="lots_{{ l.id }}" placeholder="{{ l.tracking === 'serial' ? 'SN1, SN2' : 'LOT1: 5, LOT2: 3' }}" aria-label="{{ l.variantCode }} lot/seri" style="width: 100%; margin-top: 4px" />
+                    @end
+                  @end
+                </td>
+              @end
+              @if(editable)
+                <td>
+                  <button class="ax-btn ax-btn--subtle ax-btn--sm" type="submit" form="remove-{{ l.id }}" aria-label="Satırı sil"><i class="ti ti-trash"></i></button>
+                </td>
+              @end
+            </tr>
+          @end
+        @end
+        @if(validating)
+          <p class="ax-field__hint">Yapılan miktar talepten azsa kalan için yeni emir (backorder) açılır. {{ incoming ? 'Takipli üründe lot/seri girilmesi zorunludur.' : 'Lot/seri boş bırakılırsa eldekilerden son kullanma tarihi yakın olandan seçilir.' }}</p>
+        @end
+      </form>
+      @if(editable)
+        @each(l in lines)
+          <form id="remove-{{ l.id }}" method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+        @end
+        <form method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px">
+          {{ csrfField() }}
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Yeni satır' })
+              @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: lv.variantId, options: options.products, searchable: true, placeholder: 'Stoklu ürün seçin', error: lerr('variantId') })
+              @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: lv.qty, error: lerr('qty'), attributes: { inputmode: 'decimal' } })
+              @if(incoming)
+                @!component('ui::components/input', { name: 'unitCost', label: 'Birim maliyet', value: lv.unitCost, error: lerr('unitCost'), attributes: { inputmode: 'decimal' } })
+              @end
+              @!component('ui::components/button', { text: 'Satır ekle', icon: 'ti ti-plus', type: 'submit' })
+            @end
+          </div>
+        </form>
+      @end
+    @end
+  @end
+@end

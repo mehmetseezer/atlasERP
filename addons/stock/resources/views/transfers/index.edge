@@ -1,0 +1,41 @@
+{{-- Stok yönetimi · İşlemler · Mal kabuller / Sevkiyatlar / Depo transferleri / İadeler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: k.title, active: true }],
+    groups: [
+      ...(canCreate ? [{ caption: 'Kayıt', items: [{ text: k.fresh, icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []),
+      { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
+    ]
+  })
+  @!component('ui::components/page_header', { title: k.title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'İşlemler' }, { label: k.title }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col">Hedef</th>
+        <th scope="col">Planlanan</th>
+        <th scope="col">Tamamlanan</th>
+        <th scope="col">Kaynak belge</th>
+        <th scope="col" class="ax-num">Satır</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.typeLabel }}</td>
+          <td>{{ r.fromLocationPath }}</td>
+          <td>{{ r.toLocationPath }}</td>
+          <td>{{ r.scheduled }}</td>
+          <td>{{ r.done }}</td>
+          <td>{{ r.sourceNo }}</td>
+          <td class="ax-num">{{ r.lineCount }}</td>
+          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: k.icon, title: 'Kayıt yok', description: status ? 'Bu durumda kayıt yok.' : 'Satış ve satın alma belgeleri burada emir açar; elle de açabilirsiniz.' })
+  @end
+@end

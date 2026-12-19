@@ -1,0 +1,34 @@
+{{-- Stok yönetimi · Stok · Stok durumu (lokasyon ve lot bazında, salt okuma) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Stok durumu', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: rows.length + ' satır' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col">Depo</th>
+        <th scope="col">Lokasyon</th>
+        <th scope="col">Lot / seri</th>
+        <th scope="col">SKT</th>
+        <th scope="col" class="ax-num">Eldeki</th>
+        <th scope="col" class="ax-num">Rezerve</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.moves(r.variantId) }}">{{ r.variantCode }}</a> · {{ r.variantName }}</td>
+          <td>{{ r.warehouse }}</td>
+          <td>{{ r.locationPath }}</td>
+          <td>{{ r.lotCode || '' }}</td>
+          <td>{{ r.expiry }}</td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td class="ax-num">{{ r.reservedQty }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-packages', title: 'Stok yok', description: 'Mal kabul doğrulandığında stok burada görünür.' })
+  @end
+@end

@@ -2,4 +2,9 @@
 export * from './warehouse.ts'
 export * from './location.ts'
 export * from './settings.ts'
+export * from './transfer.ts'
+export * from './stock.ts'
+export * from './events/transfer-done.v1.ts'
+export * from './events/transfer-cancelled.v1.ts'
+export * from './events/valuation-posted.v1.ts'
 // atlas:exports
