@@ -1,10 +1,11 @@
 /** atlas CLI birim testleri: alan tanımı, adlandırma, işaretçiye ekleme, deneme modu. */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parseFields, run } from '../src/index.ts'
 import { column, pascal, plural } from '../src/naming.ts'
+import { moduleLayout } from '../src/generators/entity.ts'
 import { insertAt } from '../src/plan.ts'
 
 describe('alan tanımı', () => {
@@ -82,5 +83,41 @@ describe('atlas komutu', () => {
       readFileSync(join(dir, 'addons/depo/infrastructure/migrations/0001_create_depo_warehouses.sql'), 'utf8')
     ).toContain('CREATE UNIQUE INDEX depo_warehouses_code_uq ON depo_warehouses (company_id, code);')
     expect(run(['unknown'], io(lines))).toBe(2)
+  })
+})
+
+describe('modül yerleşimi (make:entity)', () => {
+  let dir = ''
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  })
+  const write = (path: string, content: string) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true })
+    writeFileSync(join(dir, path), content)
+  }
+
+  it('module:new düzeni: application/tables.ts ve const t', () => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-layout-'))
+    write('application/tables.ts', '// atlas:table-types\n')
+    write('index.ts', 'const t = depoTables(ctx.data)\n')
+    expect(moduleLayout(dir, 'addons/depo')).toEqual({ tableTypes: 'application/tables.ts', tables: 't' })
+  })
+
+  it('stok düzeni: işaretçili rows.ts ve deps nesnesindeki tablolar', () => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-layout-'))
+    write('application/rows.ts', 'export interface StockTables {\n  // atlas:table-types\n}\n')
+    write('application/deps.ts', 'export interface StockDeps {}\n')
+    write('index.ts', 'const deps: StockDeps = { t: stockTables(ctx.data), catalog: catalog(bus) }\n')
+    expect(moduleLayout(dir, 'addons/stock')).toEqual({ tableTypes: 'application/rows.ts', tables: 'deps.t' })
+  })
+
+  it('işaretçi ya da tablo bağlaması yoksa ne yapılacağını söyler', () => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-layout-'))
+    write('application/rows.ts', 'export interface XTables {}\n')
+    write('index.ts', 'const t = xTables(ctx.data)\n')
+    expect(() => moduleLayout(dir, 'addons/x')).toThrow(/atlas:table-types/)
+    write('application/rows.ts', 'export interface XTables {\n  // atlas:table-types\n}\n')
+    write('index.ts', 'export default {}\n')
+    expect(() => moduleLayout(dir, 'addons/x')).toThrow(/xTables\(ctx\.data\)/)
   })
 })
