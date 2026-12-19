@@ -50,16 +50,39 @@ const toRecord = (r: Row): NotificationRecord => ({
 })
 
 /**
- * Bildirim servisi: uygulama içi kutuya yazar (aktif transaction'a katılır) ve commit sonrası
- * dinleyicilere iletir (Transmit ile canlı iletim sunum katmanında bağlanır). E-posta kanalı
- * tercih olarak tutulur; gönderim posta altyapısı geldiğinde iş kuyruğundan yapılacak.
+ * E-posta kanalı kancası: bildirim yazıldığı transaction içinde, e-postayı kapatmamış alıcıların
+ * bildirim kimlikleriyle çağrılır (gönderim kuyruktan, commit sonrası yapılır).
+ */
+export interface NotificationEmailChannel {
+  enqueue(notificationIds: readonly string[]): Promise<void>
+}
+
+export interface NotificationServiceOptions {
+  readonly tx: TransactionManager
+  readonly context: ExecutionContext
+  readonly ids: IdGenerator
+  readonly email?: NotificationEmailChannel
+}
+
+/**
+ * Bildirim servisi (Modül Kitapçığı 02 · Bildirimler): uygulama içi kutuya yazar (aktif
+ * transaction'a katılır), e-posta kanalını kuyruğa alır ve commit sonrası dinleyicilere iletir.
+ * Canlı iletim RealtimeRelay ile core_notifications tablosundan yapılır (PDF 14.5); böylece ayrı
+ * worker sürecinde oluşan bildirim de tarayıcıya ulaşır.
  */
 export class NotificationService {
-  readonly #o: { tx: TransactionManager; context: ExecutionContext; ids: IdGenerator }
+  readonly #o: NotificationServiceOptions
   readonly #listeners = new Set<(n: DeliveredNotification) => void>()
+  #email: NotificationEmailChannel | undefined
 
-  constructor(options: { tx: TransactionManager; context: ExecutionContext; ids: IdGenerator }) {
+  constructor(options: NotificationServiceOptions) {
     this.#o = options
+    this.#email = options.email
+  }
+
+  /** E-posta kanalını sonradan bağlar (kuyruk ve kimlik kaynağı hazır olduğunda). */
+  attachEmail(channel: NotificationEmailChannel | undefined): void {
+    this.#email = channel
   }
 
   /** Commit sonrası her bildirim için çağrılır (canlı iletim). */
@@ -81,13 +104,15 @@ export class NotificationService {
     const write = async () => {
       const uow = this.#o.tx.requireWritable()
       let recipients = targets
+      let emailMuted = new Set<string>()
       if (!input.mandatory) {
         const placeholders = targets.map(() => '?').join(', ')
-        const off = await uow.connection.all<{ user_id: string }>(
-          `SELECT user_id FROM core_notification_prefs WHERE kind = ? AND channel = 'in_app' AND enabled = 0 AND user_id IN (${placeholders})`,
+        const off = await uow.connection.all<{ user_id: string; channel: string }>(
+          `SELECT user_id, channel FROM core_notification_prefs WHERE kind = ? AND enabled = 0 AND user_id IN (${placeholders})`,
           [input.kind, ...targets]
         )
-        const muted = new Set(off.map((r) => r.user_id))
+        const muted = new Set(off.filter((r) => r.channel === 'in_app').map((r) => r.user_id))
+        emailMuted = new Set(off.filter((r) => r.channel === 'email').map((r) => r.user_id))
         recipients = targets.filter((u) => !muted.has(u))
       }
       const now = this.#o.context.now().toISOString()
@@ -114,6 +139,9 @@ export class NotificationService {
           readAt: null,
         })
       }
+      const email = this.#email
+      const mailIds = delivered.filter((n) => !emailMuted.has(n.userId)).map((n) => n.id)
+      if (email && mailIds.length) await email.enqueue(mailIds)
       if (delivered.length) uow.afterCommit(() => delivered.forEach((n) => this.#listeners.forEach((l) => l(n))))
       return delivered.length
     }
@@ -155,6 +183,36 @@ export class NotificationService {
         : uow.connection.run('UPDATE core_notifications SET read_at = ? WHERE user_id = ? AND company_id = ? AND read_at IS NULL', [now, userId, companyId])
     )
     return r.changes
+  }
+
+  /** Kullanıcının kapattığı tür/kanal çiftleri ve bugüne kadar aldığı bildirim türleri. */
+  async preferences(
+    userId: string
+  ): Promise<{ kinds: string[]; disabled: Array<{ kind: string; channel: 'in_app' | 'email' }> }> {
+    const read = this.#o.tx.connectionForRead()
+    const kinds = await read.all<{ kind: string }>(
+      'SELECT DISTINCT kind FROM core_notifications WHERE user_id = ? UNION SELECT DISTINCT kind FROM core_notification_prefs WHERE user_id = ? ORDER BY kind',
+      [userId, userId]
+    )
+    const off = await read.all<{ kind: string; channel: 'in_app' | 'email' }>(
+      'SELECT kind, channel FROM core_notification_prefs WHERE user_id = ? AND enabled = 0 ORDER BY kind, channel',
+      [userId]
+    )
+    return { kinds: kinds.map((k) => k.kind), disabled: off }
+  }
+
+  /** Tek bildirimi okundu yapar ve bağlantısını döner (kullanıcının kendi bildirimi değilse undefined). */
+  async open(userId: string, id: string): Promise<{ link: string | null } | undefined> {
+    const companyId = this.#o.context.requireCompanyId()
+    const row = await this.#o.tx
+      .connectionForRead()
+      .get<{ link: string | null }>(
+        'SELECT link FROM core_notifications WHERE id = ? AND user_id = ? AND company_id = ?',
+        [id, userId, companyId]
+      )
+    if (!row) return undefined
+    await this.markRead(userId, [id])
+    return { link: row.link }
   }
 
   async setPreference(userId: string, kind: string, channel: 'in_app' | 'email', enabled: boolean): Promise<void> {

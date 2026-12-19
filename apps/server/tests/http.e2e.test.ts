@@ -208,9 +208,19 @@ describe('HTTP adaptörü (Aşama 4)', () => {
   it('izinsiz route yok: modül dışı her route açıkça listelenmiş public uçtur (PDF 3.7)', async () => {
     const moduleRoutes = new Set((await harness.moduleRoutes()).map((r) => r.name))
     const platformPublic = ['home', 'health', 'login', 'logout', 'company.switch', 'dev.login']
+    // Oturum isteyen platform uçları (notifications.e2e.test.ts oturumsuz 401'i doğrular)
+    const platformSignedIn = [
+      'notifications.flyout',
+      'notifications.open',
+      'notifications.read-all',
+      'account.notifications',
+      'account.notifications.save',
+    ]
+    const transmit = ['/__transmit/events', '/__transmit/subscribe', '/__transmit/unsubscribe']
     for (const route of await harness.routerRoutes()) {
       if (moduleRoutes.has(route.name ?? '')) continue
-      expect(platformPublic, `listelenmemiş route: ${route.pattern}`).toContain(route.name)
+      if (transmit.includes(route.pattern)) continue
+      expect([...platformPublic, ...platformSignedIn], `listelenmemiş route: ${route.pattern}`).toContain(route.name)
     }
     expect(await harness.publicModuleRoutes()).toEqual([])
     expect((await harness.moduleRoutes()).map((r) => `${r.method} ${r.path}`)).toEqual([

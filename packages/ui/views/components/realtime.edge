@@ -1,0 +1,8 @@
+{{--
+  Canlı güncelleme kaynağı (PDF 14.5): sayfa, modülün realtime olaylarında Turbo refresh ile
+  sunucudan yeniden render edilir. Veri taşınmaz; yetki ve şirket kapsamı normal route'ta denetlenir.
+  Kullanım: @!component('ui::components/realtime', { module: 'sales', events: ['sales.order-confirmed.v1'] })
+--}}
+@if(typeof activeCompany !== 'undefined' && activeCompany && activeCompany.id && module)
+  <div hidden data-realtime-channel="company/{{ activeCompany.id }}/{{ module }}" data-realtime-events="{{ (events || []).join(',') }}"></div>
+@end

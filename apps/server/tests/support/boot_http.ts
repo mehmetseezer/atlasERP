@@ -7,6 +7,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
+import { ServicesTokens } from '@atlas/core-services'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
@@ -111,6 +112,16 @@ export async function bootHttpApp(options: {
       atlasApplication().context.run(
         { principal: userId ? userPrincipal(userId) : SYSTEM_PRINCIPAL, ...(companyId ? { companyId } : {}) },
         () => atlasApplication().bus().ask(defineQuery<unknown, unknown>(name), input)
+      ),
+    /** Verilen kullanıcı adına bildirim gönderir (bildirim kutusu ve canlı iletim testleri). */
+    notify: (
+      userIds: string[],
+      input: { kind: string; title: string; body?: string; link?: string },
+      companyId: string,
+      asUserId: string
+    ) =>
+      atlasApplication().context.run({ principal: userPrincipal(asUserId), companyId }, () =>
+        atlasApplication().container.resolve(ServicesTokens.Notifications).notify(userIds, input)
       ),
     /** Bekleyen outbox olaylarını tüketicilere teslim eder (gömülü worker testte kapalıdır). */
     drainOutbox: async () => {

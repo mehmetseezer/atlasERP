@@ -8,6 +8,10 @@
  *   POST /logout   oturumu kapatır (CSRF korumalı)
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
  *   POST /_dev/login   yalnızca ATLAS_DEV_LOGIN=true iken (geliştirme)
+ *
+ * Oturum isteyen platform uçları (modül dışı):
+ *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
+ *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
  */
 import router from '@adonisjs/core/services/router'
 import { RuntimeTokens } from '@atlas/core-runtime'
@@ -17,6 +21,9 @@ import { atlasApplication } from '../http/atlas_state.ts'
 import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
 import { uploadRoutes } from '../http/upload_routes.ts'
+import transmit from '@adonisjs/transmit/services/main'
+import { registerNotificationRoutes } from '../http/notification_routes.ts'
+import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
 import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
 
@@ -134,6 +141,10 @@ router
   })
   .use(middleware.authThrottle())
   .as('logout')
+
+registerNotificationRoutes()
+if (atlas.config.realtimeEnabled)
+  registerRealtimeRoutes(transmit as unknown as Parameters<typeof registerRealtimeRoutes>[0], atlas)
 
 for (const route of atlas.container.resolve(RuntimeTokens.Presentation).routes()) {
   if (route.definition.uploads) uploadRoutes.push(route.path)

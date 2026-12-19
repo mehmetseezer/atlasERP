@@ -6,6 +6,7 @@ import { RuntimeTokens } from '@atlas/core-runtime'
 import { FoundationTokens } from '@atlas/core-kernel'
 import { atlasApplication } from '../atlas_state.ts'
 import { menusFor } from '../shell.ts'
+import { ServicesTokens, notificationChannel } from '@atlas/core-services'
 
 /** Oturumda seçili şirketi tutan anahtar. */
 export const SESSION_COMPANY_KEY = 'atlas.companyId'
@@ -70,8 +71,34 @@ export default class RequestContextMiddleware {
     const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
     return atlas.context.run(
       { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
-      () => next()
+      async () => {
+        await this.#shareNotifications(ctx, principal, companyId)
+        return next()
+      }
     )
+  }
+
+  /** Zil sayacı ve canlı iletim kanalı (PDF 14.5). Bildirim servisi yoksa zil eski hâliyle kalır. */
+  async #shareNotifications(
+    ctx: HttpContext,
+    principal: Principal | undefined,
+    companyId: string | undefined
+  ): Promise<void> {
+    const atlas = atlasApplication()
+    const actor = principal ? (principal.userId ?? principal.id) : undefined
+    const notifications = atlas.container.resolveOptional(ServicesTokens.Notifications)
+    if (!actor || !companyId || !notifications || ctx.request.url().startsWith('/__transmit/')) {
+      ctx.view.share({ realtimeConfig: null })
+      return
+    }
+    ctx.view.share({
+      realtimeConfig: {
+        unread: await notifications.unreadCount(actor),
+        flyout: '/notifications/flyout',
+        preferences: '/account/notifications',
+        ...(atlas.config.realtimeEnabled ? { notifications: notificationChannel(companyId, actor) } : {}),
+      },
+    })
   }
 
   async #principal(ctx: HttpContext): Promise<Principal | undefined> {
