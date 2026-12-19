@@ -10,6 +10,8 @@ const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap']
 
 export interface ValuationPostedV1Payload {
   readonly transferId: string | null
+  /** Sayım farkından doğan kayıtlarda sayım */
+  readonly countId?: string
   readonly date: string
   readonly currencyCode: string
   readonly entries: ReadonlyArray<{
@@ -29,6 +31,7 @@ export function parseValuationPostedV1(payload: unknown): ValuationPostedV1Paylo
   const v = obj(payload)
   return {
     transferId: nullable(v, 'transferId'),
+    ...(typeof v['countId'] === 'string' ? { countId: v['countId'] } : {}),
     date: text(v, 'date'),
     currencyCode: text(v, 'currencyCode'),
     entries: arr(v, 'entries').map((e) => {

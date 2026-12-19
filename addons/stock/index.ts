@@ -8,13 +8,15 @@ import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
-import { LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
+import { COUNT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfers.ts'
 import { stockQueryHandlers } from './application/stock-queries.ts'
 import { orderCommandHandlers } from './application/orders.ts'
+import { countCommandHandlers, countQueryHandlers } from './application/counts.ts'
+import { reportQueryHandlers } from './application/reports.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -33,6 +35,7 @@ export default defineModule({
     ctx.customFields.target({ type: WAREHOUSE_RESOURCE, label: 'Depo' })
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
     ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })
+    ctx.customFields.target({ type: COUNT_RESOURCE, label: 'Stok sayımı' })
     for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
     const commands: unknown[] = [
       ...warehouseCommandHandlers(deps),
@@ -40,6 +43,7 @@ export default defineModule({
       ...settingsCommandHandlers(deps),
       ...transferCommandHandlers(deps),
       ...orderCommandHandlers(deps),
+      ...countCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -48,6 +52,8 @@ export default defineModule({
       ...settingsQueryHandlers(deps),
       ...transferQueryHandlers(deps),
       ...stockQueryHandlers(deps),
+      ...countQueryHandlers(deps),
+      ...reportQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

@@ -1,7 +1,7 @@
 {
   "id": "stock",
   "name": "Stok yönetimi",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -74,6 +74,14 @@
       {
         "name": "stock_reservations",
         "scope": "company"
+      },
+      {
+        "name": "stock_counts",
+        "scope": "company"
+      },
+      {
+        "name": "stock_count_lines",
+        "scope": "company"
       }
     ]
   },
@@ -114,6 +122,9 @@
     "stock.order.request",
     "stock.valuation.read",
     "stock.warehouse.manage",
-    "stock.settings.manage"
+    "stock.settings.manage",
+    "stock.count.read",
+    "stock.count.create",
+    "stock.count.validate"
   ]
 }

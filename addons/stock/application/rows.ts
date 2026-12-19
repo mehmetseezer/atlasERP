@@ -189,6 +189,41 @@ export type ReservationRow = {
   updated_at: string
 }
 
+export type CountRow = {
+  id: string
+  company_id: string
+  number: string
+  warehouse_id: string
+  location_id: string
+  type: 'full' | 'cycle' | 'product'
+  /** JSON dizi */
+  variant_ids: string
+  count_date: string
+  freeze: number
+  status: 'draft' | 'in_progress' | 'review' | 'done' | 'cancelled'
+  notes: string
+  started_at: string | null
+  done_at: string | null
+  created_at: string
+  updated_at: string
+  version: number
+}
+
+export type CountLineRow = {
+  id: string
+  company_id: string
+  count_id: string
+  variant_id: string
+  location_id: string
+  lot_id: string | null
+  qty_expected: string
+  qty_counted: string | null
+  counted_by: string | null
+  move_id: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface StockTables {
   warehouses: ScopedTable<WarehouseRow>
   locations: ScopedTable<LocationRow>
@@ -202,5 +237,7 @@ export interface StockTables {
   costLayers: ScopedTable<CostLayerRow>
   valuations: ScopedTable<ValuationRow>
   reservations: ScopedTable<ReservationRow>
+  counts: ScopedTable<CountRow>
+  countLines: ScopedTable<CountLineRow>
   // atlas:table-types
 }

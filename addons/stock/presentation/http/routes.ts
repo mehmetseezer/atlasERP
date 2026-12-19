@@ -5,6 +5,8 @@ import * as location from './controllers/location.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as transfers from './controllers/transfers.controller.ts'
 import * as stock from './controllers/stock.controller.ts'
+import * as counts from './controllers/counts.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
 /** Stok yönetimi ekranları: /stock/... */
@@ -49,6 +51,18 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/transfers/:id/validate', 'transfers.validate', T('validate'), transfers.validate],
     ['GET', '/quants', 'quants.index', READ, stock.quants],
     ['GET', '/moves', 'moves.index', READ, stock.moves],
+    ['GET', '/counts', 'counts.index', p('stock.count.read'), counts.index],
+    ['GET', '/counts/new', 'counts.new', p('stock.count.create'), counts.create],
+    ['POST', '/counts', 'counts.store', p('stock.count.create'), counts.store],
+    ['GET', '/counts/:id', 'counts.show', p('stock.count.read'), counts.show],
+    ['POST', '/counts/:id/entries', 'counts.entries', p('stock.count.create'), counts.entries],
+    ['POST', '/counts/:id/start', 'counts.start', p('stock.count.create'), counts.act('start')],
+    ['POST', '/counts/:id/review', 'counts.review', p('stock.count.create'), counts.act('review')],
+    ['POST', '/counts/:id/validate', 'counts.validate', p('stock.count.validate'), counts.act('validate')],
+    ['POST', '/counts/:id/cancel', 'counts.cancel', p('stock.count.create'), counts.act('cancel')],
+    ['GET', '/reports/inventory', 'reports.inventory', p('stock.valuation.read'), reports.inventory],
+    ['GET', '/reports/expiry', 'reports.expiry', READ, reports.expiry],
+    ['GET', '/reports/count-differences', 'reports.count-differences', p('stock.count.read'), reports.countDifferences],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
