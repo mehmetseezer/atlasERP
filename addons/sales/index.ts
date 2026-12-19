@@ -3,7 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { salesTables } from './infrastructure/tables.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
-import { contactsPartners } from './infrastructure/adapters/contacts.ts'
+import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
 import { baseApprovals } from './infrastructure/adapters/approvals.ts'
@@ -44,6 +44,7 @@ export default defineModule({
       modules: { has: (id) => available?.(id) ?? false },
     }
     registerPermissions(ctx.permissions)
+    registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     for (const handler of [

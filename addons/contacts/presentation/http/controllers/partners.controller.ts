@@ -59,7 +59,11 @@ const saved = (ctx: HttpRequestContext) =>
           ? { saved: 'Cari silindi.' }
           : ctx.query.saved === 'risk'
             ? { saved: 'Risk bilgisi kaydedildi.' }
-            : {}
+            : ctx.query.saved === 'merged'
+              ? { saved: 'Kartlar birleştirildi; birleşen kart pasife alındı.' }
+              : ctx.query.saved === 'anonymized'
+                ? { saved: 'Kart KVKK gereği anonimleştirildi.' }
+                : {}
 
 // --- Listeler ----------------------------------------------------------------------------
 
@@ -273,11 +277,13 @@ export async function partnerForm(
   status?: number
 ): Promise<HttpResponse> {
   const partner = data.partner
-  const [l, canUpdate, canRisk, canDelete, children, custom] = await Promise.all([
+  const [l, canUpdate, canRisk, canDelete, canMerge, canAnonymize, children, custom] = await Promise.all([
     lookups(ctx),
     partner ? ctx.can('contacts.partner.update') : Promise.resolve(true),
     partner ? ctx.can('contacts.partner.risk') : Promise.resolve(false),
     partner ? ctx.can('contacts.partner.delete') : Promise.resolve(false),
+    partner ? ctx.can('contacts.partner.merge') : Promise.resolve(false),
+    partner ? ctx.can('contacts.partner.anonymize') : Promise.resolve(false),
     partner ? childNames(ctx, partner) : Promise.resolve(undefined),
     ctx.queries.ask(GetPartnerCustomFields, partner ? { id: partner.id } : {}),
   ])
@@ -297,9 +303,12 @@ export async function partnerForm(
     {
       ...data,
       ...extra,
-      canEdit: partner ? canUpdate : true,
-      canRisk,
+      canEdit: partner ? canUpdate && !partner.anonymizedAt : true,
+      canRisk: canRisk && !partner?.anonymizedAt,
       canDelete,
+      // Süreç: birleştirme etkin karta, anonimleştirme yalnızca gerçek kişi kartına.
+      canMerge: !!partner && canMerge && partner.isActive && !partner.anonymizedAt,
+      canAnonymize: !!partner && canAnonymize && partner.kind === 'person' && !partner.anonymizedAt,
       riskOpen:
         Boolean(extra.creditFailure) ||
         ctx.query.saved === 'risk' ||
@@ -356,6 +365,9 @@ export async function partnerForm(
         existing: existing ? ctx.url('partners.show', { id: existing }) : '',
         credit: partner ? ctx.url('partners.credit', { id }) : '',
         remove: partner ? ctx.url('partners.delete', { id }) : '',
+        merge: partner ? ctx.url('partners.merge', { id }) : '',
+        anonymize: partner ? ctx.url('partners.anonymize', { id }) : '',
+        mergedInto: partner?.mergedIntoId ? ctx.url('partners.show', { id: partner.mergedIntoId }) : '',
         risk: partner ? ctx.url('partners.risk', { id }) : '',
         addresses: childLinks('addresses'),
         people: childLinks('people'),

@@ -7,7 +7,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: partner ? 'Cari' : 'Yeni cari', active: true }],
-    groups: canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'partner-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(canDelete ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []
+    groups: [...(canEdit ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'partner-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(canDelete ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(canMerge || canAnonymize ? [{ caption: 'Süreç', items: [...(canMerge ? [{ text: 'Birleştir', icon: 'ti ti-link', href: links.merge }] : []), ...(canAnonymize ? [{ text: 'Anonimleştir', icon: 'ti ti-user-off', variant: 'danger', href: links.anonymize }] : [])] }] : [])]
   })
   <div style="height: 14px"></div>
   @if(partner)
@@ -26,6 +26,14 @@
     @!component('ui::components/page_header', { title: 'Yeni cari', breadcrumbs: [{ label: 'Cariler' }, { label: 'Tüm cariler', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('contacts::partials/_messages')
+  @if(partner && partner.mergedIntoId)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu kart başka bir karta birleştirildi; yeni belgeler için kalan kartı kullanın.', layout: 'singleline' })
+    <p style="margin: 4px 0 12px"><a href="{{ links.mergedInto }}">Kalan cari kartını aç</a></p>
+  @end
+  @if(partner && partner.anonymizedAt)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu kart KVKK gereği anonimleştirildi; salt okunurdur.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
   @if(failure && links.existing)
     <p style="margin: -4px 0 12px"><a href="{{ links.existing }}">Mevcut cari kartını aç</a></p>
   @end

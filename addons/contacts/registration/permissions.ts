@@ -14,5 +14,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('contacts.partner.risk', { label: 'Kredi limitini ve risk durumunu değiştir' })
   permissions.define('contacts.partner.export', { label: 'Carileri dışa aktar' })
   permissions.define('contacts.partner.import', { label: 'Carileri içe aktar' })
+  permissions.define('contacts.partner.merge', { label: 'Mükerrer carileri birleştir' })
+  permissions.define('contacts.partner.anonymize', { label: 'Gerçek kişi carisini anonimleştir (KVKK)' })
   permissions.define('contacts.settings.manage', { label: 'Cari gruplarını ve cari ayarlarını yönet' })
 }

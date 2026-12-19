@@ -21,13 +21,15 @@
           "apps/server/tests/base-finance.e2e.test.ts::hafta sonu ve tatilde son iş gününün kuru kullanılır"
         ]
       },
-      "4": { "tests": ["apps/server/tests/base-finance.e2e.test.ts::belge tarihine göre vergi çözülür"] },
+      "4": {
+        "tests": ["apps/server/tests/base-finance.e2e.test.ts::belge tarihine göre vergi çözülür"]
+      },
       "5": {
         "tests": [
           "apps/server/tests/base-approval.e2e.test.ts::100.000 TRY altı onaysız",
-          "addons/base/tests/unit/approval.test.ts::kendi belgesini onaylayamaz"
-        ],
-        "pending": "Vekâlet (base_delegations) henüz yok; 'vekâleten' onay görünümü v1.1 maddesi."
+          "addons/base/tests/unit/approval.test.ts::kendi belgesini onaylayamaz",
+          "apps/server/tests/base-approval.e2e.test.ts::vekâlet: vekil talebi görür ve \"vekâleten\" onaylar"
+        ]
       },
       "6": {
         "tests": [
@@ -39,7 +41,9 @@
   "contacts": {
     "source": "docs/modules/src/11-contacts.md",
     "criteria": {
-      "1": { "tests": ["apps/server/tests/contacts.e2e.test.ts::aynı VKN ile ikinci etkin cari açılamaz"] },
+      "1": {
+        "tests": ["apps/server/tests/contacts.e2e.test.ts::aynı VKN ile ikinci etkin cari açılamaz"]
+      },
       "2": {
         "tests": [
           "apps/server/tests/contacts.e2e.test.ts::geçersiz VKN, TCKN ve eksik vergi dairesi alan bazında reddedilir",
@@ -52,12 +56,16 @@
           "apps/server/tests/contacts-credit.e2e.test.ts::temsilci başka temsilcinin carisini listede göremez ve açamaz"
         ]
       },
-      "4": { "pending": "Mükerrer birleştirme (merge log) henüz yok; v1.1 maddesi." },
+      "4": {
+        "tests": ["apps/server/tests/sales.e2e.test.ts::cari birleştirme: açık belgesi olan kart birleştirilemez"]
+      },
       "5": {
         "tests": ["apps/server/tests/contacts-credit.e2e.test.ts::1.000 cari CSV ile içe aktarılır"],
         "note": "Excel uyumlu CSV ile kanıtlanıyor; .xlsx okuma ayrı iş."
       },
-      "6": { "pending": "KVKK anonimleştirme henüz yok; v1.1 maddesi." }
+      "6": {
+        "tests": ["apps/server/tests/contacts.e2e.test.ts::KVKK: gerçek kişi kartı anonimleştirilir"]
+      }
     }
   },
   "product": {
@@ -75,7 +83,9 @@
           "addons/product/tests/unit/product.test.ts::GS1 kontrol hanesi"
         ]
       },
-      "3": { "tests": ["apps/server/tests/product-pricing.e2e.test.ts::kademeli fiyat: 1–9 adet 100,00"] },
+      "3": {
+        "tests": ["apps/server/tests/product-pricing.e2e.test.ts::kademeli fiyat: 1–9 adet 100,00"]
+      },
       "4": {
         "tests": [
           "apps/server/tests/product-pricing.e2e.test.ts::KDV dahil 120,00 fiyat %20 KDV ile",
@@ -85,13 +95,17 @@
       "5": {
         "pending": "Stok hareketi stock modülüyle gelecek; tür ve takip türü kilidi o modülün olayına bağlanacak."
       },
-      "6": { "tests": ["apps/server/tests/product-pricing.e2e.test.ts::maliyet izinle görünür"] }
+      "6": {
+        "tests": ["apps/server/tests/product-pricing.e2e.test.ts::maliyet izinle görünür"]
+      }
     }
   },
   "sales": {
     "source": "docs/modules/src/14-sales.md",
     "criteria": {
-      "1": { "tests": ["apps/server/tests/sales.e2e.test.ts::müşteriye özel liste varsayılanın önüne geçer"] },
+      "1": {
+        "tests": ["apps/server/tests/sales.e2e.test.ts::müşteriye özel liste varsayılanın önüne geçer"]
+      },
       "2": {
         "tests": [
           "apps/server/tests/sales.e2e.test.ts::%10 + %5 zincir iskonto %14,5",
@@ -110,7 +124,9 @@
           "addons/sales/tests/unit/fulfilment.test.ts::10 adetten 6 sevk"
         ]
       },
-      "5": { "tests": ["apps/server/tests/sales-fulfilment.e2e.test.ts::fatura postlanınca 6 faturalanır"] },
+      "5": {
+        "tests": ["apps/server/tests/sales-fulfilment.e2e.test.ts::fatura postlanınca 6 faturalanır"]
+      },
       "6": {
         "tests": ["apps/server/tests/sales-fulfilment.e2e.test.ts::Kabul 6: sevki başlamış sipariş iptal edilemez"]
       },
@@ -120,7 +136,9 @@
           "apps/server/tests/sales-fulfilment.e2e.test.ts::stock kurulu değilken ayar açıksa"
         ]
       },
-      "8": { "tests": ["apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"] }
+      "8": {
+        "tests": ["apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"]
+      }
     }
   }
 }

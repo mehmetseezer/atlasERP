@@ -13,7 +13,7 @@ Yeni modül eklerken `matrix.json`'a modülün bölümünü ekleyin; test adı d
 
 | Modül | Madde | Testle kanıtlı | Bekleyen |
 | --- | --- | --- | --- |
-| base | 6 | 5 + #5 kısmen | #5 vekâlet ("vekâleten" onay) |
-| contacts | 6 | 4 | #4 birleştirme, #6 KVKK anonimleştirme |
+| base | 6 | 6 | — |
+| contacts | 6 | 6 | — |
 | product | 6 | 5 | #5 stok hareketi sonrası tür kilidi (stock modülüyle) |
 | sales | 8 | 8 | — |

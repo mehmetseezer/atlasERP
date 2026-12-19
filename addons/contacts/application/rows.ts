@@ -33,9 +33,23 @@ export type PartnerRow = {
   notes: string
   is_designated_buyer: number
   is_active: number
+  /** Birleştirildiyse kalan kart (0003) */
+  merged_into_id?: string | null
+  /** KVKK anonimleştirme zamanı (0003) */
+  anonymized_at?: string | null
   version: number
   created_at: string
   updated_at: string
+}
+
+export type MergeLogRow = {
+  id: string
+  company_id: string
+  kept_partner_id: string
+  merged_partner_id: string
+  merged_by: string
+  merged_at: string
+  snapshot: string
 }
 
 export type SettingsRow = {
@@ -122,4 +136,5 @@ export interface ContactsTables {
   bankAccounts: ScopedTable<BankAccountRow>
   groups: ScopedTable<GroupRow>
   settings: ScopedTable<SettingsRow>
+  mergeLog: ScopedTable<MergeLogRow>
 }

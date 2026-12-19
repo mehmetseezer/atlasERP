@@ -4,6 +4,7 @@ import * as children from './controllers/children.controller.ts'
 import * as groups from './controllers/groups.controller.ts'
 import * as credit from './controllers/credit.controller.ts'
 import * as transfer from './controllers/transfer.controller.ts'
+import * as lifecycle from './controllers/lifecycle.controller.ts'
 import { workspace } from './controllers/workspace.controller.ts'
 import * as settingsPage from './controllers/settings.controller.ts'
 
@@ -17,6 +18,8 @@ export function registerRoutes(http: HttpRegistry): void {
   const remove = { permission: 'contacts.partner.delete' }
   const exporting = { permission: 'contacts.partner.export' }
   const importing = { permission: 'contacts.partner.import' }
+  const merging = { permission: 'contacts.partner.merge' }
+  const anonymizing = { permission: 'contacts.partner.anonymize' }
   type Method = 'GET' | 'POST'
   const routes: Array<[Method, string, string, RouteAccess, (typeof partners)['index']]> = [
     ['GET', '/workspace', 'workspace.index', read, workspace],
@@ -33,6 +36,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/partners/:id', 'partners.update', update, partners.update],
     ['GET', '/partners/:id/delete', 'partners.delete', remove, (ctx) => partners.confirmDelete(ctx)],
     ['POST', '/partners/:id/delete', 'partners.destroy', remove, partners.destroy],
+    ['GET', '/partners/:id/merge', 'partners.merge', merging, lifecycle.merge],
+    ['POST', '/partners/:id/merge', 'partners.merge.store', merging, lifecycle.mergeStore],
+    ['GET', '/partners/:id/anonymize', 'partners.anonymize', anonymizing, lifecycle.anonymize],
+    ['POST', '/partners/:id/anonymize', 'partners.anonymize.store', anonymizing, lifecycle.anonymizeStore],
     ['POST', '/partners/:id/credit', 'partners.credit', risk, credit.credit],
     ['POST', '/partners/:id/risk', 'partners.risk', risk, credit.risk],
   ]

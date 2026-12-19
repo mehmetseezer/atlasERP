@@ -1,8 +1,15 @@
 /** Cari sözleşmeleri (Bölüm 4.4: yalnızca adapters/ içinden). */
 import { NotFoundError } from '@atlas/kernel'
-import type { QueryBus } from '@atlas/sdk'
-import { GetContactsSettings, GetPartner, ListPartners } from '@atlas/addon-contacts/contracts'
+import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
+import {
+  GetContactsSettings,
+  GetPartner,
+  ListPartners,
+  PartnerDeleteCheck,
+  PartnerMergeCheck,
+} from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
+import type { SalesTables } from '../../application/rows.ts'
 
 export function contactsPartners(bus: () => QueryBus): Partners {
   return {
@@ -41,4 +48,36 @@ export function contactsPartners(bus: () => QueryBus): Partners {
       (await bus().ask(ListPartners, { role: 'customer' })).map((p) => ({ id: p.id, code: p.code, name: p.name })),
     financeUsers: async () => [...(await bus().ask(GetContactsSettings, {})).riskNotifyUserIds],
   }
+}
+
+// --- Cari karar noktaları (contacts genişleme noktaları, PDF 11.2) ---------------------------
+
+const OPEN_QUOTATION = new Set(['draft', 'sent'])
+const OPEN_ORDER = new Set(['draft', 'pending_approval', 'on_hold', 'confirmed'])
+
+const listOf = (numbers: string[]) =>
+  numbers.length > 3 ? `${numbers.slice(0, 3).join(', ')} ve ${numbers.length - 3} belge daha` : numbers.join(', ')
+
+/**
+ * Satış belgesi olan cari silinemez (geçmiş belgeler kimliğini korur); açık teklif, sipariş veya
+ * taslak iadesi olan cari birleştirilemez (contacts iş kuralı 7, kabul kriteri 4).
+ */
+export function registerPartnerChecks(extensions: ExtensionRegistry, t: SalesTables): void {
+  extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
+    const used =
+      (await t.quotations.count({ customer_id: partnerId })) +
+      (await t.orders.count({ customer_id: partnerId })) +
+      (await t.returns.count({ customer_id: partnerId }))
+    return used > 0 ? deny('Carinin satış belgeleri var; silmek yerine pasife alın.') : allow
+  })
+  extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
+    const open = [
+      ...(await t.quotations.find({ customer_id: partnerId })).filter((q) => OPEN_QUOTATION.has(q.status)),
+      ...(await t.orders.find({ customer_id: partnerId })).filter((o) => OPEN_ORDER.has(o.status)),
+      ...(await t.returns.find({ customer_id: partnerId })).filter((r) => r.status === 'draft'),
+    ].map((d) => d.number)
+    return open.length
+      ? deny(`Birleşecek carinin açık satış belgeleri var: ${listOf(open)}. Önce kapatın veya iptal edin.`)
+      : allow
+  })
 }

@@ -1,0 +1,19 @@
+{{-- Cariler · KVKK anonimleştirme (iş kuralı 9, kabul kriteri 6) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Anonimleştir', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak anonimleştir', icon: 'ti ti-user-off', variant: 'danger', type: 'submit', form: 'anonymize-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: partner.code + ' · ' + partner.name + ' anonimleştirilsin mi?',
+    breadcrumbs: [{ label: 'Cariler' }, { label: partner.code, url: links.show }, { label: 'Anonimleştir' }]
+  })
+  @include('contacts::partials/_messages')
+  @!component('ui::components/alert', { variant: 'warning', message: 'Ad "Anonim kişi" olur; telefon, e-posta, adres satırları, iletişim kişileri ve banka hesapları silinir; TCKN yasal saklama için maskelenir. Kart pasife alınır ve bir daha değiştirilemez. Geçmiş belgeler açılmaya devam eder. Bu işlem geri alınamaz.', layout: 'multiline' })
+  <form id="anonymize-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe (ör. ilgili kişinin silme talebi)', value: reason, error: err('reason'), rows: 2, required: true })
+  </form>
+@end
