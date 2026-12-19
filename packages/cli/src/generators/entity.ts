@@ -5,7 +5,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as tpl from '../../templates/entity/index.ts'
-import { parseFields } from '../fields.ts'
+import { FieldSpecError, parseFields } from '../fields.ts'
+import { parseMachine } from '../machine.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
 
@@ -19,6 +20,10 @@ export interface EntityOptions {
   readonly plural?: string
   readonly icon?: string
   readonly addons?: string
+  /** Durum makinesi: "draft=Taslak,active=Etkin" */
+  readonly states?: string
+  /** "activate=Etkinleştir:draft>active" */
+  readonly transitions?: string
 }
 
 interface Manifest {
@@ -40,6 +45,10 @@ export function makeEntity(o: EntityOptions): Plan {
   const fields = parseFields(o.fields)
   const table = `${manifest.data.tablePrefix}${snake(plural)}`
   if (manifest.data.tables.some((t) => t.name === table)) throw new PlanError(`${table} tablosu modülde zaten var.`)
+  if (!!o.states !== !!o.transitions) throw new FieldSpecError('--states ve --transitions birlikte verilmeli')
+  if (fields.some((f) => f.name === 'status') && o.states)
+    throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
+  const machine = o.states && o.transitions ? parseMachine(o.states, o.transitions) : undefined
   const label = o.label?.trim() || upperFirst(o.name.replace(/-/g, ' '))
   const c: tpl.EntityContext = {
     module: { id: manifest.id, name: manifest.name },
@@ -54,15 +63,18 @@ export function makeEntity(o: EntityOptions): Plan {
     table,
     icon: o.icon || 'ti ti-list',
     fields,
+    ...(machine ? { machine } : {}),
   }
   const plan = new Plan(o.root)
   const at = (path: string) => join(dir, path)
-  const perms = ['read', 'create', 'update', 'delete'].map((a) => `${c.module.id}.${c.name}.${a}`)
+  const actions = ['read', 'create', 'update', 'delete', ...(machine?.transitions.map((t) => t.id) ?? [])]
+  const perms = actions.map((a) => `${c.module.id}.${c.name}.${a}`)
   const PERM_LABEL: Record<string, string> = {
     read: `${c.pluralLabel} kayıtlarını görüntüle`,
     create: `Yeni ${c.label.toLocaleLowerCase('tr-TR')} kaydı aç`,
     update: `${c.label} kaydını düzenle`,
     delete: `${c.label} kaydını sil`,
+    ...Object.fromEntries((machine?.transitions ?? []).map((t) => [t.id, `${c.label}: ${t.label}`])),
   }
 
   // Yeni dosyalar
@@ -153,6 +165,7 @@ export function makeEntity(o: EntityOptions): Plan {
       r('POST', '/:id', 'update', 'update', 'update'),
       r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
       r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
+      ...(machine?.transitions.map((t) => r('POST', `/:id/${t.id}`, t.id, t.id, `act(${q(t.id)})`)) ?? []),
     ])(insertAt('imports', `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`)(text))
   )
   plan.edit(at('presentation/http/controllers/workspace.controller.ts'), (text) =>

@@ -2,7 +2,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as tpl from '../../templates/module/index.ts'
-import { KEBAB } from '../naming.ts'
 import { Plan, PlanError } from '../plan.ts'
 
 export interface ModuleOptions {
@@ -17,7 +16,10 @@ export interface ModuleOptions {
 }
 
 export function moduleNew(o: ModuleOptions): Plan {
-  if (!KEBAB.test(o.id)) throw new PlanError(`"${o.id}": modül kimliği küçük harf ve tire olmalı (örnek: stock)`)
+  if (!/^[a-z][a-z0-9]*$/.test(o.id))
+    throw new PlanError(
+      `"${o.id}": modül kimliği küçük harf ve rakamdan oluşmalı (örnek: stock); manifest tire kabul etmez`
+    )
   if (o.id.length > 30) throw new PlanError('modül kimliği en çok 30 karakter olabilir')
   const dir = join(o.root, o.addons ?? 'addons', o.id)
   if (existsSync(dir)) throw new PlanError(`${o.addons ?? 'addons'}/${o.id} zaten var.`)

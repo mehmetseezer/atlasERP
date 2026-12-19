@@ -23,7 +23,7 @@
     "arch:check": "depcruise --config tools/dependency-cruiser/rules.cjs apps core packages addons && node tools/dependency-cruiser/manifest-imports.mjs",
     "arch:verify": "node tools/dependency-cruiser/verify-rules.mjs",
     "arch:graph": "depcruise --config tools/dependency-cruiser/rules.cjs --output-type dot apps core packages addons",
-    "verify": "npm run lint && npm run typecheck && npm run arch:check && npm run arch:verify && npm test",
+    "verify": "npm run lint && npm run typecheck && npm run arch:check && npm run arch:verify && npm run atlas -- module:validate --strict && npm test",
     "lint": "eslint ."
   },
   "devDependencies": {

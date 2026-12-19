@@ -5,7 +5,9 @@
   "type": "module",
   "description": "L4 Application Runtime: discovery, manifest, registry, resolver, lifecycle, extension registry.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./manifest": "./src/manifest.ts",
+    "./version": "./src/version.ts"
   },
   "dependencies": {
     "@atlas/core-data": "*",

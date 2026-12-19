@@ -28,7 +28,7 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm run verify`           | Hepsini sırayla çalıştırır                                          |
 | `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
 | `npm run build:assets`     | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
-| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:entity` (aşağıya bakın)         |
+| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:*`, `module:validate` (aşağıda) |
 
 ## Module builder
 
@@ -50,6 +50,35 @@ kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kay
 `// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
 `--json` betikler için çıktı verir. Kurulu bir modüle kayıt türü eklendiyse
 `modules:upgrade <id>` yeni migration'ı uygular.
+
+**Durum makinesi.** `--states` ve `--transitions` verilirse kayda `status` kolonu, her geçiş için bir
+komut (`stock.approve-transfer.v1`) ve izin (`stock.transfer.approve`), kimlik bandında süreç adımları
+ve işlem bölmesinde "Süreç" düğmeleri üretilir. Duruma uymayan düğme pasif görünür ve nedenini
+yazar; kayıt yalnızca ilk durumdayken düzenlenir ve silinir.
+
+```
+npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:code!=Kod" \
+  --states "draft=Taslak,approved=Onaylandı,cancelled=İptal" \
+  --transitions "approve=Onayla:draft>approved,cancel=İptal et:draft|approved>cancelled"
+```
+
+**Tek parça üreticiler.** Builder ile üretilmiş modüle parça ekler:
+
+| Komut | Üretir |
+| --- | --- |
+| `make:command <modül> <ad> [--fields] [--permission kaynak.eylem \| --public]` | sözleşme, işleyici, test |
+| `make:query <modül> <ad> [...]` | aynı, sorgu için |
+| `make:event <modül> <ad> --fields "..." [--realtime]` | `contracts/events/<ad>.v1.ts`, şema testi, manifest kaydı |
+| `make:migration <modül> <ad>` | sıradaki numaralı boş migration |
+| `make:permission <modül> kaynak.eylem --label "..."` | manifest ve `registration/permissions.ts` |
+
+Builder iş kuralı üretmez: `make:command` ve `make:query` işleyicisinde `IS_KURALI_YAZILMADI`
+yer tutucusu bilerek derlenmez. Kuralı yazıp satırı silene kadar `npm run typecheck` hata verir.
+
+**Doğrulama.** `npm run atlas -- module:validate [modül] [--strict] [--json]` Mimari Kitapçık 5.7
+kontrol listesini çalıştırır: manifest şeması, entry, tablo öneki, ad alanları, contracts dışı ve
+bildirilmemiş import, işleyici izinleri, şirket kapsamlı tablolarda `company_id` ve indeks. CI'da
+`--strict` ile çalışır.
 
 ## Yerelde çalıştırma
 
