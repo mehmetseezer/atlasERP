@@ -9,6 +9,7 @@ import type { LoginThrottle } from './login-throttle.ts'
 import type { SqliteSessionStore } from './session-store.ts'
 import type { CredentialStore } from './credentials.ts'
 import type { IdentityBridge } from './identity-bridge.ts'
+import type { ApiTokenStore } from './api-tokens.ts'
 
 export const SecurityTokens = {
   Memberships: new Token<MembershipStore>('security.memberships'),
@@ -23,4 +24,5 @@ export const SecurityTokens = {
   Secrets: new Token<SecretStore>('security.secrets'),
   Credentials: new Token<CredentialStore>('security.credentials'),
   IdentityBridge: new Token<IdentityBridge>('security.identity-bridge'),
+  ApiTokens: new Token<ApiTokenStore>('security.api-tokens'),
 } as const

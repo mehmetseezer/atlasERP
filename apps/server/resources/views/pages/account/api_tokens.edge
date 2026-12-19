@@ -1,0 +1,89 @@
+{{-- Hesap · API anahtarları (PDF 8.5): aktif şirket için token üretme ve iptal --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'API anahtarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Anahtar üret', icon: 'ti ti-plus', variant: 'primary', type: 'submit', form: 'api-token-form' }] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'API anahtarları',
+    breadcrumbs: [{ label: 'Hesabım' }, { label: 'API anahtarları' }],
+    meta: [{ text: activeCompany && activeCompany.name ? activeCompany.name + ' şirketi için' : 'Aktif şirket için' }, { text: tokens.length + ' anahtar' }]
+  })
+
+  @if(newToken)
+    <div class="ax-card" style="padding: 12px 16px; margin-bottom: 12px" role="status" data-testid="new-token">
+      <b>Anahtar üretildi.</b> Bu değeri şimdi kopyalayın; bir daha gösterilmeyecek.
+      <pre class="ax-mono" style="margin: 8px 0 0; user-select: all; white-space: pre-wrap; word-break: break-all">{{ newToken }}</pre>
+    </div>
+  @end
+  @if(error)
+    @!component('ui::components/alert', { variant: 'error', message: error, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+
+  <p class="ax-muted" style="margin: 0 0 12px">
+    İstekte <span class="ax-mono">Authorization: Bearer &lt;anahtar&gt;</span> başlığını gönderin. Anahtar yalnızca seçtiğiniz izinleri kullanabilir;
+    rolünüzden bir izin kaldırılırsa anahtar da o izni kaybeder.
+  </p>
+
+  @component('ui::components/list_factbox', {})
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ad</th>
+        <th scope="col">Anahtar</th>
+        <th scope="col">Kapsam</th>
+        <th scope="col">Son kullanma</th>
+        <th scope="col">Son kullanım</th>
+        <th scope="col">Durum</th>
+        <th scope="col"></th>
+      @end
+      @each(t in tokens)
+        <tr>
+          <td>{{ t.name }}</td>
+          <td class="ax-mono">{{ t.prefix }}…</td>
+          <td class="ax-mono" title="{{ t.abilities.join(', ') }}">{{ t.abilities.length }} izin</td>
+          <td class="ax-mono">{{ formatDate(t.expiresAt) }}</td>
+          <td class="ax-mono">{{ t.lastUsedAt ? formatDateTime(t.lastUsedAt) : '–' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: t.state === 'active' ? 'Etkin' : t.state === 'expired' ? 'Süresi doldu' : 'İptal edildi', variant: t.state === 'active' ? 'success' : 'neutral' })
+          </td>
+          <td>
+            @if(t.state === 'active')
+              <form method="POST" action="/account/api-tokens/{{ t.id }}/revoke" data-turbo="false">
+                {{ csrfField() }}
+                <button type="submit" class="ax-btn ax-btn--transparent ax-btn--sm">İptal et</button>
+              </form>
+            @end
+          </td>
+        </tr>
+      @else
+        <tr><td colspan="7" class="ax-muted">Henüz anahtar yok.</td></tr>
+      @end
+    @end
+  @end
+
+  <h2 class="ax-home__title" style="margin-top: 20px">Yeni anahtar</h2>
+  <form id="api-token-form" method="POST" action="/account/api-tokens" data-turbo="false" style="display: grid; gap: 12px; max-width: 760px">
+    {{ csrfField() }}
+    @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, hint: 'Örnek: e-Fatura entegratörü', required: true })
+    @!component('ui::components/input', { name: 'days', type: 'number', label: 'Geçerlilik (gün)', value: values.days, min: 1, max: 730 })
+    <fieldset style="border: 0; padding: 0; margin: 0">
+      <legend style="font-weight: 600; margin-bottom: 6px">Kapsam</legend>
+      @each(group in groups)
+        <details style="margin-bottom: 6px">
+          <summary class="ax-mono">{{ group.module }} ({{ group.items.length }})</summary>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; padding: 6px 0 6px 16px">
+            @each(item in group.items)
+              <label style="display: flex; gap: 6px; align-items: center">
+                <input type="checkbox" name="abilities[]" value="{{ item.name }}" {{ values.abilities.includes(item.name) ? 'checked' : '' }} />
+                <span class="ax-mono" title="{{ item.label }}">{{ item.name }}</span>
+              </label>
+            @end
+          </div>
+        </details>
+      @else
+        <p class="ax-muted">Bu şirkette size atanmış bir izin yok.</p>
+      @end
+    </fieldset>
+  </form>
+@end

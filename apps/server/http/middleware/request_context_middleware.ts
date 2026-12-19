@@ -6,6 +6,10 @@ import { RuntimeTokens } from '@atlas/core-runtime'
 import { FoundationTokens } from '@atlas/core-kernel'
 import { atlasApplication } from '../atlas_state.ts'
 import { menusFor } from '../shell.ts'
+import { ServicesTokens, notificationChannel } from '@atlas/core-services'
+
+/** API uçları (/api/…) yalnızca Bearer token ile kimlik doğrular; oturum çerezi kullanılmaz. */
+export const isApiRequest = (ctx: HttpContext): boolean => ctx.request.url().startsWith('/api/')
 
 /** Oturumda seçili şirketi tutan anahtar. */
 export const SESSION_COMPANY_KEY = 'atlas.companyId'
@@ -45,9 +49,21 @@ export default class RequestContextMiddleware {
     ctx.request.request.headers['x-request-id'] = correlationId
     ctx.response.header('X-Request-Id', correlationId)
 
-    const principal = await this.#principal(ctx)
-    const companyId = principal ? await this.#company(ctx, principal) : undefined
+    const api = isApiRequest(ctx)
+    const bearer = api ? await this.#bearer(ctx) : undefined
+    const principal = api ? bearer?.principal : await this.#principal(ctx)
+    const companyId = api ? bearer?.companyId : principal ? await this.#company(ctx, principal) : undefined
     ctx.atlas = Object.freeze({ correlationId, principal, companyId })
+
+    if (api) {
+      // API isteği: oturum, menü ve görünüm paylaşımı yok; yalnızca bağlam kurulur.
+      const userAgent = ctx.request.header('user-agent')
+      const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
+      return atlas.context.run(
+        { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
+        () => next()
+      )
+    }
 
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
     const identity = atlas.container.resolve(SecurityTokens.IdentityBridge)
@@ -70,8 +86,60 @@ export default class RequestContextMiddleware {
     const client = { ip: ctx.request.ip(), userAgent: userAgent ? userAgent.slice(0, 200) : undefined }
     return atlas.context.run(
       { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
-      () => next()
+      async () => {
+        await this.#shareNotifications(ctx, principal, companyId)
+        return next()
+      }
     )
+  }
+
+  /** Zil sayacı ve canlı iletim kanalı (PDF 14.5). Bildirim servisi yoksa zil eski hâliyle kalır. */
+  async #shareNotifications(
+    ctx: HttpContext,
+    principal: Principal | undefined,
+    companyId: string | undefined
+  ): Promise<void> {
+    const atlas = atlasApplication()
+    const actor = principal ? (principal.userId ?? principal.id) : undefined
+    const notifications = atlas.container.resolveOptional(ServicesTokens.Notifications)
+    if (!actor || !companyId || !notifications || ctx.request.url().startsWith('/__transmit/')) {
+      ctx.view.share({ realtimeConfig: null })
+      return
+    }
+    ctx.view.share({
+      realtimeConfig: {
+        unread: await notifications.unreadCount(actor),
+        flyout: '/notifications/flyout',
+        preferences: '/account/notifications',
+        ...(atlas.config.realtimeEnabled ? { notifications: notificationChannel(companyId, actor) } : {}),
+      },
+    })
+  }
+
+  /**
+   * PDF 8.5 API token: `Authorization: Bearer atl_…`. Token tek şirkete bağlıdır; kullanıcı pasifse
+   * ya da şirket üyeliği kalktıysa token kimlik vermez. Etkin yetki = rol izinleri ∩ token kapsamı.
+   */
+  async #bearer(ctx: HttpContext): Promise<{ principal: Principal; companyId: string | undefined } | undefined> {
+    const header = ctx.request.header('authorization') ?? ''
+    const match = /^Bearer\s+(\S+)$/i.exec(header)
+    if (!match) return undefined
+    const atlas = atlasApplication()
+    const verified = await atlas.container.resolve(SecurityTokens.ApiTokens).verify(match[1]!)
+    if (!verified) return undefined
+    const base = await atlas.container.resolve(SecurityTokens.Identities).findPrincipal(verified.userId)
+    if (!base) return undefined
+    const principal: Principal = Object.freeze({
+      ...base,
+      authMethod: 'token' as const,
+      tokenAbilities: Object.freeze([...verified.abilities]),
+    })
+    const resolver = atlas.container.resolve(SecurityTokens.CompanyContext)
+    const companyId = await resolver.resolve(principal, verified.companyId).catch((e: unknown) => {
+      if (e instanceof AuthorizationError) return undefined
+      throw e
+    })
+    return companyId === verified.companyId ? { principal, companyId } : undefined
   }
 
   async #principal(ctx: HttpContext): Promise<Principal | undefined> {

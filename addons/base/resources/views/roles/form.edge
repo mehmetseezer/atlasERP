@@ -29,6 +29,7 @@
             @component('ui::components/field_group', { title: 'Rol' })
               @!component('ui::components/input', { name: 'name', label: 'Rol adı', value: values.name, required: true, readonly: !canManage, error: failure && failure.fields.name })
               @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, rows: 2, readonly: !canManage, error: failure && failure.fields.description })
+              @!component('ui::components/select', { name: 'reportsToRoleId', label: 'Bağlı olduğu rol', value: values.reportsToRoleId, options: [{ value: '', label: 'Yok' }, ...parentOptions], hint: 'Bu rolün kullanıcılarının yöneticisi, seçilen rolü taşıyan kişidir (onay akışı ve hr kurulu değilken).', disabled: !canManage, error: failure && failure.fields.reportsToRoleId })
             @end
           </div>
         @end

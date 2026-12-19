@@ -165,6 +165,51 @@ describe('Base kimlik sağlayıcı (HTTP)', () => {
     ).rejects.toThrow(/Son sistem yöneticisinin/)
   })
 
+  it('GetManagerOf: rolün bağlı olduğu rolün aktif sahibi yönetici olarak döner; döngü reddedilir', async () => {
+    const head = await harness.dispatch<{ id: string; version: number }>(
+      'base.create-role.v1',
+      { name: 'Bölge müdürü', permissions: [] },
+      companyA
+    )
+    const rep = await harness.dispatch<{ id: string; reportsToRoleId: string | null }>(
+      'base.create-role.v1',
+      { name: 'Bölge temsilcisi', permissions: [], reportsToRoleId: head.id },
+      companyA
+    )
+    expect(rep.reportsToRoleId).toBe(head.id)
+    const zeynep = await harness.dispatch<{ id: string }>(
+      'base.create-user.v1',
+      { name: 'Zeynep Kaya', email: 'zeynep@acme.test' },
+      companyA
+    )
+    const ali = await harness.dispatch<{ id: string }>(
+      'base.create-user.v1',
+      { name: 'Ali Yılmaz', email: 'ali@acme.test' },
+      companyA
+    )
+    await harness.dispatch('base.set-user-roles.v1', { userId: ali.id, roleIds: [rep.id] }, companyA)
+    expect(await harness.query('base.get-manager-of.v1', { userId: ali.id }, companyA)).toBeNull()
+
+    await harness.dispatch('base.set-user-roles.v1', { userId: zeynep.id, roleIds: [head.id] }, companyA)
+    const manager = await harness.query<{ userId: string; roleId: string; source: string }>(
+      'base.get-manager-of.v1',
+      { userId: ali.id },
+      companyA
+    )
+    expect(manager).toMatchObject({ userId: zeynep.id, roleId: head.id, source: 'role' })
+
+    await expect(
+      harness.dispatch('base.update-role.v1', { id: head.id, version: head.version, reportsToRoleId: rep.id }, companyA)
+    ).rejects.toThrow(/alt rolüne bağlanamaz/)
+    await expect(
+      harness.dispatch(
+        'base.update-role.v1',
+        { id: head.id, version: head.version, reportsToRoleId: head.id },
+        companyA
+      )
+    ).rejects.toThrow()
+  })
+
   it('şirket yöneticisi başka şirketin kullanıcısına ve sistem yöneticisine dokunamaz', async () => {
     const manager = await harness.dispatch<{ id: string }>(
       'base.create-role.v1',

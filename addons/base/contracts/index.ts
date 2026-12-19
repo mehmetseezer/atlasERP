@@ -65,6 +65,8 @@ export interface RoleDto {
   readonly name: string
   readonly description: string
   readonly isSystemAdmin: boolean
+  /** Bağlı olduğu üst rol; bu rolün kullanıcılarının yöneticisi o rolü taşıyandır. */
+  readonly reportsToRoleId: string | null
   readonly permissions: readonly string[]
   readonly userCount: number
   readonly version: number
@@ -134,6 +136,7 @@ export const CreateRole = defineCommand<
     readonly name: string
     readonly description?: string
     readonly permissions: readonly string[]
+    readonly reportsToRoleId?: string
   },
   RoleDto
 >('base.create-role.v1')
@@ -144,6 +147,8 @@ export const UpdateRole = defineCommand<
     readonly name?: string
     readonly description?: string
     readonly permissions?: readonly string[]
+    /** Boş metin bağı kaldırır. */
+    readonly reportsToRoleId?: string
   },
   RoleDto
 >('base.update-role.v1')
@@ -153,6 +158,26 @@ export const GetCompany = defineQuery<{ readonly id?: string }, CompanyDto>('bas
 export const ListUsers = defineQuery<{ readonly includeInactive?: boolean }, UserDto[]>('base.list-users.v1')
 /** Rolün bu şirketteki etkin kullanıcıları (onay ve atama için). */
 export const ListUsersByRole = defineQuery<{ readonly roleId: string }, UserDto[]>('base.list-users-by-role.v1')
+
+/** Kullanıcının yöneticisi (Modül Kitapçığı base · Sözleşmeler). */
+export interface ManagerDto {
+  readonly userId: string
+  readonly name: string
+  readonly email: string
+  /** `role`: rol kuralı (kullanıcının rolünün üst rolü). hr kurulunca `hr` eklenecek. */
+  readonly source: 'role'
+  readonly roleId: string
+  readonly roleName: string
+  /** Aynı üst rolü taşıyan diğer etkin kullanıcılar (ad sırasıyla). */
+  readonly alternates: readonly string[]
+}
+
+/**
+ * Yönetici: hr kuruluysa hr'den (sonraki aşama), değilse rol kuralından. Kullanıcının bu şirketteki
+ * rollerinin üst rolleri ad sırasıyla denenir; o rolü taşıyan ilk etkin kullanıcı (kendisi hariç)
+ * yöneticidir. Bulunamazsa null.
+ */
+export const GetManagerOf = defineQuery<{ readonly userId: string }, ManagerDto | null>('base.get-manager-of.v1')
 /** Aktif şirketin etkin kullanıcıları, yalnızca ad (temsilci, sorumlu seçimi için; ek izin istemez). */
 export interface ColleagueDto {
   readonly id: string

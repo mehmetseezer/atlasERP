@@ -16,6 +16,7 @@ import { installCsvExport } from './behaviors/csv_export.js'
 import { installKanbanDnd } from './behaviors/kanban_dnd.js'
 import { initFluentConfirmDialog } from './modules/confirm_dialog.js'
 import { initWorkspaceTabs } from './modules/workspace_tabs.js'
+import { initRealtime } from './modules/realtime.js'
 import { registerUiStore } from './stores/ui.js'
 import { registerToastStore } from './stores/toasts.js'
 import { registerLoadingStore } from './stores/loading.js'
@@ -44,6 +45,7 @@ initWorkspaceTabs(Alpine)
 // Alpine stores
 registerUiStore(Alpine)
 registerToastStore(Alpine)
+initRealtime(Alpine)
 
 // Alpine components (x-data="…")
 registerDataGrid(Alpine)

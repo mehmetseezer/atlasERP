@@ -9,6 +9,8 @@ import {
   ListUsers,
   ListUsersByRole,
   ListColleagues,
+  GetManagerOf,
+  type ManagerDto,
   type ColleagueDto,
   type CompanyDto,
   type RoleDto,
@@ -138,5 +140,49 @@ export function queryHandlers(deps: BaseDeps) {
     },
   }
 
-  return [listUsersByRole, listCompanies, getCompany, listUsers, listColleagues, getUser, listRoles, getRole] as const
+  const getManagerOf: QueryHandlerRegistration<{ userId: string }, ManagerDto | null> = {
+    query: GetManagerOf,
+    access: { permission: 'base.user.read' },
+    async handle(input, ctx) {
+      const userId = id(input?.userId)
+      const companyId = ctx.companyId!
+      if (!(await deps.t.users.findOne({ id: userId }))) throw userNotFound(userId)
+      const roleIds = new Set((await deps.t.userRoles.find({ user_id: userId, company_id: companyId })).map((r) => r.role_id))
+      if (roleIds.size === 0) return null
+      const roles = await deps.t.roles.find({ company_id: companyId }, { orderBy: [['name', 'asc']] })
+      const byId = new Map(roles.map((r) => [r.id, r]))
+      const parents = [
+        ...new Set(
+          roles.filter((r) => roleIds.has(r.id) && r.reports_to_role_id).map((r) => r.reports_to_role_id!)
+        ),
+      ]
+        .map((rid) => byId.get(rid))
+        .filter((r): r is NonNullable<typeof r> => !!r)
+        .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+      for (const parent of parents) {
+        const holders = new Set(
+          (await deps.t.userRoles.find({ role_id: parent.id, company_id: companyId })).map((r) => r.user_id)
+        )
+        holders.delete(userId)
+        if (holders.size === 0) continue
+        const users = (await deps.t.users.find({ is_active: 1 }, { orderBy: [['name', 'asc']] })).filter((u) =>
+          holders.has(u.id)
+        )
+        const [first, ...rest] = users
+        if (!first) continue
+        return {
+          userId: first.id,
+          name: first.name,
+          email: first.email,
+          source: 'role',
+          roleId: parent.id,
+          roleName: parent.name,
+          alternates: rest.map((u) => u.id),
+        }
+      }
+      return null
+    },
+  }
+
+  return [getManagerOf, listUsersByRole, listCompanies, getCompany, listUsers, listColleagues, getUser, listRoles, getRole] as const
 }

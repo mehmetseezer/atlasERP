@@ -13,6 +13,7 @@
     "@adonisjs/session": "^8.4.0",
     "@adonisjs/shield": "^9.0.1",
     "@adonisjs/static": "^2.0.2",
+    "@adonisjs/transmit": "^3.0.3",
     "@adonisjs/vite": "^6.0.5",
     "@atlas/core-data": "*",
     "@atlas/core-kernel": "*",
@@ -25,7 +26,8 @@
     "@atlas/sdk": "*",
     "@atlas/ui": "^0.1.0",
     "@vinejs/vine": "^4.4.0",
-    "edge.js": "^6.5.3"
+    "edge.js": "^6.5.3",
+    "nodemailer": "^7.0.13"
   },
   "devDependencies": {
     "@atlas/addon-base": "*",
@@ -36,6 +38,7 @@
     "@atlas/cli": "*",
     "@atlas/testing": "*",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/nodemailer": "^8.0.2",
     "hot-hook": "^1.1.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4"

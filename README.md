@@ -93,6 +93,47 @@ Dayanıklılık ayarları:
   hesap + IP bazlı kademeli kilit (`AUTH_ACCOUNT_FREE_ATTEMPTS` 5, `AUTH_IP_FREE_ATTEMPTS` 20;
   kilit 30 sn'den başlayıp her denemede ikiye katlanır, en fazla 15 dk).
 
+## Bildirimler ve canlı iletim
+
+Modüllerin gönderdiği bildirimler üst çubuktaki zilde listelenir; satıra tıklamak bildirimi okundu
+yapar ve kayda götürür. Kullanıcı tür bazında uygulama içi ve e-posta kanalını
+`/account/notifications` sayfasından kapatabilir; zorunlu bildirimler (onay talepleri) her zaman gider.
+
+- **Canlı iletim (PDF 14.5):** `@adonisjs/transmit` (SSE). HTTP sürecindeki relay, commit edilmiş
+  bildirimleri ve manifest'te `realtime: true` işaretli olayları veritabanından okuyup yayımlar;
+  olay ayrı worker sürecinde üretilse de tarayıcıya ulaşır. Kanallar
+  `company/{şirket}/users/{kullanıcı}/notifications` ve `company/{şirket}/{modül}` biçimindedir;
+  abonelik deny-by-default, akış kimliği oturuma bağlıdır. Olay kanalı veri taşımaz: sayfa
+  `ui::components/realtime` ile Turbo refresh yapar, yani yetki ve şirket kapsamı normal route'ta
+  yeniden denetlenir.
+- **E-posta:** `ATLAS_MAIL_TRANSPORT=log|smtp`. Gönderim kuyruktan yapılır (`core.notification-email`);
+  bildirim bu arada uygulamada okunduysa veya kullanıcı pasife alındıysa e-posta gitmez.
+
+## API token ve JSON API
+
+Kullanıcı aktif şirket için kendi anahtarını hesap menüsündeki **API anahtarları** sayfasından üretir
+(değer yalnızca bir kez gösterilir) ve iptal eder. Anahtar 256 bit rastgeledir, yalnızca SHA-256
+özeti saklanır, tek şirkete bağlıdır ve son kullanma tarihi zorunludur (1-730 gün). Etkin yetki =
+kullanıcının o şirketteki rol izinleri ∩ anahtarın kapsamı; rolden kalkan izin anahtardan da kalkar.
+
+```sh
+curl -H "Authorization: Bearer atl_…" http://localhost:3333/api/v1/me
+curl -X POST -H "Authorization: Bearer atl_…" -H "Content-Type: application/json" \
+  -d '{"limit":10}' http://localhost:3333/api/v1/queries/example.list-notes.v1
+curl -X POST -H "Authorization: Bearer atl_…" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: siparis-0001" -d '{"title":"Not"}' http://localhost:3333/api/v1/commands/example.create-note.v1
+```
+
+`/api/*` yalnızca Bearer token kabul eder (oturum çerezi geçmez, CSRF yüzeyi yoktur). Her çağrı
+modülün yayımladığı sözleşmeye gider ve bus hattından geçer (doğrulama 422, yetki 403 + audit);
+public işaretli handler'lar API'den çağrılamaz. Operatör komutları:
+
+```sh
+node apps/server/bin/console.ts token:create yonetici@ornek.com --company <id> --name "e-Fatura" --abilities base.company.read --days 90
+node apps/server/bin/console.ts token:list [e-posta]
+node apps/server/bin/console.ts token:revoke <token-id>
+```
+
 Giriş ana sayfadaki e-posta ve parola formuyla yapılır. Kullanıcı, şirket, rol ve
 izinler Base modülündedir (Sistem yönetimi); parola özeti (Argon2id) Core'un
 `core_credentials` tablosunda durur ve hiçbir modül onu okuyamaz. Roller şirket

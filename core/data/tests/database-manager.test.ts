@@ -24,6 +24,7 @@ describe('SqliteDatabaseManager', () => {
     ).map((r) => r.name)
     expect(tables).toEqual([
       'core_activity',
+      'core_api_tokens',
       'core_audit_log',
       'core_credentials',
       'core_custom_fields',

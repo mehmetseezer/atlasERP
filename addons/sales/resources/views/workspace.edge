@@ -1,5 +1,6 @@
 {{-- Satış ve pazarlama · Satış yönetimi çalışma alanı --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'sales', events: ['sales.order-confirmed.v1', 'sales.order-cancelled.v1', 'sales.order-done.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Satış yönetimi', active: true }],
     groups: [{ caption: 'Kayıt', items: [...(canOrder ? [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.newOrder }] : []), ...(canQuote ? [{ text: 'Yeni teklif', icon: 'ti ti-file-invoice', href: links.newQuotation }] : [])] }]

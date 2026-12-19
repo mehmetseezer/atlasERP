@@ -50,21 +50,23 @@ export function roleControllers(catalog: PermissionCatalog) {
     })
   }
 
-  function form(
+  async function form(
     ctx: HttpRequestContext,
     data: {
       role?: RoleDto
-      values: { name: string; description: string; permissions: string[] }
+      values: { name: string; description: string; reportsToRoleId: string; permissions: string[] }
     },
     extra: { failure?: FormFailure; saved?: string; canManage: boolean },
     status?: number
   ) {
     const action = data.role ? ctx.url('roles.update', { id: data.role.id }) : ctx.url('roles.store')
+    const roles = await ctx.queries.ask(ListRoles, {})
     return respond.view(
       'base::roles/form',
       {
         ...data,
         ...extra,
+        parentOptions: roles.filter((r) => r.id !== data.role?.id).map((r) => ({ value: r.id, label: r.name })),
         groups: groups(catalog, data.values.permissions),
         links: { index: ctx.url('roles.index'), action },
       },
@@ -75,17 +77,19 @@ export function roleControllers(catalog: PermissionCatalog) {
   const values = (ctx: HttpRequestContext) => ({
     name: str(ctx.body.name),
     description: str(ctx.body.description),
+    reportsToRoleId: str(ctx.body.reportsToRoleId),
     permissions: list(ctx.body.permissions),
   })
 
   async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
-    return form(ctx, { values: { name: '', description: '', permissions: [] } }, { canManage: true })
+    return form(ctx, { values: { name: '', description: '', reportsToRoleId: '', permissions: [] } }, { canManage: true })
   }
 
   async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
     const v = values(ctx)
     try {
-      const role = await ctx.commands.dispatch(CreateRole, v)
+      const { reportsToRoleId, ...rest } = v
+      const role = await ctx.commands.dispatch(CreateRole, { ...rest, ...(reportsToRoleId ? { reportsToRoleId } : {}) })
       return respond.redirect(`${ctx.url('roles.show', { id: role.id })}?saved=1`)
     } catch (error) {
       return form(ctx, { values: v }, { failure: formFailure(error), canManage: true }, 422)
@@ -101,6 +105,7 @@ export function roleControllers(catalog: PermissionCatalog) {
         values: {
           name: role.name,
           description: role.description,
+          reportsToRoleId: role.reportsToRoleId ?? '',
           permissions: [...role.permissions],
         },
       },
@@ -121,6 +126,7 @@ export function roleControllers(catalog: PermissionCatalog) {
         version: Number(ctx.body.version),
         name: v.name,
         description: v.description,
+        reportsToRoleId: v.reportsToRoleId,
         ...(role.isSystemAdmin ? {} : { permissions: v.permissions }),
       })
       return respond.redirect(`${ctx.url('roles.show', { id })}?saved=1`)
