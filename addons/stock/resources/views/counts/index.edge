@@ -1,0 +1,39 @@
+{{-- Stok yönetimi · Sayım · Sayımlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Sayımlar', active: true }],
+    groups: [
+      ...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni sayım', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []),
+      { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Sayımlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Sayım' }, { label: 'Sayımlar' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Lokasyon</th>
+        <th scope="col">Sayım tarihi</th>
+        <th scope="col" class="ax-num">Satır</th>
+        <th scope="col" class="ax-num">Sayılan</th>
+        <th scope="col" class="ax-num">Farklı</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.typeLabel }}{{ r.freeze ? ' · hareket engelli' : '' }}</td>
+          <td>{{ r.locationPath }}</td>
+          <td>{{ r.day }}</td>
+          <td class="ax-num">{{ r.lineCount }}</td>
+          <td class="ax-num">{{ r.countedCount }}</td>
+          <td class="ax-num">{{ r.differenceCount }}</td>
+          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Sayım yok', description: status ? 'Bu durumda sayım yok.' : 'Tam, döngüsel ya da ürün sayımı açın; farklar sayım farkı hareketiyle kapanır.' })
+  @end
+@end

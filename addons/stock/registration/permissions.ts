@@ -14,5 +14,8 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.valuation.read', { label: 'Stok maliyetini ve değerlemeyi görüntüle' })
   permissions.define('stock.warehouse.manage', { label: 'Depo ve lokasyon tanımla' })
   permissions.define('stock.settings.manage', { label: 'Stok ayarlarını değiştir' })
+  permissions.define('stock.count.read', { label: 'Sayımları görüntüle' })
+  permissions.define('stock.count.create', { label: 'Sayım aç ve sayım girişi yap' })
+  permissions.define('stock.count.validate', { label: 'Sayımı doğrula (fark hareketleri oluşturur)' })
   // atlas:permissions
 }

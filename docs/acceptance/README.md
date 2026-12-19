@@ -16,5 +16,5 @@ Yeni modül eklerken `matrix.json`'a modülün bölümünü ekleyin; test adı d
 | base | 6 | 6 | — |
 | contacts | 6 | 6 | — |
 | product | 6 | 6 | — |
-| stock | 8 | 6 | #6 sayım (dilim 4); #8 dönem kilidi v1.1 |
+| stock | 8 | 7 | #8 dönem kilidi v1.1 |
 | sales | 8 | 8 | — |

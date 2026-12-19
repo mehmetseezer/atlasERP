@@ -1,0 +1,47 @@
+{{-- Stok yönetimi · Raporlar · Envanter (tarihe göre miktar ve değer, depo bazında toplam) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Envanter', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'Envanter ve stok değeri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Envanter' }], meta: [{ text: day + ' itibarıyla' }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @if(warehouseId)
+      <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
+    @end
+    @component('ui::components/field_group', { title: 'Tarih' })
+      @!component('ui::components/input', { name: 'asOf', label: 'Hangi tarih itibarıyla', type: 'date', value: report.asOf })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(report.rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Depo</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Birim</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col" class="ax-num">Birim maliyet</th>
+        <th scope="col" class="ax-num">Değer</th>
+      @end
+      @each(r in report.rows)
+        <tr>
+          <td>{{ r.warehouseCode }}</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.uomCode }}</td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td class="ax-num">{{ r.unitCost }}</td>
+          <td class="ax-num">{{ r.value }}</td>
+        </tr>
+      @end
+      @each(t in report.totals)
+        <tr>
+          <th scope="row" colspan="5">{{ t.warehouseCode }} toplamı</th>
+          <td class="ax-num"><strong>{{ t.value }}</strong></td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-coins', title: 'Stok yok', description: 'Bu tarihte stokta ürün yok.' })
+  @end
+@end

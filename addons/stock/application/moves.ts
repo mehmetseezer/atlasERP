@@ -31,6 +31,8 @@ export interface MoveRequest {
   /** Girişte maliyet (ölçek 4); verilmezse güncel maliyet */
   readonly unitCost?: bigint
   readonly reason: string
+  /** Sayım farkı hareketi: kendi sayımının freeze engeline takılmaz */
+  readonly countId?: string
 }
 
 export interface PostedMove {
@@ -148,9 +150,28 @@ export async function onHandAt(deps: StockDeps, variantId: string, locationId: s
   return q ? parse(q.qty, QTY) : 0n
 }
 
+/**
+ * Freeze ile süren sayımın lokasyonlarında hareket engellenir (iş kuralı 11). Ürün sayımında
+ * yalnızca sayılan ürünler durur.
+ */
+async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
+  const running = [...(await deps.t.counts.find({ status: 'in_progress', freeze: 1 })), ...(await deps.t.counts.find({ status: 'review', freeze: 1 }))]
+  for (const c of running) {
+    if (c.id === req.countId) continue
+    const ids = JSON.parse(c.variant_ids) as string[]
+    if (c.type === 'product' && !ids.includes(req.variantId)) continue
+    const root = await deps.t.locations.findOne({ id: c.location_id })
+    if (!root) continue
+    for (const l of [req.from, req.to])
+      if (l.id === root.id || l.path.startsWith(`${root.path}/`))
+        throw new ConflictError(`${req.productLabel}: ${l.path} lokasyonunda ${c.number} sayımı sürüyor; sayım bitene kadar hareket yapılamaz.`)
+  }
+}
+
 /** Hareketi yazar; quants, maliyet ve değerleme kaydını aynı transaction'da günceller. */
 export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req: MoveRequest): Promise<PostedMove> {
   if (req.qty <= 0n) throw new ConflictError('Hareket miktarı sıfırdan büyük olmalı.')
+  await assertNotFrozen(deps, req)
   const outOf = isStock(req.from)
   const into = isStock(req.to)
   if (outOf && s.negative_stock !== 1) {

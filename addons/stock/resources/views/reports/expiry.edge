@@ -1,0 +1,32 @@
+{{-- Stok yönetimi · Raporlar · SKT raporu --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'SKT raporu', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'Son kullanma tarihi yaklaşan lotlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'SKT raporu' }], meta: [{ text: days + ' gün içinde' }, { text: rows.length + ' satır' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">SKT</th>
+        <th scope="col">Kalan</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Lot</th>
+        <th scope="col">Lokasyon</th>
+        <th scope="col" class="ax-num">Miktar</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.day }}</td>
+          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.lotCode }}</td>
+          <td>{{ r.locationPath }}</td>
+          <td class="ax-num">{{ r.qty }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Yaklaşan SKT yok', description: days + ' gün içinde son kullanma tarihi dolan lot yok.' })
+  @end
+@end

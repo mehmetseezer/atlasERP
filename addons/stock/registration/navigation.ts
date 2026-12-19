@@ -34,6 +34,26 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'stock.moves', label: 'Stok hareketleri', icon: 'ti ti-list', route: 'moves.index', permission: 'stock.move.read' },
         ],
       },
+      {
+        id: 'stock.counting',
+        label: 'Sayım',
+        icon: 'ti ti-clipboard-check',
+        route: 'counts.index',
+        permission: 'stock.count.read',
+        children: [{ id: 'stock.counts', label: 'Sayımlar', icon: 'ti ti-clipboard-check', route: 'counts.index', permission: 'stock.count.read' }],
+      },
+      {
+        id: 'stock.reports',
+        label: 'Raporlar',
+        icon: 'ti ti-chart-bar',
+        route: 'reports.expiry',
+        permission: 'stock.move.read',
+        children: [
+          { id: 'stock.reports.inventory', label: 'Envanter ve stok değeri', icon: 'ti ti-coins', route: 'reports.inventory', permission: 'stock.valuation.read' },
+          { id: 'stock.reports.expiry', label: 'SKT raporu', icon: 'ti ti-calendar-event', route: 'reports.expiry', permission: 'stock.move.read' },
+          { id: 'stock.reports.counts', label: 'Sayım farkları', icon: 'ti ti-clipboard-check', route: 'reports.count-differences', permission: 'stock.count.read' },
+        ],
+      },
       // atlas:navigation
       {
         id: 'stock.setup',

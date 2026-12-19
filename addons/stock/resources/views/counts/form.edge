@@ -1,0 +1,109 @@
+{{-- Stok yönetimi · Sayım kaydı (kapsam, sayım girişi, fark listesi) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(eerr = (key) => entryFields[key])
+@let(h = header)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Sayım' : 'Yeni sayım', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
+      ...(entering ? [{ caption: 'Sayım girişi', items: [{ text: 'Sayımı kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entries-form' }] }] : []),
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: typeLabel + ' · ' + doc.locationPath,
+      variant: badge.variant === 'danger' ? 'danger' : (badge.variant === 'success' ? 'success' : (badge.variant === 'warning' ? 'warning' : (badge.variant === 'neutral' ? 'neutral' : 'primary'))),
+      badge: badge,
+      meta: [{ icon: 'ti ti-calendar', text: 'Sayım ' + text.day }, ...(doc.freeze ? [{ icon: 'ti ti-lock', text: 'Sayım süresince hareket engelli' }] : []), { icon: 'ti ti-list', text: doc.countedCount + ' / ' + doc.lineCount + ' satır sayıldı' }, { icon: 'ti ti-alert-triangle', text: doc.differenceCount + ' fark' }],
+      steps: steps
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni sayım', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Sayımlar', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('stock::partials/_messages')
+
+  @if(!doc)
+    <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/accordion', { title: 'Kapsam', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Sayım' })
+            @!component('ui::components/select', { name: 'type', label: 'Tür', value: h.type, options: options.types, required: true, error: err('type') })
+            @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, error: err('warehouseId') })
+            @!component('ui::components/input', { name: 'countDate', label: 'Sayım tarihi', type: 'date', value: h.countDate, required: true, error: err('countDate') })
+          @end
+          @component('ui::components/field_group', { title: 'Ne sayılacak' })
+            @!component('ui::components/select', { name: 'locationId', label: 'Lokasyon', value: h.locationId, options: options.stock, searchable: true, placeholder: 'Deponun tamamı', error: err('locationId'), hint: 'Seçilen lokasyon ve altındakiler sayılır.' })
+            @!component('ui::components/select', { name: 'variantIds', label: 'Ürün (ürün sayımında)', value: h.variantIds[0] || '', options: options.products, searchable: true, placeholder: 'Ürün seçin', error: err('variantIds') })
+            @!component('ui::components/switch', { name: 'freeze', label: 'Sayım süresince hareketi engelle', checked: h.freeze, description: 'Kapalıysa sayım başladıktan sonraki hareketler farka girmez.' })
+          @end
+          @component('ui::components/field_group', { title: 'Not' })
+            @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: h.notes, rows: 3, error: err('notes') })
+          @end
+        </div>
+      @end
+    </form>
+  @else
+    @component('ui::components/accordion', { title: doc.status === 'draft' ? 'Sayım listesi' : 'Sayım satırları', open: true })
+      @if(doc.status === 'draft')
+        <p class="ax-field__hint">Sayım başlatıldığında {{ doc.locationPath }} ve altındaki lokasyonlardaki stok listeye alınır.</p>
+      @else
+        <form id="entries-form" method="POST" action="{{ links.entries }}" data-turbo="false">
+          {{ csrfField() }}
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Lokasyon</th>
+              <th scope="col">Ürün</th>
+              <th scope="col">Lot / seri</th>
+              <th scope="col" class="ax-num">Beklenen</th>
+              <th scope="col" class="ax-num">Sayılan</th>
+              <th scope="col" class="ax-num">Fark</th>
+            @end
+            @each(l in lines)
+              <tr>
+                <td>{{ l.locationPath }}</td>
+                <td>{{ l.variantCode }} · {{ l.variantName }}</td>
+                <td>{{ l.lotCode || '' }}</td>
+                <td class="ax-num">{{ l.qtyExpected }}</td>
+                <td class="ax-num">
+                  @if(entering)
+                    <input class="ax-input ax-input--sm" name="counted_{{ l.id }}" value="{{ l.qtyCounted || '' }}" inputmode="decimal" aria-label="{{ l.variantCode }} {{ l.locationPath }} sayılan" style="width: 110px; text-align: right" />
+                  @else
+                    {{ l.qtyCounted === null ? '—' : l.qtyCounted }}
+                  @end
+                </td>
+                <td class="ax-num">{{ l.difference === null ? '' : (Number(l.difference) > 0 ? '+' + l.difference : l.difference) }}</td>
+              </tr>
+            @end
+          @end
+          @if(entering)
+            <p class="ax-field__hint">Boş bırakılan satır sayılmamış sayılır ve farka girmez. Sıfır girilen satır için stok sıfırlanır.</p>
+            <div class="ax-form-grid" style="margin-top: 16px">
+              @component('ui::components/field_group', { title: 'Listede olmayan ürün' })
+                @!component('ui::components/select', { name: 'newVariantId', label: 'Ürün', value: '', options: options.products, searchable: true, placeholder: 'Ürün seçin', error: eerr('variantId') })
+                @!component('ui::components/select', { name: 'newLocationId', label: 'Lokasyon', value: doc.locationId, options: options.scoped, searchable: true, error: eerr('locationId') })
+                @!component('ui::components/input', { name: 'newLotCode', label: 'Lot / seri', value: '', error: eerr('lotCode') })
+                @!component('ui::components/input', { name: 'newQty', label: 'Sayılan', value: '', error: eerr('qtyCounted'), attributes: { inputmode: 'decimal' } })
+              @end
+            </div>
+          @end
+        </form>
+        @if(doc.status === 'done')
+          <p class="ax-field__hint">Farklar sayım farkı lokasyonuna hareketle kapatıldı. <a href="{{ links.moves }}">Stok hareketleri</a></p>
+        @end
+      @end
+    @end
+  @end
+@end
