@@ -17,6 +17,7 @@
   "scripts": {
     "dev": "npm run dev -w @atlas/server",
     "build:assets": "npm run build:assets -w @atlas/server",
+    "atlas": "node packages/cli/bin/atlas.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "arch:check": "depcruise --config tools/dependency-cruiser/rules.cjs apps core packages addons && node tools/dependency-cruiser/manifest-imports.mjs",

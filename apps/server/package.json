@@ -30,9 +30,10 @@
   "devDependencies": {
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
+    "@atlas/addon-example": "*",
     "@atlas/addon-product": "*",
     "@atlas/addon-sales": "*",
-    "@atlas/addon-example": "*",
+    "@atlas/cli": "*",
     "@atlas/testing": "*",
     "@tailwindcss/vite": "^4.3.5",
     "hot-hook": "^1.1.0",

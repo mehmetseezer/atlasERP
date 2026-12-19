@@ -16,18 +16,40 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 
 ## Komutlar
 
-| Komut | Açıklama |
-| --- | --- |
-| `npm install` | Bağımlılıkları kurar |
-| `npm run lint` | ESLint (modüllerde ham veritabanı erişimi yasağı dahil) |
-| `npm run typecheck` | TypeScript tip denetimi |
-| `npm run arch:check` | dependency-cruiser mimari kuralları + manifest–import uyumu |
-| `npm run arch:verify` | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular |
-| `npm run arch:graph` | Bağımlılık grafiğini DOT formatında üretir |
-| `npm test` | Vitest birim testleri |
-| `npm run verify` | Hepsini sırayla çalıştırır |
-| `npm run dev` | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme) |
-| `npm run build:assets` | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
+| Komut                      | Açıklama                                                            |
+| -------------------------- | ------------------------------------------------------------------- |
+| `npm install`              | Bağımlılıkları kurar                                                |
+| `npm run lint`             | ESLint (modüllerde ham veritabanı erişimi yasağı dahil)             |
+| `npm run typecheck`        | TypeScript tip denetimi                                             |
+| `npm run arch:check`       | dependency-cruiser mimari kuralları + manifest–import uyumu         |
+| `npm run arch:verify`      | Kuralların ihlalleri gerçekten yakaladığını fixture'larla doğrular  |
+| `npm run arch:graph`       | Bağımlılık grafiğini DOT formatında üretir                          |
+| `npm test`                 | Vitest birim testleri                                               |
+| `npm run verify`           | Hepsini sırayla çalıştırır                                          |
+| `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
+| `npm run build:assets`     | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
+| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:entity` (aşağıya bakın)         |
+
+## Module builder
+
+Referans modüllerin (contacts, product, sales) kalıbıyla yeni modül ve kayıt türü üretir. Çıktı
+repoya commit edilen kaynak koddur; iş kuralları sonra elle eklenir.
+
+```
+npm run atlas -- module:new stock --name "Stok" --icon "ti ti-box"
+npm run atlas -- make:entity stock warehouse --label "Depo" --plural-label "Depolar" \
+  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
+npm install
+node apps/server/bin/console.ts modules:install stock --enable
+```
+
+Alan biçimi `ad:tür[!][=Etiket]`; `!` zorunlu demektir. Türler: `text`, `code` (büyük harf, şirket
+içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`. `make:entity` bir kayıt
+türü için migration, sözleşmeler, oluştur/güncelle/sil komutları, liste ve kayıt sorguları, liste,
+kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kayıt dosyalarına
+`// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
+`--json` betikler için çıktı verir. Kurulu bir modüle kayıt türü eklendiyse
+`modules:upgrade <id>` yeni migration'ı uygular.
 
 ## Yerelde çalıştırma
 
