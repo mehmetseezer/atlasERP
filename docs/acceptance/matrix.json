@@ -108,7 +108,7 @@
       "3": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::kısmi sevk: 10 adetten 6 doğrulanır"] },
       "4": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::seri takipli üründe aynı seri ikinci kez girilemez"] },
       "5": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::FEFO: son kullanma tarihi en yakın lot rezerve edilir"] },
-      "6": { "pending": "Sayım dördüncü dilimde." },
+      "6": { "tests": ["apps/server/tests/stock-counts.e2e.test.ts::sayım farkı (+3, −2) için sayım farkı lokasyonuna hareketler"] },
       "7": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::aynı kaynak için ikinci komut yeni emir açmaz"] },
       "8": { "pending": "Stok dönem kilidi kitapçıkta v1.1." }
     }

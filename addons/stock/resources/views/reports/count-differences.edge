@@ -1,0 +1,46 @@
+{{-- Stok yönetimi · Raporlar · Sayım farkları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Sayım farkları', active: true }] })
+  @!component('ui::components/page_header', { title: 'Sayım farkları', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Sayım farkları' }], meta: [{ text: rows.length + ' satır' }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @component('ui::components/field_group', { title: 'Tarih aralığı' })
+      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: from })
+      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: to })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sayım</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Lokasyon</th>
+        <th scope="col">Lot / seri</th>
+        <th scope="col" class="ax-num">Beklenen</th>
+        <th scope="col" class="ax-num">Sayılan</th>
+        <th scope="col" class="ax-num">Fark</th>
+        @if(canValue)
+          <th scope="col" class="ax-num">Değer</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.count(r.countId) }}">{{ r.countNumber }}</a></td>
+          <td>{{ r.day }}</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.locationPath }}</td>
+          <td>{{ r.lotCode || '' }}</td>
+          <td class="ax-num">{{ r.qtyExpected }}</td>
+          <td class="ax-num">{{ r.qtyCounted }}</td>
+          <td class="ax-num">{{ r.sign }}</td>
+          @if(canValue)
+            <td class="ax-num">{{ r.value }}</td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Fark yok', description: 'Tamamlanmış sayımların farkları burada görünür.' })
+  @end
+@end

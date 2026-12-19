@@ -23,9 +23,16 @@ export const TRANSFER = {
   cancel: { permission: 'stock.transfer.cancel' },
 } as const
 
+export const COUNT = {
+  read: { permission: 'stock.count.read' },
+  create: { permission: 'stock.count.create' },
+  validate: { permission: 'stock.count.validate' },
+} as const
+
 export const WAREHOUSE_RESOURCE = 'stock.warehouse'
 export const LOCATION_RESOURCE = 'stock.location'
 export const TRANSFER_RESOURCE = 'stock.transfer'
+export const COUNT_RESOURCE = 'stock.count'
 
 /** Belge numara serileri (base numara serileri ekranından değiştirilebilir). */
 export const SEQUENCES = {
@@ -33,4 +40,5 @@ export const SEQUENCES = {
   delivery: { code: 'stock.delivery', pattern: 'SV-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Sevkiyat' },
   internal: { code: 'stock.internal', pattern: 'TR-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Depo transferi' },
   return: { code: 'stock.return', pattern: 'IA-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok iadesi' },
+  count: { code: 'stock.count', pattern: 'SY-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok sayımı' },
 } as const

@@ -1,6 +1,6 @@
 /** Stok yönetimi · Depo çalışma alanı. Sevk/kabul kutucukları transfer dilimiyle gelir. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListLocations, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
+import { GetExpiryReport, ListCounts, ListLocations, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -37,6 +37,14 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       { title: 'Geciken transfer', value: count((t) => t.scheduledDate < today), icon: 'ti ti-clock', href: ctx.url('internal.index') }
     )
     links.unshift({ label: 'Mal kabuller', href: ctx.url('receipts.index') }, { label: 'Sevkiyatlar', href: ctx.url('deliveries.index') })
+  }
+  if (await ctx.can('stock.move.read')) {
+    const lots = await ctx.queries.ask(GetExpiryReport, { withinDays: 30 })
+    tiles.push({ title: 'SKT yaklaşan lot (30 gün)', value: String(lots.length), icon: 'ti ti-calendar-event', href: ctx.url('reports.expiry') })
+  }
+  if (await ctx.can('stock.count.read')) {
+    const running = (await ctx.queries.ask(ListCounts, {})).filter((c) => c.status === 'in_progress' || c.status === 'review')
+    tiles.push({ title: 'Süren sayım', value: String(running.length), icon: 'ti ti-clipboard-check', href: ctx.url('counts.index') })
   }
   // atlas:tiles
   return respond.view('stock::workspace', {
