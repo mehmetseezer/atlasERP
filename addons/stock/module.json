@@ -1,0 +1,53 @@
+{
+  "id": "stock",
+  "name": "Stok yönetimi",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "product": "^1.0.0"
+    },
+    "optional": {
+      "contacts": "^1.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations"
+  ],
+  "data": {
+    "tablePrefix": "stock_",
+    "tables": [
+      {
+        "name": "stock_warehouses",
+        "scope": "company"
+      },
+      {
+        "name": "stock_locations",
+        "scope": "company"
+      },
+      {
+        "name": "stock_settings",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [],
+    "subscribes": []
+  },
+  "permissions": [
+    "stock.workspace.read",
+    "stock.move.read",
+    "stock.warehouse.manage",
+    "stock.settings.manage"
+  ]
+}

@@ -1,0 +1,41 @@
+{{-- Stok yönetimi · Kurulum · Lokasyon kaydı (iskelet: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Lokasyon' : 'Yeni lokasyon', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Lokasyonlar', url: links.index }, { label: record ? number : 'Yeni' }], meta: system ? [{ text: 'Sistem lokasyonu' }] : [] })
+  @include('stock::partials/_messages')
+  @if(system)
+    @!component('ui::components/alert', { variant: 'info', message: 'Sistemin açtığı lokasyondur: yeri, kodu ve türü değişmez, silinemez. Ad, barkod ve bloke durumu düzenlenebilir.' })
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yer' })
+          @if(system)
+            @!component('ui::components/input', { name: 'pathView', label: 'Yol', value: record.path, readonly: true })
+          @else
+            @!component('ui::components/select', { name: 'parentId', label: 'Üst lokasyon', value: values.parentId, options: parentOptions, searchable: parentOptions.length > 8, required: true, disabled: !editable, error: err('parentId') || err('warehouseId'), hint: 'Depo, üst lokasyondan gelir. Kayıttan sonra başka depoya taşınamaz.' })
+            @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Yol: üst lokasyon/KOD (örnek MRK/A/01). Büyük harf, rakam, - ve _', readonly: !editable })
+          @end
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Kullanım' })
+          @!component('ui::components/select', { name: 'usage', label: 'Tür', value: values.usage, options: usageOptions, required: true, disabled: !editable || system, error: err('usage'), hint: 'Karantinadaki miktar kullanılabilir stoka sayılmaz.' })
+          @!component('ui::components/input', { name: 'barcode', label: 'Barkod', value: values.barcode, error: err('barcode'), readonly: !editable, hint: 'Transfer ve sayımda lokasyonu okutmak için.' })
+          @!component('ui::components/switch', { name: 'isBlocked', value: 'true', checked: values.isBlocked === 'true', label: 'Bloke (bu lokasyondan çıkış ve rezervasyon yapılmaz)', disabled: !editable })
+          @if(!system)
+            @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

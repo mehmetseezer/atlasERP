@@ -1,0 +1,37 @@
+{{-- Stok yönetimi · Kurulum · Depo kaydı (iskelet: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Depo' : 'Yeni depo', active: true }],
+    groups: [
+      ...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []),
+      ...(record ? [{ caption: 'Lokasyonlar', items: [{ text: 'Lokasyonlar', icon: 'ti ti-map-pin', href: links.locations }, ...(links.newLocation ? [{ text: 'Yeni lokasyon', icon: 'ti ti-plus', href: links.newLocation }] : [])] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Depolar', url: links.index }, { label: record ? (number || title) : 'Yeni' }], meta: record ? [{ text: record.locationCount + ' lokasyon' }, { text: record.isActive ? 'Etkin' : 'Pasif' }] : [] })
+  @include('stock::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Depo' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: record ? 'Depo kodu lokasyon yollarının başıdır; değiştirilemez.' : 'En çok 10 karakter: büyük harf, rakam, - ve _', readonly: !editable || !!record })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, options: typeOptions, required: true, disabled: !editable, error: err('type') })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Akış' })
+          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: values.receiptSteps, options: stepOptions, disabled: !editable, error: err('receiptSteps') })
+          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: values.deliverySteps, options: stepOptions, disabled: !editable, error: err('deliverySteps'), hint: 'Toplama → paketleme → sevk akışı sonraki sürümde.' })
+        @end
+        @component('ui::components/field_group', { title: 'Adres' })
+          @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 3, readonly: !editable, hint: 'İrsaliyede sevk eden adresi olarak kullanılır.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -1,0 +1,24 @@
+{{-- Stok yönetimi · Çalışma alanı (üreten: atlas module:new) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Depo çalışma alanı', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Depo çalışma alanı', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Henüz depo yok', description: 'Kurulum menüsünden ilk depoyu açın.' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

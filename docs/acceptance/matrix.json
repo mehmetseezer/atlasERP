@@ -100,6 +100,19 @@
       }
     }
   },
+  "stock": {
+    "source": "docs/modules/src/13-stock.md",
+    "criteria": {
+      "1": { "pending": "Mal kabul, sevk ve maliyet ikinci dilimde (hareket, ortalama maliyet ve FIFO katmanı)." },
+      "2": { "pending": "Stok hareketi ikinci dilimde; negatif stok ayarı birinci dilimde tanımlandı." },
+      "3": { "pending": "Transfer emri ve backorder ikinci dilimde." },
+      "4": { "pending": "Lot ve seri ikinci dilimde." },
+      "5": { "pending": "Rezervasyon üçüncü dilimde; FEFO kitapçıkta v1.1." },
+      "6": { "pending": "Sayım dördüncü dilimde." },
+      "7": { "pending": "Satış ve satın alma komutları (idempotency) üçüncü dilimde." },
+      "8": { "pending": "Stok dönem kilidi kitapçıkta v1.1." }
+    }
+  },
   "sales": {
     "source": "docs/modules/src/14-sales.md",
     "criteria": {

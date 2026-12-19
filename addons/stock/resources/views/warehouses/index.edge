@@ -1,0 +1,30 @@
+{{-- Stok yönetimi · Kurulum · Depolar (iskelet: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Depolar', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni depo', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Depolar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Kurulum' }, { label: 'Depolar' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Tür</th>
+        <th scope="col" class="ax-num">Lokasyon</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-building-warehouse', title: 'Henüz depo yok', description: 'İlk depoyu "Yeni depo" düğmesiyle açın; ana lokasyonu ve sanal lokasyonlar birlikte açılır.' })
+  @end
+@end
