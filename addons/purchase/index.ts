@@ -34,6 +34,7 @@ import {
   agreementQueryHandlers,
 } from './application/agreements.ts'
 import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
+import { scoreCommandHandlers, scoreQueryHandlers } from './application/scores.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -81,6 +82,7 @@ export default defineModule({
       ...rfqCommandHandlers(deps),
       ...agreementCommandHandlers(deps),
       ...reorderCommandHandlers(deps),
+      ...scoreCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
@@ -95,6 +97,7 @@ export default defineModule({
       ...rfqQueryHandlers(deps),
       ...agreementQueryHandlers(deps),
       ...reorderQueryHandlers(deps),
+      ...scoreQueryHandlers(deps),
       ...reportQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries

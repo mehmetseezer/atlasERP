@@ -7,5 +7,6 @@ export * from './requisitions.ts'
 export * from './match.ts'
 export * from './rfqs.ts'
 export * from './agreements.ts'
+export * from './scores.ts'
 export * from './events/purchase.v1.ts'
 // atlas:exports

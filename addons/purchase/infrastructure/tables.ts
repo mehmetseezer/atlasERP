@@ -18,11 +18,13 @@ import type {
   ReturnRow,
   SettingsRow,
   SupplierPriceRow,
+  SupplierScoreRow,
 } from '../application/rows.ts'
 // atlas:row-imports
 
 export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
   return {
+    supplierScores: data.table<SupplierScoreRow>('purchase_supplier_scores'),
     supplierPrices: data.table<SupplierPriceRow>('purchase_supplier_prices'),
     orders: data.table<OrderRow>('purchase_orders'),
     orderLines: data.table<OrderLineRow>('purchase_order_lines'),

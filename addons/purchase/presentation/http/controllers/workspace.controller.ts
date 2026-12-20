@@ -107,6 +107,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   if (await ctx.can('purchase.report.read'))
     links.push({ label: 'Satın alma raporları', href: ctx.url('reports.index') })
+  if (await ctx.can('purchase.supplier-score.read'))
+    links.push({ label: 'Tedarikçi değerlendirme', href: ctx.url('scores.index') })
   if (await ctx.can('purchase.supplier-price.read')) {
     const href = ctx.url('supplier-prices.index')
     const count = (await ctx.queries.ask(ListSupplierPrices, {})).length

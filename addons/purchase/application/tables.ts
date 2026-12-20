@@ -18,10 +18,12 @@ import type {
   ReturnRow,
   SettingsRow,
   SupplierPriceRow,
+  SupplierScoreRow,
 } from './rows.ts'
 // atlas:row-imports
 
 export interface PurchaseTables {
+  supplierScores: ScopedTable<SupplierScoreRow>
   supplierPrices: ScopedTable<SupplierPriceRow>
   orders: ScopedTable<OrderRow>
   orderLines: ScopedTable<OrderLineRow>
