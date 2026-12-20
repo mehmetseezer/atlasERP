@@ -1,0 +1,72 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { purchaseTables } from './infrastructure/tables.ts'
+import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
+import { productCatalog } from './infrastructure/adapters/product.ts'
+import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
+import { stockWarehouses } from './infrastructure/adapters/stock.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { ORDER_RESOURCE, ORDER_SEQUENCE, type PurchaseDeps } from './application/deps.ts'
+import { supplierPriceCommandHandlers, supplierPriceQueryHandlers } from './application/supplier-prices.ts'
+import { orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
+import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
+// atlas:imports
+
+let queries: QueryBus | undefined
+let commands: CommandBus | undefined
+let available: ((id: string) => boolean) | undefined
+
+export default defineModule({
+  register(ctx) {
+    // Cari, ürün ve base bilgisi sorgu yoluyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queries) throw new Error('purchase modülü henüz hazır değil')
+      return queries
+    }
+    const commandBus = () => {
+      if (!commands) throw new Error('purchase modülü henüz hazır değil')
+      return commands
+    }
+    const deps: PurchaseDeps = {
+      t: purchaseTables(ctx.data),
+      partners: contactsPartners(bus),
+      products: productCatalog(bus),
+      refs: baseReferences(bus),
+      approvals: baseApprovals(commandBus),
+      modules: { has: (id) => available?.(id) ?? false },
+      warehouses: stockWarehouses(bus),
+    }
+    registerPermissions(ctx.permissions)
+    registerPartnerChecks(ctx.extensions, deps.t)
+    registerPublishers(ctx.events.publish)
+    registerSubscribers(ctx.events.subscribe)
+    ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
+    ctx.sequences.define(ORDER_SEQUENCE)
+    const commandHandlers: unknown[] = [
+      ...supplierPriceCommandHandlers(deps),
+      ...orderCommandHandlers(deps),
+      ...settingsCommandHandlers(deps),
+      // atlas:commands
+    ]
+    const queryHandlers: unknown[] = [
+      ...supplierPriceQueryHandlers(deps),
+      ...orderQueryHandlers(deps),
+      ...settingsQueryHandlers(deps),
+      // atlas:queries
+    ]
+    for (const handler of commandHandlers) ctx.commands.register(handler as never)
+    for (const handler of queryHandlers) ctx.queries.register(handler as never)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+  },
+  boot(ctx) {
+    queries = ctx.queries
+    commands = ctx.commands
+    available = (id) => ctx.isModuleAvailable(id)
+    ctx.logger.info('purchase modülü hazır')
+  },
+})

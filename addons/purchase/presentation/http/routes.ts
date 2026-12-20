@@ -1,0 +1,55 @@
+import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type RouteAccess } from '@atlas/sdk'
+import * as workspace from './controllers/workspace.controller.ts'
+import * as orders from './controllers/orders.controller.ts'
+import * as supplierPrices from './controllers/supplier-prices.controller.ts'
+import * as settings from './controllers/settings.controller.ts'
+// atlas:imports
+
+/** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
+export const SHORTCUTS = [
+  ['suppliers', '/contacts/suppliers', 'purchase.order.read'],
+  ['approval-rules', '/base/approval-rules', 'purchase.settings.manage'],
+  ['sequences', '/base/sequences', 'purchase.settings.manage'],
+] as const
+
+/** Satın alma ekranları: /purchase/... (Modül Kitapçığı 15.7). */
+export function registerRoutes(http: HttpRegistry): void {
+  const p = (permission: string): RouteAccess => ({ permission })
+  type Method = 'GET' | 'POST'
+  type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
+  const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
+    ['GET', '/workspace', 'workspace.index', p('purchase.workspace.read'), workspace.index],
+    // /orders/:id'den önce: sabit yol parametreli yola takılmasın.
+    ['GET', '/orders/export', 'orders.export', p('purchase.order.export'), orders.exportOrders],
+    ['GET', '/orders', 'orders.index', p('purchase.order.read'), orders.index],
+    ['GET', '/orders/new', 'orders.new', p('purchase.order.create'), orders.create],
+    ['POST', '/orders', 'orders.store', p('purchase.order.create'), orders.store],
+    ['GET', '/orders/:id', 'orders.show', p('purchase.order.read'), orders.show],
+    ['POST', '/orders/:id', 'orders.update', p('purchase.order.update'), orders.update],
+    ['POST', '/orders/:id/lines', 'orders.lines.store', p('purchase.order.update'), orders.addLine],
+    ['POST', '/orders/:id/lines/:lineId/delete', 'orders.lines.remove', p('purchase.order.update'), orders.removeLine],
+    // Süreç düğmeleri; asıl yetki komutta denetlenir (onayla, kapat, iptal ayrı izinlerdir).
+    ['POST', '/orders/:id/actions/:action', 'orders.act', p('purchase.order.read'), orders.act],
+    ['GET', '/orders/:id/delete', 'orders.delete', p('purchase.order.delete'), orders.confirmDelete],
+    ['POST', '/orders/:id/delete', 'orders.destroy', p('purchase.order.delete'), orders.destroy],
+    ['GET', '/supplier-prices', 'supplier-prices.index', p('purchase.supplier-price.read'), supplierPrices.index],
+    ['GET', '/supplier-prices/new', 'supplier-prices.new', p('purchase.supplier-price.manage'), supplierPrices.create],
+    ['POST', '/supplier-prices', 'supplier-prices.store', p('purchase.supplier-price.manage'), supplierPrices.store],
+    ['GET', '/supplier-prices/:id', 'supplier-prices.show', p('purchase.supplier-price.read'), supplierPrices.show],
+    ['POST', '/supplier-prices/:id', 'supplier-prices.update', p('purchase.supplier-price.manage'), supplierPrices.update],
+    ['GET', '/supplier-prices/:id/delete', 'supplier-prices.delete', p('purchase.supplier-price.manage'), supplierPrices.confirmDelete],
+    ['POST', '/supplier-prices/:id/delete', 'supplier-prices.destroy', p('purchase.supplier-price.manage'), supplierPrices.destroy],
+    ['GET', '/settings', 'settings.show', p('purchase.settings.manage'), settings.show],
+    ['POST', '/settings', 'settings.update', p('purchase.settings.manage'), settings.update],
+    // atlas:routes
+    // Satın alma menüsünden başka modüllerin ekranlarına kısayollar; hedef ekran kendi iznini denetler.
+    ...SHORTCUTS.map(([name, to, permission]): [Method, string, string, RouteAccess, Handler] => [
+      'GET',
+      `/go/${name}`,
+      `go.${name}`,
+      p(permission),
+      () => Promise.resolve(respond.redirect(to, 302)),
+    ]),
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+}

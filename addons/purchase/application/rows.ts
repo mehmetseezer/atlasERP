@@ -1,0 +1,106 @@
+/** Satın alma tablolarının satır biçimleri (infrastructure/migrations ile aynı). */
+import type { BillPolicy, OrderStatus, PriceSource, ReceiptStatus } from '../domain/purchase.ts'
+
+export type SupplierPriceRow = {
+  id: string
+  company_id: string
+  supplier_id: string
+  variant_id: string
+  supplier_product_code: string
+  supplier_product_name: string
+  min_qty: string
+  unit_price: string
+  currency_code: string
+  lead_days: number | null
+  valid_from: string
+  valid_to: string
+  is_preferred: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type OrderRow = {
+  id: string
+  company_id: string
+  number: string
+  status: OrderStatus
+  supplier_id: string
+  contact_person_id: string | null
+  order_date: string
+  expected_date: string
+  currency_code: string
+  rate: string
+  payment_term_id: string | null
+  incoterm: string | null
+  warehouse_id: string | null
+  buyer_user_id: string | null
+  agreement_id: string | null
+  rfq_id: string | null
+  supplier_ref: string
+  bill_policy: BillPolicy
+  subtotal: string
+  discount_total: string
+  tax_total: string
+  withholding_total: string
+  total: string
+  total_local: string
+  receipt_status: ReceiptStatus
+  bill_status: ReceiptStatus
+  approval_request_id: string | null
+  approval_reason: string
+  cancel_reason: string
+  confirmed_at: string
+  notes_supplier: string
+  notes_internal: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type OrderLineRow = {
+  id: string
+  company_id: string
+  order_id: string
+  sequence: number
+  variant_id: string
+  supplier_product_code: string
+  description: string
+  qty_ordered: string
+  qty_received: string
+  qty_billed: string
+  qty_returned: string
+  uom_code: string
+  unit_price: string
+  price_source: PriceSource
+  discount: string
+  tax_ids: string
+  tax_rate: string
+  withholding_code: string
+  withholding_rate: string
+  line_gross: string
+  line_discount: string
+  line_subtotal: string
+  line_tax: string
+  line_withholding: string
+  line_total: string
+  expected_date: string
+  requisition_line_id: string | null
+  cost_center_id: string | null
+}
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  receipt_on_confirm: number
+  receipt_tolerance: string
+  price_tolerance_percent: string
+  price_tolerance_amount: string
+  default_bill_policy: BillPolicy
+  reorder_target: 'requisition' | 'order'
+  rfq_min_suppliers: number
+  rfq_threshold: string
+  require_award_reason: number
+  version: number
+  updated_at: string
+}

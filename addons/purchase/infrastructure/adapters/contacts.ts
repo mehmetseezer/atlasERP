@@ -1,0 +1,55 @@
+/** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
+import { NotFoundError } from '@atlas/kernel'
+import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
+import { GetPartner, ListPartners, PartnerDeleteCheck, PartnerMergeCheck } from '@atlas/addon-contacts/contracts'
+import type { Partners } from '../../application/ports/catalog.ts'
+import type { PurchaseTables } from '../../application/tables.ts'
+
+export function contactsPartners(bus: () => QueryBus): Partners {
+  return {
+    async get(id) {
+      try {
+        const p = await bus().ask(GetPartner, { id })
+        return {
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          isActive: p.isActive,
+          isSupplier: p.roles.includes('supplier'),
+          countryCode: p.countryCode,
+          currencyCode: p.currencyCode,
+          paymentTermId: p.paymentTermSupplierId,
+          incoterm: p.incoterm,
+          riskStatus: p.riskStatus,
+          people: p.people.map((x) => ({ id: x.id, name: x.name, isPrimary: x.isPrimary })),
+        }
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined
+        throw error
+      }
+    },
+    suppliers: async () =>
+      (await bus().ask(ListPartners, { role: 'supplier' })).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+  }
+}
+
+const OPEN_ORDER = new Set(['draft', 'pending_approval', 'confirmed'])
+const listOf = (numbers: string[]) =>
+  numbers.length > 3 ? `${numbers.slice(0, 3).join(', ')} ve ${numbers.length - 3} belge daha` : numbers.join(', ')
+
+/**
+ * Satın alma belgesi olan cari silinemez (geçmiş belgeler kimliğini korur); açık siparişi olan
+ * cari birleştirilemez (contacts iş kuralı 7).
+ */
+export function registerPartnerChecks(extensions: ExtensionRegistry, t: PurchaseTables): void {
+  extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
+    const used = (await t.orders.count({ supplier_id: partnerId })) + (await t.supplierPrices.count({ supplier_id: partnerId }))
+    return used > 0 ? deny('Carinin satın alma kayıtları var; silmek yerine pasife alın.') : allow
+  })
+  extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
+    const open = (await t.orders.find({ supplier_id: partnerId })).filter((o) => OPEN_ORDER.has(o.status)).map((o) => o.number)
+    return open.length
+      ? deny(`Birleşecek carinin açık satın alma siparişleri var: ${listOf(open)}. Önce kapatın veya iptal edin.`)
+      : allow
+  })
+}

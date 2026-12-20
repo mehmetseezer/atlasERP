@@ -1,0 +1,38 @@
+{{-- Satın alma · Tedarikçi fiyatı kaydı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Tedarikçi fiyatı' : 'Yeni tedarikçi fiyatı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Satın alma' }, { label: 'Tedarikçi fiyatları', url: links.index }, { label: record ? title : 'Yeni' }] })
+  @include('purchase::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tedarikçi ve ürün' })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, options: options.suppliers, searchable: true, placeholder: 'Tedarikçi seçin', required: true, disabled: !editable, error: err('supplierId') })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', required: true, disabled: !editable, error: err('variantId') })
+          @!component('ui::components/input', { name: 'supplierProductCode', label: 'Tedarikçi ürün kodu', value: values.supplierProductCode, readonly: !editable, error: err('supplierProductCode') })
+          @!component('ui::components/input', { name: 'supplierProductName', label: 'Tedarikçi ürün adı', value: values.supplierProductName, readonly: !editable, error: err('supplierProductName') })
+        @end
+        @component('ui::components/field_group', { title: 'Fiyat' })
+          @!component('ui::components/input', { name: 'unitPrice', label: 'Birim fiyat', value: values.unitPrice, required: true, readonly: !editable, error: err('unitPrice'), attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, options: options.currencies, placeholder: 'Tedarikçi kartındaki', disabled: !editable, error: err('currencyCode') })
+          @!component('ui::components/input', { name: 'minQty', label: 'En az miktar', value: values.minQty, readonly: !editable, error: err('minQty'), hint: 'Kademeli fiyat: sipariş miktarı bu değere ulaşınca uygulanır.', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/input', { name: 'leadDays', label: 'Teslim süresi (gün)', value: values.leadDays, readonly: !editable, error: err('leadDays'), attributes: { inputmode: 'numeric' } })
+        @end
+        @component('ui::components/field_group', { title: 'Geçerlilik' })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, disabled: !editable, error: err('validFrom') })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, disabled: !editable, error: err('validTo') })
+          @!component('ui::components/switch', { name: 'isPreferred', value: 'true', checked: values.isPreferred === 'true', label: 'Tercihli fiyat', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

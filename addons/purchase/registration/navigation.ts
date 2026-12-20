@@ -1,0 +1,85 @@
+import type { NavigationRegistry } from '@atlas/sdk'
+
+/** Modül seçicide "Satın alma" (Modül Kitapçığı 15.7). */
+export function registerNavigation(navigation: NavigationRegistry): void {
+  navigation.add({
+    id: 'purchase',
+    label: 'Satın alma',
+    icon: 'ti ti-receipt',
+    route: 'workspace.index',
+    order: 130,
+    permission: 'purchase.order.read',
+    children: [
+      {
+        id: 'purchase.workspaces',
+        label: 'Çalışma alanları',
+        icon: 'ti ti-layout-dashboard',
+        route: 'workspace.index',
+        children: [
+          { id: 'purchase.workspace', label: 'Satın alma', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
+        ],
+      },
+      {
+        id: 'purchase.orders',
+        label: 'Siparişler',
+        icon: 'ti ti-receipt',
+        route: 'orders.index',
+        children: [
+          { id: 'purchase.order-list', label: 'Satın alma siparişleri', icon: 'ti ti-receipt', route: 'orders.index' },
+        ],
+      },
+      {
+        id: 'purchase.master-data',
+        label: 'Ana veriler',
+        icon: 'ti ti-database',
+        route: 'supplier-prices.index',
+        children: [
+          {
+            id: 'purchase.suppliers',
+            label: 'Tedarikçiler',
+            icon: 'ti ti-building',
+            route: 'go.suppliers',
+          },
+          {
+            id: 'purchase.supplier-prices',
+            label: 'Tedarikçi fiyatları',
+            icon: 'ti ti-tag',
+            route: 'supplier-prices.index',
+            permission: 'purchase.supplier-price.read',
+          },
+          // atlas:navigation
+        ],
+      },
+      {
+        id: 'purchase.setup',
+        label: 'Kurulum',
+        icon: 'ti ti-settings',
+        route: 'settings.show',
+        permission: 'purchase.settings.manage',
+        children: [
+          {
+            id: 'purchase.settings',
+            label: 'Satın alma parametreleri',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'purchase.settings.manage',
+          },
+          {
+            id: 'purchase.approval-rules',
+            label: 'Onay kuralları',
+            icon: 'ti ti-clipboard-check',
+            route: 'go.approval-rules',
+            permission: 'purchase.settings.manage',
+          },
+          {
+            id: 'purchase.sequences',
+            label: 'Numara serileri',
+            icon: 'ti ti-list-numbers',
+            route: 'go.sequences',
+            permission: 'purchase.settings.manage',
+          },
+        ],
+      },
+    ],
+  })
+}

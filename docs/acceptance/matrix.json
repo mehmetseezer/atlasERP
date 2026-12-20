@@ -153,5 +153,37 @@
         "tests": ["apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"]
       }
     }
+  },
+  "purchase": {
+    "source": "docs/modules/src/15-purchase.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/purchase.e2e.test.ts::tedarikçi fiyatı, sözleşme fiyatı ve son alış fiyatı sırası doğru uygulanır",
+          "addons/purchase/tests/unit/purchase.test.ts::sözleşme → tedarikçi fiyatı → son alış fiyatı"
+        ],
+        "note": "Çerçeve sözleşme kaydı v1.1 diliminde; sıra alan kuralında test edilir."
+      },
+      "2": {
+        "pending": "RFQ ve karşılaştırma v1.1 diliminde (15.16)."
+      },
+      "3": {
+        "tests": [
+          "addons/purchase/tests/unit/purchase.test.ts::100 sipariş, 60 kabul, 60 fatura"
+        ],
+        "note": "Kabul ve fatura olaylarıyla uçtan uca test ikinci ve dördüncü dilimde."
+      },
+      "4": {
+        "pending": "Üçlü eşleştirme dördüncü dilimde."
+      },
+      "5": {
+        "pending": "İkmal önerisinden talep v1.1 diliminde."
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/purchase.e2e.test.ts::bloke tedarikçiye sipariş onaylanamaz"
+        ]
+      }
+    }
   }
 }
