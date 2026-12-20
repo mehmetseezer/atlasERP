@@ -67,6 +67,7 @@ export function makeEntity(o: EntityOptions): Plan {
   }
   const plan = new Plan(o.root)
   const at = (path: string) => join(dir, path)
+  const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
   const actions = ['read', 'create', 'update', 'delete', ...(machine?.transitions.map((t) => t.id) ?? [])]
   const perms = actions.map((a) => `${c.module.id}.${c.name}.${a}`)
   const PERM_LABEL: Record<string, string> = {
@@ -98,19 +99,12 @@ export function makeEntity(o: EntityOptions): Plan {
     return `${JSON.stringify(m, null, 2)}\n`
   })
   plan.edit(at('contracts/index.ts'), insertAt('exports', `export * from './${c.name}.ts'`))
-  plan.edit(at('application/tables.ts'), (text) =>
-    insertAt(
-      'table-types',
-      `${c.pluralCamel}: ScopedTable<${c.pascal}Row>`
-    )(
-      insertAt(
+  plan.edit(at(lay.tableTypes), (text) =>
+    insertAt('table-types', `${c.pluralCamel}: ScopedTable<${c.pascal}Row>`)(
+      addImport(
         'row-imports',
         `import type { ${c.pascal}Row } from './${c.name}.ts'`
-      )(
-        text.includes("import type { ScopedTable } from '@atlas/sdk'")
-          ? text
-          : `import type { ScopedTable } from '@atlas/sdk'\n${text}`
-      )
+      )(SCOPED_TABLE_IMPORT.test(text) ? text : `import type { ScopedTable } from '@atlas/sdk'\n${text}`)
     )
   )
   plan.edit(at('infrastructure/tables.ts'), (text) =>
@@ -122,11 +116,11 @@ export function makeEntity(o: EntityOptions): Plan {
   plan.edit(at('index.ts'), (text) =>
     insertAt(
       'queries',
-      `...${c.camel}QueryHandlers(t.${c.pluralCamel}),`
+      `...${c.camel}QueryHandlers(${lay.tables}.${c.pluralCamel}),`
     )(
       insertAt(
         'commands',
-        `...${c.camel}CommandHandlers(t.${c.pluralCamel}),`
+        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}),`
       )(
         insertAt(
           'imports',
@@ -187,6 +181,58 @@ export function makeEntity(o: EntityOptions): Plan {
     )
   )
   return plan
+}
+
+const SCOPED_TABLE_IMPORT = /import\s+(?:type\s+)?\{[^}]*\bScopedTable\b[^}]*\}\s+from\s+'@atlas\/sdk'/
+
+/**
+ * Modüller iki yerleşimde gelir:
+ * - module:new düzeni: tablo tipleri `application/tables.ts`, index.ts'te `const t = xTables(ctx.data)`;
+ * - elle büyüyen düzen (stock gibi): tablo tipleri `application/rows.ts` gibi bir dosyada, index.ts'te
+ *   `const deps: XDeps = { t: xTables(ctx.data), ... }`.
+ * Tablo tipleri dosyası `// atlas:table-types` işaretçisiyle bulunur; tablolara erişim ifadesi
+ * index.ts'teki `xTables(ctx.data)` çağrısından çıkarılır.
+ */
+export function moduleLayout(dir: string, label: string): { tableTypes: string; tables: string } {
+  const appDir = join(dir, 'application')
+  let tableTypes = 'application/tables.ts'
+  if (!existsSync(join(dir, tableTypes))) {
+    const found = existsSync(appDir)
+      ? readdirSync(appDir)
+          .filter((f) => f.endsWith('.ts'))
+          .sort()
+          .filter((f) => /^[ \t]*\/\/ atlas:table-types\b/m.test(readFileSync(join(appDir, f), 'utf8')))
+      : []
+    if (found.length !== 1)
+      throw new PlanError(
+        found.length
+          ? `${label}/application altında birden çok "atlas:table-types" işaretçisi var (${found.join(', ')}); yalnızca birinde bırakın.`
+          : `${label}: tablo tipleri dosyası bulunamadı. application/tables.ts oluşturun ya da tablo arayüzünün ` +
+              `(ör. application/rows.ts içindeki "interface ...Tables") sonuna "// atlas:table-types" satırı ekleyin.`
+      )
+    tableTypes = `application/${found[0]}`
+  }
+  const indexPath = join(dir, 'index.ts')
+  const index = existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : ''
+  const direct = /\bconst\s+(\w+)\s*(?::[^=]+)?=\s*\w+Tables\(ctx\.data\)/.exec(index)
+  const nested = /\bconst\s+(\w+)\s*(?::[^=]+)?=\s*\{[^}]*?\b(\w+)\s*:\s*\w+Tables\(ctx\.data\)/.exec(index)
+  const tables = direct ? direct[1]! : nested ? `${nested[1]}.${nested[2]}` : undefined
+  if (!tables)
+    throw new PlanError(
+      `${label}/index.ts içinde tabloların bağlandığı satır bulunamadı. ` +
+        `"const t = xTables(ctx.data)" ya da "const deps = { t: xTables(ctx.data), ... }" biçiminde olmalı.`
+    )
+  return { tableTypes, tables }
+}
+
+/** İşaretçi varsa önüne, yoksa dosyadaki son import satırının arkasına ekler. */
+function addImport(marker: string, line: string) {
+  return (text: string): string => {
+    if (new RegExp(`^[ \\t]*// atlas:${marker}\\b`, 'm').test(text)) return insertAt(marker, line)(text)
+    let end = 0
+    for (const m of text.matchAll(/^import\b[\s\S]*?\bfrom\s+['"][^'"]+['"];?[ \t]*$/gm)) end = m.index + m[0].length
+    return end ? `${text.slice(0, end)}\n${line}${text.slice(end)}` : `${line}\n${text}`
+  }
 }
 
 /** Sıradaki migration numarası: 0001, 0002, ... */
