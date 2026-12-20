@@ -1,7 +1,7 @@
 /** Satın alma · Raporlar (Modül Kitapçığı 15.11). */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPurchaseReport } from '../../../contracts/index.ts'
-import { dmy, formFailure, str, trMoney, trPrice } from '../form-errors.ts'
+import { dmy, formFailure, str, trMoney, trPrice, trQty } from '../form-errors.ts'
 
 const LEVEL: Record<string, string> = { none: 'Yok', partial: 'Kısmi', full: 'Tamamı' }
 
@@ -41,6 +41,15 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         changed: p.first !== p.last,
       })),
       exceptions: report.exceptions,
+      agreementUsage: report.agreementUsage.map((u) => ({
+        ...u,
+        url: ctx.url('agreements.show', { id: u.agreementId }),
+        validToText: dmy(u.validTo),
+        committed: u.qtyCommitted === '0' ? '–' : trQty(u.qtyCommitted),
+        ordered: trQty(u.qtyOrdered),
+        percent: u.usagePercent ? `%${u.usagePercent.replace('.', ',')}` : '–',
+        over: !!u.usagePercent && Number(u.usagePercent) > 100,
+      })),
       requisitionLeadDays: report.requisitionLeadDays ? report.requisitionLeadDays.replace('.', ',') + ' gün' : '–',
       failure,
       links: { self: ctx.url('reports.index'), match: ctx.url('match.index') },

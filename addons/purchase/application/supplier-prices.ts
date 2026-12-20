@@ -3,12 +3,7 @@
  * (iş kuralı 1: tedarikçi fiyatı → çerçeve sözleşme → son alış fiyatı).
  */
 import { NotFoundError, UnitPrice, ValidationError } from '@atlas/kernel'
-import {
-  ID,
-  InputReader,
-  type CommandHandlerRegistration,
-  type QueryHandlerRegistration,
-} from '@atlas/sdk'
+import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CreateSupplierPrice,
   DeleteSupplierPrice,
@@ -129,14 +124,34 @@ const candidate = (r: SupplierPriceRow) => ({
 })
 
 /**
- * İş kuralı 1. Çerçeve sözleşme fiyatı v1.1 dilimiyle gelir; şimdilik `agreement` boş geçer.
- * Son alış fiyatı: aynı tedarikçinin aynı para birimindeki en son onaylı siparişindeki fiyat.
+ * Tedarikçinin belge tarihinde geçerli, aynı para birimindeki etkin çerçeve sözleşmesi (iş kuralı
+ * 1 ve 7: süresi dolan sözleşmeden fiyat çekilmez). Birden çoksa en son başlayan.
+ */
+export async function activeAgreement(
+  deps: PurchaseDeps,
+  supplierId: string,
+  currency: string,
+  date: string
+): Promise<{ id: string; number: string; prices: Map<string, string> } | undefined> {
+  const found = (await deps.t.agreements.find({ supplier_id: supplierId, status: 'active', currency_code: currency }))
+    .filter((a) => a.valid_from <= date && date <= a.valid_to)
+    .sort((a, b) => b.valid_from.localeCompare(a.valid_from))[0]
+  if (!found) return undefined
+  const lines = await deps.t.agreementLines.find({ agreement_id: found.id })
+  return { id: found.id, number: found.number, prices: new Map(lines.map((l) => [l.variant_id, l.unit_price])) }
+}
+
+/**
+ * İş kuralı 1: sözleşme varsa sözleşme fiyatı önceliklidir; sonra tedarikçi fiyatı, sonra son alış
+ * fiyatı (aynı tedarikçinin aynı para birimindeki en son onaylı siparişindeki fiyat). `agreement`
+ * verilmezse tedarikçinin etkin çerçeve sözleşmesine bakılır.
  */
 export async function resolvePrice(
   deps: PurchaseDeps,
   at: { supplierId: string; variantId: string; qty: string; date: string; currency: string; excludeOrderId?: string },
   agreement?: string
 ): Promise<ResolvedSupplierPriceDto> {
+  agreement ??= (await activeAgreement(deps, at.supplierId, at.currency, at.date))?.prices.get(at.variantId)
   const prices = await deps.t.supplierPrices.find({ supplier_id: at.supplierId, variant_id: at.variantId })
   const supplier = pickSupplierPrice(prices.map(candidate), { qty: at.qty, date: at.date, currency: at.currency })
   let last: string | undefined
@@ -162,7 +177,8 @@ export async function resolvePrice(
     unitPrice: choice?.price ?? '',
     currencyCode: at.currency,
     source: choice?.source === 'manual' || !choice ? '' : choice.source,
-    supplierProductCode: supplier?.supplierProductCode ?? prices.find((p) => p.supplier_product_code)?.supplier_product_code ?? '',
+    supplierProductCode:
+      supplier?.supplierProductCode ?? prices.find((p) => p.supplier_product_code)?.supplier_product_code ?? '',
     leadDays: supplier?.leadDays ?? null,
   }
 }

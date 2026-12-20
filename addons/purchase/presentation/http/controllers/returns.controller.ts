@@ -75,7 +75,11 @@ async function form(
         left,
       }
     })
-    .filter((l) => (doc && s !== 'draft' ? byLine.has(l.orderLineId) : l.left.compare(Quantity.parse('0', 'qty', 3)) > 0 || byLine.has(l.orderLineId)))
+    .filter((l) =>
+      doc && s !== 'draft'
+        ? byLine.has(l.orderLineId)
+        : l.left.compare(Quantity.parse('0', 'qty', 3)) > 0 || byLine.has(l.orderLineId)
+    )
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc && s === 'draft' && canCreate) {
     actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm' })

@@ -84,7 +84,9 @@ export interface RequisitionApprovedV1Payload {
     readonly uomCode: string
   }>
 }
-export const PurchaseRequisitionApprovedV1 = defineEvent<RequisitionApprovedV1Payload>('purchase.requisition-approved.v1')
+export const PurchaseRequisitionApprovedV1 = defineEvent<RequisitionApprovedV1Payload>(
+  'purchase.requisition-approved.v1'
+)
 
 export function parsePurchaseRequisitionApprovedV1(payload: unknown): RequisitionApprovedV1Payload {
   const v = obj(payload)
@@ -122,7 +124,9 @@ export interface MatchExceptionV1Payload {
   readonly status: 'open' | 'accepted' | 'rejected' | 'void'
 }
 export const PurchaseMatchExceptionOpenedV1 = defineEvent<MatchExceptionV1Payload>('purchase.match-exception-opened.v1')
-export const PurchaseMatchExceptionResolvedV1 = defineEvent<MatchExceptionV1Payload>('purchase.match-exception-resolved.v1')
+export const PurchaseMatchExceptionResolvedV1 = defineEvent<MatchExceptionV1Payload>(
+  'purchase.match-exception-resolved.v1'
+)
 
 export function parsePurchaseMatchExceptionV1(payload: unknown): MatchExceptionV1Payload {
   const v = obj(payload)

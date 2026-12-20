@@ -1,6 +1,6 @@
 /** stock sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). stock opsiyoneldir. */
 import { AuthorizationError, ValidationError } from '@atlas/kernel'
-import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { defineEvent, type CommandBus, type QueryBus } from '@atlas/sdk'
 import {
   AdjustReceiptCost,
   CancelTransferBySource,
@@ -9,6 +9,7 @@ import {
   ListWarehouses,
 } from '@atlas/addon-stock/contracts'
 import type { Warehouses } from '../../application/ports/catalog.ts'
+import type { InboundReorder } from '../../application/reorder.ts'
 
 const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
@@ -89,3 +90,43 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
 
 /** Mal kabul tamamlandı olayı (tüketici bu adaptör üzerinden dinler). */
 export { ReceiptDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+
+/**
+ * stock.reorder-suggested.v1 (Modül Kitapçığı 15.3 ve Bölüm 20: kritik stok ikmal önerisi). stock
+ * yeniden sipariş kuralını v1.1 ile getirir: beklenen biçim burada tanımlıdır ve stock bu biçimde
+ * yayımlamalıdır. Uygulama katmanı değişmez.
+ */
+export interface ReorderSuggestedV1Payload {
+  readonly variantId: string
+  readonly warehouseId: string
+  readonly qty: string
+  /** buy | manufacture; boşsa buy */
+  readonly route?: string
+  /** Kaynak referansı (ör. iş emri, kural kodu) */
+  readonly originRef?: string
+}
+export const ReorderSuggestedV1 = defineEvent<ReorderSuggestedV1Payload>('stock.reorder-suggested.v1')
+
+const REORDER_QTY = /^\d{1,12}(\.\d{1,3})?$/
+export function toInboundReorder(payload: unknown): InboundReorder {
+  if (typeof payload !== 'object' || payload === null) throw new Error('payload nesne olmalı')
+  const v = payload as Record<string, unknown>
+  const text = (key: string, required: boolean) => {
+    const value = v[key]
+    if (value === undefined || value === null || value === '') {
+      if (required) throw new Error(`${key} boş olmayan metin olmalı`)
+      return ''
+    }
+    if (typeof value !== 'string') throw new Error(`${key} metin olmalı`)
+    return value
+  }
+  const qty = text('qty', true)
+  if (!REORDER_QTY.test(qty) || /^0+(\.0+)?$/.test(qty)) throw new Error('qty en çok 3 ondalıklı pozitif miktar olmalı')
+  return {
+    variantId: text('variantId', true),
+    warehouseId: text('warehouseId', false),
+    qty,
+    route: text('route', false),
+    originRef: text('originRef', false),
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "purchase",
   "name": "Satın alma",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -19,13 +19,7 @@
       "finance": "^1.0.0"
     }
   },
-  "capabilities": [
-    "routes",
-    "views",
-    "navigation",
-    "migrations",
-    "events"
-  ],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
   "data": {
     "tablePrefix": "purchase_",
     "tables": [
@@ -84,6 +78,18 @@
       {
         "name": "purchase_bid_lines",
         "scope": "company"
+      },
+      {
+        "name": "purchase_agreements",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_agreement_lines",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_reorder_suggestions",
+        "scope": "company"
       }
     ]
   },
@@ -115,7 +121,8 @@
       "base.approval-rejected.v1",
       "stock.receipt-done.v1",
       "finance.invoice-posted.v1",
-      "finance.invoice-cancelled.v1"
+      "finance.invoice-cancelled.v1",
+      "stock.reorder-suggested.v1"
     ]
   },
   "permissions": [
@@ -129,6 +136,8 @@
     "purchase.rfq.read",
     "purchase.rfq.create",
     "purchase.rfq.award",
+    "purchase.agreement.read",
+    "purchase.agreement.manage",
     "purchase.order.read",
     "purchase.order.read-all",
     "purchase.order.create",

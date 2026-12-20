@@ -13,7 +13,8 @@ import { APPROVAL_ORDER } from '../../application/deps.ts'
 import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
 import { RecordStockReceipt } from '../../application/receipts.ts'
 import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
-import { ReceiptDoneV1, parseTransferDoneV1 } from '../adapters/stock.ts'
+import { ReceiptDoneV1, ReorderSuggestedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
+import { RecordReorderSuggestion } from '../../application/reorder.ts'
 import { InvoiceCancelledV1, InvoicePostedV1, toInboundBill, toInboundBillCancel } from '../adapters/finance.ts'
 import { CancelVendorBill, RecordVendorBill } from '../../application/match.ts'
 
@@ -84,6 +85,13 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: InvoiceCancelledV1,
     async handle(envelope, ctx) {
       await ctx.commands.dispatch(CancelVendorBill, toInboundBillCancel(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'purchase.reorder-suggested',
+    event: ReorderSuggestedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordReorderSuggestion, toInboundReorder(envelope.payload))
     },
   })
 }

@@ -143,11 +143,19 @@ async function openException(
   deps: PurchaseDeps,
   ctx: Ctx,
   o: OrderRow,
-  e: Pick<MatchExceptionRow, 'order_line_id' | 'bill_id' | 'bill_no' | 'bill_line_ref' | 'type' | 'expected' | 'actual' | 'qty'>
+  e: Pick<
+    MatchExceptionRow,
+    'order_line_id' | 'bill_id' | 'bill_no' | 'bill_line_ref' | 'type' | 'expected' | 'actual' | 'qty'
+  >
 ): Promise<boolean> {
   const now = ctx.now().toISOString()
-  const existing = await deps.t.matchExceptions.findOne({ bill_id: e.bill_id, order_line_id: e.order_line_id, type: e.type })
-  if (existing && existing.status === 'open' && existing.expected === e.expected && existing.actual === e.actual) return false
+  const existing = await deps.t.matchExceptions.findOne({
+    bill_id: e.bill_id,
+    order_line_id: e.order_line_id,
+    type: e.type,
+  })
+  if (existing && existing.status === 'open' && existing.expected === e.expected && existing.actual === e.actual)
+    return false
   const row: MatchExceptionRow = {
     id: existing?.id ?? ctx.newId(),
     company_id: ctx.companyId!,
@@ -205,7 +213,9 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
         const o = await deps.t.orders.lockForUpdate({ id: orderId })
         if (!o) throw new NotFoundError(`${input.documentNo}: kaynak satın alma siparişi bulunamadı.`)
         if (o.status !== 'confirmed' && o.status !== 'done')
-          throw new DomainError(`${input.documentNo}: ${o.number} siparişi ${o.status} durumunda; fatura eşleştirilemez.`)
+          throw new DomainError(
+            `${input.documentNo}: ${o.number} siparişi ${o.status} durumunda; fatura eşleştirilemez.`
+          )
         const lines = new Map((await deps.t.orderLines.find({ order_id: o.id })).map((l) => [l.id, l]))
         // Aynı satır faturada birden çok kez geçebilir: miktar toplanır, son fiyat alınır.
         const merged = new Map<string, { qty: string; unitPrice: string; lineRef: string }>()
@@ -236,17 +246,32 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
         for (const [lineId, m] of merged) {
           const l = fresh.get(lineId)!
           const limit = billLimit(o.bill_policy, { qtyOrdered: l.qty_ordered, qtyReceived: l.qty_received })
-          const base = { order_line_id: lineId, bill_id: input.documentId, bill_no: input.documentNo, bill_line_ref: m.lineRef }
+          const base = {
+            order_line_id: lineId,
+            bill_id: input.documentId,
+            bill_no: input.documentNo,
+            bill_line_ref: m.lineRef,
+          }
           if (qty(l.qty_billed).compare(qty(limit)) > 0) {
-            const isNew = await openException(deps, ctx, o, { ...base, type: 'qty', expected: limit, actual: l.qty_billed, qty: m.qty })
-            if (isNew) opened.push(`satır ${l.sequence}: faturalanan ${l.qty_billed}, ${o.bill_policy === 'ordered' ? 'sipariş' : 'kabul'} ${limit}`)
+            const isNew = await openException(deps, ctx, o, {
+              ...base,
+              type: 'qty',
+              expected: limit,
+              actual: l.qty_billed,
+              qty: m.qty,
+            })
+            if (isNew)
+              opened.push(
+                `satır ${l.sequence}: faturalanan ${l.qty_billed}, ${o.bill_policy === 'ordered' ? 'sipariş' : 'kabul'} ${limit}`
+              )
           }
           if (m.unitPrice) {
             const expected = netUnitPrice(l.line_subtotal, l.qty_ordered)
             const actual = priceText(m.unitPrice)
             if (!priceWithinTolerance(expected, actual, percent, settings.price_tolerance_amount)) {
               const isNew = await openException(deps, ctx, o, { ...base, type: 'price', expected, actual, qty: m.qty })
-              if (isNew) opened.push(`satır ${l.sequence}: sipariş fiyatı ${expected}, fatura ${actual} ${o.currency_code}`)
+              if (isNew)
+                opened.push(`satır ${l.sequence}: sipariş fiyatı ${expected}, fatura ${actual} ${o.currency_code}`)
             }
           }
         }
@@ -270,7 +295,13 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
         await ctx.activity.note(ORDER_RESOURCE, orderId, `Satıcı faturası ${input.documentNo} iptal edildi.`)
       }
       for (const e of await deps.t.matchExceptions.find({ bill_id: input.documentId, status: 'open' })) {
-        const patch = { status: 'void' as const, note: 'Fatura iptal edildi.', resolved_at: now, version: e.version + 1, updated_at: now }
+        const patch = {
+          status: 'void' as const,
+          note: 'Fatura iptal edildi.',
+          resolved_at: now,
+          version: e.version + 1,
+          updated_at: now,
+        }
         await deps.t.matchExceptions.update({ id: e.id }, patch)
         const row = { ...e, ...patch }
         const o = await deps.t.orders.findOne({ id: e.order_id })
@@ -334,7 +365,16 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       ctx.audit.resource(MATCH_RESOURCE, e.id, { status: { before: 'open', after: status } })
       const row = { ...e, status }
       ctx.publish(PurchaseMatchExceptionResolvedV1, payload(row, o))
-      const [dto] = await dtos(deps, [{ ...e, status, note: input.note ?? '', resolved_by: ctx.principal?.userId ?? null, resolved_at: now, version: input.version + 1 }])
+      const [dto] = await dtos(deps, [
+        {
+          ...e,
+          status,
+          note: input.note ?? '',
+          resolved_by: ctx.principal?.userId ?? null,
+          resolved_at: now,
+          version: input.version + 1,
+        },
+      ])
       return dto!
     },
   }

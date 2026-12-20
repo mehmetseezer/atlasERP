@@ -109,4 +109,32 @@
       <p class="ax-muted" style="margin: 0">Dönemde alım yok.</p>
     @end
   @end
+  @component('ui::components/accordion', { title: 'Sözleşme kullanımı', open: true })
+    @if(agreementUsage.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Sözleşme</th>
+          <th scope="col">Tedarikçi</th>
+          <th scope="col">Bitiş</th>
+          <th scope="col">Ürün</th>
+          <th scope="col" class="ax-num">Taahhüt</th>
+          <th scope="col" class="ax-num">Çekilen</th>
+          <th scope="col" class="ax-num">Kullanım</th>
+        @end
+        @each(u in agreementUsage)
+          <tr>
+            <td style="white-space: nowrap"><a href="{{ u.url }}">{{ u.number }}</a></td>
+            <td>{{ u.supplierName }}</td>
+            <td style="white-space: nowrap">{{ u.validToText }}{{ u.status === 'expired' ? ' (doldu)' : '' }}</td>
+            <td>{{ u.variantName }}</td>
+            <td class="ax-num">{{ u.committed }}</td>
+            <td class="ax-num">{{ u.ordered }}</td>
+            <td class="ax-num"><span style="{{ u.over ? 'font-weight: 700' : '' }}">{{ u.percent }}</span></td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Etkin çerçeve sözleşme yok.</p>
+    @end
+  @end
 @end

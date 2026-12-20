@@ -1,0 +1,42 @@
+{{-- Satın alma · İkmal önerileri (stock.reorder-suggested.v1; Modül Kitapçığı 15.6 iş kuralı 10) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: tabs, groups: [] })
+  @!component('ui::components/page_header', { title: 'İkmal önerileri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'İkmal önerileri' }], meta: [{ text: rows.length + ' öneri' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col" class="ax-num">Tekrar</th>
+        <th scope="col">Belge</th>
+        <th scope="col">Güncelleme</th>
+        <th scope="col">Durum</th>
+        <th scope="col"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.product }} <span class="ax-muted">{{ r.code }}</span></td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td>{{ r.origin || '–' }}</td>
+          <td class="ax-num">{{ r.times }}</td>
+          <td style="white-space: nowrap"><a href="{{ r.targetUrl }}">{{ r.target }}</a></td>
+          <td style="white-space: nowrap">{{ r.updated }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td>
+            @if(canDismiss && r.open)
+              <form method="POST" action="{{ r.dismissUrl }}" data-turbo="false">
+                {{ csrfField() }}
+                @!component('ui::components/button', { text: 'Yok say', icon: 'ti ti-x', size: 'sm', type: 'submit' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-description', title: 'İkmal önerisi yok', description: 'Kritik stok önerileri stok modülünden gelir; ayara göre taslak talep veya taslak sipariş olarak açılır.' })
+  @end
+@end

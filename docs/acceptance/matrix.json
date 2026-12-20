@@ -160,9 +160,9 @@
       "1": {
         "tests": [
           "apps/server/tests/purchase.e2e.test.ts::tedarikçi fiyatı, sözleşme fiyatı ve son alış fiyatı sırası doğru uygulanır",
-          "addons/purchase/tests/unit/purchase.test.ts::sözleşme → tedarikçi fiyatı → son alış fiyatı"
-        ],
-        "note": "Çerçeve sözleşme kaydı v1.1 diliminde; sıra alan kuralında test edilir."
+          "addons/purchase/tests/unit/purchase.test.ts::sözleşme → tedarikçi fiyatı → son alış fiyatı",
+          "apps/server/tests/purchase-agreements.e2e.test.ts::etkin sözleşmenin fiyatı önceliklidir"
+        ]
       },
       "2": {
         "tests": [
@@ -183,7 +183,10 @@
         ]
       },
       "5": {
-        "pending": "İkmal önerisinden talep v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/purchase-agreements.e2e.test.ts::ikmal önerisi taslak talep açar; tekrarında yeni belge açılmaz, miktar güncellenir",
+          "apps/server/tests/purchase-agreements.e2e.test.ts::ayar sipariş ise tercihli tedarikçiye taslak sipariş açılır"
+        ]
       },
       "6": {
         "tests": [

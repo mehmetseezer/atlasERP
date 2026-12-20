@@ -8,6 +8,8 @@ import * as requisitions from './controllers/requisitions.controller.ts'
 import * as match from './controllers/match.controller.ts'
 import * as rfqs from './controllers/rfqs.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import * as agreements from './controllers/agreements.controller.ts'
+import * as reorder from './controllers/reorder.controller.ts'
 // atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
@@ -32,8 +34,20 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/requisitions/:id', 'requisitions.update', p('purchase.requisition.update'), requisitions.update],
     // Süreç düğmeleri (gönder, onayla, reddet, iptal, siparişe aktar); asıl yetki komutta denetlenir.
     ['POST', '/requisitions/:id/actions/:action', 'requisitions.act', p('purchase.requisition.read'), requisitions.act],
-    ['GET', '/requisitions/:id/delete', 'requisitions.delete', p('purchase.requisition.update'), requisitions.confirmDelete],
-    ['POST', '/requisitions/:id/delete', 'requisitions.destroy', p('purchase.requisition.update'), requisitions.destroy],
+    [
+      'GET',
+      '/requisitions/:id/delete',
+      'requisitions.delete',
+      p('purchase.requisition.update'),
+      requisitions.confirmDelete,
+    ],
+    [
+      'POST',
+      '/requisitions/:id/delete',
+      'requisitions.destroy',
+      p('purchase.requisition.update'),
+      requisitions.destroy,
+    ],
     ['GET', '/rfqs', 'rfqs.index', p('purchase.rfq.read'), rfqs.index],
     ['GET', '/rfqs/new', 'rfqs.new', p('purchase.rfq.create'), rfqs.create],
     ['POST', '/rfqs', 'rfqs.store', p('purchase.rfq.create'), rfqs.store],
@@ -41,6 +55,15 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/rfqs/:id', 'rfqs.update', p('purchase.rfq.create'), rfqs.update],
     // Gönder, teklif gir, kazanan seç, iptal; asıl yetki komutta denetlenir.
     ['POST', '/rfqs/:id/actions/:action', 'rfqs.act', p('purchase.rfq.read'), rfqs.act],
+    ['GET', '/agreements', 'agreements.index', p('purchase.agreement.read'), agreements.index],
+    ['GET', '/agreements/new', 'agreements.new', p('purchase.agreement.manage'), agreements.create],
+    ['POST', '/agreements', 'agreements.store', p('purchase.agreement.manage'), agreements.store],
+    ['GET', '/agreements/:id', 'agreements.show', p('purchase.agreement.read'), agreements.show],
+    ['POST', '/agreements/:id', 'agreements.update', p('purchase.agreement.manage'), agreements.update],
+    // Etkinleştir, iptal, sil, siparişe çek; asıl yetki komutta denetlenir.
+    ['POST', '/agreements/:id/actions/:action', 'agreements.act', p('purchase.agreement.read'), agreements.act],
+    ['GET', '/reorder-suggestions', 'reorder.index', p('purchase.requisition.read'), reorder.index],
+    ['POST', '/reorder-suggestions/:id/dismiss', 'reorder.dismiss', p('purchase.requisition.update'), reorder.dismiss],
     ['GET', '/match-exceptions', 'match.index', p('purchase.order.read'), match.index],
     ['POST', '/match-exceptions/:id/resolve', 'match.resolve', p('purchase.match.resolve'), match.resolve],
     ['GET', '/reports', 'reports.index', p('purchase.report.read'), reports.index],
@@ -60,9 +83,27 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/supplier-prices/new', 'supplier-prices.new', p('purchase.supplier-price.manage'), supplierPrices.create],
     ['POST', '/supplier-prices', 'supplier-prices.store', p('purchase.supplier-price.manage'), supplierPrices.store],
     ['GET', '/supplier-prices/:id', 'supplier-prices.show', p('purchase.supplier-price.read'), supplierPrices.show],
-    ['POST', '/supplier-prices/:id', 'supplier-prices.update', p('purchase.supplier-price.manage'), supplierPrices.update],
-    ['GET', '/supplier-prices/:id/delete', 'supplier-prices.delete', p('purchase.supplier-price.manage'), supplierPrices.confirmDelete],
-    ['POST', '/supplier-prices/:id/delete', 'supplier-prices.destroy', p('purchase.supplier-price.manage'), supplierPrices.destroy],
+    [
+      'POST',
+      '/supplier-prices/:id',
+      'supplier-prices.update',
+      p('purchase.supplier-price.manage'),
+      supplierPrices.update,
+    ],
+    [
+      'GET',
+      '/supplier-prices/:id/delete',
+      'supplier-prices.delete',
+      p('purchase.supplier-price.manage'),
+      supplierPrices.confirmDelete,
+    ],
+    [
+      'POST',
+      '/supplier-prices/:id/delete',
+      'supplier-prices.destroy',
+      p('purchase.supplier-price.manage'),
+      supplierPrices.destroy,
+    ],
     ['GET', '/returns', 'returns.index', p('purchase.return.read'), returns.index],
     ['GET', '/returns/new', 'returns.new', p('purchase.return.create'), returns.create],
     ['POST', '/returns', 'returns.store', p('purchase.return.create'), returns.store],

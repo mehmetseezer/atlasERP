@@ -1,0 +1,125 @@
+{{-- Satın alma · Çerçeve sözleşme (Modül Kitapçığı 15.4, 15.6 iş kuralları 1 ve 7) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Çerçeve sözleşme' : 'Yeni çerçeve sözleşme', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'agreement-form' }] : [] },
+      { caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', { number: doc.number, title: doc.supplierName, variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni çerçeve sözleşme', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Çerçeve sözleşmeler', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('purchase::partials/_messages')
+  @if(issues.length > 1 || (issues.length === 1 && !editable))
+    @!component('ui::components/alert', { variant: 'danger', message: issues.join(' · '), layout: 'multiline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(expired)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Sözleşmenin süresi doldu; fiyatı siparişe gelmez ve sözleşmeden sipariş çekilemez.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="agreement-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="lineCount" value="{{ rows.length }}" />
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Taraf ve tür' })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, options: options.suppliers, searchable: true, placeholder: 'Tedarikçi seçin', disabled: !editable, error: err('supplierId') })
+          @!component('ui::components/select', { name: 'type', label: 'Sözleşme türü', value: values.type, options: options.types, disabled: !editable, error: err('type') })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, options: options.currencies, placeholder: 'Tedarikçinin para birimi', disabled: !editable, error: err('currencyCode') })
+        @end
+        @component('ui::components/field_group', { title: 'Geçerlilik' })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, disabled: !editable, error: err('validFrom') })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, disabled: !editable, error: err('validTo') })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, rows: 2, readonly: !editable, error: err('notes') })
+        @end
+      </div>
+    @end
+    @if(editable)
+      @component('ui::components/accordion', { title: 'Satırlar', open: true })
+        @if(err('lines'))
+          @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+        @end
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col" style="min-width: 240px">Ürün</th>
+            <th scope="col" class="ax-num">Birim fiyat</th>
+            <th scope="col" class="ax-num">Taahhüt miktarı</th>
+          @end
+          @each((l, i) in rows)
+            <tr>
+              <td>
+                @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', size: 'sm', error: err('lines.' + i + '.variantId') })
+              </td>
+              <td class="ax-num">
+                <input class="ax-input ax-input--sm" name="l{{ i }}_unitPrice" value="{{ l.unitPrice }}" inputmode="decimal" aria-label="Birim fiyat {{ i + 1 }}" style="text-align: right; width: 120px" />
+                @if(err('lines.' + i + '.unitPrice'))
+                  <p class="ax-field__error">{{ err('lines.' + i + '.unitPrice') }}</p>
+                @end
+              </td>
+              <td class="ax-num">
+                <input class="ax-input ax-input--sm" name="l{{ i }}_qtyCommitted" value="{{ l.qtyCommitted }}" inputmode="decimal" aria-label="Taahhüt {{ i + 1 }}" placeholder="Fiyat sözleşmesinde boş" style="text-align: right; width: 140px" />
+                @if(err('lines.' + i + '.qtyCommitted'))
+                  <p class="ax-field__error">{{ err('lines.' + i + '.qtyCommitted') }}</p>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  </form>
+  @if(doc && !editable)
+    @component('ui::components/accordion', { title: 'Satırlar ve kullanım', open: true })
+      <form method="POST" action="{{ links.act('order') }}" data-turbo="false">
+        {{ csrfField() }}
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Ürün</th>
+            <th scope="col" class="ax-num">Birim fiyat</th>
+            <th scope="col" class="ax-num">Taahhüt</th>
+            <th scope="col" class="ax-num">Çekilen</th>
+            <th scope="col" class="ax-num">Kullanım</th>
+            @if(orderable)
+              <th scope="col" class="ax-num">Siparişe çekilecek</th>
+            @end
+          @end
+          @each(u in usage)
+            <tr>
+              <td>{{ u.name }} <span class="ax-muted">{{ u.code }}</span></td>
+              <td class="ax-num">{{ u.price }}</td>
+              <td class="ax-num">{{ u.committed }}</td>
+              <td class="ax-num">{{ u.ordered }}</td>
+              <td class="ax-num"><span style="{{ u.over ? 'color: var(--ax-danger, #b42318); font-weight: 700' : '' }}">{{ u.percent }}</span></td>
+              @if(orderable)
+                <td class="ax-num"><input class="ax-input ax-input--sm" name="q_{{ u.id }}" inputmode="decimal" aria-label="Siparişe çekilecek: {{ u.name }}" style="text-align: right; width: 110px" /></td>
+              @end
+            </tr>
+          @end
+        @end
+        @if(orderable)
+          <div style="margin-top: 10px">
+            @!component('ui::components/button', { text: 'Siparişe çek', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit' })
+          </div>
+        @end
+      </form>
+    @end
+  @end
+@end

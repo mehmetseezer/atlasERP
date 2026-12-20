@@ -26,7 +26,8 @@ export function formFailure(error: unknown): FormFailure {
 
 export const str = (v: unknown) => (typeof v === 'string' ? v : '')
 export const flag = (v: unknown) => v === 'true' || v === 'on' || v === '1'
-export const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' && v ? [v] : [])
+export const list = (v: unknown) =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : typeof v === 'string' && v ? [v] : []
 
 /** "1234.5" → "1.234,50" */
 export function trMoney(value: string): string {

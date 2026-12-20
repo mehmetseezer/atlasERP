@@ -53,14 +53,16 @@ export interface ResolvedSupplierPriceDto {
 }
 
 /** İzin: purchase.supplier-price.read */
-export const ListSupplierPrices = defineQuery<SupplierPriceFilter, SupplierPriceDto[]>('purchase.list-supplier-prices.v1')
+export const ListSupplierPrices = defineQuery<SupplierPriceFilter, SupplierPriceDto[]>(
+  'purchase.list-supplier-prices.v1'
+)
 /** İzin: purchase.supplier-price.read */
 export const GetSupplierPriceRecord = defineQuery<{ readonly id: string }, SupplierPriceDto>(
   'purchase.get-supplier-price-record.v1'
 )
 /**
- * İzin: purchase.order.read. GetSupplierPrice(supplierId, variantId, qty, date): tedarikçi fiyatı
- * → çerçeve sözleşme → son alış fiyatı sırasıyla belge para birimindeki fiyat.
+ * İzin: purchase.order.read. GetSupplierPrice(supplierId, variantId, qty, date): etkin çerçeve
+ * sözleşme → tedarikçi fiyatı → son alış fiyatı sırasıyla belge para birimindeki fiyat.
  */
 export const GetSupplierPrice = defineQuery<
   {
@@ -73,7 +75,9 @@ export const GetSupplierPrice = defineQuery<
   ResolvedSupplierPriceDto
 >('purchase.get-supplier-price.v1')
 /** İzin: purchase.supplier-price.manage */
-export const CreateSupplierPrice = defineCommand<SupplierPriceInput, SupplierPriceDto>('purchase.create-supplier-price.v1')
+export const CreateSupplierPrice = defineCommand<SupplierPriceInput, SupplierPriceDto>(
+  'purchase.create-supplier-price.v1'
+)
 /** İzin: purchase.supplier-price.manage. Eşzamanlı düzenlemeye karşı version zorunludur. */
 export const UpdateSupplierPrice = defineCommand<
   SupplierPriceInput & { readonly id: string; readonly version: number },

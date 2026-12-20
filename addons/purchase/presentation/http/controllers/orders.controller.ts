@@ -95,7 +95,12 @@ export async function exportOrders(ctx: HttpRequestContext): Promise<HttpRespons
     data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
   )
   const today = new Date().toISOString().slice(0, 10)
-  return { kind: 'download', filename: `satin-alma-siparisleri-${today}.csv`, contentType: 'text/csv; charset=utf-8', body: csv }
+  return {
+    kind: 'download',
+    filename: `satin-alma-siparisleri-${today}.csv`,
+    contentType: 'text/csv; charset=utf-8',
+    body: csv,
+  }
 }
 
 // --- Kayıt -------------------------------------------------------------------------------------
@@ -158,18 +163,19 @@ async function form(
   extra: FormExtra,
   status?: number
 ): Promise<HttpResponse> {
-  const [lookups, canCreate, canUpdate, canDelete, canConfirm, canCancel, canClose, canPrices, canReceive, canReturn] = await Promise.all([
-    ctx.queries.ask(GetPurchaseLookups, {}),
-    ctx.can('purchase.order.create'),
-    ctx.can('purchase.order.update'),
-    ctx.can('purchase.order.delete'),
-    ctx.can('purchase.order.confirm'),
-    ctx.can('purchase.order.cancel'),
-    ctx.can('purchase.order.close'),
-    ctx.can('purchase.supplier-price.read'),
-    ctx.can('purchase.order.receive'),
-    ctx.can('purchase.return.create'),
-  ])
+  const [lookups, canCreate, canUpdate, canDelete, canConfirm, canCancel, canClose, canPrices, canReceive, canReturn] =
+    await Promise.all([
+      ctx.queries.ask(GetPurchaseLookups, {}),
+      ctx.can('purchase.order.create'),
+      ctx.can('purchase.order.update'),
+      ctx.can('purchase.order.delete'),
+      ctx.can('purchase.order.confirm'),
+      ctx.can('purchase.order.cancel'),
+      ctx.can('purchase.order.close'),
+      ctx.can('purchase.supplier-price.read'),
+      ctx.can('purchase.order.receive'),
+      ctx.can('purchase.return.create'),
+    ])
   let defaults: SupplierDefaultsDto | undefined
   if (doc) {
     try {
@@ -194,7 +200,11 @@ async function form(
       actions.push({ text: 'Mal kabulü işle', icon: 'ti ti-package', href: '#receive' })
     const returnable = doc.lines.some((l) => Number(l.qtyReceived) > Number(l.qtyReturned))
     if ((s === 'confirmed' || s === 'done') && returnable && canReturn)
-      actions.push({ text: 'İade oluştur', icon: 'ti ti-arrow-back-up', href: `${ctx.url('returns.new')}?orderId=${doc.id}` })
+      actions.push({
+        text: 'İade oluştur',
+        icon: 'ti ti-arrow-back-up',
+        href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
+      })
   }
   const deletable = !!doc && canDelete && (s === 'draft' || s === 'cancelled')
   const supplier = lookups.suppliers.find((c) => c.id === (doc?.supplierId ?? values.supplierId))
@@ -227,14 +237,17 @@ async function form(
         line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
         at: dmy(m.at),
       })),
-      receivable: s === 'confirmed' && canReceive && !lookups.stockInstalled
-        ? lines.filter((l) => Number(l.qtyReceived) < Number(l.qtyOrdered)).map((l) => ({
-            id: l.id,
-            name: l.description,
-            code: l.variantCode,
-            left: trQty(String(Math.round((Number(l.qtyOrdered) - Number(l.qtyReceived)) * 1000) / 1000)),
-          }))
-        : [],
+      receivable:
+        s === 'confirmed' && canReceive && !lookups.stockInstalled
+          ? lines
+              .filter((l) => Number(l.qtyReceived) < Number(l.qtyOrdered))
+              .map((l) => ({
+                id: l.id,
+                name: l.description,
+                code: l.variantCode,
+                left: trQty(String(Math.round((Number(l.qtyOrdered) - Number(l.qtyReceived)) * 1000) / 1000)),
+              }))
+          : [],
       banner:
         doc?.status === 'pending_approval'
           ? {
@@ -272,7 +285,9 @@ async function form(
             ],
             grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
             local:
-              doc.currencyCode === 'TRY' ? '' : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
+              doc.currencyCode === 'TRY'
+                ? ''
+                : `${trMoney(doc.totals.totalLocal)} TRY (kur ${doc.rate.replace('.', ',')})`,
           }
         : null,
       text: {
@@ -367,7 +382,16 @@ const asInput = (l: PurchaseOrderLineDto): PurchaseOrderLineInput => ({
   ...(l.requisitionLineId ? { requisitionLineId: l.requisitionLineId } : {}),
 })
 
-const LINE_KEYS = ['variantId', 'description', 'qty', 'uomCode', 'unitPrice', 'discount', 'withholdingCode', 'expectedDate']
+const LINE_KEYS = [
+  'variantId',
+  'description',
+  'qty',
+  'uomCode',
+  'unitPrice',
+  'discount',
+  'withholdingCode',
+  'expectedDate',
+]
 
 export async function addLine(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
@@ -429,8 +453,7 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
         ...(str(ctx.body.date) ? { date: str(ctx.body.date) } : {}),
         ...(str(ctx.body.documentNo) ? { documentNo: str(ctx.body.documentNo) } : {}),
       })
-    }
-    else if (action === 'cancel')
+    } else if (action === 'cancel')
       await ctx.commands.dispatch(CancelPurchaseOrder, {
         ...ref,
         ...(str(ctx.body.reason) ? { reason: str(ctx.body.reason) } : {}),

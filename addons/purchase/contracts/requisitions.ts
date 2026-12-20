@@ -1,7 +1,8 @@
 /** Satın alma talebi (Modül Kitapçığı 15.4, 15.5 "Talep", 15.6 iş kuralı 2, 15.8). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
-export type RequisitionStatusDto = 'draft' | 'submitted' | 'approved' | 'rejected' | 'in_progress' | 'done' | 'cancelled'
+export type RequisitionStatusDto =
+  'draft' | 'submitted' | 'approved' | 'rejected' | 'in_progress' | 'done' | 'cancelled'
 export type RequisitionSourceDto = 'manual' | 'reorder' | 'api'
 
 export interface PurchaseRequisitionLineDto {
@@ -127,7 +128,9 @@ export const UpdatePurchaseRequisition = defineCommand<PurchaseRequisitionInput 
  * İzin: purchase.requisition.submit. Onay kuralı varsa base onay motoruna düşer; yoksa gönderenin
  * purchase.requisition.approve izni varsa doğrudan onaylanır, değilse onaylayıcıyı bekler.
  */
-export const SubmitPurchaseRequisition = defineCommand<Ref, PurchaseRequisitionDetailDto>('purchase.submit-requisition.v1')
+export const SubmitPurchaseRequisition = defineCommand<Ref, PurchaseRequisitionDetailDto>(
+  'purchase.submit-requisition.v1'
+)
 /** İzin: purchase.requisition.approve. Onay kuralı olmadan gönderilmiş talep. */
 export const ApprovePurchaseRequisition = defineCommand<Ref & { readonly note?: string }, PurchaseRequisitionDetailDto>(
   'purchase.approve-requisition.v1'
@@ -137,7 +140,9 @@ export const RejectPurchaseRequisition = defineCommand<Ref & { readonly note: st
   'purchase.reject-requisition.v1'
 )
 /** İzin: purchase.requisition.update. Siparişe aktarılmış satırı olan talep iptal edilemez. */
-export const CancelPurchaseRequisition = defineCommand<Ref, PurchaseRequisitionDetailDto>('purchase.cancel-requisition.v1')
+export const CancelPurchaseRequisition = defineCommand<Ref, PurchaseRequisitionDetailDto>(
+  'purchase.cancel-requisition.v1'
+)
 /** İzin: purchase.requisition.update. Taslak veya iptal edilmiş talep. */
 export const DeletePurchaseRequisition = defineCommand<{ readonly id: string }, void>('purchase.delete-requisition.v1')
 /**

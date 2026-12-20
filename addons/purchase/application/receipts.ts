@@ -7,15 +7,7 @@
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { RecordManualReceipt, type ManualReceiptInput } from '../contracts/index.ts'
-import {
-  billStatusOf,
-  parsePercent,
-  qty,
-  qtyText,
-  receiptLimit,
-  receiptStatusOf,
-  sumQty,
-} from '../domain/purchase.ts'
+import { billStatusOf, parsePercent, qty, qtyText, receiptLimit, receiptStatusOf, sumQty } from '../domain/purchase.ts'
 import { DATE, LOCAL_CURRENCY, ORDER_RESOURCE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
 import { assertStatus, loadOrder, orderLines, type OrderHooks } from './orders.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
@@ -38,7 +30,10 @@ export interface InboundReceipt {
 export const RecordStockReceipt = defineCommand<InboundReceipt, void>('purchase.record-stock-receipt.v1')
 
 /** Satırın iskonto sonrası birim maliyeti, yerel para biriminde (ölçek 4): stok maliyetine girer. */
-export function unitCostLocal(o: Pick<OrderRow, 'currency_code' | 'rate'>, l: Pick<OrderLineRow, 'line_subtotal' | 'qty_ordered'>): string {
+export function unitCostLocal(
+  o: Pick<OrderRow, 'currency_code' | 'rate'>,
+  l: Pick<OrderLineRow, 'line_subtotal' | 'qty_ordered'>
+): string {
   const net = Money.parse(l.line_subtotal, o.currency_code)
   const local = o.currency_code === LOCAL_CURRENCY ? net : convertMoney(net, o.rate, LOCAL_CURRENCY)
   const minor = BigInt(local.amount)
@@ -67,7 +62,13 @@ export async function upsertMove(
   if (existing)
     await deps.t.moves.update(
       { id: existing.id },
-      { qty: move.qty, source_no: move.source_no, unit_price: move.unit_price ?? existing.unit_price, is_cancelled: 0, updated_at: now }
+      {
+        qty: move.qty,
+        source_no: move.source_no,
+        unit_price: move.unit_price ?? existing.unit_price,
+        is_cancelled: 0,
+        updated_at: now,
+      }
     )
   else
     await deps.t.moves.insert({
@@ -122,13 +123,22 @@ export async function recompute(
       overTolerance.push(message)
     }
     if (qty(returned).compare(qty(received)) > 0)
-      throw new DomainError(`${o.number} satır ${l.sequence}: iade ${returned}, kabul edilen ${received} miktarını aşıyor.`)
+      throw new DomainError(
+        `${o.number} satır ${l.sequence}: iade ${returned}, kabul edilen ${received} miktarını aşıyor.`
+      )
     const row = { ...l, qty_received: received, qty_billed: billed, qty_returned: returned }
     if (received !== l.qty_received || billed !== l.qty_billed || returned !== l.qty_returned)
-      await deps.t.orderLines.update({ id: l.id }, { qty_received: received, qty_billed: billed, qty_returned: returned })
+      await deps.t.orderLines.update(
+        { id: l.id },
+        { qty_received: received, qty_billed: billed, qty_returned: returned }
+      )
     updated.push(row)
   }
-  const asReceivable = updated.map((l) => ({ qtyOrdered: l.qty_ordered, qtyReceived: l.qty_received, qtyBilled: l.qty_billed }))
+  const asReceivable = updated.map((l) => ({
+    qtyOrdered: l.qty_ordered,
+    qtyReceived: l.qty_received,
+    qtyBilled: l.qty_billed,
+  }))
   const receipt = receiptStatusOf(asReceivable)
   const bill = billStatusOf(asReceivable, o.bill_policy)
   const finished = o.status === 'confirmed' && receipt === 'full' && (bill === 'full' || !deps.modules.has('finance'))
@@ -213,7 +223,8 @@ export function receiptCommandHandlers(deps: PurchaseDeps) {
         for (const [i, item] of raw.entries()) {
           const l = new InputReader(item)
           const lineId = l.text('lineId', { required: true, pattern: ID }) ?? ''
-          const q = l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+          const q =
+            l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
           r.absorb(`lines.${i}`, l)
           lines.push({ lineId, qty: q.replace(',', '.') })
         }
@@ -245,7 +256,11 @@ export function receiptCommandHandlers(deps: PurchaseDeps) {
         })
       }
       await recompute(deps, ctx, o.id)
-      await ctx.activity.note(ORDER_RESOURCE, o.id, `Mal kabulü elle işlendi (${documentNo}, ${input.date ?? today(ctx)}).`)
+      await ctx.activity.note(
+        ORDER_RESOURCE,
+        o.id,
+        `Mal kabulü elle işlendi (${documentNo}, ${input.date ?? today(ctx)}).`
+      )
     },
   }
 

@@ -152,7 +152,12 @@ async function buildLines(
   return out
 }
 
-async function writeLines(deps: PurchaseDeps, ctx: Ctx, returnId: string, lines: Awaited<ReturnType<typeof buildLines>>) {
+async function writeLines(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  returnId: string,
+  lines: Awaited<ReturnType<typeof buildLines>>
+) {
   await deps.t.returnLines.delete({ return_id: returnId })
   for (const l of lines)
     await deps.t.returnLines.insert({ ...l, id: ctx.newId(), company_id: ctx.companyId!, return_id: returnId })

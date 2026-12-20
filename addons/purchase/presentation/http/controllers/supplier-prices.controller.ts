@@ -111,7 +111,14 @@ const read = (ctx: HttpRequestContext): Values => ({
 /** Boş alanlar gönderilmez; asıl doğrulama komutun validate adımındadır. */
 const inputOf = (v: Values) => {
   const out: Record<string, unknown> = { supplierId: v.supplierId, variantId: v.variantId, unitPrice: v.unitPrice }
-  for (const k of ['supplierProductCode', 'supplierProductName', 'minQty', 'currencyCode', 'validFrom', 'validTo'] as const)
+  for (const k of [
+    'supplierProductCode',
+    'supplierProductName',
+    'minQty',
+    'currencyCode',
+    'validFrom',
+    'validTo',
+  ] as const)
     if (v[k]) out[k] = v[k]
   if (v.leadDays) out.leadDays = Number(v.leadDays)
   out.isPreferred = v.isPreferred === 'true'

@@ -39,7 +39,9 @@ export function readLines(r: InputReader, raw: unknown): PurchaseOrderLineInput[
     const l = new InputReader(item)
     const out: Record<string, string> = {
       variantId: l.text('variantId', { required: true, pattern: ID }) ?? '',
-      qty: dot(l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''),
+      qty: dot(
+        l.text('qty', { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı pozitif sayı' }) ?? ''
+      ),
     }
     const put = (k: string, v: string | undefined) => {
       if (v) out[k] = v
@@ -65,7 +67,10 @@ export interface LineContext {
   readonly agreementPrices?: ReadonlyMap<string, string>
 }
 
-export type BuiltRow = Omit<OrderLineRow, 'id' | 'company_id' | 'order_id' | 'qty_received' | 'qty_billed' | 'qty_returned'>
+export type BuiltRow = Omit<
+  OrderLineRow,
+  'id' | 'company_id' | 'order_id' | 'qty_received' | 'qty_billed' | 'qty_returned'
+>
 
 export interface BuiltLine {
   readonly row: BuiltRow
@@ -160,7 +165,14 @@ export async function buildLines(
       },
     })
   }
-  return { lines, totals: sumPurchaseLines(lines.map((l) => l.amounts), lc.currency), issues }
+  return {
+    lines,
+    totals: sumPurchaseLines(
+      lines.map((l) => l.amounts),
+      lc.currency
+    ),
+    issues,
+  }
 }
 
 /** Kayıtlı satırı yeniden hesaplama girdisine çevirir (fiyat kaynağı elle değilse yeniden bulunur). */

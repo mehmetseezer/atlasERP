@@ -1,0 +1,36 @@
+{{-- Satın alma · Çerçeve sözleşmeler (Modül Kitapçığı 15.7 "Sözleşmeler") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Çerçeve sözleşmeler', active: true }],
+    groups: [{ caption: 'Kayıt', items: canManage ? [{ text: 'Yeni sözleşme', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+  })
+  @!component('ui::components/page_header', { title: 'Çerçeve sözleşmeler', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Çerçeve sözleşmeler' }], meta: [{ text: rows.length + ' sözleşme' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tedarikçi</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Geçerlilik</th>
+        <th scope="col">Para birimi</th>
+        <th scope="col" class="ax-num">Kalan</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.supplier }}</td>
+          <td>{{ r.type }}</td>
+          <td style="white-space: nowrap">{{ r.validity }}</td>
+          <td>{{ r.currency }}</td>
+          <td class="ax-num">{{ r.daysLeft || '–' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-description', title: 'Çerçeve sözleşme yok', description: 'Tedarikçiyle dönemsel fiyat veya miktar anlaşması yapın; etkin sözleşmenin fiyatı siparişte önceliklidir.' })
+  @end
+@end
