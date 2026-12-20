@@ -31,6 +31,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         permission: 'stock.move.read',
         children: [
           { id: 'stock.quants', label: 'Stok durumu', icon: 'ti ti-packages', route: 'quants.index', permission: 'stock.move.read' },
+          { id: 'stock.lots', label: 'Lot ve seriler', icon: 'ti ti-barcode', route: 'lots.index', permission: 'stock.move.read' },
           { id: 'stock.moves', label: 'Stok hareketleri', icon: 'ti ti-list', route: 'moves.index', permission: 'stock.move.read' },
         ],
       },
@@ -43,6 +44,17 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [{ id: 'stock.counts', label: 'Sayımlar', icon: 'ti ti-clipboard-check', route: 'counts.index', permission: 'stock.count.read' }],
       },
       {
+        id: 'stock.valuation',
+        label: 'Değerleme',
+        icon: 'ti ti-coins',
+        route: 'valuations.index',
+        permission: 'stock.valuation.read',
+        children: [
+          { id: 'stock.valuations', label: 'Stok değerleme', icon: 'ti ti-coins', route: 'valuations.index', permission: 'stock.valuation.read' },
+          { id: 'stock.cost-closings', label: 'Maliyet kapanışı', icon: 'ti ti-lock', route: 'cost-closings.index', permission: 'stock.valuation.read' },
+        ],
+      },
+      {
         id: 'stock.reports',
         label: 'Raporlar',
         icon: 'ti ti-chart-bar',
@@ -52,6 +64,10 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'stock.reports.inventory', label: 'Envanter ve stok değeri', icon: 'ti ti-coins', route: 'reports.inventory', permission: 'stock.valuation.read' },
           { id: 'stock.reports.expiry', label: 'SKT raporu', icon: 'ti ti-calendar-event', route: 'reports.expiry', permission: 'stock.move.read' },
           { id: 'stock.reports.counts', label: 'Sayım farkları', icon: 'ti ti-clipboard-check', route: 'reports.count-differences', permission: 'stock.count.read' },
+          { id: 'stock.reports.aging', label: 'Stok yaşlandırma', icon: 'ti ti-hourglass', route: 'reports.aging', permission: 'stock.valuation.read' },
+          { id: 'stock.reports.abc', label: 'ABC analizi', icon: 'ti ti-chart-pie', route: 'reports.abc', permission: 'stock.valuation.read' },
+          { id: 'stock.reports.turnover', label: 'Devir hızı', icon: 'ti ti-refresh', route: 'reports.turnover', permission: 'stock.valuation.read' },
+          { id: 'stock.reports.dead-stock', label: 'Ölü stok', icon: 'ti ti-clock-off', route: 'reports.dead-stock', permission: 'stock.valuation.read' },
         ],
       },
       // atlas:navigation

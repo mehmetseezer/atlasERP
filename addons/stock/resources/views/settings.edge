@@ -39,5 +39,55 @@
         @end
       </div>
     @end
+    @component('ui::components/accordion', { title: 'Bildirimler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Eşikler' })
+          @!component('ui::components/input', { name: 'expiryAlertDays', label: 'SKT uyarısı (gün)', type: 'number', value: v.expiryAlertDays, disabled: locked, error: err('expiryAlertDays'), hint: 'Son kullanma tarihine bu kadar gün kalan lotlar her sabah bildirilir.' })
+          @!component('ui::components/input', { name: 'countAlertValue', label: 'Sayım farkı eşiği (tutar)', value: v.countAlertValue, disabled: locked, error: err('countAlertValue'), hint: 'Onaylanan sayımın toplam fark değeri bu tutarı aşarsa bildirilir. Boş bırakılırsa kapalı.' })
+        @end
+        @component('ui::components/field_group', { title: 'Alıcılar' })
+          <div class="ax-field">
+            <span class="ax-field__label">Depo sorumluları</span>
+            @each(u in userOptions)
+              @!component('ui::components/checkbox', { name: 'alertUserIds[]', id: 'alert-' + u.value, value: u.value, checked: (v.alertUserIds || []).includes(u.value), label: u.label, disabled: locked })
+            @end
+            @if(err('alertUserIds'))
+              <span class="ax-field__error">{{ err('alertUserIds') }}</span>
+            @end
+            <p class="ax-field__hint">SKT yaklaşan lot, geciken transfer, stoğu tükenen ürün ve eşik üstü sayım farkı bu kişilere bildirilir.</p>
+          </div>
+        @end
+      </div>
+    @end
   </form>
+  @if(canEdit)
+    @component('ui::components/accordion', { title: 'Tutarlılık', open: !!consistency })
+      <p class="ax-field__hint">Anlık stok (quants) hareketlerden türetilir. Denetim ikisini karşılaştırır; düzeltme farkları hareketlere göre yazar ve denetim kaydına geçer.</p>
+      <form method="POST" action="{{ links.consistency }}" data-turbo="false" style="display: flex; gap: 8px">
+        {{ csrfField() }}
+        @!component('ui::components/button', { text: 'Denetle', icon: 'ti ti-list-details', type: 'submit' })
+        @!component('ui::components/button', { text: 'Denetle ve düzelt', icon: 'ti ti-tool', type: 'submit', attributes: { name: 'repair', value: '1' } })
+      </form>
+      @if(consistency && consistency.differences.length)
+        @component('ui::components/data_table', {})
+          @slot('header')
+            <th scope="col">Ürün</th>
+            <th scope="col">Lokasyon</th>
+            <th scope="col">Lot</th>
+            <th scope="col" class="ax-num">Anlık stok</th>
+            <th scope="col" class="ax-num">Hareketlere göre</th>
+          @end
+          @each(d in consistency.differences)
+            <tr>
+              <td>{{ d.variantCode }}</td>
+              <td>{{ d.locationPath }}</td>
+              <td>{{ d.lotCode || '' }}</td>
+              <td class="ax-num">{{ d.quantQty }}</td>
+              <td class="ax-num">{{ d.movesQty }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  @end
 @end

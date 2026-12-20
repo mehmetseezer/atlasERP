@@ -2,6 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import {
+  GetCompany,
   GetCurrencyRate,
   ListColleagues,
   ListCurrencies,
@@ -35,5 +36,18 @@ export function baseReferences(bus: () => QueryBus): References {
     paymentTerms: async () => (await bus().ask(ListPaymentTerms, {})).map((t) => ({ id: t.id, name: t.name })),
     incoterms: async () => (await bus().ask(ListIncoterms, {})).map((i) => ({ code: i.code, name: i.name })),
     users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
+    async company() {
+      const c = await bus().ask(GetCompany, {})
+      return {
+        legalName: c.legalName,
+        tradeName: c.tradeName,
+        address: c.address,
+        phone: c.phone,
+        email: c.email,
+        taxOffice: c.taxOffice,
+        taxNumber: c.taxNumber,
+        mersisNo: c.mersisNo,
+      }
+    },
   }
 }

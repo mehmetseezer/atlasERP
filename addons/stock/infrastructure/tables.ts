@@ -1,5 +1,6 @@
 import type { RegisterContext } from '@atlas/sdk'
 import type {
+  CostClosingRow,
   CostLayerRow,
   CostRow,
   CountLineRow,
@@ -34,6 +35,7 @@ export function stockTables(data: RegisterContext['data']): StockTables {
     reservations: data.table<ReservationRow>('stock_reservations'),
     counts: data.table<CountRow>('stock_counts'),
     countLines: data.table<CountLineRow>('stock_count_lines'),
+    costClosings: data.table<CostClosingRow>('stock_cost_closings'),
     // atlas:tables
   }
 }

@@ -2,6 +2,7 @@
  * Satışın diğer modüllerden okudukları (Bölüm 4.4). Uygulamaları infrastructure/adapters/ içindedir:
  * cariler (contacts), ürün ve fiyat (product), vergi, kur ve ortak listeler (base).
  */
+import type { LetterheadDto } from '../../contracts/index.ts'
 type Rate = { readonly numerator: number; readonly denominator: number }
 
 export interface CustomerRef {
@@ -71,6 +72,8 @@ export interface References {
   paymentTerms(): Promise<Array<{ id: string; name: string }>>
   incoterms(): Promise<Array<{ code: string; name: string }>>
   users(): Promise<Array<{ id: string; name: string }>>
+  /** Yazdırma anteti için şirket kartı */
+  company(): Promise<LetterheadDto>
 }
 
 /** base onay motoru (Modül Kitapçığı 5.3). */

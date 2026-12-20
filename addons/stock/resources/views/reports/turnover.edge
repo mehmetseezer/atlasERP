@@ -1,0 +1,44 @@
+{{-- Stok yönetimi · Raporlar · Devir hızı (tüketim maliyeti / ortalama stok değeri) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Devir hızı', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'Stok devir hızı', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Devir hızı' }], meta: [{ text: range }, { text: report.days + ' gün' }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @if(warehouseId)
+      <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
+    @end
+    @component('ui::components/field_group', { title: 'Dönem' })
+      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: report.from })
+      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: report.to })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(report.rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Dönem başı</th>
+        <th scope="col" class="ax-num">Dönem sonu</th>
+        <th scope="col" class="ax-num">Ortalama stok</th>
+        <th scope="col" class="ax-num">Tüketim maliyeti</th>
+        <th scope="col" class="ax-num">Devir hızı</th>
+        <th scope="col" class="ax-num">Stokta kalma (gün)</th>
+      @end
+      @each(r in report.rows)
+        <tr>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td class="ax-num">{{ r.openingValue }}</td>
+          <td class="ax-num">{{ r.closingValue }}</td>
+          <td class="ax-num">{{ r.averageValue }}</td>
+          <td class="ax-num">{{ r.consumedValue }}</td>
+          <td class="ax-num">{{ r.turnover ?? '—' }}</td>
+          <td class="ax-num">{{ r.daysOnHand ?? '—' }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-refresh', title: 'Veri yok', description: 'Bu dönemde stok ya da tüketim yok.' })
+  @end
+@end

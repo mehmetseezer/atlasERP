@@ -1,0 +1,41 @@
+{{-- Stok yönetimi · Raporlar · Ölü stok (uzun süredir tüketilmeyen eldeki stok) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ölü stok', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'Ölü stok', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Ölü stok' }], meta: [{ text: report.idleDays + ' gündür tüketilmeyen' }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @if(warehouseId)
+      <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
+    @end
+    @component('ui::components/field_group', { title: 'Süre' })
+      @!component('ui::components/input', { name: 'idleDays', label: 'Kaç gündür tüketilmeyen', type: 'number', value: String(report.idleDays) })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Depo</th>
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Son tüketim</th>
+        <th scope="col" class="ax-num">Bekleme (gün)</th>
+        <th scope="col" class="ax-num">Değer</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.warehouseCode }}</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td>{{ r.last }}</td>
+          <td class="ax-num">{{ r.idleDays }}</td>
+          <td class="ax-num">{{ r.value }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clock-off', title: 'Ölü stok yok', description: report.idleDays + ' gündür tüketilmeyen stok yok.' })
+  @end
+@end

@@ -48,6 +48,11 @@ export type SettingsRow = {
   fefo: number
   count_freeze: number
   barcode_required: number
+  /** Stok bildirimlerinin alıcıları (virgülle ayrılmış kullanıcı kimlikleri) */
+  alert_user_ids: string
+  expiry_alert_days: number
+  /** Ölçek 2; boş = sayım farkı bildirimi kapalı */
+  count_alert_value: string
   version: number
   updated_at: string
 }
@@ -224,6 +229,17 @@ export type CountLineRow = {
   updated_at: string
 }
 
+export type CostClosingRow = {
+  id: string
+  company_id: string
+  period: string
+  period_end: string
+  total_value: string
+  warehouses: string
+  closed_by: string | null
+  closed_at: string
+}
+
 export interface StockTables {
   warehouses: ScopedTable<WarehouseRow>
   locations: ScopedTable<LocationRow>
@@ -239,5 +255,6 @@ export interface StockTables {
   reservations: ScopedTable<ReservationRow>
   counts: ScopedTable<CountRow>
   countLines: ScopedTable<CountLineRow>
+  costClosings: ScopedTable<CostClosingRow>
   // atlas:table-types
 }

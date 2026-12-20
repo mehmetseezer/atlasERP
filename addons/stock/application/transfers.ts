@@ -13,13 +13,16 @@ import {
 } from '@atlas/sdk'
 import {
   CancelTransfer,
+  CanShip,
   CheckTransferAvailability,
   ConfirmTransfer,
   CreateTransfer,
   DeliveryDoneV1,
+  DeliveryRequestedV1,
   GetTransfer,
   ListTransfers,
   ListTransfersBySource,
+  ReceiptDestination,
   ReceiptDoneV1,
   ReturnReceivedV1,
   ReturnTransfer,
@@ -39,6 +42,7 @@ import {
 } from '../contracts/index.ts'
 import { COST, QTY, divRound, format, isDecimal, min, parse, rescale } from '../domain/decimal.ts'
 import { FLOW, RETURN_TYPE, SEQUENCE_OF, TRANSFER_TYPES, canDo } from '../domain/transfer.ts'
+import { lowStockCheck } from './alerts.ts'
 import { SEQUENCES, TRANSFER, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
 import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
@@ -136,6 +140,33 @@ interface Resolved {
   from: LocationRow
   to: LocationRow
   lines: Array<TransferLineInput & { product: StockProduct; from: LocationRow; to: LocationRow }>
+}
+
+/**
+ * Genişleme noktası `stock.receipt-destination`: mal kabulde hedefi elle seçilmemiş satırın
+ * lokasyonunu katkı yapan modül değiştirebilir (giriş kontrolü varsa karantina). Aynı deponun
+ * stok lokasyonu olmayan cevap yok sayılır.
+ */
+async function applyReceiptDestination(
+  ctx: Ctx,
+  all: Map<string, LocationRow>,
+  type: TransferType,
+  header: { warehouseId: string; partnerId: string | null; sourceType: string },
+  resolved: Resolved
+): Promise<void> {
+  if (type !== 'receipt') return
+  for (const line of resolved.lines) {
+    if (line.toLocationId) continue
+    const answer = await ctx.extensions.provide(ReceiptDestination, {
+      warehouseId: header.warehouseId,
+      variantId: line.variantId,
+      partnerId: header.partnerId,
+      sourceType: header.sourceType,
+      locationId: line.to.id,
+    })
+    const l = answer ? all.get(answer.locationId) : undefined
+    if (l && l.warehouse_id === header.warehouseId) line.to = l
+  }
 }
 
 async function virtualOf(deps: StockDeps, key: string): Promise<LocationRow> {
@@ -346,10 +377,28 @@ export async function createTransfer(
     created_at: now,
     updated_at: now,
   }
+  await applyReceiptDestination(ctx, all, input.type, { warehouseId: input.warehouseId, partnerId: row.partner_id, sourceType: row.source_type }, resolved)
   await deps.t.transfers.insert(row)
   await writeLines(deps, ctx, row.id, resolved.lines, extra.lineExtras)
   ctx.audit.resource(TRANSFER_RESOURCE, row.id)
+  if (row.type === 'delivery') await publishDeliveryRequested(deps, ctx, row)
   return row
+}
+
+/** `stock.delivery-requested.v1`: sevk emri oluştu (quality çıkış kontrolü hazırlığı için). */
+async function publishDeliveryRequested(deps: StockDeps, ctx: Ctx, t: TransferRow): Promise<void> {
+  const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
+  ctx.publish(DeliveryRequestedV1, {
+    transferId: t.id,
+    transferNo: t.number,
+    warehouseId: t.warehouse_id,
+    sourceType: t.source_type,
+    sourceId: t.source_id,
+    sourceNo: t.source_no,
+    partnerId: t.partner_id,
+    scheduledDate: t.scheduled_date,
+    lines: lines.map((l) => ({ lineId: l.id, variantId: l.variant_id, qty: l.qty_demand, uomCode: l.uom_code })),
+  })
 }
 
 /** Satır miktarını stok birimine çevirir (satır kaynak belgenin biriminde olabilir). */
@@ -478,6 +527,16 @@ export async function validateTransfer(
   const date = input.date ?? today(ctx)
   const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
   const byId = new Map(input.lines?.map((l) => [l.lineId, l]))
+  if (t.type === 'delivery')
+    await ctx.extensions.require(CanShip, {
+      transferId: t.id,
+      transferNo: t.number,
+      warehouseId: t.warehouse_id,
+      sourceType: t.source_type,
+      sourceId: t.source_id,
+      partnerId: t.partner_id,
+      lines: lines.map((l) => ({ variantId: l.variant_id, qty: input.lines ? (byId.get(l.id)?.qtyDone ?? '0') : format(parse(l.qty_demand, QTY) - parse(l.qty_done, QTY), QTY) })),
+    })
   for (const id of byId.keys()) if (!lines.some((l) => l.id === id)) throw invalid([{ path: 'lines', message: 'emirde olmayan satır' }])
   // Kendi rezervasyonları çözülür; rezerve edilen quants önce kullanılır.
   const preferred = new Set<string>()
@@ -637,6 +696,8 @@ export async function validateTransfer(
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),
     })
   if (posted.some((p) => isStock(all.get(p.move.to_location_id)!))) await promoteWaiting(deps, ctx, s, t.warehouse_id)
+  const out = posted.filter((p) => isStock(all.get(p.move.from_location_id)!)).map((p) => p.move.variant_id)
+  if (out.length) await lowStockCheck(deps, ctx, t, out)
   return { transfer: done, backorder }
 }
 
@@ -737,6 +798,7 @@ export function transferCommandHandlers(deps: StockDeps) {
       assertAction('update', t, 'yalnızca taslak düzenlenir')
       const all = await locationMap(deps)
       const resolved = await resolve(deps, all, t.type, t.warehouse_id, input)
+      await applyReceiptDestination(ctx, all, t.type, { warehouseId: t.warehouse_id, partnerId: input.partnerId ?? null, sourceType: input.source?.type ?? t.source_type }, resolved)
       const patch = {
         ...headerColumns(input),
         from_location_id: resolved.from.id,

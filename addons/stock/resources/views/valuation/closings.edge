@@ -1,0 +1,40 @@
+{{-- Stok yönetimi · Değerleme · Maliyet kapanışı (ay sonu stok değerinin kaydı) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Maliyet kapanışı', active: true }],
+    groups: canClose ? [{ caption: 'Kapanış', items: [{ text: 'Ayı kapat', icon: 'ti ti-lock', variant: 'primary', type: 'submit', form: 'close-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Maliyet kapanışı', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Maliyet kapanışı' }], meta: [{ text: rows.length + ' kapanış' }] })
+  @include('stock::partials/_messages')
+  @if(canClose)
+    <form id="close-form" method="POST" action="{{ links.action }}" data-turbo="false" class="ax-form-grid" style="margin-bottom: 12px">
+      {{ csrfField() }}
+      @component('ui::components/field_group', { title: 'Kapatılacak ay' })
+        @!component('ui::components/input', { name: 'period', label: 'Ay (YYYY-AA)', value: period, error: err('period'), hint: 'Ay sonundaki stok değeri depo bazında kaydedilir. Aylar sırayla kapanır.' })
+      @end
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ay</th>
+        <th scope="col">Ay sonu</th>
+        <th scope="col">Depolar</th>
+        <th scope="col">Kapanış</th>
+        <th scope="col" class="ax-num">Stok değeri</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.period }}</td>
+          <td>{{ r.end }}</td>
+          <td>{{ r.split }}</td>
+          <td>{{ r.closed }}</td>
+          <td class="ax-num">{{ r.totalValue }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-lock', title: 'Kapanış yok', description: 'Henüz maliyet kapanışı yapılmadı.' })
+  @end
+@end

@@ -1,0 +1,58 @@
+{{-- Stok yönetimi · Raporlar · ABC analizi (dönemdeki tüketim değerine göre) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'ABC analizi', active: true }],
+    groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
+  })
+  @!component('ui::components/page_header', { title: 'ABC analizi', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'ABC analizi' }], meta: [{ text: range }, { text: 'Tüketim ' + report.totalValue + ' ' + report.currencyCode }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @if(warehouseId)
+      <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
+    @end
+    @component('ui::components/field_group', { title: 'Dönem' })
+      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: report.from })
+      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: report.to })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sınıf</th>
+        <th scope="col" class="ax-num">Ürün sayısı</th>
+        <th scope="col" class="ax-num">Tüketim değeri</th>
+        <th scope="col" class="ax-num">Pay</th>
+      @end
+      @each(s in report.summary)
+        <tr>
+          <td><strong>{{ s.class }}</strong></td>
+          <td class="ax-num">{{ s.count }}</td>
+          <td class="ax-num">{{ s.value }}</td>
+          <td class="ax-num">%{{ s.share }}</td>
+        </tr>
+      @end
+    @end
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sınıf</th>
+        <th scope="col">Ürün</th>
+        <th scope="col" class="ax-num">Tüketim miktarı</th>
+        <th scope="col" class="ax-num">Tüketim değeri</th>
+        <th scope="col" class="ax-num">Pay</th>
+        <th scope="col" class="ax-num">Birikimli pay</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>@!component('ui::components/badge', { text: r.class, variant: r.variant })</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td class="ax-num">{{ r.value }}</td>
+          <td class="ax-num">%{{ r.share }}</td>
+          <td class="ax-num">%{{ r.cumulativeShare }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-pie', title: 'Tüketim yok', description: 'Bu dönemde müşteriye, üretime ya da fireye çıkış yok.' })
+  @end
+@end

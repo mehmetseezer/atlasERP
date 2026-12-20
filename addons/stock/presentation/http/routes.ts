@@ -7,6 +7,8 @@ import * as transfers from './controllers/transfers.controller.ts'
 import * as stock from './controllers/stock.controller.ts'
 import * as counts from './controllers/counts.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import * as lots from './controllers/lots.controller.ts'
+import * as valuation from './controllers/valuation.controller.ts'
 // atlas:imports
 
 /** Stok yönetimi ekranları: /stock/... */
@@ -35,6 +37,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/locations/:id/delete', 'locations.destroy', MANAGE, location.destroy],
     ['GET', '/settings', 'settings.show', READ, settings.show],
     ['POST', '/settings', 'settings.update', p('stock.settings.manage'), settings.update],
+    ['POST', '/settings/consistency', 'settings.consistency', p('stock.settings.manage'), settings.consistency],
     ...(Object.keys(transfers.KINDS) as transfers.Kind[]).flatMap((kind): Array<[Method, string, string, RouteAccess, Handler]> => [
       ['GET', `/${kind}`, `${kind}.index`, T('read'), transfers.index(kind)],
       ['GET', `/${kind}/new`, `${kind}.new`, T('create'), transfers.create(kind)],
@@ -42,6 +45,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ]),
     ['GET', '/transfers/:id', 'transfers.show', T('read'), transfers.show],
     ['POST', '/transfers/:id', 'transfers.update', T('update'), transfers.update],
+    ['GET', '/transfers/:id/print', 'transfers.print', T('read'), transfers.print],
     ['POST', '/transfers/:id/lines', 'transfers.lines.store', T('update'), transfers.addLine],
     ['POST', '/transfers/:id/lines/:lineId/remove', 'transfers.lines.remove', T('update'), transfers.removeLine],
     ['POST', '/transfers/:id/confirm', 'transfers.confirm', T('confirm'), transfers.act('confirm')],
@@ -51,6 +55,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/transfers/:id/validate', 'transfers.validate', T('validate'), transfers.validate],
     ['GET', '/quants', 'quants.index', READ, stock.quants],
     ['GET', '/moves', 'moves.index', READ, stock.moves],
+    ['GET', '/lots', 'lots.index', READ, lots.index],
+    ['GET', '/lots/:id', 'lots.show', READ, lots.show],
+    ['POST', '/lots/:id', 'lots.update', MANAGE, lots.update],
     ['GET', '/counts', 'counts.index', p('stock.count.read'), counts.index],
     ['GET', '/counts/new', 'counts.new', p('stock.count.create'), counts.create],
     ['POST', '/counts', 'counts.store', p('stock.count.create'), counts.store],
@@ -63,6 +70,13 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/inventory', 'reports.inventory', p('stock.valuation.read'), reports.inventory],
     ['GET', '/reports/expiry', 'reports.expiry', READ, reports.expiry],
     ['GET', '/reports/count-differences', 'reports.count-differences', p('stock.count.read'), reports.countDifferences],
+    ['GET', '/reports/aging', 'reports.aging', p('stock.valuation.read'), reports.aging],
+    ['GET', '/reports/abc', 'reports.abc', p('stock.valuation.read'), reports.abc],
+    ['GET', '/reports/turnover', 'reports.turnover', p('stock.valuation.read'), reports.turnover],
+    ['GET', '/reports/dead-stock', 'reports.dead-stock', p('stock.valuation.read'), reports.deadStock],
+    ['GET', '/valuations', 'valuations.index', p('stock.valuation.read'), valuation.index],
+    ['GET', '/cost-closings', 'cost-closings.index', p('stock.valuation.read'), valuation.closings],
+    ['POST', '/cost-closings', 'cost-closings.store', p('stock.valuation.close'), valuation.close],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })

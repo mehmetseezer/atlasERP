@@ -5,7 +5,8 @@
     tabs: [{ label: title, active: true }],
     groups: [
       { caption: 'Kayıt', items: canCreate ? [{ text: kind === 'quotation' ? 'Yeni teklif' : 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
-      { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] }
+      { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] },
+      { caption: 'Veri', items: canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
     ]
   })
   @!component('ui::components/page_header', {

@@ -1,0 +1,49 @@
+{{-- Stok yönetimi · Değerleme · Stok değerleme (muhasebeye giden değerleme kayıtları) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Stok değerleme', active: true }],
+    groups: [{ caption: 'Hesap rolü', items: filters }]
+  })
+  @!component('ui::components/page_header', { title: 'Stok değerleme', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Stok değerleme' }], meta: [{ text: range }, { text: rows.length + ' kayıt' }] })
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+    @if(role)
+      <input type="hidden" name="role" value="{{ role }}" />
+    @end
+    @component('ui::components/field_group', { title: 'Dönem' })
+      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: data.from })
+      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: data.to })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
+  </form>
+  @if(rows.length)
+    @!component('ui::components/kv_list', { items: totals.map((t) => ({ label: t.label, value: t.value + ' ' + data.currencyCode })) })
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Hesap rolü</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col" class="ax-num">Tutar</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.day }}</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.roleLabel }}</td>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.reason }}</a>
+            @else
+              {{ r.reason }}
+            @end
+          </td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td class="ax-num">{{ r.value }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-coins', title: 'Değerleme kaydı yok', description: 'Bu dönemde değer değiştiren stok hareketi yok.' })
+  @end
+@end

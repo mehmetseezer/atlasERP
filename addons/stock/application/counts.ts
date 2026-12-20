@@ -26,6 +26,7 @@ import {
 } from '../contracts/index.ts'
 import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
 import { COUNT, COUNT_RESOURCE, SEQUENCES, type StockDeps } from './deps.ts'
+import { countDifferenceAlert } from './alerts.ts'
 import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
 import type { CountLineRow, CountRow, LocationRow } from './rows.ts'
@@ -316,6 +317,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),
     })
   if (posted.length) await ctx.activity.note(COUNT_RESOURCE, c.id, `${posted.length} fark hareketi oluşturuldu.`)
+  await countDifferenceAlert(deps, ctx, c, posted)
   return done
 }
 

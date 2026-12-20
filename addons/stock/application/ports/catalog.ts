@@ -1,4 +1,5 @@
 /** Stokun dışarıdan okuduğu bilgiler: ürün (product) ve şirket para birimi (base). */
+import type { StockLetterheadDto } from '../../contracts/index.ts'
 export interface StockProduct {
   readonly variantId: string
   readonly code: string
@@ -16,4 +17,8 @@ export interface Catalog {
   /** Ürüne özel çevrim dahil birim çevrimi; sonuç hedef birimin basamağına yuvarlanır. */
   convert(variantId: string, qty: string, from: string, to: string): Promise<string>
   currencyCode(): Promise<string>
+  /** Şirketin etkin kullanıcıları (bildirim alıcısı seçmek için) */
+  users(): Promise<Array<{ readonly id: string; readonly name: string }>>
+  /** Yazdırma anteti için şirket kartı */
+  company(): Promise<StockLetterheadDto>
 }

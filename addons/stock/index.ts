@@ -8,7 +8,8 @@ import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
-import { COUNT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
+import { CanShip, ReceiptDestination, TransferPanel } from './contracts/index.ts'
+import { COUNT_RESOURCE, LOT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
@@ -17,6 +18,12 @@ import { stockQueryHandlers } from './application/stock-queries.ts'
 import { orderCommandHandlers } from './application/orders.ts'
 import { countCommandHandlers, countQueryHandlers } from './application/counts.ts'
 import { reportQueryHandlers } from './application/reports.ts'
+import { analysisQueryHandlers } from './application/analysis.ts'
+import { alertCommandHandlers, alertJobs } from './application/alerts.ts'
+import { lotHandlers } from './application/lots.ts'
+import { consistencyCommandHandlers } from './application/consistency.ts'
+import { valuationHandlers } from './application/valuation.ts'
+import { outputCommandHandlers } from './application/output.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -32,11 +39,15 @@ export default defineModule({
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
     registerProductChecks(ctx.extensions, deps.t)
+    for (const point of [CanShip, TransferPanel, ReceiptDestination]) ctx.extensions.declare(point)
     ctx.customFields.target({ type: WAREHOUSE_RESOURCE, label: 'Depo' })
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
     ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })
     ctx.customFields.target({ type: COUNT_RESOURCE, label: 'Stok sayımı' })
+    ctx.customFields.target({ type: LOT_RESOURCE, label: 'Lot / seri' })
     for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
+    const lots = lotHandlers(deps)
+    const valuation = valuationHandlers(deps)
     const commands: unknown[] = [
       ...warehouseCommandHandlers(deps),
       ...locationCommandHandlers(deps),
@@ -44,6 +55,11 @@ export default defineModule({
       ...transferCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...countCommandHandlers(deps),
+      ...alertCommandHandlers(deps),
+      ...lots.commands,
+      ...consistencyCommandHandlers(deps),
+      ...outputCommandHandlers(deps),
+      ...valuation.commands,
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -54,10 +70,17 @@ export default defineModule({
       ...stockQueryHandlers(deps),
       ...countQueryHandlers(deps),
       ...reportQueryHandlers(deps),
+      ...analysisQueryHandlers(deps),
+      ...lots.queries,
+      ...valuation.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
+    // Bildirim taraması her sabah 07:00'de (ATLAS_STOCK_ALERTS_CRON ile değişir).
+    const alerts = alertJobs()
+    ctx.jobs.register(alerts.job as never)
+    ctx.jobs.schedule(alerts.schedule(process.env.ATLAS_STOCK_ALERTS_CRON || '0 7 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },

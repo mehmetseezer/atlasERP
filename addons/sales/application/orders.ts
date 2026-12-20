@@ -17,6 +17,7 @@ import {
   ConfirmSalesOrder,
   CreateSalesOrder,
   DeleteSalesOrder,
+  ExportSalesOrders,
   GetOpenOrderExposure,
   GetSalesOrder,
   ListOpenOrdersByCustomer,
@@ -29,6 +30,7 @@ import {
   type SalesLineInput,
   type SalesOrderDetailDto,
   type SalesOrderDto,
+  type SalesOrderExportDto,
   type SalesOrderInput,
 } from '../contracts/index.ts'
 import { ORDER_ACTIONS } from '../domain/sales.ts'
@@ -55,6 +57,7 @@ import {
   O_CONFIRM,
   O_CREATE,
   O_DELETE,
+  O_EXPORT,
   O_READ,
   O_UPDATE,
   type SalesDeps,
@@ -255,7 +258,51 @@ export function orderQueryHandlers(deps: SalesDeps) {
       return { amount: open.amount.toDecimalString(), currencyCode: LOCAL_CURRENCY, orderCount: open.count }
     },
   }
-  return [list, get, open, exposure]
+  const STATUS: Record<string, string> = { draft: 'Taslak', pending_approval: 'Onayda', on_hold: 'Bloke', confirmed: 'Onaylı', done: 'Tamamlandı', cancelled: 'İptal' }
+  const LEVEL: Record<string, string> = { none: 'Yok', to_invoice: 'Faturalanacak', partial: 'Kısmi', full: 'Tamamı' }
+  const exportOrders: QueryHandlerRegistration<ListFilter, SalesOrderExportDto> = {
+    query: ExportSalesOrders,
+    access: O_EXPORT,
+    async handle(input, ctx) {
+      const rows = await list.handle(input ?? {}, ctx)
+      const columns = [
+        { key: 'number', label: 'Sipariş no' },
+        { key: 'date', label: 'Tarih' },
+        { key: 'customer_code', label: 'Müşteri kodu' },
+        { key: 'customer', label: 'Müşteri' },
+        { key: 'status', label: 'Durum' },
+        { key: 'requested_date', label: 'İstenen teslim' },
+        { key: 'customer_po', label: 'Müşteri sipariş no' },
+        { key: 'currency', label: 'Para birimi' },
+        { key: 'subtotal', label: 'Matrah' },
+        { key: 'tax', label: 'KDV' },
+        { key: 'total', label: 'Toplam' },
+        { key: 'total_local', label: 'Toplam (yerel)' },
+        { key: 'delivery', label: 'Sevk' },
+        { key: 'invoice', label: 'Fatura' },
+      ]
+      return {
+        columns,
+        rows: rows.map((o) => ({
+          number: o.number,
+          date: o.documentDate,
+          customer_code: o.customerCode,
+          customer: o.customerName,
+          status: STATUS[o.status] ?? o.status,
+          requested_date: o.requestedDate,
+          customer_po: o.customerPoNo,
+          currency: o.currencyCode,
+          subtotal: o.totals.subtotal,
+          tax: o.totals.tax,
+          total: o.totals.total,
+          total_local: o.totals.totalLocal,
+          delivery: LEVEL[o.deliveryStatus] ?? o.deliveryStatus,
+          invoice: LEVEL[o.invoiceStatus] ?? o.invoiceStatus,
+        })),
+      }
+    },
+  }
+  return [list, get, open, exposure, exportOrders]
 }
 
 export function orderCommandHandlers(deps: SalesDeps) {

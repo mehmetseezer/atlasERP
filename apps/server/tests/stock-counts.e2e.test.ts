@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
+/** Sayım tarihi bugün olmalı: tarihsiz doğrulanan girişler bugünün tarihini alır ve hareket listesi tarihe göre sıralanır. */
+const TODAY = new Date().toISOString().slice(0, 10)
 
 interface CountLine {
   id: string
@@ -47,7 +49,7 @@ describe('Stok · sayım ve raporlar', () => {
     const t = await run<{ id: string; lines: Array<{ id: string }> }>('stock.create-transfer.v1', {
       type: 'receipt',
       warehouseId,
-      scheduledDate: opts.date ?? '2026-12-19',
+      scheduledDate: opts.date ?? TODAY,
       ...(opts.to ? { toLocationId: opts.to } : {}),
       lines: [{ variantId, qty, unitCost }],
     })
@@ -81,7 +83,7 @@ describe('Stok · sayım ve raporlar', () => {
     const b = await product('Somun')
     await receive(a, '10', '10', { to: shelfId })
     await receive(b, '10', '5', { to: shelfId })
-    const draft = await run<Count>('stock.create-count.v1', { warehouseId, locationId: shelfId, type: 'cycle', countDate: '2026-12-19', freeze: true })
+    const draft = await run<Count>('stock.create-count.v1', { warehouseId, locationId: shelfId, type: 'cycle', countDate: TODAY, freeze: true })
     expect(draft).toMatchObject({ status: 'draft', freeze: true, lineCount: 0 })
     const started = await run<Count>('stock.start-count.v1', { id: draft.id })
     expect(started.status).toBe('in_progress')
@@ -122,7 +124,7 @@ describe('Stok · sayım ve raporlar', () => {
     const a = await product('Pul')
     const other = await product('Rondela')
     await receive(a, '5', '1')
-    const c = await run<Count>('stock.create-count.v1', { warehouseId, type: 'product', variantIds: [a], countDate: '2026-12-19', freeze: true })
+    const c = await run<Count>('stock.create-count.v1', { warehouseId, type: 'product', variantIds: [a], countDate: TODAY, freeze: true })
     await run('stock.start-count.v1', { id: c.id })
     await expect(receive(a, '1', '1')).rejects.toThrow(/sayımı sürüyor/)
     await receive(other, '1', '1')
@@ -135,7 +137,7 @@ describe('Stok · sayım ve raporlar', () => {
     const a = await product('Kalem')
     const lotted = await product('Boya', 'lot')
     await receive(a, '10', '2')
-    const c = await run<Count>('stock.create-count.v1', { warehouseId, type: 'full', countDate: '2026-12-19', freeze: false })
+    const c = await run<Count>('stock.create-count.v1', { warehouseId, type: 'full', countDate: TODAY, freeze: false })
     const started = await run<Count>('stock.start-count.v1', { id: c.id })
     // Sayım sürerken 4 adet giriş: sayılan 10 olduğu için fark sıfırdır, giriş korunur.
     await receive(a, '4', '2')
@@ -182,8 +184,8 @@ describe('Stok · sayım ve raporlar', () => {
     expect((await client.login(ADMIN.email, ADMIN.password)).status).toBe(303)
     for (const path of ['/stock/counts', '/stock/counts/new', '/stock/reports/inventory', '/stock/reports/expiry', '/stock/reports/count-differences', '/stock/workspace'])
       expect((await client.get(path)).status, path).toBe(200)
-    expect((await client.post('/stock/counts', { warehouseId, type: 'product', countDate: '2026-12-19' })).status).toBe(422)
-    const created = await client.post('/stock/counts', { warehouseId, type: 'product', variantIds: v, countDate: '2026-12-19', freeze: 'on' })
+    expect((await client.post('/stock/counts', { warehouseId, type: 'product', countDate: TODAY })).status).toBe(422)
+    const created = await client.post('/stock/counts', { warehouseId, type: 'product', variantIds: v, countDate: TODAY, freeze: 'on' })
     expect(created.status).toBe(303)
     const url = created.headers.get('location')!.replace(/\?.*$/, '')
     const id = url.split('/').pop()!

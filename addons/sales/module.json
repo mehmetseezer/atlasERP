@@ -19,7 +19,13 @@
       "finance": "^1.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
   "data": {
     "tablePrefix": "sales_",
     "tables": [
@@ -123,6 +129,7 @@
     "sales.order.confirm",
     "sales.order.cancel",
     "sales.order.close",
+    "sales.order.export",
     "sales.order.release-hold",
     "sales.order.record-fulfilment",
     "sales.return.read",
