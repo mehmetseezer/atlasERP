@@ -1,0 +1,191 @@
+{{-- Satın alma · Satın alma talebi (Modül Kitapçığı 15.5 "Talep", 15.6 iş kuralı 2) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Satın alma talebi' : 'Yeni satın alma talebi', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: (editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'requisition-form' }] : []).concat(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : []) },
+      { caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', {
+      number: doc.number,
+      title: doc.reason || 'Satın alma talebi',
+      variant: badge.variant === 'success' ? 'success' : 'neutral',
+      badge: badge,
+      meta: meta
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni satın alma talebi', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Talepler', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('purchase::partials/_messages')
+  @if(issues.length > 1 || (issues.length === 1 && !editable))
+    @!component('ui::components/alert', { variant: 'danger', message: issues.join(' · '), layout: 'multiline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(doc && doc.decisionNote && (doc.status === 'rejected' || doc.status === 'approved'))
+    @!component('ui::components/alert', { variant: doc.status === 'rejected' ? 'warning' : 'info', message: (doc.status === 'rejected' ? 'Ret gerekçesi: ' : 'Onay notu: ') + doc.decisionNote, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(doc && doc.status === 'submitted' && doc.approvalRequestId)
+    @!component('ui::components/alert', { variant: 'info', message: 'Talep onay kuralına takıldı; karar onay talebi üzerinden verilecek.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="requisition-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="lineCount" value="{{ rows.length }}" />
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İhtiyaç' })
+          @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: values.reason, rows: 2, readonly: !editable, error: err('reason') })
+          @!component('ui::components/datepicker', { name: 'neededBy', label: 'İhtiyaç tarihi', value: values.neededBy, disabled: !editable, error: err('neededBy') })
+        @end
+        @component('ui::components/field_group', { title: 'Organizasyon' })
+          @!component('ui::components/input', { name: 'department', label: 'Departman', value: values.department, readonly: !editable, error: err('department') })
+          @if(stockInstalled)
+            @!component('ui::components/select', { name: 'warehouseId', label: 'Teslim deposu', value: values.warehouseId, options: options.warehouses, placeholder: 'Varsayılan depo', disabled: !editable, error: err('warehouseId') })
+          @end
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Satırlar', open: true })
+      @if(err('lines'))
+        @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+      @end
+      @if(editable)
+        <p class="ax-muted" style="margin: 0 0 8px">Katalogdaki ürünü seçin ya da katalog dışı ihtiyaç için açıklama ve birim girin. Boş satırlar kaydedilmez.</p>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col" style="min-width: 220px">Ürün</th>
+            <th scope="col" style="min-width: 180px">Açıklama</th>
+            <th scope="col" class="ax-num">Miktar</th>
+            <th scope="col">Birim</th>
+            <th scope="col" class="ax-num">Tahmini birim fiyat (TL)</th>
+            <th scope="col" style="min-width: 200px">Önerilen tedarikçi</th>
+          @end
+          @each((l, i) in rows)
+            <tr>
+              <td>
+                @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, options: options.variants, searchable: true, placeholder: 'Katalog dışı', size: 'sm', error: err('lines.' + i + '.variantId') })
+              </td>
+              <td>
+                <input class="ax-input ax-input--sm" name="l{{ i }}_description" value="{{ l.description }}" aria-label="Açıklama {{ i + 1 }}" />
+                @if(err('lines.' + i + '.description'))
+                  <p class="ax-field__error">{{ err('lines.' + i + '.description') }}</p>
+                @end
+              </td>
+              <td class="ax-num">
+                <input class="ax-input ax-input--sm" name="l{{ i }}_qty" value="{{ l.qty }}" inputmode="decimal" aria-label="Miktar {{ i + 1 }}" style="text-align: right; width: 100px" />
+                @if(err('lines.' + i + '.qty'))
+                  <p class="ax-field__error">{{ err('lines.' + i + '.qty') }}</p>
+                @end
+              </td>
+              <td>
+                @!component('ui::components/select', { name: 'l' + i + '_uomCode', value: l.uomCode, options: options.units, placeholder: 'Ürünün birimi', size: 'sm', error: err('lines.' + i + '.uomCode') })
+              </td>
+              <td class="ax-num">
+                <input class="ax-input ax-input--sm" name="l{{ i }}_estimatedPrice" value="{{ l.estimatedPrice }}" inputmode="decimal" aria-label="Tahmini fiyat {{ i + 1 }}" style="text-align: right; width: 120px" />
+              </td>
+              <td>
+                @!component('ui::components/select', { name: 'l' + i + '_suggestedSupplierId', value: l.suggestedSupplierId, options: options.suppliers, searchable: true, placeholder: 'Alıcı seçsin', size: 'sm', error: err('lines.' + i + '.suggestedSupplierId') })
+              </td>
+            </tr>
+          @end
+        @end
+      @elseif(view.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Ürün</th>
+            <th scope="col" class="ax-num">Miktar</th>
+            <th scope="col">Birim</th>
+            <th scope="col" class="ax-num">Tahmini fiyat</th>
+            <th scope="col">Önerilen tedarikçi</th>
+            <th scope="col">Sipariş</th>
+          @end
+          @each(l in view)
+            <tr>
+              <td>{{ l.name }} @if(l.code)<span class="ax-muted ax-mono">{{ l.code }}</span>@else<span class="ax-muted">(katalog dışı)</span>@end</td>
+              <td class="ax-num">{{ l.qty }}</td>
+              <td class="ax-mono">{{ l.uomCode }}</td>
+              <td class="ax-num">{{ l.price }}</td>
+              <td>{{ l.supplier }}</td>
+              <td>
+                @if(l.orderNo)
+                  <a href="{{ l.orderUrl }}" class="ax-mono">{{ l.orderNo }}</a>
+                @else
+                  <span class="ax-muted">–</span>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  </form>
+  @if(decidable)
+    @component('ui::components/accordion', { title: 'Karar', open: true })
+      <form method="POST" action="{{ links.act('reject') }}" data-turbo="false" class="ax-form-grid">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+        @component('ui::components/field_group', { title: 'Reddet' })
+          @!component('ui::components/textarea', { name: 'note', label: 'Ret gerekçesi', rows: 2, required: true })
+          @!component('ui::components/button', { text: 'Reddet', icon: 'ti ti-x', variant: 'danger', type: 'submit' })
+        @end
+      </form>
+    @end
+  @end
+  @if(convertible && view.some((l) => l.open))
+    @component('ui::components/accordion', { title: 'Siparişe aktar', open: true })
+      <p class="ax-muted" style="margin: 0 0 8px">Seçilen satırlar tedarikçiye göre gruplanır ve her tedarikçi için bir taslak sipariş açılır. Fiyat tedarikçi fiyatı, sözleşme ya da son alış fiyatından; bulunamazsa talepteki tahmini fiyattan gelir.</p>
+      <form method="POST" action="{{ links.act('convert') }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col" style="width: 40px">Aktar</th>
+            <th scope="col">Talep satırı</th>
+            <th scope="col" class="ax-num">Miktar</th>
+            <th scope="col" style="min-width: 220px">Tedarikçi</th>
+            <th scope="col" style="min-width: 220px">Ürün</th>
+          @end
+          @each(l in view)
+            @if(l.open)
+              <tr>
+                <td><input type="checkbox" name="c_{{ l.id }}" value="true" checked aria-label="Aktar: {{ l.name }}" /></td>
+                <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
+                <td class="ax-num">{{ l.qty }} {{ l.uomCode }}</td>
+                <td>
+                  @!component('ui::components/select', { name: 's_' + l.id, value: l.supplierId, options: options.suppliers, searchable: true, placeholder: 'Tedarikçi seçin', size: 'sm' })
+                </td>
+                <td>
+                  @if(l.catalog)
+                    <span class="ax-muted">Talepteki ürün</span>
+                  @else
+                    @!component('ui::components/select', { name: 'v_' + l.id, value: '', options: options.variants, searchable: true, placeholder: 'Ürün seçin', size: 'sm' })
+                  @end
+                </td>
+              </tr>
+            @end
+          @end
+        @end
+        <div style="margin-top: 12px">
+          @!component('ui::components/button', { text: 'Taslak sipariş oluştur', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  @end
+@end

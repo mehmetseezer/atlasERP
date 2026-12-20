@@ -3,6 +3,7 @@ import { NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetPurchaseLookups,
+  GetRequisitionLookups,
   GetPurchaseSettings,
   GetSupplierDefaults,
   UpdatePurchaseSettings,
@@ -96,36 +97,43 @@ export function settingsQueryHandlers(deps: PurchaseDeps) {
     access: O_READ,
     handle: async () => toSettings(await loadSettings(deps)),
   }
+  const loadLookups = async (): Promise<PurchaseLookupsDto> => {
+    const [suppliers, variants, currencies, paymentTerms, incoterms, users, units, withholdings, warehouses] =
+      await Promise.all([
+        deps.partners.suppliers(),
+        deps.products.variants(),
+        deps.refs.currencies(),
+        deps.refs.paymentTerms(),
+        deps.refs.incoterms(),
+        deps.refs.users(),
+        deps.products.units(),
+        deps.refs.withholdings(),
+        deps.modules.has('stock') ? deps.warehouses.list() : Promise.resolve([]),
+      ])
+    return {
+      suppliers,
+      variants,
+      currencies,
+      paymentTerms,
+      incoterms,
+      users,
+      units,
+      withholdings: withholdings.map((w) => ({ code: w.code, name: w.name })),
+      warehouses,
+      stockInstalled: deps.modules.has('stock'),
+      financeInstalled: deps.modules.has('finance'),
+    }
+  }
   const lookups: QueryHandlerRegistration<Record<string, never>, PurchaseLookupsDto> = {
     query: GetPurchaseLookups,
     access: O_READ,
-    async handle() {
-      const [suppliers, variants, currencies, paymentTerms, incoterms, users, units, withholdings, warehouses] =
-        await Promise.all([
-          deps.partners.suppliers(),
-          deps.products.variants(),
-          deps.refs.currencies(),
-          deps.refs.paymentTerms(),
-          deps.refs.incoterms(),
-          deps.refs.users(),
-          deps.products.units(),
-          deps.refs.withholdings(),
-          deps.modules.has('stock') ? deps.warehouses.list() : Promise.resolve([]),
-        ])
-      return {
-        suppliers,
-        variants,
-        currencies,
-        paymentTerms,
-        incoterms,
-        users,
-        units,
-        withholdings: withholdings.map((w) => ({ code: w.code, name: w.name })),
-        warehouses,
-        stockInstalled: deps.modules.has('stock'),
-        financeInstalled: deps.modules.has('finance'),
-      }
-    },
+    handle: loadLookups,
+  }
+  // Talep eden çalışanın sipariş görme izni olmayabilir: talep ekranı aynı listeleri bu sorguyla alır.
+  const requisitionLookups: QueryHandlerRegistration<Record<string, never>, PurchaseLookupsDto> = {
+    query: GetRequisitionLookups,
+    access: { permission: 'purchase.requisition.read' },
+    handle: loadLookups,
   }
   const defaults: QueryHandlerRegistration<{ supplierId: string }, SupplierDefaultsDto> = {
     query: GetSupplierDefaults,
@@ -149,7 +157,7 @@ export function settingsQueryHandlers(deps: PurchaseDeps) {
       }
     },
   }
-  return [settings, lookups, defaults]
+  return [settings, lookups, requisitionLookups, defaults]
 }
 
 export function settingsCommandHandlers(deps: PurchaseDeps) {
@@ -163,7 +171,8 @@ export function settingsCommandHandlers(deps: PurchaseDeps) {
       if ((current?.version ?? 0) !== input.version)
         throw new ValidationError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.', [])
       const patch = {
-        receipt_on_confirm: input.receiptOnConfirm === undefined ? before.receipt_on_confirm : input.receiptOnConfirm ? 1 : 0,
+        receipt_on_confirm:
+          input.receiptOnConfirm === undefined ? before.receipt_on_confirm : input.receiptOnConfirm ? 1 : 0,
         receipt_tolerance: input.receiptTolerance ?? before.receipt_tolerance,
         price_tolerance_percent: input.priceTolerancePercent ?? before.price_tolerance_percent,
         price_tolerance_amount: input.priceToleranceAmount ?? before.price_tolerance_amount,

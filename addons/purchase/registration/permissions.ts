@@ -1,8 +1,18 @@
 import type { PermissionRegistry } from '@atlas/sdk'
 
-/** Modül Kitapçığı 15.9 "İzinler" (sipariş, tedarikçi fiyatı ve ayarlar). */
+/** Modül Kitapçığı 15.9 "İzinler" (talep, sipariş, iade, tedarikçi fiyatı ve ayarlar). */
 export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('purchase.workspace.read', { label: 'Satın alma çalışma alanını görüntüle' })
+  permissions.define('purchase.requisition.read', { label: 'Satın alma taleplerini görüntüle' })
+  permissions.define('purchase.requisition.read-all', {
+    label: 'Tüm satın alma taleplerini görüntüle (yoksa yalnızca kendi talepleri)',
+  })
+  permissions.define('purchase.requisition.create', { label: 'Satın alma talebi aç' })
+  permissions.define('purchase.requisition.update', { label: 'Taslak satın alma talebini düzenle, iptal et ve sil' })
+  permissions.define('purchase.requisition.submit', { label: 'Satın alma talebini onaya gönder' })
+  permissions.define('purchase.requisition.approve', {
+    label: 'Onay kuralına takılmayan satın alma taleplerini onayla veya reddet',
+  })
   permissions.define('purchase.order.read', { label: 'Satın alma siparişlerini görüntüle' })
   permissions.define('purchase.order.read-all', {
     label: 'Tüm satın alma siparişlerini görüntüle (yoksa yalnızca kendi siparişleri)',

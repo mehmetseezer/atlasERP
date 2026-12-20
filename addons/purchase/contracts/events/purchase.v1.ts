@@ -68,3 +68,42 @@ export function parsePurchaseOrderRefV1(payload: unknown): OrderRefV1Payload {
     supplierId: text(v.supplierId, 'supplierId'),
   }
 }
+
+/** Talep onaylandı (Modül Kitapçığı 15.8). */
+export interface RequisitionApprovedV1Payload {
+  readonly requisitionId: string
+  readonly number: string
+  readonly requestedBy: string | null
+  readonly source: string
+  readonly originRef: string
+  readonly lines: ReadonlyArray<{
+    readonly lineId: string
+    readonly variantId: string | null
+    readonly description: string
+    readonly qty: string
+    readonly uomCode: string
+  }>
+}
+export const PurchaseRequisitionApprovedV1 = defineEvent<RequisitionApprovedV1Payload>('purchase.requisition-approved.v1')
+
+export function parsePurchaseRequisitionApprovedV1(payload: unknown): RequisitionApprovedV1Payload {
+  const v = obj(payload)
+  if (!Array.isArray(v.lines)) throw new Error('lines dizi olmalı')
+  return {
+    requisitionId: text(v.requisitionId, 'requisitionId'),
+    number: text(v.number, 'number'),
+    requestedBy: optText(v.requestedBy, 'requestedBy'),
+    source: text(v.source, 'source'),
+    originRef: anyText(v.originRef),
+    lines: v.lines.map((l) => {
+      const x = obj(l)
+      return {
+        lineId: text(x.lineId, 'lineId'),
+        variantId: optText(x.variantId, 'variantId'),
+        description: anyText(x.description),
+        qty: text(x.qty, 'qty'),
+        uomCode: text(x.uomCode, 'uomCode'),
+      }
+    }),
+  }
+}

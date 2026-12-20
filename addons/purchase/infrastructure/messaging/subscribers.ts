@@ -12,7 +12,16 @@ import {
 import { APPROVAL_ORDER } from '../../application/deps.ts'
 import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
 import { RecordStockReceipt } from '../../application/receipts.ts'
+import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
 import { ReceiptDoneV1, parseTransferDoneV1 } from '../adapters/stock.ts'
+
+/** Onay sonucu belge türüne göre sipariş veya talep komutuna gider. */
+const applyCommand = (documentType: string) =>
+  documentType === APPROVAL_ORDER
+    ? ApplyPurchaseOrderApproval
+    : documentType === APPROVAL_REQUISITION
+      ? ApplyPurchaseRequisitionApproval
+      : undefined
 
 export function registerSubscribers(subscribe: SubscriberRegistry): void {
   subscribe.register({
@@ -20,8 +29,9 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: ApprovalGrantedV1,
     async handle(envelope, ctx) {
       const e = parseApprovalGrantedV1(envelope.payload)
-      if (e.documentType !== APPROVAL_ORDER) return
-      await ctx.commands.dispatch(ApplyPurchaseOrderApproval, {
+      const command = applyCommand(e.documentType)
+      if (!command) return
+      await ctx.commands.dispatch(command, {
         requestId: e.requestId,
         documentId: e.documentId,
         decision: 'granted',
@@ -33,8 +43,9 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: ApprovalRejectedV1,
     async handle(envelope, ctx) {
       const e = parseApprovalRejectedV1(envelope.payload)
-      if (e.documentType !== APPROVAL_ORDER) return
-      await ctx.commands.dispatch(ApplyPurchaseOrderApproval, {
+      const command = applyCommand(e.documentType)
+      if (!command) return
+      await ctx.commands.dispatch(command, {
         requestId: e.requestId,
         documentId: e.documentId,
         decision: 'rejected',

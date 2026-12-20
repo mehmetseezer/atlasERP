@@ -65,7 +65,7 @@ describe('Example modülü uçtan uca', () => {
       { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'example', version: '1.0.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'product', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'purchase', version: '0.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'purchase', version: '0.3.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'stock', version: '0.4.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
@@ -87,7 +87,7 @@ describe('Example modülü uçtan uca', () => {
       { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'example', version: '1.0.0', state: 'READY', installState: 'ENABLED' },
       { id: 'product', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'purchase', version: '0.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'purchase', version: '0.3.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'stock', version: '0.4.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])

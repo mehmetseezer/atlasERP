@@ -1,0 +1,43 @@
+{{-- Satın alma · Satın alma talepleri (Modül Kitapçığı 15.7) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'purchase', events: ['purchase.requisition-approved.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satın alma talepleri', active: true }],
+    groups: [{ caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni talep', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Satın alma talepleri',
+    breadcrumbs: [{ label: 'Satın alma' }, { label: 'Satın alma talepleri' }],
+    meta: statusLabel ? [{ text: rows.length + ' talep' }, { text: statusLabel }] : [{ text: rows.length + ' talep' }]
+  })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Talep eden</th>
+        <th scope="col">Departman</th>
+        <th scope="col">İhtiyaç tarihi</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col" class="ax-num">Aktarılan satır</th>
+        <th scope="col" class="ax-num">Tahmini tutar</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.requester }}</td>
+          <td>{{ r.department }}</td>
+          <td style="white-space: nowrap">{{ r.neededBy }}</td>
+          <td>{{ r.source }}</td>
+          <td class="ax-num">{{ r.lines }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-description', title: 'Talep yok', description: 'Satın alma ihtiyacınızı "Yeni talep" ile bildirin; onaylanan talep alıcı tarafından siparişe aktarılır.' })
+  @end
+@end
