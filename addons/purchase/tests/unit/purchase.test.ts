@@ -6,10 +6,13 @@ import {
   cancelBlocker,
   choosePrice,
   computePurchaseLine,
+  netUnitPrice,
   parsePercent,
   pickSupplierPrice,
   receiptLimit,
+  priceWithinTolerance,
   receiptStatusOf,
+  unitPriceToLocal,
 } from '../../domain/purchase.ts'
 
 const price = (over: Partial<Parameters<typeof pickSupplierPrice>[0][number]> = {}) => ({
@@ -88,5 +91,20 @@ describe('purchase · kabul ve fatura durumu', () => {
   it('kabul toleransı (iş kuralı 5)', () => {
     expect(receiptLimit('100', parsePercent('5')!)).toBe('105')
     expect(receiptLimit('10', parsePercent('0')!)).toBe('10')
+  })
+})
+
+describe('üçlü eşleştirme yardımcıları (iş kuralı 6, kabul 4)', () => {
+  it('fiyat toleransı yüzde veya tutar içindeyse kabul eder', () => {
+    expect(priceWithinTolerance('10.0000', '10.4000', parsePercent('2')!, '0')).toBe(false)
+    expect(priceWithinTolerance('10.0000', '10.1500', parsePercent('2')!, '0')).toBe(true)
+    expect(priceWithinTolerance('10.0000', '10.4000', parsePercent('2')!, '0,50')).toBe(true)
+    expect(priceWithinTolerance('10.0000', '9.9000', parsePercent('0')!, '0')).toBe(false)
+    expect(priceWithinTolerance('10.0000', '10.0000', parsePercent('0')!, '0')).toBe(true)
+  })
+  it('iskonto sonrası birim fiyat ve yerel paraya çeviri', () => {
+    expect(netUnitPrice('900.00', '100')).toBe('9.0000')
+    expect(netUnitPrice('100.00', '3')).toBe('33.3333')
+    expect(unitPriceToLocal('10.4000', '34.250000')).toBe('356.2000')
   })
 })

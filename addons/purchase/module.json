@@ -1,7 +1,7 @@
 {
   "id": "purchase",
   "name": "Satın alma",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -64,6 +64,10 @@
       {
         "name": "purchase_requisition_lines",
         "scope": "company"
+      },
+      {
+        "name": "purchase_match_exceptions",
+        "scope": "company"
       }
     ]
   },
@@ -80,12 +84,22 @@
       {
         "name": "purchase.requisition-approved.v1",
         "realtime": true
+      },
+      {
+        "name": "purchase.match-exception-opened.v1",
+        "realtime": true
+      },
+      {
+        "name": "purchase.match-exception-resolved.v1",
+        "realtime": true
       }
     ],
     "subscribes": [
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
-      "stock.receipt-done.v1"
+      "stock.receipt-done.v1",
+      "finance.invoice-posted.v1",
+      "finance.invoice-cancelled.v1"
     ]
   },
   "permissions": [
@@ -109,6 +123,8 @@
     "purchase.order.receive",
     "purchase.return.read",
     "purchase.return.create",
+    "purchase.match.resolve",
+    "purchase.report.read",
     "purchase.supplier-price.read",
     "purchase.supplier-price.manage",
     "purchase.settings.manage"

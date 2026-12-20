@@ -83,3 +83,25 @@ export function issue(method: CostMethod, s: CostState, q: bigint, layers: reado
   const unitCost = divRound(rescale(value, 2, COST + QTY), q)
   return { state: { qty, unitCost: last }, value, unitCost, consumed }
 }
+
+export interface RevalueResult {
+  readonly state: CostState
+  /** Eldeki miktarın değer farkı (ölçek 2): stok değerine */
+  readonly inventory: bigint
+  /** Tüketilmiş miktarın değer farkı (ölçek 2): maliyet farkına */
+  readonly variance: bigint
+}
+
+/**
+ * Girişin maliyet düzeltmesi (satın alma fiyat farkı, üçlü eşleştirme): girişin `q` miktarı birim
+ * başına `delta` değişir; `remaining` kadarı hâlâ eldedir. Ortalamada eldeki değer yeniden
+ * ağırlıklandırılır; FIFO'da katman maliyeti çağıran tarafından güncellenir.
+ */
+export function revalue(method: CostMethod, s: CostState, q: bigint, remaining: bigint, delta: bigint): RevalueResult {
+  const left = min(q, remaining > 0n ? remaining : 0n)
+  const inventory = valueOf(left, delta)
+  const variance = valueOf(q - left, delta)
+  if (method === 'fifo' || s.qty <= 0n || left === 0n) return { state: s, inventory, variance }
+  const unitCost = divRound(s.qty * s.unitCost + left * delta, s.qty)
+  return { state: { qty: s.qty, unitCost }, inventory, variance }
+}

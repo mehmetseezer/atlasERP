@@ -1,0 +1,112 @@
+{{-- Satın alma · Raporlar (Modül Kitapçığı 15.11) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Satın alma raporları', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Satın alma raporları', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Raporlar' }], meta: [{ text: period }] })
+  @include('purchase::partials/_messages')
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px; align-items: end">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+    <div>
+      @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    </div>
+  </form>
+  @!component('ui::components/kv_list', { items: [
+    { label: 'Açık eşleştirme farkı', value: String(exceptions.open) },
+    { label: 'Kabul / ret edilen fark', value: exceptions.accepted + ' / ' + exceptions.rejected },
+    { label: 'Geciken teslimat', value: String(lateCount) },
+    { label: 'Talep onayından siparişe ortalama süre', value: requisitionLeadDays }
+  ] })
+  <div style="height: 12px"></div>
+  @component('ui::components/accordion', { title: 'Satın alma özeti · tedarikçi', open: true })
+    @if(bySupplier.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Tedarikçi</th>
+          <th scope="col" class="ax-num">Sipariş</th>
+          <th scope="col" class="ax-num">Tutar (TL, KDV dahil)</th>
+        @end
+        @each(r in bySupplier)
+          <tr><td>{{ r.supplierName }}</td><td class="ax-num">{{ r.orderCount }}</td><td class="ax-num">{{ r.total }}</td></tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Dönemde onaylı sipariş yok.</p>
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Satın alma özeti · alıcı', open: false })
+    @if(byBuyer.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Alıcı</th>
+          <th scope="col" class="ax-num">Sipariş</th>
+          <th scope="col" class="ax-num">Tutar (TL)</th>
+        @end
+        @each(r in byBuyer)
+          <tr><td>{{ r.buyerName }}</td><td class="ax-num">{{ r.orderCount }}</td><td class="ax-num">{{ r.total }}</td></tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Dönemde onaylı sipariş yok.</p>
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Açık siparişler ve geciken teslimatlar', open: true })
+    @if(openOrders.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Sipariş</th>
+          <th scope="col">Tedarikçi</th>
+          <th scope="col">Beklenen teslim</th>
+          <th scope="col">Kabul</th>
+          <th scope="col" class="ax-num">Tutar (TL)</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(o in openOrders)
+          <tr>
+            <td><a href="{{ o.url }}" class="ax-mono">{{ o.number }}</a></td>
+            <td>{{ o.supplierName }}</td>
+            <td>{{ o.expected }}</td>
+            <td>{{ o.receipt }}</td>
+            <td class="ax-num">{{ o.total }}</td>
+            <td>
+              @if(o.late)
+                @!component('ui::components/badge', { text: 'Gecikti', variant: 'danger' })
+              @else
+                @!component('ui::components/badge', { text: 'Zamanında', variant: 'neutral' })
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Açık sipariş yok.</p>
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Fiyat değişim analizi', open: true })
+    @if(priceChanges.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Ürün</th>
+          <th scope="col">Para birimi</th>
+          <th scope="col" class="ax-num">Alım</th>
+          <th scope="col" class="ax-num">İlk fiyat</th>
+          <th scope="col" class="ax-num">Son fiyat</th>
+          <th scope="col" class="ax-num">En düşük</th>
+          <th scope="col" class="ax-num">En yüksek</th>
+        @end
+        @each(p in priceChanges)
+          <tr>
+            <td>{{ p.variantName }} <span class="ax-muted ax-mono">{{ p.variantCode }}</span></td>
+            <td class="ax-mono">{{ p.currencyCode }}</td>
+            <td class="ax-num">{{ p.purchases }}</td>
+            <td class="ax-num">{{ p.firstText }}</td>
+            <td class="ax-num">@if(p.changed)<strong>{{ p.lastText }}</strong>@else{{ p.lastText }}@end</td>
+            <td class="ax-num">{{ p.minText }}</td>
+            <td class="ax-num">{{ p.maxText }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Dönemde alım yok.</p>
+    @end
+  @end
+@end

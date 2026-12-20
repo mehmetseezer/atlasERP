@@ -14,6 +14,8 @@ import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
 import { RecordStockReceipt } from '../../application/receipts.ts'
 import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
 import { ReceiptDoneV1, parseTransferDoneV1 } from '../adapters/stock.ts'
+import { InvoiceCancelledV1, InvoicePostedV1, toInboundBill, toInboundBillCancel } from '../adapters/finance.ts'
+import { CancelVendorBill, RecordVendorBill } from '../../application/match.ts'
 
 /** Onay sonucu belge türüne göre sipariş veya talep komutuna gider. */
 const applyCommand = (documentType: string) =>
@@ -66,6 +68,22 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         documentNo: e.transferNo,
         lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
       })
+    },
+  })
+  subscribe.register({
+    name: 'purchase.vendor-bill-posted',
+    event: InvoicePostedV1,
+    async handle(envelope, ctx) {
+      const bill = toInboundBill(envelope.payload)
+      if (!bill.lines.length) return
+      await ctx.commands.dispatch(RecordVendorBill, bill)
+    },
+  })
+  subscribe.register({
+    name: 'purchase.vendor-bill-cancelled',
+    event: InvoiceCancelledV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(CancelVendorBill, toInboundBillCancel(envelope.payload))
     },
   })
 }

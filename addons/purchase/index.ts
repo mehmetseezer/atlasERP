@@ -23,6 +23,8 @@ import {
   requisitionHooks,
   requisitionQueryHandlers,
 } from './application/requisitions.ts'
+import { matchCommandHandlers, matchQueryHandlers } from './application/match.ts'
+import { reportQueryHandlers } from './application/reports.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -63,6 +65,7 @@ export default defineModule({
       ...supplierPriceCommandHandlers(deps),
       ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks())),
       ...requisitionCommandHandlers(deps),
+      ...matchCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
@@ -73,6 +76,8 @@ export default defineModule({
       ...orderQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...requisitionQueryHandlers(deps),
+      ...matchQueryHandlers(deps),
+      ...reportQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries
     ]

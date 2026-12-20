@@ -1,0 +1,56 @@
+{{-- Satın alma · Eşleştirme farkları (Modül Kitapçığı 15.6 iş kuralı 6) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'purchase', events: ['purchase.match-exception-opened.v1', 'purchase.match-exception-resolved.v1'] })
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Eşleştirme farkları', active: true }], groups: [] })
+  @!component('ui::components/page_header', {
+    title: 'Eşleştirme farkları',
+    breadcrumbs: [{ label: 'Satın alma' }, { label: 'Eşleştirme farkları' }],
+    meta: [{ text: rows.length + ' kayıt' }],
+    view: { label: filters.find((f) => f.active) ? filters.find((f) => f.active).label : 'Açık', items: filters }
+  })
+  @include('purchase::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sipariş</th>
+        <th scope="col">Tedarikçi</th>
+        <th scope="col">Satır</th>
+        <th scope="col">Fatura</th>
+        <th scope="col">Tür</th>
+        <th scope="col" class="ax-num">Beklenen</th>
+        <th scope="col" class="ax-num">Faturada</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Karar</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.orderUrl }}" class="ax-mono">{{ r.orderNo }}</a></td>
+          <td>{{ r.supplier }}</td>
+          <td>{{ r.line }} <span class="ax-muted ax-mono">{{ r.code }}</span></td>
+          <td class="ax-mono">{{ r.billNo }}</td>
+          <td>{{ r.type }}</td>
+          <td class="ax-num">{{ r.expected }}</td>
+          <td class="ax-num">{{ r.actual }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td style="min-width: 260px">
+            @if(r.open && canResolve)
+              <form method="POST" action="{{ links.resolve(r.id) }}" data-turbo="false" style="display: flex; gap: 6px; align-items: center">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ r.version }}" />
+                <input class="ax-input ax-input--sm" name="note" placeholder="Not (ret için zorunlu)" aria-label="Not: {{ r.orderNo }}" style="width: 140px" />
+                <button class="ax-btn ax-btn--sm ax-btn--primary" type="submit" name="decision" value="accept">Kabul</button>
+                <button class="ax-btn ax-btn--sm ax-btn--danger" type="submit" name="decision" value="reject">Ret</button>
+              </form>
+            @else
+              <span class="ax-muted">{{ r.note || '–' }}</span>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Eşleştirme farkı yok', description: 'Satıcı faturası sipariş ve kabulle tolerans içinde eşleşti.' })
+  @end
+@end

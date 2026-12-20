@@ -1,0 +1,99 @@
+/**
+ * Mal kabul maliyet düzeltmesi (Modül Kitapçığı purchase 15.3, 15.6 iş kuralı 6): satın almada
+ * fiyat farkı kabul edilince tamamlanmış kabulün giriş hareketleri yeni maliyete çekilir. Eldeki
+ * kısım stok değerine (ortalama yeniden hesaplanır, FIFO'da katman maliyeti değişir), tüketilmiş
+ * kısım maliyet farkına yazılır. Hareketin birim maliyeti ve değeri güncellenir; fark değerleme
+ * kaydı olarak kalır.
+ */
+import { ValidationError } from '@atlas/kernel'
+import { ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
+import { AdjustReceiptCost, type AdjustReceiptCostInput, type AdjustReceiptCostResult } from '../contracts/index.ts'
+import { revalue } from '../domain/costing.ts'
+import { COST, QTY, VALUE, divRound, format, isDecimal, parse, valueOf } from '../domain/decimal.ts'
+import { ORDER_REQUEST, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
+import { costKey } from './moves.ts'
+import { loadSettings } from './settings.ts'
+import { locationMap } from './stock-queries.ts'
+
+export function costAdjustCommandHandlers(deps: StockDeps) {
+  const adjust: CommandHandlerRegistration<AdjustReceiptCostInput, AdjustReceiptCostResult> = {
+    command: AdjustReceiptCost,
+    access: ORDER_REQUEST,
+    validate(input) {
+      const r = new InputReader(input)
+      const sr = new InputReader((input as { source?: unknown })?.source ?? {})
+      const type = sr.text('type', { required: true, max: 60, pattern: /^[a-z]+\.[a-z-]+$/ }) ?? ''
+      const id = sr.text('id', { required: true, max: 64 }) ?? ''
+      for (const i of sr.issues) r.issues.push({ path: `source.${i.path}`, message: i.message })
+      const sourceLineId = r.text('sourceLineId', { required: true, pattern: ID }) ?? ''
+      const unitCost = r.text('unitCost', { required: true }) ?? ''
+      if (unitCost && !isDecimal(unitCost, COST)) r.issues.push({ path: 'unitCost', message: 'en çok 4 ondalıklı sayı' })
+      const reason = r.text('reason', { max: 200 })
+      r.done()
+      return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(reason ? { reason } : {}) }
+    },
+    async handle(input, ctx) {
+      const s = await loadSettings(deps)
+      const transfers = (await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })).filter(
+        (t) => t.type === 'receipt' && t.status === 'done'
+      )
+      if (!transfers.length) throw new ValidationError('Kaynağın tamamlanmış mal kabulü yok; maliyet düzeltilemez.', [])
+      const locations = await locationMap(deps)
+      const target = parse(input.unitCost, COST)
+      let adjusted = 0
+      let inventory = 0n
+      let variance = 0n
+      const now = ctx.now().toISOString()
+      for (const t of transfers) {
+        const lines = (await deps.t.transferLines.find({ transfer_id: t.id })).filter((l) => l.source_line_id === input.sourceLineId)
+        for (const line of lines) {
+          const lineCost = line.unit_cost ? parse(line.unit_cost, COST) : 0n
+          for (const m of await deps.t.moves.find({ transfer_line_id: line.id })) {
+            const moveCost = parse(m.unit_cost, COST)
+            // Birim dönüşümü olduysa hareket maliyeti satır maliyetiyle aynı oranda değişir.
+            const next = lineCost > 0n ? divRound(moveCost * target, lineCost) : target
+            const delta = next - moveCost
+            if (delta === 0n) continue
+            const q = parse(m.qty, QTY)
+            const key = costKey(s, locations.get(m.to_location_id)?.warehouse_id ?? null)
+            const cost = await deps.t.costs.findOne({ variant_id: m.variant_id, warehouse_id: key })
+            if (!cost) continue
+            const state = { qty: parse(cost.qty, QTY), unitCost: parse(cost.avg_cost, COST) }
+            let remaining: bigint
+            if (cost.method === 'fifo') {
+              const layer = await deps.t.costLayers.findOne({ move_id: m.id })
+              remaining = layer ? parse(layer.qty_remaining, QTY) : 0n
+              if (layer) await deps.t.costLayers.update({ id: layer.id }, { unit_cost: format(next, COST) })
+            } else remaining = state.qty
+            const r = revalue(cost.method, state, q, remaining, delta)
+            if (r.state.unitCost !== state.unitCost)
+              await deps.t.costs.update({ id: cost.id }, { avg_cost: format(r.state.unitCost, COST), updated_at: now })
+            await deps.t.moves.update({ id: m.id }, { unit_cost: format(next, COST), value: format(valueOf(q, next), VALUE) })
+            if (line.unit_cost !== null) await deps.t.transferLines.update({ id: line.id }, { unit_cost: format(target, COST) })
+            for (const [role, value] of [['inventory', r.inventory], ['variance', r.variance]] as const)
+              if (value !== 0n)
+                await deps.t.valuations.insert({
+                  id: ctx.newId(),
+                  company_id: ctx.companyId!,
+                  move_id: m.id,
+                  variant_id: m.variant_id,
+                  qty: format(0n, QTY),
+                  value: format(value, VALUE),
+                  account_role: role,
+                  posted: 0,
+                  created_at: now,
+                })
+            inventory += r.inventory
+            variance += r.variance
+            adjusted++
+          }
+        }
+      }
+      if (adjusted)
+        for (const t of transfers)
+          await ctx.activity.note(TRANSFER_RESOURCE, t.id, `Maliyet düzeltmesi: ${input.reason ?? 'kaynak belge fiyat farkı'} (birim maliyet ${input.unitCost}).`)
+      return { adjusted, inventoryValue: format(inventory, VALUE), varianceValue: format(variance, VALUE) }
+    },
+  }
+  return [adjust]
+}
