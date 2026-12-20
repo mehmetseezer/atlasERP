@@ -1,7 +1,7 @@
 {
   "id": "purchase",
   "name": "Satın alma",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -68,6 +68,22 @@
       {
         "name": "purchase_match_exceptions",
         "scope": "company"
+      },
+      {
+        "name": "purchase_rfqs",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_rfq_lines",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_bids",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_bid_lines",
+        "scope": "company"
       }
     ]
   },
@@ -110,6 +126,9 @@
     "purchase.requisition.update",
     "purchase.requisition.submit",
     "purchase.requisition.approve",
+    "purchase.rfq.read",
+    "purchase.rfq.create",
+    "purchase.rfq.award",
     "purchase.order.read",
     "purchase.order.read-all",
     "purchase.order.create",

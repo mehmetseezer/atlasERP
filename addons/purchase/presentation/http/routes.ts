@@ -6,6 +6,7 @@ import * as settings from './controllers/settings.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
 import * as requisitions from './controllers/requisitions.controller.ts'
 import * as match from './controllers/match.controller.ts'
+import * as rfqs from './controllers/rfqs.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
@@ -33,6 +34,13 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/requisitions/:id/actions/:action', 'requisitions.act', p('purchase.requisition.read'), requisitions.act],
     ['GET', '/requisitions/:id/delete', 'requisitions.delete', p('purchase.requisition.update'), requisitions.confirmDelete],
     ['POST', '/requisitions/:id/delete', 'requisitions.destroy', p('purchase.requisition.update'), requisitions.destroy],
+    ['GET', '/rfqs', 'rfqs.index', p('purchase.rfq.read'), rfqs.index],
+    ['GET', '/rfqs/new', 'rfqs.new', p('purchase.rfq.create'), rfqs.create],
+    ['POST', '/rfqs', 'rfqs.store', p('purchase.rfq.create'), rfqs.store],
+    ['GET', '/rfqs/:id', 'rfqs.show', p('purchase.rfq.read'), rfqs.show],
+    ['POST', '/rfqs/:id', 'rfqs.update', p('purchase.rfq.create'), rfqs.update],
+    // Gönder, teklif gir, kazanan seç, iptal; asıl yetki komutta denetlenir.
+    ['POST', '/rfqs/:id/actions/:action', 'rfqs.act', p('purchase.rfq.read'), rfqs.act],
     ['GET', '/match-exceptions', 'match.index', p('purchase.order.read'), match.index],
     ['POST', '/match-exceptions/:id/resolve', 'match.resolve', p('purchase.match.resolve'), match.resolve],
     ['GET', '/reports', 'reports.index', p('purchase.report.read'), reports.index],

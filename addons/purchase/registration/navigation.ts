@@ -36,6 +36,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'purchase.rfqs',
+        label: 'Teklifler',
+        icon: 'ti ti-file-description',
+        route: 'rfqs.index',
+        permission: 'purchase.rfq.read',
+        children: [
+          {
+            id: 'purchase.rfq-list',
+            label: 'Teklif istekleri',
+            icon: 'ti ti-file-description',
+            route: 'rfqs.index',
+            permission: 'purchase.rfq.read',
+          },
+        ],
+      },
+      {
         id: 'purchase.orders',
         label: 'Siparişler',
         icon: 'ti ti-receipt',
