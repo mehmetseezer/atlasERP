@@ -1,6 +1,6 @@
 import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
-import type { OrderLineRow, OrderRow, SettingsRow, SupplierPriceRow } from './rows.ts'
+import type { MoveRow, OrderLineRow, OrderRow, ReturnLineRow, ReturnRow, SettingsRow, SupplierPriceRow } from './rows.ts'
 // atlas:row-imports
 
 export interface PurchaseTables {
@@ -8,5 +8,8 @@ export interface PurchaseTables {
   orders: ScopedTable<OrderRow>
   orderLines: ScopedTable<OrderLineRow>
   settings: ScopedTable<SettingsRow>
+  moves: ScopedTable<MoveRow>
+  returns: ScopedTable<ReturnRow>
+  returnLines: ScopedTable<ReturnLineRow>
   // atlas:table-types
 }

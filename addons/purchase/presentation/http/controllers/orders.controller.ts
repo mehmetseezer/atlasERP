@@ -15,6 +15,7 @@ import {
   GetSupplierDefaults,
   ListPurchaseOrders,
   ListSupplierPrices,
+  RecordManualReceipt,
   SavePurchaseOrderLines,
   UpdatePurchaseOrder,
   type PurchaseOrderDetailDto,
@@ -33,6 +34,12 @@ export const ORDER_STATUS: Record<string, { text: string; variant: string }> = {
   cancelled: { text: 'İptal', variant: 'neutral' },
 }
 const LEVEL: Record<string, string> = { none: 'Yok', partial: 'Kısmi', full: 'Tamamı' }
+const SOURCE_TYPE: Record<string, string> = {
+  'stock.receipt': 'Stok mal kabulü',
+  'purchase.manual': 'Elle kabul',
+  'purchase.non-stock': 'Stoksuz satır',
+  'finance.bill': 'Satıcı faturası',
+}
 const PRICE_SOURCE: Record<string, string> = {
   manual: 'Elle girildi',
   supplier_price: 'Tedarikçi fiyatı',
@@ -151,7 +158,7 @@ async function form(
   extra: FormExtra,
   status?: number
 ): Promise<HttpResponse> {
-  const [lookups, canCreate, canUpdate, canDelete, canConfirm, canCancel, canClose, canPrices] = await Promise.all([
+  const [lookups, canCreate, canUpdate, canDelete, canConfirm, canCancel, canClose, canPrices, canReceive, canReturn] = await Promise.all([
     ctx.queries.ask(GetPurchaseLookups, {}),
     ctx.can('purchase.order.create'),
     ctx.can('purchase.order.update'),
@@ -160,6 +167,8 @@ async function form(
     ctx.can('purchase.order.cancel'),
     ctx.can('purchase.order.close'),
     ctx.can('purchase.supplier-price.read'),
+    ctx.can('purchase.order.receive'),
+    ctx.can('purchase.return.create'),
   ])
   let defaults: SupplierDefaultsDto | undefined
   if (doc) {
@@ -181,6 +190,11 @@ async function form(
     if (s === 'confirmed' && canClose) actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'pending_approval', 'confirmed'].includes(s) && canCancel)
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+    if (s === 'confirmed' && canReceive && !lookups.stockInstalled)
+      actions.push({ text: 'Mal kabulü işle', icon: 'ti ti-package', href: '#receive' })
+    const returnable = doc.lines.some((l) => Number(l.qtyReceived) > Number(l.qtyReturned))
+    if ((s === 'confirmed' || s === 'done') && returnable && canReturn)
+      actions.push({ text: 'İade oluştur', icon: 'ti ti-arrow-back-up', href: `${ctx.url('returns.new')}?orderId=${doc.id}` })
   }
   const deletable = !!doc && canDelete && (s === 'draft' || s === 'cancelled')
   const supplier = lookups.suppliers.find((c) => c.id === (doc?.supplierId ?? values.supplierId))
@@ -205,6 +219,22 @@ async function form(
         value: `${trPrice(p.unitPrice)} ${p.currencyCode}${p.minQty !== '0' ? ` (≥ ${trQty(p.minQty)})` : ''}`,
       })),
       tracked,
+      moves: (doc?.moves ?? []).map((m) => ({
+        ...m,
+        kindText: m.kind === 'receipt' ? 'Mal kabul' : 'Fatura',
+        sourceText: SOURCE_TYPE[m.sourceType] ?? m.sourceType,
+        qtyText: trQty(m.qty),
+        line: lines.find((l) => l.id === m.lineId)?.sequence ?? '',
+        at: dmy(m.at),
+      })),
+      receivable: s === 'confirmed' && canReceive && !lookups.stockInstalled
+        ? lines.filter((l) => Number(l.qtyReceived) < Number(l.qtyOrdered)).map((l) => ({
+            id: l.id,
+            name: l.description,
+            code: l.variantCode,
+            left: trQty(String(Math.round((Number(l.qtyOrdered) - Number(l.qtyReceived)) * 1000) / 1000)),
+          }))
+        : [],
       banner:
         doc?.status === 'pending_approval'
           ? {
@@ -225,6 +255,7 @@ async function form(
         taxText: rateLabel(l.taxRate),
         subtotalText: trMoney(l.subtotal),
         received: trQty(l.qtyReceived),
+        returned: trQty(l.qtyReturned),
         billed: trQty(l.qtyBilled),
         expected: dmy(l.expectedDate),
       })),
@@ -293,6 +324,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 const SAVED: Record<string, string> = {
+  receive: 'Mal kabulü işlendi.',
   created: 'Sipariş açıldı. Şimdi satırları ekleyin.',
   header: 'Sipariş kaydedildi.',
   lines: 'Satırlar güncellendi; tutarlar yeniden hesaplandı.',
@@ -387,6 +419,17 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     if (action === 'confirm') await ctx.commands.dispatch(ConfirmPurchaseOrder, ref)
     else if (action === 'close') await ctx.commands.dispatch(ClosePurchaseOrder, ref)
+    else if (action === 'receive') {
+      const lines = doc.lines
+        .map((l) => ({ lineId: l.id, qty: str(ctx.body[`qty_${l.id}`]).replace(',', '.') }))
+        .filter((l) => /[1-9]/.test(l.qty))
+      await ctx.commands.dispatch(RecordManualReceipt, {
+        ...ref,
+        lines,
+        ...(str(ctx.body.date) ? { date: str(ctx.body.date) } : {}),
+        ...(str(ctx.body.documentNo) ? { documentNo: str(ctx.body.documentNo) } : {}),
+      })
+    }
     else if (action === 'cancel')
       await ctx.commands.dispatch(CancelPurchaseOrder, {
         ...ref,

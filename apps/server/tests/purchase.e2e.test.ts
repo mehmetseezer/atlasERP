@@ -265,4 +265,39 @@ describe('Satın alma · tedarikçi fiyatı ve sipariş', () => {
     expect(settings.status).toBe(303)
     expect(await q('purchase.get-settings.v1', {})).toMatchObject({ receiptTolerance: '5', priceTolerancePercent: '2', rfqMinSuppliers: 3 })
   })
+
+  it('stock kurulu değilken elle mal kabulü: kısmi, tolerans ve tamamlanma; iade ekranı (iş kuralları 5, 8)', async () => {
+    const s = await q<Record<string, unknown>>('purchase.get-settings.v1', {})
+    await run('purchase.update-settings.v1', { ...s, receiptTolerance: '5' })
+    const o = await confirm(await order(supplier, [{ variantId, qty: '10', unitPrice: '10' }]))
+    const lineId = o.lines[0]!.id
+    const receive = async (q: string) =>
+      run('purchase.record-manual-receipt.v1', { id: o.id, version: (await get(o.id)).version, documentNo: `IRS-${q}`, lines: [{ lineId, qty: q }] })
+    await receive('6')
+    let after = await get(o.id)
+    expect(after.receiptStatus).toBe('partial')
+    expect(after.status).toBe('confirmed')
+    await expect(receive('5')).rejects.toThrow(/tolerans/)
+    await receive('4,5')
+    after = await get(o.id)
+    expect(after.receiptStatus).toBe('full')
+    expect(after.status).toBe('done')
+
+    const draft = await run<{ id: string; version: number; status: string }>('purchase.create-return.v1', {
+      orderId: o.id,
+      reason: 'Hatalı ürün',
+      lines: [{ orderLineId: lineId, qty: '2' }],
+    })
+    const ret = await run<{ status: string; transferNo: string }>('purchase.confirm-return.v1', { id: draft.id, version: draft.version })
+    expect(ret).toMatchObject({ status: 'confirmed', transferNo: '' })
+
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    for (const path of [`/purchase/orders/${o.id}`, '/purchase/returns', `/purchase/returns/${draft.id}`, `/purchase/returns/new?orderId=${o.id}`]) {
+      const res = await client.request('GET', path)
+      expect(res.status, path).toBe(200)
+      expect(res.text, path).not.toContain('@!component')
+    }
+    expect((await client.request('GET', `/purchase/orders/${o.id}`)).text).toContain('IRS-6')
+  })
 })

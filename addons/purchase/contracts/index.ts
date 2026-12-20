@@ -2,5 +2,6 @@
 export * from './orders.ts'
 export * from './supplier-prices.ts'
 export * from './settings.ts'
+export * from './receipts.ts'
 export * from './events/purchase.v1.ts'
 // atlas:exports

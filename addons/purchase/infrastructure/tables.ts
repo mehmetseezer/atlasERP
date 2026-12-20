@@ -1,6 +1,6 @@
 import type { RegisterContext } from '@atlas/sdk'
 import type { PurchaseTables } from '../application/tables.ts'
-import type { OrderLineRow, OrderRow, SettingsRow, SupplierPriceRow } from '../application/rows.ts'
+import type { MoveRow, OrderLineRow, OrderRow, ReturnLineRow, ReturnRow, SettingsRow, SupplierPriceRow } from '../application/rows.ts'
 // atlas:row-imports
 
 export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
@@ -9,6 +9,9 @@ export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
     orders: data.table<OrderRow>('purchase_orders'),
     orderLines: data.table<OrderLineRow>('purchase_order_lines'),
     settings: data.table<SettingsRow>('purchase_settings'),
+    moves: data.table<MoveRow>('purchase_order_moves'),
+    returns: data.table<ReturnRow>('purchase_returns'),
+    returnLines: data.table<ReturnLineRow>('purchase_return_lines'),
     // atlas:tables
   }
 }

@@ -3,6 +3,7 @@ import * as workspace from './controllers/workspace.controller.ts'
 import * as orders from './controllers/orders.controller.ts'
 import * as supplierPrices from './controllers/supplier-prices.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
+import * as returns from './controllers/returns.controller.ts'
 // atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
@@ -39,6 +40,14 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/supplier-prices/:id', 'supplier-prices.update', p('purchase.supplier-price.manage'), supplierPrices.update],
     ['GET', '/supplier-prices/:id/delete', 'supplier-prices.delete', p('purchase.supplier-price.manage'), supplierPrices.confirmDelete],
     ['POST', '/supplier-prices/:id/delete', 'supplier-prices.destroy', p('purchase.supplier-price.manage'), supplierPrices.destroy],
+    ['GET', '/returns', 'returns.index', p('purchase.return.read'), returns.index],
+    ['GET', '/returns/new', 'returns.new', p('purchase.return.create'), returns.create],
+    ['POST', '/returns', 'returns.store', p('purchase.return.create'), returns.store],
+    ['GET', '/returns/:id', 'returns.show', p('purchase.return.read'), returns.show],
+    ['POST', '/returns/:id', 'returns.update', p('purchase.return.create'), returns.update],
+    ['POST', '/returns/:id/actions/:action', 'returns.act', p('purchase.return.create'), returns.act],
+    ['GET', '/returns/:id/delete', 'returns.delete', p('purchase.return.create'), returns.confirmDelete],
+    ['POST', '/returns/:id/delete', 'returns.destroy', p('purchase.return.create'), returns.destroy],
     ['GET', '/settings', 'settings.show', p('purchase.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('purchase.settings.manage'), settings.update],
     // atlas:routes

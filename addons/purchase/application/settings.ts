@@ -122,6 +122,8 @@ export function settingsQueryHandlers(deps: PurchaseDeps) {
         units,
         withholdings: withholdings.map((w) => ({ code: w.code, name: w.name })),
         warehouses,
+        stockInstalled: deps.modules.has('stock'),
+        financeInstalled: deps.modules.has('finance'),
       }
     },
   }

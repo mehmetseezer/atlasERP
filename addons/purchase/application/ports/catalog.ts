@@ -64,9 +64,29 @@ export interface Approvals {
   }): Promise<{ id: string; no: string } | undefined>
 }
 
-/** stock (opsiyonel): depolar. Mal kabul komutları ikinci dilimde eklenir. */
+/** stock (opsiyonel): depolar, mal kabul ve tedarikçiye iade emirleri (Modül Kitapçığı 15.3). */
 export interface Warehouses {
   list(): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Mal kabul emri açar; stoklu olmayan satırların kimliklerini döner (bunlar kabul edilmiş sayılır). */
+  receive(input: {
+    orderId: string
+    orderNo: string
+    supplierId: string
+    warehouseId: string | null
+    date: string
+    lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string; unitCost: string }>
+  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[] }>
+  /** Kaynağın açık emirlerini iptal eder; iptal edilen emir sayısı döner. */
+  cancel(sourceType: 'purchase.order' | 'purchase.return', sourceId: string): Promise<number>
+  /** Onaylanan iade için tedarikçiye sevk emri. */
+  returnToSupplier(input: {
+    returnId: string
+    returnNo: string
+    supplierId: string
+    warehouseId: string | null
+    date: string
+    lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
+  }): Promise<string | null>
 }
 
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */

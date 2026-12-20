@@ -169,9 +169,10 @@
       },
       "3": {
         "tests": [
-          "addons/purchase/tests/unit/purchase.test.ts::100 sipariş, 60 kabul, 60 fatura"
+          "addons/purchase/tests/unit/purchase.test.ts::100 sipariş, 60 kabul, 60 fatura",
+          "apps/server/tests/purchase-receipts.e2e.test.ts::onayda mal kabul emri açılır, kısmi kabul siparişe işlenir"
         ],
-        "note": "Kabul ve fatura olaylarıyla uçtan uca test ikinci ve dördüncü dilimde."
+        "note": "Fatura olayıyla uçtan uca test dördüncü dilimde."
       },
       "4": {
         "pending": "Üçlü eşleştirme dördüncü dilimde."
