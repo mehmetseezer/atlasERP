@@ -1,5 +1,6 @@
 /** Satın alma siparişi (Modül Kitapçığı 15.4 purchase_orders, 15.5, 15.8). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
+import type { PurchaseMoveDto } from './receipts.ts'
 
 export type PurchaseOrderStatusDto = 'draft' | 'pending_approval' | 'confirmed' | 'done' | 'cancelled'
 export type ReceiptStatusDto = 'none' | 'partial' | 'full'
@@ -76,6 +77,8 @@ export interface PurchaseOrderLineDto {
 
 export interface PurchaseOrderDetailDto extends PurchaseOrderDto {
   readonly lines: readonly PurchaseOrderLineDto[]
+  /** Mal kabul ve fatura belgeleri */
+  readonly moves: readonly PurchaseMoveDto[]
 }
 
 export interface PurchaseOrderLineInput {

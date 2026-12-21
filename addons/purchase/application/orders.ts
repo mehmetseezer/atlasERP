@@ -33,6 +33,7 @@ import {
   type PurchaseOrderInput,
   type PurchaseOrderLineDto,
   type PurchaseOrderLineInput,
+  type PurchaseMoveDto,
 } from '../contracts/index.ts'
 import { ORDER_ACTIONS, cancelBlocker, qty, qtyText, type DocumentTotals } from '../domain/purchase.ts'
 import {
@@ -56,7 +57,7 @@ import {
 } from './deps.ts'
 import { buildLines, lineInput, readLines, type BuiltLine } from './lines.ts'
 import type { SupplierRef } from './ports/catalog.ts'
-import type { OrderLineRow, OrderRow } from './rows.ts'
+import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { supplierNames, variantNames } from './supplier-prices.ts'
 
@@ -169,10 +170,27 @@ export async function loadOrder(deps: PurchaseDeps, ctx: ScopeCtx, id: string, l
 export const orderLines = (deps: PurchaseDeps, orderId: string) =>
   deps.t.orderLines.find({ order_id: orderId }, { orderBy: [['sequence', 'asc']] })
 
+export const toMoveDto = (m: MoveRow): PurchaseMoveDto => ({
+  id: m.id,
+  kind: m.kind,
+  lineId: m.order_line_id,
+  sourceType: m.source_type,
+  sourceNo: m.source_no,
+  qty: m.qty,
+  unitPrice: m.unit_price,
+  cancelled: m.is_cancelled === 1,
+  at: m.created_at,
+})
+
 export async function orderDetail(deps: PurchaseDeps, ctx: ScopeCtx, id: string): Promise<PurchaseOrderDetailDto> {
   const o = await loadOrder(deps, ctx, id)
-  const [lines, suppliers, variants] = await Promise.all([orderLines(deps, id), supplierNames(deps), variantNames(deps)])
-  return { ...toOrder(o, suppliers), lines: lines.map((l) => toLine(l, variants)) }
+  const [lines, suppliers, variants, moves] = await Promise.all([
+    orderLines(deps, id),
+    supplierNames(deps),
+    variantNames(deps),
+    deps.t.moves.find({ order_id: id }, { orderBy: [['created_at', 'asc']] }),
+  ])
+  return { ...toOrder(o, suppliers), lines: lines.map((l) => toLine(l, variants)), moves: moves.map(toMoveDto) }
 }
 
 // --- Başlık ------------------------------------------------------------------------------------

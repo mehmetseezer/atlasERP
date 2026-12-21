@@ -11,6 +11,8 @@ import {
 } from '../adapters/base.ts'
 import { APPROVAL_ORDER } from '../../application/deps.ts'
 import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
+import { RecordStockReceipt } from '../../application/receipts.ts'
+import { ReceiptDoneV1, parseTransferDoneV1 } from '../adapters/stock.ts'
 
 export function registerSubscribers(subscribe: SubscriberRegistry): void {
   subscribe.register({
@@ -37,6 +39,21 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         documentId: e.documentId,
         decision: 'rejected',
         reason: e.reason,
+      })
+    },
+  })
+  subscribe.register({
+    name: 'purchase.order-receipt-done',
+    event: ReceiptDoneV1,
+    async handle(envelope, ctx) {
+      const e = parseTransferDoneV1(envelope.payload)
+      if (e.sourceType !== 'purchase.order') return
+      await ctx.commands.dispatch(RecordStockReceipt, {
+        sourceType: e.sourceType,
+        orderId: e.sourceId,
+        documentId: e.transferId,
+        documentNo: e.transferNo,
+        lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
       })
     },
   })

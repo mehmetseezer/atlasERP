@@ -26,6 +26,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'orders.index',
         children: [
           { id: 'purchase.order-list', label: 'Satın alma siparişleri', icon: 'ti ti-receipt', route: 'orders.index' },
+          {
+            id: 'purchase.return-list',
+            label: 'İadeler',
+            icon: 'ti ti-arrow-back-up',
+            route: 'returns.index',
+            permission: 'purchase.return.read',
+          },
         ],
       },
       {

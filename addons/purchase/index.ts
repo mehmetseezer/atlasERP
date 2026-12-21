@@ -14,6 +14,8 @@ import { ORDER_RESOURCE, ORDER_SEQUENCE, type PurchaseDeps } from './application
 import { supplierPriceCommandHandlers, supplierPriceQueryHandlers } from './application/supplier-prices.ts'
 import { orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
+import { receiptCommandHandlers, receiptHooks } from './application/receipts.ts'
+import { RETURN_RESOURCE, RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -38,23 +40,28 @@ export default defineModule({
       refs: baseReferences(bus),
       approvals: baseApprovals(commandBus),
       modules: { has: (id) => available?.(id) ?? false },
-      warehouses: stockWarehouses(bus),
+      warehouses: stockWarehouses(bus, commandBus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
+    ctx.customFields.target({ type: RETURN_RESOURCE, label: 'Satın alma iadesi' })
     ctx.sequences.define(ORDER_SEQUENCE)
+    ctx.sequences.define(RETURN_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
-      ...orderCommandHandlers(deps),
+      ...orderCommandHandlers(deps, receiptHooks()),
+      ...receiptCommandHandlers(deps),
+      ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
       ...supplierPriceQueryHandlers(deps),
       ...orderQueryHandlers(deps),
+      ...returnQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries
     ]

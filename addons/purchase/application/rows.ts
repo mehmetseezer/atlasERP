@@ -104,3 +104,47 @@ export type SettingsRow = {
   version: number
   updated_at: string
 }
+
+export type MoveRow = {
+  id: string
+  company_id: string
+  order_id: string
+  order_line_id: string
+  kind: 'receipt' | 'bill'
+  source_type: string
+  source_id: string
+  source_no: string
+  qty: string
+  unit_price: string
+  is_cancelled: number
+  created_at: string
+  updated_at: string
+}
+
+export type ReturnRow = {
+  id: string
+  company_id: string
+  number: string
+  order_id: string
+  supplier_id: string
+  buyer_user_id: string | null
+  return_date: string
+  reason: string
+  status: 'draft' | 'confirmed' | 'cancelled'
+  transfer_no: string
+  confirmed_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ReturnLineRow = {
+  id: string
+  company_id: string
+  return_id: string
+  order_line_id: string
+  variant_id: string
+  qty: string
+  uom_code: string
+  sequence: number
+}

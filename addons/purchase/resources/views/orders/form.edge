@@ -109,6 +109,7 @@
                   @if(tracked)
                     <th scope="col" class="ax-num">Kabul edilen</th>
                     <th scope="col" class="ax-num">Faturalanan</th>
+                    <th scope="col" class="ax-num">İade</th>
                   @end
                   @if(editable)
                     <th scope="col" aria-label="İşlem"></th>
@@ -132,6 +133,7 @@
                     @if(tracked)
                       <td class="ax-num">{{ l.received }}</td>
                       <td class="ax-num">{{ l.billed }}</td>
+                      <td class="ax-num">{{ l.returned }}</td>
                     @end
                     @if(editable)
                       <td style="text-align: right">
@@ -181,6 +183,61 @@
             @end
           @end
         </section>
+        @if(moves.length)
+          <section id="moves">
+            @component('ui::components/accordion', { title: 'Mal kabul ve fatura belgeleri', open: true, summary: [{ label: 'Belge', value: String(moves.length) }] })
+              @component('ui::components/data_table', { columnFilters: false })
+                @slot('header')
+                  <th scope="col">Tür</th>
+                  <th scope="col">Kaynak</th>
+                  <th scope="col">Belge</th>
+                  <th scope="col" class="ax-num">Satır</th>
+                  <th scope="col" class="ax-num">Miktar</th>
+                  <th scope="col">Tarih</th>
+                  <th scope="col">Durum</th>
+                @end
+                @each(m in moves)
+                  <tr>
+                    <td>{{ m.kindText }}</td>
+                    <td>{{ m.sourceText }}</td>
+                    <td class="ax-mono">{{ m.sourceNo }}</td>
+                    <td class="ax-num">{{ m.line }}</td>
+                    <td class="ax-num">{{ m.qtyText }}</td>
+                    <td>{{ m.at }}</td>
+                    <td>
+                      @!component('ui::components/badge', { text: m.cancelled ? 'İptal' : 'İşlendi', variant: m.cancelled ? 'neutral' : 'success' })
+                    </td>
+                  </tr>
+                @end
+              @end
+            @end
+          </section>
+        @end
+        @if(receivable.length)
+          <section id="receive">
+            @component('ui::components/accordion', { title: 'Mal kabulü işle', open: false })
+              <p class="ax-muted" style="margin: 0 0 12px">Stok modülü kurulu değil; gelen miktarları buradan işleyin.</p>
+              <form method="POST" action="{{ links.act('receive') }}" data-turbo="false">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ doc.version }}" />
+                <div class="ax-form-grid">
+                  @component('ui::components/field_group', { title: 'Belge' })
+                    @!component('ui::components/datepicker', { name: 'date', label: 'Kabul tarihi', hint: 'Boşsa bugün.' })
+                    @!component('ui::components/input', { name: 'documentNo', label: 'İrsaliye no', hint: 'Boşsa sipariş numarası ve sıra.' })
+                  @end
+                  @component('ui::components/field_group', { title: 'Gelen miktar' })
+                    @each(r in receivable)
+                      @!component('ui::components/input', { name: 'qty_' + r.id, label: r.name + ' (' + r.code + ')', hint: 'Bekleyen ' + r.left, attributes: { inputmode: 'decimal' } })
+                    @end
+                  @end
+                </div>
+                <div style="margin-top: 8px">
+                  @!component('ui::components/button', { text: 'Kabulü işle', icon: 'ti ti-package', variant: 'primary', type: 'submit' })
+                </div>
+              </form>
+            @end
+          </section>
+        @end
         @if(actions.some((a) => a.href === '#cancel'))
           <section id="cancel">
             @component('ui::components/accordion', { title: 'Siparişi iptal et', open: false })

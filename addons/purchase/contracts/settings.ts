@@ -31,6 +31,8 @@ export interface PurchaseLookupsDto {
   readonly withholdings: ReadonlyArray<{ readonly code: string; readonly name: string }>
   /** stock kurulu değilse boş */
   readonly warehouses: readonly Option[]
+  readonly stockInstalled: boolean
+  readonly financeInstalled: boolean
 }
 
 /** Tedarikçi kartından gelen belge varsayılanları ve bağlam paneli bilgisi. */
