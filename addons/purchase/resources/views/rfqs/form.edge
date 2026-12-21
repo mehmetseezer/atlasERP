@@ -1,0 +1,211 @@
+{{-- Satın alma · Teklif isteği (Modül Kitapçığı 15.5 "RFQ", 15.6 iş kuralı 3) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Teklif isteği' : 'Yeni teklif isteği', active: true }],
+    links: links.order ? [{ label: 'Siparişi aç', icon: 'ti ti-shopping-cart', href: links.order }] : [],
+    groups: [
+      { caption: 'Kayıt', items: editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'rfq-form' }] : [] },
+      { caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }
+    ]
+  })
+  @if(doc)
+    @each(a in actions)
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+  @end
+  <div style="height: 14px"></div>
+  @if(doc)
+    @!component('ui::components/record_header', { number: doc.number, title: doc.termsText || 'Teklif isteği', variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni teklif isteği', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Teklif istekleri', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('purchase::partials/_messages')
+  @if(issues.length > 1 || (issues.length === 1 && !editable))
+    @!component('ui::components/alert', { variant: 'danger', message: issues.join(' · '), layout: 'multiline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(doc && doc.awardReason)
+    @!component('ui::components/alert', { variant: 'info', message: 'Seçim gerekçesi: ' + doc.awardReason, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="rfq-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="lineCount" value="{{ rows.length }}" />
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Koşullar' })
+          @!component('ui::components/datepicker', { name: 'deadline', label: 'Son teklif tarihi', value: values.deadline, disabled: !editable, error: err('deadline') })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Teklif para birimi', value: values.currencyCode, options: options.currencies, disabled: !editable, error: err('currencyCode') })
+          @!component('ui::components/textarea', { name: 'termsText', label: 'Koşullar ve açıklama', value: values.termsText, rows: 2, readonly: !editable, error: err('termsText') })
+        @end
+        @component('ui::components/field_group', { title: 'Tedarikçiler' })
+          @if(err('supplierIds'))
+            <p class="ax-field__error">{{ err('supplierIds') }}</p>
+          @end
+          @each(s in supplierChoices)
+            @if(editable || s.checked)
+              @!component('ui::components/checkbox', { name: 'supplierIds', value: s.value, checked: s.checked, label: s.label, description: s.sublabel, disabled: !editable })
+            @end
+          @end
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Satırlar', open: true })
+      @if(err('lines'))
+        @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+      @end
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col" style="min-width: 240px">Ürün</th>
+          <th scope="col" class="ax-num">Miktar</th>
+          <th scope="col">Birim</th>
+          <th scope="col" class="ax-num">Tahmini birim fiyat (TL)</th>
+        @end
+        @each((l, i) in rows)
+          <tr>
+            <td>
+              <input type="hidden" name="l{{ i }}_requisitionLineIds" value="{{ l.requisitionLineIds }}" />
+              @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, options: options.variants, searchable: true, placeholder: 'Ürün seçin', size: 'sm', disabled: !editable, error: err('lines.' + i + '.variantId') })
+            </td>
+            <td class="ax-num">
+              <input class="ax-input ax-input--sm" name="l{{ i }}_qty" value="{{ l.qty }}" inputmode="decimal" aria-label="Miktar {{ i + 1 }}" style="text-align: right; width: 100px" {{ editable ? "" : "readonly" }} />
+              @if(err('lines.' + i + '.qty'))
+                <p class="ax-field__error">{{ err('lines.' + i + '.qty') }}</p>
+              @end
+            </td>
+            <td>
+              @!component('ui::components/select', { name: 'l' + i + '_uomCode', value: l.uomCode, options: options.units, placeholder: 'Satın alma birimi', size: 'sm', disabled: !editable })
+            </td>
+            <td class="ax-num">
+              <input class="ax-input ax-input--sm" name="l{{ i }}_estimatedPrice" value="{{ l.estimatedPrice }}" inputmode="decimal" aria-label="Tahmini fiyat {{ i + 1 }}" style="text-align: right; width: 120px" {{ editable ? "" : "readonly" }} />
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  </form>
+  @if(biddable)
+    @each(b in bidForms)
+      @component('ui::components/accordion', { title: 'Teklif · ' + b.supplierName + (b.received ? ' (girildi)' : ''), open: !b.received })
+        <form method="POST" action="{{ links.act('bid') }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="supplierId" value="{{ b.supplierId }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Teklif koşulları' })
+              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: b.currencyCode, options: options.currencies })
+              @!component('ui::components/select', { name: 'paymentTermId', label: 'Ödeme koşulu', value: b.paymentTermId, options: options.paymentTerms, placeholder: 'Belirtilmedi' })
+              @!component('ui::components/input', { name: 'leadDays', label: 'Teslim süresi (gün)', value: b.leadDays, attributes: { inputmode: 'numeric' } })
+              @!component('ui::components/datepicker', { name: 'validUntil', label: 'Geçerlilik', value: b.validUntil })
+            @end
+          </div>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Satır</th>
+              <th scope="col" class="ax-num">İstenen</th>
+              <th scope="col" class="ax-num">Birim fiyat</th>
+              <th scope="col" class="ax-num">İskonto %</th>
+              <th scope="col" class="ax-num">Teklif miktarı</th>
+            @end
+            @each(l in b.lines)
+              <tr>
+                <td>{{ l.name }}</td>
+                <td class="ax-num">{{ l.qty }} {{ l.uomCode }}</td>
+                <td class="ax-num"><input class="ax-input ax-input--sm" name="p_{{ l.id }}" value="{{ l.unitPrice }}" inputmode="decimal" aria-label="Birim fiyat: {{ l.name }}" style="text-align: right; width: 110px" /></td>
+                <td class="ax-num"><input class="ax-input ax-input--sm" name="d_{{ l.id }}" value="{{ l.discount }}" inputmode="decimal" aria-label="İskonto: {{ l.name }}" style="text-align: right; width: 70px" /></td>
+                <td class="ax-num"><input class="ax-input ax-input--sm" name="q_{{ l.id }}" value="{{ l.qtyOffered }}" placeholder="{{ l.qty }}" inputmode="decimal" aria-label="Teklif miktarı: {{ l.name }}" style="text-align: right; width: 100px" /></td>
+              </tr>
+            @end
+          @end
+          <div style="margin-top: 10px">
+            @!component('ui::components/button', { text: 'Teklifi kaydet', icon: 'ti ti-device-floppy', type: 'submit' })
+          </div>
+        </form>
+      @end
+    @end
+  @end
+  @if(comparison)
+    @component('ui::components/accordion', { title: 'Karşılaştırma', open: true })
+      <p class="ax-muted" style="margin: 0 0 8px">Birim fiyatlar iskonto sonrası; TL karşılığı bugünkü kurla. En düşük yerel fiyat kalın gösterilir; seçim sizindir.</p>
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Satır</th>
+          @each(b in comparison.bids)
+            <th scope="col" class="ax-num">{{ b.supplierName + (b.isWinner ? ' ✓' : '') }}</th>
+          @end
+        @end
+        @each(l in comparison.lines)
+          <tr>
+            <td>{{ l.description }} <span class="ax-muted">{{ l.qtyText }}</span></td>
+            @each(c in l.cells)
+              <td class="ax-num">
+                @if(c)
+                  <span style="{{ c.lowest ? 'font-weight: 700' : '' }}">{{ c.local || c.text }}</span>
+                  @if(c.local)
+                    <br><span class="ax-muted">{{ c.text }}</span>
+                  @end
+                  @if(c.partial)
+                    <br><span class="ax-muted">Kısmi: {{ c.partial }}</span>
+                  @end
+                @else
+                  <span class="ax-muted">–</span>
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+        <tr>
+          <td><strong>Toplam (KDV hariç)</strong></td>
+          @each(b in comparison.bids)
+            <td class="ax-num"><span style="{{ b.lowest ? 'font-weight: 700' : '' }}">{{ b.totalLocalText }}</span><br><span class="ax-muted">{{ b.totalText }}</span></td>
+          @end
+        </tr>
+        <tr>
+          <td>Teslim süresi</td>
+          @each(b in comparison.bids)
+            <td class="ax-num">{{ b.lead }}</td>
+          @end
+        </tr>
+        <tr>
+          <td>Ödeme koşulu</td>
+          @each(b in comparison.bids)
+            <td class="ax-num">{{ b.paymentTermName || '–' }}</td>
+          @end
+        </tr>
+        <tr>
+          <td>Bütün satırlar</td>
+          @each(b in comparison.bids)
+            <td class="ax-num">{{ b.complete ? 'Evet' : 'Eksik' }}</td>
+          @end
+        </tr>
+      @end
+      @if(awardable)
+        <form method="POST" action="{{ links.act('award') }}" data-turbo="false" style="margin-top: 12px">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Kazanan' })
+              @each(b in comparison.bids)
+                @!component('ui::components/radio', { name: 'bidId', value: b.bidId, checked: b.lowest, label: b.supplierName, description: b.totalLocalText + (b.lowest ? ' · en düşük' : '') })
+              @end
+              @if(err('bidId'))
+                <p class="ax-field__error">{{ err('bidId') }}</p>
+              @end
+            @end
+            @component('ui::components/field_group', { title: 'Gerekçe' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Seçim gerekçesi', rows: 2, hint: 'En düşük teklif seçilmezse zorunlu.', error: err('reason') })
+            @end
+          </div>
+          @!component('ui::components/button', { text: 'Kazananı seç ve sipariş aç', icon: 'ti ti-shopping-cart', variant: 'primary', type: 'submit' })
+        </form>
+      @end
+    @end
+  @end
+@end

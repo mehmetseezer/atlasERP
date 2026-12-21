@@ -13,6 +13,9 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('purchase.requisition.approve', {
     label: 'Onay kuralına takılmayan satın alma taleplerini onayla veya reddet',
   })
+  permissions.define('purchase.rfq.read', { label: 'Teklif isteklerini ve karşılaştırmayı görüntüle' })
+  permissions.define('purchase.rfq.create', { label: 'Teklif isteği aç, gönder ve tedarikçi teklifi gir' })
+  permissions.define('purchase.rfq.award', { label: 'Teklif isteğinde kazananı seç (taslak sipariş açılır)' })
   permissions.define('purchase.order.read', { label: 'Satın alma siparişlerini görüntüle' })
   permissions.define('purchase.order.read-all', {
     label: 'Tüm satın alma siparişlerini görüntüle (yoksa yalnızca kendi siparişleri)',

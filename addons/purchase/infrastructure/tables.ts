@@ -1,6 +1,6 @@
 import type { RegisterContext } from '@atlas/sdk'
 import type { PurchaseTables } from '../application/tables.ts'
-import type { MatchExceptionRow, MoveRow, OrderLineRow, OrderRow, RequisitionLineRow, RequisitionRow, ReturnLineRow, ReturnRow, SettingsRow, SupplierPriceRow } from '../application/rows.ts'
+import type { BidLineRow, BidRow, MatchExceptionRow, RfqLineRow, RfqRow, MoveRow, OrderLineRow, OrderRow, RequisitionLineRow, RequisitionRow, ReturnLineRow, ReturnRow, SettingsRow, SupplierPriceRow } from '../application/rows.ts'
 // atlas:row-imports
 
 export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
@@ -15,6 +15,10 @@ export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
     requisitions: data.table<RequisitionRow>('purchase_requisitions'),
     requisitionLines: data.table<RequisitionLineRow>('purchase_requisition_lines'),
     matchExceptions: data.table<MatchExceptionRow>('purchase_match_exceptions'),
+    rfqs: data.table<RfqRow>('purchase_rfqs'),
+    rfqLines: data.table<RfqLineRow>('purchase_rfq_lines'),
+    bids: data.table<BidRow>('purchase_bids'),
+    bidLines: data.table<BidLineRow>('purchase_bid_lines'),
     // atlas:tables
   }
 }

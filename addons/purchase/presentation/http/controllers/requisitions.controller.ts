@@ -280,6 +280,7 @@ async function form(
         action: doc ? ctx.url('requisitions.update', { id: doc.id }) : ctx.url('requisitions.store'),
         act: (a: string) => (doc ? ctx.url('requisitions.act', { id: doc.id, action: a }) : ''),
         remove: doc ? ctx.url('requisitions.delete', { id: doc.id }) : '',
+        rfq: doc && convertible && (await ctx.can('purchase.rfq.create')) ? `${ctx.url('rfqs.new')}?requisitionId=${doc.id}` : '',
       },
     },
     status

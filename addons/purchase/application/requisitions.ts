@@ -370,7 +370,7 @@ async function markRejected(deps: PurchaseDeps, ctx: Ctx, r: RequisitionRow, not
 }
 
 /** Satırların sipariş bağlantısına göre onaylı · işlemde · tamamlandı durumunu yeniden yazar. */
-async function refreshProgress(deps: PurchaseDeps, ctx: Ctx, id: string) {
+export async function refreshProgress(deps: PurchaseDeps, ctx: Ctx, id: string) {
   const r = await deps.t.requisitions.findOne({ id })
   if (!r || (!CONVERTIBLE.includes(r.status) && r.status !== 'done')) return
   const lines = await requisitionLines(deps, id)

@@ -4,6 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: doc ? 'Satın alma talebi' : 'Yeni satın alma talebi', active: true }],
+    links: links.rfq ? [{ label: 'Teklif iste', icon: 'ti ti-file-description', href: links.rfq }] : [],
     groups: [
       { caption: 'Kayıt', items: (editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'requisition-form' }] : []).concat(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : []) },
       { caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }
@@ -118,7 +119,7 @@
           @end
           @each(l in view)
             <tr>
-              <td>{{ l.name }} @if(l.code)<span class="ax-muted ax-mono">{{ l.code }}</span>@else<span class="ax-muted">(katalog dışı)</span>@end</td>
+              <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code || '(katalog dışı)' }}</span></td>
               <td class="ax-num">{{ l.qty }}</td>
               <td class="ax-mono">{{ l.uomCode }}</td>
               <td class="ax-num">{{ l.price }}</td>

@@ -165,7 +165,9 @@
         "note": "Çerçeve sözleşme kaydı v1.1 diliminde; sıra alan kuralında test edilir."
       },
       "2": {
-        "pending": "RFQ ve karşılaştırma v1.1 diliminde (15.16)."
+        "tests": [
+          "apps/server/tests/purchase-rfq.e2e.test.ts::üç tedarikçili RFQ: teklifler yerel paraya çevrilir, en düşük olmayan seçilince gerekçe istenir"
+        ]
       },
       "3": {
         "tests": [

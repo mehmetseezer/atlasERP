@@ -210,3 +210,67 @@ export type MatchExceptionRow = {
   created_at: string
   updated_at: string
 }
+
+export type RfqRow = {
+  id: string
+  company_id: string
+  number: string
+  status: 'draft' | 'sent' | 'bids_received' | 'awarded' | 'cancelled'
+  /** JSON dizi */
+  supplier_ids: string
+  deadline: string
+  currency_code: string
+  terms_text: string
+  estimated_total: string
+  buyer_user_id: string | null
+  winner_bid_id: string | null
+  award_reason: string
+  order_id: string | null
+  sent_at: string
+  awarded_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type RfqLineRow = {
+  id: string
+  company_id: string
+  rfq_id: string
+  sequence: number
+  variant_id: string
+  description: string
+  qty: string
+  uom_code: string
+  estimated_price: string
+  /** JSON dizi */
+  requisition_line_ids: string
+}
+
+export type BidRow = {
+  id: string
+  company_id: string
+  rfq_id: string
+  supplier_id: string
+  received_at: string
+  valid_until: string
+  currency_code: string
+  payment_term_id: string | null
+  lead_days: number | null
+  notes: string
+  is_winner: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type BidLineRow = {
+  id: string
+  company_id: string
+  bid_id: string
+  rfq_line_id: string
+  unit_price: string
+  discount: string
+  qty_offered: string
+  lead_days: number | null
+}

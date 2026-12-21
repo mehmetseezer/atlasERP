@@ -99,7 +99,7 @@
             <td class="ax-mono">{{ p.currencyCode }}</td>
             <td class="ax-num">{{ p.purchases }}</td>
             <td class="ax-num">{{ p.firstText }}</td>
-            <td class="ax-num">@if(p.changed)<strong>{{ p.lastText }}</strong>@else{{ p.lastText }}@end</td>
+            <td class="ax-num" style="{{ p.changed ? 'font-weight: 700' : '' }}">{{ p.lastText }}</td>
             <td class="ax-num">{{ p.minText }}</td>
             <td class="ax-num">{{ p.maxText }}</td>
           </tr>

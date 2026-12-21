@@ -25,6 +25,7 @@ import {
 } from './application/requisitions.ts'
 import { matchCommandHandlers, matchQueryHandlers } from './application/match.ts'
 import { reportQueryHandlers } from './application/reports.ts'
+import { RFQ_SEQUENCE, rfqCommandHandlers, rfqQueryHandlers } from './application/rfqs.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -61,11 +62,13 @@ export default defineModule({
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
     ctx.sequences.define(REQUISITION_SEQUENCE)
+    ctx.sequences.define(RFQ_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
       ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks())),
       ...requisitionCommandHandlers(deps),
       ...matchCommandHandlers(deps),
+      ...rfqCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
@@ -77,6 +80,7 @@ export default defineModule({
       ...returnQueryHandlers(deps),
       ...requisitionQueryHandlers(deps),
       ...matchQueryHandlers(deps),
+      ...rfqQueryHandlers(deps),
       ...reportQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries

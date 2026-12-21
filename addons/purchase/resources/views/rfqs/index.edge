@@ -1,0 +1,34 @@
+{{-- Satın alma · Teklif istekleri (Modül Kitapçığı 15.7 "Teklifler") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Teklif istekleri', active: true }],
+    groups: [{ caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni teklif isteği', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+  })
+  @!component('ui::components/page_header', { title: 'Teklif istekleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Teklif istekleri' }], meta: [{ text: rows.length + ' teklif isteği' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tedarikçiler</th>
+        <th scope="col">Son teklif tarihi</th>
+        <th scope="col" class="ax-num">Gelen teklif</th>
+        <th scope="col">Sipariş</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.suppliers }}</td>
+          <td style="white-space: nowrap">{{ r.deadline }}</td>
+          <td class="ax-num">{{ r.bids }}</td>
+          <td class="ax-mono">{{ r.orderNo || '–' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-description', title: 'Teklif isteği yok', description: 'Birden çok tedarikçiden fiyat almak için teklif isteği açın; onaylı talepten de başlatabilirsiniz.' })
+  @end
+@end
