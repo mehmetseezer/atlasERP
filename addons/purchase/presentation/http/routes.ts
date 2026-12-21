@@ -10,6 +10,7 @@ import * as rfqs from './controllers/rfqs.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as agreements from './controllers/agreements.controller.ts'
 import * as reorder from './controllers/reorder.controller.ts'
+import * as scores from './controllers/scores.controller.ts'
 // atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
@@ -67,6 +68,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/match-exceptions', 'match.index', p('purchase.order.read'), match.index],
     ['POST', '/match-exceptions/:id/resolve', 'match.resolve', p('purchase.match.resolve'), match.resolve],
     ['GET', '/reports', 'reports.index', p('purchase.report.read'), reports.index],
+    ['GET', '/supplier-scores', 'scores.index', p('purchase.supplier-score.read'), (ctx) => scores.index(ctx)],
+    ['POST', '/supplier-scores/rebuild', 'scores.rebuild', p('purchase.settings.manage'), scores.rebuild],
+    ['GET', '/supplier-scores/:supplierId', 'scores.show', p('purchase.supplier-score.read'), scores.show],
     ['GET', '/orders/export', 'orders.export', p('purchase.order.export'), orders.exportOrders],
     ['GET', '/orders', 'orders.index', p('purchase.order.read'), orders.index],
     ['GET', '/orders/new', 'orders.new', p('purchase.order.create'), orders.create],

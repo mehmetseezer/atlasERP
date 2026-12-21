@@ -140,6 +140,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'reports.index',
             permission: 'purchase.report.read',
           },
+          {
+            id: 'purchase.supplier-scores',
+            label: 'Tedarikçi değerlendirme',
+            icon: 'ti ti-chart-bar',
+            route: 'scores.index',
+            permission: 'purchase.supplier-score.read',
+          },
         ],
       },
       {

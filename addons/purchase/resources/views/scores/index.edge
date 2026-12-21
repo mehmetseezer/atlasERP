@@ -1,0 +1,46 @@
+{{-- Satın alma · Tedarikçi değerlendirme (Modül Kitapçığı 15.1 "zamanında teslim, kalite, fiyat") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Tedarikçi değerlendirme', active: true }],
+    groups: [{ caption: 'Bakım', items: canRebuild ? [{ text: 'Yeniden hesapla', icon: 'ti ti-chart-bar', type: 'submit', form: 'scores-rebuild' }] : [] }]
+  })
+  @if(canRebuild)
+    <form id="scores-rebuild" method="POST" action="{{ links.rebuild }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: 'Tedarikçi değerlendirme', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Raporlar' }, { label: 'Tedarikçi değerlendirme' }], meta: [{ text: rows.length + ' tedarikçi' }] })
+  @include('purchase::partials/_messages')
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px; align-items: end">
+    @!component('ui::components/input', { name: 'from', label: 'Başlangıç dönemi (YYYY-AA)', value: from, attributes: { placeholder: 'Son 12 ay' } })
+    @!component('ui::components/input', { name: 'to', label: 'Bitiş dönemi (YYYY-AA)', value: to, attributes: { placeholder: 'Bu ay' } })
+    <div>
+      @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    </div>
+  </form>
+  <p class="ax-muted" style="margin: 0 0 8px">Zamanında teslim: beklenen tarihi olan kabullerden zamanında gelenler. İade: iade edilen / kabul edilen miktar. Kalite red: kalite modülünden gelir. Fiyat sapması: fatura birim fiyatının sipariş fiyatından ortalama farkı.</p>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tedarikçi</th>
+        <th scope="col" class="ax-num">Zamanında teslim</th>
+        <th scope="col" class="ax-num">Kabul edilen</th>
+        <th scope="col" class="ax-num">İade oranı</th>
+        <th scope="col" class="ax-num">Kalite red</th>
+        <th scope="col" class="ax-num">Fiyat sapması</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.url }}">{{ r.supplierName }}</a></td>
+          <td class="ax-num"><span style="{{ r.onTimeLow ? 'font-weight: 700' : '' }}">{{ r.onTime }}</span> <span class="ax-muted">{{ r.onTimeDetail }}</span></td>
+          <td class="ax-num">{{ r.received }}</td>
+          <td class="ax-num"><span style="{{ r.returnsHigh ? 'font-weight: 700' : '' }}">{{ r.returns }}</span></td>
+          <td class="ax-num"><span style="{{ r.qualityHigh ? 'font-weight: 700' : '' }}">{{ r.quality }}</span></td>
+          <td class="ax-num"><span style="{{ r.priceHigh ? 'font-weight: 700' : '' }}">{{ r.price }}</span></td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Değerlendirme verisi yok', description: 'Mal kabul, fatura ve iade işlendikçe tedarikçi puanları aylık olarak oluşur.' })
+  @end
+@end

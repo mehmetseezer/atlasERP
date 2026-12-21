@@ -15,6 +15,8 @@ import { RecordStockReceipt } from '../../application/receipts.ts'
 import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
 import { ReceiptDoneV1, ReorderSuggestedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
 import { RecordReorderSuggestion } from '../../application/reorder.ts'
+import { RecordQualityScore } from '../../application/scores.ts'
+import { SupplierScoreUpdatedV1, toInboundQualityScore } from '../adapters/quality.ts'
 import { InvoiceCancelledV1, InvoicePostedV1, toInboundBill, toInboundBillCancel } from '../adapters/finance.ts'
 import { CancelVendorBill, RecordVendorBill } from '../../application/match.ts'
 
@@ -92,6 +94,13 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: ReorderSuggestedV1,
     async handle(envelope, ctx) {
       await ctx.commands.dispatch(RecordReorderSuggestion, toInboundReorder(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'purchase.quality-supplier-score',
+    event: SupplierScoreUpdatedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordQualityScore, toInboundQualityScore(envelope.payload))
     },
   })
 }

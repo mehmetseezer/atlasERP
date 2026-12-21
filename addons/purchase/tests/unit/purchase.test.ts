@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ratio } from '@atlas/kernel'
 import { statusOf, usage } from '../../application/agreements.ts'
+import { rate } from '../../application/scores.ts'
 import {
   billStatusOf,
   cancelBlocker,
@@ -122,5 +123,15 @@ describe('çerçeve sözleşme durumu ve kullanımı (iş kuralı 7)', () => {
     expect(usage({ qty_committed: '50', qty_ordered: '40' })).toBe('80.0')
     expect(usage({ qty_committed: '3', qty_ordered: '1' })).toBe('33.3')
     expect(usage({ qty_committed: '0', qty_ordered: '10' })).toBe('')
+  })
+})
+
+describe('tedarikçi değerlendirme oranı', () => {
+  it('yüzde, bir ondalık, yarım yukarı; payda sıfırsa boş', () => {
+    expect(rate(1n, 2n)).toBe('50.0')
+    expect(rate(1n, 3n)).toBe('33.3')
+    expect(rate(2n, 3n)).toBe('66.7')
+    expect(rate(0n, 5n)).toBe('0.0')
+    expect(rate(1n, 0n)).toBe('')
   })
 })

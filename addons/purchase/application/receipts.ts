@@ -12,6 +12,7 @@ import { DATE, LOCAL_CURRENCY, ORDER_RESOURCE, O_RECORD, today, type PurchaseDep
 import { assertStatus, loadOrder, orderLines, type OrderHooks } from './orders.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
+import { refreshScoresForOrder } from './scores.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 export const SOURCE = 'purchase.order'
@@ -153,6 +154,8 @@ export async function recompute(
     await ctx.activity.note(ORDER_RESOURCE, o.id, 'Kabul tamamlandı; sipariş tamamlandı.')
     ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'done' } })
   }
+  // Tedarikçi değerlendirme okuma modeli: siparişin değdiği dönemler yenilenir.
+  await refreshScoresForOrder(deps, ctx, o.id)
 }
 
 /** Onay, iptal ve kapatma sonrası stok adımları (iş kuralı 4). */

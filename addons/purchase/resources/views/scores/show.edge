@@ -1,0 +1,38 @@
+{{-- Satın alma · Tedarikçi değerlendirme kartı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Değerlendirme kartı', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: card.supplierName || 'Tedarikçi', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Tedarikçi değerlendirme', url: links.index }, { label: card.supplierName }] })
+  @!component('ui::components/kv_list', { items: [
+    { label: 'Zamanında teslim', value: total.onTime + (total.onTimeDetail ? ' (' + total.onTimeDetail + ')' : '') },
+    { label: 'İade oranı', value: total.returns },
+    { label: 'Kalite red oranı', value: total.quality },
+    { label: 'Fiyat sapması', value: total.price + (total.billsMeasured ? ' (' + total.billsMeasured + ' fatura satırı)' : '') }
+  ] })
+  <div style="height: 12px"></div>
+  @component('ui::components/accordion', { title: 'Aylık', open: true })
+    @if(periods.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Dönem</th>
+          <th scope="col" class="ax-num">Zamanında teslim</th>
+          <th scope="col" class="ax-num">Kabul edilen</th>
+          <th scope="col" class="ax-num">İade oranı</th>
+          <th scope="col" class="ax-num">Kalite red</th>
+          <th scope="col" class="ax-num">Fiyat sapması</th>
+        @end
+        @each(p in periods)
+          <tr>
+            <td>{{ p.month }}</td>
+            <td class="ax-num"><span style="{{ p.onTimeLow ? 'font-weight: 700' : '' }}">{{ p.onTime }}</span> <span class="ax-muted">{{ p.onTimeDetail }}</span></td>
+            <td class="ax-num">{{ p.received }}</td>
+            <td class="ax-num">{{ p.returns }}</td>
+            <td class="ax-num">{{ p.quality }}</td>
+            <td class="ax-num">{{ p.price }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Seçilen aralıkta veri yok.</p>
+    @end
+  @end
+@end

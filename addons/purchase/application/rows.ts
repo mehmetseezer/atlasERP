@@ -320,3 +320,26 @@ export type ReorderSuggestionRow = {
   created_at: string
   updated_at: string
 }
+
+export type SupplierScoreRow = {
+  id: string
+  company_id: string
+  supplier_id: string
+  /** YYYY-AA */
+  period: string
+  receipts_measured: number
+  receipts_on_time: number
+  on_time_rate: string
+  qty_received: string
+  qty_returned: string
+  return_rate: string
+  /** quality.supplier-score-updated.v1 ile gelir */
+  qty_inspected: string
+  qty_rejected: string
+  quality_reject_rate: string
+  bills_measured: number
+  price_variance: string
+  version: number
+  created_at: string
+  updated_at: string
+}
