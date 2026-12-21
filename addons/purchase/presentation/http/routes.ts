@@ -4,6 +4,7 @@ import * as orders from './controllers/orders.controller.ts'
 import * as supplierPrices from './controllers/supplier-prices.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
+import * as requisitions from './controllers/requisitions.controller.ts'
 // atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
@@ -21,6 +22,15 @@ export function registerRoutes(http: HttpRegistry): void {
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('purchase.workspace.read'), workspace.index],
     // /orders/:id'den önce: sabit yol parametreli yola takılmasın.
+    ['GET', '/requisitions', 'requisitions.index', p('purchase.requisition.read'), requisitions.index],
+    ['GET', '/requisitions/new', 'requisitions.new', p('purchase.requisition.create'), requisitions.create],
+    ['POST', '/requisitions', 'requisitions.store', p('purchase.requisition.create'), requisitions.store],
+    ['GET', '/requisitions/:id', 'requisitions.show', p('purchase.requisition.read'), requisitions.show],
+    ['POST', '/requisitions/:id', 'requisitions.update', p('purchase.requisition.update'), requisitions.update],
+    // Süreç düğmeleri (gönder, onayla, reddet, iptal, siparişe aktar); asıl yetki komutta denetlenir.
+    ['POST', '/requisitions/:id/actions/:action', 'requisitions.act', p('purchase.requisition.read'), requisitions.act],
+    ['GET', '/requisitions/:id/delete', 'requisitions.delete', p('purchase.requisition.update'), requisitions.confirmDelete],
+    ['POST', '/requisitions/:id/delete', 'requisitions.destroy', p('purchase.requisition.update'), requisitions.destroy],
     ['GET', '/orders/export', 'orders.export', p('purchase.order.export'), orders.exportOrders],
     ['GET', '/orders', 'orders.index', p('purchase.order.read'), orders.index],
     ['GET', '/orders/new', 'orders.new', p('purchase.order.create'), orders.create],

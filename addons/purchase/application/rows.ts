@@ -148,3 +148,43 @@ export type ReturnLineRow = {
   uom_code: string
   sequence: number
 }
+
+export type RequisitionRow = {
+  id: string
+  company_id: string
+  number: string
+  status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'in_progress' | 'done' | 'cancelled'
+  source: 'manual' | 'reorder' | 'api'
+  origin_ref: string
+  requested_by: string | null
+  department: string
+  cost_center_id: string | null
+  warehouse_id: string | null
+  needed_by: string
+  reason: string
+  estimated_total: string
+  approval_request_id: string | null
+  decision_note: string
+  submitted_at: string
+  approved_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type RequisitionLineRow = {
+  id: string
+  company_id: string
+  requisition_id: string
+  sequence: number
+  variant_id: string | null
+  description: string
+  qty: string
+  uom_code: string
+  estimated_price: string
+  suggested_supplier_id: string | null
+  needed_by: string
+  rfq_line_id: string | null
+  order_id: string | null
+  order_line_id: string | null
+}

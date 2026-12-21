@@ -371,6 +371,25 @@ export interface OrderHooks {
   confirmed?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow, lines: readonly OrderLineRow[]): Promise<void>
   cancelled?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
   closed?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
+  deleted?(deps: PurchaseDeps, ctx: HandlerContext, o: OrderRow): Promise<void>
+}
+
+/** Birden çok kanca kümesini sırayla çalıştırır. */
+export function combineHooks(...sets: readonly OrderHooks[]): OrderHooks {
+  return {
+    async confirmed(deps, ctx, o, lines) {
+      for (const h of sets) await h.confirmed?.(deps, ctx, o, lines)
+    },
+    async cancelled(deps, ctx, o) {
+      for (const h of sets) await h.cancelled?.(deps, ctx, o)
+    },
+    async closed(deps, ctx, o) {
+      for (const h of sets) await h.closed?.(deps, ctx, o)
+    },
+    async deleted(deps, ctx, o) {
+      for (const h of sets) await h.deleted?.(deps, ctx, o)
+    },
+  }
 }
 
 /** İş kuralı 9: tedarikçinin risk durumu `blocked` ise sipariş onaylanamaz. */
@@ -531,40 +550,51 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
 
 // --- Komutlar ----------------------------------------------------------------------------------
 
+/** Taslak sipariş açar (talepten aktarma, RFQ kazananı ve sözleşmeden çekme de kullanır). */
+export async function createOrder(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  input: PurchaseOrderInput,
+  links: { readonly agreementId?: string; readonly rfqId?: string } = {}
+): Promise<string> {
+  const { header } = await resolveHeader(deps, ctx, input)
+  const built = await computeLines(deps, header, input.lines ?? [])
+  const settings = await loadSettings(deps)
+  const now = ctx.now().toISOString()
+  const row: OrderRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(ORDER_SEQUENCE.code),
+    status: 'draft',
+    ...header,
+    agreement_id: links.agreementId ?? null,
+    rfq_id: links.rfqId ?? null,
+    bill_policy: input.billPolicy ?? settings.default_bill_policy,
+    ...totalsPatch(built.totals, header.currency_code, header.rate),
+    receipt_status: 'none',
+    bill_status: 'none',
+    approval_request_id: null,
+    approval_reason: '',
+    cancel_reason: '',
+    confirmed_at: '',
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.orders.insert(row)
+  await writeLines(deps, ctx, row.id, built.lines)
+  ctx.audit.resource(ORDER_RESOURCE, row.id)
+  return row.id
+}
+
 export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {}) {
   const create: CommandHandlerRegistration<PurchaseOrderInput, PurchaseOrderDetailDto> = {
     command: CreatePurchaseOrder,
     access: O_CREATE,
     validate: (input) => readHeader(input, true),
     async handle(input, ctx) {
-      const { header } = await resolveHeader(deps, ctx, input)
-      const built = await computeLines(deps, header, input.lines ?? [])
-      const settings = await loadSettings(deps)
-      const now = ctx.now().toISOString()
-      const row: OrderRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(ORDER_SEQUENCE.code),
-        status: 'draft',
-        ...header,
-        agreement_id: null,
-        rfq_id: null,
-        bill_policy: input.billPolicy ?? settings.default_bill_policy,
-        ...totalsPatch(built.totals, header.currency_code, header.rate),
-        receipt_status: 'none',
-        bill_status: 'none',
-        approval_request_id: null,
-        approval_reason: '',
-        cancel_reason: '',
-        confirmed_at: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.orders.insert(row)
-      await writeLines(deps, ctx, row.id, built.lines)
-      ctx.audit.resource(ORDER_RESOURCE, row.id)
-      return orderDetail(deps, ctx, row.id)
+      const id = await createOrder(deps, ctx, input)
+      return orderDetail(deps, ctx, id)
     },
   }
 
@@ -769,6 +799,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     async handle(input, ctx) {
       const o = await loadOrder(deps, ctx, input.id, true)
       assertStatus(ORDER_ACTIONS.delete, o.status, 'Yalnızca taslak veya iptal edilmiş sipariş silinebilir.')
+      await hooks.deleted?.(deps, ctx, o)
       await deps.t.orderLines.delete({ order_id: o.id })
       await deps.t.orders.delete({ id: o.id })
       ctx.audit.resource(ORDER_RESOURCE, o.id, { number: { before: o.number } })

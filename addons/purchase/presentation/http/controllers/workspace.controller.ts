@@ -1,6 +1,6 @@
 /** Satın alma · Çalışma alanı (Modül Kitapçığı 15.7): özet kutucukları ve kısayollar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListPurchaseOrders, ListSupplierPrices } from '../../../contracts/index.ts'
+import { ListPurchaseOrders, ListPurchaseRequisitions, ListSupplierPrices } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -14,6 +14,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
   const today = new Date().toISOString().slice(0, 10)
+  if (await ctx.can('purchase.requisition.read')) {
+    const href = ctx.url('requisitions.index')
+    if (await ctx.can('purchase.requisition.approve')) {
+      const awaiting = await ctx.queries.ask(ListPurchaseRequisitions, { awaitingDecision: true })
+      tiles.push({ title: 'Onayımı bekleyen talepler', value: String(awaiting.length), icon: 'ti ti-clipboard-check', href: `${href}?status=awaiting` })
+    }
+    if (await ctx.can('purchase.order.create')) {
+      const toOrder = await ctx.queries.ask(ListPurchaseRequisitions, { toOrder: true })
+      tiles.push({ title: 'Siparişe aktarılacak talepler', value: String(toOrder.length), icon: 'ti ti-file-description', href: `${href}?status=to-order` })
+    }
+    links.push({ label: 'Satın alma talepleri', href })
+  }
   if (await ctx.can('purchase.order.read')) {
     const orders = await ctx.queries.ask(ListPurchaseOrders, {})
     const href = ctx.url('orders.index')

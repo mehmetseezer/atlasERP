@@ -50,7 +50,7 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
       } catch (error) {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
-            'Siparişi onaylamak için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+            'Siparişi onaylamak veya talebi onaya göndermek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
             { cause: error }
           )
         throw error

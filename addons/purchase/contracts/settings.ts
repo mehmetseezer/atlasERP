@@ -53,6 +53,10 @@ export const UpdatePurchaseSettings = defineCommand<PurchaseSettingsInput, Purch
 )
 /** İzin: purchase.order.read */
 export const GetPurchaseLookups = defineQuery<Record<string, never>, PurchaseLookupsDto>('purchase.get-lookups.v1')
+/** İzin: purchase.requisition.read. Talep ekranı için aynı listeler. */
+export const GetRequisitionLookups = defineQuery<Record<string, never>, PurchaseLookupsDto>(
+  'purchase.get-requisition-lookups.v1'
+)
 /** İzin: purchase.order.read */
 export const GetSupplierDefaults = defineQuery<{ readonly supplierId: string }, SupplierDefaultsDto>(
   'purchase.get-supplier-defaults.v1'

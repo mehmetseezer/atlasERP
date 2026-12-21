@@ -1,0 +1,14 @@
+{{-- Satın alma · Talep silme onayı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Sil', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', { title: doc.number + ' silinsin mi?', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Talepler' }, { label: doc.number, url: links.show }, { label: 'Sil' }] })
+  @!component('ui::components/alert', { variant: 'warning', message: 'Talep ve satırları kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
+  <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/kv_list', { items: [{ label: 'Numara', value: doc.number }, { label: 'Talep eden', value: doc.requestedByName || '–' }, { label: 'Satır', value: String(doc.lineCount) }] })
+  </form>
+@end

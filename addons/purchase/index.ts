@@ -12,10 +12,17 @@ import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { ORDER_RESOURCE, ORDER_SEQUENCE, type PurchaseDeps } from './application/deps.ts'
 import { supplierPriceCommandHandlers, supplierPriceQueryHandlers } from './application/supplier-prices.ts'
-import { orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
+import { combineHooks, orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { receiptCommandHandlers, receiptHooks } from './application/receipts.ts'
 import { RETURN_RESOURCE, RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
+import {
+  REQUISITION_RESOURCE,
+  REQUISITION_SEQUENCE,
+  requisitionCommandHandlers,
+  requisitionHooks,
+  requisitionQueryHandlers,
+} from './application/requisitions.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -48,11 +55,14 @@ export default defineModule({
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
     ctx.customFields.target({ type: RETURN_RESOURCE, label: 'Satın alma iadesi' })
+    ctx.customFields.target({ type: REQUISITION_RESOURCE, label: 'Satın alma talebi' })
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
+    ctx.sequences.define(REQUISITION_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
-      ...orderCommandHandlers(deps, receiptHooks()),
+      ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks())),
+      ...requisitionCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
@@ -62,6 +72,7 @@ export default defineModule({
       ...supplierPriceQueryHandlers(deps),
       ...orderQueryHandlers(deps),
       ...returnQueryHandlers(deps),
+      ...requisitionQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries
     ]

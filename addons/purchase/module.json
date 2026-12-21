@@ -1,7 +1,7 @@
 {
   "id": "purchase",
   "name": "Satın alma",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -56,6 +56,14 @@
       {
         "name": "purchase_return_lines",
         "scope": "company"
+      },
+      {
+        "name": "purchase_requisitions",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_requisition_lines",
+        "scope": "company"
       }
     ]
   },
@@ -68,6 +76,10 @@
       {
         "name": "purchase.order-cancelled.v1",
         "realtime": true
+      },
+      {
+        "name": "purchase.requisition-approved.v1",
+        "realtime": true
       }
     ],
     "subscribes": [
@@ -78,6 +90,12 @@
   },
   "permissions": [
     "purchase.workspace.read",
+    "purchase.requisition.read",
+    "purchase.requisition.read-all",
+    "purchase.requisition.create",
+    "purchase.requisition.update",
+    "purchase.requisition.submit",
+    "purchase.requisition.approve",
     "purchase.order.read",
     "purchase.order.read-all",
     "purchase.order.create",

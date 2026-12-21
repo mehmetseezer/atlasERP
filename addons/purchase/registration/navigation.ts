@@ -20,6 +20,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'purchase.requisitions',
+        label: 'Talepler',
+        icon: 'ti ti-file-description',
+        route: 'requisitions.index',
+        permission: 'purchase.requisition.read',
+        children: [
+          {
+            id: 'purchase.requisition-list',
+            label: 'Satın alma talepleri',
+            icon: 'ti ti-file-description',
+            route: 'requisitions.index',
+            permission: 'purchase.requisition.read',
+          },
+        ],
+      },
+      {
         id: 'purchase.orders',
         label: 'Siparişler',
         icon: 'ti ti-receipt',
