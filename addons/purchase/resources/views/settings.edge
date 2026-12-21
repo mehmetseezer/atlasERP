@@ -1,0 +1,39 @@
+{{-- Satın alma · Kurulum · Satın alma parametreleri ve toleranslar (Modül Kitapçığı 15.10) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satın alma parametreleri', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Satın alma parametreleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Kurulum' }, { label: 'Satın alma parametreleri' }] })
+  @include('purchase::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ settings.version }}" />
+    @component('ui::components/accordion', { title: 'Sipariş ve mal kabul', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Mal kabul' })
+          @!component('ui::components/checkbox', { name: 'receiptOnConfirm', value: 'true', checked: !!values.receiptOnConfirm, label: 'Sipariş onaylanınca mal kabul emri açılsın', description: 'Stok modülü kuruluysa geçerlidir.' })
+          @!component('ui::components/input', { name: 'receiptTolerance', label: 'Kabul toleransı (%)', value: String(values.receiptTolerance), error: err('receiptTolerance'), hint: 'Sipariş miktarının en çok bu oranda fazlası kabul edilebilir.', attributes: { inputmode: 'decimal' } })
+        @end
+        @component('ui::components/field_group', { title: 'Fatura' })
+          @!component('ui::components/select', { name: 'defaultBillPolicy', label: 'Faturalanabilecek miktar', value: values.defaultBillPolicy, options: policyOptions, error: err('defaultBillPolicy') })
+          @!component('ui::components/input', { name: 'priceTolerancePercent', label: 'Fiyat toleransı (%)', value: String(values.priceTolerancePercent), error: err('priceTolerancePercent'), attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/input', { name: 'priceToleranceAmount', label: 'Fiyat toleransı (tutar)', value: String(values.priceToleranceAmount), error: err('priceToleranceAmount'), hint: 'Fatura fiyatı farkı bu sınırlar içindeyse otomatik kabul edilir.', attributes: { inputmode: 'decimal' } })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Talep ve teklif', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İkmal önerileri' })
+          @!component('ui::components/select', { name: 'reorderTarget', label: 'Stok ikmal önerisi açılınca', value: values.reorderTarget, options: reorderOptions, error: err('reorderTarget') })
+        @end
+        @component('ui::components/field_group', { title: 'Teklif isteği' })
+          @!component('ui::components/input', { name: 'rfqMinSuppliers', label: 'En az tedarikçi sayısı', value: String(values.rfqMinSuppliers), error: err('rfqMinSuppliers'), attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'rfqThreshold', label: 'Tutar eşiği (TRY)', value: String(values.rfqThreshold), error: err('rfqThreshold'), hint: 'Bu tutarın üstündeki alımlarda en az tedarikçi sayısı aranır; 0 her zaman.', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/checkbox', { name: 'requireAwardReason', value: 'true', checked: !!values.requireAwardReason, label: 'En düşük teklif seçilmezse gerekçe zorunlu' })
+        @end
+      </div>
+    @end
+  </form>
+@end

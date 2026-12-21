@@ -1,0 +1,19 @@
+{
+  "name": "@atlas/addon-purchase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Satın alma: talep, sipariş, tedarikçi fiyatı, mal kabul ve fatura takibi, üçlü eşleştirme, iade.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-stock": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

@@ -1,0 +1,53 @@
+{{-- Satın alma · Satın alma siparişleri (Modül Kitapçığı 15.7) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'purchase', events: ['purchase.order-confirmed.v1', 'purchase.order-cancelled.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satın alma siparişleri', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] },
+      { caption: 'Veri', items: canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Satın alma siparişleri',
+    breadcrumbs: [{ label: 'Satın alma' }, { label: 'Satın alma siparişleri' }],
+    meta: [{ text: rows.length + ' sipariş' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
+    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
+  })
+  @include('purchase::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tedarikçi</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Beklenen teslim</th>
+        <th scope="col" class="ax-num">Genel toplam</th>
+        <th scope="col">Kabul</th>
+        <th scope="col">Fatura</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.supplier }} <span class="ax-muted" style="white-space: nowrap">{{ r.supplierCode }}</span></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td style="white-space: nowrap">{{ r.expected || '–' }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td>{{ r.receipt }}</td>
+          <td>{{ r.bill }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-receipt',
+      title: status ? 'Bu durumda sipariş yok' : 'Henüz satın alma siparişi yok',
+      description: 'Tedarikçiye sipariş açın; fiyat tedarikçi fiyatından ya da son alış fiyatından gelir.'
+    })
+  @end
+@end

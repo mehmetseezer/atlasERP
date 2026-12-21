@@ -1,0 +1,82 @@
+{
+  "id": "purchase",
+  "name": "Satın alma",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "product": "^1.0.0"
+    },
+    "optional": {
+      "stock": "^1.0.0",
+      "finance": "^1.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "purchase_",
+    "tables": [
+      {
+        "name": "purchase_supplier_prices",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_orders",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_order_lines",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_settings",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "purchase.order-confirmed.v1",
+        "realtime": true
+      },
+      {
+        "name": "purchase.order-cancelled.v1",
+        "realtime": true
+      }
+    ],
+    "subscribes": [
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1"
+    ]
+  },
+  "permissions": [
+    "purchase.workspace.read",
+    "purchase.order.read",
+    "purchase.order.read-all",
+    "purchase.order.create",
+    "purchase.order.update",
+    "purchase.order.delete",
+    "purchase.order.confirm",
+    "purchase.order.cancel",
+    "purchase.order.close",
+    "purchase.order.export",
+    "purchase.order.record",
+    "purchase.supplier-price.read",
+    "purchase.supplier-price.manage",
+    "purchase.settings.manage"
+  ]
+}

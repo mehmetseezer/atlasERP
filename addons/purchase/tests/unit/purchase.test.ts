@@ -1,0 +1,92 @@
+/** Satın alma alan kuralları (Modül Kitapçığı 15.5, 15.6). */
+import { describe, expect, it } from 'vitest'
+import { ratio } from '@atlas/kernel'
+import {
+  billStatusOf,
+  cancelBlocker,
+  choosePrice,
+  computePurchaseLine,
+  parsePercent,
+  pickSupplierPrice,
+  receiptLimit,
+  receiptStatusOf,
+} from '../../domain/purchase.ts'
+
+const price = (over: Partial<Parameters<typeof pickSupplierPrice>[0][number]> = {}) => ({
+  id: 'p',
+  minQty: '0',
+  unitPrice: '10.0000',
+  currencyCode: 'TRY',
+  validFrom: '',
+  validTo: '',
+  isPreferred: false,
+  leadDays: null,
+  supplierProductCode: '',
+  ...over,
+})
+
+describe('purchase · varsayılan fiyat (iş kuralı 1)', () => {
+  it('sözleşme → tedarikçi fiyatı → son alış fiyatı', () => {
+    expect(choosePrice({ agreement: '8', supplier: '9', last: '10' })).toEqual({ price: '8', source: 'agreement' })
+    expect(choosePrice({ supplier: '9', last: '10' })).toEqual({ price: '9', source: 'supplier_price' })
+    expect(choosePrice({ last: '10' })).toEqual({ price: '10', source: 'last_purchase' })
+    expect(choosePrice({})).toBeUndefined()
+  })
+
+  it('tedarikçi fiyatı: para birimi, tarih ve kademe; tercihli önce', () => {
+    const prices = [
+      price({ id: 'base' }),
+      price({ id: 'tier', minQty: '100', unitPrice: '9.0000' }),
+      price({ id: 'old', unitPrice: '8.0000', validTo: '2025-12-31' }),
+      price({ id: 'usd', unitPrice: '1.0000', currencyCode: 'USD' }),
+    ]
+    const at = { date: '2026-06-01', currency: 'TRY' }
+    expect(pickSupplierPrice(prices, { ...at, qty: '10' })?.id).toBe('base')
+    expect(pickSupplierPrice(prices, { ...at, qty: '150' })?.id).toBe('tier')
+    expect(pickSupplierPrice(prices, { ...at, qty: '10', currency: 'USD' })?.id).toBe('usd')
+    expect(pickSupplierPrice([...prices, price({ id: 'pref', isPreferred: true })], { ...at, qty: '150' })?.id).toBe('pref')
+    expect(pickSupplierPrice(prices, { ...at, qty: '10', currency: 'EUR' })).toBeUndefined()
+  })
+})
+
+describe('purchase · satır tutarı', () => {
+  it('iskonto, KDV ve alıcı tevkifatı', () => {
+    const a = computePurchaseLine({
+      qty: '10',
+      unitPrice: '100',
+      currency: 'TRY',
+      discount: parsePercent('10')!,
+      taxRate: ratio(1, 5),
+      withholding: ratio(2, 10),
+    })
+    expect(a.gross.toDecimalString()).toBe('1000.00')
+    expect(a.net.toDecimalString()).toBe('900.00')
+    expect(a.tax.toDecimalString()).toBe('180.00')
+    expect(a.withheld.toDecimalString()).toBe('36.00')
+    expect(a.total.toDecimalString()).toBe('1044.00')
+  })
+})
+
+describe('purchase · kabul ve fatura durumu', () => {
+  const line = (qtyOrdered: string, qtyReceived: string, qtyBilled = '0') => ({ qtyOrdered, qtyReceived, qtyBilled })
+
+  it('100 sipariş, 60 kabul, 60 fatura: kabul kısmi, fatura kısmi (kabul 3)', () => {
+    const lines = [line('100', '60', '60')]
+    expect(receiptStatusOf(lines)).toBe('partial')
+    expect(billStatusOf(lines, 'received')).toBe('partial')
+    expect(receiptStatusOf([line('100', '100', '100')])).toBe('full')
+    expect(billStatusOf([line('100', '100', '100')], 'received')).toBe('full')
+    expect(receiptStatusOf([line('100', '0')])).toBe('none')
+  })
+
+  it('kabul veya fatura varsa iptal engellenir', () => {
+    expect(cancelBlocker([line('10', '0')])).toBeUndefined()
+    expect(cancelBlocker([line('10', '1')])).toMatch(/Mal kabulü/)
+    expect(cancelBlocker([line('10', '0', '1')])).toMatch(/Faturalanmış/)
+  })
+
+  it('kabul toleransı (iş kuralı 5)', () => {
+    expect(receiptLimit('100', parsePercent('5')!)).toBe('105')
+    expect(receiptLimit('10', parsePercent('0')!)).toBe('10')
+  })
+})

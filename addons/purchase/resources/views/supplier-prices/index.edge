@@ -1,0 +1,43 @@
+{{-- Satın alma · Ana veriler · Tedarikçi fiyatları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Tedarikçi fiyatları', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni tedarikçi fiyatı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Tedarikçi fiyatları', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Ana veriler' }, { label: 'Tedarikçi fiyatları' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tedarikçi</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Tedarikçi ürün kodu</th>
+        <th scope="col" class="ax-num">En az miktar</th>
+        <th scope="col" class="ax-num">Birim fiyat</th>
+        <th scope="col" class="ax-num">Teslim (gün)</th>
+        <th scope="col">Geçerlilik</th>
+        <th scope="col"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.supplier }}</a> <span class="ax-muted">{{ r.supplierCode }}</span></td>
+          <td>{{ r.product }} <span class="ax-muted ax-mono">{{ r.productCode }}</span></td>
+          <td class="ax-mono">{{ r.supplierProductCode }}</td>
+          <td class="ax-num">{{ r.minQty }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.price }}</td>
+          <td class="ax-num">{{ r.leadDays }}</td>
+          <td style="white-space: nowrap">{{ r.validity }}</td>
+          <td>
+            @if(r.isPreferred)
+              @!component('ui::components/badge', { text: 'Tercihli', variant: 'success' })
+            @end
+            @if(r.expired)
+              @!component('ui::components/badge', { text: 'Süresi doldu', variant: 'neutral' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-tag', title: 'Henüz tedarikçi fiyatı yok', description: 'Tedarikçinin ürün fiyatlarını ve ürün kodlarını girin; satın alma siparişinde fiyat buradan önerilir.' })
+  @end
+@end
