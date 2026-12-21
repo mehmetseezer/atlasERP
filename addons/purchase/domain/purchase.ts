@@ -232,3 +232,51 @@ export function cancelBlocker(lines: readonly ReceivableLine[]): string | undefi
 export function receiptLimit(ordered: string, tolerance: Ratio): string {
   return qtyText(qty(ordered).add(qty(ordered).multiply(tolerance, 'down')))
 }
+
+// --- Üçlü eşleştirme (iş kuralı 6) -------------------------------------------------------------
+
+const PRICE_SCALE = 4
+const dec = (text: string) => Quantity.parse((text || '0').replace(',', '.'), 'price', PRICE_SCALE)
+const decText = (q: Quantity) => q.rescale(PRICE_SCALE).toDecimalString()
+
+/** İskonto sonrası birim fiyat (ölçek 4): satır matrahı / sipariş miktarı. */
+export function netUnitPrice(lineSubtotal: string, qtyOrdered: string): string {
+  const q = qty(qtyOrdered)
+  if (q.isZero()) return '0.0000'
+  const [int, frac = ''] = lineSubtotal.split('.')
+  const minor = BigInt(`${int}${frac.padEnd(2, '0').slice(0, 2)}`)
+  // tutar (ölçek 2) → birim (ölçek 4): × 10^2; miktar ölçek 3 → × 10^3
+  const scaled = divideRounded(minor * 100n * 1000n, BigInt(q.rescale(3).value), 'half-up')
+  const neg = scaled < 0n
+  const abs = neg ? -scaled : scaled
+  return `${neg ? '-' : ''}${abs / 10000n}.${(abs % 10000n).toString().padStart(4, '0')}`
+}
+
+/**
+ * Fiyat farkı toleransı: fark yüzde toleransı veya (tanımlıysa) birim tutar toleransı içindeyse
+ * otomatik kabul edilir. İkisi de sıfırsa her fark eşleştirme farkıdır.
+ */
+export function priceWithinTolerance(expected: string, actual: string, percent: Ratio, amount: string): boolean {
+  const e = dec(expected)
+  const a = dec(actual)
+  const diff = a.compare(e) >= 0 ? a.subtract(e) : e.subtract(a)
+  if (diff.isZero()) return true
+  if (diff.compare(e.multiply(percent, 'down')) <= 0 && !e.multiply(percent, 'down').isZero()) return true
+  const limit = dec(amount)
+  return !limit.isZero() && diff.compare(limit) <= 0
+}
+
+/** Faturalanabilecek en çok miktar: kabul politikasında kabul edilen, sipariş politikasında sipariş miktarı. */
+export const billLimit = (policy: BillPolicy, l: { qtyOrdered: string; qtyReceived: string }) =>
+  policy === 'ordered' ? l.qtyOrdered : l.qtyReceived
+
+/** Birim fiyatı yerel paraya çevirir: kur "1 birimin TL karşılığı" (6 ondalık). */
+export function unitPriceToLocal(price: string, rate: string): string {
+  const p = dec(price)
+  const [ri, rf = ''] = rate.split('.')
+  const r = BigInt(`${ri}${rf.padEnd(6, '0').slice(0, 6)}`)
+  const v = divideRounded(BigInt(p.value) * r, 1000000n, 'half-up')
+  return `${v / 10000n}.${(v % 10000n).toString().padStart(4, '0')}`
+}
+
+export const priceText = (text: string) => decText(dec(text))

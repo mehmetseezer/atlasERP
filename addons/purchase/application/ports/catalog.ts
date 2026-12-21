@@ -87,6 +87,13 @@ export interface Warehouses {
     date: string
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
   }): Promise<string | null>
+  /**
+   * Kabul edilen fiyat farkı: siparişin tamamlanmış kabullerinde satırın birim maliyeti (yerel para,
+   * kabul emrine verilen birimde) düzeltilir. Tamamlanmış kabul yoksa `undefined`.
+   */
+  adjustCost(input: { orderId: string; lineId: string; unitCost: string; reason: string }): Promise<
+    { adjusted: number; inventoryValue: string; varianceValue: string } | undefined
+  >
 }
 
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */

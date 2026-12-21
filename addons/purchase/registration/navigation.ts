@@ -52,6 +52,15 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'purchase.matching',
+        label: 'Eşleştirme',
+        icon: 'ti ti-clipboard-check',
+        route: 'match.index',
+        children: [
+          { id: 'purchase.match-list', label: 'Eşleştirme farkları', icon: 'ti ti-clipboard-check', route: 'match.index' },
+        ],
+      },
+      {
         id: 'purchase.master-data',
         label: 'Ana veriler',
         icon: 'ti ti-database',
@@ -71,6 +80,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'purchase.supplier-price.read',
           },
           // atlas:navigation
+        ],
+      },
+      {
+        id: 'purchase.reports',
+        label: 'Raporlar',
+        icon: 'ti ti-chart-bar',
+        route: 'reports.index',
+        permission: 'purchase.report.read',
+        children: [
+          {
+            id: 'purchase.report-summary',
+            label: 'Satın alma raporları',
+            icon: 'ti ti-chart-bar',
+            route: 'reports.index',
+            permission: 'purchase.report.read',
+          },
         ],
       },
       {

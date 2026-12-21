@@ -188,3 +188,25 @@ export type RequisitionLineRow = {
   order_id: string | null
   order_line_id: string | null
 }
+
+export type MatchExceptionRow = {
+  id: string
+  company_id: string
+  order_id: string
+  order_line_id: string
+  bill_id: string
+  bill_no: string
+  bill_line_ref: string
+  type: 'price' | 'qty'
+  expected: string
+  actual: string
+  qty: string
+  currency_code: string
+  status: 'open' | 'accepted' | 'rejected' | 'void'
+  note: string
+  resolved_by: string | null
+  resolved_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}

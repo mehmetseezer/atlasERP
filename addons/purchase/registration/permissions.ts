@@ -28,6 +28,8 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('purchase.order.receive', { label: 'Mal kabulünü elle işle (stok modülü kurulu değilken)' })
   permissions.define('purchase.return.read', { label: 'Satın alma iadelerini görüntüle' })
   permissions.define('purchase.return.create', { label: 'Satın alma iadesi aç, onayla ve iptal et' })
+  permissions.define('purchase.match.resolve', { label: 'Eşleştirme farklarını kabul et veya reddet' })
+  permissions.define('purchase.report.read', { label: 'Satın alma raporlarını görüntüle' })
   permissions.define('purchase.supplier-price.read', { label: 'Tedarikçi fiyatlarını görüntüle' })
   permissions.define('purchase.supplier-price.manage', { label: 'Tedarikçi fiyatlarını yönet' })
   permissions.define('purchase.settings.manage', { label: 'Satın alma parametrelerini ve toleranslarını yönet' })

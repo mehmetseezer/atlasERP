@@ -1,7 +1,8 @@
 /** stock sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). stock opsiyoneldir. */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
+  AdjustReceiptCost,
   CancelTransferBySource,
   CreateDeliveryOrder,
   CreateReceiptOrder,
@@ -66,6 +67,20 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
         })
         return r.transfer?.number ?? null
       } catch (error) {
+        throw explain(error)
+      }
+    },
+    async adjustCost(input) {
+      try {
+        return await commands().dispatch(AdjustReceiptCost, {
+          source: { type: 'purchase.order', id: input.orderId, no: '' },
+          sourceLineId: input.lineId,
+          unitCost: input.unitCost,
+          reason: input.reason,
+        })
+      } catch (error) {
+        // Tamamlanmış kabul yoksa düzeltilecek stok değeri de yoktur.
+        if (error instanceof ValidationError && error.issues.length === 0) return undefined
         throw explain(error)
       }
     },

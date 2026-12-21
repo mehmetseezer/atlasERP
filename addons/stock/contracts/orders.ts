@@ -65,3 +65,27 @@ export const ReserveStock = defineCommand<
 export const ReleaseReservation = defineCommand<{ readonly source: SourceRef }, { readonly released: number }>(
   'stock.release-reservation.v1'
 )
+
+export interface AdjustReceiptCostInput {
+  readonly source: SourceRef
+  /** Kaynak belge satırı (ör. satın alma sipariş satırı) */
+  readonly sourceLineId: string
+  /** Yeni birim maliyet, kabul emrine verilen birimde ve yerel para biriminde (ölçek 4) */
+  readonly unitCost: string
+  readonly reason?: string
+}
+
+export interface AdjustReceiptCostResult {
+  /** Düzeltilen giriş hareketi sayısı */
+  readonly adjusted: number
+  /** Eldeki miktarın değer farkı (stok değerine) */
+  readonly inventoryValue: string
+  /** Tüketilmiş miktarın değer farkı (maliyet farkına) */
+  readonly varianceValue: string
+}
+
+/**
+ * İzin: stock.order.request. Tamamlanmış mal kabulünün maliyetini düzeltir (satın alma fiyat farkı
+ * kabul edildiğinde): eldeki kısım stok değerine, tüketilmiş kısım maliyet farkına yazılır.
+ */
+export const AdjustReceiptCost = defineCommand<AdjustReceiptCostInput, AdjustReceiptCostResult>('stock.adjust-receipt-cost.v1')

@@ -107,3 +107,38 @@ export function parsePurchaseRequisitionApprovedV1(payload: unknown): Requisitio
     }),
   }
 }
+
+/** Eşleştirme farkı açıldı / çözüldü: finance ödeme blokesi paneli için (15.8). */
+export interface MatchExceptionV1Payload {
+  readonly exceptionId: string
+  readonly orderId: string
+  readonly orderNo: string
+  readonly billId: string
+  readonly billNo: string
+  readonly type: 'price' | 'qty'
+  readonly expected: string
+  readonly actual: string
+  /** opened: open; resolved: accepted · rejected · void */
+  readonly status: 'open' | 'accepted' | 'rejected' | 'void'
+}
+export const PurchaseMatchExceptionOpenedV1 = defineEvent<MatchExceptionV1Payload>('purchase.match-exception-opened.v1')
+export const PurchaseMatchExceptionResolvedV1 = defineEvent<MatchExceptionV1Payload>('purchase.match-exception-resolved.v1')
+
+export function parsePurchaseMatchExceptionV1(payload: unknown): MatchExceptionV1Payload {
+  const v = obj(payload)
+  const type = text(v.type, 'type')
+  const status = text(v.status, 'status')
+  if (type !== 'price' && type !== 'qty') throw new Error('type price veya qty olmalı')
+  if (!['open', 'accepted', 'rejected', 'void'].includes(status)) throw new Error('status geçersiz')
+  return {
+    exceptionId: text(v.exceptionId, 'exceptionId'),
+    orderId: text(v.orderId, 'orderId'),
+    orderNo: text(v.orderNo, 'orderNo'),
+    billId: text(v.billId, 'billId'),
+    billNo: anyText(v.billNo),
+    type,
+    expected: text(v.expected, 'expected'),
+    actual: text(v.actual, 'actual'),
+    status: status as MatchExceptionV1Payload['status'],
+  }
+}

@@ -1,6 +1,6 @@
 /** Satın alma · Çalışma alanı (Modül Kitapçığı 15.7): özet kutucukları ve kısayollar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListPurchaseOrders, ListPurchaseRequisitions, ListSupplierPrices } from '../../../contracts/index.ts'
+import { ListMatchExceptions, ListPurchaseOrders, ListPurchaseRequisitions, ListSupplierPrices } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -39,7 +39,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       { title: 'Geciken teslimatlar', value: String(late.length), icon: 'ti ti-truck-delivery', href: `${href}?status=confirmed` }
     )
     links.push({ label: 'Satın alma siparişleri', href })
+    const exceptions = await ctx.queries.ask(ListMatchExceptions, { status: 'open' })
+    tiles.push({ title: 'Eşleştirme farkları', value: String(exceptions.length), icon: 'ti ti-clipboard-check', href: ctx.url('match.index') })
   }
+  if (await ctx.can('purchase.report.read')) links.push({ label: 'Satın alma raporları', href: ctx.url('reports.index') })
   if (await ctx.can('purchase.supplier-price.read')) {
     const href = ctx.url('supplier-prices.index')
     const count = (await ctx.queries.ask(ListSupplierPrices, {})).length

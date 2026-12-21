@@ -170,12 +170,15 @@
       "3": {
         "tests": [
           "addons/purchase/tests/unit/purchase.test.ts::100 sipariş, 60 kabul, 60 fatura",
-          "apps/server/tests/purchase-receipts.e2e.test.ts::onayda mal kabul emri açılır, kısmi kabul siparişe işlenir"
-        ],
-        "note": "Fatura olayıyla uçtan uca test dördüncü dilimde."
+          "apps/server/tests/purchase-receipts.e2e.test.ts::onayda mal kabul emri açılır, kısmi kabul siparişe işlenir",
+          "apps/server/tests/purchase-match.e2e.test.ts::100 sipariş, 60 kabul, 60 fatura"
+        ]
       },
       "4": {
-        "pending": "Üçlü eşleştirme dördüncü dilimde."
+        "tests": [
+          "apps/server/tests/purchase-match.e2e.test.ts::sipariş 10,00, fatura 10,40, tolerans %2",
+          "addons/purchase/tests/unit/purchase.test.ts::fiyat toleransı yüzde veya tutar içindeyse kabul eder"
+        ]
       },
       "5": {
         "pending": "İkmal önerisinden talep v1.1 diliminde."
