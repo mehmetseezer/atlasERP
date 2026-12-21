@@ -56,7 +56,12 @@ export interface PurchaseReportDto {
     readonly orderCount: number
     readonly totalLocal: string
   }>
-  readonly byBuyer: ReadonlyArray<{ readonly buyerUserId: string | null; readonly buyerName: string; readonly orderCount: number; readonly totalLocal: string }>
+  readonly byBuyer: ReadonlyArray<{
+    readonly buyerUserId: string | null
+    readonly buyerName: string
+    readonly orderCount: number
+    readonly totalLocal: string
+  }>
   /** Açık siparişler ve geciken teslimatlar */
   readonly openOrders: ReadonlyArray<{
     readonly orderId: string
@@ -83,6 +88,19 @@ export interface PurchaseReportDto {
   readonly exceptions: Readonly<Record<MatchStatusDto, number>>
   /** Talep–sipariş süresi: onaydan ilk siparişe ortalama gün (aktarılmış talepler) */
   readonly requisitionLeadDays: string
+  /** Sözleşme kullanımı: etkin ve süresi dolmuş sözleşmelerin satır bazında taahhüt ve çekilen miktarı */
+  readonly agreementUsage: ReadonlyArray<{
+    readonly agreementId: string
+    readonly number: string
+    readonly supplierName: string
+    readonly status: 'active' | 'expired'
+    readonly validTo: string
+    readonly variantName: string
+    readonly qtyCommitted: string
+    readonly qtyOrdered: string
+    /** Taahhüt yoksa boş */
+    readonly usagePercent: string
+  }>
 }
 
 /** İzin: purchase.report.read. Tarih aralığı sipariş tarihine göre; boşsa son 90 gün. */

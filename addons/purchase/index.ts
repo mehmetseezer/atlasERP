@@ -26,6 +26,14 @@ import {
 import { matchCommandHandlers, matchQueryHandlers } from './application/match.ts'
 import { reportQueryHandlers } from './application/reports.ts'
 import { RFQ_SEQUENCE, rfqCommandHandlers, rfqQueryHandlers } from './application/rfqs.ts'
+import {
+  AGREEMENT_RESOURCE,
+  AGREEMENT_SEQUENCE,
+  agreementCommandHandlers,
+  agreementHooks,
+  agreementQueryHandlers,
+} from './application/agreements.ts'
+import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -59,16 +67,20 @@ export default defineModule({
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
     ctx.customFields.target({ type: RETURN_RESOURCE, label: 'Satın alma iadesi' })
     ctx.customFields.target({ type: REQUISITION_RESOURCE, label: 'Satın alma talebi' })
+    ctx.customFields.target({ type: AGREEMENT_RESOURCE, label: 'Çerçeve sözleşme' })
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
     ctx.sequences.define(REQUISITION_SEQUENCE)
     ctx.sequences.define(RFQ_SEQUENCE)
+    ctx.sequences.define(AGREEMENT_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
-      ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks())),
+      ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks(), agreementHooks())),
       ...requisitionCommandHandlers(deps),
       ...matchCommandHandlers(deps),
       ...rfqCommandHandlers(deps),
+      ...agreementCommandHandlers(deps),
+      ...reorderCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
@@ -81,6 +93,8 @@ export default defineModule({
       ...requisitionQueryHandlers(deps),
       ...matchQueryHandlers(deps),
       ...rfqQueryHandlers(deps),
+      ...agreementQueryHandlers(deps),
+      ...reorderQueryHandlers(deps),
       ...reportQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries

@@ -159,7 +159,11 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
   const v = read(ctx)
   try {
-    await ctx.commands.dispatch(UpdateRfq, { ...toInput(v), id: doc.id, version: Number(ctx.body.version) || doc.version })
+    await ctx.commands.dispatch(UpdateRfq, {
+      ...toInput(v),
+      id: doc.id,
+      version: Number(ctx.body.version) || doc.version,
+    })
     return respond.redirect(`${ctx.url('rfqs.show', { id: doc.id })}?saved=header`)
   } catch (error) {
     return form(ctx, doc, v, { failure: formFailure(error) }, 422)
@@ -227,7 +231,8 @@ async function form(
   const comparison = doc && doc.bids.length ? await ctx.queries.ask(GetRfqComparison, { id: doc.id }) : null
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc && canCreate && s === 'draft') actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
-  if (doc && canCreate && s !== 'awarded' && s !== 'cancelled') actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
+  if (doc && canCreate && s !== 'awarded' && s !== 'cancelled')
+    actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
   const suppliers = lookups.suppliers.map((x) => ({ value: x.id, label: x.name, sublabel: x.code }))
   const supplierName = new Map(lookups.suppliers.map((x) => [x.id, x.name]))
   const rows = editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : values.lines

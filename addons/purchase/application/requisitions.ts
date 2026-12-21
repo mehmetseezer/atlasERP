@@ -443,36 +443,45 @@ export function requisitionQueryHandlers(deps: PurchaseDeps) {
 
 // --- Komutlar ----------------------------------------------------------------------------------
 
+/** Taslak talep açar (elle veya ikmal önerisinden); talep numarasını değil kimliğini döner. */
+export async function createRequisition(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  input: PurchaseRequisitionInput
+): Promise<string> {
+  const built = await buildLines(deps, input.lines)
+  const now = ctx.now().toISOString()
+  const row: RequisitionRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(REQUISITION_SEQUENCE.code),
+    status: 'draft',
+    source: input.source ?? 'manual',
+    origin_ref: input.originRef ?? '',
+    requested_by: ctx.principal?.userId ?? null,
+    ...header(input),
+    estimated_total: built.total,
+    approval_request_id: null,
+    decision_note: '',
+    submitted_at: '',
+    approved_at: '',
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.requisitions.insert(row)
+  await writeLines(deps, ctx, row.id, built.lines)
+  ctx.audit.resource(REQUISITION_RESOURCE, row.id)
+  return row.id
+}
+
 export function requisitionCommandHandlers(deps: PurchaseDeps) {
   const create: CommandHandlerRegistration<PurchaseRequisitionInput, PurchaseRequisitionDetailDto> = {
     command: CreatePurchaseRequisition,
     access: RQ_CREATE,
     validate: (input) => readInput(input, false),
     async handle(input, ctx) {
-      const built = await buildLines(deps, input.lines)
-      const now = ctx.now().toISOString()
-      const row: RequisitionRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(REQUISITION_SEQUENCE.code),
-        status: 'draft',
-        source: input.source ?? 'manual',
-        origin_ref: input.originRef ?? '',
-        requested_by: ctx.principal?.userId ?? null,
-        ...header(input),
-        estimated_total: built.total,
-        approval_request_id: null,
-        decision_note: '',
-        submitted_at: '',
-        approved_at: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.requisitions.insert(row)
-      await writeLines(deps, ctx, row.id, built.lines)
-      ctx.audit.resource(REQUISITION_RESOURCE, row.id)
-      return detail(deps, ctx, row.id)
+      return detail(deps, ctx, await createRequisition(deps, ctx, input))
     },
   }
 

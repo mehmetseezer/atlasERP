@@ -59,7 +59,7 @@ import { buildLines, lineInput, readLines, type BuiltLine } from './lines.ts'
 import type { SupplierRef } from './ports/catalog.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
-import { supplierNames, variantNames } from './supplier-prices.ts'
+import { activeAgreement, supplierNames, variantNames } from './supplier-prices.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 type Names = ReadonlyMap<string, { code: string; name: string }>
@@ -215,7 +215,8 @@ function readHeader(input: unknown, withLines: boolean): PurchaseOrderInput {
   put('notesSupplier', r.text('notesSupplier', { max: 2000 }))
   put('notesInternal', r.text('notesInternal', { max: 2000 }))
   const policy = r.text('billPolicy')
-  if (policy && policy !== 'received' && policy !== 'ordered') r.issues.push({ path: 'billPolicy', message: 'geçersiz' })
+  if (policy && policy !== 'received' && policy !== 'ordered')
+    r.issues.push({ path: 'billPolicy', message: 'geçersiz' })
   else put('billPolicy', policy)
   if (withLines) {
     const lines = readLines(r, (input as { lines?: unknown } | null)?.lines)
@@ -333,6 +334,16 @@ async function computeLines(
   )
   if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
   return built
+}
+
+/** Satırlardan biri sözleşme fiyatıyla açıldıysa siparişin bağlı olduğu çerçeve sözleşme. */
+async function agreementOf(
+  deps: PurchaseDeps,
+  header: { supplier_id: string; currency_code: string; order_date: string },
+  lines: readonly BuiltLine[]
+): Promise<string | undefined> {
+  if (!lines.some((l) => l.row.price_source === 'agreement')) return undefined
+  return (await activeAgreement(deps, header.supplier_id, header.currency_code, header.order_date))?.id
 }
 
 async function writeLines(deps: PurchaseDeps, ctx: Ctx, orderId: string, lines: readonly BuiltLine[]) {
@@ -489,7 +500,9 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
           .filter((o) => !input.warehouseId || o.warehouse_id === input.warehouseId)
           .map((o) => [o.id, o])
       )
-      const lines = (await deps.t.orderLines.find({ variant_id: input.variantId })).filter((l) => orders.has(l.order_id))
+      const lines = (await deps.t.orderLines.find({ variant_id: input.variantId })).filter((l) =>
+        orders.has(l.order_id)
+      )
       let total = qty('0')
       const counted = new Set<string>()
       for (const l of lines) {
@@ -560,6 +573,7 @@ export async function createOrder(
   const { header } = await resolveHeader(deps, ctx, input)
   const built = await computeLines(deps, header, input.lines ?? [])
   const settings = await loadSettings(deps)
+  const agreementId = links.agreementId ?? (await agreementOf(deps, header, built.lines))
   const now = ctx.now().toISOString()
   const row: OrderRow = {
     id: ctx.newId(),
@@ -567,7 +581,7 @@ export async function createOrder(
     number: await ctx.sequences.next(ORDER_SEQUENCE.code),
     status: 'draft',
     ...header,
-    agreement_id: links.agreementId ?? null,
+    agreement_id: agreementId ?? null,
     rfq_id: links.rfqId ?? null,
     bill_policy: input.billPolicy ?? settings.default_bill_policy,
     ...totalsPatch(built.totals, header.currency_code, header.rate),
@@ -587,6 +601,32 @@ export async function createOrder(
   return row.id
 }
 
+/**
+ * Taslak siparişte bir varyantın satır miktarını değiştirir (ikmal önerisi tekrarı, iş kuralı 10):
+ * satırlar ve tutarlar baştan hesaplanır. Satır yoksa eklenir.
+ */
+export async function setDraftLineQty(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  orderId: string,
+  variantId: string,
+  newQty: string
+) {
+  const o = await deps.t.orders.lockForUpdate({ id: orderId })
+  if (!o || o.status !== 'draft') return false
+  const current = await orderLines(deps, o.id)
+  const inputs = current.map((l) => (l.variant_id === variantId ? { ...lineInput(l), qty: newQty } : lineInput(l)))
+  if (!current.some((l) => l.variant_id === variantId)) inputs.push({ variantId, qty: newQty })
+  const built = await computeLines(deps, o, inputs, o.id)
+  await deps.t.orders.updateVersioned({ id: o.id }, o.version, {
+    ...totalsPatch(built.totals, o.currency_code, o.rate),
+    agreement_id: (await agreementOf(deps, o, built.lines)) ?? null,
+    updated_at: ctx.now().toISOString(),
+  })
+  await writeLines(deps, ctx, o.id, built.lines)
+  return true
+}
+
 export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {}) {
   const create: CommandHandlerRegistration<PurchaseOrderInput, PurchaseOrderDetailDto> = {
     command: CreatePurchaseOrder,
@@ -598,38 +638,41 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
     },
   }
 
-  const update: CommandHandlerRegistration<PurchaseOrderInput & { id: string; version: number }, PurchaseOrderDetailDto> =
-    {
-      command: UpdatePurchaseOrder,
-      access: O_UPDATE,
-      validate(input) {
-        const { id, version } = ref(input)
-        return { ...readHeader(input, false), id, version }
-      },
-      async handle(input, ctx) {
-        const before = await loadOrder(deps, ctx, input.id, true)
-        assertStatus(ORDER_ACTIONS.edit, before.status, 'Yalnızca taslak sipariş düzenlenebilir.')
-        const { header } = await resolveHeader(deps, ctx, {
-          ...input,
-          buyerUserId: input.buyerUserId ?? before.buyer_user_id ?? undefined,
-        } as PurchaseOrderInput)
-        const current = await orderLines(deps, before.id)
-        const built = await computeLines(deps, header, current.map(lineInput), before.id).catch((error: unknown) => {
-          if (error instanceof ValidationError)
-            throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', error.issues)
-          throw error
-        })
-        await deps.t.orders.updateVersioned({ id: before.id }, input.version, {
-          ...header,
-          bill_policy: input.billPolicy ?? before.bill_policy,
-          ...totalsPatch(built.totals, header.currency_code, header.rate),
-          updated_at: ctx.now().toISOString(),
-        })
-        await writeLines(deps, ctx, before.id, built.lines)
-        ctx.audit.resource(ORDER_RESOURCE, before.id)
-        return orderDetail(deps, ctx, before.id)
-      },
-    }
+  const update: CommandHandlerRegistration<
+    PurchaseOrderInput & { id: string; version: number },
+    PurchaseOrderDetailDto
+  > = {
+    command: UpdatePurchaseOrder,
+    access: O_UPDATE,
+    validate(input) {
+      const { id, version } = ref(input)
+      return { ...readHeader(input, false), id, version }
+    },
+    async handle(input, ctx) {
+      const before = await loadOrder(deps, ctx, input.id, true)
+      assertStatus(ORDER_ACTIONS.edit, before.status, 'Yalnızca taslak sipariş düzenlenebilir.')
+      const { header } = await resolveHeader(deps, ctx, {
+        ...input,
+        buyerUserId: input.buyerUserId ?? before.buyer_user_id ?? undefined,
+      } as PurchaseOrderInput)
+      const current = await orderLines(deps, before.id)
+      const built = await computeLines(deps, header, current.map(lineInput), before.id).catch((error: unknown) => {
+        if (error instanceof ValidationError)
+          throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', error.issues)
+        throw error
+      })
+      await deps.t.orders.updateVersioned({ id: before.id }, input.version, {
+        ...header,
+        agreement_id: (await agreementOf(deps, header, built.lines)) ?? null,
+        bill_policy: input.billPolicy ?? before.bill_policy,
+        ...totalsPatch(built.totals, header.currency_code, header.rate),
+        updated_at: ctx.now().toISOString(),
+      })
+      await writeLines(deps, ctx, before.id, built.lines)
+      ctx.audit.resource(ORDER_RESOURCE, before.id)
+      return orderDetail(deps, ctx, before.id)
+    },
+  }
 
   const saveLines: CommandHandlerRegistration<
     { id: string; version: number; lines: readonly PurchaseOrderLineInput[] },
@@ -650,6 +693,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
       const built = await computeLines(deps, o, input.lines, o.id)
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         ...totalsPatch(built.totals, o.currency_code, o.rate),
+        agreement_id: (await agreementOf(deps, o, built.lines)) ?? null,
         updated_at: ctx.now().toISOString(),
       })
       await writeLines(deps, ctx, o.id, built.lines)

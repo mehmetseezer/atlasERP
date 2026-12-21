@@ -1,6 +1,24 @@
 import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
-import type { BidLineRow, BidRow, MatchExceptionRow, RfqLineRow, RfqRow, MoveRow, OrderLineRow, OrderRow, RequisitionLineRow, RequisitionRow, ReturnLineRow, ReturnRow, SettingsRow, SupplierPriceRow } from './rows.ts'
+import type {
+  AgreementLineRow,
+  AgreementRow,
+  BidLineRow,
+  ReorderSuggestionRow,
+  BidRow,
+  MatchExceptionRow,
+  RfqLineRow,
+  RfqRow,
+  MoveRow,
+  OrderLineRow,
+  OrderRow,
+  RequisitionLineRow,
+  RequisitionRow,
+  ReturnLineRow,
+  ReturnRow,
+  SettingsRow,
+  SupplierPriceRow,
+} from './rows.ts'
 // atlas:row-imports
 
 export interface PurchaseTables {
@@ -18,5 +36,8 @@ export interface PurchaseTables {
   rfqLines: ScopedTable<RfqLineRow>
   bids: ScopedTable<BidRow>
   bidLines: ScopedTable<BidLineRow>
+  agreements: ScopedTable<AgreementRow>
+  agreementLines: ScopedTable<AgreementLineRow>
+  reorderSuggestions: ScopedTable<ReorderSuggestionRow>
   // atlas:table-types
 }

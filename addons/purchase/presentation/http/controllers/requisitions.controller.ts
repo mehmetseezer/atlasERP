@@ -32,7 +32,15 @@ export const REQUISITION_STATUS: Record<string, { text: string; variant: string 
 const SOURCE: Record<string, string> = { manual: 'Elle', reorder: 'İkmal önerisi', api: 'Entegrasyon' }
 /** Yeni satır için boş form satırı sayısı */
 const BLANK_ROWS = 3
-const LINE_KEYS = ['variantId', 'description', 'qty', 'uomCode', 'estimatedPrice', 'suggestedSupplierId', 'neededBy'] as const
+const LINE_KEYS = [
+  'variantId',
+  'description',
+  'qty',
+  'uomCode',
+  'estimatedPrice',
+  'suggestedSupplierId',
+  'neededBy',
+] as const
 type LineValues = Record<(typeof LINE_KEYS)[number], string>
 interface Values {
   department: string
@@ -46,7 +54,14 @@ const emptyLine = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
-  const filter = status === 'to-order' ? { toOrder: true } : status === 'awaiting' ? { awaitingDecision: true } : status && REQUISITION_STATUS[status] ? { status: status as RequisitionStatusDto } : {}
+  const filter =
+    status === 'to-order'
+      ? { toOrder: true }
+      : status === 'awaiting'
+        ? { awaitingDecision: true }
+        : status && REQUISITION_STATUS[status]
+          ? { status: status as RequisitionStatusDto }
+          : {}
   const rows = await ctx.queries.ask(ListPurchaseRequisitions, filter)
   return respond.view('purchase::requisitions/index', {
     rows: rows.map((r) => ({
@@ -60,7 +75,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       total: r.estimatedTotal === '0.00' ? '' : trMoney(r.estimatedTotal),
       badge: REQUISITION_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
     })),
-    statusLabel: status === 'to-order' ? 'Siparişe aktarılacak' : status === 'awaiting' ? 'Onayımı bekleyen' : (REQUISITION_STATUS[status]?.text ?? ''),
+    statusLabel:
+      status === 'to-order'
+        ? 'Siparişe aktarılacak'
+        : status === 'awaiting'
+          ? 'Onayımı bekleyen'
+          : (REQUISITION_STATUS[status]?.text ?? ''),
     canCreate: await ctx.can('purchase.requisition.create'),
     links: { show: (id: string) => ctx.url('requisitions.show', { id }), create: ctx.url('requisitions.new') },
   })
@@ -92,7 +112,9 @@ function toInput(v: Values): PurchaseRequisitionInput {
     ...(v.reason ? { reason: v.reason } : {}),
     lines: v.lines.map(
       (l) =>
-        Object.fromEntries(LINE_KEYS.filter((k) => l[k] !== '').map((k) => [k, l[k]])) as unknown as PurchaseRequisitionLineInput
+        Object.fromEntries(
+          LINE_KEYS.filter((k) => l[k] !== '').map((k) => [k, l[k]])
+        ) as unknown as PurchaseRequisitionLineInput
     ),
   }
 }
@@ -138,7 +160,8 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
   const key = str(ctx.query.saved)
   const orders = str(ctx.query.orders)
-  const saved = key === 'convert' ? `Siparişe aktarıldı: ${orders}. Taslak siparişleri kontrol edip onaylayın.` : SAVED[key]
+  const saved =
+    key === 'convert' ? `Siparişe aktarıldı: ${orders}. Taslak siparişleri kontrol edip onaylayın.` : SAVED[key]
   return form(ctx, doc, valuesOf(doc), saved ? { saved } : {})
 }
 
@@ -164,7 +187,8 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   const note = str(ctx.body.note).trim()
   try {
     if (action === 'submit') await ctx.commands.dispatch(SubmitPurchaseRequisition, ref)
-    else if (action === 'approve') await ctx.commands.dispatch(ApprovePurchaseRequisition, { ...ref, ...(note ? { note } : {}) })
+    else if (action === 'approve')
+      await ctx.commands.dispatch(ApprovePurchaseRequisition, { ...ref, ...(note ? { note } : {}) })
     else if (action === 'reject') await ctx.commands.dispatch(RejectPurchaseRequisition, { ...ref, note })
     else if (action === 'cancel') await ctx.commands.dispatch(CancelPurchaseRequisition, ref)
     else if (action === 'convert') {
@@ -189,7 +213,10 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const doc = await load(ctx)
   return respond.view('purchase::requisitions/delete', {
     doc,
-    links: { show: ctx.url('requisitions.show', { id: doc.id }), destroy: ctx.url('requisitions.destroy', { id: doc.id }) },
+    links: {
+      show: ctx.url('requisitions.show', { id: doc.id }),
+      destroy: ctx.url('requisitions.destroy', { id: doc.id }),
+    },
   })
 }
 
@@ -218,12 +245,15 @@ async function form(
     ctx.can('purchase.order.create'),
   ])
   const s = doc?.status ?? 'draft'
-  const editable = !doc ? await ctx.can('purchase.requisition.create') : canUpdate && (s === 'draft' || s === 'rejected')
+  const editable = !doc
+    ? await ctx.can('purchase.requisition.create')
+    : canUpdate && (s === 'draft' || s === 'rejected')
   const rows = editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, emptyLine)] : values.lines
   const decidable = !!doc && s === 'submitted' && !doc.approvalRequestId && canApprove
   const convertible = !!doc && (s === 'approved' || s === 'in_progress') && canOrder
   const actions: Array<{ text: string; icon: string; form: string }> = []
-  if (doc && canSubmit && (s === 'draft' || s === 'rejected')) actions.push({ text: 'Onaya gönder', icon: 'ti ti-send', form: 'act-submit' })
+  if (doc && canSubmit && (s === 'draft' || s === 'rejected'))
+    actions.push({ text: 'Onaya gönder', icon: 'ti ti-send', form: 'act-submit' })
   if (decidable) actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-approve' })
   if (doc && canUpdate && ['draft', 'submitted', 'approved', 'rejected'].includes(s))
     actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
@@ -249,7 +279,9 @@ async function form(
             { icon: 'ti ti-calendar', text: `Açılış ${dmy(doc.createdAt)}` },
             ...(doc.neededBy ? [{ icon: 'ti ti-truck-delivery', text: `İhtiyaç ${dmy(doc.neededBy)}` }] : []),
             { icon: 'ti ti-tag', text: SOURCE[doc.source] ?? doc.source },
-            ...(doc.estimatedTotal !== '0.00' ? [{ icon: 'ti ti-receipt', text: `Tahmini ${trMoney(doc.estimatedTotal)} TL` }] : []),
+            ...(doc.estimatedTotal !== '0.00'
+              ? [{ icon: 'ti ti-receipt', text: `Tahmini ${trMoney(doc.estimatedTotal)} TL` }]
+              : []),
           ]
         : [],
       view: (doc?.lines ?? []).map((l) => ({
@@ -280,7 +312,10 @@ async function form(
         action: doc ? ctx.url('requisitions.update', { id: doc.id }) : ctx.url('requisitions.store'),
         act: (a: string) => (doc ? ctx.url('requisitions.act', { id: doc.id, action: a }) : ''),
         remove: doc ? ctx.url('requisitions.delete', { id: doc.id }) : '',
-        rfq: doc && convertible && (await ctx.can('purchase.rfq.create')) ? `${ctx.url('rfqs.new')}?requisitionId=${doc.id}` : '',
+        rfq:
+          doc && convertible && (await ctx.can('purchase.rfq.create'))
+            ? `${ctx.url('rfqs.new')}?requisitionId=${doc.id}`
+            : '',
       },
     },
     status

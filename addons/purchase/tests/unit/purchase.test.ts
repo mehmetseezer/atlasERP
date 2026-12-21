@@ -1,6 +1,7 @@
 /** Satın alma alan kuralları (Modül Kitapçığı 15.5, 15.6). */
 import { describe, expect, it } from 'vitest'
 import { ratio } from '@atlas/kernel'
+import { statusOf, usage } from '../../application/agreements.ts'
 import {
   billStatusOf,
   cancelBlocker,
@@ -47,7 +48,9 @@ describe('purchase · varsayılan fiyat (iş kuralı 1)', () => {
     expect(pickSupplierPrice(prices, { ...at, qty: '10' })?.id).toBe('base')
     expect(pickSupplierPrice(prices, { ...at, qty: '150' })?.id).toBe('tier')
     expect(pickSupplierPrice(prices, { ...at, qty: '10', currency: 'USD' })?.id).toBe('usd')
-    expect(pickSupplierPrice([...prices, price({ id: 'pref', isPreferred: true })], { ...at, qty: '150' })?.id).toBe('pref')
+    expect(pickSupplierPrice([...prices, price({ id: 'pref', isPreferred: true })], { ...at, qty: '150' })?.id).toBe(
+      'pref'
+    )
     expect(pickSupplierPrice(prices, { ...at, qty: '10', currency: 'EUR' })).toBeUndefined()
   })
 })
@@ -106,5 +109,18 @@ describe('üçlü eşleştirme yardımcıları (iş kuralı 6, kabul 4)', () => 
     expect(netUnitPrice('900.00', '100')).toBe('9.0000')
     expect(netUnitPrice('100.00', '3')).toBe('33.3333')
     expect(unitPriceToLocal('10.4000', '34.250000')).toBe('356.2000')
+  })
+})
+
+describe('çerçeve sözleşme durumu ve kullanımı (iş kuralı 7)', () => {
+  it('etkin sözleşme bitiş tarihi geçince süresi dolmuş sayılır', () => {
+    expect(statusOf({ status: 'active', valid_to: '2026-12-31' }, '2026-12-31')).toBe('active')
+    expect(statusOf({ status: 'active', valid_to: '2026-12-31' }, '2027-01-01')).toBe('expired')
+    expect(statusOf({ status: 'draft', valid_to: '2026-01-01' }, '2027-01-01')).toBe('draft')
+  })
+  it('kullanım oranı bir ondalıkla; taahhüt yoksa boş', () => {
+    expect(usage({ qty_committed: '50', qty_ordered: '40' })).toBe('80.0')
+    expect(usage({ qty_committed: '3', qty_ordered: '1' })).toBe('33.3')
+    expect(usage({ qty_committed: '0', qty_ordered: '10' })).toBe('')
   })
 })

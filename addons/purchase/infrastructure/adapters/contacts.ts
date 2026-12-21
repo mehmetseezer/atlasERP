@@ -43,11 +43,14 @@ const listOf = (numbers: string[]) =>
  */
 export function registerPartnerChecks(extensions: ExtensionRegistry, t: PurchaseTables): void {
   extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
-    const used = (await t.orders.count({ supplier_id: partnerId })) + (await t.supplierPrices.count({ supplier_id: partnerId }))
+    const used =
+      (await t.orders.count({ supplier_id: partnerId })) + (await t.supplierPrices.count({ supplier_id: partnerId }))
     return used > 0 ? deny('Carinin satın alma kayıtları var; silmek yerine pasife alın.') : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
-    const open = (await t.orders.find({ supplier_id: partnerId })).filter((o) => OPEN_ORDER.has(o.status)).map((o) => o.number)
+    const open = (await t.orders.find({ supplier_id: partnerId }))
+      .filter((o) => OPEN_ORDER.has(o.status))
+      .map((o) => o.number)
     return open.length
       ? deny(`Birleşecek carinin açık satın alma siparişleri var: ${listOf(open)}. Önce kapatın veya iptal edin.`)
       : allow

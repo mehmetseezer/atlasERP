@@ -274,3 +274,49 @@ export type BidLineRow = {
   qty_offered: string
   lead_days: number | null
 }
+
+export type AgreementRow = {
+  id: string
+  company_id: string
+  number: string
+  supplier_id: string
+  type: 'price' | 'quantity'
+  valid_from: string
+  valid_to: string
+  currency_code: string
+  status: 'draft' | 'active' | 'cancelled'
+  notes: string
+  buyer_user_id: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type AgreementLineRow = {
+  id: string
+  company_id: string
+  agreement_id: string
+  sequence: number
+  variant_id: string
+  unit_price: string
+  qty_committed: string
+  qty_ordered: string
+}
+
+export type ReorderSuggestionRow = {
+  id: string
+  company_id: string
+  variant_id: string
+  warehouse_id: string
+  qty: string
+  route: string
+  origin_ref: string
+  status: 'open' | 'done' | 'dismissed'
+  target_type: 'requisition' | 'order'
+  target_id: string
+  target_line_id: string
+  times_suggested: number
+  version: number
+  created_at: string
+  updated_at: string
+}

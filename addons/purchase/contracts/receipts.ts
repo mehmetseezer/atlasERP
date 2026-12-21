@@ -69,25 +69,30 @@ export interface PurchaseReturnInput {
 export const RecordManualReceipt = defineCommand<ManualReceiptInput, void>('purchase.record-manual-receipt.v1')
 
 /** İzin: purchase.return.read */
-export const ListPurchaseReturns = defineQuery<{ readonly orderId?: string; readonly status?: string }, PurchaseReturnDto[]>(
-  'purchase.list-returns.v1'
-)
+export const ListPurchaseReturns = defineQuery<
+  { readonly orderId?: string; readonly status?: string },
+  PurchaseReturnDto[]
+>('purchase.list-returns.v1')
 /** İzin: purchase.return.read */
 export const GetPurchaseReturn = defineQuery<{ readonly id: string }, PurchaseReturnDetailDto>('purchase.get-return.v1')
 /** İzin: purchase.return.create. İade, kabul edilmiş miktar kadar yapılabilir (iş kuralı 8). */
-export const CreatePurchaseReturn = defineCommand<PurchaseReturnInput, PurchaseReturnDetailDto>('purchase.create-return.v1')
+export const CreatePurchaseReturn = defineCommand<PurchaseReturnInput, PurchaseReturnDetailDto>(
+  'purchase.create-return.v1'
+)
 /** İzin: purchase.return.create (yalnızca taslak) */
 export const UpdatePurchaseReturn = defineCommand<
   Omit<PurchaseReturnInput, 'orderId'> & { readonly id: string; readonly version: number },
   PurchaseReturnDetailDto
 >('purchase.update-return.v1')
 /** İzin: purchase.return.create. stock kuruluysa tedarikçiye sevk emri açılır. */
-export const ConfirmPurchaseReturn = defineCommand<{ readonly id: string; readonly version: number }, PurchaseReturnDetailDto>(
-  'purchase.confirm-return.v1'
-)
+export const ConfirmPurchaseReturn = defineCommand<
+  { readonly id: string; readonly version: number },
+  PurchaseReturnDetailDto
+>('purchase.confirm-return.v1')
 /** İzin: purchase.return.create. Taslak iade iptal edilir. */
-export const CancelPurchaseReturn = defineCommand<{ readonly id: string; readonly version: number }, PurchaseReturnDetailDto>(
-  'purchase.cancel-return.v1'
-)
+export const CancelPurchaseReturn = defineCommand<
+  { readonly id: string; readonly version: number },
+  PurchaseReturnDetailDto
+>('purchase.cancel-return.v1')
 /** İzin: purchase.return.create. Taslak veya iptal edilmiş iade silinir. */
 export const DeletePurchaseReturn = defineCommand<{ readonly id: string }, void>('purchase.delete-return.v1')

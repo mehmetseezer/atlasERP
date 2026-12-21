@@ -7,6 +7,7 @@ import { Money, Quantity, ValidationError } from '@atlas/kernel'
 import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetPurchaseReport, type MatchStatusDto, type PurchaseReportDto } from '../contracts/index.ts'
 import { DATE, LOCAL_CURRENCY, today, type PurchaseDeps } from './deps.ts'
+import { statusOf, usage } from './agreements.ts'
 import { orderScope } from './orders.ts'
 import type { OrderRow } from './rows.ts'
 import { supplierNames, variantNames } from './supplier-prices.ts'
@@ -14,11 +15,14 @@ import { supplierNames, variantNames } from './supplier-prices.ts'
 const REPORT = { permission: 'purchase.report.read' } as const
 const DAY = 86_400_000
 
-const minusDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10)
+const minusDays = (iso: string, days: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10)
 const price = (text: string) => Quantity.parse(text || '0', 'price', 4)
 
 function sumLocal(rows: readonly OrderRow[]): string {
-  return rows.reduce((s, o) => s.add(Money.parse(o.total_local, LOCAL_CURRENCY)), Money.zero(LOCAL_CURRENCY)).toDecimalString()
+  return rows
+    .reduce((s, o) => s.add(Money.parse(o.total_local, LOCAL_CURRENCY)), Money.zero(LOCAL_CURRENCY))
+    .toDecimalString()
 }
 
 export function reportQueryHandlers(deps: PurchaseDeps) {
@@ -30,7 +34,8 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
       const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
       r.done()
-      if (from && to && from > to) throw new ValidationError('Geçersiz girdi', [{ path: 'to', message: 'başlangıçtan önce olamaz' }])
+      if (from && to && from > to)
+        throw new ValidationError('Geçersiz girdi', [{ path: 'to', message: 'başlangıçtan önce olamaz' }])
       return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
     },
     async handle(input, ctx) {
@@ -39,7 +44,15 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       const from = input.from ?? minusDays(to, 90)
       const scope = await orderScope(ctx)
       const [all, suppliers, variants, users] = await Promise.all([
-        deps.t.orders.find({}, { orderBy: [['order_date', 'asc'], ['created_at', 'asc']] }),
+        deps.t.orders.find(
+          {},
+          {
+            orderBy: [
+              ['order_date', 'asc'],
+              ['created_at', 'asc'],
+            ],
+          }
+        ),
         supplierNames(deps),
         variantNames(deps),
         deps.refs.users(),
@@ -92,7 +105,10 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       for (const l of lines) {
         const o = placedById.get(l.order_id)!
         const key = `${l.variant_id}|${o.currency_code}`
-        prices.set(key, [...(prices.get(key) ?? []), { date: o.order_date, price: l.unit_price, currency: o.currency_code, variantId: l.variant_id }])
+        prices.set(key, [
+          ...(prices.get(key) ?? []),
+          { date: o.order_date, price: l.unit_price, currency: o.currency_code, variantId: l.variant_id },
+        ])
       }
       const priceChanges = [...prices.values()]
         .map((list) => {
@@ -136,7 +152,35 @@ export function reportQueryHandlers(deps: PurchaseDeps) {
       const tenths = count ? Math.round((totalMs * 10) / (DAY * count)) : 0
       const requisitionLeadDays = count ? `${Math.floor(tenths / 10)}.${tenths % 10}` : ''
 
-      return { from, to, bySupplier, byBuyer, openOrders, priceChanges, exceptions, requisitionLeadDays }
+      const agreementUsage = []
+      for (const a of await deps.t.agreements.find({ status: 'active' }, { orderBy: [['valid_to', 'asc']] })) {
+        const status = statusOf(a, now)
+        if (status !== 'active' && status !== 'expired') continue
+        for (const l of await deps.t.agreementLines.find({ agreement_id: a.id }, { orderBy: [['sequence', 'asc']] }))
+          agreementUsage.push({
+            agreementId: a.id,
+            number: a.number,
+            supplierName: suppliers.get(a.supplier_id)?.name ?? '',
+            status,
+            validTo: a.valid_to,
+            variantName: variants.get(l.variant_id)?.name ?? '',
+            qtyCommitted: l.qty_committed,
+            qtyOrdered: l.qty_ordered,
+            usagePercent: usage(l),
+          })
+      }
+
+      return {
+        from,
+        to,
+        bySupplier,
+        byBuyer,
+        openOrders,
+        priceChanges,
+        exceptions,
+        requisitionLeadDays,
+        agreementUsage,
+      }
     },
   }
   return [report]

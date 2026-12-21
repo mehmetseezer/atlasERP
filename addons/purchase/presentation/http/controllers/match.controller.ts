@@ -51,7 +51,10 @@ async function page(ctx: HttpRequestContext, extra: { saved?: string; failure?: 
 }
 
 export const index = (ctx: HttpRequestContext): Promise<HttpResponse> =>
-  page(ctx, str(ctx.query.saved) ? { saved: str(ctx.query.saved) === 'accept' ? 'Fark kabul edildi.' : 'Fark reddedildi.' } : {})
+  page(
+    ctx,
+    str(ctx.query.saved) ? { saved: str(ctx.query.saved) === 'accept' ? 'Fark kabul edildi.' : 'Fark reddedildi.' } : {}
+  )
 
 export async function resolve(ctx: HttpRequestContext): Promise<HttpResponse> {
   const decision = str(ctx.body.decision) === 'reject' ? 'reject' : 'accept'

@@ -33,6 +33,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'requisitions.index',
             permission: 'purchase.requisition.read',
           },
+          {
+            id: 'purchase.reorder-suggestions',
+            label: 'İkmal önerileri',
+            icon: 'ti ti-truck-delivery',
+            route: 'reorder.index',
+            permission: 'purchase.requisition.read',
+          },
         ],
       },
       {
@@ -48,6 +55,22 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-file-description',
             route: 'rfqs.index',
             permission: 'purchase.rfq.read',
+          },
+        ],
+      },
+      {
+        id: 'purchase.agreements',
+        label: 'Sözleşmeler',
+        icon: 'ti ti-file-description',
+        route: 'agreements.index',
+        permission: 'purchase.agreement.read',
+        children: [
+          {
+            id: 'purchase.agreement-list',
+            label: 'Çerçeve sözleşmeler',
+            icon: 'ti ti-file-description',
+            route: 'agreements.index',
+            permission: 'purchase.agreement.read',
           },
         ],
       },
@@ -73,7 +96,12 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         icon: 'ti ti-clipboard-check',
         route: 'match.index',
         children: [
-          { id: 'purchase.match-list', label: 'Eşleştirme farkları', icon: 'ti ti-clipboard-check', route: 'match.index' },
+          {
+            id: 'purchase.match-list',
+            label: 'Eşleştirme farkları',
+            icon: 'ti ti-clipboard-check',
+            route: 'match.index',
+          },
         ],
       },
       {
