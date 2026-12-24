@@ -1,0 +1,31 @@
+{{-- Asıl faturaya bağlı taslak iade: satır başına iade miktarı --}}
+<form method="POST" action="{{ links.returnLines }}" data-turbo="false">
+  {{ csrfField() }}
+  <input type="hidden" name="version" value="{{ doc.version }}" />
+  <p class="ax-muted" style="margin: 0 0 12px">Fiyat, iskonto, vergi ve tevkifat asıl faturadan gelir. İade edilmeyecek satırın miktarını boş bırakın.</p>
+  @component('ui::components/data_table', { columnFilters: false })
+    @slot('header')
+      <th scope="col">Açıklama</th>
+      <th scope="col">Birim</th>
+      <th scope="col" class="ax-num">Birim fiyat</th>
+      <th scope="col" class="ax-num">Faturadaki</th>
+      <th scope="col" class="ax-num">İade edilebilir</th>
+      <th scope="col">İade miktarı</th>
+    @end
+    @each(l in returnLines)
+      <tr>
+        <td>{{ l.description }}</td>
+        <td class="ax-mono">{{ l.uom }}</td>
+        <td class="ax-num" style="white-space: nowrap">{{ l.price }}</td>
+        <td class="ax-num">{{ l.qty }}</td>
+        <td class="ax-num">{{ l.returnable }}</td>
+        <td style="min-width: 140px">
+          @!component('ui::components/input', { name: l.name, value: l.value, readonly: l.none, error: err(l.name), size: 'sm', attributes: { inputmode: 'decimal', 'aria-label': l.description + ' iade miktarı' } })
+        </td>
+      </tr>
+    @end
+  @end
+  <div style="margin-top: 12px">
+    @!component('ui::components/button', { text: 'Miktarları kaydet', icon: 'ti ti-check', variant: 'secondary', type: 'submit' })
+  </div>
+</form>

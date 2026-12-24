@@ -1,6 +1,7 @@
-/** Cari hesaplar (Modül Kitapçığı finance, "Ekranlar ve menü · Cari"): bakiye listesi ve cari ekstre. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+/** Cari hesaplar (Modül Kitapçığı finance, "Ekranlar ve menü · Cari"): bakiye listesi, cari ekstre ve yaşlandırma. */
+import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  GetAgingReport,
   GetOpenItems,
   GetPartnerStatement,
   ListPartnerBalances,
@@ -8,9 +9,11 @@ import {
   ReconcileEntries,
   ReconcilePartner,
   UndoReconciliation,
+  type AgingAmountsDto,
+  type OpenItemDto,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
-import { settlementRows } from '../settlements.ts'
+import { invoiceHref, settlementRows } from '../settlements.ts'
 
 const DOC: Record<string, string> = {
   invoice: 'Fatura',
@@ -19,6 +22,8 @@ const DOC: Record<string, string> = {
   payment_cancel: 'Ödeme iptali',
   opening: 'Açılış',
 }
+const docText = (i: OpenItemDto) =>
+  i.invoiceType === 'sale_return' || i.invoiceType === 'purchase_return' ? 'İade faturası' : (DOC[i.docType] ?? i.docType)
 const side = (v: string) => (Number(v) > 0 ? 'B' : Number(v) < 0 ? 'A' : '')
 const abs = (v: string) => (v.startsWith('-') ? v.slice(1) : v)
 
@@ -34,10 +39,144 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       last: dmy(r.lastDate),
       href: ctx.url('partners.show', { id: r.partnerId }),
     })),
+    links: { export: ctx.url('partners.export') },
   })
 }
 
+const csv = (name: string, header: string[], rows: string[][]): HttpResponse => ({
+  kind: 'download',
+  filename: `${name}-${new Date().toISOString().slice(0, 10)}.csv`,
+  contentType: 'text/csv; charset=utf-8',
+  body: toCsv(header, rows),
+})
+
+export async function exportList(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const rows = await ctx.queries.ask(ListPartnerBalances, {})
+  return csv(
+    'cari-hesaplar',
+    ['Cari kodu', 'Cari', 'Borç', 'Alacak', 'Bakiye', 'Vadesi geçen', 'Son hareket'],
+    rows.map((r) => [r.partnerCode, r.partnerName, r.debit, r.credit, r.balance, r.overdue, r.lastDate])
+  )
+}
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+const dateOf = (v: unknown) => (DATE.test(str(v)) ? str(v) : '')
+
+// --- Yaşlandırma --------------------------------------------------------------------------------
+
+const AGING: ReadonlyArray<{ key: keyof AgingAmountsDto; label: string }> = [
+  { key: 'notDue', label: 'Vadesi gelmemiş' },
+  { key: 'd30', label: '1–30 gün' },
+  { key: 'd60', label: '31–60 gün' },
+  { key: 'd90', label: '61–90 gün' },
+  { key: 'over90', label: '90+ gün' },
+  { key: 'total', label: 'Açık fatura' },
+  { key: 'unapplied', label: 'Düşülecek' },
+  { key: 'net', label: 'Net' },
+]
+
+function agingFilter(ctx: HttpRequestContext) {
+  const side = ctx.query.side === 'payable' ? ('payable' as const) : ('receivable' as const)
+  const asOf = dateOf(ctx.query.asOf)
+  return { side, ...(asOf ? { asOf } : {}) }
+}
+
+export async function aging(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const filter = agingFilter(ctx)
+  const report = await ctx.queries.ask(GetAgingReport, filter)
+  const self = ctx.url('aging.index')
+  const query = (side: string) => `?side=${side}${filter.asOf ? `&asOf=${filter.asOf}` : ''}`
+  const cells = (a: AgingAmountsDto) =>
+    AGING.map(({ key }) => ({
+      text: Number(a[key]) ? trMoney(a[key]) : '–',
+      strong: key === 'net',
+      late: key === 'over90' && Number(a[key]) > 0,
+    }))
+  return respond.view('finance::partners/aging', {
+    side: report.side,
+    asOf: report.asOf,
+    asOfText: dmy(report.asOf),
+    title: report.side === 'receivable' ? 'Alacak yaşlandırma' : 'Borç yaşlandırma',
+    tabs: [
+      { label: 'Alacaklar', href: `${self}${query('receivable')}`, active: report.side === 'receivable' },
+      { label: 'Borçlar', href: `${self}${query('payable')}`, active: report.side === 'payable' },
+    ],
+    columns: AGING.map((c) => c.label),
+    tiles: AGING.slice(0, 5).map((c) => ({
+      title: c.label,
+      value: trMoney(report.totals[c.key]),
+      icon: 'ti ti-calendar-stats',
+      alert: c.key === 'over90' && Number(report.totals.over90) > 0,
+    })),
+    rows: report.rows.map((r) => ({
+      partner: r.partnerName || r.partnerId,
+      code: r.partnerCode,
+      oldest: r.oldestDays,
+      href: `${ctx.url('partners.show', { id: r.partnerId })}#open-items`,
+      cells: cells(r),
+    })),
+    totals: cells(report.totals),
+    links: { self, export: `${ctx.url('aging.export')}${query(report.side)}` },
+  })
+}
+
+export async function agingExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const report = await ctx.queries.ask(GetAgingReport, agingFilter(ctx))
+  return csv(
+    `${report.side === 'receivable' ? 'alacak' : 'borc'}-yaslandirma-${report.asOf}`,
+    ['Cari kodu', 'Cari', ...AGING.map((c) => c.label), 'En eski gecikme (gün)'],
+    report.rows.map((r) => [r.partnerCode, r.partnerName, ...AGING.map((c) => r[c.key]), String(r.oldestDays)])
+  )
+}
+
+// --- Cari ekstre --------------------------------------------------------------------------------
+
+function statementFilter(ctx: HttpRequestContext) {
+  const [from, to] = [dateOf(ctx.query.from), dateOf(ctx.query.to)]
+  const currencyCode = /^[A-Z]{3}$/.test(str(ctx.query.currency)) ? str(ctx.query.currency) : ''
+  return {
+    partnerId: ctx.params.id!,
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(currencyCode ? { currencyCode } : {}),
+  }
+}
+
+export async function statementExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const s = await ctx.queries.ask(GetPartnerStatement, statementFilter(ctx))
+  const edge = (label: string, date: string, balance: string) => [date, label, '', '', '', '', '', '', '', balance]
+  return csv(
+    `cari-ekstre-${s.partnerCode || s.partnerId}`,
+    [
+      'Tarih',
+      'Belge türü',
+      'Belge no',
+      'Açıklama',
+      'Vade',
+      `Borç (${s.currencyCode})`,
+      `Alacak (${s.currencyCode})`,
+      'Belge para birimi',
+      'Belge tutarı',
+      `Bakiye (${s.currencyCode})`,
+    ],
+    [
+      edge('Açılış', s.from, s.opening),
+      ...s.entries.map((e) => [
+        e.date,
+        DOC[e.docType] ?? e.docType,
+        e.docNo,
+        e.description,
+        e.dueDate,
+        e.debit,
+        e.credit,
+        e.currencyCode,
+        e.amountCurrency,
+        e.balance,
+      ]),
+      edge('Kapanış', s.to, s.closing),
+    ]
+  )
+}
 
 const SAVED: Record<string, string> = {
   settled: 'Açık tahsilat ve ödemeler faturalara dağıtıldı.',
@@ -53,11 +192,10 @@ async function page(
   extra: { failure?: FormFailure; values?: Record<string, string> },
   status?: number
 ): Promise<HttpResponse> {
-  const from = typeof ctx.query.from === 'string' && DATE.test(ctx.query.from) ? ctx.query.from : ''
-  const to = typeof ctx.query.to === 'string' && DATE.test(ctx.query.to) ? ctx.query.to : ''
-  const partnerId = ctx.params.id!
+  const filter = statementFilter(ctx)
+  const { partnerId, from = '', to = '', currencyCode = '' } = filter
   const [s, open, settlements, canSettle] = await Promise.all([
-    ctx.queries.ask(GetPartnerStatement, { partnerId, ...(from ? { from } : {}), ...(to ? { to } : {}) }),
+    ctx.queries.ask(GetPartnerStatement, filter),
     ctx.queries.ask(GetOpenItems, { partnerId }),
     ctx.queries.ask(ListSettlements, { partnerId }),
     ctx.can('finance.payment.post'),
@@ -67,7 +205,7 @@ async function page(
     [...new Map(open.filter((i) => i.side === wanted).map((i) => [i.entryId, i])).values()].map((i) => ({
       value: i.entryId,
       label: `${i.docNo} · ${i.currencyCode}`,
-      sublabel: `${DOC[i.docType]} · ${dmy(i.date)}`,
+      sublabel: `${docText(i)} · ${dmy(i.date)}`,
     }))
   const saved = SAVED[str(ctx.query.saved)]
   return respond.view(
@@ -79,8 +217,9 @@ async function page(
       values: extra.values ?? {},
       canSettle,
       openItems: open.map((i) => ({
-        docText: DOC[i.docType] ?? i.docType,
+        docText: docText(i),
         no: i.docNo,
+        href: i.docType === 'invoice' ? invoiceHref(i.docId, i.invoiceType) : '',
         due: i.docType === 'payment' ? '–' : dmy(i.dueDate),
         debit: i.side === 'debit' ? `${trMoney(i.residual)} ${i.currencyCode}` : '',
         credit: i.side === 'credit' ? `${trMoney(i.residual)} ${i.currencyCode}` : '',
@@ -90,6 +229,18 @@ async function page(
       settlements: settlementRows(settlements),
       from,
       to,
+      currency: currencyCode,
+      currencyOptions: s.currencies.map((c) => ({ value: c.currencyCode, label: c.currencyCode })),
+      // Yalnızca yerel parayla çalışan caride para birimi tablosu tekrar olur.
+      currencies: s.currencies.some((c) => c.currencyCode !== 'TRY')
+        ? s.currencies.map((c) => ({
+            code: c.currencyCode,
+            opening: `${trMoney(abs(c.opening))} ${side(c.opening)}`.trim(),
+            debit: trMoney(c.debit),
+            credit: trMoney(c.credit),
+            closing: `${trMoney(abs(c.closing))} ${side(c.closing)}`.trim(),
+          }))
+        : [],
       text: {
         opening: `${trMoney(abs(s.opening))} ${side(s.opening)}`.trim(),
         closing: `${trMoney(abs(s.closing))} ${side(s.closing)}`.trim(),
@@ -104,12 +255,13 @@ async function page(
         docText: DOC[e.docType] ?? e.docType,
         debitText: Number(e.debit) ? trMoney(e.debit) : '',
         creditText: Number(e.credit) ? trMoney(e.credit) : '',
-        fx: e.currencyCode === 'TRY' ? '' : `${trMoney(e.amountCurrency)} ${e.currencyCode}`,
+        fx: e.currencyCode === s.currencyCode ? '' : `${trMoney(e.amountCurrency)} ${e.currencyCode}`,
         balanceText: `${trMoney(abs(e.balance))} ${side(e.balance)}`.trim(),
       })),
       links: {
         index: ctx.url('partners.index'),
         self: ctx.url('partners.show', { id: s.partnerId }),
+        export: `${ctx.url('partners.statement-export', { id: s.partnerId })}?${new URLSearchParams({ from, to, currency: currencyCode })}`,
         settle: ctx.url('partners.settle', { id: s.partnerId }),
         match: ctx.url('partners.match', { id: s.partnerId }),
         undo: (settlementId: string) => ctx.url('partners.undo', { id: s.partnerId, settlementId }),

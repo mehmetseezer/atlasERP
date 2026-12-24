@@ -78,6 +78,8 @@ export type InvoiceLineRow = {
   source_type: string
   source_id: string
   source_line_id: string
+  /** İade satırında: asıl faturanın iade edilen satırı */
+  return_of_line_id: string | null
 }
 
 export type InvoiceTaxRow = {

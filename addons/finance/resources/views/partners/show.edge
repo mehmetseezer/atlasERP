@@ -2,16 +2,19 @@
 @let(undoUrl = canSettle ? links.undo : null)
 {{-- Finans · Cari ekstre (açılış, hareketler, yürüyen bakiye, kapanış) --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Cari ekstre', active: true }], groups: [] })
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Cari ekstre', active: true }], groups: [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] })
   @!component('ui::components/page_header', {
     title: s.partnerName || s.partnerId,
     breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar', url: links.index }, { label: 'Cari ekstre' }],
-    meta: [{ text: s.partnerCode }, { text: text.period }, { text: 'TRY' }]
+    meta: [{ text: s.partnerCode }, { text: text.period }, { text: s.currencyCode }]
   })
   @include('finance::partials/_messages')
   <form method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
     @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
     @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+    @if(currencies.length || currency)
+      @!component('ui::components/select', { name: 'currency', label: 'Para birimi', value: currency, options: currencyOptions, placeholder: 'Tümü (TRY karşılığı)' })
+    @end
     @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', variant: 'secondary', type: 'submit' })
   </form>
   @!component('ui::components/kv_list', { items: [
@@ -21,6 +24,27 @@
     { label: 'Kapanış bakiyesi', value: text.closing }
   ] })
   <div style="height: 12px"></div>
+  @if(currencies.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Para birimi</th>
+        <th scope="col" class="ax-num">Açılış</th>
+        <th scope="col" class="ax-num">Borç</th>
+        <th scope="col" class="ax-num">Alacak</th>
+        <th scope="col" class="ax-num">Kapanış</th>
+      @end
+      @each(c in currencies)
+        <tr>
+          <td class="ax-mono">{{ c.code }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ c.opening }}</td>
+          <td class="ax-num">{{ c.debit }}</td>
+          <td class="ax-num">{{ c.credit }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ c.closing }}</td>
+        </tr>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
   @if(entries.length)
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
@@ -62,7 +86,14 @@
           @end
           @each(i in openItems)
             <tr>
-              <td>{{ i.docText }} <span class="ax-mono">{{ i.no }}</span></td>
+              <td>
+                {{ i.docText }}
+                @if(i.href)
+                  <a class="ax-mono" href="{{ i.href }}">{{ i.no }}</a>
+                @else
+                  <span class="ax-mono">{{ i.no }}</span>
+                @end
+              </td>
               <td style="white-space: nowrap">{{ i.due }}</td>
               <td class="ax-num" style="white-space: nowrap">{{ i.debit }}</td>
               <td class="ax-num" style="white-space: nowrap">{{ i.credit }}</td>

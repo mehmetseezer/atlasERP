@@ -56,7 +56,7 @@ import {
   openItems,
   settleFifo,
   settlementsOf,
-  toOpenItem,
+  toOpenItems,
   undoMatch,
   type OpenItem,
 } from './settlement.ts'
@@ -139,7 +139,7 @@ async function detail(deps: FinanceDeps, r: PaymentRow): Promise<PaymentDetailDt
       installmentId: a.installment_id,
       amount: a.amount,
     })),
-    candidates: draft ? (await candidatesFor(deps, r)).map(toOpenItem) : [],
+    candidates: draft ? await toOpenItems(deps, await candidatesFor(deps, r)) : [],
     settlements: await settlementsOf(deps, 'payment', r.id),
   }
 }

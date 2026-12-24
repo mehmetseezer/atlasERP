@@ -1,6 +1,6 @@
 /** Tahsilat, ödeme ve kapatma sözleşmeleri (Modül Kitapçığı finance, "Sözleşmeler" ve iş kuralı 8). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
-import type { InvoiceSourceDto } from './invoices.ts'
+import type { InvoiceSourceDto, InvoiceTypeDto } from './invoices.ts'
 import type { SettlementDto } from './ledger.ts'
 
 /** `in`: tahsilat, `out`: ödeme */
@@ -73,6 +73,8 @@ export interface OpenItemDto {
   /** `debit`: carinin borcu, `credit`: carinin alacağı */
   readonly side: 'debit' | 'credit'
   readonly docType: 'invoice' | 'payment' | 'opening'
+  /** Fatura kaleminde fatura türü (iade ayrımı) */
+  readonly invoiceType: InvoiceTypeDto | null
   readonly docId: string
   readonly docNo: string
   readonly date: string
