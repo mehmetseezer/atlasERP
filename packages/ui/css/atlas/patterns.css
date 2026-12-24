@@ -11,14 +11,19 @@
   top: -16px;
   z-index: 20;
   margin: -16px -20px 0;
-  padding: 0 20px 2px;
-  background: var(--ax-canvas);
+  background: var(--ax-surface);
+  border-bottom: 1px solid var(--ax-border);
 }
 .ax-apane__bar {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 40px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-apane__bar:last-child {
+  border-bottom: 0;
 }
 .ax-apane__icon {
   display: grid;
@@ -50,18 +55,11 @@
   min-width: 0;
   margin-left: 4px;
 }
-/* Satırın ilk öğesi, yazısı ya da simgesiyle altındaki kartın kenarına hizalanır. */
-.ax-apane__tabs:first-child {
-  margin-left: -10px;
-}
-.ax-apane__icon:first-child {
-  margin-left: -8px;
-}
 .ax-apane__tab {
   position: relative;
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 36px;
   padding: 0 10px;
   font: var(--ax-body1);
   color: var(--ax-fg-2);
@@ -119,11 +117,7 @@ a.ax-apane__tab:hover::after {
   flex-wrap: wrap;
   align-items: stretch;
   row-gap: 4px;
-  margin-top: 4px;
-  padding: 4px 4px 2px;
-  background: var(--ax-surface);
-  border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  padding: 6px 8px 4px;
 }
 .ax-apane__group {
   display: flex;
@@ -207,16 +201,15 @@ a.ax-apane__tab:hover::after {
 }
 /* `~`: araya gizli form giren sayfalarda da boşluk kalır. */
 .ax-apane ~ .ax-page-header {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 /* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
 .ax-apane ~ * section[id] {
-  scroll-margin-top: 124px;
+  scroll-margin-top: 112px;
 }
 @media (max-width: 639px) {
   .ax-apane {
     margin: -12px -12px 0;
-    padding: 0 12px 2px;
     top: -12px;
   }
   .ax-apane__tabs,
@@ -389,7 +382,7 @@ html.dark .ax-chip__remove:hover {
   border-radius: var(--ax-r-lg);
   box-shadow: var(--ax-card-ring);
   position: sticky;
-  top: 108px;
+  top: 112px;
 }
 .ax-ctxp__tabs {
   display: flex;
@@ -686,7 +679,7 @@ html.dark .ax-chip__remove:hover {
   flex: none;
   width: 320px;
   position: sticky;
-  top: 108px;
+  top: 112px;
   display: grid;
   gap: 8px;
   align-content: start;
