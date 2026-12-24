@@ -1,0 +1,525 @@
+/**
+ * Yevmiye fişi: taslak → kesinleşmiş → ters kayıtlı (Modül Kitapçığı accounting, "Durum makinesi", iş kuralı
+ * 1, 2, 3, 11 ve 12). Kesinleşmiş fiş değişmez; düzeltme ters fişle yapılır.
+ */
+import { ConflictError, DomainError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import {
+  ID,
+  InputReader,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type InputIssue,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  CreateJournalEntry,
+  DeleteJournalEntry,
+  EntryPostedV1,
+  GetEntryLookups,
+  GetJournalEntry,
+  ListJournalEntries,
+  PostJournalEntry,
+  ReverseJournalEntry,
+  UpdateJournalEntry,
+  type JournalEntryDetailDto,
+  type JournalEntryDto,
+  type JournalEntryInput,
+  type JournalLineInput,
+} from '../contracts/index.ts'
+import { costSetIssue } from '../domain/chart.ts'
+import { DOCUMENT_TYPES, LOCAL_CURRENCY, balanceIssues, totals, type EntryStatus } from '../domain/entry.ts'
+import {
+  DATE,
+  ENTRY_RESOURCE,
+  ENTRY_SEQUENCE,
+  failOn,
+  readId,
+  readRef,
+  today,
+  validator,
+  type AccountingDeps,
+  type Ctx,
+  type Ref,
+} from './deps.ts'
+import { checkPeriod, findPeriod } from './periods.ts'
+import type { AccountRow, EntryRow, LineRow, PeriodRow } from './rows.ts'
+
+const READ = { permission: 'accounting.entry.read' } as const
+const CREATE = { permission: 'accounting.entry.create' } as const
+const MANUAL_TYPES = ['general', 'receipt', 'payment', 'opening', 'adjustment']
+const MAX_LINES = 200
+
+// --- Girdi --------------------------------------------------------------------------------------
+
+/** "1250,50" → "1250.50"; binlik ayırıcı kabul edilmez. Boş ya da sıfır tutar yok sayılır. */
+function readAmount(r: InputReader, path: string): string {
+  const v = (
+    r.text(path, {
+      pattern: /^\d{1,12}(?:[.,]\d{1,2})?$/,
+      patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+    }) ?? ''
+  ).replace(',', '.')
+  return /[1-9]/.test(v) ? v : ''
+}
+
+function readLine(r: InputReader): JournalLineInput {
+  const debit = readAmount(r, 'debit')
+  const credit = readAmount(r, 'credit')
+  if (debit && credit) r.issues.push({ path: 'credit', message: 'borç ve alacak aynı satırda olamaz' })
+  else if (!debit && !credit && !r.issues.length) r.issues.push({ path: 'debit', message: 'borç ya da alacak tutarı girin' })
+  const documentType = r.text('documentType') as JournalLineInput['documentType']
+  if (documentType && !DOCUMENT_TYPES.includes(documentType))
+    r.issues.push({ path: 'documentType', message: 'geçersiz belge türü' })
+  const rate = (
+    r.text('rate', { pattern: /^\d{1,9}(?:[.,]\d{1,6})?$/, patternMessage: 'en çok 6 ondalıklı kur' }) ?? ''
+  ).replace(',', '.')
+  if (rate && !/[1-9]/.test(rate)) r.issues.push({ path: 'rate', message: 'sıfırdan büyük olmalı' })
+  const optional = {
+    debit,
+    credit,
+    rate,
+    currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: 'üç harfli para birimi kodu' }),
+    partnerId: r.text('partnerId', { pattern: ID, patternMessage: 'cari bulunamadı' }),
+    description: r.text('description', { max: 300 }),
+    documentType,
+    documentNo: r.text('documentNo', { max: 50 }),
+    documentDate: r.text('documentDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' }),
+  }
+  return {
+    accountCode: r.text('accountCode', { required: true, max: 40 }) ?? '',
+    ...Object.fromEntries(Object.entries(optional).filter(([, v]) => v)),
+  }
+}
+
+function readEntry(r: InputReader, input: unknown): JournalEntryInput {
+  const type = r.text('type', { required: true }) ?? ''
+  if (type && !MANUAL_TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz fiş türü' })
+  const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+  const raw = (input as { lines?: unknown } | null)?.lines
+  const items = Array.isArray(raw) ? raw : []
+  if (!items.length) r.issues.push({ path: 'lines', message: 'en az bir satır girin' })
+  if (items.length > MAX_LINES) r.issues.push({ path: 'lines', message: `en çok ${MAX_LINES} satır olabilir` })
+  const lines = items.slice(0, MAX_LINES).map((item, i) => {
+    const child = new InputReader(item)
+    const line = readLine(child)
+    r.absorb(`lines.${i}`, child)
+    return line
+  })
+  return {
+    type: type as JournalEntryInput['type'],
+    description: r.text('description', { max: 500 }) ?? '',
+    ...(date ? { date } : {}),
+    lines,
+  }
+}
+
+// --- Okuma --------------------------------------------------------------------------------------
+
+function toEntry(r: EntryRow, numbers: ReadonlyMap<string, string>): JournalEntryDto {
+  return {
+    id: r.id,
+    number: r.number ?? '',
+    date: r.date,
+    type: r.type,
+    status: r.status,
+    description: r.description,
+    totalDebit: r.total_debit,
+    totalCredit: r.total_credit,
+    isBalanced: r.total_debit === r.total_credit,
+    source: r.source_module
+      ? { module: r.source_module, event: r.source_event, type: r.source_type, id: r.source_id, no: r.source_no }
+      : null,
+    reversalOf: r.reversal_of_id ? { id: r.reversal_of_id, number: numbers.get(r.reversal_of_id) ?? '' } : null,
+    reversalReason: r.reversal_reason,
+    version: r.version,
+  }
+}
+
+const linesOf = (deps: AccountingDeps, entryId: string) =>
+  deps.t.lines.find({ entry_id: entryId }, { orderBy: [['sequence', 'asc']] })
+
+async function detail(deps: AccountingDeps, id: string): Promise<JournalEntryDetailDto> {
+  const r = await deps.t.entries.findOne({ id })
+  if (!r) throw new NotFoundError('Fiş bulunamadı.')
+  const original = r.reversal_of_id ? await deps.t.entries.findOne({ id: r.reversal_of_id }) : undefined
+  const reversal = r.status === 'reversed' ? await deps.t.entries.findOne({ reversal_of_id: r.id }) : undefined
+  const accounts = new Map((await deps.t.accounts.find({})).map((a) => [a.id, a]))
+  return {
+    ...toEntry(r, new Map(original ? [[original.id, original.number ?? '']] : [])),
+    reversedBy: reversal ? { id: reversal.id, number: reversal.number ?? '' } : null,
+    lines: (await linesOf(deps, id)).map((l) => ({
+      id: l.id,
+      accountId: l.account_id,
+      accountCode: accounts.get(l.account_id)!.code,
+      accountName: accounts.get(l.account_id)!.name,
+      debit: l.debit,
+      credit: l.credit,
+      currencyCode: l.currency_code,
+      amountCurrency: l.amount_currency,
+      rate: l.rate,
+      partnerId: l.partner_id,
+      partnerCode: l.partner_code,
+      partnerName: l.partner_name,
+      description: l.description,
+      documentType: l.document_type,
+      documentNo: l.document_no,
+      documentDate: l.document_date,
+    })),
+  }
+}
+
+// --- Kurallar -----------------------------------------------------------------------------------
+
+/** Tarihin dönemini bulur; kayda kapalıysa `date` alanında hata verir. */
+async function requirePeriod(deps: AccountingDeps, ctx: Ctx, date: string): Promise<PeriodRow> {
+  const period = await findPeriod(deps, date)
+  const check = await checkPeriod(ctx, date, period)
+  if (!check.open) failOn([{ path: 'date', message: check.reason }])
+  return period!
+}
+
+function accountIssue(a: AccountRow | undefined, costSet: '7A' | '7B'): string | undefined {
+  if (!a) return 'hesap bulunamadı'
+  if (!a.is_active) return 'pasif hesaba kayıt yapılamaz'
+  if (!a.is_postable)
+    return a.level < 3 ? 'grup hesabına kayıt yapılamaz' : 'alt hesabı olan hesaba kayıt yapılamaz; alt hesabı seçin'
+  return costSetIssue(a.code, costSet)
+}
+
+type NewLine = Omit<LineRow, 'id' | 'company_id' | 'entry_id' | 'sequence' | 'period_id' | 'is_posted'>
+
+async function resolveLines(
+  deps: AccountingDeps,
+  date: string,
+  period: PeriodRow,
+  lines: readonly JournalLineInput[]
+): Promise<NewLine[]> {
+  const issues: InputIssue[] = []
+  const costSet = (await deps.t.years.findOne({ id: period.fiscal_year_id }))!.cost_set
+  const currencies = new Set(await deps.refs.currencies())
+  const out: NewLine[] = []
+  for (const [i, l] of lines.entries()) {
+    const fail = (field: string, message: string) => issues.push({ path: `lines.${i}.${field}`, message })
+    const account = await deps.t.accounts.findOne({ code: l.accountCode })
+    const problem = accountIssue(account, costSet)
+    if (problem) {
+      fail('accountCode', problem)
+      continue
+    }
+    const partner = l.partnerId ? await deps.partners.get(l.partnerId) : undefined
+    if (l.partnerId && !partner) fail('partnerId', 'cari bulunamadı')
+    else if (partner && !partner.isActive) fail('partnerId', 'pasif cari seçilemez')
+    else if (!partner && account!.requires_partner) fail('partnerId', `${account!.code} hesabı cari ister`)
+
+    const currency = l.currencyCode ?? account!.currency_code ?? LOCAL_CURRENCY
+    if (account!.currency_code && currency !== account!.currency_code) {
+      fail('currencyCode', `hesap yalnızca ${account!.currency_code} kayıt alır`)
+      continue
+    }
+    if (currency !== LOCAL_CURRENCY && !currencies.has(currency)) {
+      fail('currencyCode', 'tanımlı bir para birimi değil')
+      continue
+    }
+    const rate = currency === LOCAL_CURRENCY ? '1' : (l.rate ?? (await deps.refs.rate(currency, date)))
+    if (!rate) {
+      fail('rate', `${date} için ${currency} kuru yok; kuru girin`)
+      continue
+    }
+    const amount = Money.parse(l.debit ?? l.credit!, currency)
+    const local = currency === LOCAL_CURRENCY ? amount : convertMoney(amount, rate, LOCAL_CURRENCY)
+    if (local.isZero()) {
+      fail(l.debit ? 'debit' : 'credit', 'TL karşılığı sıfır')
+      continue
+    }
+    const zero = Money.zero(LOCAL_CURRENCY).toDecimalString()
+    out.push({
+      account_id: account!.id,
+      debit: l.debit ? local.toDecimalString() : zero,
+      credit: l.debit ? zero : local.toDecimalString(),
+      currency_code: currency,
+      amount_currency: amount.toDecimalString(),
+      rate,
+      partner_id: partner?.id ?? null,
+      partner_code: partner?.code ?? '',
+      partner_name: partner?.name ?? '',
+      description: l.description ?? '',
+      document_type: l.documentType ?? '',
+      document_no: l.documentNo ?? '',
+      document_date: l.documentDate ?? '',
+    })
+  }
+  failOn(issues)
+  return out
+}
+
+async function writeLines(
+  deps: AccountingDeps,
+  ctx: Ctx,
+  entry: { id: string; period_id: string; posted: boolean },
+  lines: readonly NewLine[]
+) {
+  for (const [i, l] of lines.entries())
+    await deps.t.lines.insert({
+      id: ctx.newId(),
+      company_id: ctx.companyId!,
+      entry_id: entry.id,
+      sequence: i + 1,
+      period_id: entry.period_id,
+      is_posted: entry.posted ? 1 : 0,
+      ...l,
+    })
+}
+
+const sums = (lines: readonly NewLine[]) => {
+  const t = totals(lines)
+  return { total_debit: t.debit.toDecimalString(), total_credit: t.credit.toDecimalString() }
+}
+
+async function loadLocked(deps: AccountingDeps, id: string): Promise<EntryRow> {
+  const r = await deps.t.entries.lockForUpdate({ id })
+  if (!r) throw new NotFoundError('Fiş bulunamadı.')
+  return r
+}
+
+function publishPosted(ctx: HandlerContext, r: EntryRow) {
+  ctx.publish(EntryPostedV1, {
+    entryId: r.id,
+    entryNo: r.number!,
+    date: r.date,
+    type: r.type,
+    total: r.total_debit,
+    reversalOfId: r.reversal_of_id,
+    source: r.source_module ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
+  })
+}
+
+// --- İşleyiciler --------------------------------------------------------------------------------
+
+export function entryHandlers(deps: AccountingDeps) {
+  const list: QueryHandlerRegistration<{ status?: EntryStatus; reversalsOnly?: boolean }, JournalEntryDto[]> = {
+    query: ListJournalEntries,
+    access: READ,
+    validate: validator((r) => {
+      const status = (r.text('status') || undefined) as EntryStatus | undefined
+      if (status && !['draft', 'posted', 'reversed'].includes(status))
+        r.issues.push({ path: 'status', message: 'geçersiz' })
+      return { reversalsOnly: r.bool('reversalsOnly') ?? false, ...(status ? { status } : {}) }
+    }),
+    async handle(input) {
+      const rows = await deps.t.entries.find(input.status ? { status: input.status } : {}, {
+        orderBy: [
+          ['date', 'desc'],
+          ['created_at', 'desc'],
+        ],
+      })
+      const kept = input.reversalsOnly ? rows.filter((r) => r.reversal_of_id) : rows
+      const numbers = new Map<string, string>()
+      if (kept.some((r) => r.reversal_of_id))
+        for (const r of await deps.t.entries.find({ status: 'reversed' })) numbers.set(r.id, r.number ?? '')
+      return kept.map((r) => toEntry(r, numbers))
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, JournalEntryDetailDto> = {
+    query: GetJournalEntry,
+    access: READ,
+    validate: validator(readId),
+    handle: ({ id }) => detail(deps, id),
+  }
+  const lookups: QueryHandlerRegistration<
+    Record<string, never>,
+    {
+      accounts: ReadonlyArray<{ code: string; name: string }>
+      partners: ReadonlyArray<{ id: string; code: string; name: string }>
+      currencies: readonly string[]
+    }
+  > = {
+    query: GetEntryLookups,
+    access: CREATE,
+    async handle() {
+      const accounts = await deps.t.accounts.find({ is_postable: 1, is_active: 1 }, { orderBy: [['code', 'asc']] })
+      return {
+        accounts: accounts.map((a) => ({ code: a.code, name: a.name })),
+        partners: await deps.partners.list(),
+        currencies: await deps.refs.currencies(),
+      }
+    },
+  }
+
+  const create: CommandHandlerRegistration<JournalEntryInput, JournalEntryDetailDto> = {
+    command: CreateJournalEntry,
+    access: CREATE,
+    validate: validator(readEntry),
+    async handle(input, ctx) {
+      const date = input.date ?? today(ctx)
+      const period = await requirePeriod(deps, ctx, date)
+      const lines = await resolveLines(deps, date, period, input.lines)
+      const now = ctx.now().toISOString()
+      const id = ctx.newId()
+      await deps.t.entries.insert({
+        id,
+        company_id: ctx.companyId!,
+        number: null,
+        journal_no: null,
+        date,
+        period_id: period.id,
+        type: input.type,
+        description: input.description ?? '',
+        status: 'draft',
+        source_module: '',
+        source_event: '',
+        source_type: '',
+        source_id: '',
+        source_no: '',
+        ...sums(lines),
+        reversal_of_id: null,
+        reversal_reason: '',
+        posted_at: '',
+        posted_by: null,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      })
+      await writeLines(deps, ctx, { id, period_id: period.id, posted: false }, lines)
+      ctx.audit.resource(ENTRY_RESOURCE, id)
+      return detail(deps, id)
+    },
+  }
+  const update: CommandHandlerRegistration<JournalEntryInput & Ref, JournalEntryDetailDto> = {
+    command: UpdateJournalEntry,
+    access: CREATE,
+    validate: validator((r, input) => ({ ...readEntry(r, input), ...readRef(r) })),
+    async handle(input, ctx) {
+      const r = await loadLocked(deps, input.id)
+      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş değiştirilemez; ters kaydedip yeniden girin.')
+      const date = input.date ?? r.date
+      const period = await requirePeriod(deps, ctx, date)
+      const lines = await resolveLines(deps, date, period, input.lines)
+      await deps.t.entries.updateVersioned({ id: r.id }, input.version, {
+        date,
+        period_id: period.id,
+        type: input.type,
+        description: input.description ?? '',
+        ...sums(lines),
+        updated_at: ctx.now().toISOString(),
+      })
+      await deps.t.lines.delete({ entry_id: r.id })
+      await writeLines(deps, ctx, { id: r.id, period_id: period.id, posted: false }, lines)
+      ctx.audit.resource(ENTRY_RESOURCE, r.id)
+      return detail(deps, r.id)
+    },
+  }
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeleteJournalEntry,
+    access: CREATE,
+    validate: validator(readId),
+    async handle({ id }, ctx) {
+      const r = await loadLocked(deps, id)
+      if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş silinemez; ters kaydedin.')
+      await deps.t.lines.delete({ entry_id: id })
+      await deps.t.entries.delete({ id })
+      ctx.audit.resource(ENTRY_RESOURCE, id, { status: { before: 'draft' } })
+    },
+  }
+  const post: CommandHandlerRegistration<Ref, JournalEntryDetailDto> = {
+    command: PostJournalEntry,
+    access: { permission: 'accounting.entry.post' },
+    validate: validator(readRef),
+    async handle(input, ctx) {
+      const r = await loadLocked(deps, input.id)
+      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fiş kesinleştirilebilir.')
+      const period = await requirePeriod(deps, ctx, r.date)
+      const lines = await linesOf(deps, r.id)
+      // Taslak açıldıktan sonra hesap pasife alınmış, cari zorunlu kılınmış ya da seçenek değişmiş olabilir.
+      const costSet = (await deps.t.years.findOne({ id: period.fiscal_year_id }))!.cost_set
+      const issues: InputIssue[] = []
+      for (const [i, l] of lines.entries()) {
+        const account = await deps.t.accounts.findOne({ id: l.account_id })
+        const problem = accountIssue(account, costSet)
+        if (problem) issues.push({ path: `lines.${i}.accountCode`, message: problem })
+        else if (account!.requires_partner && !l.partner_id)
+          issues.push({ path: `lines.${i}.partnerId`, message: `${account!.code} hesabı cari ister` })
+      }
+      failOn([...issues, ...balanceIssues(lines)])
+      const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: r.date })
+      const now = ctx.now().toISOString()
+      const patch = {
+        number,
+        status: 'posted' as const,
+        posted_at: now,
+        posted_by: ctx.principal?.userId ?? null,
+        updated_at: now,
+      }
+      await deps.t.entries.updateVersioned({ id: r.id }, input.version, patch)
+      await deps.t.lines.update({ entry_id: r.id }, { is_posted: 1 })
+      publishPosted(ctx, { ...r, ...patch })
+      ctx.audit.resource(ENTRY_RESOURCE, r.id, {
+        status: { before: 'draft', after: 'posted' },
+        number: { after: number },
+      })
+      return detail(deps, r.id)
+    },
+  }
+  const reverse: CommandHandlerRegistration<Ref & { reason: string; date?: string }, JournalEntryDetailDto> = {
+    command: ReverseJournalEntry,
+    access: { permission: 'accounting.entry.reverse' },
+    validate: validator((r) => {
+      const date = r.text('date', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      return {
+        ...readRef(r),
+        reason: r.text('reason', { required: true, max: 500 }) ?? '',
+        ...(date ? { date } : {}),
+      }
+    }),
+    async handle(input, ctx) {
+      const r = await loadLocked(deps, input.id)
+      if (r.status === 'reversed') throw new ConflictError('Fiş zaten ters kaydedilmiş.')
+      if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş ters kaydedilebilir.')
+      if (r.reversal_of_id) throw new DomainError('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.')
+      if (r.source_module)
+        throw new DomainError(`Bu fiş ${r.source_no || 'bir belgeden'} üretildi; kaynak belgeyi iptal edin, ters fiş kendiliğinden oluşur.`)
+      const date = input.date ?? (today(ctx) > r.date ? today(ctx) : r.date)
+      if (date < r.date) failOn([{ path: 'date', message: 'ters kayıt asıl fişten önce olamaz' }])
+      const period = await requirePeriod(deps, ctx, date)
+      const now = ctx.now().toISOString()
+      const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date })
+      const reversal: EntryRow = {
+        ...r,
+        id: ctx.newId(),
+        number,
+        journal_no: null,
+        date,
+        period_id: period.id,
+        description: `${r.number} ters kaydı: ${input.reason}`,
+        status: 'posted',
+        total_debit: r.total_credit,
+        total_credit: r.total_debit,
+        reversal_of_id: r.id,
+        reversal_reason: input.reason,
+        posted_at: now,
+        posted_by: ctx.principal?.userId ?? null,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.entries.updateVersioned({ id: r.id }, input.version, { status: 'reversed', updated_at: now })
+      await deps.t.entries.insert(reversal)
+      for (const l of await linesOf(deps, r.id))
+        await deps.t.lines.insert({
+          ...l,
+          id: ctx.newId(),
+          entry_id: reversal.id,
+          period_id: period.id,
+          debit: l.credit,
+          credit: l.debit,
+        })
+      publishPosted(ctx, reversal)
+      ctx.audit.resource(ENTRY_RESOURCE, r.id, {
+        status: { before: 'posted', after: 'reversed' },
+        reversal: { after: number },
+        reason: { after: input.reason },
+      })
+      return detail(deps, reversal.id)
+    },
+  }
+  return { queries: [list, get, lookups], commands: [create, update, remove, post, reverse] }
+}

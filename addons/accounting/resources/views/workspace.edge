@@ -1,0 +1,29 @@
+{{-- Genel muhasebe · Çalışma alanı (Modül Kitapçığı accounting, "Ekranlar ve menü") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Genel muhasebe', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Genel muhasebe', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Muhasebe henüz başlatılmadı', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı yüklenir ve fiş girişi başlar.' })
+          @if(canSetup)
+            <div style="margin-top: 12px">
+              @!component('ui::components/button', { text: 'Mali yıl aç', icon: 'ti ti-calendar-event', href: setupUrl })
+            </div>
+          @end
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

@@ -45,7 +45,7 @@ import {
   type PaymentMethod,
   type SliceMatch,
 } from '../domain/settlement.ts'
-import { accountNames, addMove, findAccount, hiddenCashboxes, reversalDate } from './accounts.ts'
+import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate } from './accounts.ts'
 import { PAYMENT_RESOURCE, PAYMENT_SEQUENCES, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import { partnerNames, readSource } from './invoices.ts'
@@ -440,6 +440,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
 
 async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow, input: Ref & { reason: string }) {
   if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş kayıt iptal edilebilir.')
+  await requireCancelDates(ctx, { date: r.date, type: 'payment', id: r.id })
   const entry = await deps.t.ledger.findOne({ doc_type: 'payment', doc_id: r.id })
   const account = await findAccount(deps, ctx, accountOf(r), true)
   if (!entry || !account) throw new NotFoundError('Kaydın cari veya kasa/banka hareketi bulunamadı.')

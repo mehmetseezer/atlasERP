@@ -1,0 +1,42 @@
+{{-- Genel muhasebe · Yevmiye fişleri ve ters kayıtlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: title }], meta: [{ text: rows.length + ' fiş' }], view: views.length ? { label: active, items: views } : undefined })
+  @include('accounting::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col">{{ reversalsOnly ? 'Asıl fiş' : 'Kaynak' }}</th>
+        <th scope="col" class="ax-num">Borç</th>
+        <th scope="col" class="ax-num">Alacak</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.type }}</td>
+          <td>{{ r.description }}</td>
+          <td style="white-space: nowrap">{{ reversalsOnly ? r.original : r.source }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.debit }}</td>
+          <td class="ax-num" style="white-space: nowrap; {{ r.unbalanced ? 'color: var(--ax-danger)' : '' }}">{{ r.credit }}</td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            @if(r.unbalanced)
+              @!component('ui::components/badge', { text: 'Dengesiz', variant: 'danger' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-notes', title: reversalsOnly ? 'Ters kayıt yok' : 'Fiş yok', description: reversalsOnly ? 'Kesinleşmiş fiş silinmez; ters kaydedilince ters fişi burada görünür.' : 'Açılış, mahsup, tahsil ve tediye fişleri buradan girilir.' })
+  @end
+@end

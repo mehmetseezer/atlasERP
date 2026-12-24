@@ -1,0 +1,184 @@
+{{-- Genel muhasebe · Yevmiye fişi: satır tablosuyla hızlı giriş, kesinleştirme ve ters kayıt --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Fiş' : 'Yeni fiş', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entry-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
+      ...(canPost && editable ? [{ caption: 'Süreç', items: [{ text: 'Kaydet ve kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'entry-form', attributes: { name: 'intent', value: 'post' } }] }] : []),
+      ...(canPost && !editable ? [{ caption: 'Süreç', items: [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] }] : []),
+      ...(canReverse ? [{ caption: 'Süreç', items: [{ text: 'Ters kaydet', icon: 'ti ti-arrow-back-up', href: '#reverse' }] }] : [])
+    ]
+  })
+  @if(doc)
+    @if(editable)
+      <form id="act-delete" method="POST" action="{{ links.act('delete') }}" data-turbo="false" hidden data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil">
+        {{ csrfField() }}
+      </form>
+    @elseif(canPost)
+      <form id="act-post" method="POST" action="{{ links.act('post') }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', { number: doc.number || 'Taslak', title: text.type, variant: doc.status === 'posted' ? 'primary' : 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, ...(doc.source ? [{ icon: 'ti ti-link', text: doc.source.no }] : [])], figs: [{ label: 'Borç', value: text.debit }, { label: 'Alacak', value: text.credit }] })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni yevmiye fişi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Yevmiye fişleri', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('accounting::partials/_messages')
+  @if(noYear)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Mali yıl açılmamış; fiş kaydetmek için önce Dönem › Mali yıllar ve dönemler ekranından mali yılı açın.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(reversedBy)
+    <p style="margin: 0 0 12px">Bu fiş <a href="{{ reversedBy.href }}">{{ reversedBy.number }}</a> ile ters kaydedildi.</p>
+  @end
+  @if(reversalOf)
+    <p style="margin: 0 0 12px">Ters kaydedilen fiş: <a href="{{ reversalOf.href }}">{{ reversalOf.number }}</a>. Gerekçe: {{ doc.reversalReason }}</p>
+  @end
+  <div class="ax-workarea__main">
+    @if(editable)
+      <datalist id="account-codes">
+        @each(a in options.accounts)
+          <option value="{{ a.code }}">{{ a.name }}</option>
+        @end
+      </datalist>
+      <datalist id="partner-codes">
+        @each(p in options.partners)
+          <option value="{{ p.code }}">{{ p.name }}</option>
+        @end
+      </datalist>
+      <datalist id="currency-codes">
+        @each(c in options.currencies)
+          <option value="{{ c }}"></option>
+        @end
+      </datalist>
+      <form id="entry-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        @if(doc)
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+        @end
+        @component('ui::components/accordion', { title: 'Genel', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Fiş' })
+              @!component('ui::components/select', { name: 'type', label: 'Tür', value: v.type, options: options.types, required: true, error: err('type') })
+              @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: v.date, required: true, error: err('date') })
+            @end
+            @component('ui::components/field_group', { title: 'Açıklama' })
+              @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: v.description, error: err('description') })
+            @end
+          </div>
+        @end
+        @component('ui::components/accordion', { title: 'Satırlar', open: true, summary: text ? [{ label: 'Borç', value: text.debit }, { label: 'Alacak', value: text.credit }] : [] })
+          @if(err('lines'))
+            @!component('ui::components/alert', { variant: 'danger', message: 'Satırlar: ' + err('lines'), layout: 'singleline' })
+            <div style="height: 12px"></div>
+          @end
+          <p class="ax-muted" style="margin: 0 0 12px">Hesap ve cari alanına kod ya da adın bir bölümünü yazıp listeden seçin. Dövizli satırda tutar o para birimindedir; kur boşsa fiş tarihinin kuru kullanılır. Kaydedince yeni boş satırlar eklenir.</p>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Hesap</th>
+              <th scope="col">Cari</th>
+              <th scope="col">Açıklama</th>
+              <th scope="col">Borç</th>
+              <th scope="col">Alacak</th>
+              <th scope="col">Döviz</th>
+              <th scope="col">Kur</th>
+              <th scope="col">Belge türü</th>
+              <th scope="col">Belge no</th>
+              <th scope="col">Belge tarihi</th>
+            @end
+            @each((l, i) in v.lines)
+              @let(field = (key) => 'lines[' + i + '][' + key + ']')
+              @let(lerr = (key) => err('lines.' + i + '.' + key))
+              @let(label = (text) => (i + 1) + '. satır ' + text)
+              <tr style="vertical-align: top">
+                <td style="min-width: 150px">
+                  @!component('ui::components/input', { name: field('accountCode'), id: 'account-' + i, value: l.accountCode, size: 'sm', error: lerr('accountCode'), hint: l.accountName, autocomplete: 'off', attributes: { list: 'account-codes', 'aria-label': label('hesap kodu') } })
+                </td>
+                <td style="min-width: 140px">
+                  @!component('ui::components/input', { name: field('partnerCode'), id: 'partner-' + i, value: l.partnerCode, size: 'sm', error: lerr('partnerId'), hint: l.partnerName, autocomplete: 'off', attributes: { list: 'partner-codes', 'aria-label': label('cari kodu') } })
+                </td>
+                <td style="min-width: 180px">
+                  @!component('ui::components/input', { name: field('description'), id: 'description-' + i, value: l.description, size: 'sm', error: lerr('description'), attributes: { 'aria-label': label('açıklama') } })
+                </td>
+                <td style="min-width: 120px">
+                  @!component('ui::components/input', { name: field('debit'), id: 'debit-' + i, value: l.debit, size: 'sm', error: lerr('debit'), inputmode: 'decimal', attributes: { 'aria-label': label('borç') } })
+                </td>
+                <td style="min-width: 120px">
+                  @!component('ui::components/input', { name: field('credit'), id: 'credit-' + i, value: l.credit, size: 'sm', error: lerr('credit'), inputmode: 'decimal', attributes: { 'aria-label': label('alacak') } })
+                </td>
+                <td style="min-width: 90px">
+                  @!component('ui::components/input', { name: field('currencyCode'), id: 'currency-' + i, value: l.currencyCode, placeholder: 'TRY', size: 'sm', error: lerr('currencyCode'), autocomplete: 'off', attributes: { list: 'currency-codes', 'aria-label': label('para birimi') } })
+                </td>
+                <td style="min-width: 100px">
+                  @!component('ui::components/input', { name: field('rate'), id: 'rate-' + i, value: l.rate, size: 'sm', error: lerr('rate'), inputmode: 'decimal', attributes: { 'aria-label': label('kur') } })
+                </td>
+                <td style="min-width: 120px">
+                  @!component('ui::components/select', { name: field('documentType'), id: 'document-type-' + i, value: l.documentType, options: options.documentTypes, size: 'sm', error: lerr('documentType') })
+                </td>
+                <td style="min-width: 120px">
+                  @!component('ui::components/input', { name: field('documentNo'), id: 'document-no-' + i, value: l.documentNo, size: 'sm', error: lerr('documentNo'), attributes: { 'aria-label': label('belge no') } })
+                </td>
+                <td style="min-width: 140px">
+                  @!component('ui::components/input', { type: 'date', name: field('documentDate'), id: 'document-date-' + i, value: l.documentDate, size: 'sm', error: lerr('documentDate'), attributes: { 'aria-label': label('belge tarihi') } })
+                </td>
+              </tr>
+            @end
+          @end
+        @end
+      </form>
+    @else
+      @component('ui::components/accordion', { title: 'Satırlar', open: true, summary: [{ label: 'Satır', value: String(lines.length) }] })
+        @if(doc.description)
+          <p style="margin: 0 0 12px">{{ doc.description }}</p>
+        @end
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Hesap</th>
+            <th scope="col">Cari</th>
+            <th scope="col">Açıklama</th>
+            <th scope="col">Belge</th>
+            <th scope="col">Döviz</th>
+            <th scope="col" class="ax-num">Borç</th>
+            <th scope="col" class="ax-num">Alacak</th>
+          @end
+          @each(l in lines)
+            <tr>
+              <td><span class="ax-mono">{{ l.account }}</span> {{ l.name }}</td>
+              <td>{{ l.partner }}</td>
+              <td>{{ l.description }}</td>
+              <td>{{ l.document }}</td>
+              <td style="white-space: nowrap">{{ l.currency }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ l.debit }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ l.credit }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+    @if(canReverse)
+      <section id="reverse">
+        @component('ui::components/accordion', { title: 'Ters kaydet', open: !!err('reason') || !!err('date') })
+          <p class="ax-muted" style="margin: 0 0 12px">Kesinleşmiş fiş silinmez. Borç ve alacağı yer değiştirmiş yeni bir fiş oluşur ve hemen kesinleşir.</p>
+          <form method="POST" action="{{ links.act('reverse') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ doc.version }}" />
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Ters kayıt' })
+                @!component('ui::components/datepicker', { name: 'date', id: 'reverse-date', label: 'Tarih', error: err('date'), hint: 'Boş bırakılırsa bugün.' })
+                @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', rows: 2, required: true, error: err('reason') })
+                <div>
+                  @!component('ui::components/button', { text: 'Ters fişi oluştur', icon: 'ti ti-arrow-back-up', variant: 'danger', type: 'submit' })
+                </div>
+              @end
+            </div>
+          </form>
+        @end
+      </section>
+    @end
+  </div>
+@end
