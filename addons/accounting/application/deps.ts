@@ -1,0 +1,46 @@
+/** Uygulama katmanının bağımlılıkları, erişim tanımları ve ortak girdi okuyucuları. */
+import { ValidationError } from '@atlas/kernel'
+import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
+import type { Partners, References } from './ports/catalog.ts'
+import type { AccountingTables } from './tables.ts'
+
+export interface AccountingDeps {
+  readonly t: AccountingTables
+  readonly partners: Partners
+  readonly refs: References
+}
+
+export type Ctx = Omit<HandlerContext, 'publish'>
+export type Ref = { id: string; version: number }
+
+export const DATE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/
+export const today = (ctx: { now(): Date }) => localDate(ctx.now())
+
+export const ENTRY_RESOURCE = 'accounting.entry'
+export const ACCOUNT_RESOURCE = 'accounting.account'
+export const PERIOD_RESOURCE = 'accounting.period'
+export const FISCAL_YEAR_RESOURCE = 'accounting.fiscal-year'
+export const ENTRY_SEQUENCE = {
+  code: 'accounting.journal-entry',
+  pattern: 'YF-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Yevmiye fişi',
+} as const
+
+/** Okuyucuyu `validate` işlevine çevirir. */
+export const validator =
+  <T>(read: (r: InputReader, input: unknown) => T) =>
+  (input: unknown): T => {
+    const r = new InputReader(input)
+    const v = read(r, input)
+    r.done()
+    return v
+  }
+export const readId = (r: InputReader): { id: string } => ({ id: r.text('id', { required: true, pattern: ID }) ?? '' })
+export const readRef = (r: InputReader): Ref => ({
+  ...readId(r),
+  version: r.int('version', { required: true, min: 1 }) ?? 0,
+})
+export function failOn(issues: readonly InputIssue[]): void {
+  if (issues.length) throw new ValidationError('Geçersiz girdi', [...issues])
+}

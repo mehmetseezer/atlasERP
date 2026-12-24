@@ -1,0 +1,80 @@
+{
+  "id": "accounting",
+  "name": "Genel muhasebe",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "finance": ">=0.1.0 <2.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "accounting_",
+    "tables": [
+      {
+        "name": "accounting_accounts",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_fiscal_years",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_periods",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_journal_entries",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_journal_lines",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "accounting.entry-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "accounting.period-locked.v1",
+        "realtime": true
+      },
+      {
+        "name": "accounting.period-reopened.v1",
+        "realtime": true
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "accounting.workspace.read",
+    "accounting.account.read",
+    "accounting.account.manage",
+    "accounting.entry.read",
+    "accounting.entry.create",
+    "accounting.entry.post",
+    "accounting.entry.reverse",
+    "accounting.period.lock",
+    "accounting.period.reopen",
+    "accounting.settings.manage"
+  ]
+}

@@ -97,6 +97,7 @@ import {
   type Direction,
   type InvoiceType,
 } from '../domain/invoice.ts'
+import { requireCancelDates } from './accounts.ts'
 import {
   APPROVAL_INVOICE,
   APPROVAL_VENDOR_BILL,
@@ -1375,6 +1376,11 @@ function sideCommands(
     async handle(input, ctx) {
       const r = await loadInvoice(deps, side, input.id, true)
       if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fatura iptal edilebilir.')
+      await requireCancelDates(ctx, {
+        date: r.invoice_date,
+        type: side.path === 'invoices' ? 'invoice' : 'vendor_bill',
+        id: r.id,
+      })
       const blocker = cancelBlocker(r.payable, r.residual)
       if (blocker) throw new DomainError(blocker)
       const returns = isReturn(r.type) ? [] : await activeReturns(deps, r.id)

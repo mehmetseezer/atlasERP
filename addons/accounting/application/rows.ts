@@ -1,0 +1,97 @@
+/** Muhasebe tablolarının satır biçimleri (infrastructure/migrations ile aynı). */
+import type { AccountType, Balance, CostSet } from '../domain/chart.ts'
+import type { DocumentType, EntryStatus, EntryType } from '../domain/entry.ts'
+
+export type AccountRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  parent_id: string | null
+  level: number
+  type: AccountType
+  normal_balance: Balance
+  is_postable: number
+  is_system: number
+  requires_partner: number
+  currency_code: string | null
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type FiscalYearRow = {
+  id: string
+  company_id: string
+  year: number
+  start_date: string
+  end_date: string
+  status: 'open' | 'closing' | 'closed'
+  cost_set: CostSet
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PeriodRow = {
+  id: string
+  company_id: string
+  fiscal_year_id: string
+  month: number
+  start_date: string
+  end_date: string
+  status: 'open' | 'soft_locked' | 'locked'
+  locked_modules: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type EntryRow = {
+  id: string
+  company_id: string
+  number: string | null
+  journal_no: number | null
+  date: string
+  period_id: string
+  type: EntryType
+  description: string
+  status: EntryStatus
+  source_module: string
+  source_event: string
+  source_type: string
+  source_id: string
+  source_no: string
+  total_debit: string
+  total_credit: string
+  reversal_of_id: string | null
+  reversal_reason: string
+  posted_at: string
+  posted_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type LineRow = {
+  id: string
+  company_id: string
+  entry_id: string
+  sequence: number
+  account_id: string
+  period_id: string
+  is_posted: number
+  debit: string
+  credit: string
+  currency_code: string
+  amount_currency: string
+  rate: string
+  partner_id: string | null
+  partner_code: string
+  partner_name: string
+  description: string
+  document_type: DocumentType | ''
+  document_no: string
+  document_date: string
+}

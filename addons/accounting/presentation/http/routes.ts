@@ -1,0 +1,38 @@
+import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import * as workspace from './controllers/workspace.controller.ts'
+import * as accounts from './controllers/accounts.controller.ts'
+import * as periods from './controllers/periods.controller.ts'
+import * as entries from './controllers/entries.controller.ts'
+// atlas:imports
+
+/** Genel muhasebe ekranları: /accounting/... (Modül Kitapçığı accounting, "Ekranlar ve menü"). */
+export function registerRoutes(http: HttpRegistry): void {
+  const p = (permission: string): RouteAccess => ({ permission: `accounting.${permission}` })
+  type Method = 'GET' | 'POST'
+  type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
+  const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
+    ['GET', '/workspace', 'workspace.index', p('workspace.read'), workspace.index],
+    ['GET', '/accounts', 'accounts.index', p('account.read'), accounts.index],
+    // /:id'den önce: sabit yol parametreli yola takılmasın.
+    ['GET', '/accounts/new', 'accounts.new', p('account.manage'), accounts.create],
+    ['POST', '/accounts', 'accounts.store', p('account.manage'), accounts.store],
+    ['GET', '/accounts/:id', 'accounts.show', p('account.read'), accounts.show],
+    ['POST', '/accounts/:id', 'accounts.update', p('account.manage'), accounts.update],
+    ['POST', '/accounts/:id/delete', 'accounts.destroy', p('account.manage'), accounts.destroy],
+    ['GET', '/periods', 'periods.index', p('workspace.read'), periods.index],
+    ['POST', '/fiscal-years', 'years.store', p('settings.manage'), periods.openYear],
+    ['POST', '/fiscal-years/:id/cost-set', 'years.cost-set', p('settings.manage'), periods.changeCostSet],
+    ['POST', '/periods/:id/lock', 'periods.lock', p('period.lock'), periods.lock],
+    ['POST', '/periods/:id/reopen', 'periods.reopen', p('period.reopen'), periods.reopen],
+    ['GET', '/entries', 'entries.index', p('entry.read'), entries.index],
+    ['GET', '/reversals', 'reversals.index', p('entry.read'), entries.reversals],
+    ['GET', '/entries/new', 'entries.new', p('entry.create'), entries.create],
+    ['POST', '/entries', 'entries.store', p('entry.create'), entries.store],
+    ['GET', '/entries/:id', 'entries.show', p('entry.read'), entries.show],
+    ['POST', '/entries/:id', 'entries.update', p('entry.create'), entries.update],
+    // Kesinleştir, ters kaydet ve taslak sil; asıl yetki komutta denetlenir.
+    ['POST', '/entries/:id/actions/:action', 'entries.act', p('entry.read'), entries.act],
+    // atlas:routes
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+}

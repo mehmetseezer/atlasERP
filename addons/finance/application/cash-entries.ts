@@ -29,7 +29,7 @@ import {
   type CashEntryInput,
 } from '../contracts/index.ts'
 import type { EntryType } from '../domain/settlement.ts'
-import { accountNames, addMove, findAccount, hiddenCashboxes, reversalDate, type Account } from './accounts.ts'
+import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, type Account } from './accounts.ts'
 import { CASH_ENTRY_RESOURCE, CASH_ENTRY_SEQUENCE, allowed, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import type { CashEntryRow } from './rows.ts'
@@ -312,6 +312,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
       const r = await load(deps, ctx, input.id, true)
       await requireAccounts(ctx, r)
       if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş iptal edilebilir.')
+      await requireCancelDates(ctx, { date: r.date, type: 'cash_entry', id: r.id })
       const now = ctx.now().toISOString()
       const number = r.number ?? ''
       const date = reversalDate(ctx, r.date)

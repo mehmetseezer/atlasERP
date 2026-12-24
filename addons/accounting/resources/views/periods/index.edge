@@ -1,0 +1,87 @@
+{{-- Genel muhasebe · Dönem · Mali yıllar ve dönemler --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Mali yıllar ve dönemler', active: true }],
+    groups: canSetup ? [{ caption: 'Mali yıl', items: [{ text: 'Mali yıl aç', icon: 'ti ti-calendar-event', variant: 'primary', type: 'submit', form: 'year-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Mali yıllar ve dönemler', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dönem' }, { label: 'Mali yıllar ve dönemler' }], meta: [{ text: years.length + ' mali yıl' }] })
+  @include('accounting::partials/_messages')
+  @if(canSetup)
+    @component('ui::components/accordion', { title: 'Yeni mali yıl', open: !years.length || !!err('year') || !!err('costSet') })
+      <form id="year-form" method="POST" action="{{ links.openYear }}" data-turbo="false">
+        {{ csrfField() }}
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Mali yıl' })
+            @!component('ui::components/input', { name: 'year', label: 'Yıl', value: values.year, required: true, error: err('year'), hint: years.length ? '' : 'İlk mali yılla birlikte Tek Düzen Hesap Planı yüklenir.', attributes: { inputmode: 'numeric' } })
+          @end
+          @component('ui::components/field_group', { title: 'Maliyet hesapları' })
+            @!component('ui::components/select', { name: 'costSet', label: 'Seçenek', value: values.costSet, options: costSets, required: true, error: err('costSet'), hint: '7/A giderleri fonksiyona (710–782), 7/B gider çeşidine (790–799) göre izler. Yılda fiş girildikten sonra değiştirilemez.' })
+          @end
+        </div>
+      </form>
+    @end
+  @end
+  @each((y, i) in years)
+    @component('ui::components/accordion', { title: y.year + ' mali yılı', open: i === 0, summary: [{ label: 'Maliyet hesapları', value: y.costSetText }] })
+      @if(y.costSetUrl)
+        <form method="POST" action="{{ y.costSetUrl }}" data-turbo="false" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ y.version }}" />
+          @!component('ui::components/select', { name: 'costSet', id: 'cost-set-' + y.year, label: 'Maliyet hesapları seçeneği', value: y.costSet, options: costSets })
+          @!component('ui::components/button', { text: 'Değiştir', variant: 'secondary', type: 'submit' })
+        </form>
+      @end
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Dönem</th>
+          <th scope="col">Durum</th>
+          <th scope="col" class="ax-num">Fiş</th>
+          <th scope="col" class="ax-num">Taslak</th>
+          <th scope="col">Kilit</th>
+        @end
+        @each(p in y.periods)
+          <tr>
+            <td style="white-space: nowrap">{{ p.name }}</td>
+            <td style="white-space: nowrap">
+              @!component('ui::components/badge', { text: p.badge.text, variant: p.badge.variant })
+              @if(p.financeLocked)
+                @!component('ui::components/badge', { text: 'Finansa kapalı', variant: 'warning' })
+              @end
+            </td>
+            <td class="ax-num">{{ p.entries }}</td>
+            <td class="ax-num">{{ p.drafts }}</td>
+            <td>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                @if(canLock && !y.closed && p.status !== 'locked')
+                  <form method="POST" action="{{ p.lockUrl }}" data-turbo="false" style="display: flex; gap: 4px">
+                    {{ csrfField() }}
+                    <input type="hidden" name="version" value="{{ p.version }}" />
+                    @if(p.status === 'open' && !p.financeLocked)
+                      @!component('ui::components/button', { text: 'Finansa kapat', variant: 'subtle', size: 'sm', type: 'submit', attributes: { name: 'mode', value: 'modules', title: 'Finans belgeleri bu döneme kesinleşmez; muhasebe fişi girilebilir' } })
+                    @end
+                    @if(p.status === 'open')
+                      @!component('ui::components/button', { text: 'Yumuşak kilitle', variant: 'subtle', size: 'sm', type: 'submit', attributes: { name: 'mode', value: 'soft', title: 'Yalnızca muhasebe yöneticisi kayıt yapabilir' } })
+                    @end
+                    @!component('ui::components/button', { text: 'Kilitle', icon: 'ti ti-lock', variant: 'secondary', size: 'sm', type: 'submit', attributes: { name: 'mode', value: 'full', title: 'Kimse kayıt yapamaz' } })
+                  </form>
+                @end
+                @if(canReopen && !y.closed && (p.status !== 'open' || p.financeLocked))
+                  <form method="POST" action="{{ p.reopenUrl }}" data-turbo="false" style="display: flex; gap: 4px; align-items: center">
+                    {{ csrfField() }}
+                    <input type="hidden" name="version" value="{{ p.version }}" />
+                    @!component('ui::components/input', { name: 'reason', id: 'reason-' + p.name.replace(' ', '-'), placeholder: 'Açma gerekçesi', required: true, size: 'sm', attributes: { 'aria-label': p.name + ' açma gerekçesi' } })
+                    @!component('ui::components/button', { text: 'Yeniden aç', icon: 'ti ti-lock-open', variant: 'subtle', size: 'sm', type: 'submit' })
+                  </form>
+                @end
+              </div>
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+  @if(!years.length && !canSetup)
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar', title: 'Mali yıl açılmamış', description: 'Mali yılı muhasebe ayarlarını yönetme izni olan kullanıcı açar.' })
+  @end
+@end

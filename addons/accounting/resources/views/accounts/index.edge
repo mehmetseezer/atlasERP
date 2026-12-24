@@ -1,0 +1,48 @@
+{{-- Genel muhasebe · Kurulum · Hesap planı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Hesap planı', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni hesap', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Hesap planı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Hesap planı' }], meta: [{ text: rows.length + ' hesap' }] })
+  @include('accounting::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Hesap</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Normal bakiye</th>
+        <th scope="col">Kayıt alır</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Döviz</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td class="ax-mono" style="white-space: nowrap; padding-left: {{ 12 + (r.level - 1) * 16 }}px"><a href="{{ r.href }}">{{ r.code }}</a></td>
+          <td>
+            @if(r.level < 3)
+              <strong>{{ r.name }}</strong>
+            @else
+              {{ r.name }}
+            @end
+          </td>
+          <td>{{ r.type }}</td>
+          <td>{{ r.balance }}</td>
+          <td>{{ r.postable ? 'Evet' : '' }}</td>
+          <td>{{ r.partner ? 'Zorunlu' : '' }}</td>
+          <td class="ax-mono">{{ r.currency }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list-details', title: 'Hesap planı henüz yüklenmedi', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı kendiliğinden yüklenir.' })
+    <div style="margin-top: 12px">
+      @!component('ui::components/button', { text: 'Mali yıllar ve dönemler', icon: 'ti ti-calendar', href: links.periods })
+    </div>
+  @end
+@end

@@ -1,0 +1,39 @@
+{{-- Genel muhasebe · Hesap kartı --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Hesap' : 'Yeni hesap', active: true }],
+    groups: locked ? [] : [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'account-form' }, ...(canDelete ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'account-delete' }] : []), ...(doc ? [] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] },
+      ...(canAddChild ? [{ caption: 'İşlem', items: [{ text: 'Alt hesap aç', icon: 'ti ti-plus', href: links.child }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: doc ? doc.code + ' ' + doc.name : 'Yeni hesap', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Hesap planı', url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: text ? [{ text: text.type }, { text: 'Normal bakiye: ' + text.balance }, { text: doc.isPostable ? 'Kayıt alır' : 'Kayıt almaz' }] : [] })
+  @include('accounting::partials/_messages')
+  @if(canDelete)
+    <form id="account-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Hesap kalıcı olarak silinir." data-confirm-title="Hesabı sil">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="account-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'code', label: 'Hesap kodu', value: v.code, required: true, readonly: locked || !!doc, error: err('code'), hint: doc ? '' : 'Üst hesap koddan bulunur: 120.01, 120 hesabının altına açılır.' })
+          @!component('ui::components/input', { name: 'name', label: 'Hesap adı', value: v.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/checkbox', { name: 'isActive', value: 'true', checked: v.isActive, disabled: locked, label: 'Etkin' })
+        @end
+        @component('ui::components/field_group', { title: 'Kayıt kuralları' })
+          @!component('ui::components/checkbox', { name: 'requiresPartner', value: 'true', checked: v.requiresPartner, disabled: locked, label: 'Cari zorunlu', description: 'Bu hesaba yazılan her satırda cari seçilir.' })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Dövizli hesap', value: v.currencyCode, options: currencies, searchable: true, placeholder: 'Bütün para birimleri', disabled: locked || (doc && doc.hasEntries), error: err('currencyCode'), hint: doc && doc.hasEntries ? 'Fişlerde kullanıldığı için değiştirilemez.' : 'Seçilirse hesap yalnızca bu para biriminde kayıt alır.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

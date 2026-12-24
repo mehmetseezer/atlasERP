@@ -20,6 +20,16 @@ güncellemesi (yeni ilçe, ad değişikliği) yeni bir migration dosyasıyla yap
 İlçe kimlikleri (`TR-34-001`) il içinde Türkçe alfabetik sıradan üretilmiştir;
 sonradan eklenen ilçeler yeni numara alır, var olan kimlikler değişmez.
 
+Tek Düzen Hesap Planı (271 ana hesap, sınıf ve grup adları) şirket kurulumunda yüklendiği için migration değil,
+`addons/accounting/domain/chart-data.ts` dosyasıdır. Kaynak: [1 Sıra No.lu Muhasebe Sistemi Uygulama Genel
+Tebliği, V-B "Hesap Planı"](https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2025%2Farsiv_yedek_fileadmin_mevzuatek_eski_muhsisteb1ekmuh5_04102019.pdf)
+(GİB mevzuat arşivi). Bölümün metni `sources/gib-msugt-hesap-plani.txt` içindedir:
+
+```
+pdftotext -layout <tebliğ.pdf> /tmp/teblig.txt   # "B – HESAP PLANI" ile "C –" arası kaynak dosyasına
+node tools/refdata/generate-chart-of-accounts.mjs tools/refdata/sources/gib-msugt-hesap-plani.txt > addons/accounting/domain/chart-data.ts
+```
+
 ## Yeniden üretme
 
 Paketler ayrı bir klasöre açılır; kodları çalıştırılmaz, yalnızca JSON dosyaları okunur.

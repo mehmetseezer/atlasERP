@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/addon-accounting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Genel muhasebe: Tek Düzen Hesap Planı, mali yıl ve dönem kilidi, yevmiye fişi.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-finance": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

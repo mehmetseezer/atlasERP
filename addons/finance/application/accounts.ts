@@ -23,6 +23,7 @@ import {
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
+  CanPostOnDate,
   CreateBankAccount,
   CreateCashbox,
   GetBankAccount,
@@ -535,3 +536,15 @@ export function accountCommandHandlers(deps: FinanceDeps) {
 
 /** İptal tarihi: bugün, belge ileri tarihliyse belge tarihi. */
 export const reversalDate = (ctx: Ctx, date: string) => (today(ctx) > date ? today(ctx) : date)
+
+/**
+ * İptal, belgenin kendi dönemini ve ters kaydın yazılacağı dönemi etkiler; ikisinden biri kapalıysa yapılamaz
+ * (Modül Kitapçığı 03 "Kilitleme ve dönem kapanışı").
+ */
+export async function requireCancelDates(
+  ctx: Ctx,
+  document: { readonly date: string; readonly type: string; readonly id: string }
+): Promise<void> {
+  for (const date of new Set([document.date, reversalDate(ctx, document.date)]))
+    await ctx.extensions.require(CanPostOnDate, { date, documentType: document.type, documentId: document.id })
+}

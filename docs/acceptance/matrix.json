@@ -234,10 +234,48 @@
         "pending": "Çek ve senet v1.1 diliminde."
       },
       "8": {
-        "pending": "Kapalı dönem kontrolü accounting modülüyle gelir; finance.can-post-on-date karar noktası bu dilimde tanımlı, accounting kurulu değilken fatura kesinleşir (ikinci kabul testinde görülür)."
+        "tests": [
+          "apps/server/tests/accounting.e2e.test.ts::kilitli döneme tarihli finans belgesi kesinleştirilemez ve iptal edilemez; açılınca kesinleşir (kabul 5)"
+        ],
+        "note": "accounting kurulu değilken kesinleşme ikinci kabul testinde görülür."
       },
       "9": {
         "pending": "Banka ekstresi içe aktarma v1.1 diliminde."
+      }
+    }
+  },
+  "accounting": {
+    "source": "docs/modules/src/17-accounting.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/accounting.e2e.test.ts::dengesiz fiş taslak kalır, kesinleşmez ve satırda hata gösterilir (kabul 1)",
+          "addons/accounting/tests/unit/accounting.test.ts::borç 100, alacak 99,99: eksik taraftaki satır gösterilir"
+        ]
+      },
+      "2": {
+        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+      },
+      "3": {
+        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+      },
+      "4": {
+        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/accounting.e2e.test.ts::kilitli döneme tarihli finans belgesi kesinleştirilemez ve iptal edilemez; açılınca kesinleşir (kabul 5)"
+        ],
+        "note": "Doğrudan gönderilen olayın failed olması ikinci dilimde, olay tüketicileriyle gelir."
+      },
+      "6": {
+        "pending": "Üçüncü dilimde: mizan, defterler ve KDV mahsubu."
+      },
+      "7": {
+        "pending": "Yıl sonu kapanışı v1.1 diliminde."
+      },
+      "8": {
+        "pending": "Üçüncü dilimde: mizan, defterler ve KDV mahsubu."
       }
     }
   }
