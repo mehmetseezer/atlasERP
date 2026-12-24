@@ -113,7 +113,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/returns', 'returns.store', p('purchase.return.create'), returns.store],
     ['GET', '/returns/:id', 'returns.show', p('purchase.return.read'), returns.show],
     ['POST', '/returns/:id', 'returns.update', p('purchase.return.create'), returns.update],
-    ['POST', '/returns/:id/actions/:action', 'returns.act', p('purchase.return.create'), returns.act],
+    ['POST', '/returns/:id/actions/:action', 'returns.act', p('purchase.return.read'), returns.act],
     ['GET', '/returns/:id/delete', 'returns.delete', p('purchase.return.create'), returns.confirmDelete],
     ['POST', '/returns/:id/delete', 'returns.destroy', p('purchase.return.create'), returns.destroy],
     ['GET', '/settings', 'settings.show', p('purchase.settings.manage'), settings.show],

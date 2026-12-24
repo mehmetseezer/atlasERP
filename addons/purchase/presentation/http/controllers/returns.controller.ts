@@ -2,22 +2,31 @@
 import { Quantity } from '@atlas/kernel'
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  BillPurchaseReturn,
   CancelPurchaseReturn,
   ConfirmPurchaseReturn,
   CreatePurchaseReturn,
   DeletePurchaseReturn,
   GetPurchaseOrder,
   GetPurchaseReturn,
+  GetPurchaseReturnBilling,
   ListPurchaseReturns,
   UpdatePurchaseReturn,
   type PurchaseOrderDetailDto,
   type PurchaseReturnDetailDto,
 } from '../../../contracts/index.ts'
+import { billUrl as invoiceUrl } from './orders.controller.ts'
 import { dmy, formFailure, str, trQty, type FormFailure } from '../form-errors.ts'
 
 const STATUS: Record<string, { text: string; variant: string }> = {
   draft: { text: 'Taslak', variant: 'neutral' },
   confirmed: { text: 'Onaylı', variant: 'success' },
+  cancelled: { text: 'İptal', variant: 'neutral' },
+}
+const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
+  draft: { text: 'Taslak', variant: 'neutral' },
+  pending_approval: { text: 'Onayda', variant: 'warning' },
+  posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
 }
 
@@ -56,6 +65,7 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const canCreate = await ctx.can('purchase.return.create')
+  const invoicing = doc ? await ctx.queries.ask(GetPurchaseReturnBilling, { id: doc.id }) : undefined
   const s = doc?.status ?? 'draft'
   const editable = canCreate && s === 'draft'
   const byLine = new Map((doc?.lines ?? []).map((l) => [l.orderLineId, l]))
@@ -80,11 +90,21 @@ async function form(
         ? byLine.has(l.orderLineId)
         : l.left.compare(Quantity.parse('0', 'qty', 3)) > 0 || byLine.has(l.orderLineId)
     )
-  const actions: Array<{ text: string; icon: string; form: string }> = []
+  const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
   if (doc && s === 'draft' && canCreate) {
     actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm' })
     actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
   }
+  // İade faturası: finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
+  const openInvoices = (invoicing?.invoices ?? []).filter((i) => i.status === 'draft' || i.status === 'pending_approval')
+  if (openInvoices.length)
+    actions.push({
+      text: 'Taslak iade faturasını aç',
+      icon: 'ti ti-file-invoice',
+      href: openInvoices.length === 1 ? invoiceUrl(openInvoices[0]!.id) : '#invoices',
+    })
+  else if (invoicing?.canInvoice)
+    actions.push({ text: 'İade faturası aç', icon: 'ti ti-file-invoice', form: 'act-invoice' })
   return respond.view(
     'purchase::returns/form',
     {
@@ -103,6 +123,12 @@ async function form(
           ]
         : [],
       badge: doc ? (STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null,
+      invoices: (invoicing?.invoices ?? []).map((i) => ({
+        number: i.number || 'Taslak',
+        date: dmy(i.invoiceDate),
+        href: invoiceUrl(i.id),
+        badge: INVOICE_STATUS[i.status] ?? { text: i.status, variant: 'neutral' },
+      })),
       ...extra,
       links: {
         index: ctx.url('returns.index'),
@@ -154,6 +180,7 @@ const SAVED: Record<string, string> = {
   header: 'İade kaydedildi.',
   confirm: 'İade onaylandı.',
   cancel: 'İade iptal edildi.',
+  invoice: 'Sipariş birden çok faturaya bölündüğü için her fatura için ayrı bir iade faturası taslağı açıldı.',
 }
 
 async function load(ctx: HttpRequestContext) {
@@ -197,6 +224,10 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     if (action === 'confirm') await ctx.commands.dispatch(ConfirmPurchaseReturn, ref)
     else if (action === 'cancel') await ctx.commands.dispatch(CancelPurchaseReturn, ref)
+    else if (action === 'invoice') {
+      const { invoiceIds } = await ctx.commands.dispatch(BillPurchaseReturn, { id: doc.id })
+      if (invoiceIds.length === 1) return respond.redirect(invoiceUrl(invoiceIds[0]!))
+    }
     return respond.redirect(`${ctx.url('returns.show', { id: doc.id })}?saved=${action}`)
   } catch (error) {
     return form(ctx, order, doc, valuesOf(doc), { failure: formFailure(error) }, 422)

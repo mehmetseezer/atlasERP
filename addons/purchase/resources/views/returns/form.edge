@@ -7,11 +7,11 @@
     links: [{ label: 'Siparişi aç', icon: 'ti ti-receipt', href: links.order }],
     groups: [
       ...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'return-form' }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []),
-      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form } : { text: a.text, icon: a.icon, href: a.href }) }] : [])
     ]
   })
   @if(doc)
-    @each(a in actions)
+    @each(a in actions.filter((x) => x.form))
       <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -80,4 +80,26 @@
       @end
     @end
   </form>
+  @if(invoices.length)
+    <section id="invoices">
+      @component('ui::components/accordion', { title: 'İade faturaları', open: true })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Fatura no</th>
+            <th scope="col">Tarih</th>
+            <th scope="col">Durum</th>
+          @end
+          @each(i in invoices)
+            <tr>
+              <td><a href="{{ i.href }}">{{ i.number }}</a></td>
+              <td>{{ i.date }}</td>
+              <td>
+                @!component('ui::components/badge', { text: i.badge.text, variant: i.badge.variant })
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    </section>
+  @end
 @end

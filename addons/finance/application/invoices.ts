@@ -36,16 +36,20 @@ import {
   CreateInvoice,
   CreateInvoiceDraft,
   CreateReturnInvoice,
+  CreateSourceReturnInvoices,
   CreateVendorBill,
   CreateVendorBillDraft,
   CreateVendorReturnInvoice,
+  CreateVendorSourceReturnInvoices,
   DeleteInvoice,
   DeleteVendorBill,
   ExportInvoices,
   ExportVendorBills,
   GetInvoice,
   GetInvoiceLookups,
+  GetSourceReturn,
   GetVendorBill,
+  GetVendorSourceReturn,
   InvoiceCancelledV1,
   InvoiceNumbering,
   InvoicePostedV1,
@@ -76,6 +80,9 @@ import {
   type InvoiceSourceDto,
   type ReturnLineInput,
   type ReturnableLineDto,
+  type SourceReturnDto,
+  type SourceReturnInput,
+  type SourceReturnResult,
 } from '../contracts/index.ts'
 import {
   INVOICE_ACTIONS,
@@ -105,7 +112,9 @@ import {
   activeReturns,
   buildReturnLines,
   loadOrigin,
+  planSourceReturn,
   readReturnLines,
+  readSourceReturnLines,
   returnableQty,
   type ReturnOrigin,
 } from './return-lines.ts'
@@ -377,14 +386,14 @@ function readHeader(r: InputReader, input: unknown, withLines: boolean): Invoice
   return value as unknown as InvoiceInput
 }
 
-export function readSource(r: InputReader): InvoiceSourceDto {
-  const s = r.nested('source')
+export function readSource(r: InputReader, path = 'source'): InvoiceSourceDto {
+  const s = r.nested(path)
   const out = {
     module: s.text('module', { required: true, pattern: /^[a-z][a-z0-9-]{1,40}$/ }) ?? '',
     type: s.text('type', { required: true, pattern: /^[a-z][a-z0-9.-]{1,60}$/ }) ?? '',
     id: s.text('id', { required: true, pattern: ID }) ?? '',
   }
-  r.absorb('source', s)
+  r.absorb(path, s)
   return out
 }
 
@@ -960,6 +969,8 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
       bySource: ListVendorBillsBySource,
       export: ExportVendorBills,
     }),
+    sourceReturnQuery(deps, SIDES.sales, GetSourceReturn),
+    sourceReturnQuery(deps, SIDES.purchase, GetVendorSourceReturn),
     lookups,
   ]
 }
@@ -996,6 +1007,97 @@ async function replaceLines(
 function needsPartnerNumber(r: InvoiceRow): boolean {
   if (r.type === 'purchase') return true
   return r.type === 'sale_return' && json<{ kind?: string }>(r.tax_profile_snapshot, {}).kind === 'company'
+}
+
+/** Asıl faturadan iade taslağı; `source` verilmezse asıl faturanın kaynak bağı taşınır. */
+async function openReturn(
+  deps: FinanceDeps,
+  ctx: Ctx,
+  side: Side,
+  origin: ReturnOrigin,
+  input: { invoiceDate?: string; notes?: string; lines?: readonly ReturnLineInput[]; source?: InvoiceSourceDto }
+): Promise<string> {
+  const original = origin.invoice
+  const lines = await buildReturnLines(deps, origin, input.lines)
+  const source =
+    input.source ??
+    (original.source_type
+      ? { module: original.source_module, type: original.source_type, id: original.source_id }
+      : undefined)
+  const id = await createInvoice(
+    deps,
+    ctx,
+    side,
+    {
+      partnerId: original.partner_id,
+      ...(input.invoiceDate ? { invoiceDate: input.invoiceDate } : {}),
+      ...(input.notes ? { notes: input.notes } : {}),
+    },
+    { type: side.returnType, returnOf: { invoice: original, lines }, ...(source ? { source } : {}) }
+  )
+  await ctx.activity.note(INVOICE_RESOURCE, id, `${original.number} faturasından iade taslağı açıldı.`)
+  return id
+}
+
+const isOpen = (r: InvoiceRow) => r.status === 'draft' || r.status === 'pending_approval'
+
+function readSourceReturn(input: unknown): SourceReturnInput & { notes?: string } {
+  const r = new InputReader(input)
+  const source = readSource(r)
+  const order = readSource(r, 'order')
+  const lines = readSourceReturnLines(r, (input as { lines?: unknown } | null)?.lines)
+  const notes = r.text('notes', { max: 2000 })
+  r.done()
+  return { source, order, lines, ...(notes ? { notes } : {}) }
+}
+
+function sourceReturnQuery(
+  deps: FinanceDeps,
+  side: Side,
+  query: QueryDefinition<SourceReturnInput, SourceReturnDto>
+): QueryHandlerRegistration<SourceReturnInput, SourceReturnDto> {
+  return {
+    query,
+    access: { permission: side.perms.read },
+    validate: readSourceReturn,
+    async handle(input) {
+      const plan = await planSourceReturn(deps, side, input)
+      return { invoices: plan.invoices.map(toRef), canCreate: !plan.invoices.some(isOpen) && plan.parts.length > 0 }
+    },
+  }
+}
+
+/** Kaynak iade belgesinden iade taslakları; belgenin açık taslağı varken yenisi açılmaz. */
+function sourceReturnCommand(
+  deps: FinanceDeps,
+  side: Side,
+  command: CommandDefinition<SourceReturnInput & { notes?: string }, SourceReturnResult>
+): CommandHandlerRegistration<SourceReturnInput & { notes?: string }, SourceReturnResult> {
+  return {
+    command,
+    access: { permission: side.perms.create },
+    validate: readSourceReturn,
+    async handle(input, ctx) {
+      const plan = await planSourceReturn(deps, side, input, true)
+      const open = plan.invoices.filter(isOpen)
+      if (open.length) return { invoiceIds: open.map((r) => r.id), created: false }
+      if (!plan.pending) throw new DomainError('İade miktarının tamamı için iade faturası zaten açılmış.')
+      if (!plan.parts.length)
+        throw new DomainError(
+          'İade edilecek kesinleşmiş fatura yok: iade edilen miktar henüz faturalanmamış, faturası kesinleşmemiş ya da faturadaki birim farklı.'
+        )
+      const invoiceIds: string[] = []
+      for (const { origin, lines } of plan.parts)
+        invoiceIds.push(
+          await openReturn(deps, ctx, side, origin, {
+            lines,
+            source: input.source,
+            ...(input.notes ? { notes: input.notes } : {}),
+          })
+        )
+      return { invoiceIds, created: true }
+    },
+  }
 }
 
 function sideCommands(
@@ -1046,21 +1148,7 @@ function sideCommands(
       if (original.type !== side.type) throw new DomainError('İade faturasından iade açılamaz; iadeyi iptal edin.')
       if (original.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş faturadan iade açılır.')
       const origin = await loadOrigin(deps, original.id)
-      const lines = await buildReturnLines(deps, origin, input.lines)
-      const id = await createInvoice(
-        deps,
-        ctx,
-        side,
-        { partnerId: original.partner_id, ...(input.invoiceDate ? { invoiceDate: input.invoiceDate } : {}) },
-        {
-          type: side.returnType,
-          returnOf: { invoice: original, lines },
-          ...(original.source_type
-            ? { source: { module: original.source_module, type: original.source_type, id: original.source_id } }
-            : {}),
-        }
-      )
-      await ctx.activity.note(INVOICE_RESOURCE, id, `${original.number} faturasından iade taslağı açıldı.`)
+      const id = await openReturn(deps, ctx, side, origin, input)
       return invoiceDetail(deps, side, id)
     },
   }
@@ -1371,6 +1459,8 @@ export function invoiceCommandHandlers(deps: FinanceDeps) {
     }),
     draftCommand(deps, SIDES.sales, CreateInvoiceDraft),
     draftCommand(deps, SIDES.purchase, CreateVendorBillDraft),
+    sourceReturnCommand(deps, SIDES.sales, CreateSourceReturnInvoices),
+    sourceReturnCommand(deps, SIDES.purchase, CreateVendorSourceReturnInvoices),
     applyApproval,
   ]
 }

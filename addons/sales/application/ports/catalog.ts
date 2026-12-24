@@ -121,6 +121,20 @@ export interface InvoiceDraftRequest {
   }>
 }
 
+/** Onaylı iadenin finance'a sorulan ya da faturalanan hali. */
+export interface ReturnInvoiceRequest {
+  readonly returnId: string
+  readonly orderId: string
+  readonly lines: ReadonlyArray<{
+    /** Sipariş satırı */
+    readonly lineId: string
+    readonly qty: string
+    /** Satırın faturası beklenen onaylı iadelerinin toplamı (bu iade dahil) */
+    readonly returnedQty: string
+    readonly uomCode: string
+  }>
+}
+
 /** finance (opsiyonel): cari bakiyesi ve siparişten açılan satış faturaları. */
 export interface Finance {
   /** finance kurulu değilse `null`: kredi kontrolü yalnızca açık siparişlerle yapılır. */
@@ -132,6 +146,14 @@ export interface Finance {
   invoiceQtys(invoiceId: string, orderId: string): Promise<ReadonlyArray<{ lineId: string; qty: string }>>
   /** Taslak açar; komut çağıranın transaction'ına katılır. */
   draftInvoice(input: InvoiceDraftRequest): Promise<{ id: string }>
+  /** İadeden açılmış iade faturaları ve yenisinin açılıp açılamayacağı. */
+  returnInvoices(
+    input: ReturnInvoiceRequest
+  ): Promise<{ invoices: ReadonlyArray<SourceInvoiceRef & { readonly invoiceDate: string }>; canCreate: boolean }>
+  /** İade taslaklarını açar; açık taslak varsa onu döner. Komut çağıranın transaction'ına katılır. */
+  draftReturnInvoices(
+    input: ReturnInvoiceRequest & { readonly notes: string }
+  ): Promise<{ invoiceIds: readonly string[]; created: boolean }>
 }
 
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */

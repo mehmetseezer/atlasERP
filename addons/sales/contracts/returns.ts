@@ -52,6 +52,20 @@ export interface ReturnableLineDto {
   readonly qtyReturnable: string
 }
 
+/** Onaylı iadenin iade faturaları (finance kuruluysa). */
+export interface SalesReturnInvoicingDto {
+  /** Yeni taslak açılabilir: izin var, faturası kesinleşmiş iade miktarı var, açık taslak yok */
+  readonly canInvoice: boolean
+  /** Bu iadeden açılmış iade faturaları (iptal dahil) */
+  readonly invoices: ReadonlyArray<{
+    readonly id: string
+    /** Taslakta boş */
+    readonly number: string
+    readonly status: 'draft' | 'pending_approval' | 'posted' | 'cancelled'
+    readonly invoiceDate: string
+  }>
+}
+
 export interface SalesReturnInput {
   readonly orderId: string
   readonly returnDate?: string
@@ -78,6 +92,10 @@ export const ListSalesReturns = defineQuery<
   SalesReturnDto[]
 >('sales.list-returns.v1')
 export const GetSalesReturn = defineQuery<{ readonly id: string }, SalesReturnDetailDto>('sales.get-return.v1')
+/** İzin: sales.return.read. "İade faturası aç" düğmesinin durumu ve açılmış iade faturaları. */
+export const GetSalesReturnInvoicing = defineQuery<{ readonly id: string }, SalesReturnInvoicingDto>(
+  'sales.get-return-invoicing.v1'
+)
 export const ListReturnableLines = defineQuery<{ readonly orderId: string }, ReturnableLineDto[]>(
   'sales.list-returnable-lines.v1'
 )
@@ -97,6 +115,14 @@ export const ConfirmSalesReturn = defineCommand<
 export const CancelSalesReturn = defineCommand<{ readonly id: string; readonly version: number }, SalesReturnDetailDto>(
   'sales.cancel-return.v1'
 )
+/**
+ * Onaylı iadeden iade faturası taslağı (iş kuralı 10); sipariş birden çok faturaya bölünmüşse fatura
+ * başına bir taslak. İzin: sales.return.read ve finance.invoice.read, finance.invoice.create
+ */
+export const InvoiceSalesReturn = defineCommand<
+  { readonly id: string },
+  { readonly invoiceIds: readonly string[]; readonly created: boolean }
+>('sales.invoice-return.v1')
 export const DeleteSalesReturn = defineCommand<{ readonly id: string }, void>('sales.delete-return.v1')
 export const SaveReturnReason = defineCommand<
   {

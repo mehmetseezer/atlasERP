@@ -17,6 +17,7 @@ import { combineHooks, orderCommandHandlers, orderQueryHandlers } from './applic
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { receiptCommandHandlers, receiptHooks } from './application/receipts.ts'
 import { billingCommandHandlers, billingHooks, billingQueryHandlers } from './application/billing.ts'
+import { returnBillingCommandHandlers, returnBillingQueryHandlers } from './application/return-billing.ts'
 import { RETURN_RESOURCE, RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import {
   REQUISITION_RESOURCE,
@@ -89,6 +90,7 @@ export default defineModule({
       ...receiptCommandHandlers(deps),
       ...billingCommandHandlers(deps),
       ...returnCommandHandlers(deps),
+      ...returnBillingCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       // atlas:commands
     ]
@@ -97,6 +99,7 @@ export default defineModule({
       ...orderQueryHandlers(deps),
       ...billingQueryHandlers(deps),
       ...returnQueryHandlers(deps),
+      ...returnBillingQueryHandlers(deps),
       ...requisitionQueryHandlers(deps),
       ...matchQueryHandlers(deps),
       ...rfqQueryHandlers(deps),

@@ -16,6 +16,7 @@ import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './applicatio
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
 import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './application/orders.ts'
 import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
+import { returnInvoicingCommandHandlers, returnInvoicingQueryHandlers } from './application/return-invoicing.ts'
 import { invoicingCommandHandlers, invoicingQueryHandlers } from './application/invoicing.ts'
 import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
@@ -57,6 +58,7 @@ export default defineModule({
       ...orderCommandHandlers(deps),
       ...fulfilmentCommandHandlers(deps, orderDetail),
       ...invoicingCommandHandlers(deps),
+      ...returnInvoicingCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...proformaCommandHandlers(deps),
       ...outputCommandHandlers(deps),
@@ -67,6 +69,7 @@ export default defineModule({
       ...quotationQueryHandlers(deps),
       ...orderQueryHandlers(deps),
       ...invoicingQueryHandlers(deps),
+      ...returnInvoicingQueryHandlers(deps),
       ...setupQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...reportQueryHandlers(deps),

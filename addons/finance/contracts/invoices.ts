@@ -84,6 +84,37 @@ export interface CreateReturnInput {
   readonly lines?: readonly ReturnLineInput[]
 }
 
+/**
+ * Kaynak modülün iade belgesi (satış iadesi, satın alma iadesi). İade satırı siparişe bağlıdır; hangi
+ * faturadan iade edileceğini finance bulur, çünkü sipariş birden çok faturaya bölünmüş olabilir.
+ */
+export interface SourceReturnInput {
+  /** İade belgesi; açılan iade faturalarının kaynağı olur */
+  readonly source: InvoiceSourceDto
+  /** İadenin siparişi: asıl fatura satırlarının kaynak bağı */
+  readonly order: InvoiceSourceDto
+  readonly lines: ReadonlyArray<{
+    /** Sipariş satırı */
+    readonly lineId: string
+    /** Bu iade belgesindeki miktar */
+    readonly qty: string
+    /** Sipariş satırında faturası beklenen bütün onaylı iadelerin toplamı (bu belge dahil) */
+    readonly returnedQty: string
+    readonly uomCode?: string
+  }>
+}
+export interface SourceReturnDto {
+  /** İade belgesinden açılmış iade faturaları (iptal dahil) */
+  readonly invoices: readonly InvoiceRefDto[]
+  /** Kesinleşmiş faturalardan iade faturası açılabilecek miktar var ve açık taslak yok */
+  readonly canCreate: boolean
+}
+export interface SourceReturnResult {
+  /** Açılan taslaklar; açık taslak varsa onlar */
+  readonly invoiceIds: readonly string[]
+  readonly created: boolean
+}
+
 export interface InvoiceLineDto {
   readonly id: string
   readonly sequence: number
@@ -279,6 +310,16 @@ export const CreateInvoiceDraft = defineCommand<CreateInvoiceDraftInput, Invoice
 
 /** Kesinleşmiş satış faturasından satış iade faturası taslağı (iş kuralı 5). İzin: finance.invoice.create */
 export const CreateReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>('finance.create-return-invoice.v1')
+/** Kaynak iade belgesinin iade faturaları. İzin: finance.invoice.read */
+export const GetSourceReturn = defineQuery<SourceReturnInput, SourceReturnDto>('finance.get-source-return.v1')
+/**
+ * Kaynak iade belgesinden iade taslakları: miktar siparişin kesinleşmiş faturalarına en eskisinden
+ * başlayarak dağıtılır, fatura başına bir taslak açılır. İzin: finance.invoice.create
+ */
+export const CreateSourceReturnInvoices = defineCommand<
+  SourceReturnInput & { readonly notes?: string },
+  SourceReturnResult
+>('finance.create-source-return-invoices.v1')
 /** Taslak iadenin miktarları. İzin: finance.invoice.update */
 export const SaveReturnLines = defineCommand<Ref & { readonly lines: readonly ReturnLineInput[] }, InvoiceDetailDto>(
   'finance.save-return-lines.v1'
@@ -310,6 +351,14 @@ export const CreateVendorBillDraft = defineCommand<CreateVendorBillDraftInput, I
 export const CreateVendorReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>(
   'finance.create-vendor-return-invoice.v1'
 )
+/** Satın alma tarafının karşılıkları. İzin: finance.vendor-bill.read / finance.vendor-bill.create */
+export const GetVendorSourceReturn = defineQuery<SourceReturnInput, SourceReturnDto>(
+  'finance.get-vendor-source-return.v1'
+)
+export const CreateVendorSourceReturnInvoices = defineCommand<
+  SourceReturnInput & { readonly notes?: string },
+  SourceReturnResult
+>('finance.create-vendor-source-return-invoices.v1')
 export const SaveVendorReturnLines = defineCommand<
   Ref & { readonly lines: readonly ReturnLineInput[] },
   InvoiceDetailDto
