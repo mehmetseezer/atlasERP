@@ -1,0 +1,89 @@
+{{-- Module builder · modül: kayıt türleri, ayarlar ve veritabanı durumu --}}
+@let(installed = database.state !== 'NOT_INSTALLED' && database.state !== 'UNINSTALLED')
+@let(needsDatabase = !database.problem && (database.state !== 'ENABLED' || database.pending.length > 0))
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: manifest.name, active: true }],
+    groups: [
+      ...(unsupported ? [] : [{ caption: 'Üret', items: [{ text: 'Yeni kayıt türü', icon: 'ti ti-plus', variant: 'primary', href: links.entity }, ...(settings.handwritten ? [] : [{ text: settings.generated ? 'Ayarları düzenle' : 'Ayar ekranı ekle', icon: 'ti ti-adjustments', href: links.settings }])] }]),
+      ...(needsDatabase ? [{ caption: 'Veritabanı', items: [{ text: installed ? 'Veritabanını güncelle' : 'Kur ve etkinleştir', icon: 'ti ti-database', type: 'submit', form: 'database-form' }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: manifest.name, breadcrumbs: [{ label: 'Module builder', url: links.back }, { label: manifest.name }], meta: [{ text: id }, { text: 'Sürüm ' + manifest.version }] })
+  <form id="database-form" method="POST" action="{{ links.database }}" data-turbo="false" hidden>
+    {{ csrfField() }}
+  </form>
+  <div style="display: grid; gap: 8px; margin-bottom: 12px">
+    @if(error)
+      @component('ui::components/alert', { variant: 'danger', layout: 'singleline' })
+        {{ error }}
+      @end
+    @end
+    @if(saved)
+      @!component('ui::components/alert', { variant: 'success', message: 'Dosyalar yazıldı. Değişikliği git ile inceleyip commit edin.', layout: 'singleline' })
+    @end
+    @if(database.problem)
+      @component('ui::components/alert', { variant: 'danger', layout: 'singleline' })
+        {{ database.problem }}
+      @end
+    @elseif(needsDatabase)
+      @!component('ui::components/alert', { variant: 'warning', message: installed ? 'Bekleyen veritabanı değişikliği var. "Veritabanını güncelle" önce yedek alır, sonra uygular.' : 'Modül kurulu değil. "Kur ve etkinleştir" tablolarını oluşturur.', layout: 'singleline' })
+    @end
+    @if(restart)
+      @!component('ui::components/alert', { variant: 'info', message: (needsDatabase ? 'Ardından sunucuyu' : 'Sunucuyu') + ' yeniden başlatın: Ctrl+C, sonra npm run dev. Yeni kod o zaman yüklenir.', layout: 'singleline' })
+    @end
+    @if(unsupported)
+      @component('ui::components/alert', { variant: 'warning', layout: 'multiline' })
+        {{ unsupported }}
+      @end
+    @end
+  </div>
+  @if(entities.length || handwritten.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kayıt türü</th>
+        <th scope="col">Tablo</th>
+        <th scope="col" class="ax-num">Alan</th>
+        <th scope="col" class="ax-num">Durum</th>
+        <th scope="col" class="ax-num">Hazır kayıt</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col">Ekran</th>
+      @end
+      @each(e in entities)
+        <tr>
+          <td><a href="{{ e.href }}">{{ e.label }}</a></td>
+          <td class="ax-mono">{{ e.table }}</td>
+          <td class="ax-num">{{ e.fields }}</td>
+          <td class="ax-num">{{ e.states || '–' }}</td>
+          <td class="ax-num">{{ e.seeds || '–' }}</td>
+          <td>
+            @!component('ui::components/badge', { text: 'Builder', variant: 'info' })
+          </td>
+          <td>
+            @if(e.live)
+              <a href="{{ e.live }}">Listeyi aç</a>
+            @else
+              –
+            @end
+          </td>
+        </tr>
+      @end
+      @each(t in handwritten)
+        <tr>
+          <td class="ax-muted">{{ t }}</td>
+          <td class="ax-mono">{{ t }}</td>
+          <td class="ax-num">–</td>
+          <td class="ax-num">–</td>
+          <td class="ax-num">–</td>
+          <td>
+            @!component('ui::components/badge', { text: 'Elle yazılmış', variant: 'neutral' })
+          </td>
+          <td>–</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list', title: 'Henüz kayıt türü yok', description: 'İlkini "Yeni kayıt türü" düğmesiyle tasarlayın.' })
+  @end
+@end

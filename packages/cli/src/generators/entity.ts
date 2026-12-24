@@ -10,14 +10,17 @@ import {
   definitionText,
   DEFINITION_VERSION,
   fieldInput,
+  readDefinition,
   type EntityDefinition,
   type Seed,
 } from '../definition.ts'
+import { addedFields, alterColumns, checkMachineChange, type Backfill } from '../evolve.ts'
 import { FieldSpecError, parseFields } from '../fields.ts'
 import { parseMachine } from '../machine.ts'
+import { replaceBlock } from '../merge.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
-import { resolveRelation, type Relation } from '../relations.ts'
+import { listRelationTargets, resolveRelation, type Relation, type RelationChoice } from '../relations.ts'
 
 export interface EntityOptions {
   readonly root: string
@@ -69,15 +72,40 @@ export function makeEntity(o: EntityOptions): Plan {
   })
 }
 
-/** Tanımdan üretir (tanım dosyası ve arayüz). */
-export function makeEntityFrom(o: {
+interface Target {
   readonly root: string
   readonly module: string
   readonly addons?: string
   readonly definition: EntityDefinition
-}): Plan {
+}
+
+/** `// atlas:` işaretçisine bağlanan üretilmiş blok; güncellemede eskisi yenisiyle değişir. */
+interface Block {
+  readonly path: string
+  readonly marker: string
+  readonly lines: readonly string[]
+}
+
+interface Entity {
+  readonly dir: string
+  readonly addonsDir: string
+  readonly manifest: Manifest
+  readonly manifestPath: string
+  readonly lay: ReturnType<typeof moduleLayout>
+  readonly c: tpl.EntityContext
+  readonly permissions: ReadonlyArray<{ readonly name: string; readonly label: string }>
+  /** Bağlanılan başka modüller */
+  readonly foreign: readonly string[]
+  /** Yalnızca bu kayda ait dosyalar (modüle göreli) */
+  readonly files: ReadonlyMap<string, string>
+  readonly blocks: readonly Block[]
+}
+
+/** Tanımı denetler ve üretilecek her şeyi hesaplar; diske dokunmaz. */
+function describe(o: Target): Entity {
   const d = o.definition
-  const dir = join(o.root, o.addons ?? 'addons', o.module)
+  const addonsDir = join(o.root, o.addons ?? 'addons')
+  const dir = join(addonsDir, o.module)
   const manifestPath = join(dir, 'module.json')
   if (!existsSync(manifestPath)) throw new PlanError(`${o.addons ?? 'addons'}/${o.module}/module.json bulunamadı.`)
   if (!KEBAB.test(d.name)) throw new PlanError(`"${d.name}": kayıt adı küçük harf ve tire olmalı (örnek: stock-level)`)
@@ -87,11 +115,9 @@ export function makeEntityFrom(o: {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest
   const { fields, machine, seeds } = checkDefinition(d)
   const table = `${manifest.data.tablePrefix}${snake(plural)}`
-  if (manifest.data.tables.some((t) => t.name === table)) throw new PlanError(`${table} tablosu modülde zaten var.`)
   // Seçim listesi türleri (<Kayıt><Alan>) sözleşmedeki öbür adlarla çakışmasın.
   const taken = fields.find((f) => f.type === 'select' && ['dto', 'input', 'row', 'refs', 'machine'].includes(f.name))
   if (taken) throw new FieldSpecError(`"${taken.name}": seçim listesi alanı için bu ad ayrılmış`)
-  const addonsDir = join(o.root, o.addons ?? 'addons')
   const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
   const relations: Record<string, Relation> = {}
   for (const f of fields)
@@ -122,57 +148,139 @@ export function makeEntityFrom(o: {
     ...(machine ? { machine } : {}),
     ...(seeds ? { seeds } : {}),
   }
-  const number = fields.some((f) => f.type === 'number')
-  const plan = new Plan(o.root)
-  const at = (path: string) => join(dir, path)
-  const actions = ['read', 'create', 'update', 'delete', ...(machine?.transitions.map((t) => t.id) ?? [])]
-  const perms = actions.map((a) => `${c.module.id}.${c.name}.${a}`)
-  const PERM_LABEL: Record<string, string> = {
-    read: `${c.pluralLabel} kayıtlarını görüntüle`,
-    create: `Yeni ${c.label.toLocaleLowerCase('tr-TR')} kaydı aç`,
-    update: `${c.label} kaydını düzenle`,
-    delete: `${c.label} kaydını sil`,
-    ...Object.fromEntries((machine?.transitions ?? []).map((t) => [t.id, `${c.label}: ${t.label}`])),
-  }
+  const perm = (action: string) => `${c.module.id}.${c.name}.${action}`
+  const permissions = [
+    { name: perm('read'), label: `${c.pluralLabel} kayıtlarını görüntüle` },
+    { name: perm('create'), label: `Yeni ${c.label.toLocaleLowerCase('tr-TR')} kaydı aç` },
+    { name: perm('update'), label: `${c.label} kaydını düzenle` },
+    { name: perm('delete'), label: `${c.label} kaydını sil` },
+    ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
+  ]
+  const number = hasNumber(c)
 
-  // Yeni dosyalar
-  // Tanım, çözülmüş adlarla yazılır: varsayılanlar sonradan değişse de aynı kayıt yeniden üretilebilir.
-  plan.create(
-    at(`builder/${c.name}.json`),
-    definitionText({
-      version: DEFINITION_VERSION,
-      name: c.name,
-      plural: c.plural,
-      label: c.label,
-      pluralLabel: c.pluralLabel,
-      icon: c.icon,
-      fields: fields.map(fieldInput),
-      ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
-      ...(seeds ? { seeds } : {}),
-    })
-  )
-  plan.create(
-    at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_create_${table}.sql`),
-    tpl.migration(c)
-  )
-  plan.create(at(`contracts/${c.name}.ts`), tpl.contracts(c))
-  plan.create(at(`application/${c.name}.ts`), tpl.application(c))
-  plan.create(at(`presentation/http/controllers/${c.name}.controller.ts`), tpl.controller(c))
-  plan.create(at(`resources/views/${c.plural}/index.edge`), tpl.listView(c))
-  plan.create(at(`resources/views/${c.plural}/form.edge`), tpl.formView(c))
-  plan.create(at(`resources/views/${c.plural}/delete.edge`), tpl.deleteView(c))
-  plan.create(at(`tests/unit/${c.name}.test.ts`), tpl.unitTest(c))
-
+  const files = new Map([
+    // Tanım, çözülmüş adlarla yazılır: varsayılanlar sonradan değişse de aynı kayıt yeniden üretilebilir.
+    [
+      definitionPath(c.name),
+      definitionText({
+        version: DEFINITION_VERSION,
+        name: c.name,
+        plural: c.plural,
+        label: c.label,
+        pluralLabel: c.pluralLabel,
+        icon: c.icon,
+        fields: fields.map(fieldInput),
+        ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
+        ...(seeds ? { seeds } : {}),
+      }),
+    ],
+    [`contracts/${c.name}.ts`, tpl.contracts(c)],
+    [`application/${c.name}.ts`, tpl.application(c)],
+    [`presentation/http/controllers/${c.name}.controller.ts`, tpl.controller(c)],
+    [`resources/views/${c.plural}/index.edge`, tpl.listView(c)],
+    [`resources/views/${c.plural}/form.edge`, tpl.formView(c)],
+    [`resources/views/${c.plural}/delete.edge`, tpl.deleteView(c)],
+    [`tests/unit/${c.name}.test.ts`, tpl.unitTest(c)],
+  ])
   if (linked.length)
-    plan.create(
-      at(`infrastructure/adapters/${c.name}-refs.ts`),
+    files.set(
+      `infrastructure/adapters/${c.name}-refs.ts`,
       tpl.refsAdapter(c, { type: lay.tablesType, file: basename(lay.tableTypes) })
     )
 
-  // Kayıt dosyaları
-  const foreign = [...new Set(linked.flatMap((r) => r.module ?? []))]
-  const missing = foreign.filter((id) => !manifest.dependencies?.required?.[id])
-  for (const id of missing) assertDependable(addonsDir, manifest, id)
+  const r = (method: string, path: string, name: string, action: string, handler: string) =>
+    `['${method}', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(perm(action))}), ${c.camel}.${handler}],`
+  const blocks: Block[] = [
+    {
+      path: 'index.ts',
+      marker: 'imports',
+      lines: [
+        `import { ${number ? `${tpl.sequenceName(c)}, ` : ''}${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
+        ...(linked.length ? [`import { ${c.camel}Refs } from './infrastructure/adapters/${c.name}-refs.ts'`] : []),
+      ],
+    },
+    {
+      path: 'index.ts',
+      marker: 'commands',
+      lines: [
+        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}${linked.length ? `, ${tpl.refsCall(c, lay.tables)}` : ''}),`,
+      ],
+    },
+    { path: 'index.ts', marker: 'queries', lines: [`...${c.camel}QueryHandlers(${lay.tables}.${c.pluralCamel}),`] },
+    {
+      path: 'registration/permissions.ts',
+      marker: 'permissions',
+      lines: permissions.map((p) => `permissions.define(${q(p.name)}, { label: ${q(p.label)} })`),
+    },
+    {
+      path: 'registration/navigation.ts',
+      marker: 'navigation',
+      lines: [
+        `{`,
+        `  id: ${q(`${c.module.id}.${c.plural}`)},`,
+        `  label: ${q(c.pluralLabel)},`,
+        `  icon: ${q(c.icon)},`,
+        `  route: ${q(`${c.plural}.index`)},`,
+        `  permission: ${q(perm('read'))},`,
+        `},`,
+      ],
+    },
+    {
+      path: 'presentation/http/routes.ts',
+      marker: 'imports',
+      lines: [`import * as ${c.camel} from './controllers/${c.name}.controller.ts'`],
+    },
+    {
+      path: 'presentation/http/routes.ts',
+      marker: 'routes',
+      lines: [
+        r('GET', '', 'index', 'read', 'index'),
+        r('GET', '/new', 'new', 'create', 'create'),
+        r('POST', '', 'store', 'create', 'store'),
+        ...(seeds ? [r('POST', '/defaults', 'defaults', 'create', 'loadDefaults')] : []),
+        r('GET', '/:id', 'show', 'read', 'show'),
+        r('POST', '/:id', 'update', 'update', 'update'),
+        r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
+        r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
+        ...(machine?.transitions.map((t) => r('POST', `/:id/${t.id}`, t.id, t.id, `act(${q(t.id)})`)) ?? []),
+      ],
+    },
+    {
+      path: WORKSPACE,
+      marker: 'tiles',
+      lines: [
+        `if (await ctx.can(${q(perm('read'))})) {`,
+        `  const href = ctx.url(${q(`${c.plural}.index`)})`,
+        `  const count = (await ctx.queries.ask(List${c.pluralPascal}, {})).length`,
+        `  tiles.push({ title: ${q(c.pluralLabel)}, value: String(count), icon: ${q(c.icon)}, href })`,
+        `  links.push({ label: ${q(c.pluralLabel)}, href })`,
+        `}`,
+      ],
+    },
+  ]
+  return {
+    dir,
+    addonsDir,
+    manifest,
+    manifestPath,
+    lay,
+    c,
+    permissions,
+    foreign: [...new Set(linked.flatMap((x) => x.module ?? []))],
+    files,
+    blocks,
+  }
+}
+
+const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
+const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'number')
+export const definitionPath = (entity: string) => `builder/${entity}.json`
+
+/** Başka modüle bağlantı: package.json, module.json ve sorgu yolu. İzinler ve tablo da manifestte bildirilir. */
+function declare(plan: Plan, e: Entity, newTable: boolean): void {
+  const at = (path: string) => join(e.dir, path)
+  const missing = e.foreign.filter((id) => !e.manifest.dependencies?.required?.[id])
+  for (const id of missing) assertDependable(e.addonsDir, e.manifest, id)
   if (missing.length)
     plan.edit(at('package.json'), (text) => {
       const p = JSON.parse(text) as { dependencies?: Record<string, string> }
@@ -180,83 +288,87 @@ export function makeEntityFrom(o: {
       p.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)))
       return `${JSON.stringify(p, null, 2)}\n`
     })
-  plan.edit(manifestPath, (text) => {
-    const m = JSON.parse(text) as Manifest
-    m.data.tables.push({ name: table, scope: 'company' })
-    m.permissions.push(...perms.filter((p) => !m.permissions.includes(p)))
-    if (missing.length) {
-      m.dependencies ??= {}
-      m.dependencies.required = {
-        ...m.dependencies.required,
-        ...Object.fromEntries(missing.map((id) => [id, versionRange(addonsDir, id)])),
+  const added = e.permissions.map((p) => p.name).filter((p) => !e.manifest.permissions.includes(p))
+  if (newTable || added.length || missing.length)
+    plan.edit(e.manifestPath, (text) => {
+      const m = JSON.parse(text) as Manifest
+      if (newTable) m.data.tables.push({ name: e.c.table, scope: 'company' })
+      m.permissions.push(...added)
+      if (missing.length) {
+        m.dependencies ??= {}
+        m.dependencies.required = {
+          ...m.dependencies.required,
+          ...Object.fromEntries(missing.map((id) => [id, versionRange(e.addonsDir, id)])),
+        }
       }
-    }
-    return `${JSON.stringify(m, null, 2)}\n`
-  })
+      return `${JSON.stringify(m, null, 2)}\n`
+    })
+  if (e.foreign.length) plan.edit(at('index.ts'), (text) => ensureBus(text, e.manifest.id))
+}
+
+/** Tanımdan üretir (tanım dosyası ve arayüz). */
+export function makeEntityFrom(o: Target): Plan {
+  const e = describe(o)
+  const { c, dir } = e
+  if (e.manifest.data.tables.some((t) => t.name === c.table))
+    throw new PlanError(`${c.table} tablosu modülde zaten var.`)
+  const plan = new Plan(o.root)
+  const at = (path: string) => join(dir, path)
+  for (const [path, content] of e.files) plan.create(at(path), content)
+  plan.create(
+    at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_create_${c.table}.sql`),
+    tpl.migration(c)
+  )
+  declare(plan, e, true)
   plan.edit(at('contracts/index.ts'), insertAt('exports', `export * from './${c.name}.ts'`))
-  addTable(plan, dir, lay, { prop: c.pluralCamel, row: `${c.pascal}Row`, file: c.name, table })
-  plan.edit(at('index.ts'), (source) => {
-    const bus = foreign.length ? ensureBus(source, manifest.id) : source
-    const text = number ? defineSequence(bus, tpl.sequenceName(c)) : bus
-    return insertAt(
-      'queries',
-      `...${c.camel}QueryHandlers(${lay.tables}.${c.pluralCamel}),`
-    )(
-      insertAt(
-        'commands',
-        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}${linked.length ? `, ${tpl.refsCall(c, lay.tables)}` : ''}),`
-      )(
-        insertAt('imports', [
-          `import { ${number ? `${tpl.sequenceName(c)}, ` : ''}${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
-          ...(linked.length ? [`import { ${c.camel}Refs } from './infrastructure/adapters/${c.name}-refs.ts'`] : []),
-        ])(text)
-      )
+  addTable(plan, dir, e.lay, { prop: c.pluralCamel, row: `${c.pascal}Row`, file: c.name, table: c.table })
+  if (hasNumber(c)) plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
+  plan.edit(at(WORKSPACE), (text) => addContractImport(text, `List${c.pluralPascal}`))
+  for (const b of e.blocks) plan.edit(at(b.path), insertAt(b.marker, b.lines))
+  return plan
+}
+
+/**
+ * Üretilmiş kaydı yeni tanıma taşır: alan, durum, düğme, seçenek, hazır kayıt ekler; etiket ve
+ * varsayılanları değiştirir. Elle eklenen iş kuralları kalır (merge.ts). Tablo değişiyorsa yeni
+ * migration yazılır. Alan silme ve tür değiştirme veri kaybettirir, bu yüzden reddedilir.
+ */
+export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): Plan {
+  const path = join(o.root, o.addons ?? 'addons', o.module, definitionPath(o.definition.name))
+  if (!KEBAB.test(o.definition.name) || !existsSync(path))
+    throw new PlanError(`"${o.definition.name}": tanım dosyası yok; yalnızca builder ile üretilmiş kayıt değiştirilir.`)
+  const old = readDefinition(readFileSync(path, 'utf8'))
+  if (o.definition.plural !== undefined && o.definition.plural !== old.plural)
+    throw new PlanError('çoğul ad (tablo ve adresler) sonradan değiştirilemez')
+  const before = describe({ ...o, definition: old })
+  const after = describe({ ...o, definition: { ...o.definition, ...(old.plural ? { plural: old.plural } : {}) } })
+  const added = addedFields(before.c.fields, after.c.fields)
+  checkMachineChange(before.c.machine, after.c.machine)
+  if (before.c.seeds && !after.c.seeds) throw new PlanError('hazır kayıtların tümü sonradan kaldırılamaz')
+  const { c, dir } = after
+  const plan = new Plan(o.root)
+  const at = (file: string) => join(dir, file)
+  for (const [file, content] of after.files) {
+    const base = before.files.get(file)
+    if (base === undefined) plan.create(at(file), content)
+    // Tanım dosyası birleştirilmez: elle değiştirilmiş olsa da son tanım geçerlidir.
+    else if (file === definitionPath(c.name)) plan.edit(at(file), () => content)
+    else plan.merge(at(file), base, content)
+  }
+  const newMachine = after.c.machine && !before.c.machine
+  if (added.length || newMachine)
+    plan.create(
+      at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_update_${c.table}.sql`),
+      tpl.alterMigration(c, alterColumns(added, o.backfill, (f) => c.relations[f.name]?.table), !!newMachine)
     )
+  declare(plan, after, false)
+  if (hasNumber(c) && !hasNumber(before.c))
+    plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
+  after.blocks.forEach((b, i) => {
+    const previous = before.blocks[i]!.lines
+    if (previous.join('\n') !== b.lines.join('\n'))
+      plan.edit(at(b.path), (text) => replaceBlock(text, previous, b.lines, insertAt(b.marker, b.lines)))
   })
-  plan.edit(
-    at('registration/permissions.ts'),
-    insertAt(
-      'permissions',
-      perms.map((p) => `permissions.define(${q(p)}, { label: ${q(PERM_LABEL[p.split('.').pop()!]!)} })`)
-    )
-  )
-  plan.edit(
-    at('registration/navigation.ts'),
-    insertAt('navigation', [
-      `{`,
-      `  id: ${q(`${c.module.id}.${c.plural}`)},`,
-      `  label: ${q(c.pluralLabel)},`,
-      `  icon: ${q(c.icon)},`,
-      `  route: ${q(`${c.plural}.index`)},`,
-      `  permission: ${q(perms[0]!)},`,
-      `},`,
-    ])
-  )
-  const r = (method: string, path: string, name: string, action: string, handler: string) =>
-    `['${method}', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(`${c.module.id}.${c.name}.${action}`)}), ${c.camel}.${handler}],`
-  plan.edit(at('presentation/http/routes.ts'), (text) =>
-    insertAt('routes', [
-      r('GET', '', 'index', 'read', 'index'),
-      r('GET', '/new', 'new', 'create', 'create'),
-      r('POST', '', 'store', 'create', 'store'),
-      ...(seeds ? [r('POST', '/defaults', 'defaults', 'create', 'loadDefaults')] : []),
-      r('GET', '/:id', 'show', 'read', 'show'),
-      r('POST', '/:id', 'update', 'update', 'update'),
-      r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
-      r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
-      ...(machine?.transitions.map((t) => r('POST', `/:id/${t.id}`, t.id, t.id, `act(${q(t.id)})`)) ?? []),
-    ])(insertAt('imports', `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`)(text))
-  )
-  plan.edit(at('presentation/http/controllers/workspace.controller.ts'), (text) =>
-    insertAt('tiles', [
-      `if (await ctx.can(${q(perms[0]!)})) {`,
-      `  const href = ctx.url(${q(`${c.plural}.index`)})`,
-      `  const count = (await ctx.queries.ask(List${c.pluralPascal}, {})).length`,
-      `  tiles.push({ title: ${q(c.pluralLabel)}, value: String(count), icon: ${q(c.icon)}, href })`,
-      `  links.push({ label: ${q(c.pluralLabel)}, href })`,
-      `}`,
-    ])(addContractImport(text, `List${c.pluralPascal}`))
-  )
   return plan
 }
 
@@ -330,6 +442,35 @@ function assertDependable(addonsDir: string, manifest: Manifest, id: string): vo
     return Object.keys({ ...d?.required, ...d?.optional }).some(visit)
   }
   if (visit(id)) throw new PlanError(`"${id}" modülü zaten "${manifest.id}" modülüne bağımlı; bağlantı döngü kurar.`)
+}
+
+/**
+ * Bu modülden bağlantı kurulabilecek kayıt türleri. Döngü kuracak modüller listelenmez; isteğe bağlı
+ * bağımlılıklar nedeniyle birlikte döner.
+ */
+export function relationChoices(o: {
+  readonly root: string
+  readonly module: string
+  readonly addons?: string
+}): RelationChoice[] {
+  const addonsDir = join(o.root, o.addons ?? 'addons')
+  const manifest = readManifest(addonsDir, o.module)
+  const reasons = new Map<string, string | undefined>([[o.module, undefined]])
+  const problem = (module: string) => {
+    if (!reasons.has(module))
+      try {
+        assertDependable(addonsDir, manifest, module)
+        reasons.set(module, undefined)
+      } catch (error) {
+        reasons.set(module, (error as Error).message)
+      }
+    return reasons.get(module)
+  }
+  return listRelationTargets({ addonsDir, moduleId: o.module }).flatMap((choice) => {
+    const blocked = problem(choice.module)
+    if (!blocked) return [choice]
+    return manifest.dependencies?.optional?.[choice.module] ? [{ ...choice, blocked }] : []
+  })
 }
 
 /**

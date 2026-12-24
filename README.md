@@ -28,7 +28,7 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm run verify`           | Hepsini sırayla çalıştırır                                          |
 | `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
 | `npm run build:assets`     | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
-| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:*`, `module:validate` (aşağıda) |
+| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:*`, `module:validate` (aşağıda); tarayıcıdan `/_dev/builder` |
 
 ## Module builder
 
@@ -65,7 +65,7 @@ partnerId:relation(contacts.partner)=Cari"
 aramalı seçim, listede kaydın kodu ve adı görünür. Kaydederken bağlı kaydın varlığı denetlenir. Aynı
 modülde bağlı kayıt silinemez (foreign key). Başka modül yalnızca `contracts` sorgularıyla okunur
 (`List...` ve `{ id }` alan `Get...` gerekir), modül `module.json` ve `package.json` bağımlılıklarına
-eklenir (sonra `npm install`) ve foreign key kurulmaz. "Pasif kayıt seçilemez" gibi kurallar elle eklenir.
+eklenir (sonra `npm install`) ve foreign key kurulmaz. İsteğe bağlı bağımlılığa ve döngü kuracak modüle bağlanılmaz. "Pasif kayıt seçilemez" gibi kurallar elle eklenir.
 
 **Durum makinesi.** `--states` ve `--transitions` verilirse kayda `status` kolonu, her geçiş için bir
 komut (`stock.approve-transfer.v1`) ve izin (`stock.transfer.approve`), kimlik bandında süreç adımları
@@ -88,10 +88,23 @@ düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): 
 
 **Tanım dosyası.** `make:entity` her üretimde kaydın tanımını `addons/<modül>/builder/<kayıt>.json` dosyasına yazar;
 dosya commit edilir. `make:entity <modül> --from tanım.json` aynı biçimden üretir ve komut satırıyla aynı
-denetimlerden geçer. Üretilmiş kaydın tanımını değiştirmek kodu değiştirmez.
+denetimlerden geçer.
+
+**Üretilmiş kaydı değiştirme.** `make:entity <modül> --from tanım.json --update` kaydı yeni tanıma taşır: alan, durum,
+düğme, seçenek ve hazır kayıt ekler, etiket ve varsayılanları değiştirir. Elle eklenen kod korunur: dosya, eski tanımın
+üretimiyle karşılaştırılıp yalnızca değişen satırlar yazılır. Aynı satır elle de değiştirilmişse yazmaz ve bildirir;
+`--allow-conflicts` iki sürümü git işaretleriyle bırakır. Tablo değişiyorsa yeni migration yazılır. Dolu tabloya zorunlu
+alan eklerken mevcut kayıtların değeri `--backfill '{"alan":"değer"}'` ile, yoksa alanın varsayılanından gelir. Alan,
+durum ve seçenek silinmez, alan türü değişmez. `make:settings --from ... --update` ayarlar için aynısını yapar.
+
+**Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Module builder" görünür
+(`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
+önce değişecek dosyalar satır satır gösterilir. "Kur ve etkinleştir" ve "Veritabanını güncelle" düğmeleri
+`modules:install` ve `modules:upgrade` komutlarını çalıştırır; yeni kod sunucu yeniden başlayınca yüklenir. Üretimde
+açılırsa uygulama başlamaz.
 
 **Modül ayarları.** `make:settings` şirket başına tek kayıtlık ayar ekranı üretir (tablo, sorgu, komut, izin, menü,
-test). Kaydedilene kadar varsayılanlar geçerlidir, bu yüzden zorunlu ayarın varsayılanı olmalıdır. İş kuralları
+test) ve tanımını `builder/_settings.json` dosyasına yazar. Kaydedilene kadar varsayılanlar geçerlidir, bu yüzden zorunlu ayarın varsayılanı olmalıdır. İş kuralları
 ayarı `application/settings.ts` içindeki `loadSettings` ile okur.
 
 ```

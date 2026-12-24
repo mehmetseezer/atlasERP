@@ -3,11 +3,20 @@
  * `make:entity <modül> --from <dosya>` aynı tanımdan üretir. Komut satırı ve arayüz bu biçimi paylaşır.
  * Biçim denetimi burada, alan ve durum kuralları buildFields ve buildMachine içindedir.
  */
-import { buildFields, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
+import { buildFields, checkLabel, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
 import { buildMachine, type Machine } from './machine.ts'
+import { ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
 
 export const DEFINITION_VERSION = 1
+
+/** Modül ayarlarının tanımı: builder/_settings.json (kayıt adı _ ile başlayamaz, çakışmaz) */
+export interface SettingsDefinition {
+  readonly version: typeof DEFINITION_VERSION
+  readonly label?: string
+  readonly fields: readonly FieldInput[]
+}
+export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
@@ -56,29 +65,13 @@ function shape(at: string, value: unknown, keys: Record<string, 'string' | 'bool
 
 const list = (v: unknown) => (v ?? []) as unknown[]
 
-/** JSON metnini tanıma çevirir; biçim hatasında yerini söyler. */
-export function readDefinition(text: string): EntityDefinition {
-  let json: unknown
-  try {
-    json = JSON.parse(text)
-  } catch (error) {
-    throw new PlanError(`tanım dosyası geçerli JSON değil: ${(error as Error).message}`)
-  }
-  const d = shape('tanım', json, {
-    'version': 'number',
-    'name': 'string',
-    'plural?': 'string',
-    'label?': 'string',
-    'pluralLabel?': 'string',
-    'icon?': 'string',
-    'fields': 'array',
-    'states?': 'array',
-    'transitions?': 'array',
-    'seeds?': 'array',
-  })
+function checkVersion(d: Record<string, unknown>) {
   if (d.version !== DEFINITION_VERSION)
     throw new PlanError(`tanım sürümü ${String(d.version)} desteklenmiyor (beklenen: ${DEFINITION_VERSION})`)
-  list(d.fields).forEach((f, i) => {
+}
+
+function checkFieldShapes(fields: unknown) {
+  list(fields).forEach((f, i) => {
     const field = shape(`fields[${i}]`, f, {
       'name': 'string',
       'type': 'string',
@@ -93,6 +86,40 @@ export function readDefinition(text: string): EntityDefinition {
       shape(`fields[${i}].options[${j}]`, o, { 'value': 'string', 'label?': 'string' })
     )
   })
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch (error) {
+    throw new PlanError(`tanım dosyası geçerli JSON değil: ${(error as Error).message}`)
+  }
+}
+
+/** Ayarlar tanımı; değişiklik ve üretim aynı biçimi okur. */
+export function readSettingsDefinition(text: string): SettingsDefinition {
+  const d = shape('tanım', parseJson(text), { 'version': 'number', 'label?': 'string', 'fields': 'array' })
+  checkVersion(d)
+  checkFieldShapes(d.fields)
+  return d as unknown as SettingsDefinition
+}
+
+/** JSON metnini tanıma çevirir; biçim hatasında yerini söyler. */
+export function readDefinition(text: string): EntityDefinition {
+  const d = shape('tanım', parseJson(text), {
+    'version': 'number',
+    'name': 'string',
+    'plural?': 'string',
+    'label?': 'string',
+    'pluralLabel?': 'string',
+    'icon?': 'string',
+    'fields': 'array',
+    'states?': 'array',
+    'transitions?': 'array',
+    'seeds?': 'array',
+  })
+  checkVersion(d)
+  checkFieldShapes(d.fields)
   list(d.states).forEach((s, i) => shape(`states[${i}]`, s, { 'id': 'string', 'label?': 'string' }))
   list(d.transitions).forEach((t, i) => {
     const step = shape(`transitions[${i}]`, t, {
@@ -126,6 +153,9 @@ export interface CheckedDefinition {
 }
 
 export function checkDefinition(d: EntityDefinition): CheckedDefinition {
+  checkLabel('kayıt adı', d.label)
+  checkLabel('çoğul ad', d.pluralLabel)
+  if (d.icon && !ICON.test(d.icon)) throw new FieldSpecError(`"${d.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
   const fields = buildFields(d.fields, { record: true })
   if (!!d.states?.length !== !!d.transitions?.length)
     throw new FieldSpecError('--states ve --transitions birlikte verilmeli')
@@ -141,14 +171,14 @@ function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
   if (!code) throw new FieldSpecError('hazır kayıt için zorunlu bir code alanı gerekli (kayıt kodundan tanınır)')
   const seen = new Set<string>()
   seeds.forEach((seed, i) => {
-    const at = `seeds[${i}]`
+    const at = `${i + 1}. hazır kayıt`
     for (const [name, value] of Object.entries(seed)) {
       const f = fields.find((x) => x.name === name)
       if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
       if (f.type === 'relation' || f.type === 'number')
         throw new FieldSpecError(`${at}: ${f.type} alanı (${name}) hazır kayıtta verilemez`)
       const problem = valueProblem(f, value)
-      if (problem) throw new FieldSpecError(`${at}.${name}: "${value}" uygun değil (${problem})`)
+      if (problem) throw new FieldSpecError(`${at}, ${name}: "${value}" uygun değil (${problem})`)
     }
     for (const f of fields)
       if (f.required && f.type !== 'number' && f.type !== 'bool' && !seed[f.name]?.trim())
@@ -172,4 +202,4 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.pattern ? { pattern: f.pattern } : {}),
 })
 
-export const definitionText = (d: EntityDefinition) => `${JSON.stringify(d, null, 2)}\n`
+export const definitionText = (d: EntityDefinition | SettingsDefinition) => `${JSON.stringify(d, null, 2)}\n`

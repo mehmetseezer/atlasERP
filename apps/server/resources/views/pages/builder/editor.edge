@@ -1,0 +1,280 @@
+{{-- Module builder · kayıt türü ve modül ayarları düzenleyicisi. Kapsam: axModuleBuilder (packages/ui/js) --}}
+@let(entity = kind === 'entity')
+@let(update = design.mode === 'update')
+@let(title = entity ? (update ? design.definition.label || design.definition.name : 'Yeni kayıt türü') : 'Modül ayarları')
+@let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))
+@component('ui::components/layout')
+  <div x-data="axModuleBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: title, active: true }],
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+    })
+    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Module builder', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
+    @include('pages/builder/partials/_error')
+    @if(update)
+      @!component('ui::components/alert', { variant: 'info', message: 'Elle eklediğiniz kod korunur. Kayıtlı alanın adı ve türü değişmez, silinmez; yeni alan yeni bir migration ile eklenir.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @if(entity)
+          @component('ui::components/field_group', { title: 'Etiketler' })
+            @!component('ui::components/input', { id: 'e-label', label: 'Tekil ad', required: true, placeholder: 'Talep', attributes: { 'x-model': 'head.label', 'x-on:input': 'headLabelChanged()' } })
+            @!component('ui::components/input', { id: 'e-plural-label', label: 'Çoğul ad', required: true, placeholder: 'Talepler', attributes: { 'x-model': 'head.pluralLabel', 'x-on:input': 'pluralLabelChanged()' } })
+          @end
+          @component('ui::components/field_group', { title: 'Kod adları' })
+            @!component('ui::components/input', { id: 'e-name', label: 'Kayıt adı', required: true, readonly: update, hint: update ? '' : 'Küçük harf ve tire; sonradan değişmez.', attributes: { 'x-model': 'head.name', 'x-on:input': 'autoName = false' } })
+            @!component('ui::components/input', { id: 'e-plural', label: 'Tablo ve adres adı', readonly: update, attributes: { 'x-model': 'head.plural', 'x-on:input': 'autoPlural = false' } })
+          @end
+          @component('ui::components/field_group', { title: 'Menü' })
+            @!component('ui::components/input', { id: 'e-icon', label: 'Simge', placeholder: 'ti ti-list', hint: 'Yazdıkça simge setinden önerir.', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
+          @end
+        @else
+          @component('ui::components/field_group', { title: 'Ekran' })
+            @!component('ui::components/input', { id: 'e-label', label: 'Ekran adı', placeholder: manifest.name + ' ayarları', attributes: { 'x-model': 'head.label' } })
+          @end
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+
+    @component('ui::components/accordion', { title: entity ? 'Alanlar' : 'Ayarlar', open: true })
+      <div class="ax-grid__scroll">
+        <table class="ax-grid__table ax-builder__table" data-testid="builder-fields">
+          <thead>
+            <tr>
+              <th scope="col" style="min-width: 170px">Etiket</th>
+              <th scope="col" style="min-width: 140px">Ad</th>
+              <th scope="col" style="min-width: 160px">Tür</th>
+              <th scope="col">Zorunlu</th>
+              <th scope="col" style="min-width: 160px">Varsayılan</th>
+              @if(update)
+                <th scope="col" style="min-width: 160px" title="Yeni alan eklenirken var olan kayıtlara yazılacak değer">Mevcut kayıtlarda</th>
+              @end
+              <th scope="col"><span class="sr-only">İşlemler</span></th>
+            </tr>
+          </thead>
+          <template x-for="(f, i) in fields" :key="f.key">
+            <tbody>
+              <tr :class="{ 'has-detail': hasDetail(f) }">
+                <td>
+                  @!component('ui::components/input', { size: 'sm', attributes: cell('f.label', 'Etiket', { ':id': 'f.key + "-label"', 'x-on:input': 'fieldLabelChanged(f)' }) })
+                </td>
+                <td>
+                  @!component('ui::components/input', { size: 'sm', attributes: cell('f.name', 'Alan adı', { ':id': 'f.key + "-name"', ':readonly': 'f.existing', 'x-on:input': 'f.auto = false', 'spellcheck': 'false' }) })
+                </td>
+                <td>
+                  @component('ui::components/select', { size: 'sm', attributes: cell('f.type', 'Tür', { ':id': 'f.key + "-type"', ':disabled': 'f.existing', 'x-on:change': 'typeChanged(f)' }) })
+                    <template x-for="t in types" :key="t.value">
+                      <option :value="t.value" x-text="t.label" :selected="t.value === f.type"></option>
+                    </template>
+                  @end
+                </td>
+                <td>
+                  <label class="ax-check">
+                    <input type="checkbox" x-model="f.required" aria-label="Zorunlu" :disabled="f.type === 'number' || (f.existing && !['text', 'textarea', 'bool'].includes(f.type))" />
+                  </label>
+                </td>
+                <td>
+                  @include('pages/builder/partials/_default')
+                </td>
+                @if(update)
+                  <td>
+                    <template x-if="!f.existing && !['relation', 'number', 'code'].includes(f.type)">
+                      <div>
+                        @!component('ui::components/input', { size: 'sm', attributes: cell('f.backfill', 'Mevcut kayıtlara yazılacak değer', { ':id': 'f.key + "-backfill"', ':placeholder': 'f.default && f.default !== "today" && (f.required || f.type === "bool") ? f.default : ({ bool: "true / false", date: "YYYY-AA-GG" }[f.type] || "Boş")' }) })
+                      </div>
+                    </template>
+                    <span class="ax-muted" x-show="!f.existing && ['relation', 'number', 'code'].includes(f.type)">Boş kalır</span>
+                  </td>
+                @end
+                <td class="ax-builder__moves">
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(fields, i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', 'title': 'Yukarı taşı' } })
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'move(fields, i, 1)', ':disabled': 'i === fields.length - 1', 'aria-label': 'Aşağı taşı', 'title': 'Aşağı taşı' } })
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(fields, i)', 'x-show': '!f.existing', 'aria-label': 'Alanı sil', 'title': 'Alanı sil' } })
+                </td>
+              </tr>
+              <tr x-show="hasDetail(f)">
+                <td colspan="{{ update ? 7 : 6 }}">
+                  <div class="ax-builder__detail">
+                    <template x-if="f.type === 'select'">
+                      <div class="ax-builder__detail" style="padding: 0">
+                        <span class="ax-muted">Seçenekler</span>
+                        <template x-for="(o, j) in f.options" :key="o.key">
+                          <div class="ax-builder__option">
+                            @!component('ui::components/input', { size: 'sm', placeholder: 'Etiket', attributes: cell('o.label', 'Seçenek etiketi', { ':id': 'o.key + "-label"', 'x-on:input': 'optionLabelChanged(o)' }) })
+                            @!component('ui::components/input', { size: 'sm', placeholder: 'değer', attributes: cell('o.value', 'Seçenek değeri', { ':id': 'o.key + "-value"', ':readonly': 'o.existing', 'x-on:input': 'o.auto = false' }) })
+                            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'remove(f.options, j)', 'x-show': '!o.existing', 'aria-label': 'Seçeneği sil', 'title': 'Seçeneği sil' } })
+                          </div>
+                        </template>
+                        @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Seçenek ekle', attributes: { '@click': 'addOption(f)' } })
+                      </div>
+                    </template>
+                    <template x-if="f.type === 'relation'">
+                      <div style="width: 320px">
+                        @component('ui::components/select', { size: 'sm', placeholder: 'Bağlanacak kayıt türü', attributes: cell('f.target', 'Bağlanacak kayıt türü', { ':id': 'f.key + "-target"', ':disabled': 'f.existing' }) })
+                          @if(!update)
+                            <option :value="head.name" x-show="head.name" x-text="'Bu kayıt türünün kendisi (' + head.name + ')'" :selected="f.target === head.name"></option>
+                          @end
+                          <template x-for="r in relations" :key="r.target">
+                            <option :value="r.target" x-text="r.blocked ? r.target + ' (isteğe bağlı bağımlılık)' : r.target" :disabled="Boolean(r.blocked)" :title="r.blocked || ''" :selected="r.target === f.target"></option>
+                          </template>
+                        @end
+                      </div>
+                    </template>
+                    <template x-if="f.type === 'number'">
+                      <div class="ax-builder__detail" style="padding: 0">
+                        <div style="width: 240px">
+                          @!component('ui::components/input', { size: 'sm', attributes: cell('f.pattern', 'Numara biçimi', { ':id': 'f.key + "-pattern"', 'spellcheck': 'false' }) })
+                        </div>
+                        <span class="ax-muted">Örnek: <span class="ax-mono" x-text="sample(f.pattern)"></span>. {YYYY}, {YY}, {MM} ve {SEQ:5} kullanılır; kaydedince verilir.</span>
+                      </div>
+                    </template>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </template>
+        </table>
+      </div>
+      <div class="ax-builder__add">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Alan ekle', attributes: { '@click': 'addField()', 'data-testid': 'builder-add-field' } })
+      </div>
+    @end
+
+    @if(entity)
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Durum akışı', open: true })
+        <label class="ax-switch">
+          <input type="checkbox" role="switch" x-model="hasMachine" @change="machineToggled()" :disabled="machineExisting" data-testid="builder-machine" />
+          <span class="ax-check__text">
+            <span>Kayıt durumlardan geçer</span>
+            <span class="ax-check__desc">Süreç adımları, düğmeler ve izinleri üretilir. Kayıt yalnızca ilk durumdayken düzenlenir.</span>
+          </span>
+        </label>
+        <div x-show="hasMachine" x-cloak>
+          <div style="display: grid; gap: 16px; margin-top: 12px">
+          <div class="ax-grid__scroll">
+            <table class="ax-grid__table ax-builder__table" style="max-width: 640px">
+              <thead><tr><th scope="col">Durum</th><th scope="col">Kod</th><th scope="col"></th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+              <tbody>
+                <template x-for="(s, i) in states" :key="s.key">
+                  <tr>
+                    <td>
+                      @!component('ui::components/input', { size: 'sm', attributes: cell('s.label', 'Durum etiketi', { ':id': 's.key + "-label"', 'x-on:input': 'stateLabelChanged(s)' }) })
+                    </td>
+                    <td>
+                      @!component('ui::components/input', { size: 'sm', attributes: cell('s.id', 'Durum kodu', { ':id': 's.key + "-id"', ':readonly': 's.existing', 'x-on:input': 's.auto = false' }) })
+                    </td>
+                    <td><span class="ax-muted" x-show="i === 0">Başlangıç</span></td>
+                    <td class="ax-builder__moves">
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(states, i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', 'title': 'Yukarı taşı' } })
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'move(states, i, 1)', ':disabled': 'i === states.length - 1', 'aria-label': 'Aşağı taşı', 'title': 'Aşağı taşı' } })
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeState(i)', 'x-show': '!s.existing', 'aria-label': 'Durumu sil', 'title': 'Durumu sil' } })
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="ax-builder__add">
+              @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Durum ekle', attributes: { '@click': 'addState()' } })
+            </div>
+          </div>
+          <div class="ax-grid__scroll">
+            <table class="ax-grid__table ax-builder__table">
+              <thead><tr><th scope="col" style="min-width: 150px">Düğme</th><th scope="col" style="min-width: 130px">Kod</th><th scope="col">Göründüğü durumlar</th><th scope="col" style="min-width: 150px">Geçeceği durum</th><th scope="col" style="min-width: 120px">Grup</th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+              <tbody>
+                <template x-for="(t, i) in transitions" :key="t.key">
+                  <tr>
+                    <td>
+                      @!component('ui::components/input', { size: 'sm', attributes: cell('t.label', 'Düğme etiketi', { ':id': 't.key + "-label"', 'x-on:input': 'transitionLabelChanged(t)' }) })
+                    </td>
+                    <td>
+                      @!component('ui::components/input', { size: 'sm', attributes: cell('t.id', 'Düğme kodu', { ':id': 't.key + "-id"', ':readonly': 't.existing', 'x-on:input': 't.auto = false' }) })
+                    </td>
+                    <td>
+                      <div class="ax-builder__froms">
+                        <template x-for="s in states" :key="s.key">
+                          <label class="ax-check">
+                            <input type="checkbox" :value="s.key" x-model="t.from" :disabled="t.to === s.key" />
+                            <span class="ax-check__text"><span x-text="s.label || s.id"></span></span>
+                          </label>
+                        </template>
+                      </div>
+                    </td>
+                    <td>
+                      @component('ui::components/select', { size: 'sm', attributes: cell('t.to', 'Geçeceği durum', { ':id': 't.key + "-to"', 'x-on:change': 't.from = t.from.filter((k) => k !== t.to)' }) })
+                        <template x-for="s in states" :key="s.key">
+                          <option :value="s.key" x-text="s.label || s.id" :selected="s.key === t.to"></option>
+                        </template>
+                      @end
+                    </td>
+                    <td>
+                      @!component('ui::components/input', { size: 'sm', placeholder: 'Süreç', attributes: cell('t.group', 'Düğme grubu', { ':id': 't.key + "-group"' }) })
+                    </td>
+                    <td class="ax-builder__moves">
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(transitions, i)', 'x-show': '!t.existing', 'aria-label': 'Düğmeyi sil', 'title': 'Düğmeyi sil' } })
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="ax-builder__add">
+              @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Düğme ekle', attributes: { '@click': 'addTransition()' } })
+            </div>
+          </div>
+        </div>
+        </div>
+      @end
+
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Hazır kayıtlar', open: true })
+        <p class="ax-muted" style="margin: 0 0 8px" x-show="!canSeed">Hazır kayıt için zorunlu bir "Kod" alanı gerekir; kayıt kodundan tanınır.</p>
+        <div x-show="canSeed">
+          <p class="ax-muted" style="margin: 0 0 8px">Modülle gelen kayıtlar. Listedeki "Hazır kayıtları ekle" düğmesi eksik olanları ekler, var olana dokunmaz.</p>
+          <div class="ax-grid__scroll" x-show="seeds.length">
+            <table class="ax-grid__table ax-builder__table" data-testid="builder-seeds">
+              <thead><tr><template x-for="f in seedFields" :key="f.key"><th scope="col" style="min-width: 130px" x-text="f.label || f.name"></th></template><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+              <tbody>
+                <template x-for="(s, i) in seeds" :key="s.key">
+                  <tr>
+                    <template x-for="f in seedFields" :key="f.key">
+                      <td>
+                        <template x-if="f.type === 'bool'">
+                          <label class="ax-check"><input type="checkbox" :aria-label="f.label" :checked="s.values[f.key] === 'true'" @change="s.values[f.key] = $event.target.checked ? 'true' : ''" /></label>
+                        </template>
+                        <template x-if="f.type === 'select'">
+                          <div>
+                            @component('ui::components/select', { size: 'sm', attributes: { 'x-model': 's.values[f.key]', ':aria-label': 'f.label', ':id': 's.key + f.key' } })
+                              <template x-for="o in f.options" :key="o.key">
+                                <option :value="o.value" x-text="o.label" :selected="o.value === s.values[f.key]"></option>
+                              </template>
+                            @end
+                          </div>
+                        </template>
+                        <template x-if="!['bool', 'select'].includes(f.type)">
+                          <div>
+                            @!component('ui::components/input', { size: 'sm', attributes: { 'x-model': 's.values[f.key]', ':aria-label': 'f.label', ':id': 's.key + f.key', ':type': 'f.type === "date" ? "date" : "text"' } })
+                          </div>
+                        </template>
+                      </td>
+                    </template>
+                    <td class="ax-builder__moves">
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(seeds, i)', 'aria-label': 'Hazır kaydı sil', 'title': 'Hazır kaydı sil' } })
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="ax-builder__add">
+            @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Hazır kayıt ekle', attributes: { '@click': 'addSeed()' } })
+          </div>
+        </div>
+      @end
+    @end
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

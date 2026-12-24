@@ -5,12 +5,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { readDefinition, readSeeds } from './definition.ts'
+import { readDefinition, readSeeds, readSettingsDefinition } from './definition.ts'
 import { FieldSpecError } from './fields.ts'
-import { makeEntity, makeEntityFrom } from './generators/entity.ts'
+import { makeEntity, makeEntityFrom, updateEntityFrom } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
 import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
-import { makeSettings } from './generators/settings.ts'
+import { makeSettings, makeSettingsFrom, updateSettingsFrom } from './generators/settings.ts'
 import { PlanError, type Plan } from './plan.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
@@ -32,8 +32,12 @@ Kullanım:
                     [--seeds '[{"code":"KG","name":"Kilogram"}]']   "Hazır kayıtları ekle" düğmesi
   atlas make:entity <modül> --from <tanım.json>
                     Her üretim tanımı addons/<modül>/builder/<kayıt>.json dosyasına yazar; --from aynı biçimi okur.
+  atlas make:entity <modül> --from <tanım.json> --update [--backfill '{"alan":"değer"}'] [--allow-conflicts]
+                    Üretilmiş kaydı yeni tanıma taşır: alan, durum, düğme, seçenek ekler; yeni migration yazar.
+                    Elle eklenen kod kalır. --backfill mevcut kayıtlara yazılacak değerdir.
   atlas make:settings <modül> --fields "<alanlar>" [--label "Depo ayarları"]
                     Şirket bazında tek kayıtlık ayarlar: tablo, sorgu, komut, ekran, izin ve menü.
+  atlas make:settings <modül> --from <tanım.json> [--update]
 
   atlas make:command <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
   atlas make:query   <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
@@ -91,6 +95,22 @@ const defined = <T extends object>(o: T) =>
     [K in keyof T]?: Exclude<T[K], undefined>
   }
 
+function readFrom(io: CliIo, from: string): string {
+  const path = resolve(io.cwd, from)
+  if (!existsSync(path)) throw new PlanError(`${from} bulunamadı.`)
+  return readFileSync(path, 'utf8')
+}
+
+function parseBackfill(json: string | undefined): Record<string, string> | undefined {
+  if (json === undefined) return undefined
+  try {
+    const [value] = readSeeds([JSON.parse(json)])
+    return value
+  } catch {
+    throw new PlanError(`--backfill değerleri metin olan bir JSON nesnesi olmalı (örnek: {"kind":"standard"})`)
+  }
+}
+
 function parseSeeds(json: string) {
   try {
     return readSeeds(JSON.parse(json))
@@ -134,15 +154,14 @@ export function run(argv: readonly string[], io: CliIo): number {
         const from = text(flags.from)
         if (args[0] && from) {
           if (args[1] || flags.fields) throw new PlanError('--from verilince kayıt adı ve alanlar dosyadan okunur')
-          const path = resolve(io.cwd, from)
-          if (!existsSync(path)) throw new PlanError(`${from} bulunamadı.`)
-          const definition = readDefinition(readFileSync(path, 'utf8'))
-          plan = makeEntityFrom({
+          const target = {
             root: io.cwd,
             module: args[0],
-            definition,
+            definition: readDefinition(readFrom(io, from)),
             ...defined({ addons: text(flags.addons) }),
-          })
+          }
+          const backfill = parseBackfill(text(flags.backfill))
+          plan = flags.update ? updateEntityFrom({ ...target, ...defined({ backfill }) }) : makeEntityFrom(target)
           break
         }
         if (!args[0] || !args[1]) throw new PlanError('kullanım: atlas make:entity <modül> <kayıt> --fields "..."')
@@ -168,6 +187,19 @@ export function run(argv: readonly string[], io: CliIo): number {
       }
       case 'make:settings': {
         if (!args[0]) throw new PlanError('kullanım: atlas make:settings <modül> --fields "..."')
+        const from = text(flags.from)
+        if (from) {
+          if (flags.fields) throw new PlanError('--from verilince alanlar dosyadan okunur')
+          const target = {
+            root: io.cwd,
+            module: args[0],
+            definition: readSettingsDefinition(readFrom(io, from)),
+            ...defined({ addons: text(flags.addons) }),
+          }
+          const backfill = parseBackfill(text(flags.backfill))
+          plan = flags.update ? updateSettingsFrom({ ...target, ...defined({ backfill }) }) : makeSettingsFrom(target)
+          break
+        }
         const fields = text(flags.fields)
         if (!fields) throw new PlanError('--fields gerekli (örnek: --fields "approvalLimit:money=Onay eşiği")')
         plan = makeSettings({
@@ -235,7 +267,10 @@ export function run(argv: readonly string[], io: CliIo): number {
         io.err(`Bilinmeyen komut: ${command}\n\n${HELP}`)
         return 2
     }
-    const files = plan.apply({ dryRun: flags['dry-run'] === true })
+    const files = plan.apply({
+      dryRun: flags['dry-run'] === true,
+      allowConflicts: flags['allow-conflicts'] === true,
+    })
     if (json) io.out(JSON.stringify({ ok: true, dryRun: flags['dry-run'] === true, files }))
     else {
       for (const f of files) io.out(`${f.action === 'create' ? '  + ' : '  ~ '}${f.path}`)

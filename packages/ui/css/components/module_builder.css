@@ -1,0 +1,83 @@
+/* Module builder düzenleyicisi (apps/server pages/builder): satır içi düzenlenen tablolar ve dosya farkı. */
+.ax-builder__table td {
+  padding: 4px 6px;
+  height: auto;
+}
+.ax-builder__table th {
+  padding: 0 6px;
+}
+.ax-builder__table tbody tr:last-child td {
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-builder__table tbody tr.has-detail td {
+  border-bottom: 0;
+}
+.ax-builder__table tbody tr:hover td {
+  background: transparent;
+}
+/* Kayıtlı alanın adı ve kodu değişmez */
+.ax-builder__table .ax-input:has(input:read-only:not([type='checkbox'])) {
+  background: var(--ax-surface-2);
+  border-style: dashed;
+  color: var(--ax-fg-2);
+}
+.ax-builder__moves .ax-btn {
+  vertical-align: middle;
+}
+.ax-builder__detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 10px 12px;
+}
+.ax-builder__option {
+  display: grid;
+  grid-template-columns: 150px 110px 32px;
+  gap: 4px;
+  align-items: center;
+}
+.ax-builder__moves {
+  white-space: nowrap;
+  text-align: right;
+}
+.ax-builder__froms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.ax-builder__add {
+  padding: 8px 6px 0;
+}
+.ax-builder__file {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ax-builder__diff {
+  margin: 0;
+  overflow-x: auto;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  font: 12px/18px var(--font-mono);
+}
+.ax-builder__diff > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+.ax-builder__line {
+  display: block;
+  padding: 0 10px;
+  white-space: pre;
+}
+.ax-builder__line[data-mark='+'] {
+  background: var(--ax-success-bg);
+}
+.ax-builder__line[data-mark='-'] {
+  background: var(--ax-danger-bg);
+}
+.ax-builder__line[data-mark='…'] {
+  color: var(--ax-fg-3);
+  background: var(--ax-surface-2);
+}

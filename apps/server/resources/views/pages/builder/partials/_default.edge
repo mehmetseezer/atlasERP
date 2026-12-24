@@ -1,0 +1,31 @@
+{{-- Yeni kayıt formunda dolu gelen değer; alan türüne göre --}}
+<template x-if="f.type === 'bool'">
+  <div>
+    @!component('ui::components/select', { size: 'sm', placeholder: 'Kapalı', options: [{ value: 'true', label: 'Açık' }], attributes: { 'x-model': 'f.default', 'aria-label': 'Varsayılan', ':id': 'f.key + "-default"' } })
+  </div>
+</template>
+<template x-if="f.type === 'select'">
+  <div>
+    @component('ui::components/select', { size: 'sm', placeholder: 'Boş', attributes: { 'x-model': 'f.default', 'aria-label': 'Varsayılan', ':id': 'f.key + "-default"' } })
+      <template x-for="o in f.options.filter((x) => x.value)" :key="o.key">
+        <option :value="o.value" x-text="o.label" :selected="o.value === f.default"></option>
+      </template>
+    @end
+  </div>
+</template>
+<template x-if="f.type === 'date'">
+  <div style="display: flex; gap: 8px; align-items: center">
+    @if(kind === 'entity')
+      <label class="ax-check"><input type="checkbox" :checked="f.default === 'today'" @change="f.default = $event.target.checked ? 'today' : ''" /><span class="ax-check__text"><span>Bugün</span></span></label>
+    @end
+    <div x-show="f.default !== 'today'" style="flex: 1">
+      @!component('ui::components/input', { size: 'sm', type: 'date', attributes: { ':value': 'f.default === "today" ? "" : f.default', 'x-on:input': 'f.default = $event.target.value', 'aria-label': 'Varsayılan', ':id': 'f.key + "-default"' } })
+    </div>
+  </div>
+</template>
+<template x-if="['text', 'textarea', 'int', 'decimal', 'money'].includes(f.type)">
+  <div>
+    @!component('ui::components/input', { size: 'sm', attributes: { 'x-model': 'f.default', 'aria-label': 'Varsayılan', ':id': 'f.key + "-default"' } })
+  </div>
+</template>
+<span class="ax-muted" x-show="['code', 'relation', 'number'].includes(f.type)">–</span>

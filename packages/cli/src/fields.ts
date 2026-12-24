@@ -7,7 +7,7 @@
  * `no:number(TL-{YYYY}-{SEQ:5})=Belge no` numarayı kayıt açılırken seriden alır; elle girilmez.
  * `!` zorunlu demektir. Tür eşlemesi migration, satır türü, DTO, doğrulama ve form bileşenini belirler.
  */
-import { CAMEL, column, KEBAB, q, upperFirst } from './naming.ts'
+import { CAMEL, column, KEBAB, labelProblem, q, upperFirst } from './naming.ts'
 
 export const FIELD_TYPES = [
   'text',
@@ -55,6 +55,11 @@ export interface Field {
 const RESERVED = new Set(['id', 'companyId', 'version', 'createdAt', 'updatedAt'])
 
 export class FieldSpecError extends Error {}
+
+export function checkLabel(at: string, label: string | undefined): void {
+  const problem = label === undefined ? undefined : labelProblem(label)
+  if (problem) throw new FieldSpecError(`${at}: etiket uygun değil (${problem})`)
+}
 
 /** Virgülle ayırır; parantez içindeki virgüle dokunmaz (seçenek etiketi: `a=Küçük, orta`). */
 function splitFields(spec: string): string[] {
@@ -176,6 +181,7 @@ function checkOptions(at: string, options: FieldInput['options']): SelectOption[
     if (!OPTION.test(value))
       throw new FieldSpecError(`${at}: seçenek değeri "${value}" en çok 30 harf, rakam, - ve _ olmalı`)
     if (out.some((o) => o.value === value)) throw new FieldSpecError(`${at}: "${value}" seçeneği iki kez tanımlanmış`)
+    checkLabel(`${at}: "${value}"`, label)
     out.push({ value, label: label?.trim() || value })
   }
   if (out.length < 2)
@@ -206,6 +212,7 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
     if (out.some((f) => f.name === name)) throw new FieldSpecError(`"${name}": iki kez tanımlanmış`)
     if (!rules.record && (type === 'number' || input.default !== undefined))
       throw new FieldSpecError(`${at}: numara serisi ve varsayılan değer yalnızca kayıt türü alanlarında kullanılır`)
+    checkLabel(at, input.label)
     const field: Field = {
       name,
       column: columnOf(name),

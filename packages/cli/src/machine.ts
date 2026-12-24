@@ -7,7 +7,7 @@
  *
  * Etiketten sonra `@Grup` düğmeyi işlem bölmesinde başka başlığa taşır: "approve=Onayla@Onay:draft>approved".
  */
-import { FieldSpecError } from './fields.ts'
+import { checkLabel, FieldSpecError } from './fields.ts'
 
 export interface MachineState {
   readonly id: string
@@ -51,6 +51,7 @@ export function buildMachine(
     if (!STATE.test(id)) throw new FieldSpecError(`"${id}": durum adı küçük harf, rakam ve _ olmalı (örnek: draft)`)
     if (st.some((s) => s.id === id)) throw new FieldSpecError(`"${id}": durum iki kez tanımlanmış`)
     if (id.length > 30) throw new FieldSpecError(`"${id}": durum adı en çok 30 karakter`)
+    checkLabel(`"${id}"`, label)
     st.push({ id, label: label || id })
   }
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
@@ -63,6 +64,8 @@ export function buildMachine(
     if (!from.length) throw new FieldSpecError(`"${id}": en az bir kaynak durum gerekli`)
     for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${id}": bilinmeyen durum "${s}"`)
     if (from.includes(to)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez`)
+    checkLabel(`"${id}"`, label)
+    checkLabel(`"${id}" grubu`, group)
     tr.push({ id, label: label || id, from, to, ...(group ? { group } : {}) })
   }
   if (!tr.length) throw new FieldSpecError('en az bir geçiş gerekli (--transitions "done=Tamamla:draft>done")')

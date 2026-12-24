@@ -3,12 +3,27 @@
  * işaretçi bulunmalı), sonra hepsi birlikte yazılır. Yarım kalan üretim olmaz.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
+import { PlanError } from './errors.ts'
+import { merge3, type Merged } from './merge.ts'
 
-export class PlanError extends Error {}
+export { PlanError }
 
 type Step =
-  { kind: 'create'; path: string; content: string } | { kind: 'edit'; path: string; apply: (text: string) => string }
+  | { kind: 'create'; path: string; content: string }
+  | { kind: 'edit'; path: string; apply: (text: string) => string }
+  | { kind: 'merge'; path: string; base: string; next: string }
+
+export interface PlannedFile {
+  readonly action: 'create' | 'edit'
+  /** Kökten göreli */
+  readonly path: string
+  /** Yeni dosyada boş */
+  readonly before: string
+  readonly after: string
+  /** Elle değiştirilmiş satırla çakışan yerler (Plan.merge) */
+  readonly conflicts: Merged['conflicts']
+}
 
 export class Plan {
   readonly #steps: Step[] = []
@@ -27,39 +42,66 @@ export class Plan {
     return this
   }
 
-  /** Denetler ve yazar; yazılan dosyaları kökten göreli döner. */
-  apply(options: { dryRun?: boolean } = {}): Array<{ action: 'create' | 'edit'; path: string }> {
-    const results: Array<{ action: 'create' | 'edit'; path: string; content: string }> = []
-    const pending = new Map<string, string>()
-    const read = (path: string) => pending.get(path) ?? readFileSync(path, 'utf8')
+  /** Üretilmiş dosyayı yeni üretime taşır; elle eklenen satırlar kalır (merge.ts). */
+  merge(path: string, base: string, next: string): this {
+    if (base !== next) this.#steps.push({ kind: 'merge', path, base, next })
+    return this
+  }
+
+  /** Bütün adımları denetler ve değişecek dosyaları içeriğiyle döner; yazmaz. */
+  preview(): PlannedFile[] {
+    const files = new Map<string, { action: 'create' | 'edit'; before: string; after: string }>()
+    const conflicts = new Map<string, Merged['conflicts']>()
     for (const step of this.#steps) {
+      const known = files.get(step.path)
       if (step.kind === 'create') {
-        if (existsSync(step.path) || pending.has(step.path))
+        if (known || existsSync(step.path))
           throw new PlanError(`${this.#rel(step.path)} zaten var; üzerine yazılmaz.`)
-        pending.set(step.path, step.content)
-        results.push({ action: 'create', path: step.path, content: step.content })
-      } else {
-        if (!existsSync(step.path) && !pending.has(step.path))
-          throw new PlanError(`${this.#rel(step.path)} bulunamadı.`)
-        let next: string
-        try {
-          next = step.apply(read(step.path))
-        } catch (error) {
-          if (error instanceof PlanError) throw new PlanError(`${this.#rel(step.path)}: ${error.message}`)
-          throw error
+        files.set(step.path, { action: 'create', before: '', after: step.content })
+        continue
+      }
+      if (!known && !existsSync(step.path)) throw new PlanError(`${this.#rel(step.path)} bulunamadı.`)
+      const before = known?.before ?? readFileSync(step.path, 'utf8')
+      const current = known?.after ?? before
+      let after: string
+      try {
+        if (step.kind === 'edit') after = step.apply(current)
+        else {
+          const merged = merge3(step.base, current, step.next)
+          after = merged.text
+          if (merged.conflicts.length) conflicts.set(step.path, merged.conflicts)
         }
-        pending.set(step.path, next)
-        const created = results.find((r) => r.path === step.path)
-        if (created) created.content = next
-        else results.push({ action: 'edit', path: step.path, content: next })
+      } catch (error) {
+        if (error instanceof PlanError) throw new PlanError(`${this.#rel(step.path)}: ${error.message}`)
+        throw error
       }
+      files.set(step.path, { action: known?.action ?? 'edit', before, after })
     }
+    return [...files]
+      .filter(([, f]) => f.action === 'create' || f.before !== f.after)
+      .map(([path, f]) => ({ ...f, path: this.#rel(path), conflicts: conflicts.get(path) ?? [] }))
+  }
+
+  /**
+   * Denetler ve yazar; yazılan dosyaları kökten göreli döner. Çakışma varsa yazmaz; `allowConflicts`
+   * çakışan yerlere git biçiminde işaret koyar (dosya elle düzeltilene kadar derlenmez).
+   */
+  apply(
+    options: { dryRun?: boolean; allowConflicts?: boolean } = {}
+  ): Array<{ action: 'create' | 'edit'; path: string }> {
+    const files = this.preview()
+    const clashing = files.filter((f) => f.conflicts.length)
+    if (clashing.length && !options.dryRun && !options.allowConflicts)
+      throw new PlanError(
+        `elle değiştirilmiş satırlarla çakışıyor: ${clashing.map((f) => `${f.path} (${f.conflicts.length})`).join(', ')}`
+      )
     if (!options.dryRun)
-      for (const r of results) {
-        mkdirSync(dirname(r.path), { recursive: true })
-        writeFileSync(r.path, r.content)
+      for (const f of files) {
+        const path = join(this.root, f.path)
+        mkdirSync(dirname(path), { recursive: true })
+        writeFileSync(path, f.after)
       }
-    return results.map((r) => ({ action: r.action, path: this.#rel(r.path) }))
+    return files.map(({ action, path }) => ({ action, path }))
   }
 
   #rel(path: string) {

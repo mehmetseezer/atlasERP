@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { keyField, titleField, type Field, type RelationTarget } from './fields.ts'
-import { pascal, plural } from './naming.ts'
+import { KEBAB, pascal, plural } from './naming.ts'
 import { PlanError } from './plan.ts'
 
 export interface Relation {
@@ -125,4 +125,32 @@ export function resolveRelation(o: {
   )?.[1]
   if (!tableProp || !table) throw new PlanError(`"${key}": ${row} tablosu modülün tablo dosyalarında bulunamadı.`)
   return { key, listQuery: list.name, tableProp, table, labels }
+}
+
+export interface RelationChoice {
+  /** warehouse ya da contacts.partner */
+  readonly target: string
+  readonly module: string
+  /** Doluysa bağlantı kurulamaz; nedeni */
+  readonly blocked?: string
+}
+
+/** Kayıt bağlantısı kurulabilecek kayıt türleri: liste sorgusu, başka modülde ayrıca { id } sorgusu olanlar. */
+export function listRelationTargets(o: { readonly addonsDir: string; readonly moduleId: string }): RelationChoice[] {
+  const out: RelationChoice[] = []
+  for (const module of readdirSync(o.addonsDir).sort()) {
+    if (!existsSync(join(o.addonsDir, module, 'module.json'))) continue
+    const contracts = readTree(join(o.addonsDir, module, 'contracts'))
+    const entities = new Set(
+      [...contracts.matchAll(/export const Get(\w+)\s*=\s*defineQuery<\s*\{\s*readonly id: string;?\s*\}/g)].map((m) =>
+        m[1]!.replace(/[A-Z]/g, (ch, i: number) => `${i ? '-' : ''}${ch.toLowerCase()}`)
+      )
+    )
+    for (const entity of [...entities].sort()) {
+      const list = KEBAB.test(entity) ? findList(contracts, entity) : undefined
+      if (list && labelFields(stringFields(contracts, list.dto)).length)
+        out.push({ target: module === o.moduleId ? entity : `${module}.${entity}`, module })
+    }
+  }
+  return out
 }

@@ -370,6 +370,13 @@ export class ModuleRuntime {
     })
   }
 
+  /** Modülün şu anki kurulum durumu ve diskte bekleyen migration'ları (başlangıçtaki durum için status()). */
+  async databaseState(id: string): Promise<{ installState: InstallState; pending: string[] }> {
+    const { manifest, dir } = this.#validModule(id)
+    const pending = await this.#options.migrations.pending(manifest, dir)
+    return { installState: await this.#options.installStore.stateOf(id), pending: pending.map((p) => p.name) }
+  }
+
   /** Diskteki modüllerin doğrulama sonucu (module:validate için). */
   scan(): Array<{ id: string; dir: string; ok: boolean; error?: string; manifest?: ModuleManifest }> {
     return this.#scan().map((s) => ({

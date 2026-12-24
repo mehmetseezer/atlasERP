@@ -1,7 +1,8 @@
 {{--
   Atlas v4 — Select / arama destekli Lookup (D365 lookup davranışı)
   Props: name, id, value, placeholder, options [{value,label,sublabel,disabled}], label, hint, error, icon,
-         required, disabled, searchable, size ('sm'|'md'|'lg'), class · Slot: main (<option> listesi)
+         required, disabled, searchable, size ('sm'|'md'|'lg'), class, attributes (yalnızca yerel <select>: x-model, aria-label…)
+  Slot: main (<option> listesi)
   searchable: panel body'ye taşınır (modal içinde kırpılmaz); ok tuşları, Enter ve Escape desteklenir.
 --}}
 @let(name = $props.get('name') || '')
@@ -83,7 +84,7 @@
       @if(icon)
         <span class="ax-input__icon" aria-hidden="true"><i class="{{ icon }}"></i></span>
       @end
-      <select id="{{ id }}" name="{{ name }}" class="ax-input__control" {{ required ? 'required' : '' }} {{ disabled ? 'disabled' : '' }}
+      <select id="{{ id }}" name="{{ name }}" class="ax-input__control" {{ required ? 'required' : '' }} {{ disabled ? 'disabled' : '' }} {{ html.attrs($props.get('attributes') || {}) }}
         @if(error)
           aria-invalid="true"
         @end

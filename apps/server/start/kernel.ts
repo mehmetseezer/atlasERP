@@ -160,6 +160,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
   if (config.devLogin && config.env === 'production') {
     throw new Error('ATLAS_DEV_LOGIN üretimde açılamaz (PDF 8.1: güvenli varsayılanlar).')
   }
+  if (config.moduleBuilder && config.env === 'production') {
+    throw new Error('ATLAS_MODULE_BUILDER üretimde açılamaz: module builder kaynak kod yazan bir geliştirici aracıdır.')
+  }
 
   // 2) Foundation
   const clock = options.clock ?? new SystemClock()

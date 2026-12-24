@@ -1,10 +1,21 @@
 /** @atlas/cli — atlas CLI (Bölüm 9) ve module builder üreteçleri (Modül Kitapçığı "Module builder"). */
 export { run, parseArgs, type CliIo } from './cli.ts'
 export { moduleNew, type ModuleOptions } from './generators/module.ts'
-export { makeEntity, makeEntityFrom, type EntityOptions } from './generators/entity.ts'
-export { makeSettings, type SettingsOptions } from './generators/settings.ts'
-export { readDefinition, checkDefinition, type EntityDefinition, type Seed } from './definition.ts'
-export { parseFields, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
-export { Plan, PlanError } from './plan.ts'
+export { makeEntity, makeEntityFrom, moduleLayout, relationChoices, updateEntityFrom, type EntityOptions } from './generators/entity.ts'
+export { makeSettings, makeSettingsFrom, updateSettingsFrom, type SettingsOptions } from './generators/settings.ts'
+export {
+  readDefinition,
+  readSettingsDefinition,
+  checkDefinition,
+  SETTINGS_FILE,
+  type EntityDefinition,
+  type SettingsDefinition,
+  type Seed,
+} from './definition.ts'
+export { parseFields, FieldSpecError, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
+export { type RelationChoice } from './relations.ts'
+export { diffLines, type DiffLine } from './merge.ts'
+export { type Backfill } from './evolve.ts'
+export { Plan, PlanError, type PlannedFile } from './plan.ts'
 export { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
 export { discoverModules, validateModule, CHECK_TITLES, type ModuleReport, type CheckResult } from './validate.ts'

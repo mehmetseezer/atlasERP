@@ -27,4 +27,16 @@ export const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('tr-TR') 
 export const upperFirst = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1)
 
 /** TS ve Edge ifadeleri için tek tırnaklı dize. */
-export const q = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+export const q = (s: string) =>
+  `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, '\\n').replace(/[\u2028\u2029]/g, ' ')}'`
+
+/** Etiket ekrana, yorum satırına ve SQL açıklamasına yazılır: oradan çıkıp koda dönüşemez. */
+export function labelProblem(label: string): string | undefined {
+  if (label.length > 120) return 'en çok 120 karakter'
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(label)) return 'tek satır olmalı'
+  const bad = /[<>`]|\{\{|\}\}|\*\/|--\}/.exec(label)
+  return bad ? `"${bad[0]}" kullanılamaz` : undefined
+}
+
+export const ICON = /^ti ti-[a-z0-9]+(-[a-z0-9]+)*$/

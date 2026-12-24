@@ -18,6 +18,28 @@ export interface ShellMenu {
   children: ShellMenu[]
 }
 
+/** Module builder (http/builder_routes.ts): menüde yalnızca ATLAS_MODULE_BUILDER açıkken görünür. */
+export const BUILDER_PERMISSION = 'base.settings.manage'
+export const BUILDER_MENU: ShellMenu = {
+  id: 'dev.builder',
+  name: 'Module builder',
+  icon: 'ti ti-code',
+  route: '/_dev/builder',
+  sequence: 9999,
+  module: 'dev',
+  children: [
+    {
+      id: 'dev.builder.modules',
+      name: 'Modüller',
+      icon: 'ti ti-puzzle',
+      route: '/_dev/builder',
+      sequence: 1,
+      module: 'dev',
+      children: [],
+    },
+  ],
+}
+
 export async function menusFor(
   navigation: readonly RegisteredNavigation[],
   principal: Principal | undefined,

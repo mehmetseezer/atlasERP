@@ -1,0 +1,39 @@
+{{-- Değişecek dosyalar: solda liste, sağda satır farkı. Kapsam: axModuleBuilder --}}
+@component('ui::components/modal', { id: 'previewOpen', title: 'Değişecek dosyalar', icon: 'ti ti-file-text', size: 'full' })
+  @slot('footer')
+    @!component('ui::components/button', { text: 'Dosyaları yaz', icon: 'ti ti-device-floppy', attributes: { '@click': 'apply()', ':disabled': 'busy || !files.length || (conflicts > 0 && !allowConflicts)', 'data-testid': 'builder-apply' } })
+  @end
+  <div class="ax-msgbar ax-msgbar--danger ax-msgbar--single" role="alert" x-show="error" x-cloak>
+    <i class="ti ti-alert-circle ax-msgbar__icon" aria-hidden="true"></i>
+    <div class="ax-msgbar__body"><span x-text="error"></span></div>
+  </div>
+  <div class="ax-msgbar ax-msgbar--warning" role="alert" x-show="conflicts > 0" x-cloak>
+    <i class="ti ti-alert-triangle ax-msgbar__icon" aria-hidden="true"></i>
+    <div class="ax-msgbar__body">
+      <span class="ax-msgbar__title" x-text="conflicts + ' dosyada elle yazılmış satırlar bu değişiklikle çakışıyor'"></span>
+      <label class="ax-check">
+        <input type="checkbox" x-model="allowConflicts" />
+        <span class="ax-check__text"><span>İki sürümü de işaretleyerek yaz. İşaretler elle temizlenene kadar kod derlenmez.</span></span>
+      </label>
+    </div>
+  </div>
+  <p class="ax-muted" x-show="!files.length" x-cloak>Tanım değişmedi; yazılacak dosya yok.</p>
+  <div class="ax-toc" x-show="files.length" style="grid-template-columns: 340px minmax(0, 1fr)">
+    <nav class="ax-toc__nav" aria-label="Dosyalar">
+      <template x-for="(f, i) in files" :key="f.path">
+        <button type="button" class="ax-toc__item" style="position: relative" :aria-current="(i === selected).toString()" @click="selected = i">
+          <span class="ax-builder__file" x-text="f.path.split('/').slice(2).join('/') || f.path" :title="f.path"></span>
+          <span class="ax-toc__count" x-text="f.conflicts ? 'çakışma' : (f.action === 'create' ? 'yeni' : 'değişir')"></span>
+        </button>
+      </template>
+    </nav>
+    <div class="ax-toc__body" style="min-width: 0">
+      <template x-if="current">
+        <div>
+          <h3 class="ax-toc__title ax-mono" x-text="current.path"></h3>
+          <pre class="ax-builder__diff" tabindex="0"><code><template x-for="(l, i) in current.lines" :key="selected + '-' + i"><span class="ax-builder__line" :data-mark="l.mark" x-text="l.mark + ' ' + l.text"></span></template></code></pre>
+        </div>
+      </template>
+    </div>
+  </div>
+@end
