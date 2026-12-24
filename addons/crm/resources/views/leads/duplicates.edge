@@ -1,0 +1,26 @@
+{{-- Mükerrer uyarısı (Modül Kitapçığı crm, iş kuralı 1) --}}
+@if(duplicates)
+  @component('ui::components/alert', { variant: 'warning', title: 'Bu aday daha önce kaydedilmiş olabilir' })
+    <ul data-testid="lead-duplicates" style="margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 4px">
+      @each(d in duplicates.items)
+        <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+          <span><a class="ax-link" href="{{ d.href }}">{{ d.text }}</a> ({{ d.reasons }})</span>
+          @if(d.partnerId)
+            <form method="POST" action="{{ duplicates.action }}" data-turbo="false">
+              {{ csrfField() }}
+              <input type="hidden" name="partnerId" value="{{ d.partnerId }}" />
+              @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'secondary', icon: 'ti ti-link', text: 'Bu cariye bağla' })
+            </form>
+          @end
+        </li>
+      @end
+      @if(duplicates.more)
+        <li>ve {{ duplicates.more }} kayıt daha</li>
+      @end
+      @if(duplicates.hidden)
+        <li>Görme izniniz olmayan {{ duplicates.hidden }} aday daha eşleşiyor.</li>
+      @end
+    </ul>
+  @end
+  <div style="height: 12px"></div>
+@end

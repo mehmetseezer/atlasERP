@@ -10,6 +10,7 @@ import {
   FinishCampaign,
   CampaignMachine,
   CampaignChannelOptions,
+  GetCampaignCustomFields,
   type CampaignDto,
   type CampaignInput,
 } from '../../../contracts/index.ts'
@@ -59,6 +60,29 @@ async function process(ctx: HttpRequestContext, record: CampaignDto) {
   }
 }
 
+/**
+ * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
+ * ile işaretli kutunun son değeri). Şirketin tanımı yoksa gönderilmez.
+ */
+async function customInput(ctx: HttpRequestContext): Promise<Record<string, unknown> | undefined> {
+  const { definitions } = await ctx.queries.ask(GetCampaignCustomFields, {})
+  if (!definitions.length) return undefined
+  const body = ctx.body.custom && typeof ctx.body.custom === 'object' ? (ctx.body.custom as Record<string, unknown>) : {}
+  return Object.fromEntries(
+    definitions.map((d) => {
+      const raw = body[d.code]
+      if (d.type === 'multiselect') return [d.code, Array.isArray(raw) ? raw : raw ? [raw] : []]
+      return [d.code, Array.isArray(raw) ? raw.at(-1) : (raw ?? null)]
+    })
+  )
+}
+
+async function customSection(ctx: HttpRequestContext, id: string | undefined, given: Record<string, unknown> | undefined, failure: FormFailure | undefined) {
+  const { definitions, values } = await ctx.queries.ask(GetCampaignCustomFields, id ? { id } : {})
+  const errors = Object.fromEntries(Object.entries(failure?.fields ?? {}).flatMap(([path, message]) => (path.startsWith('custom.') ? [[path.slice(7), message]] : [])))
+  return { definitions, values: given ?? values, errors }
+}
+
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, [canCreate]] = await Promise.all([
@@ -81,6 +105,7 @@ interface Values {
   startsOn: string
   endsOn: string
   budget: string
+  custom?: Record<string, unknown> | undefined
 }
 
 async function form(
@@ -106,6 +131,7 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === CampaignMachine.initial,
       ...flow,
+      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
@@ -145,12 +171,13 @@ const inputOf = (v: Values) =>
     ...(v.startsOn ? { startsOn: v.startsOn } : {}),
     ...(v.endsOn ? { endsOn: v.endsOn } : {}),
     ...(v.budget ? { budget: v.budget } : {}),
+    ...(v.custom ? { custom: v.custom } : {}),
   }) as CampaignInput
 
 export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     const record = await ctx.commands.dispatch(CreateCampaign, inputOf(v))
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
@@ -166,7 +193,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdateCampaign, {
       ...inputOf(v),

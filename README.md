@@ -145,6 +145,33 @@ Hedef komutun alan hataları, değerin geldiği alanın adıyla gösterilir. Ba�
 geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
 `contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
 
+**Görünüm ve otomasyon.** Aşağıdaki bölümler tanım dosyasına ya da `--features` bayrağına JSON olarak yazılır; arayüzde aynı
+adlı bölümdedir. Kullanılmayan bölüm üretilen koda hiçbir şey eklemez.
+
+```
+npm run atlas -- make:entity service job … --features '{"board":{"by":"status","amount":"amountTotal"},
+  "ownership":{"field":"ownerId"},"calendar":{"date":"dueOn"},"timeline":true,
+  "notifies":[{"id":"assigned","on":"change:ownerId","to":["ownerId"],"title":"İş size verildi"}],
+  "reminders":[{"id":"due","date":"dueOn","to":["ownerId"],"title":"Termin yarın","days":1,"states":["open"]}]}'
+```
+
+| Bölüm | Üretir |
+| --- | --- |
+| `publishes` | Kayıt açılınca (`create`), alan değişince (`change:<alan>`) ya da düğme çalışınca olay yayımlar; sözleşmesi `contracts/events/` altındadır. Sonradan kaldırılamaz |
+| `notifies` | Aynı anlarda kayıttaki kullanıcı alanlarına bildirim. Sahip değişince eski ve yeni sahip bilgilendirilir |
+| `reminders` | Tarihten `days` gün önce (eksi değer: sonra) günlük hatırlatma. Her sabah 08.00'de çalışır; `ATLAS_<MODÜL>_<KAYIT>_REMINDERS_CRON` ile değişir. Alanlar saatsiz tarih olduğu için "15 dakika önce" üretilmez |
+| `timeline` | Etkinlik akışını kayıt ekranında gösterir |
+| `ownership` | Kullanıcı yalnızca sahibi olduğu kaydı görür ve değiştirir; liste, rapor, CSV, pano ve doğrudan sorgu aynı kurala uyar. Herkesi görmek için `….read-all` izni gerekir |
+| `board` | Kanban ekranı. `by: "status"` ise sürüklemek o geçişin düğmesini çalıştırır; aynı modüldeki bir bağlantı verilirse sütunlar o kayıtlardır. Reddedilen kart yerine döner ve nedeni gösterilir |
+| `calendar` | Tarih alanına göre aylık takvim |
+| `measures` | İki sayının çarpımı (`percent` ile yüzdesi); listede, panoda ve raporda toplanır |
+| `requiredBy` | Bağlı kayıttaki evet/hayır alanı açıksa bu kayıtta bir alanı zorunlu kılar (aşamaya özgü zorunlu alanlar) |
+| `customFields` | Şirketin tanımladığı özel alanlar. Sonradan kaldırılamaz |
+
+Alanda `"copyFrom": "stageId.probability"` bağlı kayıt seçilince değerini getirir; kullanıcı bağlantısında varsayılan `me`
+(`~me`) oturumdaki kullanıcıdır. Raporda `"states": ["open"]` yalnızca o durumdaki kayıtları sayar. Kendi kayıtları kuralı
+var olan bir kayda eklenirse `read-all` izni olmayan roller başkalarının kayıtlarını artık görmez; izni rollere ayrıca verin.
+
 **Raporlar ve dışa aktarma.** `--export` listeye "Dışa aktar" (CSV) düğmesini, `--reports` ölçütlü rapor ekranını ekler:
 dönem, süzgeç, gruplama, grafik, toplam ve aynı ölçütlerle CSV.
 
@@ -182,7 +209,8 @@ düğme, seçenek ve hazır kayıt ekler, etiket ve varsayılanları değiştiri
 `--allow-conflicts` iki sürümü git işaretleriyle bırakır. Tablo değişiyorsa yeni migration yazılır. Dolu tabloya zorunlu
 alan eklerken mevcut kayıtların değeri `--backfill '{"alan":"değer"}'` ile, yoksa alanın varsayılanından gelir. Satır
 alanı `lines.alan` diye yazılır; satırı olmayan kayda sonradan satır, tutar ve toplam da eklenebilir. Alan,
-durum ve seçenek silinmez, alan türü değişmez. `make:settings --from ... --update` ayarlar için aynısını yapar.
+durum ve seçenek silinmez, alan türü değişmez. Builder'ın kendi kalıbı değişirse
+üretilmiş kayıtlar kendiliğinden yenilenmez; güncelleme yalnızca tanımdaki farkı yazar. `make:settings --from ... --update` ayarlar için aynısını yapar.
 
 **Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Module builder" görünür
 (`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü (satırları, toplamları, durum akışı ve diğer modüllerle bağlarıyla) ve ayar ekranı tarayıcıdan tasarlanır; yazmadan

@@ -27,12 +27,15 @@ export function installKanbanDnd() {
       const countEl = col.querySelector('[data-col-count]')
       if (countEl) countEl.textContent = String(cards.length)
       const totalEl = col.querySelector('[data-col-total]')
-      if (totalEl && totalEl.dataset.currency === 'true') {
+      const digits = totalEl?.dataset.digits
+      if (totalEl && (totalEl.dataset.currency === 'true' || digits)) {
         let sum = 0
         cards.forEach((c) => {
           sum += Number(c.dataset.amount || 0)
         })
-        totalEl.textContent = fmtTry(sum)
+        totalEl.textContent = digits
+          ? sum.toLocaleString('tr-TR', { minimumFractionDigits: Number(digits), maximumFractionDigits: 2 })
+          : fmtTry(sum)
       }
     }
 
@@ -48,7 +51,15 @@ export function installKanbanDnd() {
           const card = evt.item
           const itemId = card?.dataset?.itemId
           const newStage = evt.to?.dataset?.stageValue
-          if (!itemId || !newStage) return
+          // Kart eski yerine, eski sırasına döner.
+          const revert = () => {
+            const siblings = [...evt.from.children].filter((x) => x !== card)
+            evt.from.insertBefore(card, siblings[evt.oldIndex] || null)
+            recalcColumn(evt.from)
+            recalcColumn(evt.to)
+          }
+          // Değersiz sütun ("Belirtilmemiş") yalnızca kaynak olabilir.
+          if (!itemId || !newStage) return revert()
 
           recalcColumn(evt.from)
           recalcColumn(evt.to)
@@ -64,12 +75,13 @@ export function installKanbanDnd() {
               },
               body: JSON.stringify({ [moveField || 'status']: newStage, _csrf: getCsrfToken() }),
             })
-            if (!res.ok) throw new Error('Move failed')
+            const body = await res.json().catch(() => ({}))
+            if (!res.ok) throw new Error(body.error?.message || 'Kart taşınamadı.')
+            // Onaya giden kayıt bırakıldığı sütunda durmaz.
+            if (body.column && body.column !== newStage) window.location.reload()
           } catch (err) {
-            // Revert on error
-            evt.from.appendChild(card)
-            recalcColumn(evt.from)
-            recalcColumn(evt.to)
+            revert()
+            window.Atlas?.toast?.error(err.message, 'Kart taşınamadı')
             console.error('[Atlas Kanban DnD]', err)
           }
         },

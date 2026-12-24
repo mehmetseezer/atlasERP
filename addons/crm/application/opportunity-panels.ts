@@ -4,7 +4,7 @@
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { OpportunityMachine } from '../contracts/index.ts'
-import { toOpportunity, type OpportunityRow } from './opportunity.ts'
+import { toOpportunity, visibleOpportunity, type OpportunityRow } from './opportunity.ts'
 import { withOpportunityTotals, type OpportunityLineRow } from './opportunity-line.ts'
 
 /** Panelin eşleştiği alanlar */
@@ -36,8 +36,8 @@ export function opportunityPanelQueryHandlers(table: ScopedTable<OpportunityRow>
       r.done()
       return { field: field as PanelField, value }
     },
-    async handle(input) {
-      const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
+    async handle(input, ctx) {
+      const found = ((await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx))).slice(0, LIMIT)
       return (await withOpportunityTotals(lines, found)).map(toOpportunity).map((d) => ({
         id: d.id,
         cells: [d.number, d.name, num(d.expectedRevenue, 2), dmy(d.expectedClose), num(d.amountTotal, 2), OpportunityMachine.states.find((s) => s.id === d.status)?.label ?? d.status],

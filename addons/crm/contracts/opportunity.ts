@@ -1,5 +1,5 @@
 /** Fırsatlar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery } from '@atlas/sdk'
+import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
 import type { OpportunityLineDto, OpportunityLineInput } from './opportunity-line.ts'
 
 export interface OpportunityDto {
@@ -19,6 +19,8 @@ export interface OpportunityDto {
   readonly status: OpportunityStatus
   /** Ürün toplamı */
   readonly amountTotal: string
+  /** Ağırlıklı gelir: Beklenen gelir × Olasılık (%); biri boşsa null */
+  readonly weightedRevenue: string | null
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
@@ -36,6 +38,8 @@ export interface OpportunityInput {
   readonly quotationId?: string
   readonly lostReasonId?: string
   readonly lostNote?: string
+  /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 /** Satırlarıyla birlikte kayıt */
@@ -79,7 +83,7 @@ export const OpportunityMachine = {
     { id: 'lost', label: 'Kaybedildi' },
   ],
   transitions: [
-    { id: 'quote', label: 'Teklif hazırla', from: ['open'], to: 'quoted', group: 'Süreç', requireLines: true },
+    { id: 'quote', label: 'Teklif hazırla', from: ['open', 'quoted'], to: 'quoted', group: 'Süreç', requireLines: true },
     { id: 'win', label: 'Kazanıldı', from: ['open', 'quoted'], to: 'won', group: 'Süreç', requireLines: false },
     { id: 'lose', label: 'Kaybedildi', from: ['open', 'quoted'], to: 'lost', group: 'Süreç', requireLines: false },
     { id: 'reopen', label: 'Yeniden aç', from: ['quoted', 'won', 'lost'], to: 'open', group: 'Süreç', requireLines: false },
@@ -91,7 +95,7 @@ export const OpportunityMachine = {
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly OpportunityStatus[]; to: OpportunityStatus; group: string; requireLines: boolean }>
 }
 
-/** İzin: crm.opportunity.quote. Teklif hazırla: open → quoted */
+/** İzin: crm.opportunity.quote. Teklif hazırla: open | quoted → quoted */
 export const QuoteOpportunity = defineCommand<{ readonly id: string; readonly version: number }, OpportunityDetailDto>(
   'crm.quote-opportunity.v1'
 )
@@ -122,4 +126,20 @@ export const GetOpportunityLinked = defineQuery<{ readonly id: string }, Array<{
 /** Fırsat ekranında başka modüllerin paneli. */
 export const OpportunityPanel = definePanelSlot<{ readonly opportunityId: string; readonly status: string }>(
   'crm.opportunity-panel'
+)
+/** İzin: crm.opportunity.update. Panoda sürükleme: kaydı başka bir sütuna (Aşama) taşır. */
+export const MoveOpportunity = defineCommand<{ readonly id: string; readonly stageId: string }, OpportunityDetailDto>('crm.move-opportunity.v1')
+export interface OpportunityTimelineItem {
+  readonly icon: string
+  readonly title: string
+  readonly text: string
+  /** İşlemi yapan; sistem işlemlerinde null */
+  readonly by: string | null
+  readonly at: string
+}
+/** İzin: crm.opportunity.read. Kaydın geçmişi, en yeni önce. */
+export const GetOpportunityTimeline = defineQuery<{ readonly id: string }, OpportunityTimelineItem[]>('crm.get-opportunity-timeline.v1')
+/** İzin: crm.opportunity.read. Şirketin özel alan tanımları ve kaydın değerleri. */
+export const GetOpportunityCustomFields = defineQuery<{ readonly id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }>(
+  'crm.get-opportunity-custom-fields.v1'
 )

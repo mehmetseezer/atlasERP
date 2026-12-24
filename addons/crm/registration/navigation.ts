@@ -74,6 +74,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'crm.opportunity.report',
           },
           {
+            id: 'crm.opportunities-board',
+            label: 'Huni',
+            icon: 'ti ti-layout-kanban',
+            route: 'opportunities.board',
+            permission: 'crm.opportunity.read',
+          },
+          {
             id: 'crm.leads',
             label: 'Adaylar',
             icon: 'ti ti-user-plus',
@@ -100,6 +107,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-chart-bar',
             route: 'activities.report-summary',
             permission: 'crm.activity.report',
+          },
+          {
+            id: 'crm.activities-calendar',
+            label: 'Takvim',
+            icon: 'ti ti-calendar',
+            route: 'activities.calendar',
+            permission: 'crm.activity.read',
           },
           {
             id: 'crm.page-overview',

@@ -381,6 +381,9 @@
   @component('ui::kitchen_sink/block', { key: 'kanban-board', stack: true })
     @!component('ui::components/kanban_board', { id: 'ks-kanban', columns: fixtures.kanbanColumns, exportable: true, moveUrlTemplate: '' })
   @end
+  @component('ui::kitchen_sink/block', { key: 'calendar', stack: true })
+    @!component('ui::components/calendar', fixtures.calendar)
+  @end
   @component('ui::kitchen_sink/block', { key: 'gantt-timeline', stack: true })
     @!component('ui::components/gantt_timeline', { id: 'ks-gantt', data: fixtures.gantt, exportable: true })
   @end

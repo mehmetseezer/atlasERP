@@ -4,8 +4,10 @@
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
+  auditDiff,
   ID,
   InputReader,
+  multiplyDecimals,
   type CommandHandlerRegistration,
   type HandlerContext,
   type QueryHandlerRegistration,
@@ -23,6 +25,7 @@ import {
   ReopenOpportunity,
   OpportunityMachine,
   type OpportunityStatus,
+  MoveOpportunity,
   type OpportunityDto,
   type OpportunityDetailDto,
   type OpportunityDocumentInput,
@@ -38,6 +41,7 @@ import {
   type OpportunityLineRefs,
   type OpportunityLineRow,
 } from './opportunity-line.ts'
+import { signalOpportunity } from './opportunity-signals.ts'
 
 export type OpportunityRow = {
   id: string
@@ -93,6 +97,7 @@ export function toOpportunity(r: OpportunityRow): OpportunityDto {
     lostNote: r.lost_note,
     status: r.status as OpportunityStatus,
     amountTotal: r.amount_total ?? '0',
+    weightedRevenue: multiplyDecimals(r.expected_revenue, r.probability, { percent: true }),
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -141,6 +146,22 @@ const columnsOf = (input: OpportunityInput) => ({
     lost_note: input.lostNote ?? '',
 })
 
+/** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
+function withCustom<T extends OpportunityInput>(value: T, input: unknown): T {
+  const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
+  if (custom === undefined) return value
+  if (!custom || typeof custom !== 'object' || Array.isArray(custom))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+  return { ...value, custom: custom as Record<string, unknown> }
+}
+
+/** Aşama kaydından okunan değerler */
+export interface StageIdValues {
+  readonly label: string
+  readonly probability: number
+  readonly requiresRevenue: boolean
+  readonly requiresClose: boolean
+}
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/opportunity-refs.ts). */
 export interface OpportunityRefs {
   partnerId(id: string): Promise<unknown>
@@ -149,14 +170,15 @@ export interface OpportunityRefs {
   campaignId(id: string): Promise<unknown>
   quotationId(id: string): Promise<unknown>
   lostReasonId(id: string): Promise<unknown>
+  stageIdValues(id: string): Promise<StageIdValues | undefined>
 }
 
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
-async function assertRefs(refs: OpportunityRefs, input: OpportunityInput, before?: OpportunityRow) {
+/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir. */
+async function assertRefs(refs: OpportunityRefs, input: OpportunityInput, before?: OpportunityRow, me?: string | null) {
   const links = [
     { path: 'partnerId', value: input.partnerId, old: before?.partner_id, find: refs.partnerId },
     { path: 'stageId', value: input.stageId, old: before?.stage_id, find: refs.stageId },
-    { path: 'ownerId', value: input.ownerId, old: before?.owner_id, find: refs.ownerId },
+    { path: 'ownerId', value: input.ownerId, old: before?.owner_id, find: (id: string) => (id === me ? Promise.resolve(true) : refs.ownerId(id)) },
     { path: 'campaignId', value: input.campaignId, old: before?.campaign_id, find: refs.campaignId },
     { path: 'quotationId', value: input.quotationId, old: before?.quotation_id, find: refs.quotationId },
     { path: 'lostReasonId', value: input.lostReasonId, old: before?.lost_reason_id, find: refs.lostReasonId },
@@ -172,6 +194,56 @@ async function assertRefs(refs: OpportunityRefs, input: OpportunityInput, before
   }
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
 }
+
+const READ_ALL = 'crm.opportunity.read-all'
+
+/**
+ * Kayıt kuralı "kendi kayıtları": crm.opportunity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
+ * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ */
+export async function visibleOpportunity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<OpportunityRow, 'owner_id'>) => boolean> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
+  const me = ctx.principal?.userId ?? null
+  return (row) => row.owner_id === null || row.owner_id === me
+}
+
+/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
+async function assignOwner<T extends Pick<OpportunityInput, 'ownerId'>>(ctx: HandlerContext, input: T, before?: OpportunityRow): Promise<T> {
+  const me = ctx.principal?.userId
+  if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
+  if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
+  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+}
+
+/**
+ * Bağlı kayda göre değerler ve zorunluluklar. Bağlantı değişince boş ya da elle değiştirilmemiş alan bağlı
+ * kayıttan dolar; bağlı kaydın istediği alanlar boşsa kayıt reddedilir.
+ */
+async function applyLinks<T extends Pick<OpportunityInput, 'stageId' | 'probability' | 'expectedRevenue' | 'expectedClose'>>(refs: OpportunityRefs, input: T, before?: OpportunityRow): Promise<T> {
+  let out = input
+  const issues: Array<{ path: string; message: string }> = []
+  const missing: string[] = []
+  if (out.stageId) {
+    const source = await refs.stageIdValues(out.stageId)
+    if (source && out.stageId !== before?.stage_id) {
+      if (out.probability === undefined || out.probability === before?.probability) out = { ...out, probability: source.probability }
+    }
+    if (source?.requiresRevenue && out.expectedRevenue === undefined) {
+      issues.push({ path: 'expectedRevenue', message: `"${source.label}" için zorunlu` })
+      missing.push('Beklenen gelir')
+    }
+    if (source?.requiresClose && out.expectedClose === undefined) {
+      issues.push({ path: 'expectedClose', message: `"${source.label}" için zorunlu` })
+      missing.push('Beklenen kapanış')
+    }
+    if (issues.length) throw new ValidationError(`"${source?.label}" için önce şu alanları doldurun: ${missing.join(', ')}.`, issues)
+  }
+  return out
+}
+
+/** Geçmişte görünen alan farkı */
+export const opportunityChanges = (before: OpportunityRow, after: OpportunityRow) =>
+  auditDiff({ ...toOpportunity(before) }, { ...toOpportunity(after) }, ['name', 'partnerId', 'stageId', 'expectedRevenue', 'expectedClose', 'probability', 'ownerId', 'campaignId', 'quotationId', 'lostReasonId', 'lostNote', 'status', 'amountTotal'])
 
 /** Kayıt ve satırları */
 async function detail(lines: ScopedTable<OpportunityLineRow>, row: OpportunityRow): Promise<OpportunityDetailDto> {
@@ -254,7 +326,9 @@ export async function applyOpportunityStep(
   const record = await detail(s.lines, before)
   const created = await s.actions.run(id, record)
   const target = RESULT_COLUMNS[id]
-  return save({ status: step.to, ...(target && created ? { [target]: created } : {}) })
+  const after = await save({ status: step.to, ...(target && created ? { [target]: created } : {}) })
+  await signalOpportunity(ctx, id, toOpportunity(after), toOpportunity(before))
+  return after
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
@@ -278,11 +352,11 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       const after = await applyOpportunityStep({ table, lines, actions }, ctx, before, id, { version: input.version })
-      ctx.audit.resource(RESOURCE, before.id)
+      ctx.audit.resource(RESOURCE, before.id, opportunityChanges(before, after))
       return detail(lines, after)
     },
   }
@@ -292,8 +366,8 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
   const list: QueryHandlerRegistration<Record<string, never>, OpportunityDto[]> = {
     query: ListOpportunities,
     access: READ,
-    async handle() {
-      return (await withOpportunityTotals(lines, await table.find({}, { orderBy: [['created_at', 'desc']] }))).map(toOpportunity)
+    async handle(_input, ctx) {
+      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity)
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, OpportunityDetailDto> = {
@@ -305,9 +379,9 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
       r.done()
       return { id }
     },
-    async handle(input) {
+    async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
       return detail(lines, row)
     },
   }
@@ -320,12 +394,14 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     access: CREATE,
     validate(input) {
       const r = new InputReader(input)
-      const value = { ...readOpportunityInput(r), lines: readOpportunityLines(input, r) }
+      const value = withCustom({ ...readOpportunityInput(r), lines: readOpportunityLines(input, r) }, input)
       r.done()
       return value
     },
-    async handle(input, ctx) {
-      await assertRefs(refs, input)
+    async handle(given, ctx) {
+      const owned = await assignOwner(ctx, given)
+      const input = await applyLinks(refs, owned)
+      await assertRefs(refs, input, undefined, ctx.principal?.userId)
       await assertOpportunityLineRefs(lineRefs, input.lines)
       const now = ctx.now().toISOString()
       const row: OpportunityRow = {
@@ -341,7 +417,9 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
       }
       await table.insert(row)
       await saveOpportunityLines(lines, ctx, row.id, input.lines)
+      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
+      await signalOpportunity(ctx, 'create', toOpportunity(row))
       return detail(lines, row)
     },
   }
@@ -353,21 +431,26 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const value = { ...readOpportunityInput(r), lines: readOpportunityLines(input, r) }
+      const value = withCustom({ ...readOpportunityInput(r), lines: readOpportunityLines(input, r) }, input)
       r.done()
       return { ...value, id, version }
     },
-    async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Fırsat bulunamadı.')
+    async handle(given, ctx) {
+      const before = await table.lockForUpdate({ id: given.id })
+      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
       assertEditable(before)
-      await assertRefs(refs, input, before)
+      const owned = await assignOwner(ctx, given, before)
+      const input = await applyLinks(refs, owned, before)
+      await assertRefs(refs, input, before, ctx.principal?.userId)
       await assertOpportunityLineRefs(lineRefs, input.lines, await lines.find({ opportunity_id: before.id }))
       const patch = { ...columnsOf(input), ...totalColumns(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       await saveOpportunityLines(lines, ctx, before.id, input.lines)
-      ctx.audit.resource(RESOURCE, before.id)
-      return detail(lines, { ...before, ...patch, version })
+      if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
+      const after: OpportunityRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id, opportunityChanges(before, after))
+      await signalOpportunity(ctx, 'update', toOpportunity(after), toOpportunity(before))
+      return detail(lines, after)
     },
   }
 
@@ -382,7 +465,7 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
       assertDeletable(row)
       try {
         await lines.delete({ opportunity_id: row.id })
@@ -393,9 +476,36 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await ctx.customFields.remove(RESOURCE, row.id)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }
 
-  return [create, update, remove, transition(table, lines, actions, QuoteOpportunity, 'quote'), transition(table, lines, actions, WinOpportunity, 'win'), transition(table, lines, actions, LoseOpportunity, 'lose'), transition(table, lines, actions, ReopenOpportunity, 'reopen')]
+  const move: CommandHandlerRegistration<{ id: string; stageId: string }, OpportunityDetailDto> = {
+    command: MoveOpportunity,
+    access: UPDATE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const stageId = r.text('stageId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) ?? ''
+      r.done()
+      return { id, stageId }
+    },
+    async handle(input, ctx) {
+      const before = await table.lockForUpdate({ id: input.id })
+      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      assertEditable(before)
+      if (before.stage_id === input.stageId) return detail(lines, before)
+      if (!(await refs.stageId(input.stageId))) throw new ValidationError('Geçersiz girdi', [{ path: 'stageId', message: 'kayıt bulunamadı' }])
+      const next = await applyLinks(refs, { stageId: input.stageId, ...(before.probability !== null ? { probability: before.probability } : {}), ...(before.expected_revenue !== null ? { expectedRevenue: before.expected_revenue } : {}), ...(before.expected_close !== null ? { expectedClose: before.expected_close } : {}) }, before)
+      const patch = { stage_id: input.stageId, probability: next.probability ?? null, updated_at: ctx.now().toISOString() }
+      const version = await table.updateVersioned({ id: before.id }, before.version, patch)
+      const after: OpportunityRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id, opportunityChanges(before, after))
+      await signalOpportunity(ctx, 'update', toOpportunity(after), toOpportunity(before))
+      return detail(lines, after)
+    },
+  }
+
+  return [create, update, remove, move, transition(table, lines, actions, QuoteOpportunity, 'quote'), transition(table, lines, actions, WinOpportunity, 'win'), transition(table, lines, actions, LoseOpportunity, 'lose'), transition(table, lines, actions, ReopenOpportunity, 'reopen')]
 }

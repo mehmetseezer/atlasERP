@@ -76,6 +76,8 @@ export interface HttpRequestContext {
   readonly turboFrame: string | undefined
   /** İstemci Turbo Stream yanıtı kabul ediyor mu. */
   readonly acceptsTurboStream: boolean
+  /** Oturumdaki kullanıcı (varsayılan değer için; yetki yine bus'ta denetlenir). */
+  readonly userId: string | undefined
   readonly commands: CommandBus
   readonly queries: QueryBus
   /** Kayıt ekranındaki genişleme yuvasına katkı yapan, kullanıcının görebildiği paneller (render edilmiş). */

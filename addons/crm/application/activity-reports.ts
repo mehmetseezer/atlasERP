@@ -12,7 +12,7 @@ import {
   type ActivityReportId,
   type ActivityReportInput,
 } from '../contracts/index.ts'
-import { toActivity, type ActivityRow } from './activity.ts'
+import { toActivity, visibleActivity, type ActivityRow } from './activity.ts'
 
 const EXPORT = { permission: 'crm.activity.export' } as const
 const REPORT = { permission: 'crm.activity.report' } as const
@@ -71,15 +71,15 @@ export function activityReportQueryHandlers(table: ScopedTable<ActivityRow>) {
   const all: QueryHandlerRegistration<Record<string, never>, ActivityDto[]> = {
     query: ExportActivities,
     access: EXPORT,
-    async handle() {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).map(toActivity)
+    async handle(_input, ctx) {
+      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx))).map(toActivity)
     },
   }
-  async function run(input: ActivityReportInput): Promise<ActivityReportDto> {
+  async function run(input: ActivityReportInput, ctx: Parameters<typeof visibleActivity>[0]): Promise<ActivityReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<ActivityRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (await table.find(where, { orderBy: [['created_at', 'desc']] })).map(toActivity)
+    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx))).map(toActivity)
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

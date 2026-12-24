@@ -10,6 +10,7 @@ import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
 import type { OutputInput } from './reports.ts'
+import type { FeaturesInput } from './features.ts'
 
 export const DEFINITION_VERSION = 1
 
@@ -23,7 +24,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition extends AccessInput, OutputInput {
+export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -90,6 +91,7 @@ function checkFieldShapes(fields: unknown, at = 'fields') {
       'options?': 'array',
       'target?': 'string',
       'pattern?': 'string',
+      'copyFrom?': 'string',
     })
     list(field.options).forEach((o, j) =>
       shape(`${at}[${i}].options[${j}]`, o, { 'value': 'string', 'label?': 'string' })
@@ -133,6 +135,16 @@ export function readDefinition(text: string): EntityDefinition {
     'panels?': 'array',
     'export?': 'boolean',
     'reports?': 'array',
+    'publishes?': 'array',
+    'notifies?': 'array',
+    'reminders?': 'array',
+    'timeline?': 'boolean',
+    'ownership?': 'object',
+    'board?': 'object',
+    'requiredBy?': 'object',
+    'measures?': 'array',
+    'calendar?': 'object',
+    'customFields?': 'boolean',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -171,6 +183,7 @@ export function readDefinition(text: string): EntityDefinition {
   )
   checkListens(d.listens)
   checkReports(d.reports)
+  checkFeatures(d)
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -198,12 +211,39 @@ export function checkListens(listens: unknown): void {
   })
 }
 
+function checkNames(at: string, value: Record<string, unknown>, keys: readonly string[]): void {
+  for (const key of keys)
+    if (!list(value[key]).every((x) => typeof x === 'string')) throw new PlanError(`${at}.${key}: metin listesi olmalı`)
+}
+
+/** Kaydın kendi yeteneklerinin biçimi (features.ts). */
+function checkFeatures(d: Record<string, unknown>): void {
+  list(d.publishes).forEach((p, i) => {
+    const at = `publishes[${i}]`
+    checkNames(at, shape(at, p, { 'event': 'string', 'on': 'string', 'fields?': 'array' }), ['fields'])
+  })
+  list(d.notifies).forEach((n, i) => {
+    const at = `notifies[${i}]`
+    checkNames(at, shape(at, n, { 'id': 'string', 'on': 'string', 'to': 'array', 'title': 'string' }), ['to'])
+  })
+  list(d.reminders).forEach((r, i) => {
+    const at = `reminders[${i}]`
+    checkNames(at, shape(at, r, { 'id': 'string', 'date': 'string', 'to': 'array', 'title': 'string', 'days?': 'number', 'states?': 'array' }), ['to', 'states'])
+  })
+  if (d.ownership) shape('ownership', d.ownership, { 'field': 'string' })
+  if (d.board) checkNames('board', shape('board', d.board, { 'by': 'string', 'order?': 'string', 'amount?': 'string', 'fields?': 'array', 'states?': 'array', 'label?': 'string' }), ['fields', 'states'])
+  if (d.requiredBy) checkTexts('requiredBy.rules', shape('requiredBy', d.requiredBy, { 'field': 'string', 'rules': 'object' }).rules)
+  list(d.measures).forEach((m, i) =>
+    shape(`measures[${i}]`, m, { 'name': 'string', 'label?': 'string', 'left': 'string', 'right': 'string', 'percent?': 'boolean' })
+  )
+  if (d.calendar) shape('calendar', d.calendar, { 'date': 'string', 'label?': 'string' })
+}
+
 function checkReports(reports: unknown): void {
   list(reports).forEach((r, i) => {
     const at = `reports[${i}]`
-    const report = shape(at, r, { 'id': 'string', 'label?': 'string', 'date?': 'string', 'filters?': 'array', 'groups?': 'array', 'totals?': 'array' })
-    for (const key of ['filters', 'groups', 'totals'])
-      if (!list(report[key]).every((x) => typeof x === 'string')) throw new PlanError(`${at}.${key}: metin listesi olmalı`)
+    const report = shape(at, r, { 'id': 'string', 'label?': 'string', 'date?': 'string', 'filters?': 'array', 'groups?': 'array', 'totals?': 'array', 'states?': 'array' })
+    checkNames(at, report, ['filters', 'groups', 'totals', 'states'])
   })
 }
 
@@ -286,6 +326,7 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.options ? { options: f.options } : {}),
   ...(f.target ? { target: [f.target.module, f.target.entity].filter(Boolean).join('.') } : {}),
   ...(f.pattern ? { pattern: f.pattern } : {}),
+  ...(f.copyFrom ? { copyFrom: f.copyFrom } : {}),
 })
 
 /** Denetlenmiş satır tanımını dosyadaki biçimine çevirir. */

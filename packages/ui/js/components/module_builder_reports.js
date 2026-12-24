@@ -19,7 +19,11 @@ export const reportMethods = {
     if (part === 'filters') return [...status, ...of(CODED)]
     if (part === 'groups') return [...status, ...of(CODED), ...of(['text']), { value: 'name:month', name: 'month', label: 'Ay' }]
     const lines = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]) : []
-    return [...lines.map((c) => ({ value: `total:${c.key}`, name: this.totalName(c.key), label: this.totals[c.key].label || c.label })), ...of(NUMERIC)]
+    return [
+      ...lines.map((c) => ({ value: `total:${c.key}`, name: this.totalName(c.key), label: this.totals[c.key].label || c.label })),
+      ...of(NUMERIC),
+      ...this.measures.filter((m) => m.name.trim()).map((m) => ({ value: `measure:${m.key}`, name: m.name.trim(), label: m.label || m.name })),
+    ]
   },
   addReport() {
     const text = new Set(this.fields.filter((f) => f.type === 'text').map((f) => `field:${f.key}`))
@@ -35,6 +39,7 @@ export const reportMethods = {
       filters: all('filters'),
       groups: all('groups'),
       totals: all('totals'),
+      states: [],
     })
     this.hasExport = true
   },
@@ -54,6 +59,7 @@ export const reportMethods = {
       filters: keys('filters', r.filters || this.reportChoices('filters').map((x) => x.name)),
       groups: keys('groups', r.groups || []),
       totals: keys('totals', r.totals || this.reportChoices('totals').map((x) => x.name)),
+      states: this.stateKeys(r.states),
     }))
     this.reportsExisting = this.reports.length > 0
     this.hasExport = this.exportExisting = Boolean(d.export) || this.reportsExisting
@@ -75,6 +81,7 @@ export const reportMethods = {
               filters: names('filters', r.filters),
               groups: names('groups', r.groups),
               totals: names('totals', r.totals),
+              ...this.stateIds(r.states),
             })),
           }
         : {}),

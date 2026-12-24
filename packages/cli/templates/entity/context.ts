@@ -8,6 +8,7 @@ import type { Lines } from '../../src/lines.ts'
 import type { Machine } from '../../src/machine.ts'
 import { pascal, q, snake } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
+import type { Features } from '../../src/features.ts'
 import type { Output } from '../../src/reports.ts'
 
 export interface EntityContext {
@@ -38,6 +39,8 @@ export interface EntityContext {
   readonly access: Access
   /** Dışa aktarma ve raporlar; dosyaları reports.ts şablonundan gelir. */
   readonly output: Output
+  /** Olay, bildirim, pano gibi kendi yetenekleri; dosyaları features.ts şablonundan gelir. */
+  readonly features: Features
 }
 
 /** `entity`: satır tablosunun adları ve alanları (order → order-line). */
@@ -109,3 +112,24 @@ function assertFilled(row: ${c.pascal}Row, id: keyof typeof REQUIRED) {
 
 `
     : ''
+
+// --- Kaydın kendi yetenekleri (features.ts): kaydı okuyan ve yazan bütün şablonların ortak satırları ---
+
+export const hasSignals = (c: EntityContext) => c.features.publishes.length + c.features.notifies.length > 0
+/** Kaydetmeden sonra eski ve yeni hâl karşılaştırılıyor */
+export const hasAfter = (c: EntityContext) => hasSignals(c) || c.features.timeline
+export const visibleName = (c: EntityContext) => `visible${c.pascal}`
+export const signalName = (c: EntityContext) => `signal${c.pascal}`
+export const changesName = (c: EntityContext) => `${c.camel}Changes`
+/** Kaydı döndüren satırdaki görünürlük koşulu: `row` başkasınınsa kayıt yokmuş gibi davranılır. */
+export const hidden = (c: EntityContext, row: string, ctx = 'ctx'): string => (c.features.owner ? ` || !(await ${visibleName(c)}(${ctx}))(${row})` : '')
+export const visibleRows = (c: EntityContext, rows: string): string => (c.features.owner ? `(${rows}).filter(await ${visibleName(c)}(ctx))` : rows)
+
+/** Kaydedilen satırın audit farkı ve sinyali; `after` ve `before` satır ifadeleridir. */
+export function afterSave(c: EntityContext, on: string, after: string, before: string | undefined, indent: string, id = `${after}.id`, ctx = 'ctx'): string {
+  const lines = [
+    `${ctx}.audit.resource(RESOURCE, ${id}${c.features.timeline && before ? `, ${changesName(c)}(${before}, ${after})` : ''})`,
+    ...(hasSignals(c) ? [`await ${signalName(c)}(${ctx}, ${on}, to${c.pascal}(${after})${before ? `, to${c.pascal}(${before})` : ''})`] : []),
+  ]
+  return lines.map((l) => `\n${indent}${l}`).join('')
+}

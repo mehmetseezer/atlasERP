@@ -1,0 +1,40 @@
+{{--
+  Ay takvimi: haftalar pazartesi başlar.
+  days: görünen günler (YYYY-AA-GG, tam haftalar), items: [{ date, title, href, tag, done }],
+  previous / next / todayHref: ay değiştirme bağlantıları.
+--}}
+@let(month = $props.get('month'))
+@let(days = $props.get('days') || [])
+@let(today = $props.get('today'))
+@let(items = $props.get('items') || [])
+@let(names = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'])
+@let(heading = new Date(month + '-01T00:00:00Z').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }))
+<section class="ax-month" aria-label="{{ heading }}">
+  <header class="ax-month__bar">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-chevron-left', href: $props.get('previous'), attributes: { 'aria-label': 'Önceki ay', 'title': 'Önceki ay' } })
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-chevron-right', href: $props.get('next'), attributes: { 'aria-label': 'Sonraki ay', 'title': 'Sonraki ay' } })
+    <h2>{{ heading }}</h2>
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', text: 'Bugün', href: $props.get('todayHref') })
+  </header>
+  <div class="ax-month__scroll">
+    <div class="ax-month__grid">
+      @each(name in names)
+        <div class="ax-month__name">{{ name }}</div>
+      @end
+      @each(day in days)
+        @let(list = items.filter((x) => x.date === day))
+        <div class="ax-month__day {{ day.startsWith(month) ? '' : 'is-outside' }} {{ day === today ? 'is-today' : '' }}" data-date="{{ day }}">
+          <span class="ax-month__number" aria-current="{{ day === today ? 'date' : 'false' }}">{{ Number(day.slice(8)) }}</span>
+          @each(item in list)
+            <a class="ax-month__item {{ item.done ? 'is-done' : '' }}" href="{{ item.href }}" title="{{ item.tag ? item.tag + ': ' + item.title : item.title }}">
+              @if(item.tag)
+                <b>{{ item.tag }}</b>
+              @end
+              {{ item.title }}
+            </a>
+          @end
+        </div>
+      @end
+    </div>
+  </div>
+</section>

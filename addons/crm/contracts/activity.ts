@@ -1,5 +1,5 @@
 /** Aktiviteler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
 
 /** Tür seçenekleri */
 export const ActivityKindOptions = [
@@ -35,6 +35,8 @@ export interface ActivityInput {
   readonly leadId?: string
   readonly durationMin?: number
   readonly outcome?: string
+  /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 /** İzin: crm.activity.read */
@@ -81,3 +83,7 @@ export const ListActivityLinkChoices = defineQuery<
   { readonly source: 'baseUser' },
   Array<{ readonly value: string; readonly label: string }>
 >('crm.list-activity-link-choices.v1')
+/** İzin: crm.activity.read. Şirketin özel alan tanımları ve kaydın değerleri. */
+export const GetActivityCustomFields = defineQuery<{ readonly id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }>(
+  'crm.get-activity-custom-fields.v1'
+)

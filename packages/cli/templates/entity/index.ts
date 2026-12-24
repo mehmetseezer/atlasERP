@@ -10,6 +10,8 @@ import {
   isNumeric,
   isTextual,
   keyField,
+  isUser,
+  ME,
   resetOf,
   rowType,
   sqlColumn,
@@ -20,8 +22,12 @@ import type { LineTotal } from '../../src/lines.ts'
 import { lowerFirst, pascal, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import {
+  afterSave,
   commandInput,
   detailType,
+  hasAfter,
+  hasSignals,
+  hidden,
   foreignImports,
   editableStates,
   hasRequired,
@@ -40,8 +46,38 @@ import {
   selects,
   sequenceName,
   totalsOf,
+  visibleName,
+  visibleRows,
   type EntityContext,
 } from './context.ts'
+import {
+  contractTypes,
+  customController,
+  customFieldsQuery,
+  customMember,
+  customReader,
+  customView,
+  featureContracts,
+  featureHelpers,
+  givenName,
+  hasViews,
+  linkAdapters,
+  linkHint,
+  linkMembers,
+  linkTypes,
+  measureMembers,
+  measureValues,
+  moveCommand,
+  moveHandler,
+  prepareInput,
+  readCustom,
+  saveCustom,
+  signalImport,
+  timelineController,
+  timelineQuery,
+  timelineView,
+  viewsController,
+} from './features.ts'
 import {
   accessContracts,
   approvalBanner,
@@ -200,7 +236,7 @@ export const Load${seedsName(c)} = defineCommand<Record<string, never>, { readon
 `
     : ''
   return `/** ${c.pluralLabel} sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery } from '@atlas/sdk'
+import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery${contractTypes(c).map((t) => `, ${t}`).join('')} } from '@atlas/sdk'
 ${c.lines ? `import type { ${c.lines.entity.pascal}Dto, ${c.lines.entity.pascal}Input } from './${c.lines.entity.name}.ts'\n` : ''}
 ${options}export interface ${c.pascal}Dto {
   readonly id: string
@@ -210,14 +246,14 @@ ${dto}${m ? `\n  readonly status: ${statusType(c)}` : ''}${
       : ''
   }${totalsOf(c)
     .map((t) => `\n  /** ${t.label} */\n  readonly ${t.name}: string`)
-    .join('')}
+    .join('')}${measureMembers(c)}
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
 }
 
 export interface ${c.pascal}Input {
-${input}
+${input}${customMember(c)}
 }
 ${
     c.lines
@@ -247,7 +283,7 @@ export const Update${c.pascal} = defineCommand<
 >(${q(msg(c, 'update'))})
 /** İzin: ${perm(c, 'delete')} */
 export const Delete${c.pascal} = defineCommand<{ readonly id: string }, void>(${q(msg(c, 'delete'))})
-${seeds}${machine}${accessContracts(c)}`
+${seeds}${machine}${accessContracts(c)}${featureContracts(c)}`
 }
 
 /** Denetlenmiş metin değerin TS karşılığı. */
@@ -310,6 +346,9 @@ export function inputHelpers(fields: readonly Field[]): string[] {
   ]
 }
 
+/** Kullanıcının kendini seçebildiği alan: kaydın sahibi ya da varsayılanı oturumdaki kullanıcı olan bağlantı */
+const ownFieldOf = (c: EntityContext) => (f: Field) => isUser(f) && (f === c.features.owner || f.default === ME)
+
 export function application(c: EntityContext): string {
   const code = c.fields.find((f) => f.type === 'code')
   const key = keyField(c.fields)
@@ -345,7 +384,9 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   // Durumsuz belge kaydedilince kesindir; tamlık denetimi kayıtta, durumlu belgede geçişte yapılır.
   const checkOnSave = !!L && !m
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
-  const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave
+  const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields
+  const given = givenName(c)
+  const mine = refs.filter(ownFieldOf(c))
   const machineImports = m
     ? [...m.transitions.map((t) => transitionCommand(c, t.id)), machineName(c), `type ${statusType(c)}`]
     : []
@@ -357,6 +398,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
     `Update${c.pascal}`,
     ...machineImports,
     ...selects(c).map((f) => `type ${selectType(c, f)}`),
+    ...(c.features.board?.link ? [moveCommand(c)] : []),
     ...(c.seeds?.length ? [seedsName(c), `Load${seedsName(c)}`] : []),
     `type ${c.pascal}Dto`,
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : []),
@@ -400,22 +442,22 @@ function assertComplete(items: Parameters<typeof ${c.camel}Problems>[0]) {
 ${patchTotals}`
     : ''
   const read = (what: string) =>
-    L ? `{ ...${what}(r), lines: read${L.pluralPascal}(input, r) }` : `${what}(r)`
+    readCustom(c, L ? `{ ...${what}(r), lines: read${L.pluralPascal}(input, r) }` : `${what}(r)`)
   const assertLines = (before: string) =>
     (lineRefs
       ? `\n      await assert${L!.pascal}Refs(lineRefs, input.lines${before})`
       : '') + (checkOnSave ? '\n      assertComplete(input.lines)' : '')
   const refHelpers = refs.length
     ? `
-/** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/${c.name}-refs.ts). */
+${linkTypes(c)}/** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/${c.name}-refs.ts). */
 export interface ${c.pascal}Refs {
-${refs.map((f) => `  ${f.name}(id: string): Promise<unknown>`).join('\n')}
+${refs.map((f) => `  ${f.name}(id: string): Promise<unknown>`).join('\n')}${linkMembers(c)}
 }
 
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
-async function assertRefs(refs: ${c.pascal}Refs, input: ${c.pascal}Input, before?: ${c.pascal}Row) {
+/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir.${mine.length ? ' Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir.' : ''} */
+async function assertRefs(refs: ${c.pascal}Refs, input: ${c.pascal}Input, before?: ${c.pascal}Row${mine.length ? ', me?: string | null' : ''}) {
   const links = [
-${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before?.${f.column}, find: refs.${f.name} },`).join('\n')}
+${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before?.${f.column}, find: ${mine.includes(f) ? `(id: string) => (id === me ? Promise.resolve(true) : refs.${f.name}(id))` : `refs.${f.name}`} },`).join('\n')}
   ]
   const issues: Array<{ path: string; message: string }> = []
   for (const { path, value, old, find } of links) {
@@ -484,19 +526,25 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
+      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(\`"\${step.label}" bu durumda yapılamaz (şu an: \${statusLabel(before.status)}).\`, [])${
         step
           ? `
       const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version })
-      ctx.audit.resource(RESOURCE, before.id)
+      ${c.features.timeline ? `ctx.audit.resource(RESOURCE, before.id, ${c.camel}Changes(before, after))` : 'ctx.audit.resource(RESOURCE, before.id)'}
       return ${result('after')}`
           : `${hasRequired(c) ? '\n      assertFilled(before, id)' : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
-      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const version = await table.updateVersioned({ id: before.id }, input.version, patch)${
+        hasAfter(c)
+          ? `
+      const after: ${c.pascal}Row = { ...before, ...patch, version }${afterSave(c, 'id', 'after', 'before', '      ')}
+      return ${result('after')}`
+          : `
       ctx.audit.resource(RESOURCE, before.id)
       return ${result('{ ...before, ...patch, version }')}`
+      }`
       }
     },
   }
@@ -508,17 +556,17 @@ function transition(
  * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
  */
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
-import {
+import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,
-  type CommandHandlerRegistration,${step ? '\n  type HandlerContext,' : ''}
+  InputReader,${c.features.measures.length ? '\n  multiplyDecimals,' : ''}
+  type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
 import {
   ${contractImports.join(',\n  ')},
 } from '../contracts/index.ts'
-${lineImports}
+${lineImports}${signalImport(c)}
 export type ${c.pascal}Row = {
   id: string
   company_id: string
@@ -549,7 +597,7 @@ ${helpers.join('\n')}
 export function to${c.pascal}(r: ${c.pascal}Row): ${c.pascal}Dto {
   return {
     id: r.id,
-${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${hasApproval(c) ? '\n    approvalRequestId: r.approval_request_id,\n    approvalNote: r.approval_note,' : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}
+${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${hasApproval(c) ? '\n    approvalRequestId: r.approval_request_id,\n    approvalNote: r.approval_note,' : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}${measureValues(c)}
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -569,13 +617,13 @@ export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
 const columnsOf = (input: ${c.pascal}Input) => ({
 ${columns}
 })
-${unique}${refHelpers}${lineHelpers}${machineHelpers}
+${customReader(c)}${unique}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
 export function ${c.camel}QueryHandlers(${handlerParams}) {
   const list: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: List${c.pluralPascal},
     access: READ,
-    async handle() {
-      return (await ${totals.length ? `with${c.pascal}Totals(lines, await table.find({}, { orderBy: ${order} }))` : `table.find({}, { orderBy: ${order} })`}).map(to${c.pascal})
+    async handle(${c.features.owner ? '_input, ctx' : ''}) {
+      return (await ${totals.length ? `with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find({}, { orderBy: ${order} })`)})` : c.features.owner ? `table.find({}, { orderBy: ${order} })).filter(await ${visibleName(c)}(ctx)` : `table.find({}, { orderBy: ${order} })`}).map(to${c.pascal})
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, ${detailType(c)}> = {
@@ -587,9 +635,9 @@ export function ${c.camel}QueryHandlers(${handlerParams}) {
       r.done()
       return { id }
     },
-    async handle(input) {
+    async handle(input${c.features.owner ? ', ctx' : ''}) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
+      if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       return ${result('row')}
     },
   }
@@ -606,7 +654,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       r.done()
       return value
     },
-    async handle(input, ctx) {${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input)' : ''}${assertLines('')}
+    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
@@ -616,8 +664,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
         created_at: now,
         updated_at: now,
       }
-      await table.insert(row)${L ? `\n      await save${L.pluralPascal}(lines, ctx, row.id, input.lines)` : ''}
-      ctx.audit.resource(RESOURCE, row.id)
+      await table.insert(row)${L ? `\n      await save${L.pluralPascal}(lines, ctx, row.id, input.lines)` : ''}${saveCustom(c, 'row.id')}${hasSignals(c) ? afterSave(c, "'create'", 'row', undefined, '      ') : '\n      ctx.audit.resource(RESOURCE, row.id)'}
       return ${result('row')}
     },
   }
@@ -633,13 +680,19 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       r.done()
       return { ...value, id, version }
     },
-    async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before)' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
+    async handle(${given}, ctx) {
+      const before = await table.lockForUpdate({ id: ${given}.id })
+      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
       const patch = { ...columnsOf(input),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
-      const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}
+      const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
+        hasAfter(c)
+          ? `
+      const after: ${c.pascal}Row = { ...before, ...patch, version }${afterSave(c, "'update'", 'after', 'before', '      ')}
+      return ${result('after')}`
+          : `
       ctx.audit.resource(RESOURCE, before.id)
-      return ${result('{ ...before, ...patch, version }')}
+      return ${result('{ ...before, ...patch, version }')}`
+      }
     },
   }
 
@@ -654,7 +707,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? `\n      ${editableStates(c).length ? 'assertDeletable' : 'assertEditable'}(row)` : ''}
+      if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? `\n      ${editableStates(c).length ? 'assertDeletable' : 'assertEditable'}(row)` : ''}
       try {${L ? `\n        await lines.delete({ ${parentColumn(c)}: row.id })` : ''}
         await table.delete({ id: row.id })
       } catch (error) {
@@ -662,12 +715,12 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
         if (error instanceof ConflictError)
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
-      }
+      }${c.features.customFields ? '\n      await ctx.customFields.remove(RESOURCE, row.id)' : ''}
       ctx.audit.resource(RESOURCE, row.id)
     },
   }
 
-${
+${moveHandler(c, result)}${
   c.seeds?.length
     ? `  const loadDefaults: CommandHandlerRegistration<Record<string, never>, { added: number }> = {
     command: Load${seedsName(c)},
@@ -695,7 +748,7 @@ ${
 
 `
     : ''
-}  return [create, update, remove${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+}  return [create, update, remove${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
 }
 `
 }
@@ -727,7 +780,7 @@ ${fields
       ? `  ${f.name}: (id) => bus().ask(${queryName(r, r.getQuery!)}, { ${r.getKey ? `${r.getKey}: id` : 'id'} }),`
       : `  ${f.name}: (id) => t.${r.tableProp}.findOne({ id }),`
   })
-  .join('\n')}
+  .join('\n')}${linkAdapters(c, (r, id) => `bus().ask(${queryName(r, r.getQuery!)}, { ${r.getKey ? `${r.getKey}: ${id}` : id} })`).map((l) => `\n${l}`).join('')}
 })
 `
 }
@@ -751,13 +804,15 @@ function displayValue(c: EntityContext, f: Field, v: string): string {
   return v
 }
 
+
 export function controller(c: EntityContext): string {
+  const selfPick = ownFieldOf(c)
   const key = keyField(c.fields)
   const title = titleField(c.fields)
   const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
   const L = c.lines?.entity
   const totals = totalsOf(c)
-  const needs = (t: string) => listed.some((f) => f.type === t) || totals.some((x) => x.type === t)
+  const needs = (t: string) => listed.some((f) => f.type === t) || totals.some((x) => x.type === t) || c.features.measures.some((x) => x.type === t)
   const fmt = [
     ...(needs('date') ? ["const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')"] : []),
     ...(needs('money')
@@ -820,7 +875,15 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-`,
+${
+  c.fields.some(selfPick)
+    ? `
+/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
+const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+`
+    : ''
+}`,
           ...targets.map(optionsOf),
         ]
       : []),
@@ -833,6 +896,7 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   const inputs = inputFields(c.fields)
   const defaults = inputs.filter((f) => f.default !== undefined && f.default !== '')
   const today = defaults.some((f) => f.default === 'today')
+  const me = defaults.some((f) => f.default === ME && f.type === 'relation')
   const seeds = c.seeds?.length ? seedsName(c) : undefined
   const inputValue = (f: Field) => {
     if (f.type === 'bool') return `${f.name}: v.${f.name} === 'true'`
@@ -855,6 +919,8 @@ import {
     ...[...ownImports].filter((n) => n !== `List${c.pluralPascal}`),
     ...(targets.some((r) => r.module) ? [choicesQuery(c)] : []),
     ...(hasLookups(c) ? [linkedQuery(c)] : []),
+    ...(c.features.customFields ? [customFieldsQuery(c)] : []),
+    ...(c.features.timeline ? [timelineQuery(c)] : []),
     ...(c.access.panelSlot ? [panelSlotName(c)] : []),
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
@@ -925,15 +991,15 @@ ${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon:
 }
 `
       : ''
-  }
+  }${viewsController(c)}${customController(c)}${timelineController(c)}
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate]${c.output.export ? ', reports' : ''}${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
+  const [${c.features.owner ? 'all' : 'rows'}, [canCreate]${c.output.export ? ', reports' : ''}${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
     ctx.queries.ask(List${c.pluralPascal}, {}),
     can(ctx),${c.output.export ? '\n    outputs(ctx),' : ''}${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
-  ])
+  ])${c.features.owner ? `\n  const rows = ${c.camel}Mine(ctx, all)` : ''}
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
+    canCreate,${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
     rows: rows.map((d) => ({
       id: d.id,
       cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],
@@ -943,7 +1009,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 interface Values {
-  ${inputs.map((f) => `${f.name}: string`).join('\n  ')}${L ? '\n  lines: LineValues[]' : ''}
+  ${inputs.map((f) => `${f.name}: string`).join('\n  ')}${L ? '\n  lines: LineValues[]' : ''}${c.features.customFields ? '\n  custom?: Record<string, unknown> | undefined' : ''}
 }
 
 async function form(
@@ -981,14 +1047,14 @@ async function form(
                 f.type === 'select'
                   ? [`        ${f.name}: ${selectOptions(c, f)},`]
                   : f.type === 'relation'
-                    ? [`        ${f.name}: withCurrent(${relationVar(c.relations[f.name]!)}, values.${f.name}),`]
+                    ? [`        ${f.name}: withCurrent(${selfPick(f) ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, values.${f.name}),`]
                     : []
               )
               .join('\n')}\n      },`
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}
+      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.timeline ? '\n      timeline: record ? await timelineOf(ctx, record.id) : [],' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
@@ -1016,19 +1082,19 @@ const read = (ctx: HttpRequestContext): Values => ({
  */
 const inputOf = (v: Values) =>
   ({
-    ${inputs.map(inputValue).join(',\n    ')},${L ? '\n    lines: lineInputs(v.lines),' : ''}
+    ${inputs.map(inputValue).join(',\n    ')},${L ? '\n    lines: lineInputs(v.lines),' : ''}${c.features.customFields ? '\n    ...(v.custom ? { custom: v.custom } : {}),' : ''}
   }) as ${commandInput(c)}
 
 ${
   defaults.length
     ? `/** Yeni kayıt formunda dolu gelen değerler */
-const defaults = (): Partial<Values> => ({
-  ${defaults.map((f) => `${f.name}: ${f.type === 'date' && f.default === 'today' ? 'localDate(new Date())' : q(f.type === 'bool' && f.default === 'false' ? '' : f.default!)}`).join(',\n  ')},
+const defaults = (${me ? 'ctx: HttpRequestContext' : ''}): Partial<Values> => ({
+  ${defaults.map((f) => `${f.name}: ${f.type === 'date' && f.default === 'today' ? 'localDate(new Date())' : f.type === 'relation' ? "ctx.userId ?? ''" : q(f.type === 'bool' && f.default === 'false' ? '' : f.default!)}`).join(',\n  ')},
 })
 
 `
     : ''
-}export const create = (ctx: HttpRequestContext) => form(ctx, undefined, ${defaults.length ? 'defaults()' : '{}'}, {})
+}export const create = (ctx: HttpRequestContext) => form(ctx, undefined, ${defaults.length ? (me ? 'defaults(ctx)' : 'defaults()') : '{}'}, {})
 ${
   seeds
     ? `
@@ -1040,7 +1106,7 @@ export async function loadDefaults(ctx: HttpRequestContext): Promise<HttpRespons
     : ''
 }
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = read(ctx)
+  const v = ${c.features.customFields ? '{ ...read(ctx), custom: await customInput(ctx) }' : 'read(ctx)'}
   try {
     const record = await ctx.commands.dispatch(Create${c.pascal}, inputOf(v))
     return respond.redirect(\`\${ctx.url(\`\${PREFIX}.show\`, { id: record.id })}?saved=1\`)
@@ -1056,7 +1122,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })
-  const v = read(ctx)
+  const v = ${c.features.customFields ? '{ ...read(ctx), custom: await customInput(ctx) }' : 'read(ctx)'}
   try {
     await ctx.commands.dispatch(Update${c.pascal}, {
       ...inputOf(v),
@@ -1144,7 +1210,7 @@ export function listView(c: EntityContext): string {
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: ${q(c.pluralLabel)}, active: true }],
-    groups: ${c.output.export ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${c.output.export ? "), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]" : ''}
+    groups: ${c.output.export || hasViews(c) ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${c.output.export || hasViews(c) ? ')' : ''}${hasViews(c) ? ", { caption: 'Görünüm', items: views }" : ''}${c.output.export ? ", ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])" : ''}${c.output.export || hasViews(c) ? ']' : ''}
   })${
     c.seeds?.length
       ? `
@@ -1174,11 +1240,11 @@ ${cells}
 `
 }
 
-export function formControl(f: Field): string {
+export function formControl(f: Field, hint?: string): string {
   // Numara kayıt açılınca verilir; `number` controller'dan gelir.
   if (f.type === 'number')
     return `@!component('ui::components/input', { name: ${q(f.name)}, label: ${q(f.label)}, value: number, placeholder: 'Kaydedince verilir', readonly: true })`
-  const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}`
+  const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}${hint ? `, hint: ${q(hint)}` : ''}`
   switch (f.type) {
     case 'textarea':
       return `@!component('ui::components/textarea', { ${common}, rows: 3, readonly: !editable })`
@@ -1205,10 +1271,16 @@ export function formControl(f: Field): string {
 export function formView(c: EntityContext): string {
   const main = c.fields.filter((f) => f.type !== 'textarea')
   const notes = c.fields.filter((f) => f.type === 'textarea')
+  const measureInputs = c.features.measures.length
+    ? `
+          @each(m in measures)
+            @!component('ui::components/input', { name: '', label: m.label, value: m.value, readonly: true, hint: 'Hesaplanır' })
+          @end`
+    : ''
   const group = (title: string, fields: readonly Field[]) =>
     fields.length
       ? `        @component('ui::components/field_group', { title: ${q(title)} })
-${fields.map((f) => `          ${formControl(f)}`).join('\n')}
+${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${title === c.label ? measureInputs : ''}
         @end`
       : ''
   return `{{-- ${c.module.name} · ${c.label} kaydı (üreten: atlas make:entity) --}}
@@ -1250,8 +1322,8 @@ ${fields.map((f) => `          ${formControl(f)}`).join('\n')}
       <div class="ax-form-grid">
 ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
       </div>
-    @end${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
-  </form>${panelsView(c)}
+    @end${customView(c)}${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
+  </form>${panelsView(c)}${timelineView(c)}
 @end
 `
 }

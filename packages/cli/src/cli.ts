@@ -16,6 +16,7 @@ import { makeSettings, makeSettingsFrom, updateSettingsFrom } from './generators
 import type { CallInput } from './machine.ts'
 import { readPageInput } from './pages.ts'
 import { PlanError, type Plan } from './plan.ts'
+import { readFeatures, type FeaturesInput } from './features.ts'
 import type { ReportInput } from './reports.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
@@ -56,6 +57,10 @@ Kullanım:
                                   "groups":["partnerId","month"],"totals":["amountTotal"]}]']
                     Ölçütlü rapor: dönem, süzgeç, gruplama, grafik, toplam ve CSV. Verilmeyen liste
                     ("filters", "groups", "totals") kaydın uygun bütün alanlarından gelir.
+                    "states" raporu yalnızca o durumlardaki kayıtlarla sınırlar.
+                    [--features '{"board":{"by":"status"},"timeline":true}']   Görünüm ve otomasyon bölümleri:
+                    publishes, notifies, reminders, timeline, ownership, board, calendar, measures, requiredBy,
+                    customFields. Biçimleri README "Görünüm ve otomasyon" başlığındadır.
   atlas contracts:list <modül>
                     Modülün erişebildiği komutlar, dinleyebildiği olaylar ve panel yuvaları (girdileriyle).
   atlas make:entity <modül> --from <tanım.json>
@@ -83,6 +88,7 @@ Alanlar: ad:tür[!][~varsayılan][=Etiket], virgülle ayrılır. "!" zorunlu dem
           select(değer=Etiket|değer=Etiket), relation(<kayıt> | <modül>.<kayıt>),
           number(TL-{YYYY}-{SEQ:5}): belge numarası, kaydedince seriden verilir
   Varsayılan yeni kayıt formunu doldurur: active:bool~true=Etkin, openedOn:date~today=Tarih
+  Kullanıcı bağlantısında (relation(base.user)) "~me" oturumdaki kullanıcıdır.
   Örnek:  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
           --fields "kind:select(standard=Standart|cold=Soğuk hava)!=Tür,partnerId:relation(contacts.partner)=Cari"
 
@@ -256,6 +262,7 @@ export function run(argv: readonly string[], io: CliIo): number {
               export: flags.export === true ? true : undefined,
               reports: parseJson<ReportInput[]>('reports', text(flags.reports)),
             }),
+            features: readFeatures(parseJson<FeaturesInput>('features', text(flags.features))),
             lines: text(flags.lines),
             linesLabel: text(flags['lines-label']),
             lineAmount: text(flags['line-amount']),

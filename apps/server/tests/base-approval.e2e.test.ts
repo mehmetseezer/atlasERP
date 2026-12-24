@@ -3,6 +3,7 @@
  * adımlar, rol onaycısı, kendi belgesini onaylayamama, ret gerekçesi, geri çekme.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { localDate } from '@atlas/sdk'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
 interface RequestDto {
@@ -253,7 +254,7 @@ describe('Base onay akışı', () => {
       /onaylayıcısı değilsiniz/
     )
 
-    const day = new Date().toISOString().slice(0, 10)
+    const day = localDate(new Date())
     // Kendine vekâlet, geçmiş tarih ve başkası adına vekâlet (yetkisiz) reddedilir.
     await expect(
       run('base.create-delegation.v1', { delegateId: users.finans, validFrom: day, validTo: day }, users.finans)

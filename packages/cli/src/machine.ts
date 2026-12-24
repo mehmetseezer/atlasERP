@@ -103,7 +103,8 @@ export function buildMachine(
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
     if (!from.length) throw new FieldSpecError(`"${id}": en az bir kaynak durum gerekli`)
     for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${id}": bilinmeyen durum "${s}"`)
-    if (from.includes(to)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez`)
+    // Komut çalıştıran düğme kaydı yerinde bırakabilir: aynı fırsattan ikinci teklif.
+    if (from.includes(to) && (!call || approval)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez (yalnızca komut çalıştıran, onaysız düğme aynı durumda kalabilir)`)
     if (approval && (from.length > 1 || from[0] === APPROVAL_PENDING))
       throw new FieldSpecError(`"${id}": onaya giden düğme tek bir durumdan başlar (onay reddedilince kayıt oraya döner)`)
     if (first && to === APPROVAL_PENDING) throw new FieldSpecError(`"${id}": onay bekleme durumuna yalnızca onay süreci geçirir`)

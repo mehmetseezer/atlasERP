@@ -1,5 +1,5 @@
 /** Kampanyalar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
 
 /** Kanal seçenekleri */
 export const CampaignChannelOptions = [
@@ -29,6 +29,8 @@ export interface CampaignInput {
   readonly startsOn?: string
   readonly endsOn?: string
   readonly budget?: string
+  /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 /** İzin: crm.campaign.read */
@@ -79,4 +81,8 @@ export const StartCampaign = defineCommand<{ readonly id: string; readonly versi
 /** İzin: crm.campaign.finish. Bitir: active → done */
 export const FinishCampaign = defineCommand<{ readonly id: string; readonly version: number }, CampaignDto>(
   'crm.finish-campaign.v1'
+)
+/** İzin: crm.campaign.read. Şirketin özel alan tanımları ve kaydın değerleri. */
+export const GetCampaignCustomFields = defineQuery<{ readonly id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }>(
+  'crm.get-campaign-custom-fields.v1'
 )

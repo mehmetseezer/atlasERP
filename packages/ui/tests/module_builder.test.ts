@@ -261,3 +261,72 @@ describe('module builder düzenleyicisi · durum kuralları', () => {
     expect(e.sendsEmptyLines(start)).toBe(true)
   })
 })
+
+describe('module builder düzenleyicisi · görünüm ve otomasyon', () => {
+  const user = { type: 'relation', target: 'base.user' }
+  const DEFINITION = {
+    version: 1,
+    name: 'deal',
+    label: 'Fırsat',
+    pluralLabel: 'Fırsatlar',
+    fields: [
+      { name: 'name', type: 'text', required: true, label: 'Ad' },
+      { name: 'stageId', type: 'relation', label: 'Aşama', target: 'stage' },
+      { name: 'ownerId', label: 'Sahip', default: 'me', ...user },
+      { name: 'revenue', type: 'money', label: 'Tutar' },
+      { name: 'chance', type: 'int', label: 'Olasılık', copyFrom: 'stageId.chance' },
+      { name: 'dueOn', type: 'date', label: 'Kapanış' },
+    ],
+    states: [{ id: 'open', label: 'Açık' }, { id: 'won', label: 'Kazanıldı' }],
+    transitions: [{ id: 'win', label: 'Kazan', from: ['open'], to: 'won' }],
+    publishes: [{ event: 'deal-won', on: 'win', fields: ['revenue'] }, { event: 'deal-moved', on: 'change:stageId' }],
+    notifies: [{ id: 'owner-changed', on: 'change:ownerId', to: ['ownerId'], title: 'Fırsatın sahibi değişti' }],
+    reminders: [{ id: 'overdue', date: 'dueOn', to: ['ownerId'], title: 'Kapanış geçti', days: -1, states: ['open'] }],
+    timeline: true,
+    ownership: { field: 'ownerId' },
+    board: { by: 'stageId', order: 'sequence', amount: 'weighted', fields: ['ownerId'], states: ['open'], label: 'Huni' },
+    requiredBy: { field: 'stageId', rules: { needsRevenue: 'revenue' } },
+    measures: [{ name: 'weighted', label: 'Ağırlıklı', left: 'revenue', right: 'chance', percent: true }],
+    calendar: { date: 'dueOn' },
+    customFields: true,
+    export: true,
+    reports: [{ id: 'pipeline', label: 'Boru hattı', date: 'dueOn', filters: [], groups: ['stageId'], totals: ['weighted'], states: ['open'] }],
+  }
+  const relations = [{ target: 'stage', module: 'crm', fields: ['chance', 'sequence', 'needsRevenue'], flags: ['needsRevenue'] }]
+  function open(definition?: object) {
+    let factory: (() => any) | undefined
+    registerModuleBuilder({ data: (_name: string, f: () => any) => (factory = f) })
+    const e = factory!()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', module: 'crm', relations, definition }) } }
+    e.init()
+    return e
+  }
+
+  it('açılıp değiştirilmeden kaydedilen tanım aynı kalır; kullanılmayan bölüm yazılmaz', () => {
+    const d = open(DEFINITION).payload()
+    expect(d).toMatchObject(DEFINITION)
+    const empty = open().payload()
+    for (const name of ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields']) expect(empty).not.toHaveProperty(name)
+  })
+
+  it('alan ve düğme adı değişince onları kullanan her yer değişir', () => {
+    const e = open(DEFINITION)
+    e.fields[1].name = 'phaseId'
+    e.fields[3].name = 'amount'
+    e.transitions[0].id = 'close'
+    e.measures[0].name = 'expected'
+    const d = e.payload()
+    expect(d.publishes).toEqual([{ event: 'deal-won', on: 'close', fields: ['amount'] }, { event: 'deal-moved', on: 'change:phaseId' }])
+    expect(d.board).toMatchObject({ by: 'phaseId', amount: 'expected' })
+    expect(d.requiredBy).toEqual({ field: 'phaseId', rules: { needsRevenue: 'amount' } })
+    expect(d.fields[4].copyFrom).toBe('phaseId.chance')
+    expect(d.measures[0]).toMatchObject({ left: 'amount' })
+    expect(d.reports[0].totals).toEqual(['expected'])
+  })
+
+  it('zorunluluk işareti olarak yalnızca evet/hayır alanı, pano sütunu olarak bu modülün kaydı sunulur', () => {
+    const e = open(DEFINITION)
+    expect(e.flagsOf(e.fields[1].key)).toEqual(['needsRevenue'])
+    expect(e.boardLinks().map((f: { name: string }) => f.name)).toEqual(['stageId'])
+  })
+})

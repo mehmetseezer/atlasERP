@@ -28,4 +28,7 @@
     @!component('ui::components/input', { size: 'sm', attributes: { 'x-model': 'f.default', 'aria-label': 'Varsayılan', ':id': 'f.key + "-default"' } })
   </div>
 </template>
-<span class="ax-muted" x-show="['code', 'relation', 'number'].includes(f.type)">–</span>
+@if(kind === 'entity')
+  <label class="ax-check" x-show="isUser(f) && fields.includes(f)"><input type="checkbox" :checked="f.default === 'me'" @change="f.default = $event.target.checked ? 'me' : ''" /><span class="ax-check__text"><span>Oturumdaki kullanıcı</span></span></label>
+@end
+<span class="ax-muted" x-show="['code', 'number'].includes(f.type) || (f.type === 'relation' && !(isUser(f) && fields.includes(f)))">–</span>

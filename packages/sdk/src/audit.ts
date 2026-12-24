@@ -27,10 +27,30 @@ export function auditDiff(
   return out
 }
 
-/** Handler'ın kayıt etkinlik akışına erişimi (yalnızca command'larda). */
+/** Kaydın geçmişindeki satır: yorum, sistem notu, ek ya da bir komutun yaptığı değişiklik. */
+export interface HistoryEntry {
+  readonly id: string
+  readonly kind: 'comment' | 'note' | 'attachment' | 'change'
+  /** Yorum, not ya da dosya adı */
+  readonly body: string | null
+  /** `change`: komutun adı (ör. `crm.update-lead.v1`) */
+  readonly action: string | null
+  /** `change`: audit'e yazılan alan farkı */
+  readonly changes: AuditChanges | null
+  /** İşlemi yapanın adı; sistem işlemlerinde null */
+  readonly actorName: string | null
+  readonly at: string
+}
+
+/** Handler'ın kayıt etkinlik akışına erişimi (yazma yalnızca command'larda). */
 export interface ActivityAccess {
   /** Sistem notu ekler (ör. "e-Fatura GİB'e iletildi"). Command transaction'ına katılır. */
   note(resourceType: string, resourceId: string, body: string): Promise<void>
   /** Kullanıcıyı kaydın takipçisi yapar (ör. kaydı oluşturan, onaya atanan). */
   follow(resourceType: string, resourceId: string, userId: string): Promise<void>
+  /**
+   * Kaydın geçmişi, en yeni önce. Yalnızca modülün kendi kayıt türleri okunur; kaydı görme yetkisini
+   * çağıran handler denetler.
+   */
+  history(resourceType: string, resourceId: string, limit?: number): Promise<HistoryEntry[]>
 }

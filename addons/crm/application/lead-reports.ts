@@ -12,7 +12,7 @@ import {
   type LeadReportId,
   type LeadReportInput,
 } from '../contracts/index.ts'
-import { toLead, type LeadRow } from './lead.ts'
+import { toLead, visibleLead, type LeadRow } from './lead.ts'
 
 const EXPORT = { permission: 'crm.lead.export' } as const
 const REPORT = { permission: 'crm.lead.report' } as const
@@ -74,15 +74,15 @@ export function leadReportQueryHandlers(table: ScopedTable<LeadRow>) {
   const all: QueryHandlerRegistration<Record<string, never>, LeadDto[]> = {
     query: ExportLeads,
     access: EXPORT,
-    async handle() {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).map(toLead)
+    async handle(_input, ctx) {
+      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleLead(ctx))).map(toLead)
     },
   }
-  async function run(input: LeadReportInput): Promise<LeadReportDto> {
+  async function run(input: LeadReportInput, ctx: Parameters<typeof visibleLead>[0]): Promise<LeadReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<LeadRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (await table.find(where, { orderBy: [['created_at', 'desc']] })).map(toLead)
+    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleLead(ctx))).map(toLead)
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

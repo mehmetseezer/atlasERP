@@ -73,7 +73,7 @@ export async function resolveHeader(
   const customer = await deps.partners.get(input.customerId)
   if (!customer) throw new ValidationError('Geçersiz girdi', [{ path: 'customerId', message: 'cari bulunamadı' }])
   if (!customer.isActive) issues.push({ path: 'customerId', message: 'pasif cari seçilemez' })
-  if (!customer.isCustomer) issues.push({ path: 'customerId', message: 'cari müşteri rolünde değil' })
+  if (!customer.isCustomer) issues.push({ path: 'customerId', message: 'cari müşteri ya da potansiyel müşteri rolünde değil' })
   const date = input.documentDate ?? today(ctx)
   const currency = input.currencyCode ?? customer.currencyCode ?? LOCAL_CURRENCY
   if (!(await deps.refs.currencies()).includes(currency))

@@ -11,6 +11,9 @@ import {
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { SalesTables } from '../../application/rows.ts'
 
+/** Satış belgesi açılabilen roller; potansiyel müşteri ilk onaylı siparişte müşteri olur (crm). */
+const canBuy = (roles: readonly string[]) => roles.includes('customer') || roles.includes('prospect')
+
 export function contactsPartners(bus: () => QueryBus): Partners {
   return {
     async get(id) {
@@ -21,7 +24,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           code: p.code,
           name: p.name,
           isActive: p.isActive,
-          isCustomer: p.roles.includes('customer'),
+          isCustomer: canBuy(p.roles),
           countryCode: p.countryCode,
           currencyCode: p.currencyCode,
           paymentTermId: p.paymentTermCustomerId,
@@ -45,7 +48,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
       }
     },
     customers: async () =>
-      (await bus().ask(ListPartners, { role: 'customer' })).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+      (await bus().ask(ListPartners, {})).filter((p) => canBuy(p.roles)).map((p) => ({ id: p.id, code: p.code, name: p.name })),
     financeUsers: async () => [...(await bus().ask(GetContactsSettings, {})).riskNotifyUserIds],
   }
 }

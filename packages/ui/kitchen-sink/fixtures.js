@@ -152,6 +152,18 @@ export function kitchenSinkFixtures() {
       },
       { id: 'won', title: 'Kazanıldı', dotHex: '#107c10', totalLabel: '0 kayıt', items: [] },
     ],
+    calendar: {
+      month: '2026-12',
+      days: Array.from({ length: 35 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10)),
+      today: '2026-12-16',
+      items: [
+        { date: '2026-12-16', title: 'Demir Çelik görüşmesi', href: '#', tag: 'Arama' },
+        { date: '2026-12-09', title: 'Teklif takibi', href: '#', tag: 'Görev', done: true },
+      ],
+      previous: '#',
+      next: '#',
+      todayHref: '#',
+    },
     gantt: {
       leftHeader: 'Görevler',
       totalItems: 3,

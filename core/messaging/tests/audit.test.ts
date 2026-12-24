@@ -93,6 +93,7 @@ describe('handler bağlamında etkinlik', () => {
     const activity = {
       note: async (t: string, id: string, body: string) => void calls.push(`note:${t}:${id}:${body}`),
       follow: async (t: string, id: string, user: string) => void calls.push(`follow:${t}:${id}:${user}`),
+      history: async () => [],
     }
     const bus = new MessageBus({
       context: fx.context,
@@ -118,6 +119,14 @@ describe('handler bağlamında etkinlik', () => {
         await ctx.activity.note('sales.order', 'o1', 'x')
       },
     })
+    bus.registerQuery('sales', {
+      query: defineQuery<{ type: string }, unknown>('sales.history.v1'),
+      access: { public: true },
+      handle: (i: { type: string }, ctx) => ctx.activity.history(i.type, 'o1'),
+    })
+    const history = (type: string) => fx.as(fx.editor, 'c1', () => bus.ask(defineQuery<{ type: string }, unknown>('sales.history.v1'), { type }))
+    expect(await history('sales.order')).toEqual([])
+    await expect(history('finance.invoice')).rejects.toThrow(/geçmişini okuyamaz/)
     await fx.as(fx.editor, 'c1', () => bus.dispatch(defineCommand<void, void>('sales.note.v1'), undefined))
     await expect(fx.as(fx.editor, 'c1', () => bus.ask(defineQuery<void, void>('sales.note-q.v1'), undefined))).rejects.toThrow(/Query/)
     expect(calls).toEqual(['note:sales.order:o1:onaylandı', 'follow:sales.order:o1:u-1'])

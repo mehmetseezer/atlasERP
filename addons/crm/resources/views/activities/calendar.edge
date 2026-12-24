@@ -1,0 +1,9 @@
+{{-- Müşteri ilişkileri · Aktiviteler takvimi (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Takvim', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aktivite', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Takvim', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Aktiviteler' }, { label: 'Takvim' }], meta: [{ text: count + ' kayıt' }] })
+  @!component('ui::components/calendar', { month: month, days: days, today: today, items: items, previous: links.previous, next: links.next, todayHref: links.today })
+@end

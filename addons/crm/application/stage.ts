@@ -29,6 +29,8 @@ export type StageRow = {
   name: string
   sequence: number
   probability: number
+  requires_revenue: number
+  requires_close: number
   version: number
   created_at: string
   updated_at: string
@@ -48,6 +50,8 @@ export function toStage(r: StageRow): StageDto {
     name: r.name,
     sequence: r.sequence,
     probability: r.probability,
+    requiresRevenue: r.requires_revenue === 1,
+    requiresClose: r.requires_close === 1,
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -61,11 +65,15 @@ export function readStageInput(r: InputReader): StageInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const sequence = r.int('sequence', { required: true, min: 0 })
   const probability = r.int('probability', { required: true, min: 0 })
+  const requiresRevenue = r.bool('requiresRevenue') ?? false
+  const requiresClose = r.bool('requiresClose') ?? false
   return {
     code,
     name,
     sequence: sequence as number,
     probability: probability as number,
+    requiresRevenue,
+    requiresClose,
   }
 }
 
@@ -74,6 +82,8 @@ const columnsOf = (input: StageInput) => ({
     name: input.name,
     sequence: input.sequence,
     probability: input.probability,
+    requires_revenue: input.requiresRevenue ? 1 : 0,
+    requires_close: input.requiresClose ? 1 : 0,
 })
 
 /** Kod şirket içinde benzersizdir. */

@@ -17,10 +17,13 @@ import {
   ListOpportunities,
   ListStages,
   ListLeadLinkChoices,
+  GetLeadCustomFields,
+  GetLeadTimeline,
   type LeadDto,
   type LeadInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { leadDuplicates } from './lead-duplicates.controller.ts'
 
 const PREFIX = 'leads'
 const can = (ctx: HttpRequestContext) =>
@@ -42,6 +45,10 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+
+/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
+const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
 
 const baseTaxOfficeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListLeadLinkChoices, { source: 'baseTaxOffice' }))
@@ -110,15 +117,65 @@ async function outputs(ctx: HttpRequestContext) {
   ]
 }
 
+/** Listenin öbür görünümleri ve "yalnızca benimkiler" süzgeci */
+export function leadViews(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
+  const mine = ctx.query.mine === '1'
+  const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
+  const views = [
+    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
+  ]
+  return [
+    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
+    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
+  ]
+}
+/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
+export const leadMine = <T extends { readonly ownerId: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>
+  ctx.query.mine === '1' ? rows.filter((d) => d.ownerId === ctx.userId) : rows
+
+/**
+ * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
+ * ile işaretli kutunun son değeri). Şirketin tanımı yoksa gönderilmez.
+ */
+async function customInput(ctx: HttpRequestContext): Promise<Record<string, unknown> | undefined> {
+  const { definitions } = await ctx.queries.ask(GetLeadCustomFields, {})
+  if (!definitions.length) return undefined
+  const body = ctx.body.custom && typeof ctx.body.custom === 'object' ? (ctx.body.custom as Record<string, unknown>) : {}
+  return Object.fromEntries(
+    definitions.map((d) => {
+      const raw = body[d.code]
+      if (d.type === 'multiselect') return [d.code, Array.isArray(raw) ? raw : raw ? [raw] : []]
+      return [d.code, Array.isArray(raw) ? raw.at(-1) : (raw ?? null)]
+    })
+  )
+}
+
+async function customSection(ctx: HttpRequestContext, id: string | undefined, given: Record<string, unknown> | undefined, failure: FormFailure | undefined) {
+  const { definitions, values } = await ctx.queries.ask(GetLeadCustomFields, id ? { id } : {})
+  const errors = Object.fromEntries(Object.entries(failure?.fields ?? {}).flatMap(([path, message]) => (path.startsWith('custom.') ? [[path.slice(7), message]] : [])))
+  return { definitions, values: given ?? values, errors }
+}
+
+/** Kaydın geçmişi, ekrandaki biçimiyle */
+const timelineOf = async (ctx: HttpRequestContext, id: string) =>
+  (await ctx.queries.ask(GetLeadTimeline, { id })).map((e) => ({
+    icon: e.icon,
+    title: e.title,
+    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
+    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
+  }))
+
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports] = await Promise.all([
+  const [all, [canCreate], reports] = await Promise.all([
     ctx.queries.ask(ListLeads, {}),
     can(ctx),
     outputs(ctx),
   ])
+  const rows = leadMine(ctx, all)
   return respond.view('crm::leads/index', {
     canCreate,
+    views: leadViews(ctx, 'index'),
     reports,
     rows: rows.map((d) => ({
       id: d.id,
@@ -145,6 +202,7 @@ interface Values {
   partnerId: string
   opportunityId: string
   stageId: string
+  custom?: Record<string, unknown> | undefined
 }
 
 async function form(
@@ -169,7 +227,7 @@ async function form(
         taxOfficeId: withCurrent(baseTaxOfficeChoices, values.taxOfficeId),
         sourceId: withCurrent(sourceChoices, values.sourceId),
         campaignId: withCurrent(campaignChoices, values.campaignId),
-        ownerId: withCurrent(baseUserChoices, values.ownerId),
+        ownerId: withCurrent(withMe(ctx, baseUserChoices), values.ownerId),
         partnerId: withCurrent(contactsPartnerChoices, values.partnerId),
         opportunityId: withCurrent(opportunityChoices, values.opportunityId),
         stageId: withCurrent(stageChoices, values.stageId),
@@ -177,6 +235,9 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === LeadMachine.initial,
       ...flow,
+      duplicates: record ? await leadDuplicates(ctx, record) : null,
+      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
+      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
@@ -249,12 +310,18 @@ const inputOf = (v: Values) =>
     ...(v.partnerId ? { partnerId: v.partnerId } : {}),
     ...(v.opportunityId ? { opportunityId: v.opportunityId } : {}),
     ...(v.stageId ? { stageId: v.stageId } : {}),
+    ...(v.custom ? { custom: v.custom } : {}),
   }) as LeadInput
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+/** Yeni kayıt formunda dolu gelen değerler */
+const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  ownerId: ctx.userId ?? '',
+})
+
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     const record = await ctx.commands.dispatch(CreateLead, inputOf(v))
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
@@ -270,7 +337,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdateLead, {
       ...inputOf(v),

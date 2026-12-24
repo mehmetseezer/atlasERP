@@ -101,6 +101,8 @@ export interface QuotationDto extends DocumentBase {
   readonly lostNote: string
   readonly orderId: string | null
   readonly proformaNo: string
+  /** Teklifi açan kayıt (CRM fırsatı); boşsa satıştan açılmıştır */
+  readonly source: string
 }
 export interface QuotationDetailDto extends QuotationDto {
   readonly lines: readonly SalesLineDto[]
@@ -154,6 +156,7 @@ export interface QuotationInput extends DocumentHeaderInput {
   readonly validUntil?: string
   /** CreateQuotation: crm ve portal satırlarla birlikte açar */
   readonly lines?: SalesLineInput[]
+  /** Teklifi açan kaydın kimliği (CRM fırsatı); teklif olaylarında `opportunityRef` olarak döner */
   readonly source?: string
 }
 
@@ -255,7 +258,8 @@ export interface ListFilter {
 
 // --- Sorgular -------------------------------------------------------------------------------
 
-export const ListQuotations = defineQuery<ListFilter, QuotationDto[]>('sales.list-quotations.v1')
+/** `source`: yalnızca bu kayıttan açılan teklifler (CRM fırsatı) */
+export const ListQuotations = defineQuery<ListFilter & { readonly source?: string }, QuotationDto[]>('sales.list-quotations.v1')
 export const GetQuotation = defineQuery<{ readonly id: string }, QuotationDetailDto>('sales.get-quotation.v1')
 export const ListSalesOrders = defineQuery<ListFilter, SalesOrderDto[]>('sales.list-orders.v1')
 export const GetSalesOrder = defineQuery<{ readonly id: string }, SalesOrderDetailDto>('sales.get-order.v1')

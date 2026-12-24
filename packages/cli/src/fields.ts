@@ -45,8 +45,10 @@ export interface Field {
   readonly options?: readonly SelectOption[]
   /** Yalnızca relation */
   readonly target?: RelationTarget
-  /** Yeni kayıt formunda dolu gelen değer (metin olarak); tarihte `today` olabilir */
+  /** Yeni kayıt formunda dolu gelen değer (metin olarak); tarihte `today`, kullanıcı bağlantısında `me` olabilir */
   readonly default?: string
+  /** Bağlı kaydın alanından gelen değer: "stageId.probability" (features.ts) */
+  readonly copyFrom?: string
   /** Yalnızca number: numara serisi biçimi */
   readonly pattern?: string
 }
@@ -105,10 +107,15 @@ export function valueProblem(f: Pick<Field, 'type' | 'options'>, value: string):
   return check && !check[0].test(value) ? check[1] : undefined
 }
 
+/** Oturumdaki kullanıcı varsayılanı ve bildirim alıcısı olabilen alan */
+export const isUser = (f: Pick<Field, 'type' | 'target'>) => f.type === 'relation' && f.target?.module === 'base' && f.target.entity === 'user'
+export const ME = 'me'
+
 function checkDefault(at: string, f: Field): void {
   if (f.default === undefined) return
+  if (f.default === ME && isUser(f)) return
   if (f.type === 'relation' || f.type === 'number')
-    throw new FieldSpecError(`${at}: ${f.type} alanı varsayılan değer almaz`)
+    throw new FieldSpecError(`${at}: ${f.type} alanı varsayılan değer almaz${f.type === 'relation' ? ' (kullanıcı bağlantısında yalnızca "me")' : ''}`)
   if (f.type === 'date' && f.default === 'today') return
   const problem = valueProblem(f, f.default)
   if (problem) throw new FieldSpecError(`${at}: varsayılan değer "${f.default}" uygun değil (${problem})`)
@@ -164,6 +171,7 @@ export interface FieldInput {
   /** relation hedefi: warehouse ya da contacts.partner */
   readonly target?: string
   readonly pattern?: string
+  readonly copyFrom?: string
 }
 
 /**
@@ -223,6 +231,7 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
       ...(type === 'relation' ? { target: checkTarget(at, input.target) } : {}),
       ...(type === 'number' ? { pattern: checkPattern(at, input.pattern) } : {}),
       ...(input.default !== undefined ? { default: input.default.trim() } : {}),
+      ...(input.copyFrom ? { copyFrom: input.copyFrom.trim() } : {}),
     }
     if (out.some((f) => f.column === field.column))
       throw new FieldSpecError(`"${name}": kolon adı (${field.column}) başka bir alanla çakışıyor`)
@@ -265,6 +274,12 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
     }
   })
   return buildFields(inputs, rules)
+}
+
+/** Ayarlarda ve satırlarda oturumdaki kullanıcı varsayılanı ve bağlı kayıttan kopyalama yoktur. */
+export function rejectRecordOnly(fields: readonly Field[]): void {
+  const f = fields.find((x) => x.copyFrom || (x.default === ME && isUser(x)))
+  if (f) throw new FieldSpecError(`"${f.name}": ${f.copyFrom ? 'bağlı kayıttan kopyalama' : '"me" varsayılanı'} yalnızca kaydın başlık alanlarında kullanılır`)
 }
 
 /** Kullanıcının girdiği alanlar: belge numarası sistemden gelir. */

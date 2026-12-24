@@ -26,6 +26,7 @@ import type {
   JobQueueAccess,
   HandlerAccess,
   HandlerContext,
+  HistoryEntry,
   QueryBus,
   QueryDefinition,
   QueryHandlerRegistration,
@@ -77,6 +78,7 @@ export interface MessageBusOptions {
 export interface ActivityProvider {
   note(resourceType: string, resourceId: string, body: string): Promise<unknown>
   follow(resourceType: string, resourceId: string, userId: string): Promise<void>
+  history(resourceType: string, resourceId: string, limit?: number): Promise<HistoryEntry[]>
 }
 
 /** Bus'ın audit servisinden beklediği yüzey (core-security AuditService). */
@@ -307,6 +309,12 @@ export class MessageBus implements CommandBus, QueryBus {
           if (kind === 'query') throw new InfrastructureError('Query handler etkinlik yazamaz.')
           if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
           await this.#options.activity.follow(type, id, userId)
+        },
+        history: async (type, id, limit) => {
+          if (!type.startsWith(`${entry.owner}.`))
+            throw new InfrastructureError(`"${entry.owner}" modülü "${type}" kaydının geçmişini okuyamaz.`)
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          return this.#options.activity.history(type, id, limit)
         },
       },
       extensions: this.#options.extensions

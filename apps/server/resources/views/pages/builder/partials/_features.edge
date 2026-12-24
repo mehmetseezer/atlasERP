@@ -1,0 +1,281 @@
+{{-- Görünümler, sahiplik, ölçüler, olaylar ve bildirimler. Kapsam: axModuleBuilder (module_builder_features.js) --}}
+<div style="display: grid; gap: 20px" data-testid="builder-features">
+<section style="display: grid; gap: 12px">
+  <h3 class="ax-builder__title">Görünüm ve erişim</h3>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="board.on" @change="boardToggled()" data-testid="builder-board" />
+    <span class="ax-check__text"><span>Pano (kanban)</span><span class="ax-check__desc">Kayıtlar sütunlarda görünür; kart sürüklenince kayıt güncellenir.</span></span>
+  </label>
+  <template x-if="board.on">
+    <div class="ax-builder__card">
+      <div class="ax-builder__row">
+        <span class="ax-muted ax-builder__lead">Sütunlar</span>
+        <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Sütun kaynağı', attributes: cell('board.by', 'Sütun kaynağı', { 'x-on:change': 'board.order = ""' }) })
+              <option value="status" x-show="hasMachine" :selected="board.by === 'status'">Durumlar</option>
+              <template x-for="x in boardLinks()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === board.by"></option></template>
+            @end
+          </div>
+        <div style="width: 180px" x-show="board.by !== 'status'">
+          @component('ui::components/select', { size: 'sm', placeholder: 'Sütun sırası', attributes: cell('board.order', 'Sütun sırası', {}) })
+            <template x-for="name in readable(board.by)" :key="name"><option :value="name" x-text="name" :selected="name === board.order"></option></template>
+          @end
+        </div>
+        <span class="ax-muted">Tutar</span>
+        <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Toplam yok', attributes: cell('board.amount', 'Sütun toplamı', {  }) })
+              <template x-for="x in amounts()" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === board.amount"></option></template>
+            @end
+          </div>
+        <div style="width: 200px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'Menüdeki adı', attributes: cell('board.label', 'Menüdeki adı', {  }) })
+          </div>
+      </div>
+      <div class="ax-builder__row" role="group" aria-label="Kartta">
+          <span class="ax-muted ax-builder__lead">Kartta</span>
+          <template x-for="x in boardFields()" :key="x.key">
+            <label class="ax-check"><input type="checkbox" :value="x.key" x-model="board.fields" /><span class="ax-check__text"><span x-text="x.label || x.name"></span></span></label>
+          </template>
+        </div>
+      <div x-show="hasMachine">
+        <div class="ax-builder__row" role="group" aria-label="Durumlar">
+          <span class="ax-muted ax-builder__lead">Durumlar</span>
+          <template x-for="x in states" :key="x.key">
+            <label class="ax-check"><input type="checkbox" :value="x.key" x-model="board.states" /><span class="ax-check__text"><span x-text="x.label || x.id"></span></span></label>
+          </template>
+          <span class="ax-muted" x-show="!board.states.length">Seçilmezse hepsi</span>
+        </div>
+      </div>
+    </div>
+  </template>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="calendar.on" @change="calendar.date ||= dateFields()[0]?.key || String()" :disabled="!calendar.on && !dateFields().length" data-testid="builder-calendar" />
+    <span class="ax-check__text"><span>Takvim</span><span class="ax-check__desc">Kayıtlar seçilen tarihe göre ay görünümünde listelenir.</span></span>
+  </label>
+  <div class="ax-builder__row" x-show="calendar.on" x-cloak>
+    <span class="ax-muted ax-builder__lead">Tarih</span>
+    <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Tarih alanı', attributes: cell('calendar.date', 'Takvim tarihi', {  }) })
+              <template x-for="x in dateFields()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === calendar.date"></option></template>
+            @end
+          </div>
+    <div style="width: 200px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'Menüdeki adı', attributes: cell('calendar.label', 'Takvimin menüdeki adı', {  }) })
+          </div>
+  </div>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="ownership.on" @change="ownership.field ||= userFields()[0]?.key || String()" :disabled="ownership.existing || (!ownership.on && !userFields().length)" data-testid="builder-ownership" />
+    <span class="ax-check__text"><span>Kendi kayıtları</span><span class="ax-check__desc">Kullanıcı yalnızca kendi kayıtlarını ve sahipsiz kayıtları görür. Hepsini görmek ayrı bir izindir; sonradan kapatılamaz.</span></span>
+  </label>
+  <div class="ax-builder__row" x-show="ownership.on" x-cloak>
+    <span class="ax-muted ax-builder__lead">Sahip</span>
+    <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Kullanıcı alanı', attributes: cell('ownership.field', 'Sahip alanı', { ':disabled': 'ownership.existing' }) })
+              <template x-for="x in userFields()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === ownership.field"></option></template>
+            @end
+          </div>
+  </div>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="timeline"  data-testid="builder-timeline" />
+    <span class="ax-check__text"><span>Geçmiş</span><span class="ax-check__desc">Kayıt ekranında kimin neyi ne zaman değiştirdiği ve yorumlar görünür.</span></span>
+  </label>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="customFields" :disabled="customFieldsExisting" data-testid="builder-custom-fields" />
+    <span class="ax-check__text"><span>Özel alanlar</span><span class="ax-check__desc">Her şirket bu kayda ayarlardan kendi alanlarını ekleyebilir. Sonradan kapatılamaz.</span></span>
+  </label>
+</section>
+
+<section>
+  <h3 class="ax-builder__title">Hesaplanan ölçüler</h3>
+  <p class="ax-muted" style="margin: 0 0 8px">İki sayının çarpımı; formda, panoda ve raporlarda kullanılır. Örnek: tutar × olasılık yüzdesi.</p>
+  <div style="display: grid; gap: 8px" data-testid="builder-measures">
+    <template x-for="(m, i) in measures" :key="m.key">
+      <div class="ax-builder__card">
+        <div class="ax-builder__row">
+          <div style="width: 200px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'Ölçü adı', attributes: cell('m.label', 'Ölçü adı', { ':id': 'm.key + "-label"', 'x-on:input': 'measureLabelChanged(m)' }) })
+          </div>
+          <div style="width: 170px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'olcuKodu', attributes: cell('m.name', 'Ölçü kodu', { ':id': 'm.key + "-name"', 'x-on:input': 'm.auto = false' }) })
+          </div>
+          <div style="width: 180px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Sayı', attributes: cell('m.left', 'Birinci sayı', { ':id': 'm.key + "-left"' }) })
+              <template x-for="x in amounts(false)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === m.left"></option></template>
+            @end
+          </div>
+          <span aria-hidden="true">×</span>
+          <div style="width: 180px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Sayı', attributes: cell('m.right', 'İkinci sayı', { ':id': 'm.key + "-right"' }) })
+              <template x-for="x in amounts(false)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === m.right"></option></template>
+            @end
+          </div>
+          <label class="ax-check"><input type="checkbox" x-model="m.percent" /><span class="ax-check__text"><span>İkinci sayı yüzde</span></span></label>
+          <span style="flex: 1"></span>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(measures, i)', 'aria-label': 'Ölçüyü sil', 'title': 'Ölçüyü sil' } })
+        </div>
+      </div>
+    </template>
+  </div>
+  <div class="ax-builder__add">
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Ölçü ekle', attributes: { '@click': 'addMeasure()', ':disabled': 'amounts(false).length < 2', 'data-testid': 'builder-measure-add' } })
+  </div>
+</section>
+
+<section>
+  <h3 class="ax-builder__title">Bağlı kayda göre zorunlu alanlar</h3>
+  <p class="ax-muted" style="margin: 0 0 8px" x-show="!flagFields().length">Bağlı kayıtta evet/hayır alanı olduğunda kullanılır. Örnek: aşama "tutar zorunlu" diyorsa tutar girilmeden o aşamaya geçilmez.</p>
+  <div x-show="flagFields().length">
+    <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="requiredBy.on" @change="requiredBy.field ||= flagFields()[0]?.key || String(); if (requiredBy.on && !requiredBy.rules.length) addRule()" data-testid="builder-required-by" />
+    <span class="ax-check__text"><span>Bağlı kayıt alanı zorunlu kılar</span><span class="ax-check__desc">Bağlı kayıttaki evet/hayır alanı açıksa seçilen alan boş bırakılamaz.</span></span>
+  </label>
+    <template x-if="requiredBy.on">
+      <div class="ax-builder__card" style="margin-top: 8px">
+        <div class="ax-builder__row">
+          <span class="ax-muted ax-builder__lead">Bağlantı</span>
+          <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Bağlantı', attributes: cell('requiredBy.field', 'Kuralı veren bağlantı', { 'x-on:change': 'requiredBy.rules = []' }) })
+              <template x-for="x in flagFields()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === requiredBy.field"></option></template>
+            @end
+          </div>
+        </div>
+        <template x-for="(r, i) in requiredBy.rules" :key="r.key">
+          <div class="ax-builder__row">
+            <div style="width: 200px">
+              @component('ui::components/select', { size: 'sm', placeholder: 'Evet/hayır alanı', attributes: cell('r.flag', 'Bağlı kayıttaki işaret', { ':id': 'r.key + "-flag"' }) })
+                <template x-for="name in flagsOf(requiredBy.field)" :key="name"><option :value="name" x-text="name" :selected="name === r.flag"></option></template>
+              @end
+            </div>
+            <span class="ax-muted">açıksa zorunlu:</span>
+            <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('r.field', 'Zorunlu alan', { ':id': 'r.key + "-field"' }) })
+              <template x-for="x in requirable" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === r.field"></option></template>
+            @end
+          </div>
+            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'remove(requiredBy.rules, i)', 'aria-label': 'Kuralı sil', 'title': 'Kuralı sil' } })
+          </div>
+        </template>
+        <div>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Kural ekle', attributes: { '@click': 'addRule()' } })
+        </div>
+      </div>
+    </template>
+  </div>
+</section>
+
+<section>
+  <h3 class="ax-builder__title">Bildirimler</h3>
+  <p class="ax-muted" style="margin: 0 0 8px" x-show="!userFields().length">Alıcı için kayıtta kullanıcı bağlantısı (base.user) gerekir.</p>
+  <div style="display: grid; gap: 8px" data-testid="builder-notifies">
+    <template x-for="(n, i) in notifies" :key="n.key">
+      <div class="ax-builder__card">
+        <div class="ax-builder__row">
+          <div style="width: 230px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Ne zaman', attributes: cell('n.on', 'Ne zaman', { ':id': 'n.key + "-on"' }) })
+              <template x-for="x in triggers()" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === n.on"></option></template>
+            @end
+          </div>
+          <div style="width: 280px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'Bildirim başlığı', attributes: cell('n.title', 'Bildirim başlığı', { ':id': 'n.key + "-title"' }) })
+          </div>
+          <div style="width: 180px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'bildirim-kodu', attributes: cell('n.id', 'Bildirim kodu', { ':id': 'n.key + "-id"' }) })
+          </div>
+          <span style="flex: 1"></span>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(notifies, i)', 'aria-label': 'Bildirimi sil', 'title': 'Bildirimi sil' } })
+        </div>
+        <div class="ax-builder__row" role="group" aria-label="Alıcılar">
+          <span class="ax-muted ax-builder__lead">Alıcılar</span>
+          <template x-for="x in userFields()" :key="x.key">
+            <label class="ax-check"><input type="checkbox" :value="x.key" x-model="n.to" /><span class="ax-check__text"><span x-text="x.label || x.name"></span></span></label>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+  <div class="ax-builder__add">
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Bildirim ekle', attributes: { '@click': 'addNotify()', ':disabled': '!userFields().length', 'data-testid': 'builder-notify-add' } })
+  </div>
+</section>
+
+<section>
+  <h3 class="ax-builder__title">Hatırlatmalar</h3>
+  <p class="ax-muted" style="margin: 0 0 8px">Her sabah çalışır. Gün sayısı: 0 aynı gün, 1 bir gün önce, -1 ertesi gün.</p>
+  <div style="display: grid; gap: 8px" data-testid="builder-reminders">
+    <template x-for="(r, i) in reminders" :key="r.key">
+      <div class="ax-builder__card">
+        <div class="ax-builder__row">
+          <div style="width: 180px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Tarih alanı', attributes: cell('r.date', 'Hatırlatma tarihi', { ':id': 'r.key + "-date"' }) })
+              <template x-for="x in dateFields()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === r.date"></option></template>
+            @end
+          </div>
+          <div style="width: 80px">
+            @!component('ui::components/input', { size: 'sm', placeholder: '0', attributes: cell('r.days', 'Gün', { ':id': 'r.key + "-days"', 'type': 'number' }) })
+          </div>
+          <span class="ax-muted">gün önce</span>
+          <div style="width: 280px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'Hatırlatma başlığı', attributes: cell('r.title', 'Hatırlatma başlığı', { ':id': 'r.key + "-title"' }) })
+          </div>
+          <div style="width: 180px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'hatirlatma-kodu', attributes: cell('r.id', 'Hatırlatma kodu', { ':id': 'r.key + "-id"' }) })
+          </div>
+          <span style="flex: 1"></span>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(reminders, i)', 'aria-label': 'Hatırlatmayı sil', 'title': 'Hatırlatmayı sil' } })
+        </div>
+        <div class="ax-builder__row" role="group" aria-label="Alıcılar">
+          <span class="ax-muted ax-builder__lead">Alıcılar</span>
+          <template x-for="x in userFields()" :key="x.key">
+            <label class="ax-check"><input type="checkbox" :value="x.key" x-model="r.to" /><span class="ax-check__text"><span x-text="x.label || x.name"></span></span></label>
+          </template>
+        </div>
+        <div x-show="hasMachine">
+          <div class="ax-builder__row" role="group" aria-label="Durumlar">
+          <span class="ax-muted ax-builder__lead">Durumlar</span>
+          <template x-for="x in states" :key="x.key">
+            <label class="ax-check"><input type="checkbox" :value="x.key" x-model="r.states" /><span class="ax-check__text"><span x-text="x.label || x.id"></span></span></label>
+          </template>
+          <span class="ax-muted" x-show="!r.states.length">Seçilmezse hepsi</span>
+        </div>
+        </div>
+      </div>
+    </template>
+  </div>
+  <div class="ax-builder__add">
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Hatırlatma ekle', attributes: { '@click': 'addReminder()', ':disabled': '!userFields().length || !dateFields().length', 'data-testid': 'builder-reminder-add' } })
+  </div>
+</section>
+
+<section>
+  <h3 class="ax-builder__title">Yayımlanan olaylar</h3>
+  <p class="ax-muted" style="margin: 0 0 8px">Başka modüller bu olayları dinleyebilir. Kaydedilen olay sonradan kaldırılamaz.</p>
+  <div style="display: grid; gap: 8px" data-testid="builder-publishes">
+    <template x-for="(p, i) in publishes" :key="p.key">
+      <div class="ax-builder__card">
+        <div class="ax-builder__row">
+          <div style="width: 230px">
+            @component('ui::components/select', { size: 'sm', placeholder: 'Ne zaman', attributes: cell('p.on', 'Ne zaman', { ':id': 'p.key + "-on"' }) })
+              <template x-for="x in triggers()" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === p.on"></option></template>
+            @end
+          </div>
+          <div style="width: 240px">
+            @!component('ui::components/input', { size: 'sm', placeholder: 'kayit-kazanildi', attributes: cell('p.event', 'Olay adı', { ':id': 'p.key + "-event"', ':readonly': 'p.existing' }) })
+          </div>
+          <span class="ax-mono ax-muted" x-show="p.event" x-text="module + '.' + p.event + '.v1'"></span>
+          <span style="flex: 1"></span>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(publishes, i)', 'x-show': '!p.existing', 'aria-label': 'Olayı sil', 'title': 'Olayı sil' } })
+        </div>
+        <div class="ax-builder__row" role="group" aria-label="Taşıdığı alanlar">
+          <span class="ax-muted ax-builder__lead">Taşıdığı alanlar</span>
+          <template x-for="x in eventFields()" :key="x.value">
+            <label class="ax-check"><input type="checkbox" :value="x.value" x-model="p.fields" /><span class="ax-check__text"><span x-text="x.label"></span></span></label>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+  <div class="ax-builder__add">
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Olay ekle', attributes: { '@click': 'addPublish()', 'data-testid': 'builder-publish-add' } })
+  </div>
+</section>
+</div>

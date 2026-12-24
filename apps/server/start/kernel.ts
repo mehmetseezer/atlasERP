@@ -381,7 +381,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       }
       const cache = new CacheService({ context })
       container.register(ServicesTokens.Notifications, { useValue: notifications })
-      const activity = new ActivityService({ tx, context, ids, files, audit, notifications })
+      const activity = new ActivityService({
+        tx,
+        context,
+        ids,
+        files,
+        audit,
+        notifications,
+        resolveName: async (userId) => (await container.resolve(SecurityTokens.IdentityBridge).user(userId))?.name,
+      })
       container.register(ServicesTokens.Cache, { useValue: cache })
       container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
       const customFields = new CustomFieldService({ tx, context, ids })

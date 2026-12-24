@@ -36,6 +36,13 @@
           </template>
         </div>
       @end
+      <div class="ax-builder__row" role="group" aria-label="Rapora giren durumlar" x-show="hasMachine">
+        <span class="ax-muted ax-builder__lead">Durumlar</span>
+        <template x-for="s in states" :key="s.key">
+          <label class="ax-check"><input type="checkbox" :value="s.key" x-model="r.states" /><span class="ax-check__text"><span x-text="s.label || s.id"></span></span></label>
+        </template>
+        <span class="ax-muted" x-show="!r.states.length">Seçilmezse hepsi</span>
+      </div>
     </div>
   </template>
 </div>

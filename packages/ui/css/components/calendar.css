@@ -1,0 +1,91 @@
+/* ui::components/calendar — ay takvimi */
+.ax-month {
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+  overflow: hidden;
+}
+.ax-month__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-month__bar h2 {
+  flex: 1;
+  margin: 0 8px;
+  font: var(--ax-body1-strong);
+}
+.ax-month__scroll {
+  overflow-x: auto;
+}
+.ax-month__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(120px, 1fr));
+  min-width: 840px;
+}
+.ax-month__name {
+  padding: 6px 8px;
+  font: var(--ax-caption1);
+  color: var(--ax-fg-2);
+  background: var(--ax-surface-2);
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-month__day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 6px;
+  border-right: 1px solid var(--ax-border);
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-month__day:nth-child(7n) {
+  border-right: 0;
+}
+.ax-month__day:nth-last-child(-n + 7) {
+  border-bottom: 0;
+}
+.ax-month__day.is-outside {
+  background: var(--ax-surface-2);
+}
+.ax-month__number {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: var(--ax-caption1);
+  font-variant-numeric: tabular-nums;
+  color: var(--ax-fg-2);
+}
+.is-today > .ax-month__number {
+  background: var(--ax-primary);
+  color: var(--ax-surface);
+  font-weight: 600;
+}
+.is-outside > .ax-month__number {
+  color: var(--ax-fg-3);
+}
+.ax-month__item {
+  overflow: hidden;
+  padding: 2px 6px;
+  border-left: 3px solid var(--ax-primary);
+  border-radius: 3px;
+  background: var(--ax-selected);
+  color: var(--ax-fg);
+  font: var(--ax-caption1);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ax-month__item:hover {
+  background: var(--ax-hover);
+}
+.ax-month__item.is-done {
+  border-left-color: var(--ax-border);
+  background: var(--ax-subtle);
+  color: var(--ax-fg-2);
+}

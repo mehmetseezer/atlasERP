@@ -17,6 +17,8 @@ import {
   ListLostReasons,
   ListOpportunityLinkChoices,
   GetOpportunityLinked,
+  GetOpportunityCustomFields,
+  GetOpportunityTimeline,
   OpportunityPanel,
   type OpportunityDetailDto,
   type OpportunityDocumentInput,
@@ -49,6 +51,10 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+
+/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
+const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
 
 const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListOpportunityLinkChoices, { source: 'contactsPartner' }))
@@ -114,17 +120,68 @@ async function outputs(ctx: HttpRequestContext) {
   ]
 }
 
+/** Listenin öbür görünümleri ve "yalnızca benimkiler" süzgeci */
+export function opportunityViews(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
+  const mine = ctx.query.mine === '1'
+  const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
+  const views = [
+    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
+    { name: 'board', text: 'Huni', icon: 'ti ti-layout-kanban' },
+  ]
+  return [
+    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
+    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
+  ]
+}
+/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
+export const opportunityMine = <T extends { readonly ownerId: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>
+  ctx.query.mine === '1' ? rows.filter((d) => d.ownerId === ctx.userId) : rows
+
+/**
+ * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
+ * ile işaretli kutunun son değeri). Şirketin tanımı yoksa gönderilmez.
+ */
+async function customInput(ctx: HttpRequestContext): Promise<Record<string, unknown> | undefined> {
+  const { definitions } = await ctx.queries.ask(GetOpportunityCustomFields, {})
+  if (!definitions.length) return undefined
+  const body = ctx.body.custom && typeof ctx.body.custom === 'object' ? (ctx.body.custom as Record<string, unknown>) : {}
+  return Object.fromEntries(
+    definitions.map((d) => {
+      const raw = body[d.code]
+      if (d.type === 'multiselect') return [d.code, Array.isArray(raw) ? raw : raw ? [raw] : []]
+      return [d.code, Array.isArray(raw) ? raw.at(-1) : (raw ?? null)]
+    })
+  )
+}
+
+async function customSection(ctx: HttpRequestContext, id: string | undefined, given: Record<string, unknown> | undefined, failure: FormFailure | undefined) {
+  const { definitions, values } = await ctx.queries.ask(GetOpportunityCustomFields, id ? { id } : {})
+  const errors = Object.fromEntries(Object.entries(failure?.fields ?? {}).flatMap(([path, message]) => (path.startsWith('custom.') ? [[path.slice(7), message]] : [])))
+  return { definitions, values: given ?? values, errors }
+}
+
+/** Kaydın geçmişi, ekrandaki biçimiyle */
+const timelineOf = async (ctx: HttpRequestContext, id: string) =>
+  (await ctx.queries.ask(GetOpportunityTimeline, { id })).map((e) => ({
+    icon: e.icon,
+    title: e.title,
+    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
+    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
+  }))
+
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports, contactsPartnerChoices, stageChoices] = await Promise.all([
+  const [all, [canCreate], reports, contactsPartnerChoices, stageChoices] = await Promise.all([
     ctx.queries.ask(ListOpportunities, {}),
     can(ctx),
     outputs(ctx),
     contactsPartnerOptions(ctx),
     stageOptions(ctx),
   ])
+  const rows = opportunityMine(ctx, all)
   return respond.view('crm::opportunities/index', {
     canCreate,
+    views: opportunityViews(ctx, 'index'),
     reports,
     rows: rows.map((d) => ({
       id: d.id,
@@ -147,6 +204,7 @@ interface Values {
   lostReasonId: string
   lostNote: string
   lines: LineValues[]
+  custom?: Record<string, unknown> | undefined
 }
 
 async function form(
@@ -172,7 +230,7 @@ async function form(
       options: {
         partnerId: withCurrent(contactsPartnerChoices, values.partnerId),
         stageId: withCurrent(stageChoices, values.stageId),
-        ownerId: withCurrent(baseUserChoices, values.ownerId),
+        ownerId: withCurrent(withMe(ctx, baseUserChoices), values.ownerId),
         campaignId: withCurrent(campaignChoices, values.campaignId),
         quotationId: withCurrent(salesQuotationChoices, values.quotationId),
         lostReasonId: withCurrent(lostReasonChoices, values.lostReasonId),
@@ -184,6 +242,9 @@ async function form(
       ...flow,
       linked: record ? await ctx.queries.ask(GetOpportunityLinked, { id: record.id }) : [],
       panels,
+      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
+      timeline: record ? await timelineOf(ctx, record.id) : [],
+      measures: record ? [{ label: 'Ağırlıklı gelir', value: record.weightedRevenue === null ? '' : money(record.weightedRevenue) }] : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
@@ -244,12 +305,18 @@ const inputOf = (v: Values) =>
     ...(v.lostReasonId ? { lostReasonId: v.lostReasonId } : {}),
     lostNote: v.lostNote,
     lines: lineInputs(v.lines),
+    ...(v.custom ? { custom: v.custom } : {}),
   }) as OpportunityDocumentInput
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+/** Yeni kayıt formunda dolu gelen değerler */
+const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  ownerId: ctx.userId ?? '',
+})
+
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     const record = await ctx.commands.dispatch(CreateOpportunity, inputOf(v))
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
@@ -265,7 +332,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetOpportunity, { id: ctx.params.id! })
-  const v = read(ctx)
+  const v = { ...read(ctx), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdateOpportunity, {
       ...inputOf(v),

@@ -96,6 +96,7 @@ export function toQuotation(q: QuotationRow, names: Names, day: string): Quotati
     lostNote: q.lost_note,
     orderId: q.order_id,
     proformaNo: q.proforma_no,
+    source: q.source,
     version: q.version,
     createdAt: q.created_at,
   }
@@ -181,12 +182,12 @@ async function writeLines(
 }
 
 export function quotationQueryHandlers(deps: SalesDeps) {
-  const list: QueryHandlerRegistration<ListFilter, QuotationDto[]> = {
+  const list: QueryHandlerRegistration<ListFilter & { source?: string }, QuotationDto[]> = {
     query: ListQuotations,
     access: Q_READ,
     async handle(input, ctx) {
       const [rows, names, scope] = await Promise.all([
-        deps.t.quotations.find(input?.customerId ? { customer_id: input.customerId } : {}, {
+        deps.t.quotations.find({ ...(input?.customerId ? { customer_id: input.customerId } : {}), ...(input?.source ? { source: input.source } : {}) }, {
           orderBy: [
             ['document_date', 'desc'],
             ['number', 'desc'],
@@ -252,6 +253,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         lost_note: '',
         order_id: null,
         proforma_no: '',
+        source: input.source ?? '',
         version: 1,
         created_at: now,
         updated_at: now,
@@ -350,7 +352,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         customerId: q.customer_id,
         total: q.total,
         currencyCode: q.currency_code,
-        opportunityRef: null,
+        opportunityRef: q.source || null,
       })
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, { status: { before: q.status, after: 'sent' } })
       return quotationDetail(deps, ctx, q.id)
@@ -374,7 +376,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         status: 'won',
         updated_at: ctx.now().toISOString(),
       })
-      ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId: null, opportunityRef: null })
+      ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId: null, opportunityRef: q.source || null })
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, { status: { before: q.status, after: 'won' } })
       return quotationDetail(deps, ctx, q.id)
     },
@@ -409,7 +411,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         quotationId: q.id,
         customerId: q.customer_id,
         reasonId: reason.id,
-        opportunityRef: null,
+        opportunityRef: q.source || null,
       })
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, {
         status: { before: q.status, after: 'lost' },
@@ -522,7 +524,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         order_id: orderId,
         updated_at: now,
       })
-      ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId, opportunityRef: null })
+      ctx.publish(QuotationWonV1, { quotationId: q.id, customerId: q.customer_id, orderId, opportunityRef: q.source || null })
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, {
         status: { before: q.status, after: 'won' },
         order: { after: orderNumber },

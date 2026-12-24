@@ -20,6 +20,8 @@
           @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
           @!component('ui::components/input', { name: 'sequence', label: 'Sıra', value: values.sequence, error: err('sequence'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/input', { name: 'probability', label: 'Olasılık (%)', value: values.probability, error: err('probability'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'requiresRevenue', value: 'true', checked: values.requiresRevenue === 'true', label: 'Beklenen gelir zorunlu', disabled: !editable })
+          @!component('ui::components/switch', { name: 'requiresClose', value: 'true', checked: values.requiresClose === 'true', label: 'Beklenen kapanış zorunlu', disabled: !editable })
         @end
       </div>
     @end

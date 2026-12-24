@@ -86,6 +86,15 @@ const columnsOf = (input: CampaignInput) => ({
     budget: input.budget ?? null,
 })
 
+/** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
+function withCustom<T extends CampaignInput>(value: T, input: unknown): T {
+  const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
+  if (custom === undefined) return value
+  if (!custom || typeof custom !== 'object' || Array.isArray(custom))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+  return { ...value, custom: custom as Record<string, unknown> }
+}
+
 const statusLabel = (id: string) => CampaignMachine.states.find((st) => st.id === id)?.label ?? id
 
 function assertEditable(row: CampaignRow) {
@@ -161,7 +170,7 @@ export function campaignCommandHandlers(table: ScopedTable<CampaignRow>) {
     access: CREATE,
     validate(input) {
       const r = new InputReader(input)
-      const value = readCampaignInput(r)
+      const value = withCustom(readCampaignInput(r), input)
       r.done()
       return value
     },
@@ -177,6 +186,7 @@ export function campaignCommandHandlers(table: ScopedTable<CampaignRow>) {
         updated_at: now,
       }
       await table.insert(row)
+      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
       return toCampaign(row)
     },
@@ -189,7 +199,7 @@ export function campaignCommandHandlers(table: ScopedTable<CampaignRow>) {
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const value = readCampaignInput(r)
+      const value = withCustom(readCampaignInput(r), input)
       r.done()
       return { ...value, id, version }
     },
@@ -199,6 +209,7 @@ export function campaignCommandHandlers(table: ScopedTable<CampaignRow>) {
       assertEditable(before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, before.id)
       return toCampaign({ ...before, ...patch, version })
     },
@@ -225,6 +236,7 @@ export function campaignCommandHandlers(table: ScopedTable<CampaignRow>) {
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await ctx.customFields.remove(RESOURCE, row.id)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

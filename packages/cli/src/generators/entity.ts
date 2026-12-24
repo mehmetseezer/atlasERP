@@ -8,6 +8,9 @@ import * as tpl from '../../templates/entity/index.ts'
 import * as lineTpl from '../../templates/entity/lines.ts'
 import * as accessTpl from '../../templates/entity/access.ts'
 import * as reportTpl from '../../templates/entity/reports.ts'
+import * as featureTpl from '../../templates/entity/features.ts'
+import { hasSignals } from '../../templates/entity/context.ts'
+import { eventContract, eventTest, type EventContext } from '../../templates/parts/index.ts'
 import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
   checkDefinition,
@@ -20,6 +23,7 @@ import {
   type Seed,
 } from '../definition.ts'
 import { addedFields, alterColumns, checkMachineChange, type Backfill } from '../evolve.ts'
+import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type Publish } from '../features.ts'
 import { FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
 import { parseMachine, type ApprovalInput, type CallInput } from '../machine.ts'
@@ -58,6 +62,8 @@ export interface EntityOptions {
   readonly access?: AccessInput
   /** CSV dışa aktarma ve raporlar */
   readonly output?: OutputInput
+  /** Olay, bildirim, pano, takvim, kendi kayıtları gibi yetenekler */
+  readonly features?: FeaturesInput
 }
 
 export interface Manifest {
@@ -66,7 +72,7 @@ export interface Manifest {
   data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
   permissions: string[]
   capabilities?: string[]
-  events?: { publishes?: string[]; subscribes?: string[] }
+  events?: { publishes?: Array<{ name: string; realtime?: boolean }>; subscribes?: string[] }
   version?: string
   dependencies?: { required?: Record<string, string>; optional?: Record<string, string> }
 }
@@ -115,6 +121,7 @@ export function makeEntity(o: EntityOptions): Plan {
       ...(lines ? { lines } : {}),
       ...accessInput(o.access ?? {}),
       ...o.output,
+      ...featuresInput(o.features ?? {}),
     }
   // Çağrı ve dinleyiciler JSON olarak gelir; tanım dosyasıyla aynı biçim denetiminden geçer.
   return makeEntityFrom({
@@ -142,7 +149,7 @@ export interface Block {
 }
 
 /** Manifest, paket ve yolların bildirimi için gerekenler (kayıt ve sayfa) */
-export type Declared = Pick<Entity, 'dir' | 'addonsDir' | 'manifest' | 'manifestPath' | 'permissions' | 'foreign' | 'heard' | 'subscribes' | 'buses'>
+export type Declared = Pick<Entity, 'dir' | 'addonsDir' | 'manifest' | 'manifestPath' | 'permissions' | 'foreign' | 'heard' | 'subscribes' | 'buses' | 'publishes' | 'capabilities'>
 
 interface Entity {
   readonly dir: string
@@ -157,6 +164,9 @@ interface Entity {
   /** Yalnızca olayı dinlenen modüller: isteğe bağlı bağımlılık da olabilir */
   readonly heard: readonly string[]
   readonly subscribes: readonly string[]
+  /** Yayımlanan olaylar ve gereken modül kabiliyetleri */
+  readonly publishes?: readonly string[]
+  readonly capabilities?: readonly string[]
   readonly buses: { readonly query: boolean; readonly command: boolean }
   /** Yalnızca bu kayda ait dosyalar (modüle göreli) */
   readonly files: ReadonlyMap<string, string>
@@ -212,6 +222,7 @@ function describe(o: Target): Entity {
     relations: relationsOf(l.fields),
     access: NO_ACCESS,
     output: NO_OUTPUT,
+    features: NO_FEATURES,
   })
   const pluralLabel = d.pluralLabel?.trim() || label
   const access = resolveAccess(d, {
@@ -225,6 +236,9 @@ function describe(o: Target): Entity {
     ...(machine ? { machine } : {}),
     ...(lines ? { lines } : {}),
   })
+  const own = { moduleId: manifest.id, name: d.name, pluralLabel, fields, relations, machine, lines }
+  const measures = resolveMeasures(d, own)
+  const features = resolveFeatures(d, own, measures)
   const c: tpl.EntityContext = {
     module: { id: manifest.id, name: manifest.name },
     name: d.name,
@@ -243,7 +257,8 @@ function describe(o: Target): Entity {
     ...(seeds ? { seeds } : {}),
     ...(lines ? { lines: { ...lines, entity: lineEntity(lines) } } : {}),
     access,
-    output: resolveOutput(d, { label, fields, machine, lines }),
+    output: resolveOutput(d, { label, fields, machine, lines, measures }),
+    features,
   }
   const L = c.lines?.entity
   const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
@@ -256,6 +271,7 @@ function describe(o: Target): Entity {
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
     ...(c.output.export ? [{ name: perm('export'), label: `${c.pluralLabel} kayıtlarını dışa aktar (CSV)` }] : []),
     ...(c.output.reports.length ? [{ name: perm('report'), label: `${c.pluralLabel} raporlarını görüntüle` }] : []),
+    ...(features.owner ? [{ name: perm('read-all'), label: `${c.pluralLabel}: başkalarının kayıtlarını da gör` }] : []),
   ]
   const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
   const foreign = other([
@@ -283,6 +299,7 @@ function describe(o: Target): Entity {
         ...(lines ? { lines: linesInput(lines) } : {}),
         ...accessInput(d),
         ...outputInput(c.output),
+        ...featuresInput(d),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],
@@ -342,6 +359,26 @@ function describe(o: Target): Entity {
     files.set(`resources/views/${c.plural}/report.edge`, reportTpl.reportView(c))
     files.set(`tests/unit/${c.name}-reports.test.ts`, reportTpl.reportTest(c))
   }
+  const { publishes, board, calendar } = features
+  const signals = hasSignals(c)
+  const reminders = featureTpl.hasReminders(c)
+  const extras = featureTpl.hasExtras(c)
+  for (const p of publishes) {
+    const event = eventOf(c, p)
+    files.set(featureTpl.eventFile(p.id), eventContract(event))
+    files.set(`tests/unit/${p.id}.event.test.ts`, eventTest(event))
+  }
+  if (signals) files.set(`application/${c.name}-signals.ts`, featureTpl.signalsApplication(c))
+  if (reminders) files.set(`application/${c.name}-reminders.ts`, featureTpl.remindersApplication(c))
+  if (extras) files.set(`application/${c.name}-extras.ts`, featureTpl.extrasApplication(c))
+  if (board) {
+    files.set(`presentation/http/controllers/${c.name}-board.controller.ts`, featureTpl.boardController(c))
+    files.set(`resources/views/${c.plural}/board.edge`, featureTpl.boardView(c))
+  }
+  if (calendar) {
+    files.set(`presentation/http/controllers/${c.name}-calendar.controller.ts`, featureTpl.calendarController(c))
+    files.set(`resources/views/${c.plural}/calendar.edge`, featureTpl.calendarView(c))
+  }
   const commandBus = commandBusName(readFileSync(join(dir, 'index.ts'), 'utf8'))
   const actions = parts.actions ? [`${c.camel}Actions(${commandBus})`] : []
   const tables = [`${lay.tables}.${c.pluralCamel}`, ...(L ? [`${lay.tables}.${L.pluralCamel}`] : [])]
@@ -374,6 +411,9 @@ function describe(o: Target): Entity {
           : []),
         ...(c.output.export ? [`import { ${c.camel}ReportQueryHandlers } from './application/${c.name}-reports.ts'`] : []),
         ...(access.panelSlot ? [`import { ${accessTpl.panelSlotName(c)} } from './contracts/${c.name}.ts'`] : []),
+        ...publishes.map((p) => `import { ${p.const}, parse${p.const} } from './${featureTpl.eventFile(p.id)}'`),
+        ...(reminders ? [`import { ${c.camel}ReminderCommandHandlers, ${c.camel}Reminders } from './application/${c.name}-reminders.ts'`] : []),
+        ...(extras ? [`import { ${c.camel}ExtraQueryHandlers } from './application/${c.name}-extras.ts'`] : []),
       ],
     },
     {
@@ -384,6 +424,7 @@ function describe(o: Target): Entity {
         ...(parts.eventCommands
           ? [`...${c.camel}EventCommandHandlers(${accessTpl.hasSteppedEvents(c) ? [...tables, ...actions].join(', ') : tables[0]}),`]
           : []),
+        ...(reminders ? [`...${c.camel}ReminderCommandHandlers(${tables[0]}),`] : []),
       ],
     },
     {
@@ -396,6 +437,7 @@ function describe(o: Target): Entity {
           : []),
         ...(parts.panels ? [`...${c.camel}PanelQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
         ...(c.output.export ? [`...${c.camel}ReportQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
+        ...(extras ? [`...${c.camel}ExtraQueryHandlers(${tables[0]}),`] : []),
       ],
     },
     {
@@ -406,12 +448,18 @@ function describe(o: Target): Entity {
         ...(access.panelSlot ? [`ctx.extensions.declare(${accessTpl.panelSlotName(c)})`] : []),
         ...(parts.panels ? [`register${c.pascal}Panels(ctx.extensions)`] : []),
         ...(parts.events ? [`register${c.pascal}Events(ctx.events.subscribe)`] : []),
+        ...publishes.map((p) => `ctx.events.publish.register({ event: ${p.const}, validate: parse${p.const} })`),
+        ...(features.customFields ? [`ctx.customFields.target({ type: ${q(`${c.module.id}.${c.name}`)}, label: ${q(c.label)} })`] : []),
+        ...(reminders ? featureTpl.reminderRegistration(c) : []),
       ],
     },
     {
       path: 'contracts/index.ts',
       marker: 'exports',
-      lines: c.output.export ? [`export * from './${c.name}-reports.ts'`] : [],
+      lines: [
+        ...(c.output.export ? [`export * from './${c.name}-reports.ts'`] : []),
+        ...publishes.map((p) => `export * from './events/${p.id}.v1.ts'`),
+      ],
     },
     {
       path: 'registration/permissions.ts',
@@ -438,6 +486,15 @@ function describe(o: Target): Entity {
           `  permission: ${q(perm('report'))},`,
           `},`,
         ]),
+        ...[...(board ? [{ id: 'board', label: board.label, icon: 'ti ti-layout-kanban' }] : []), ...(calendar ? [{ id: 'calendar', label: calendar.label, icon: 'ti ti-calendar' }] : [])].flatMap((x) => [
+          `{`,
+          `  id: ${q(`${c.module.id}.${c.plural}-${x.id}`)},`,
+          `  label: ${q(x.label)},`,
+          `  icon: ${q(x.icon)},`,
+          `  route: ${q(`${c.plural}.${x.id}`)},`,
+          `  permission: ${q(perm('read'))},`,
+          `},`,
+        ]),
       ],
     },
     {
@@ -446,6 +503,8 @@ function describe(o: Target): Entity {
       lines: [
         `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`,
         ...(c.output.export ? [`import * as ${c.camel}Reports from './controllers/${c.name}-reports.controller.ts'`] : []),
+        ...(board ? [`import * as ${c.camel}Board from './controllers/${c.name}-board.controller.ts'`] : []),
+        ...(calendar ? [`import * as ${c.camel}Calendar from './controllers/${c.name}-calendar.controller.ts'`] : []),
       ],
     },
     {
@@ -459,6 +518,8 @@ function describe(o: Target): Entity {
           rr(`/reports/${x.id}`, reportTpl.reportRoute(x), 'report', `report(${q(x.id)})`),
           rr(`/reports/${x.id}/export`, `${reportTpl.reportRoute(x)}-export`, 'export', `exportReport(${q(x.id)})`),
         ]),
+        ...(board ? [`['GET', '/${c.plural}/board', '${c.plural}.board', p(${q(perm('read'))}), ${c.camel}Board.board],`] : []),
+        ...(calendar ? [`['GET', '/${c.plural}/calendar', '${c.plural}.calendar', p(${q(perm('read'))}), ${c.camel}Calendar.calendar],`] : []),
         r('POST', '', 'store', 'create', 'store'),
         ...(seeds ? [r('POST', '/defaults', 'defaults', 'create', 'loadDefaults')] : []),
         r('GET', '/:id', 'show', 'read', 'show'),
@@ -466,6 +527,7 @@ function describe(o: Target): Entity {
         r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
         r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
         ...(machine?.transitions.map((t) => r('POST', `/:id/${t.id}`, t.id, t.id, `act(${q(t.id)})`)) ?? []),
+        ...(board ? [`['POST', '/${c.plural}/:id/move', '${c.plural}.move', p(${q(perm(board.link ? 'update' : 'read'))}), ${c.camel}Board.move],`] : []),
       ],
     },
     {
@@ -493,10 +555,15 @@ function describe(o: Target): Entity {
     heard: other(access.listeners.map((l) => l.module)).filter((m) => !foreign.includes(m)),
     subscribes: [...new Set([...access.listeners.map((l) => l.event), ...(access.approvals.length ? accessTpl.APPROVAL_EVENT_NAMES : [])])],
     buses: { query: linked.some((x) => x.module) || parts.links, command: parts.actions },
+    publishes: publishes.map((p) => p.event),
+    capabilities: reminders ? ['jobs'] : [],
     files,
     blocks,
   }
 }
+
+/** Olay sözleşmesi make:event ile aynı şablondan gelir. */
+const eventOf = (c: tpl.EntityContext, p: Publish): EventContext => ({ module: c.module, name: p.id, pascal: p.const, event: p.event, fields: p.payload })
 
 export const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
 const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'number')
@@ -520,7 +587,9 @@ export function declare(plan: Plan, e: Declared, newTables: readonly string[]): 
     })
   const added = e.permissions.map((p) => p.name).filter((p) => !e.manifest.permissions.includes(p))
   const subscribes = e.subscribes.filter((name) => !e.manifest.events?.subscribes?.includes(name))
-  if (newTables.length || added.length || missing.length || subscribes.length)
+  const publishes = (e.publishes ?? []).filter((name) => !e.manifest.events?.publishes?.some((x) => x.name === name))
+  const capabilities = (e.capabilities ?? []).filter((name) => !e.manifest.capabilities?.includes(name))
+  if (newTables.length || added.length || missing.length || subscribes.length || publishes.length || capabilities.length)
     plan.edit(e.manifestPath, (text) => {
       const m = JSON.parse(text) as Manifest
       m.data.tables.push(...newTables.map((name) => ({ name, scope: 'company' })))
@@ -536,6 +605,11 @@ export function declare(plan: Plan, e: Declared, newTables: readonly string[]): 
         m.events = { ...m.events, subscribes: [...(m.events?.subscribes ?? []), ...subscribes] }
         if (!m.capabilities?.includes('events')) m.capabilities = [...(m.capabilities ?? []), 'events']
       }
+      if (publishes.length) {
+        m.events = { ...m.events, publishes: [...(m.events?.publishes ?? []), ...publishes.map((name) => ({ name, realtime: false }))], subscribes: m.events?.subscribes ?? [] }
+        if (!m.capabilities?.includes('events')) m.capabilities = [...(m.capabilities ?? []), 'events']
+      }
+      if (capabilities.length) m.capabilities = [...(m.capabilities ?? []), ...capabilities]
       return `${JSON.stringify(m, null, 2)}\n`
     })
   if (e.buses.query) plan.edit(at('index.ts'), (text) => ensureBus(text, e.manifest.id))
@@ -602,6 +676,7 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   checkLinesChange(before.c.lines, after.c.lines)
   checkAccessChange(before.c.access, after.c.access)
   checkOutputChange(before.c.output, after.c.output)
+  checkFeaturesChange(before.c.features, after.c.features)
   if (before.c.seeds && !after.c.seeds) throw new PlanError('hazır kayıtların tümü sonradan kaldırılamaz')
   const { c, dir } = after
   const plan = new Plan(o.root)
