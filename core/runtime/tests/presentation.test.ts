@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -123,6 +123,24 @@ describe('PresentationRegistry — navigation ve views', () => {
     expect(() =>
       registry.navigationFor(manifest({ capabilities: ['routes'] })).add({ id: 'o', label: 'O', route: 'orders.index' })
     ).toThrow(/navigation/)
+  })
+
+  it('svg ikonu yalnızca modülün kendi klasöründeki icon.svg olabilir', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atlas-icon-'))
+    dirs.push(dir)
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest()).route(page())
+    const nav = registry.navigationFor(manifest())
+    const item = { id: 'orders', label: 'Siparişler', route: 'orders.index' }
+    registry.registerIcon(manifest(), dir)
+    expect(() => nav.add({ ...item, icon: 'svg:sales' })).toThrow(/icon\.svg/)
+    writeFileSync(join(dir, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>')
+    registry.registerIcon(manifest(), dir)
+    expect(() => nav.add({ ...item, icon: 'svg:stock' })).toThrow(/icon\.svg/)
+    nav.add({ ...item, icon: 'svg:sales' })
+    expect(registry.icon('sales')?.path).toBe(join(dir, 'icon.svg'))
+    registry.removeOwner('sales')
+    expect(registry.icon('sales')).toBeUndefined()
   })
 
   it('"views" kabiliyetinde resources/views klasörünü modül diski olarak kaydeder', () => {

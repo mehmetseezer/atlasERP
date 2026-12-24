@@ -1,6 +1,7 @@
 {{--
   Atlas v4 — Kenar menü (D365 düzeni)
-  Altta modül seçici (D365 alan seçicisi gibi); üst çubuktaki uygulama ızgarası da aynı paneli açar. Tıklanınca tüm modüller açılır panelde listelenir; menü yalnızca etkin modülün sayfalarını gösterir.
+  En altta modül seçici (D365 Sales alan seçicisi): etkin modülün ikonu ve adı; tıklanınca modüller yukarı doğru tek sütun listelenir.
+  Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menü yalnızca etkin modülün sayfalarını gösterir.
   Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
   Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
@@ -29,32 +30,22 @@
   </div>
 
   <div class="ax-modfly" :class="modFrom === 'top' ? 'ax-modfly--top' : ''" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="if (!$event.target.closest('[data-modules-trigger]')) modOpen = false" x-trap="modOpen">
-    <div class="ax-modfly__head">
-      <b>Modül seç</b>
-      <small class="ax-muted">{{ appModules.length }} modül</small>
-    </div>
-    <div class="ax-modfly__grid">
+    <div class="ax-modfly__head">Modül seç</div>
+    <div class="ax-modfly__list">
       @each(mod in appModules)
-        @let(childCount = flatItems(mod.children).filter((c) => c.route).length)
-        <a href="{{ mod.route }}" class="ax-modfly__item {{ activeModule && activeModule.id === mod.id ? 'is-active' : '' }}"
+        <a href="{{ mod.route }}" class="ax-modfly__item {{ activeModule && activeModule.id === mod.id ? 'is-active' : '' }}" title="{{ mod.name }}"
           @if(activeModule && activeModule.id === mod.id)
             aria-current="true"
           @end
         >
-          <span class="ax-modsw__icon" aria-hidden="true">
-            @!component('ui::components/icon', { icon: mod.icon, size: 'sm' })
+          <span class="ax-modicon" aria-hidden="true">
+            @!component('ui::components/icon', { icon: mod.icon, size: 'md' })
           </span>
-          <span style="min-width: 0">
-            <b>{{ mod.name }}</b>
-            <span class="ax-muted">{{ childCount ? childCount + ' sayfa' : 'Modül ana sayfası' }}</span>
-          </span>
+          <span class="ax-modfly__name">{{ mod.name }}</span>
         </a>
       @else
         <p class="ax-muted" style="padding: 8px">Etkin modül yok.</p>
       @end
-    </div>
-    <div class="ax-modfly__foot">
-      <a href="/" class="ax-btn ax-btn--transparent ax-btn--sm"><i class="ti ti-home" aria-hidden="true"></i><span>Ana sayfa</span></a>
     </div>
   </div>
 
@@ -122,15 +113,15 @@
   </nav>
 
   <div class="ax-side__foot ax-side__foot--module">
-    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="modOpen.toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
-      <span class="ax-modsw__icon" aria-hidden="true">
+    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="(modOpen && modFrom === 'bottom').toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
+      <span class="ax-modicon" aria-hidden="true">
         @if(activeModule && activeModule.icon)
-          @!component('ui::components/icon', { icon: activeModule.icon, size: 'sm' })
+          @!component('ui::components/icon', { icon: activeModule.icon, size: 'md' })
         @else
           <i class="ti ti-layout-grid"></i>
         @end
       </span>
-      <span class="ax-modsw__text"><small>Modül</small><b>{{ moduleName }}</b></span>
+      <span class="ax-modsw__name">{{ activeModule ? moduleName : 'Modül seç' }}</span>
       <i class="ti ti-selector ax-modsw__chev" aria-hidden="true"></i>
     </button>
   </div>

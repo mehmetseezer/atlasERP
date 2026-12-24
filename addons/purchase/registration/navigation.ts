@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'purchase',
     label: 'Satın alma',
-    icon: 'ti ti-receipt',
+    icon: 'svg:purchase',
     route: 'workspace.index',
     order: 130,
     permission: 'purchase.order.read',

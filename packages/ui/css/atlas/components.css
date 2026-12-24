@@ -503,16 +503,14 @@
 .ax-card {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   min-width: 0;
 }
 .ax-card--interactive {
   transition: box-shadow var(--ax-dur-fast) var(--ax-ease);
 }
 .ax-card--interactive:hover {
-  box-shadow:
-    0 0 0 1px var(--ax-border-strong),
-    var(--ax-shadow4);
+  box-shadow: var(--ax-shadow8);
 }
 .ax-card__header {
   display: flex;
@@ -578,7 +576,7 @@
 .ax-section {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-section--plain {
   background: transparent;
@@ -842,16 +840,14 @@
   padding: 12px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   color: var(--ax-fg);
   text-decoration: none;
   overflow: hidden;
 }
 a.ax-kpi:hover,
 .ax-kpi--link:hover {
-  box-shadow:
-    0 0 0 1px var(--ax-border-strong),
-    var(--ax-shadow4);
+  box-shadow: var(--ax-shadow8);
 }
 .ax-kpi__title {
   padding-right: 28px;
@@ -1883,7 +1879,7 @@ a.ax-kpi:hover,
   margin-bottom: 12px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   overflow: hidden;
 }
 .ax-record__stripe {
@@ -1995,7 +1991,7 @@ a.ax-kpi:hover,
   padding: 10px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-step {
   position: relative;
@@ -2221,7 +2217,7 @@ a.ax-step:hover .ax-step__text > span {
 .ax-grid {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   overflow: hidden;
   min-width: 0;
 }

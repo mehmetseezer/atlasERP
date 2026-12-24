@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'admin',
     label: 'Sistem yönetimi',
-    icon: 'ti ti-settings',
+    icon: 'svg:base',
     route: 'workspace.index',
     order: 1000,
     children: [

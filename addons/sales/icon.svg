@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Satış: basamak basamak yükselen katlı şerit -->
+  <defs>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="41" x2="26" y2="17"><stop stop-color="#8ab8ff"/><stop offset="1" stop-color="#3f7cf4"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="42" y1="6" x2="26" y2="30"><stop stop-color="#8ab8ff"/><stop offset="1" stop-color="#3f7cf4"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="18" y1="17" x2="30" y2="30"><stop stop-color="#1b1f7d"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
+  </defs>
+  <path d="M4.5 41L15 41L27 17L16.5 17z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M23 29L33 29L43.5 7L33 7z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M17 17L27 17L33 29L23 29z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

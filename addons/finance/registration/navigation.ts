@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'finance',
     label: 'Finans',
-    icon: 'ti ti-cash',
+    icon: 'svg:finance',
     route: 'workspace.index',
     order: 140,
     permission: 'finance.workspace.read',

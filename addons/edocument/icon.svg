@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- e-Belge: karşılıklı iki köşesi katlanan yaprak -->
+  <defs>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="40" y2="40"><stop stop-color="#ffb0c0"/><stop offset="1" stop-color="#f0487f"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="27" y1="20" x2="37" y2="10"><stop stop-color="#b0185f"/><stop offset="1" stop-color="#670a42"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="21" y1="28" x2="11" y2="38"><stop stop-color="#b0185f"/><stop offset="1" stop-color="#670a42"/></linearGradient>
+  </defs>
+  <path d="M7 7L27 7L41 21L41 41L21 41L7 27z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M27 7L41 21L27 21z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M7 27L21 41L21 27z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

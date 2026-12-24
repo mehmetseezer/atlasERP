@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'contacts',
     label: 'Cariler',
-    icon: 'ti ti-address-book',
+    icon: 'svg:contacts',
     route: 'workspace.index',
     order: 100,
     children: [

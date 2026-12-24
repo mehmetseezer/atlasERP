@@ -32,8 +32,7 @@
   --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
 
   /* Nötrler */
-  --ax-page: #ffffff; /* kabuk zemini: üst çubuk ve kenar menü */
-  --ax-canvas: #f4f5f7; /* sayfa paneli: kartların altındaki zemin */
+  --ax-canvas: #fafafa; /* sayfa zemini (D365) */
   --ax-surface: #ffffff;
   --ax-surface-2: #f8f9fa;
   --ax-subtle: #eceef1;
@@ -46,7 +45,6 @@
   --ax-fill-active: rgba(0, 0, 0, 0.12);
   --ax-border: #e1e4e8;
   --ax-border-strong: #d1d5db;
-  --ax-card-line: #d9dde2;
   --ax-stroke-accessible: #6b7380;
   --ax-fg: #1b1f24;
   --ax-fg-2: #48505c;
@@ -71,10 +69,12 @@
   --ax-neutral-bg: #eceef1;
 
   /* Üst çubuk */
-  --ax-hdr-bg: transparent;
-  --ax-hdr-fg: var(--ax-fg);
-  --ax-hdr-fg-2: var(--ax-fg-2);
-  --ax-hdr-line: var(--ax-border-strong);
+  --ax-hdr-bg: var(--ax-brand-20); /* D365 finans ve operasyon: her iki temada lacivert */
+  --ax-hdr-fg: #ffffff;
+  --ax-hdr-fg-2: #c9d6e4;
+  --ax-hdr-line: rgba(255, 255, 255, 0.24);
+  --ax-hdr-hover: rgba(255, 255, 255, 0.12);
+  --ax-hdr-on: rgba(255, 255, 255, 0.2);
 
   /* Odak (Fluent çift halka) */
   --ax-focus-outer: #1b1f24;
@@ -102,9 +102,9 @@
   /* Yükselti (Fluent: ortam + anahtar gölge) */
   --ax-amb: rgba(0, 0, 0, 0.12);
   --ax-key: rgba(0, 0, 0, 0.14);
-  --ax-card-ring: 0 0 0 1px var(--ax-card-line); /* kartlar gölgeyle değil çerçeveyle ayrılır */
   --ax-shadow2: 0 0 2px var(--ax-amb), 0 1px 2px var(--ax-key);
   --ax-shadow4: 0 0 2px var(--ax-amb), 0 2px 4px var(--ax-key);
+  --ax-card-shadow: var(--ax-shadow4); /* kartlar ve işlem bölmesi zeminin üstünde yüzer */
   --ax-shadow8: 0 0 2px var(--ax-amb), 0 4px 8px var(--ax-key);
   --ax-shadow16: 0 0 2px var(--ax-amb), 0 8px 16px var(--ax-key);
   --ax-shadow28: 0 0 8px var(--ax-amb), 0 14px 28px var(--ax-key);
@@ -144,7 +144,6 @@
   --ax-brand-stroke-subtle: #1b4a75;
   --ax-accent: #d98a52;
 
-  --ax-page: #171b21;
   --ax-canvas: #101317;
   --ax-surface: #171b21;
   --ax-surface-2: #1c2129;
@@ -157,7 +156,6 @@
   --ax-fill-active: rgba(0, 0, 0, 0.3);
   --ax-border: #2b323d;
   --ax-border-strong: #3c4553;
-  --ax-card-line: var(--ax-border);
   --ax-stroke-accessible: #8b94a1;
   --ax-fg: #e7eaee;
   --ax-fg-2: #aab2bd;
@@ -183,6 +181,7 @@
   --ax-focus-inner: #000000;
   --ax-amb: rgba(0, 0, 0, 0.24);
   --ax-key: rgba(0, 0, 0, 0.28);
+  --ax-card-shadow: var(--ax-shadow4), 0 0 0 1px var(--ax-border);
 
   color-scheme: dark;
 }
