@@ -109,12 +109,22 @@ export function resolvePageTitle(menus: ShellMenu[] | undefined, path: string): 
   return match ? `${match.name} · Atlas ERP` : 'Atlas ERP'
 }
 
+/**
+ * Sekmeler ve son kullanılanlar yalnızca ikon sınıfı gösterir: modülün SVG ikonu yerine aynı
+ * sayfaya giden alt menünün, yoksa ilk alt menünün ikonu verilir.
+ */
+function classIcon(menu: ShellMenu): string {
+  if (!menu.icon.startsWith('svg:')) return menu.icon
+  const items = flatten(menu.children).filter((m) => !m.icon.startsWith('svg:'))
+  return (items.find((m) => m.route === menu.route && !m.children.length) ?? items[0])?.icon ?? 'ti ti-apps'
+}
+
 export function flattenMenusForSearch(menus: ShellMenu[] | undefined) {
   return flatten(menus).map((m) => ({
     id: m.id,
     name: m.name,
     route: m.route,
-    icon: m.icon,
+    icon: classIcon(m),
     module: m.module,
   }))
 }

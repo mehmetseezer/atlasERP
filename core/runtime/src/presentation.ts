@@ -41,6 +41,12 @@ export interface RegisteredViews {
   readonly path: string
 }
 
+/** Modül klasörünün kökündeki icon.svg; navigation'da 'svg:<modül>' ile kullanılır. */
+export interface RegisteredIcon {
+  readonly owner: string
+  readonly path: string
+}
+
 const SEGMENT = /^(?:[a-z0-9][a-z0-9_-]*|:[a-z][a-zA-Z0-9_]*)$/
 const ROUTE_NAME = /^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*$/
 const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
@@ -56,6 +62,7 @@ export class PresentationRegistry {
   readonly #routeKeys = new Map<string, string>()
   readonly #navigation = new Map<string, RegisteredNavigation>()
   readonly #views = new Map<string, RegisteredViews>()
+  readonly #icons = new Map<string, RegisteredIcon>()
 
   /** Modül için HttpRegistry üretir; 'routes' kabiliyeti bildirilmemişse her kayıt reddedilir. */
   httpFor(manifest: ModuleManifest): HttpRegistry {
@@ -103,6 +110,11 @@ export class PresentationRegistry {
       if (ids.has(id) || this.#navigation.has(id)) throw new ConflictError(`Navigation öğesi "${id}" zaten kayıtlı.`)
       ids.add(id)
       if (!item.label?.trim()) throw new ValidationError(`${owner}: "${id}" navigation öğesinin etiketi boş.`)
+      if (item.icon?.startsWith('svg:') && (item.icon !== `svg:${owner}` || !this.#icons.has(owner))) {
+        throw new ValidationError(
+          `${owner}: "${id}" ikonu "${item.icon}" bulunamadı; modül yalnızca kendi klasöründeki icon.svg dosyasını "svg:${owner}" ile kullanabilir.`
+        )
+      }
       const route = this.#routes.get(`${owner}.${item.route}`)
       if (!route) throw new ValidationError(`${owner}: "${id}" navigation öğesi kayıtlı olmayan route’a bağlı: ${item.route}`)
       if (route.method !== 'GET' || route.path.includes(':')) {
@@ -142,6 +154,18 @@ export class PresentationRegistry {
     this.#views.set(manifest.id, Object.freeze({ owner: manifest.id, disk: manifest.id, path }))
   }
 
+  /** Modülün kökünde icon.svg varsa kaydeder (isteğe bağlı). */
+  registerIcon(manifest: ModuleManifest, moduleDir: string | undefined): void {
+    if (!moduleDir) return
+    const path = join(moduleDir, 'icon.svg')
+    if (!existsSync(path) || !statSync(path).isFile()) return
+    this.#icons.set(manifest.id, Object.freeze({ owner: manifest.id, path }))
+  }
+
+  icon(owner: string): RegisteredIcon | undefined {
+    return this.#icons.get(owner)
+  }
+
   routes(): RegisteredRoute[] {
     return [...this.#routes.values()]
   }
@@ -171,6 +195,7 @@ export class PresentationRegistry {
     }
     for (const [id, item] of this.#navigation) if (item.owner === owner) this.#navigation.delete(id)
     this.#views.delete(owner)
+    this.#icons.delete(owner)
   }
 }
 

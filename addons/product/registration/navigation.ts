@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'product',
     label: 'Ürün bilgileri',
-    icon: 'ti ti-package',
+    icon: 'svg:product',
     route: 'workspace.index',
     order: 110,
     children: [

@@ -12,3 +12,10 @@ Mimari kurallar (`npm run arch:check`):
   `infrastructure/adapters/` içinden yapılır.
 - `domain/` yalnızca `@atlas/kernel` ve kendi `domain/` klasörünü import eder.
 - `application/` `infrastructure/` ve `presentation/` klasörlerini import etmez.
+
+## Modül ikonu
+
+Modülün ikonu kendi klasörünün kökündeki `icon.svg` dosyasıdır (ör. `addons/sales/icon.svg`): 48×48 `viewBox`,
+renkli, saydam zeminli; 20 px'te de okunmalıdır. `registration/navigation.ts` içindeki modül öğesi onu
+`icon: 'svg:<modül-id>'` ile kullanır; dosya yoksa modül kaydı hata verir. Uygulama dosyayı
+`/addon-assets/<modül-id>/icon.svg` adresinden sunar. Alt menüler `ti ti-...` ikon sınıflarını kullanmaya devam eder.

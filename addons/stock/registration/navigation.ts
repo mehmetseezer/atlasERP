@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'stock',
     label: 'Stok yönetimi',
-    icon: 'ti ti-building-warehouse',
+    icon: 'svg:stock',
     route: 'workspace.index',
     order: 300,
     children: [

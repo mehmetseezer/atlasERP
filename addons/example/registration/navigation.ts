@@ -2,11 +2,11 @@ import type { NavigationRegistry } from '@atlas/sdk'
 
 /** Kabuk menüsü (PDF 4.3 registration/navigation.ts); öğe route'un iznini devralır. */
 export function registerNavigation(navigation: NavigationRegistry): void {
-  navigation.add({ id: 'notes', label: 'Örnek Notlar', icon: 'ti ti-notes', route: 'notes.index', order: 900 })
+  navigation.add({ id: 'notes', label: 'Örnek Notlar', icon: 'svg:example', route: 'notes.index', order: 900 })
   navigation.add({
     id: 'demo',
     label: 'Satış ve pazarlama (önizleme)',
-    icon: 'ti ti-receipt',
+    icon: 'svg:example',
     route: 'demo.workspace',
     order: 910,
     children: [

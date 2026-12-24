@@ -4,6 +4,7 @@
  * Public uçlar (PDF 3.7: açıkça listelenir):
  *   GET  /         karşılama / ana sayfa (oturumsuz da açılır, veri göstermez)
  *   GET  /health   READY/degraded durumu (ayrıntı içermez)
+ *   GET  /addon-assets/:module/icon.svg   modülün ikonu (addons/<modül>/icon.svg; durağan görsel)
  *   POST /login    e-posta + parola ile oturum açar (deneme sınırlamalı)
  *   POST /logout   oturumu kapatır (CSRF korumalı)
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
@@ -71,6 +72,15 @@ router
     return response.status(status === 'failed' ? 503 : 200).json({ status })
   })
   .as('health')
+
+router
+  .get('/addon-assets/:module/icon.svg', async ({ params, response }) => {
+    const icon = atlas.container.resolve(RuntimeTokens.Presentation).icon(String(params.module))
+    if (!icon) return response.status(404).send('')
+    response.header('Cache-Control', 'private, max-age=3600')
+    return response.download(icon.path, true)
+  })
+  .as('addon.icon')
 
 if (atlas.config.devLogin) {
   router

@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'edocument',
     label: 'e-Belge',
-    icon: 'ti ti-file-invoice',
+    icon: 'svg:edocument',
     route: 'workspace.index',
     order: 160,
     permission: 'edocument.workspace.read',

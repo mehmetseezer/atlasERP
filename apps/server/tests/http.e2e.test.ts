@@ -2,6 +2,7 @@
  * HTTP uçtan uca doğrulama (PDF 12.1 Aşama 4 ve 8.4 istek güvenlik hattı):
  * gerçek AdonisJS middleware zinciri, gerçek SQLite, gerçek Edge render.
  */
+import { readFileSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SqliteSessionStore } from '@atlas/core-security'
@@ -187,6 +188,22 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     expect(JSON.parse(health.text)).toEqual({ status: 'ok' })
   })
 
+  it('modül ikonu modülün kendi klasöründen sunulur; menü ve seçici onu kullanır', async () => {
+    await actAs(READ)
+    const client = harness.client()
+    const icon = await client.get('/addon-assets/example/icon.svg')
+    expect(icon.status).toBe(200)
+    expect(icon.headers.get('content-type')).toContain('image/svg+xml')
+    expect(icon.text).toBe(readFileSync(new URL('../../../addons/example/icon.svg', import.meta.url), 'utf8'))
+    for (const other of ['yok', 'sales', '..%2Fexample']) {
+      expect((await client.get(`/addon-assets/${other}/icon.svg`)).status, other).toBe(404)
+    }
+    await client.devLogin()
+    const page = await client.get('/example/notes')
+    expect(page.text).toContain('id="ax-module-flyout"')
+    expect(page.text).toContain('src="/addon-assets/example/icon.svg"')
+  })
+
   it('tasarım önizlemesi sayfaları gerçek bileşenlerle render olur (kurumsal-v4)', async () => {
     await actAs(READ)
     const client = harness.client()
@@ -207,7 +224,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
 
   it('izinsiz route yok: modül dışı her route açıkça listelenmiş public uçtur (PDF 3.7)', async () => {
     const moduleRoutes = new Set((await harness.moduleRoutes()).map((r) => r.name))
-    const platformPublic = ['home', 'health', 'login', 'logout', 'company.switch', 'dev.login']
+    const platformPublic = ['home', 'health', 'login', 'logout', 'company.switch', 'dev.login', 'addon.icon']
     // Oturum isteyen platform uçları (notifications.e2e.test.ts oturumsuz 401'i doğrular)
     const platformSignedIn = [
       'notifications.flyout',
