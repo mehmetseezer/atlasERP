@@ -1,0 +1,63 @@
+{{-- e-Belge · Sorgu · Mükellef sorgula --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Mükellef sorgula', active: true }], groups: [{ caption: 'Sorgu', items: [{ text: 'Sorgula', icon: 'ti ti-user-check', variant: 'primary', type: 'submit', form: 'check-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Mükellef sorgula', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Sorgu' }, { label: 'Mükellef sorgula' }], meta: [{ text: rows.length + ' mükellef' }] })
+  @include('edocument::partials/_messages')
+  @component('ui::components/accordion', { title: 'Sorgu', open: true })
+    <div class="ax-form-grid">
+      <form id="check-form" method="POST" action="{{ links.check }}" data-turbo="false">
+        {{ csrfField() }}
+        @component('ui::components/field_group', { title: 'Mükellef' })
+          @!component('ui::components/input', { name: 'vkn', label: 'VKN ya da TCKN', value: vkn, required: true, error: err('vkn'), hint: 'Carilerin durumu kendiliğinden sorgulanır ve düzenli yenilenir; beklemeden öğrenmek için buradan sorun.', attributes: { inputmode: 'numeric', maxlength: 11 } })
+        @end
+      </form>
+      @if(found)
+        <form method="POST" action="{{ found.action }}" data-turbo="false">
+          {{ csrfField() }}
+          @component('ui::components/field_group', { title: 'Sonuç' })
+            <p style="margin: 0">
+              {{ found.vkn }}
+              @!component('ui::components/badge', { text: found.badge.text, variant: found.badge.variant })
+            </p>
+            @if(found.pending)
+              <p class="ax-muted" style="margin: 0"><a href="{{ links.index }}?vkn={{ found.vkn }}">Sonucu yenile</a></p>
+            @else
+              @!component('ui::components/kv_list', { items: [{ label: 'Başlangıç', value: found.since || '—' }, { label: 'Posta kutusu', value: found.aliases || '—' }, { label: 'Son sorgu', value: found.checkedAt }] })
+            @end
+            @!component('ui::components/select', { name: 'profile', label: 'Fatura senaryosu', value: found.profile, options: profiles, placeholder: 'Şirket varsayılanı', disabled: !canManage, hint: 'Bu alıcıya kesilen e-Faturalarda kullanılır.' })
+            @if(canManage)
+              <div>
+                @!component('ui::components/button', { text: 'Senaryoyu kaydet', icon: 'ti ti-device-floppy', type: 'submit' })
+              </div>
+            @end
+          @end
+        </form>
+      @end
+    </div>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">VKN / TCKN</th>
+        <th scope="col">Unvan</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col">Senaryo</th>
+        <th scope="col">Son sorgu</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.vkn }}</a></td>
+          <td>{{ r.title }}</td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td style="white-space: nowrap">{{ r.since }}</td>
+          <td style="white-space: nowrap">{{ r.profile }}</td>
+          <td style="white-space: nowrap">{{ r.checkedAt }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

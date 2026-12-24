@@ -65,6 +65,11 @@ describe('module:validate', () => {
     write(dir, 'addons/bad/index.ts', 'export default {}\n')
     write(
       dir,
+      'addons/bad/package.json',
+      JSON.stringify({ name: '@atlas/addon-bad', dependencies: { 'declared-lib': '^1.0.0' } })
+    )
+    write(
+      dir,
       'addons/bad/infrastructure/migrations/0001_create.sql',
       'CREATE TABLE bad_items (id TEXT PRIMARY KEY, company_id TEXT, name TEXT);\nCREATE TABLE bad_extra (id TEXT);\nUPDATE base_users SET name = name;\n'
     )
@@ -82,6 +87,8 @@ describe('module:validate', () => {
         "import { X } from '@atlas/addon-other/contracts'",
         "import { secret } from '@atlas/addon-other/application/secret.ts'",
         "import { db } from '@atlas/core-data'",
+        "import { declared } from 'declared-lib'",
+        "import { missing } from 'missing-lib/sub'",
         'export const open = {',
         '  command: A,',
         '  async handle() {',
@@ -92,7 +99,7 @@ describe('module:validate', () => {
         '  command: A,',
         "  access: { permission: 'bad.item.read' },",
         '}',
-        'void helper; void X; void secret; void db',
+        'void helper; void X; void secret; void db; void declared; void missing',
       ].join('\n')
     )
     write(
@@ -135,6 +142,9 @@ describe('module:validate', () => {
         expect.stringContaining('@atlas/core-data paketini import edemez'),
       ])
     )
+    // Üçüncü taraf paket yalnızca package.json'da bildirilmemişse uyarı verir.
+    const warnings = report.checks.find((c) => c.id === 'imports')!.findings.filter((f) => f.severity === 'warning')
+    expect(warnings.map((f) => f.message)).toEqual([expect.stringContaining('missing-lib')])
     expect(messages('access')).toHaveLength(1)
     expect(messages('access')[0]).toContain('command işleyicisi access bildirmiyor')
     expect(lines.join('\n')).toMatch(/\d+ hata/)

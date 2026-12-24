@@ -1,0 +1,97 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { edocumentTables } from './infrastructure/tables.ts'
+import { baseReferences } from './infrastructure/adapters/base.ts'
+import { contactsReceivers } from './infrastructure/adapters/contacts.ts'
+import {
+  financeInvoices,
+  registerCancelCheck,
+  registerInvoiceNumbering,
+  registerInvoicePanel,
+} from './infrastructure/adapters/finance.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
+import { PROVIDERS } from './infrastructure/providers/registry.ts'
+import { validateUblInvoice } from './infrastructure/ubl-tr/validator.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { documentPanel } from './presentation/panels.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { CANCEL_DAYS_PARAMETER, type EDocumentDeps } from './application/deps.ts'
+import { documentHandlers } from './application/documents.ts'
+import { jobHandlers } from './application/jobs.ts'
+import { seriesHandlers } from './application/series.ts'
+import { settingsHandlers } from './application/settings.ts'
+import { taxpayerHandlers } from './application/taxpayers.ts'
+// atlas:imports
+
+let queryBus: QueryBus | undefined
+let commandBus: CommandBus | undefined
+
+export default defineModule({
+  register(ctx) {
+    const bus = () => {
+      if (!queryBus) throw new Error('edocument modülü henüz hazır değil')
+      return queryBus
+    }
+    const commandsBus = () => {
+      if (!commandBus) throw new Error('edocument modülü henüz hazır değil')
+      return commandBus
+    }
+    const deps: EDocumentDeps = {
+      t: edocumentTables(ctx.data),
+      invoices: financeInvoices(bus),
+      receivers: contactsReceivers(bus),
+      refs: baseReferences(bus),
+      providers: PROVIDERS,
+      validateXml: validateUblInvoice,
+    }
+    registerPermissions(ctx.permissions)
+    ctx.parameters.define({
+      key: CANCEL_DAYS_PARAMETER,
+      type: 'integer',
+      label: 'e-Arşiv fatura iptal süresi (düzenleme tarihinden itibaren gün)',
+      defaults: [{ from: '2020-01-01', value: 8 }],
+    })
+    registerInvoiceNumbering(ctx.extensions, commandsBus)
+    registerCancelCheck(ctx.extensions)
+    registerInvoicePanel(ctx.extensions, documentPanel)
+    registerPublishers(ctx.events.publish)
+    registerSubscribers(ctx.events.subscribe)
+    const documents = documentHandlers(deps)
+    const series = seriesHandlers(deps)
+    const settings = settingsHandlers(deps)
+    const taxpayers = taxpayerHandlers(deps)
+    const background = jobHandlers(deps)
+    for (const job of background.jobs) ctx.jobs.register(job as never)
+    for (const schedule of background.schedules({
+      poll: process.env.ATLAS_EDOCUMENT_POLL_CRON || '*/5 * * * *',
+      refresh: process.env.ATLAS_EDOCUMENT_TAXPAYER_CRON || '20 * * * *',
+    }))
+      ctx.jobs.schedule(schedule)
+    const commands: unknown[] = [
+      ...documents.commands,
+      ...series.commands,
+      ...settings.commands,
+      ...taxpayers.commands,
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
+      ...documents.queries,
+      ...series.queries,
+      ...settings.queries,
+      ...taxpayers.queries,
+      ...background.queries,
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+  },
+  boot(ctx) {
+    queryBus = ctx.queries
+    commandBus = ctx.commands
+    ctx.logger.info('edocument modülü hazır')
+  },
+})

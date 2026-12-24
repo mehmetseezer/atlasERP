@@ -99,7 +99,7 @@ export class NotificationService {
     const companyId = this.#o.context.requireCompanyId()
     const actor = this.#o.context.current()?.principal
     const actorId = actor ? (actor.onBehalfOf ?? actor.userId ?? actor.id) : null
-    const targets = [...new Set(userIds)].filter((u) => u && u !== actorId)
+    const targets = [...new Set(userIds)].filter((u) => u && (input.includeActor || u !== actorId))
     if (targets.length === 0) return 0
     const write = async () => {
       const uow = this.#o.tx.requireWritable()

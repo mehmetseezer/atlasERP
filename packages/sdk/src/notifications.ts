@@ -12,6 +12,11 @@ export interface NotificationInput {
   readonly link?: string
   readonly resource?: { readonly type: string; readonly id: string }
   readonly mandatory?: boolean
+  /**
+   * İşlemi yapan kullanıcı da alıcıysa bildirim ona da gider: sonucu saatler sonra belli olan arka plan
+   * işlerinde (ör. belge gönderimi) işi başlatan kişi sonucu görmemiştir.
+   */
+  readonly includeActor?: boolean
 }
 
 export interface NotificationAccess {

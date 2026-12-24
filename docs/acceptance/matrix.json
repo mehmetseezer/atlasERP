@@ -290,5 +290,46 @@
         ]
       }
     }
+  },
+  "edocument": {
+    "source": "docs/modules/src/18-edocument.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/edocument.e2e.test.ts::e-Fatura kullanıcısına e-Fatura, diğerine e-Arşiv kuyruğa girer (kabul 1)",
+          "addons/edocument/tests/unit/document.test.ts::alıcı ve şirket e-Fatura kullanıcısıysa e-Fatura, değilse e-Arşiv, o da kapalıysa kâğıt"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/edocument.e2e.test.ts::tevkifatlı satış TEVKIFAT tipinde, kodu ve tutarıyla UBL’ye çevrilir (kabul 2)",
+          "addons/edocument/tests/unit/ubl.test.ts::tevkifatta vergi toplamı tevkif edilen düşülmüş, ödenecek tutar buna göredir"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/edocument.e2e.test.ts::yıl değişince sıra 1’den başlar; seri yılı fatura tarihinin yılıdır (kabul 3)"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/edocument.e2e.test.ts::geçici hatada yeniden denenir; 10 denemeden sonra gönderilemedi olur ve bildirim gider (kabul 4)"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/edocument.e2e.test.ts::gönderilmiş e-Fatura finansta iptal edilemez, iade önerilir; portal iptali bildirilince edilir (kabul 5)"
+        ]
+      },
+      "6": {
+        "pending": "Gelen kutusu ve alış faturasına dönüştürme v1.1 diliminde."
+      },
+      "7": {
+        "tests": [
+          "core/security/tests/protection.test.ts::şirket sırrı platform sırrının önüne geçer; değer şifreli saklanır; audit yalnızca adı yazar",
+          "apps/server/tests/edocument.e2e.test.ts::entegratör ayarı kimlik bilgisini değil, kasadaki adını saklar (kabul 7)"
+        ]
+      }
+    }
   }
 }

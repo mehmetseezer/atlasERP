@@ -1,0 +1,27 @@
+{{-- e-Belge · Kurulum · Entegratör --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Entegratör', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'provider-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Entegratör', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'Entegratör' }] })
+  @include('edocument::partials/_messages')
+  @if(isTest)
+    @!component('ui::components/alert', { variant: 'warning', title: 'Test entegratörü etkin', message: 'Belgeler GİB’e ve alıcıya iletilmez; hukuki geçerlilikleri yoktur.' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="provider-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Bağlantı', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Entegratör' })
+          @!component('ui::components/select', { name: 'providerCode', label: 'Entegratör', value: v.providerCode, options: providers, required: true, error: err('providerCode'), hint: description })
+          @!component('ui::components/select', { name: 'environment', label: 'Ortam', value: v.environment, options: environments, required: true, error: err('environment') })
+        @end
+        @component('ui::components/field_group', { title: 'Gönderici' })
+          @!component('ui::components/input', { name: 'senderAlias', label: 'Gönderici birim etiketi (GB)', value: v.senderAlias, error: err('senderAlias'), hint: 'Ör. urn:mail:defaultgb@firma.com.tr' })
+        @end
+      </div>
+    @end
+  </form>
+@end
