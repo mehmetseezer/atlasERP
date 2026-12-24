@@ -1,6 +1,12 @@
 /** Finans · Çalışma alanı: onay bekleyen ve taslak faturalar, vadesi geçen alacak ve borçlar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListInvoices, ListPartnerBalances, ListPayments, ListVendorBills } from '../../../contracts/index.ts'
+import {
+  ListInvoices,
+  ListPartnerBalances,
+  ListPayments,
+  ListUninvoicedDispatches,
+  ListVendorBills,
+} from '../../../contracts/index.ts'
 import { trMoney } from '../form-errors.ts'
 
 interface Tile {
@@ -8,6 +14,7 @@ interface Tile {
   value: string
   icon: string
   href: string
+  alert?: boolean
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -35,6 +42,15 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       icon: 'ti ti-clock',
       href: `${ctx.url('invoices.index')}?status=pending_approval`,
     })
+    const dispatches = await ctx.queries.ask(ListUninvoicedDispatches, {})
+    if (dispatches.available && dispatches.dueDays > 0)
+      tiles.push({
+        title: `${dispatches.dueDays} günü geçen faturasız sevk`,
+        value: String(dispatches.overdueCount),
+        icon: 'ti ti-truck-delivery',
+        href: ctx.url('reports.dispatches'),
+        alert: dispatches.overdueCount > 0,
+      })
     links.push({ label: 'Satış faturaları', href: ctx.url('invoices.index') })
   }
   if (canBills) {

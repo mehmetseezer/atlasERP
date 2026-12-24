@@ -123,6 +123,42 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'finance.reports',
+        label: 'Raporlar',
+        icon: 'ti ti-report',
+        route: 'reports.vat',
+        children: [
+          {
+            id: 'finance.vat-report',
+            label: 'KDV dökümü',
+            icon: 'ti ti-receipt-tax',
+            route: 'reports.vat',
+            permission: 'finance.report.read',
+          },
+          {
+            id: 'finance.turnover-report',
+            label: 'Ba/Bs mutabakat listesi',
+            icon: 'ti ti-list-check',
+            route: 'reports.turnover',
+            permission: 'finance.report.read',
+          },
+          {
+            id: 'finance.cash-report',
+            label: 'Kasa raporu ve gün sonu',
+            icon: 'ti ti-wallet',
+            route: 'reports.cash',
+            permission: 'finance.cash.read',
+          },
+          {
+            id: 'finance.dispatch-report',
+            label: 'Faturalanmamış sevkler',
+            icon: 'ti ti-truck-delivery',
+            route: 'reports.dispatches',
+            permission: 'finance.invoice.read',
+          },
+        ],
+      },
+      {
         id: 'finance.setup',
         label: 'Kurulum',
         icon: 'ti ti-settings',

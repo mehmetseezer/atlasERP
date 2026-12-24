@@ -1,0 +1,53 @@
+{{-- Finans · Ba/Bs mutabakat listesi (Modül Kitapçığı finance, "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: rows.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Ba/Bs mutabakat listesi',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Ba/Bs mutabakat listesi' }],
+    meta: [{ text: periodText }, { text: rows.length + ' cari' }, { text: 'KDV hariç, TRY' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    <input type="hidden" name="side" value="{{ side }}" />
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+    @!component('ui::components/input', { name: 'threshold', label: 'En az tutar (TRY)', value: threshold, attributes: { inputmode: 'decimal' } })
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Cari</th>
+        <th scope="col">VKN/TCKN</th>
+        <th scope="col" class="ax-num">Belge sayısı</th>
+        <th scope="col" class="ax-num">KDV hariç tutar</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.name }}</a>
+            @else
+              {{ r.name }}
+            @end
+            <span class="ax-muted" style="white-space: nowrap">{{ r.code }}</span>
+          </td>
+          <td class="ax-mono">{{ r.taxNumber }}</td>
+          <td class="ax-num">{{ r.count }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+        </tr>
+      @end
+      <tr>
+        <td style="font-weight: 600" colspan="3">Toplam</td>
+        <td class="ax-num" style="font-weight: 600">{{ total }}</td>
+      </tr>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list-check', title: 'Listelenecek cari yok', description: 'Bu dönemde toplamı en az tutara ulaşan cari bulunmuyor.' })
+  @end
+  <p class="ax-muted" style="margin: 12px 0 0">Ba ve Bs formlarının verilmesi Eylül 2024 döneminden itibaren kaldırıldı (VUK Genel Tebliği 565). Liste, carilerle mutabakat içindir. İade faturaları düzenleyenin satış, alanın alış tarafında sayılır.</p>
+@end

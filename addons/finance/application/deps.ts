@@ -24,6 +24,7 @@ export const APPROVAL_INVOICE = 'finance.invoice'
 export const APPROVAL_VENDOR_BILL = 'finance.vendor-bill'
 /** Yalnızca sistem (onay olayı tüketicisi). */
 export const RECORD = { permission: 'finance.invoice.record' } as const
+export const REPORT_READ = { permission: 'finance.report.read' } as const
 export const LEDGER_READ = { permission: 'finance.ledger.read' } as const
 
 /** Fatura türüne göre numara serisi (iş kuralı 1). */

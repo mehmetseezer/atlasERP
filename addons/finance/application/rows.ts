@@ -156,6 +156,20 @@ export type BankAccountRow = {
   updated_at: string
 }
 
+export type CashClosingRow = {
+  id: string
+  company_id: string
+  cashbox_id: string
+  date: string
+  expected: string
+  counted: string
+  difference: string
+  note: string
+  closed_by: string | null
+  closed_at: string
+  version: number
+}
+
 export type CashEntryRow = {
   id: string
   company_id: string
@@ -260,6 +274,7 @@ export type SettingsRow = {
   company_id: string
   auto_reconcile: number
   allow_negative_cash: number
+  invoice_due_days: number
   version: number
   updated_at: string
 }

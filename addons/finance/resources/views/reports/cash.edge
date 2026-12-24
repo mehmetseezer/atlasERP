@@ -1,0 +1,83 @@
+{{-- Finans · Kasa raporu ve gün sonu (Modül Kitapçığı finance, iş kuralı 13 ve "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kasa raporu', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Gün sonu', items: canClose ? [{ text: 'Gün sonunu kaydet', icon: 'ti ti-lock-check', type: 'submit', form: 'close-form' }] : [] },
+      { caption: 'Veri', items: boxes.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Kasa raporu ve gün sonu',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Kasa raporu ve gün sonu' }],
+    meta: [{ text: periodText }, { text: boxes.length + ' kasa' }]
+  })
+  @include('finance::partials/_messages')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+    @!component('ui::components/select', { name: 'cashboxId', label: 'Kasa', value: cashboxId, options: options, placeholder: 'Tüm kasalar' })
+  </form>
+  @if(canClose)
+    @component('ui::components/accordion', { title: 'Gün sonu sayımı', open: true })
+      <form id="close-form" method="POST" action="{{ links.close }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="from" value="{{ from }}" />
+        <input type="hidden" name="to" value="{{ to }}" />
+        <input type="hidden" name="cashboxId" value="{{ cashboxId }}" />
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Kasa ve gün' })
+            @!component('ui::components/select', { name: 'closeCashboxId', label: 'Sayılan kasa', value: values.closeCashboxId, options: options, error: failure ? failure.fields.cashboxId : undefined })
+            @!component('ui::components/datepicker', { name: 'date', label: 'Gün', value: values.date, error: failure ? failure.fields.date : undefined })
+          @end
+          @component('ui::components/field_group', { title: 'Sayım' })
+            @!component('ui::components/input', { name: 'counted', label: 'Sayılan tutar', value: values.counted, required: true, error: failure ? failure.fields.counted : undefined, attributes: { inputmode: 'decimal' } })
+            @!component('ui::components/input', { name: 'note', label: 'Açıklama', value: values.note, error: failure ? failure.fields.note : undefined, hint: 'Sayılan tutar kasa bakiyesinden farklıysa zorunlu. Fark kendiliğinden kaydedilmez; kasa fişiyle düzeltilir.' })
+          @end
+        </div>
+      </form>
+    @end
+  @end
+  @each(b in boxes)
+    @component('ui::components/accordion', { title: b.title + ' (' + b.currency + ')', open: true })
+      <p style="margin: 0 0 12px">Açılış <strong>{{ b.opening }}</strong> · Giriş <strong>{{ b.totalIn }}</strong> · Çıkış <strong>{{ b.totalOut }}</strong> · Kapanış <strong>{{ b.closing }}</strong> · <a href="{{ b.href }}">Hareketler</a></p>
+      @if(b.days.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Gün</th>
+            <th scope="col" class="ax-num">Açılış</th>
+            <th scope="col" class="ax-num">Giriş</th>
+            <th scope="col" class="ax-num">Çıkış</th>
+            <th scope="col" class="ax-num">Kapanış</th>
+            <th scope="col" class="ax-num">Sayılan</th>
+            <th scope="col" class="ax-num">Fark</th>
+            <th scope="col">Açıklama</th>
+          @end
+          @each(d in b.days)
+            <tr>
+              <td style="white-space: nowrap">{{ d.date }}</td>
+              <td class="ax-num">{{ d.opening }}</td>
+              <td class="ax-num">{{ d.in }}</td>
+              <td class="ax-num">{{ d.out }}</td>
+              <td class="ax-num">{{ d.closing }}</td>
+              <td class="ax-num">{{ d.counted }}</td>
+              <td class="ax-num" style="{{ d.off ? 'color: var(--ax-danger)' : '' }}">{{ d.difference }}</td>
+              <td>
+                {{ d.note }}
+                @if(d.stale)
+                  <span style="color: var(--ax-danger)">Sayımdan sonra hareket değişti; yeniden sayın.</span>
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Bu dönemde hareket yok.</p>
+      @end
+    @end
+  @end
+  @if(!boxes.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-wallet', title: 'Görüntülenecek kasa yok', description: 'Kasa tanımlı değil ya da yalnızca başka sorumluların kasaları var.' })
+  @end
+@end

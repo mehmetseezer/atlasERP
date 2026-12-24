@@ -4,6 +4,7 @@ import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
 import { paymentController } from './controllers/payments.controller.ts'
 import * as treasury from './controllers/treasury.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
 /** Finans ekranları: /finance/... (Modül Kitapçığı finance, "Ekranlar ve menü"). */
@@ -96,6 +97,14 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/cash-entries/:id', 'cash-entries.show', entry, treasury.entryShow],
     ['POST', '/cash-entries/:id', 'cash-entries.update', entry, treasury.entryUpdate],
     ['POST', '/cash-entries/:id/actions/:action', 'cash-entries.act', entry, treasury.entryAct],
+    ['GET', '/reports/vat', 'reports.vat', p('finance.report.read'), reports.vat],
+    ['GET', '/reports/vat/export', 'reports.vat-export', p('finance.report.read'), reports.vatExport],
+    ['GET', '/reports/turnover', 'reports.turnover', p('finance.report.read'), reports.turnover],
+    ['GET', '/reports/turnover/export', 'reports.turnover-export', p('finance.report.read'), reports.turnoverExport],
+    ['GET', '/reports/cash', 'reports.cash', p('finance.cash.read'), reports.cash],
+    ['GET', '/reports/cash/export', 'reports.cash-export', p('finance.cash.read'), reports.cashExport],
+    ['POST', '/reports/cash/close', 'reports.cash-close', p('finance.cash.manage'), reports.closeDay],
+    ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
     // atlas:routes

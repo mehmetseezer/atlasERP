@@ -1,0 +1,42 @@
+{{-- Finans · Faturalanmamış sevkler (Modül Kitapçığı finance, iş kuralı 4; VUK 231/5) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Faturalanmamış sevkler', active: true }], groups: [] })
+  @!component('ui::components/page_header', {
+    title: 'Faturalanmamış sevkler',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Faturalanmamış sevkler' }],
+    meta: [{ text: rows.length + ' sevk' }, { text: dueDays ? overdueCount + ' tanesi ' + dueDays + ' günü geçti' : 'Süre uyarısı kapalı' }]
+  })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">İrsaliye / sevk no</th>
+        <th scope="col">Sevk tarihi</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Sipariş</th>
+        <th scope="col" class="ax-num">Geçen gün</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td class="ax-mono">{{ r.no }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.partner }}</td>
+          <td><a href="{{ r.href }}">{{ r.source }}</a></td>
+          <td class="ax-num">{{ r.days }}</td>
+          <td>
+            @if(r.overdue)
+              @!component('ui::components/badge', { text: 'Süresi geçti', variant: 'danger' })
+            @else
+              @!component('ui::components/badge', { text: 'Bekliyor', variant: 'neutral' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Fatura, malın tesliminden itibaren en geç yedi gün içinde düzenlenir (VUK 231/5). Taslak fatura düzenlenmiş sayılmaz; kesinleşince sevk listeden düşer.</p>
+  @elseif(!available)
+    @!component('ui::components/empty_state', { icon: 'ti ti-truck-delivery', title: 'Sevk bilgisi yok', description: 'Bu liste Satış modülü kuruluyken çalışır.' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Faturalanmamış sevk yok', description: 'Sevk edilen siparişlerin tamamı faturalanmış.' })
+  @end
+@end

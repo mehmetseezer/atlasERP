@@ -240,6 +240,33 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     expect((await client.request('GET', '/sales/orders/new')).text).toContain('Sevk deposu')
   })
 
+  it('faturası kesinleşmeyen sevk finansta listelenir, kesinleşince düşer (finance iş kuralı 4)', async () => {
+    const o = await app.sale()
+    const [first, second] = [await move('sales.order', o.id, '4'), await move('sales.order', o.id, '6')]
+    const open = async () =>
+      (
+        await app.q<{ available: boolean; rows: Array<{ dispatchNo: string; sourceNo: string; overdue: boolean }> }>(
+          'finance.list-uninvoiced-dispatches.v1',
+          {}
+        )
+      ).rows
+        .filter((r) => r.sourceNo === o.number)
+        .map((r) => r.dispatchNo)
+    expect(await open()).toEqual([first, second])
+    const { invoiceId } = await app.invoiceSale(o.id)
+    // Taslak fatura düzenlenmiş sayılmaz.
+    expect(await open()).toEqual([first, second])
+    const draft = await app.getInvoice(invoiceId)
+    expect(draft.lines[0]!.qty).toBe('10')
+    await app.post(invoiceId)
+    await app.drain()
+    expect(await open()).toEqual([])
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    expect((await client.request('GET', '/finance/workspace')).text).toContain('7 günü geçen faturasız sevk')
+    expect((await client.request('GET', '/finance/reports/dispatches')).status).toBe(200)
+  })
+
   it('taslak silinince yeniden faturalanır; açık taslak varken sipariş iptal edilemez', async () => {
     const o = await app.sale({ invoicePolicy: 'ordered' })
     const first = await app.invoiceSale(o.id)
