@@ -127,6 +127,7 @@ a.ax-apane__tab:hover::after {
 }
 .ax-apane__group {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   padding: 0 8px;
 }
@@ -142,6 +143,7 @@ a.ax-apane__tab:hover::after {
 }
 .ax-apane__buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -203,7 +205,8 @@ a.ax-apane__tab:hover::after {
   right: 0;
   left: auto;
 }
-.ax-apane + .ax-page-header {
+/* `~`: araya gizli form giren sayfalarda da boşluk kalır. */
+.ax-apane ~ .ax-page-header {
   margin-top: 12px;
 }
 /* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
@@ -220,7 +223,8 @@ a.ax-apane__tab:hover::after {
   .ax-apane__cmds {
     overflow-x: auto;
   }
-  .ax-apane__cmds {
+  .ax-apane__cmds,
+  .ax-apane__buttons {
     flex-wrap: nowrap;
   }
   .ax-apane__caption,
