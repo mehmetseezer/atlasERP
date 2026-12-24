@@ -1,0 +1,55 @@
+{{-- Finans · İade faturaları (satış ve alış iadeleri; Modül Kitapçığı finance, "Ekranlar ve menü · Faturalar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.invoice-posted.v1', 'finance.invoice-cancelled.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İade faturaları', active: true }],
+    groups: [
+      { caption: 'Yeni', items: create.map((c) => ({ text: c.text, icon: 'ti ti-plus', href: c.href })) },
+      { caption: 'Görünüm', items: filtered ? [{ text: 'Filtreyi kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] },
+      { caption: 'Veri', items: canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'İade faturaları',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'İade faturaları' }],
+    meta: [{ text: rows.length + ' fatura' }],
+    view: { label: active, items: views }
+  })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Müşteri fatura no</th>
+        <th scope="col">Tarih</th>
+        <th scope="col" class="ax-num">Tutar</th>
+        <th scope="col" class="ax-num">Kalan</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap">{{ r.type }}</td>
+          <td>{{ r.partner }} <span class="ax-muted" style="white-space: nowrap">{{ r.partnerCode }}</span></td>
+          <td class="ax-mono">{{ r.partnerNo || '–' }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.residual }}</td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            @if(r.payment)
+              @!component('ui::components/badge', { text: r.payment.text, variant: r.payment.variant })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-arrow-back-up',
+      title: filtered ? 'Bu görünümde iade faturası yok' : 'Henüz iade faturası yok',
+      description: 'Kesinleşmiş satış veya alış faturasını açıp "İade faturası aç" düğmesini kullanın; satırlar asıl faturadan gelir.'
+    })
+  @end
+@end

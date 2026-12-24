@@ -15,6 +15,7 @@ import {
   type SettlementDto,
 } from '../contracts/index.ts'
 import { fxDifference, matchSlices, oldestFirst, type OpenSlice, type SliceMatch } from '../domain/settlement.ts'
+import type { InvoiceType } from '../domain/invoice.ts'
 import { INVOICE_RESOURCE, LEDGER_READ, LOCAL_CURRENCY, PAYMENT_RESOURCE, type FinanceDeps } from './deps.ts'
 import { readAmount, readId, validator } from './documents.ts'
 import type { InstallmentRow, LedgerRow, ReconciliationRow } from './rows.ts'
@@ -59,7 +60,28 @@ export async function openItems(deps: FinanceDeps, partnerId: string): Promise<O
   return out.sort(oldestFirst)
 }
 
-export const toOpenItem = (i: OpenItem): OpenItemDto => ({
+export async function toOpenItems(deps: FinanceDeps, items: readonly OpenItem[]): Promise<OpenItemDto[]> {
+  const types = await invoiceTypes(
+    deps,
+    items.map((i) => i.entry)
+  )
+  return items.map((i) => ({ ...toOpenItem(i), invoiceType: types.get(i.entry.doc_id) ?? null }))
+}
+
+/** Hareketlerin fatura türleri (fatura kimliğine göre); az sayıdaysa tek tek, çoksa topluca okunur. */
+export async function invoiceTypes(
+  deps: FinanceDeps,
+  entries: readonly LedgerRow[]
+): Promise<ReadonlyMap<string, InvoiceType>> {
+  const ids = [...new Set(entries.filter((e) => e.doc_type === 'invoice').map((e) => e.doc_id))]
+  const rows =
+    ids.length > 20
+      ? await deps.t.invoices.find({})
+      : await Promise.all(ids.map((id) => deps.t.invoices.findOne({ id })))
+  return new Map(rows.flatMap((r) => (r ? [[r.id, r.type] as const] : [])))
+}
+
+const toOpenItem = (i: OpenItem): Omit<OpenItemDto, 'invoiceType'> => ({
   entryId: i.entryId,
   installmentId: i.installmentId,
   side: i.side,
@@ -210,6 +232,14 @@ export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow
   return applyMatches(deps, ctx, debit ? matchSlices(own, documents) : matchSlices(documents, own), true)
 }
 
+/** İade faturasını asıl faturasıyla kapatır; asıl fatura ödenmişse iade açık alacak/borç kalır. */
+export async function settleReturn(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, originalId: string): Promise<void> {
+  const original = await deps.t.ledger.findOne({ doc_type: 'invoice', doc_id: originalId })
+  if (!original) throw new NotFoundError('Asıl faturanın cari hareketi bulunamadı.')
+  const [own, other] = [await entryItems(deps, entry), await entryItems(deps, original)]
+  await applyMatches(deps, ctx, isDebit(entry) ? matchSlices(own, other) : matchSlices(other, own), true)
+}
+
 // --- Sorgu ve komutlar --------------------------------------------------------------------------
 
 export function settlementQueryHandlers(deps: FinanceDeps) {
@@ -218,7 +248,7 @@ export function settlementQueryHandlers(deps: FinanceDeps) {
     query: GetOpenItems,
     access: LEDGER_READ,
     validate: partner,
-    handle: async (input) => (await openItems(deps, input.partnerId)).map(toOpenItem),
+    handle: async (input) => toOpenItems(deps, await openItems(deps, input.partnerId)),
   }
   const list: QueryHandlerRegistration<{ partnerId: string }, SettlementDto[]> = {
     query: ListSettlements,

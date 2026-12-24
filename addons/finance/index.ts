@@ -17,6 +17,7 @@ import {
   type FinanceDeps,
 } from './application/deps.ts'
 import { invoiceCommandHandlers, invoiceQueryHandlers } from './application/invoices.ts'
+import { agingQueryHandlers } from './application/aging.ts'
 import { ledgerQueryHandlers } from './application/ledger.ts'
 import { accountCommandHandlers, accountQueryHandlers } from './application/accounts.ts'
 import { cashEntryCommandHandlers, cashEntryQueryHandlers } from './application/cash-entries.ts'
@@ -69,6 +70,7 @@ export default defineModule({
     const queryHandlers: unknown[] = [
       ...invoiceQueryHandlers(deps),
       ...ledgerQueryHandlers(deps),
+      ...agingQueryHandlers(deps),
       ...accountQueryHandlers(deps),
       ...cashEntryQueryHandlers(deps),
       ...paymentQueryHandlers(deps),

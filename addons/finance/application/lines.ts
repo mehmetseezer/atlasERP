@@ -102,11 +102,16 @@ function percentLabel(r: { numerator: number; denominator: number }): string {
   return `%${String(v).replace('.', ',')}`
 }
 
+/** İade satırı, asıl satıra bağlanır; girdi sözleşmesinde yer almaz (return-lines.ts kurar). */
+export type BuildLineInput = InvoiceLineInput & { readonly returnOfLineId?: string }
+
 export interface LineContext {
   readonly type: InvoiceType
   readonly currency: string
   readonly date: string
   readonly partner: PartnerRef
+  /** Satırlar asıl faturadan kopyalandı: ürün tanımına bakılmaz (ürün artık satılmıyor olabilir) */
+  readonly copied?: boolean
 }
 
 /**
@@ -116,7 +121,7 @@ export interface LineContext {
 export async function buildLines(
   deps: FinanceDeps,
   ctx: LineContext,
-  inputs: readonly InvoiceLineInput[]
+  inputs: readonly BuildLineInput[]
 ): Promise<BuiltLines> {
   const issues: InputIssue[] = []
   const info = TYPE_INFO[ctx.type]
@@ -138,7 +143,7 @@ export async function buildLines(
     let taxIds = input.taxIds
     let withholdingCode = input.withholdingCode ?? ''
     let description = input.description ?? ''
-    if (input.variantId) {
+    if (input.variantId && !ctx.copied) {
       const variant = variants.get(input.variantId)
       if (!productInstalled) at('variantId', 'ürün modülü kurulu değil')
       else if (!variant) at('variantId', 'ürün bulunamadı')
@@ -161,9 +166,9 @@ export async function buildLines(
           at('variantId', error.message)
         }
       }
-    } else if (!description) at('description', 'ürün seçilmediyse açıklama zorunlu')
+    } else if (!input.variantId && !description) at('description', 'ürün seçilmediyse açıklama zorunlu')
     uom ||= DEFAULT_UOM
-    if (productInstalled && unitCodes.size && !unitCodes.has(uom)) at('uomCode', 'birim tanımlı değil')
+    if (!ctx.copied && productInstalled && unitCodes.size && !unitCodes.has(uom)) at('uomCode', 'birim tanımlı değil')
     const discount = parsePercent(input.discount ?? '')
     if (!discount) at('discount', '0 ile 100 arasında, en çok 2 ondalıklı yüzde')
     if (Number(input.qty) <= 0) at('qty', 'sıfırdan büyük olmalı')
@@ -208,6 +213,7 @@ export async function buildLines(
       source_type: input.source?.type ?? '',
       source_id: input.source?.id ?? '',
       source_line_id: input.source?.lineId ?? '',
+      return_of_line_id: input.returnOfLineId ?? null,
     })
   }
   const computation = computeInvoice(issues.length ? [] : domain, ctx.currency)
@@ -241,7 +247,7 @@ export async function buildLines(
 }
 
 /** Kayıtlı satırı yeniden hesaplama girdisine çevirir. */
-export function lineInput(l: InvoiceLineRow): InvoiceLineInput {
+export function lineInput(l: InvoiceLineRow): BuildLineInput {
   const [n, d] = l.discount_rate.split('/').map(Number)
   const discount = d ? String(Math.round(((n ?? 0) / d) * 10000) / 100) : '0'
   return {
@@ -255,6 +261,7 @@ export function lineInput(l: InvoiceLineRow): InvoiceLineInput {
     ...(l.withholding_code ? { withholdingCode: l.withholding_code } : {}),
     ...(l.exemption_code ? { exemptionCode: l.exemption_code } : {}),
     accountRole: l.account_role,
+    ...(l.return_of_line_id ? { returnOfLineId: l.return_of_line_id } : {}),
     ...(l.source_type
       ? { source: { module: l.source_module, type: l.source_type, id: l.source_id, lineId: l.source_line_id } }
       : {}),

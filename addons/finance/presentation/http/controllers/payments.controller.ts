@@ -24,7 +24,7 @@ import {
 } from '../../../contracts/index.ts'
 import { accountInput, accountOptions, accountValue, STATUS } from '../accounts.ts'
 import { dmy, flag, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
-import { settlementRows } from '../settlements.ts'
+import { invoiceHref, settlementRows } from '../settlements.ts'
 
 const KINDS = {
   in: { route: 'receipts', plural: 'Tahsilatlar', single: 'Tahsilat', file: 'tahsilatlar', invoice: 'Satış faturası' },
@@ -207,7 +207,7 @@ export function paymentController(direction: 'in' | 'out') {
         candidates: (doc?.candidates ?? []).map((c) => ({
           key: `alloc_${c.docId}_${c.installmentId ?? ''}`,
           no: c.docNo,
-          href: `/finance/${direction === 'in' ? 'invoices' : 'bills'}/${c.docId}`,
+          href: invoiceHref(c.docId, c.invoiceType),
           date: dmy(c.date),
           due: dmy(c.dueDate),
           residual: trMoney(c.residual),
@@ -233,7 +233,9 @@ export function paymentController(direction: 'in' | 'out') {
     const values: Values = { partnerId: str(ctx.query.partner) }
     const invoiceId = str(ctx.query.invoice)
     if (invoiceId) {
-      const invoice = await ctx.queries.ask(direction === 'in' ? GetInvoice : GetVendorBill, { id: invoiceId })
+      // İade faturası ters yöndedir: satış iadesi ödenir, alış iadesi tahsil edilir.
+      const sales = str(ctx.query.side) ? ctx.query.side === 'sales' : direction === 'in'
+      const invoice = await ctx.queries.ask(sales ? GetInvoice : GetVendorBill, { id: invoiceId })
       const amount = invoice.residual.replace('.', ',')
       values.partnerId = invoice.partnerId
       values.amount = amount

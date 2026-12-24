@@ -35,7 +35,7 @@ export interface LedgerEntryDto {
   readonly currencyCode: string
   readonly amountCurrency: string
   readonly rate: string
-  /** Yürüyen bakiye (yerel) */
+  /** Yürüyen bakiye (ekstrenin para biriminde) */
   readonly balance: string
 }
 
@@ -52,16 +52,28 @@ export interface SettlementDto {
   readonly credit: { readonly docType: string; readonly docId: string; readonly docNo: string }
 }
 
+export interface StatementCurrencyDto {
+  readonly currencyCode: string
+  readonly opening: string
+  readonly debit: string
+  readonly credit: string
+  readonly closing: string
+}
+
 export interface PartnerStatementDto {
   readonly partnerId: string
   readonly partnerCode: string
   readonly partnerName: string
   readonly from: string
   readonly to: string
+  /** Tutarların para birimi: süzülmemiş ekstrede yerel para, süzülmüşte seçilen para birimi */
+  readonly currencyCode: string
   readonly opening: string
   readonly closing: string
   readonly debitTotal: string
   readonly creditTotal: string
+  /** Para birimi bazında açılış ve kapanış, kendi tutarlarıyla (süzgeçten bağımsız) */
+  readonly currencies: readonly StatementCurrencyDto[]
   readonly entries: readonly LedgerEntryDto[]
 }
 
@@ -87,6 +99,42 @@ export const ListPartnerBalances = defineQuery<Record<string, never>, PartnerBal
   'finance.list-partner-balances.v1'
 )
 export const GetPartnerStatement = defineQuery<
-  { readonly partnerId: string; readonly from?: string; readonly to?: string },
+  { readonly partnerId: string; readonly from?: string; readonly to?: string; readonly currencyCode?: string },
   PartnerStatementDto
 >('finance.get-partner-statement.v1')
+
+/** Yaşlandırma tutarları (yerel para). Gecikme günü vadeden sonraki günle başlar. */
+export interface AgingAmountsDto {
+  /** Vadesi gelmemiş (vadesi bugün olan dahil) */
+  readonly notDue: string
+  /** 1–30 gün gecikmiş */
+  readonly d30: string
+  readonly d60: string
+  readonly d90: string
+  /** 90 günden fazla */
+  readonly over90: string
+  readonly overdue: string
+  /** Açık fatura toplamı: vadesi gelmemiş + gecikmiş */
+  readonly total: string
+  /** Düşülecek: faturaya bağlanmamış tahsilat/ödeme ve kapanmamış iade */
+  readonly unapplied: string
+  readonly net: string
+}
+export interface AgingRowDto extends AgingAmountsDto {
+  readonly partnerId: string
+  readonly partnerCode: string
+  readonly partnerName: string
+  /** En eski kalemin gecikme günü; gecikme yoksa 0 */
+  readonly oldestDays: number
+}
+export interface AgingReportDto {
+  readonly side: 'receivable' | 'payable'
+  readonly asOf: string
+  readonly rows: readonly AgingRowDto[]
+  readonly totals: AgingAmountsDto
+}
+/** İzin: finance.ledger.read. Alacak veya borç yaşlandırması; `asOf` boşsa bugün. */
+export const GetAgingReport = defineQuery<
+  { readonly side: 'receivable' | 'payable'; readonly asOf?: string; readonly partnerId?: string },
+  AgingReportDto
+>('finance.get-aging-report.v1')

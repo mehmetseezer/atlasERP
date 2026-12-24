@@ -3,8 +3,10 @@
  * 14, 15): taslak → (onay kuralı varsa) onay bekliyor → kesinleşmiş → iptal. Kesinleşmede numara
  * seriden alınır, vade taksitleri ve cari hareket yazılır, `finance.invoice-posted.v1` yayımlanır.
  *
- * Satış yönlü faturalar (`finance.invoice.*`) ve satıcı faturaları (`finance.vendor-bill.*`) aynı
- * kuralları paylaşır; komutlar ve izinler yöne göre ayrıdır.
+ * Satış tarafı (`finance.invoice.*`: satış ve satış iadesi) ve satın alma tarafı
+ * (`finance.vendor-bill.*`: alış ve alış iadesi) aynı kuralları paylaşır; komutlar ve izinler tarafa
+ * göre ayrıdır. Yön (`out`/`in`) belgeyi kimin düzenlediğidir: satış iadesini müşteri, alış iadesini
+ * biz düzenleriz.
  */
 import {
   AuthorizationError,
@@ -33,8 +35,10 @@ import {
   CancelVendorBill,
   CreateInvoice,
   CreateInvoiceDraft,
+  CreateReturnInvoice,
   CreateVendorBill,
   CreateVendorBillDraft,
+  CreateVendorReturnInvoice,
   DeleteInvoice,
   DeleteVendorBill,
   ExportInvoices,
@@ -52,10 +56,13 @@ import {
   PostInvoice,
   PostVendorBill,
   SaveInvoiceLines,
+  SaveReturnLines,
   SaveVendorBillLines,
+  SaveVendorReturnLines,
   UpdateInvoice,
   UpdateVendorBill,
   type CreateInvoiceDraftInput,
+  type CreateReturnInput,
   type CreateVendorBillDraftInput,
   type DispatchRefDto,
   type InvoiceDetailDto,
@@ -65,14 +72,19 @@ import {
   type InvoiceLineDto,
   type InvoiceLineInput,
   type InvoiceLookupsDto,
+  type InvoiceRefDto,
   type InvoiceSourceDto,
+  type ReturnLineInput,
+  type ReturnableLineDto,
 } from '../contracts/index.ts'
 import {
   INVOICE_ACTIONS,
   TYPE_INFO,
   cancelBlocker,
+  isReturn,
   ledgerAmounts,
   paymentState,
+  qtyText,
   type Direction,
   type InvoiceType,
 } from '../domain/invoice.ts'
@@ -87,24 +99,39 @@ import {
   today,
   type FinanceDeps,
 } from './deps.ts'
-import { buildLines, lineInput, readLines, type BuiltLines } from './lines.ts'
+import { buildLines, lineInput, readLines, type BuildLineInput, type BuiltLines } from './lines.ts'
 import type { PartnerRef } from './ports/catalog.ts'
-import { settlementsOf } from './settlement.ts'
-import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow } from './rows.ts'
+import {
+  activeReturns,
+  buildReturnLines,
+  loadOrigin,
+  readReturnLines,
+  returnableQty,
+  type ReturnOrigin,
+} from './return-lines.ts'
+import { settleReturn, settlementsOf } from './settlement.ts'
+import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow, LedgerRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 type Names = ReadonlyMap<string, { code: string; name: string }>
 
-export const invoiceLink = (row: Pick<InvoiceRow, 'id' | 'direction'>) =>
-  `/finance/${row.direction === 'out' ? 'invoices' : 'bills'}/${row.id}`
+const sideOf = (type: InvoiceType): Side => (TYPE_INFO[type].role === 'customer' ? SIDES.sales : SIDES.purchase)
 
-// --- Yön yapılandırması -------------------------------------------------------------------------
+export const invoiceLink = (row: Pick<InvoiceRow, 'id' | 'type'>) => `/finance/${sideOf(row.type).path}/${row.id}`
+
+// --- Taraf yapılandırması -----------------------------------------------------------------------
+
+const TYPE_LABEL: Record<InvoiceType, string> = {
+  sale: 'Satış faturası',
+  sale_return: 'Satış iade faturası',
+  purchase: 'Alış faturası',
+  purchase_return: 'Alış iade faturası',
+}
 
 interface Side {
-  readonly direction: Direction
-  /** Elle açılan ve kaynak komutundan gelen faturanın türü (iade türleri sonraki dilimde) */
+  readonly path: 'invoices' | 'bills'
   readonly type: InvoiceType
-  readonly label: string
+  readonly returnType: InvoiceType
   readonly approval: string
   readonly perms: {
     read: string
@@ -117,11 +144,11 @@ interface Side {
   }
 }
 
-export const SIDES: Record<Direction, Side> = {
-  out: {
-    direction: 'out',
+const SIDES: Record<'sales' | 'purchase', Side> = {
+  sales: {
+    path: 'invoices',
     type: 'sale',
-    label: 'Satış faturası',
+    returnType: 'sale_return',
     approval: APPROVAL_INVOICE,
     perms: {
       read: 'finance.invoice.read',
@@ -133,10 +160,10 @@ export const SIDES: Record<Direction, Side> = {
       export: 'finance.invoice.export',
     },
   },
-  in: {
-    direction: 'in',
+  purchase: {
+    path: 'bills',
     type: 'purchase',
-    label: 'Alış faturası',
+    returnType: 'purchase_return',
     approval: APPROVAL_VENDOR_BILL,
     perms: {
       read: 'finance.vendor-bill.read',
@@ -249,18 +276,46 @@ async function variantNames(deps: FinanceDeps): Promise<Names> {
   return new Map((await deps.products.variants()).map((v) => [v.id, { code: v.code, name: v.name }]))
 }
 
-const notFound = (side: Side) => new NotFoundError(`${side.label} bulunamadı.`)
+const notFound = (side: Side) => new NotFoundError(`${TYPE_LABEL[side.type]} bulunamadı.`)
+const inSide = (side: Side, r: Pick<InvoiceRow, 'type'>) => r.type === side.type || r.type === side.returnType
 
 async function loadInvoice(deps: FinanceDeps, side: Side, id: string, lock = false): Promise<InvoiceRow> {
   const row = lock ? await deps.t.invoices.lockForUpdate({ id }) : await deps.t.invoices.findOne({ id })
-  if (!row || row.direction !== side.direction) throw notFound(side)
+  if (!row || !inSide(side, row)) throw notFound(side)
   return row
 }
 
 const invoiceLines = (deps: FinanceDeps, invoiceId: string) =>
   deps.t.invoiceLines.find({ invoice_id: invoiceId }, { orderBy: [['sequence', 'asc']] })
 
-export async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise<InvoiceDetailDto> {
+const toRef = (r: InvoiceRow): InvoiceRefDto => ({
+  id: r.id,
+  number: r.number ?? '',
+  status: r.status,
+  invoiceDate: r.invoice_date,
+  payable: r.payable,
+})
+
+/** Taslak iadede asıl faturanın satırları ve bu iadede girilebilecek en yüksek miktar. */
+async function returnableLines(
+  deps: FinanceDeps,
+  origin: ReturnOrigin,
+  returnId: string,
+  own: readonly InvoiceLineRow[]
+): Promise<ReturnableLineDto[]> {
+  const left = await returnableQty(deps, origin, returnId)
+  return origin.lines.map((l) => ({
+    lineId: l.id,
+    description: l.description,
+    uomCode: l.uom_code,
+    unitPrice: l.unit_price,
+    qty: l.qty,
+    returnable: qtyText(left.get(l.id)!),
+    selected: own.find((o) => o.return_of_line_id === l.id)?.qty ?? '0',
+  }))
+}
+
+async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise<InvoiceDetailDto> {
   const r = await loadInvoice(deps, side, id)
   const [lines, taxes, installments, partners, variants, settlements] = await Promise.all([
     invoiceLines(deps, id),
@@ -270,8 +325,12 @@ export async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): 
     variantNames(deps),
     settlementsOf(deps, 'invoice', id),
   ])
+  const origin = r.return_of_invoice_id ? await loadOrigin(deps, r.return_of_invoice_id) : undefined
   return {
     ...toInvoice(r, partners),
+    returnOf: origin ? toRef(origin.invoice) : null,
+    returns: isReturn(r.type) ? [] : (await activeReturns(deps, id)).map(toRef),
+    returnableLines: origin && r.status === 'draft' ? await returnableLines(deps, origin, id, lines) : [],
     lines: lines.map((l) => toLine(l, variants)),
     taxes: taxes.map(toTax),
     installments: installments.map((i) => ({ dueDate: i.due_date, amount: i.amount, residual: i.residual })),
@@ -414,16 +473,60 @@ async function resolveHeader(
   }
 }
 
+/**
+ * Asıl faturaya bağlı iadenin başlığı: cari, para birimi ve kur asıl faturanınkidir; böylece iade
+ * asıl faturayı kur farkı doğurmadan kapatır. Cari sonradan pasife alınmış olabilir.
+ */
+async function resolveReturnHeader(
+  deps: FinanceDeps,
+  ctx: Ctx,
+  original: InvoiceRow,
+  input: InvoiceInput
+): Promise<Awaited<ReturnType<typeof resolveHeader>>> {
+  const issues: InputIssue[] = []
+  const partner = await deps.partners.get(original.partner_id)
+  if (!partner || input.partnerId !== original.partner_id)
+    issues.push({ path: 'partnerId', message: 'asıl faturanın carisi olmalı' })
+  if (input.currencyCode && input.currencyCode !== original.currency_code)
+    issues.push({ path: 'currencyCode', message: 'asıl faturanın para birimi olmalı' })
+  const date = input.invoiceDate ?? today(ctx)
+  if (date < original.invoice_date)
+    issues.push({ path: 'invoiceDate', message: `asıl fatura tarihinden (${original.invoice_date}) önce olamaz` })
+  if (input.dueDate && input.dueDate < date) issues.push({ path: 'dueDate', message: 'fatura tarihinden önce olamaz' })
+  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  return {
+    partner: partner!,
+    explicitDue: !!input.dueDate,
+    header: {
+      partner_id: original.partner_id,
+      invoice_date: date,
+      due_date: input.dueDate ?? date,
+      due_date_manual: input.dueDate ? 1 : 0,
+      payment_term_id: null,
+      currency_code: original.currency_code,
+      rate: original.rate,
+      supplier_invoice_no: input.supplierInvoiceNo ?? '',
+      dispatch_refs: JSON.stringify(input.dispatchRefs ?? []),
+      notes: input.notes ?? '',
+      address_snapshot: JSON.stringify(partner!.invoiceAddress),
+      tax_profile_snapshot: JSON.stringify(partner!.taxProfile),
+    },
+  }
+}
+
+/** `original`: asıl faturaya bağlı iadede vergi oranı asıl faturanın tarihindeki orandır. */
 async function computeLines(
   deps: FinanceDeps,
   type: InvoiceType,
   header: Pick<ResolvedHeader, 'currency_code' | 'invoice_date'>,
   partner: PartnerRef,
-  lines: readonly InvoiceLineInput[]
+  lines: readonly BuildLineInput[],
+  original?: InvoiceRow
 ): Promise<BuiltLines> {
+  const date = original?.invoice_date ?? header.invoice_date
   const built = await buildLines(
     deps,
-    { type, currency: header.currency_code, date: header.invoice_date, partner },
+    { type, currency: header.currency_code, date, partner, copied: !!original },
     lines
   )
   if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
@@ -480,33 +583,40 @@ async function dueOf(
   return parts[parts.length - 1]!.dueDate
 }
 
-export interface CreateOptions {
+interface CreateOptions {
+  readonly type?: InvoiceType
+  /** İade edilen asıl fatura ve satırları */
+  readonly returnOf?: { readonly invoice: InvoiceRow; readonly lines: readonly BuildLineInput[] }
   readonly source?: InvoiceSourceDto
   readonly idempotencyKey?: string
 }
 
 /** Taslak fatura açar (elle veya kaynak modül komutuyla; iş kuralı 15: her zaman taslak). */
-export async function createInvoice(
+async function createInvoice(
   deps: FinanceDeps,
   ctx: Ctx,
   side: Side,
   input: InvoiceInput,
   options: CreateOptions = {}
 ): Promise<string> {
-  const { header, partner, explicitDue } = await resolveHeader(deps, ctx, side.type, input)
-  const built = await computeLines(deps, side.type, header, partner, input.lines ?? [])
+  const type = options.type ?? side.type
+  const original = options.returnOf?.invoice
+  const { header, partner, explicitDue } = original
+    ? await resolveReturnHeader(deps, ctx, original, input)
+    : await resolveHeader(deps, ctx, type, input)
+  const built = await computeLines(deps, type, header, partner, options.returnOf?.lines ?? input.lines ?? [], original)
   const now = ctx.now().toISOString()
   const row: InvoiceRow = {
     id: ctx.newId(),
     company_id: ctx.companyId!,
     number: null,
-    direction: side.direction,
-    type: side.type,
+    direction: TYPE_INFO[type].direction,
+    type,
     status: 'draft',
     ...header,
     due_date: await dueOf(deps, header, built, explicitDue),
     ...totalsPatch(built, header.currency_code, header.rate),
-    return_of_invoice_id: null,
+    return_of_invoice_id: original?.id ?? null,
     source_module: options.source?.module ?? '',
     source_type: options.source?.type ?? '',
     source_id: options.source?.id ?? '',
@@ -538,7 +648,7 @@ export const ApplyInvoiceApproval = defineCommand<
 async function assertPostable(ctx: Ctx, r: InvoiceRow, side: Side) {
   const lines = await ctx.extensions.check(CanPostOnDate, {
     date: r.invoice_date,
-    documentType: side.direction === 'out' ? 'invoice' : 'vendor_bill',
+    documentType: side.path === 'invoices' ? 'invoice' : 'vendor_bill',
     documentId: r.id,
   })
   if (!lines.allow) throw new DomainError(lines.reason)
@@ -551,7 +661,8 @@ async function assertPostable(ctx: Ctx, r: InvoiceRow, side: Side) {
 async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   const r = await deps.t.invoices.lockForUpdate({ id })
   if (!r) throw new NotFoundError('Fatura bulunamadı.')
-  const side = SIDES[r.direction]
+  const side = sideOf(r.type)
+  const label = TYPE_LABEL[r.type]
   await assertPostable(ctx, r, side)
   const number =
     (await ctx.extensions.provide(InvoiceNumbering, { invoiceId: r.id, type: r.type, date: r.invoice_date })) ??
@@ -583,7 +694,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
       updated_at: now,
     }
   )
-  await deps.t.ledger.insert({
+  const entry: LedgerRow = {
     id: ctx.newId(),
     company_id: ctx.companyId!,
     partner_id: r.partner_id,
@@ -592,7 +703,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     doc_type: 'invoice',
     doc_id: r.id,
     doc_no: number,
-    description: `${side.label} ${number}${r.supplier_invoice_no ? ` (${r.supplier_invoice_no})` : ''}`,
+    description: `${label} ${number}${r.supplier_invoice_no ? ` (${r.supplier_invoice_no})` : ''}`,
     ...ledgerAmounts(r.type, r.payable_local),
     currency_code: r.currency_code,
     amount_currency: r.payable,
@@ -600,7 +711,9 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     residual: r.payable,
     is_opening: 0,
     created_at: now,
-  })
+  }
+  await deps.t.ledger.insert(entry)
+  if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
   const [lines, taxes] = await Promise.all([invoiceLines(deps, r.id), deps.t.invoiceTaxes.find({ invoice_id: r.id })])
   ctx.publish(InvoicePostedV1, {
     invoiceId: r.id,
@@ -613,6 +726,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     currencyCode: r.currency_code,
     rate: r.rate,
     supplierInvoiceNo: r.supplier_invoice_no,
+    returnOfInvoiceId: r.return_of_invoice_id,
     source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
     totals: {
       subtotal: r.subtotal,
@@ -647,7 +761,9 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     status: { before: r.status, after: 'posted' },
     number: { after: number },
   })
-  await ctx.activity.note(INVOICE_RESOURCE, r.id, `${side.label} kesinleşti: ${number}.`)
+  await ctx.activity.note(INVOICE_RESOURCE, r.id, `${label} kesinleşti: ${number}.`)
+  if (r.return_of_invoice_id)
+    await ctx.activity.note(INVOICE_RESOURCE, r.return_of_invoice_id, `İade faturası kesinleşti: ${number}.`)
 }
 
 /** İskonto sonrası birim fiyat (ölçek 4): satır matrahı / miktar, yarıma yuvarlı. */
@@ -687,7 +803,6 @@ const PAYMENT: Record<string, string> = { unpaid: 'Ödenmedi', partial: 'Kısmi'
 
 async function listOf(deps: FinanceDeps, side: Side, input: InvoiceFilter | undefined) {
   const where = {
-    direction: side.direction,
     ...(input?.partnerId ? { partner_id: input.partnerId } : {}),
     ...(input?.status ? { status: input.status } : {}),
     ...(input?.type ? { type: input.type } : {}),
@@ -701,7 +816,7 @@ async function listOf(deps: FinanceDeps, side: Side, input: InvoiceFilter | unde
     }),
     partnerNames(deps),
   ])
-  return rows.map((r) => toInvoice(r, names))
+  return rows.filter((r) => inSide(side, r)).map((r) => toInvoice(r, names))
 }
 
 function sideQueries(
@@ -733,10 +848,10 @@ function sideQueries(
     access,
     async handle(input) {
       const [rows, names] = await Promise.all([
-        deps.t.invoices.find({ direction: side.direction, source_type: input.type, source_id: input.id }),
+        deps.t.invoices.find({ source_type: input.type, source_id: input.id }),
         partnerNames(deps),
       ])
-      return rows.map((r) => toInvoice(r, names))
+      return rows.filter((r) => inSide(side, r)).map((r) => toInvoice(r, names))
     },
   }
   const exportList: QueryHandlerRegistration<
@@ -747,14 +862,16 @@ function sideQueries(
     access: { permission: side.perms.export },
     async handle(input) {
       const rows = await listOf(deps, side, input)
+      const received = side.path === 'bills' || input?.type === side.returnType
       return {
         columns: [
           { key: 'number', label: 'Fatura no' },
+          { key: 'type', label: 'Tür' },
           { key: 'date', label: 'Tarih' },
           { key: 'due', label: 'Vade' },
           { key: 'partner_code', label: 'Cari kodu' },
           { key: 'partner', label: 'Cari' },
-          ...(side.direction === 'in' ? [{ key: 'supplier_no', label: 'Tedarikçi fatura no' }] : []),
+          ...(received ? [{ key: 'supplier_no', label: 'Karşı taraf fatura no' }] : []),
           { key: 'status', label: 'Durum' },
           { key: 'payment', label: 'Ödeme' },
           { key: 'currency', label: 'Para birimi' },
@@ -768,6 +885,7 @@ function sideQueries(
         ],
         rows: rows.map((r) => ({
           number: r.number,
+          type: TYPE_LABEL[r.type],
           date: r.invoiceDate,
           due: r.dueDate,
           partner_code: r.partnerCode,
@@ -830,13 +948,13 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
     },
   }
   return [
-    ...sideQueries(deps, SIDES.out, {
+    ...sideQueries(deps, SIDES.sales, {
       list: ListInvoices,
       get: GetInvoice,
       bySource: ListInvoicesBySource,
       export: ExportInvoices,
     }),
-    ...sideQueries(deps, SIDES.in, {
+    ...sideQueries(deps, SIDES.purchase, {
       list: ListVendorBills,
       get: GetVendorBill,
       bySource: ListVendorBillsBySource,
@@ -850,30 +968,121 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
 
 type Ref = { id: string; version: number }
 
+/** Taslağın satırlarını yeniden hesaplayıp yazar; vade ve toplamlar birlikte güncellenir. */
+async function replaceLines(
+  deps: FinanceDeps,
+  ctx: Ctx,
+  r: InvoiceRow,
+  version: number,
+  lines: readonly BuildLineInput[],
+  original?: InvoiceRow
+) {
+  const partner = await deps.partners.get(r.partner_id)
+  if (!partner) throw new ValidationError('Faturanın carisi bulunamadı.', [])
+  const built = await computeLines(deps, r.type, r, partner, lines, original)
+  await deps.t.invoices.updateVersioned({ id: r.id }, version, {
+    due_date: await dueOf(deps, r, built, r.due_date_manual === 1),
+    ...totalsPatch(built, r.currency_code, r.rate),
+    updated_at: ctx.now().toISOString(),
+  })
+  await writeLines(deps, ctx, r.id, built)
+  ctx.audit.resource(INVOICE_RESOURCE, r.id, { lines: { after: built.lines.length } })
+}
+
+/**
+ * Bize gelen faturada karşı tarafın belge numarası zorunludur. Şahıs müşterinin iadesinde fatura
+ * düzenlenmediği için numara aranmaz.
+ */
+function needsPartnerNumber(r: InvoiceRow): boolean {
+  if (r.type === 'purchase') return true
+  return r.type === 'sale_return' && json<{ kind?: string }>(r.tax_profile_snapshot, {}).kind === 'company'
+}
+
 function sideCommands(
   deps: FinanceDeps,
   side: Side,
   c: {
-    create: CommandDefinition<InvoiceInput, InvoiceDetailDto>
+    create: CommandDefinition<InvoiceInput & { isReturn?: boolean }, InvoiceDetailDto>
     update: CommandDefinition<InvoiceInput & Ref, InvoiceDetailDto>
     lines: CommandDefinition<Ref & { lines: readonly InvoiceLineInput[] }, InvoiceDetailDto>
     post: CommandDefinition<Ref, InvoiceDetailDto>
     cancel: CommandDefinition<Ref & { reason: string }, InvoiceDetailDto>
     remove: CommandDefinition<{ id: string }, void>
+    createReturn: CommandDefinition<CreateReturnInput, InvoiceDetailDto>
+    returnLines: CommandDefinition<Ref & { lines: readonly ReturnLineInput[] }, InvoiceDetailDto>
   }
 ) {
   const p = (permission: string) => ({ permission })
-  const create: CommandHandlerRegistration<InvoiceInput, InvoiceDetailDto> = {
+  const create: CommandHandlerRegistration<InvoiceInput & { isReturn?: boolean }, InvoiceDetailDto> = {
     command: c.create,
     access: p(side.perms.create),
     validate(input) {
       const r = new InputReader(input)
       const v = readHeader(r, input, true)
+      const isReturn = r.bool('isReturn') ?? false
       r.done()
-      return v
+      return { ...v, isReturn }
     },
     async handle(input, ctx) {
-      return invoiceDetail(deps, side, await createInvoice(deps, ctx, side, input))
+      const type = input.isReturn ? side.returnType : side.type
+      return invoiceDetail(deps, side, await createInvoice(deps, ctx, side, input, { type }))
+    },
+  }
+
+  /** Asıl faturadan iade taslağı: satırlar asıl faturadan kopyalanır, asıl fatura kilitlenir. */
+  const createReturn: CommandHandlerRegistration<CreateReturnInput, InvoiceDetailDto> = {
+    command: c.createReturn,
+    access: p(side.perms.create),
+    validate(input) {
+      const r = new InputReader(input)
+      const invoiceId = r.text('invoiceId', { required: true, pattern: ID }) ?? ''
+      const invoiceDate = r.text('invoiceDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
+      const lines = readReturnLines(r, (input as { lines?: unknown } | null)?.lines)
+      r.done()
+      return { invoiceId, ...(invoiceDate ? { invoiceDate } : {}), ...(lines ? { lines } : {}) }
+    },
+    async handle(input, ctx) {
+      const original = await loadInvoice(deps, side, input.invoiceId, true)
+      if (original.type !== side.type) throw new DomainError('İade faturasından iade açılamaz; iadeyi iptal edin.')
+      if (original.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş faturadan iade açılır.')
+      const origin = await loadOrigin(deps, original.id)
+      const lines = await buildReturnLines(deps, origin, input.lines)
+      const id = await createInvoice(
+        deps,
+        ctx,
+        side,
+        { partnerId: original.partner_id, ...(input.invoiceDate ? { invoiceDate: input.invoiceDate } : {}) },
+        {
+          type: side.returnType,
+          returnOf: { invoice: original, lines },
+          ...(original.source_type
+            ? { source: { module: original.source_module, type: original.source_type, id: original.source_id } }
+            : {}),
+        }
+      )
+      await ctx.activity.note(INVOICE_RESOURCE, id, `${original.number} faturasından iade taslağı açıldı.`)
+      return invoiceDetail(deps, side, id)
+    },
+  }
+
+  const saveReturnLines: CommandHandlerRegistration<
+    Ref & { lines: readonly ReturnLineInput[] },
+    InvoiceDetailDto
+  > = {
+    command: c.returnLines,
+    access: p(side.perms.update),
+    validate: (input) =>
+      ref(input, (r) => ({
+        lines: readReturnLines(r, (input as { lines?: unknown } | null)?.lines) ?? [],
+      })) as Ref & { lines: readonly ReturnLineInput[] },
+    async handle(input, ctx) {
+      const r = await loadInvoice(deps, side, input.id, true)
+      if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak iadenin miktarları değiştirilebilir.')
+      if (!r.return_of_invoice_id) throw new DomainError('Bu iade bir faturaya bağlı değil; satırlarını elle girin.')
+      const origin = await loadOrigin(deps, r.return_of_invoice_id, true)
+      const lines = await buildReturnLines(deps, origin, input.lines, r.id)
+      await replaceLines(deps, ctx, r, input.version, lines, origin.invoice)
+      return invoiceDetail(deps, side, r.id)
     },
   }
 
@@ -892,9 +1101,14 @@ function sideCommands(
       const before = await loadInvoice(deps, side, input.id, true)
       if (!INVOICE_ACTIONS.edit.includes(before.status as 'draft'))
         throw new ConflictError('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.')
-      const { header, partner, explicitDue } = await resolveHeader(deps, ctx, before.type, input)
+      const original = before.return_of_invoice_id
+        ? (await loadOrigin(deps, before.return_of_invoice_id)).invoice
+        : undefined
+      const { header, partner, explicitDue } = original
+        ? await resolveReturnHeader(deps, ctx, original, input)
+        : await resolveHeader(deps, ctx, before.type, input)
       const current = await invoiceLines(deps, before.id)
-      const built = await computeLines(deps, before.type, header, partner, current.map(lineInput)).catch(
+      const built = await computeLines(deps, before.type, header, partner, current.map(lineInput), original).catch(
         (error: unknown) => {
           if (error instanceof ValidationError)
             throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', error.issues)
@@ -924,16 +1138,9 @@ function sideCommands(
       const r = await loadInvoice(deps, side, input.id, true)
       if (r.status !== 'draft')
         throw new ConflictError('Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanın.')
-      const partner = await deps.partners.get(r.partner_id)
-      if (!partner) throw new ValidationError('Faturanın carisi bulunamadı.', [])
-      const built = await computeLines(deps, r.type, r, partner, input.lines)
-      await deps.t.invoices.updateVersioned({ id: r.id }, input.version, {
-        due_date: await dueOf(deps, r, built, r.due_date_manual === 1),
-        ...totalsPatch(built, r.currency_code, r.rate),
-        updated_at: ctx.now().toISOString(),
-      })
-      await writeLines(deps, ctx, r.id, built)
-      ctx.audit.resource(INVOICE_RESOURCE, r.id, { lines: { after: built.lines.length } })
+      if (r.return_of_invoice_id)
+        throw new DomainError('Asıl faturaya bağlı iadede satır eklenmez; yalnızca iade miktarları değiştirilir.')
+      await replaceLines(deps, ctx, r, input.version, input.lines)
       return invoiceDetail(deps, side, r.id)
     },
   }
@@ -948,9 +1155,9 @@ function sideCommands(
       if ((await deps.t.invoiceLines.count({ invoice_id: r.id })) === 0)
         throw new ValidationError('Satırı olmayan fatura kesinleştirilemez.', [])
       if (Number(r.total) <= 0) throw new ValidationError('Tutarı sıfır olan fatura kesinleştirilemez.', [])
-      if (side.direction === 'in' && !r.supplier_invoice_no)
+      if (needsPartnerNumber(r) && !r.supplier_invoice_no)
         throw new ValidationError('Geçersiz girdi', [
-          { path: 'supplierInvoiceNo', message: 'tedarikçinin fatura numarası zorunlu' },
+          { path: 'supplierInvoiceNo', message: `${r.type === 'purchase' ? 'tedarikçinin' : 'müşterinin iade'} fatura numarası zorunlu` },
         ])
       await assertPostable(ctx, r, side)
       await deps.t.invoices.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
@@ -959,8 +1166,8 @@ function sideCommands(
         ? await deps.approvals.request({
             documentType: side.approval,
             documentId: r.id,
-            documentNo: `${side.label} taslağı`,
-            title: `${side.label}: ${r.total} ${r.currency_code}`,
+            documentNo: `${TYPE_LABEL[r.type]} taslağı`,
+            title: `${TYPE_LABEL[r.type]}: ${r.total} ${r.currency_code}`,
             amount: r.total_local,
             currency: LOCAL_CURRENCY,
             link: invoiceLink(r),
@@ -995,6 +1202,11 @@ function sideCommands(
       if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fatura iptal edilebilir.')
       const blocker = cancelBlocker(r.payable, r.residual)
       if (blocker) throw new DomainError(blocker)
+      const returns = isReturn(r.type) ? [] : await activeReturns(deps, r.id)
+      if (returns.length)
+        throw new DomainError(
+          `Faturanın iadesi var (${returns.map((x) => x.number ?? 'taslak').join(', ')}); önce iadeyi iptal edin veya silin.`
+        )
       await ctx.extensions.require(CanCancelInvoice, { invoiceId: r.id, invoiceNo: r.number ?? '', type: r.type })
       const now = ctx.now().toISOString()
       await deps.t.invoices.updateVersioned({ id: r.id }, input.version, {
@@ -1018,7 +1230,7 @@ function sideCommands(
         doc_type: 'invoice_cancel',
         doc_id: r.id,
         doc_no: r.number ?? '',
-        description: `${side.label} ${r.number} iptali: ${input.reason}`,
+        description: `${TYPE_LABEL[r.type]} ${r.number} iptali: ${input.reason}`,
         ...ledgerAmounts(r.type, r.payable_local, true),
         currency_code: r.currency_code,
         amount_currency: r.payable,
@@ -1065,7 +1277,7 @@ function sideCommands(
     },
   }
 
-  return [create, update, saveLines, post, cancel, remove]
+  return [create, createReturn, update, saveLines, saveReturnLines, post, cancel, remove]
 }
 
 /** Kaynak komutu: aynı idempotency anahtarı ilk taslağı döndürür (iş kuralı 15, kabul 6). */
@@ -1089,7 +1301,7 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
     async handle(input, ctx) {
       const existing = await deps.t.invoices.findOne({ idempotency_key: input.idempotencyKey })
       if (existing) {
-        if (existing.direction !== side.direction || existing.source_id !== input.source.id)
+        if (!inSide(side, existing) || existing.source_id !== input.source.id)
           throw new ConflictError('Bu idempotency anahtarı başka bir belge için kullanılmış.')
         return invoiceDetail(deps, side, existing.id)
       }
@@ -1137,24 +1349,28 @@ export function invoiceCommandHandlers(deps: FinanceDeps) {
     },
   }
   return [
-    ...sideCommands(deps, SIDES.out, {
+    ...sideCommands(deps, SIDES.sales, {
       create: CreateInvoice,
       update: UpdateInvoice,
       lines: SaveInvoiceLines,
       post: PostInvoice,
       cancel: CancelInvoice,
       remove: DeleteInvoice,
+      createReturn: CreateReturnInvoice,
+      returnLines: SaveReturnLines,
     }),
-    ...sideCommands(deps, SIDES.in, {
+    ...sideCommands(deps, SIDES.purchase, {
       create: CreateVendorBill,
       update: UpdateVendorBill,
       lines: SaveVendorBillLines,
       post: PostVendorBill,
       cancel: CancelVendorBill,
       remove: DeleteVendorBill,
+      createReturn: CreateVendorReturnInvoice,
+      returnLines: SaveVendorReturnLines,
     }),
-    draftCommand(deps, SIDES.out, CreateInvoiceDraft),
-    draftCommand(deps, SIDES.in, CreateVendorBillDraft),
+    draftCommand(deps, SIDES.sales, CreateInvoiceDraft),
+    draftCommand(deps, SIDES.purchase, CreateVendorBillDraft),
     applyApproval,
   ]
 }

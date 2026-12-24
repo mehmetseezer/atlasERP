@@ -1,7 +1,7 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
-import { invoiceController } from './controllers/invoices.controller.ts'
+import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
 import { paymentController } from './controllers/payments.controller.ts'
 import * as treasury from './controllers/treasury.controller.ts'
 // atlas:imports
@@ -24,8 +24,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', `/${prefix}/:id`, `${prefix}.show`, p(perm.read), c.show],
     ['POST', `/${prefix}/:id`, `${prefix}.update`, p(perm.update), c.update],
     ['POST', `/${prefix}/:id/lines`, `${prefix}.lines.store`, p(perm.update), c.addLine],
+    ['POST', `/${prefix}/:id/return-lines`, `${prefix}.return-lines`, p(perm.update), c.saveReturn],
     ['POST', `/${prefix}/:id/lines/:lineId/delete`, `${prefix}.lines.remove`, p(perm.update), c.removeLine],
-    // Kesinleştir ve iptal; asıl yetki komutta denetlenir.
+    // Kesinleştir, iptal ve iade açma; asıl yetki komutta denetlenir.
     ['POST', `/${prefix}/:id/actions/:action`, `${prefix}.act`, p(perm.read), c.act],
     ['GET', `/${prefix}/:id/delete`, `${prefix}.delete`, p(perm.delete), c.confirmDelete],
     ['POST', `/${prefix}/:id/delete`, `${prefix}.destroy`, p(perm.delete), c.destroy],
@@ -59,22 +60,29 @@ export function registerRoutes(http: HttpRegistry): void {
   const entry = p('finance.workspace.read')
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('finance.workspace.read'), workspace.index],
-    ...documents('invoices', invoiceController('out'), {
+    ...documents('invoices', invoiceController('sales'), {
       read: 'finance.invoice.read',
       create: 'finance.invoice.create',
       update: 'finance.invoice.update',
       delete: 'finance.invoice.delete',
       export: 'finance.invoice.export',
     }),
-    ...documents('bills', invoiceController('in'), {
+    ...documents('bills', invoiceController('purchase'), {
       read: 'finance.vendor-bill.read',
       create: 'finance.vendor-bill.create',
       update: 'finance.vendor-bill.create',
       delete: 'finance.vendor-bill.create',
       export: 'finance.vendor-bill.read',
     }),
+    // İki tarafın ortak listesi: satırlar rolün fatura izinlerine göre süzülür.
+    ['GET', '/returns', 'returns.index', p('finance.workspace.read'), returnsIndex],
+    ['GET', '/returns/export', 'returns.export', p('finance.workspace.read'), returnsExport],
+    ['GET', '/aging', 'aging.index', p('finance.ledger.read'), ledger.aging],
+    ['GET', '/aging/export', 'aging.export', p('finance.ledger.read'), ledger.agingExport],
+    ['GET', '/partners/export', 'partners.export', p('finance.ledger.read'), ledger.exportList],
     ['GET', '/partners', 'partners.index', p('finance.ledger.read'), ledger.index],
     ['GET', '/partners/:id', 'partners.show', p('finance.ledger.read'), ledger.show],
+    ['GET', '/partners/:id/export', 'partners.statement-export', p('finance.ledger.read'), ledger.statementExport],
     ['POST', '/partners/:id/settle', 'partners.settle', p('finance.payment.post'), ledger.settle],
     ['POST', '/partners/:id/match', 'partners.match', p('finance.payment.post'), ledger.match],
     ['POST', '/partners/:id/settlements/:settlementId/undo', 'partners.undo', p('finance.payment.post'), ledger.undo],

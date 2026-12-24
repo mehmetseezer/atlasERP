@@ -14,6 +14,7 @@ export { DeliveryDoneV1 }
 export interface InvoicePostedV1Payload {
   readonly invoiceId: string
   readonly invoiceNo: string
+  readonly type?: string
   readonly lines: ReadonlyArray<{
     readonly sourceType: string
     readonly sourceId: string
@@ -62,12 +63,14 @@ export function toInboundDelivery(payload: unknown): InboundDelivery {
   }
 }
 
+/** İade faturası siparişin faturalanan miktarını değiştirmez: iade, siparişin iade miktarında izlenir. */
 export function toInboundInvoice(payload: unknown): InboundInvoice {
   const v = obj(payload, 'payload')
+  const isReturn = v.type === 'sale_return' || v.type === 'purchase_return'
   return {
     documentId: text(v, 'invoiceId'),
     documentNo: text(v, 'invoiceNo'),
-    lines: lines(v)
+    lines: (isReturn ? [] : lines(v))
       .filter((l) => typeof l.sourceType === 'string' && l.sourceType !== '')
       .map((l) => ({
         sourceType: text(l, 'sourceType'),

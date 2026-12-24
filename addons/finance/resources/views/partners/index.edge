@@ -1,6 +1,6 @@
 {{-- Finans · Cari hesaplar (bakiye listesi; Modül Kitapçığı finance, "Ekranlar ve menü · Cari") --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Cari hesaplar', active: true }], groups: [] })
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Cari hesaplar', active: true }], groups: [{ caption: 'Veri', items: rows.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }] })
   @!component('ui::components/page_header', {
     title: 'Cari hesaplar',
     breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar' }],

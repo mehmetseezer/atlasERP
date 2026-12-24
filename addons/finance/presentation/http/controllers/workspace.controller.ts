@@ -22,7 +22,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
   if (canInvoices) {
-    const docs = await ctx.queries.ask(ListInvoices, {})
+    const docs = await ctx.queries.ask(ListInvoices, { type: 'sale' })
     tiles.push({
       title: 'Taslak satış faturası',
       value: String(docs.filter((d) => d.status === 'draft').length),
@@ -38,7 +38,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Satış faturaları', href: ctx.url('invoices.index') })
   }
   if (canBills) {
-    const docs = await ctx.queries.ask(ListVendorBills, {})
+    const docs = await ctx.queries.ask(ListVendorBills, { type: 'purchase' })
     tiles.push({
       title: 'Taslak alış faturası',
       value: String(docs.filter((d) => d.status === 'draft').length),
@@ -47,6 +47,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     })
     links.push({ label: 'Alış faturaları', href: ctx.url('bills.index') })
   }
+  if (canInvoices || canBills) links.push({ label: 'İade faturaları', href: ctx.url('returns.index') })
   if (canLedger) {
     const rows = await ctx.queries.ask(ListPartnerBalances, {})
     let receivable = 0n
@@ -61,15 +62,16 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       title: 'Vadesi geçen alacak (TRY)',
       value: text(receivable),
       icon: 'ti ti-alert-triangle',
-      href: ctx.url('partners.index'),
+      href: ctx.url('aging.index'),
     })
     tiles.push({
       title: 'Vadesi geçen borç (TRY)',
       value: text(payable),
       icon: 'ti ti-calendar-due',
-      href: ctx.url('partners.index'),
+      href: `${ctx.url('aging.index')}?side=payable`,
     })
     links.push({ label: 'Cari hesaplar', href: ctx.url('partners.index') })
+    links.push({ label: 'Yaşlandırma', href: ctx.url('aging.index') })
   }
   if (canPayments) {
     for (const [direction, route, title] of [

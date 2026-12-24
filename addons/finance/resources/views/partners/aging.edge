@@ -1,0 +1,55 @@
+{{-- Finans · Alacak ve borç yaşlandırma (Modül Kitapçığı finance, "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: rows.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: title,
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Cari' }, { label: title }],
+    meta: [{ text: asOfText + ' itibarıyla' }, { text: rows.length + ' cari' }, { text: 'Tutarlar TRY' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    <input type="hidden" name="side" value="{{ side }}" />
+    @!component('ui::components/datepicker', { name: 'asOf', label: 'Rapor tarihi', value: asOf })
+  </form>
+  <div class="ax-tiles">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  <div style="height: 16px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Cari</th>
+        @each(c in columns)
+          <th scope="col" class="ax-num">{{ c }}</th>
+        @end
+        <th scope="col" class="ax-num">En eski (gün)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.partner }}</a> <span class="ax-muted" style="white-space: nowrap">{{ r.code }}</span></td>
+          @each(c in r.cells)
+            <td class="ax-num" style="white-space: nowrap{{ c.strong ? '; font-weight: 600' : '' }}{{ c.late ? '; color: var(--ax-danger)' : '' }}">{{ c.text }}</td>
+          @end
+          <td class="ax-num">{{ r.oldest || '–' }}</td>
+        </tr>
+      @end
+      <tr>
+        <td style="font-weight: 600">Toplam</td>
+        @each(c in totals)
+          <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ c.text }}</td>
+        @end
+        <td></td>
+      </tr>
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Düşülecek: faturaya bağlanmamış {{ side === 'receivable' ? 'tahsilat ve satış iadeleri' : 'ödeme ve alış iadeleri' }}; vade dilimlerine dağıtılmaz. Dövizli kalemler belge kuruyla TRY'ye çevrilir.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Açık kalem yok', description: 'Bu tarihte kapanmamış fatura bulunmuyor.' })
+  @end
+@end
