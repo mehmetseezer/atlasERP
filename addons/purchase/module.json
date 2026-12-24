@@ -15,8 +15,8 @@
       "product": "^1.0.0"
     },
     "optional": {
-      "stock": "^1.0.0",
-      "finance": "^1.0.0"
+      "stock": ">=0.1.0 <2.0.0",
+      "finance": ">=0.1.0 <2.0.0"
     }
   },
   "capabilities": ["routes", "views", "navigation", "migrations", "events"],

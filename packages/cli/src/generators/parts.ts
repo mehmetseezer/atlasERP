@@ -3,11 +3,12 @@
  * builder ile üretilmiş bir modüle tek parça ekler ve `// atlas:` işaretçileriyle kayıt dosyalarına bağlar.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import * as tpl from '../../templates/parts/index.ts'
 import { parseFields, type Field } from '../fields.ts'
 import { camel, KEBAB, pascal, q, snake } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
+import { moduleLayout } from './entity.ts'
 
 interface Manifest {
   id: string
@@ -61,8 +62,6 @@ function addPermission(
   plan.edit(paths.registration, insertAt('permissions', `permissions.define(${q(name)}, { label: ${q(label)} })`))
 }
 
-const tablesType = (moduleId: string) => `${pascal(moduleId)}Tables`
-
 // --- make:command / make:query ------------------------------------------------------------------
 
 export interface MessageOptions extends PartBase {
@@ -75,12 +74,13 @@ export interface MessageOptions extends PartBase {
 }
 
 export function makeMessage(o: MessageOptions): Plan {
-  const { manifest, manifestPath, at, plan } = load(o)
+  const { dir, manifest, manifestPath, at, plan } = load(o)
   if (o.public && o.permission) throw new PlanError('--public ve --permission birlikte verilemez')
   const fields: Field[] = o.fields ? parseFields(o.fields, { allow: ['id'] }) : []
   const permission = o.public
     ? null
     : permissionName(manifest.id, o.permission ?? `${o.name}.${o.kind === 'command' ? 'execute' : 'read'}`)
+  const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
   const folder = o.kind === 'command' ? 'commands' : 'queries'
   const c: tpl.MessageContext = {
     module: { id: manifest.id, name: manifest.name },
@@ -91,7 +91,8 @@ export function makeMessage(o: MessageOptions): Plan {
     kind: o.kind,
     permission,
     fields,
-    tablesType: tablesType(manifest.id),
+    tablesType: lay.tablesType,
+    tablesFile: basename(lay.tableTypes),
   }
   plan.create(at(`contracts/${o.name}.ts`), tpl.messageContract(c))
   plan.create(at(`application/${folder}/${o.name}.ts`), tpl.messageHandler(c))
@@ -100,7 +101,7 @@ export function makeMessage(o: MessageOptions): Plan {
   plan.edit(at('index.ts'), (text) =>
     insertAt(
       folder === 'commands' ? 'commands' : 'queries',
-      `${c.camel}Handler(t),`
+      `${c.camel}Handler(${lay.tables}),`
     )(insertAt('imports', `import { ${c.camel}Handler } from './application/${folder}/${o.name}.ts'`)(text))
   )
   if (permission)

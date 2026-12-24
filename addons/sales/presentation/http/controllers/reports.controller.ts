@@ -1,6 +1,6 @@
 /**
- * Satış raporları, satış yönetimi çalışma alanı ve proforma çıktısı (Modül Kitapçığı sales,
- * "Raporlar", "Ekranlar ve menü" ve iş kuralı 12).
+ * Satış raporları ve proforma çıktısı (Modül Kitapçığı sales,
+ * "Raporlar" ve iş kuralı 12).
  */
 import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
@@ -10,7 +10,6 @@ import {
   GetQuotation,
   GetSalesOrder,
   GetSalesSummary,
-  GetSalesWorkspace,
   GetUninvoicedDeliveries,
   RecordOrderPrint,
   RecordQuotationPrint,
@@ -32,7 +31,7 @@ const DELIVERY: Record<string, string> = { none: 'Sevk edilmedi', partial: 'Kıs
 const INVOICE: Record<string, string> = { none: 'Faturalanmadı', partial: 'Kısmi fatura', full: 'Faturalandı' }
 
 /** Rapor sayfalarının ortak sekmeleri (D365'te rapor menüsü). */
-function reportTabs(ctx: HttpRequestContext, active: string) {
+export function reportTabs(ctx: HttpRequestContext, active: string) {
   return [
     { label: 'Satış özeti', href: ctx.url('reports.summary'), active: active === 'summary' },
     { label: 'Açık sipariş yaşlandırma', href: ctx.url('reports.aging'), active: active === 'aging' },
@@ -118,91 +117,6 @@ function lineReport(kind: 'pending' | 'uninvoiced') {
 }
 export const pending = lineReport('pending')
 export const uninvoiced = lineReport('uninvoiced')
-
-export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [data, canOrder, canQuote, canReport] = await Promise.all([
-    ctx.queries.ask(GetSalesWorkspace, {}),
-    ctx.can('sales.order.create'),
-    ctx.can('sales.quotation.create'),
-    ctx.can('sales.report.read'),
-  ])
-  const orders = ctx.url('orders.index')
-  return respond.view('sales::workspace', {
-    data: {
-      ...data,
-      heldOrders: data.heldOrders.map((o) => ({ ...o, total: trMoney(o.totalLocal) })),
-      approvalOrders: data.approvalOrders.map((o) => ({ ...o, total: trMoney(o.totalLocal) })),
-      quotations: data.quotations.map((q) => ({ ...q, until: dmy(q.validUntil), totalText: trMoney(q.total) })),
-      topCustomers: data.topCustomers.map((c) => ({ ...c, total: trMoney(c.totalLocal) })),
-    },
-    canOrder,
-    canQuote,
-    tiles: [
-      {
-        title: 'Bu ay satış (TRY)',
-        value: trMoney(data.monthTotalLocal),
-        icon: 'ti ti-chart-bar',
-        trendLabel: `${data.monthOrderCount} sipariş`,
-        ...(canReport ? { href: ctx.url('reports.summary') } : {}),
-      },
-      {
-        title: 'Onay bekleyen',
-        value: String(data.pendingApproval),
-        icon: 'ti ti-hourglass',
-        href: `${orders}?status=pending_approval`,
-        highlight: data.pendingApproval > 0,
-      },
-      {
-        title: 'Kredi blokesinde',
-        value: String(data.onHold),
-        icon: 'ti ti-lock',
-        href: `${orders}?status=on_hold`,
-        alert: data.onHold > 0,
-      },
-      {
-        title: 'Sevk bekleyen',
-        value: String(data.toDeliver),
-        icon: 'ti ti-truck-delivery',
-        href: canReport ? ctx.url('reports.pending') : `${orders}?status=confirmed`,
-      },
-      {
-        title: 'Açık teklif',
-        value: String(data.openQuotations),
-        icon: 'ti ti-file-invoice',
-        href: ctx.url('quotations.index'),
-      },
-    ],
-    sideLinks: [
-      {
-        title: 'Belgeler',
-        links: [
-          { label: 'Satış siparişleri', href: orders },
-          { label: 'Satış teklifleri', href: ctx.url('quotations.index') },
-          { label: 'İade siparişleri', href: ctx.url('returns.index') },
-        ],
-      },
-      ...(canReport
-        ? [
-            {
-              title: 'Raporlar',
-              links: reportTabs(ctx, '').map((t) => ({ label: t.label, href: t.href })),
-            },
-          ]
-        : []),
-      {
-        title: 'Ana veriler',
-        links: [{ label: 'Müşteri ticari ayarları', href: ctx.url('terms.index') }],
-      },
-    ],
-    links: {
-      newOrder: ctx.url('orders.new'),
-      newQuotation: ctx.url('quotations.new'),
-      order: (id: string) => ctx.url('orders.show', { id }),
-      quotation: (id: string) => ctx.url('quotations.show', { id }),
-      customer: (id: string) => `/contacts/partners/${id}`,
-    },
-  })
-}
 
 /** Proforma çıktısı: numara verilmemişse belgeye geri döner (numara POST ile verilir). */
 type PrintableDoc = Awaited<ReturnType<typeof loadDoc>>

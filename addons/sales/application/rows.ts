@@ -216,4 +216,5 @@ export interface SalesTables {
   readonly returnReasons: ScopedTable<ReturnReasonRow>
   readonly returns: ScopedTable<ReturnRow>
   readonly returnLines: ScopedTable<ReturnLineRow>
+  // atlas:table-types
 }

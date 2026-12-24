@@ -9,6 +9,7 @@ import type {
   PersonRow,
   SettingsRow,
 } from '../application/rows.ts'
+// atlas:row-imports
 
 export function contactsTables(data: RegisterContext['data']): ContactsTables {
   return {
@@ -19,5 +20,6 @@ export function contactsTables(data: RegisterContext['data']): ContactsTables {
     groups: data.table<GroupRow>('contacts_groups'),
     settings: data.table<SettingsRow>('contacts_settings'),
     mergeLog: data.table<MergeLogRow>('contacts_merge_log'),
+    // atlas:tables
   }
 }

@@ -1,7 +1,9 @@
 /** @atlas/cli — atlas CLI (Bölüm 9) ve module builder üreteçleri (Modül Kitapçığı "Module builder"). */
 export { run, parseArgs, type CliIo } from './cli.ts'
 export { moduleNew, type ModuleOptions } from './generators/module.ts'
-export { makeEntity, type EntityOptions } from './generators/entity.ts'
+export { makeEntity, makeEntityFrom, type EntityOptions } from './generators/entity.ts'
+export { makeSettings, type SettingsOptions } from './generators/settings.ts'
+export { readDefinition, checkDefinition, type EntityDefinition, type Seed } from './definition.ts'
 export { parseFields, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
 export { Plan, PlanError } from './plan.ts'
 export { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
