@@ -43,6 +43,8 @@ export const TYPE_INFO: Record<
   sale_return: { direction: 'in', side: 'credit', taxScope: 'sale', role: 'customer' },
 }
 
+export const isReturn = (type: InvoiceType) => type === 'sale_return' || type === 'purchase_return'
+
 /** Ödeme durumu kalan tutardan türetilir ("Durum makinesi · posted"). */
 export function paymentState(payable: string, residual: string): PaymentState {
   const r = Number(residual)
@@ -52,7 +54,7 @@ export function paymentState(payable: string, residual: string): PaymentState {
 
 /** İş kuralı 6: yalnızca hiç kapatılmamış fatura iptal edilir. */
 export function cancelBlocker(payable: string, residual: string): string | undefined {
-  return residual === payable ? undefined : 'Faturaya tahsilat veya ödeme kapatılmış; önce kapatmaları geri alın.'
+  return residual === payable ? undefined : 'Faturaya tahsilat, ödeme veya iade kapatılmış; önce kapatmaları geri alın.'
 }
 
 // --- Miktar ve oranlar --------------------------------------------------------------------------

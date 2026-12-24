@@ -3,6 +3,8 @@
  * satın almanın beklediği biçimdir (sales `inbound-events.ts`, purchase `adapters/finance.ts`):
  * kaynak bağı olan her satırda `sourceType`, `sourceId`, `sourceLineId`, `qty`; satıcı
  * faturasında ek olarak iskonto sonrası `unitPrice`. Kaynak bağı olmayan satırda bu üç alan boştur.
+ * İade faturası (`sale_return`, `purchase_return`) asıl satırın kaynak bağını taşır; tüketici
+ * faturalanan miktarı artırmamak için `type` alanına bakmalıdır.
  */
 import { defineEvent } from '@atlas/sdk'
 
@@ -36,6 +38,8 @@ export interface InvoicePostedV1Payload {
   readonly currencyCode: string
   readonly rate: string
   readonly supplierInvoiceNo: string
+  /** İade faturasında asıl fatura (elle açılan iadede null) */
+  readonly returnOfInvoiceId: string | null
   readonly source: { readonly module: string; readonly type: string; readonly id: string } | null
   readonly totals: {
     readonly subtotal: string
@@ -118,6 +122,7 @@ export function parseInvoicePostedV1(payload: unknown): InvoicePostedV1Payload {
     currencyCode: text(v, 'currencyCode'),
     rate: text(v, 'rate'),
     supplierInvoiceNo: any(v, 'supplierInvoiceNo'),
+    returnOfInvoiceId: any(v, 'returnOfInvoiceId') || null,
     source: source(v.source),
     totals: {
       subtotal: text(t, 'subtotal'),

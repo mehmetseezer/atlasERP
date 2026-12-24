@@ -1,7 +1,8 @@
 /**
  * Fatura sözleşmeleri (Modül Kitapçığı finance, "Sözleşmeler"). Satış yönlü faturalar
  * (`finance.invoice.*` izinleri) ve satıcı faturaları (`finance.vendor-bill.*`) aynı biçimi paylaşır;
- * komutlar ayrıdır, böylece izinler yöne göre denetlenir.
+ * komutlar ayrıdır, böylece izinler tarafa göre denetlenir. Satış iadesi satış tarafının, alış iadesi
+ * satıcı faturası tarafının komut ve izinlerini kullanır.
  *
  * Tutarlar belge para biriminde ondalık metindir ("1250.00"); birim fiyat ölçek 4, miktar ölçek 3.
  */
@@ -62,11 +63,25 @@ export interface InvoiceInput {
   readonly paymentTermId?: string
   /** Boşsa carinin para birimi, o da yoksa TRY */
   readonly currencyCode?: string
-  /** Satıcı faturasında tedarikçinin fatura numarası */
+  /** Bize gelen faturada (alış, satış iadesi) karşı tarafın fatura numarası */
   readonly supplierInvoiceNo?: string
   readonly dispatchRefs?: readonly DispatchRefDto[]
   readonly notes?: string
   readonly lines?: readonly InvoiceLineInput[]
+}
+
+/** Asıl faturadan iade: hangi satırdan ne kadar. */
+export interface ReturnLineInput {
+  /** Asıl fatura satırı */
+  readonly lineId: string
+  readonly qty: string
+}
+export interface CreateReturnInput {
+  readonly invoiceId: string
+  /** Boşsa bugün */
+  readonly invoiceDate?: string
+  /** Boşsa asıl faturanın iade edilmemiş bütün miktarları */
+  readonly lines?: readonly ReturnLineInput[]
 }
 
 export interface InvoiceLineDto {
@@ -155,7 +170,35 @@ export interface InvoiceDto {
   readonly createdAt: string
 }
 
+export interface InvoiceRefDto {
+  readonly id: string
+  readonly number: string
+  readonly status: InvoiceStatusDto
+  readonly invoiceDate: string
+  readonly payable: string
+}
+
+/** Asıl fatura satırının iade durumu. */
+export interface ReturnableLineDto {
+  readonly lineId: string
+  readonly description: string
+  readonly uomCode: string
+  readonly unitPrice: string
+  /** Asıl faturadaki miktar */
+  readonly qty: string
+  /** Bu iadede en çok girilebilecek miktar */
+  readonly returnable: string
+  /** Bu iadedeki miktar */
+  readonly selected: string
+}
+
 export interface InvoiceDetailDto extends InvoiceDto {
+  /** İade faturasında asıl fatura */
+  readonly returnOf: InvoiceRefDto | null
+  /** Bu faturanın iptal edilmemiş iadeleri */
+  readonly returns: readonly InvoiceRefDto[]
+  /** Asıl faturaya bağlı taslak iadede asıl faturanın satırları */
+  readonly returnableLines: readonly ReturnableLineDto[]
   readonly lines: readonly InvoiceLineDto[]
   readonly taxes: readonly InvoiceTaxDto[]
   readonly installments: readonly InstallmentDto[]
@@ -217,7 +260,8 @@ export const ExportInvoices = defineQuery<
   InvoiceFilter,
   { columns: Array<{ key: string; label: string }>; rows: Array<Record<string, string>> }
 >('finance.export-invoices.v1')
-export const CreateInvoice = defineCommand<InvoiceInput, InvoiceDetailDto>('finance.create-invoice.v1')
+/** `isReturn`: asıl faturası sistemde olmayan satış iadesi (elle satır girilir). */
+export const CreateInvoice = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>('finance.create-invoice.v1')
 export const UpdateInvoice = defineCommand<InvoiceInput & Ref, InvoiceDetailDto>('finance.update-invoice.v1')
 export const SaveInvoiceLines = defineCommand<Lines, InvoiceDetailDto>('finance.save-invoice-lines.v1')
 export const PostInvoice = defineCommand<Ref, InvoiceDetailDto>('finance.post-invoice.v1')
@@ -225,6 +269,13 @@ export const CancelInvoice = defineCommand<Cancel, InvoiceDetailDto>('finance.ca
 export const DeleteInvoice = defineCommand<{ readonly id: string }, void>('finance.delete-invoice.v1')
 export const CreateInvoiceDraft = defineCommand<CreateInvoiceDraftInput, InvoiceDetailDto>(
   'finance.create-invoice-draft.v1'
+)
+
+/** Kesinleşmiş satış faturasından satış iade faturası taslağı (iş kuralı 5). İzin: finance.invoice.create */
+export const CreateReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>('finance.create-return-invoice.v1')
+/** Taslak iadenin miktarları. İzin: finance.invoice.update */
+export const SaveReturnLines = defineCommand<Ref & { readonly lines: readonly ReturnLineInput[] }, InvoiceDetailDto>(
+  'finance.save-return-lines.v1'
 )
 
 // --- Satıcı faturaları (finance.vendor-bill.*) ---------------------------------------------------
@@ -238,7 +289,8 @@ export const ExportVendorBills = defineQuery<
   InvoiceFilter,
   { columns: Array<{ key: string; label: string }>; rows: Array<Record<string, string>> }
 >('finance.export-vendor-bills.v1')
-export const CreateVendorBill = defineCommand<InvoiceInput, InvoiceDetailDto>('finance.create-vendor-bill.v1')
+/** `isReturn`: asıl faturası sistemde olmayan alış iadesi (elle satır girilir). */
+export const CreateVendorBill = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>('finance.create-vendor-bill.v1')
 export const UpdateVendorBill = defineCommand<InvoiceInput & Ref, InvoiceDetailDto>('finance.update-vendor-bill.v1')
 export const SaveVendorBillLines = defineCommand<Lines, InvoiceDetailDto>('finance.save-vendor-bill-lines.v1')
 export const PostVendorBill = defineCommand<Ref, InvoiceDetailDto>('finance.post-vendor-bill.v1')
@@ -247,6 +299,15 @@ export const DeleteVendorBill = defineCommand<{ readonly id: string }, void>('fi
 export const CreateVendorBillDraft = defineCommand<CreateVendorBillDraftInput, InvoiceDetailDto>(
   'finance.create-vendor-bill-draft.v1'
 )
+
+/** Kesinleşmiş alış faturasından alış iade faturası taslağı. İzin: finance.vendor-bill.create */
+export const CreateVendorReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>(
+  'finance.create-vendor-return-invoice.v1'
+)
+export const SaveVendorReturnLines = defineCommand<
+  Ref & { readonly lines: readonly ReturnLineInput[] },
+  InvoiceDetailDto
+>('finance.save-vendor-return-lines.v1')
 
 /** Fatura ekranı seçenekleri (cariler yöne göre müşteri veya tedarikçi). */
 export const GetInvoiceLookups = defineQuery<{ readonly direction: InvoiceDirectionDto }, InvoiceLookupsDto>(
