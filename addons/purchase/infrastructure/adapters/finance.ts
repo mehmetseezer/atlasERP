@@ -10,6 +10,7 @@ import type { InboundBill, InboundBillCancel } from '../../application/match.ts'
 export interface InvoicePostedV1Payload {
   readonly invoiceId: string
   readonly invoiceNo: string
+  readonly type?: string
   readonly lines: ReadonlyArray<{
     readonly sourceType: string
     readonly sourceId: string
@@ -42,13 +43,16 @@ function text(v: Record<string, unknown>, key: string): string {
 }
 const optional = (v: Record<string, unknown>, key: string) => (typeof v[key] === 'string' ? (v[key] as string) : '')
 
-/** Yalnızca satın alma siparişine bağlı satırlar alınır; satış faturası satırları atlanır. */
+/**
+ * Yalnızca satın alma siparişine bağlı satırlar alınır; satış faturası satırları ve iade faturaları
+ * (faturalanan miktarı değiştirmez) atlanır.
+ */
 export function toInboundBill(payload: unknown): InboundBill {
   const v = obj(payload, 'payload')
   if (!Array.isArray(v.lines)) throw new Error('lines dizi olmalı')
   const lines = v.lines
     .map((l, i) => obj(l, `lines[${i}]`))
-    .filter((l) => l.sourceType === 'purchase.order')
+    .filter((l) => l.sourceType === 'purchase.order' && v.type !== 'purchase_return')
     .map((l) => {
       const qty = text(l, 'qty')
       if (!QTY.test(qty)) throw new Error('qty en çok 3 ondalıklı pozitif miktar olmalı')

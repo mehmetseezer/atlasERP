@@ -53,7 +53,8 @@ export function registerDatePicker(Alpine) {
             iso,
             today: iso === today,
             selected: iso === this.value,
-            disabled: (this.min && iso < this.min) || (this.max && iso > this.max),
+            // Boolean şart: Alpine `:disabled="''"` değerini devre dışı sayar.
+            disabled: Boolean((this.min && iso < this.min) || (this.max && iso > this.max)),
           })
         }
         return out

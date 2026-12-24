@@ -291,7 +291,7 @@ async function form(
   const lines = (doc?.lines ?? []) as readonly SalesLineDto[]
   const optional = lines.filter((l) => l.isOptional)
   const order = doc && kind === 'order' ? (doc as SalesOrderDetailDto) : undefined
-  const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string }> = []
+  const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string; group?: string }> = []
   if (doc && kind === 'quotation') {
     if (open && can['sales.quotation.send']) actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
     if (open && can['sales.quotation.confirm']) {
@@ -302,9 +302,9 @@ async function form(
   }
   if (doc && kind === 'order') {
     if (s === 'draft' && can['sales.order.confirm'])
-      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', variant: 'primary' })
+      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', group: 'Onay', form: 'act-confirm', variant: 'primary' })
     if (s === 'on_hold' && can['sales.order.release-hold'])
-      actions.push({ text: 'Bloke kaldır', icon: 'ti ti-lock-open', href: '#release', variant: 'primary' })
+      actions.push({ text: 'Bloke kaldır', icon: 'ti ti-lock-open', group: 'Onay', href: '#release', variant: 'primary' })
     if (s === 'confirmed' && can['sales.order.close'])
       actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
@@ -331,9 +331,15 @@ async function form(
   }
   // Proforma (iş kuralı 12): numara ilk basışta verilir, sonra aynı numara kullanılır.
   if (doc && doc.lines.some((l) => l.type === 'product') && !(kind === 'order' && s === 'cancelled'))
-    actions.push({ text: 'Proforma', icon: 'ti ti-printer', form: 'act-proforma' })
+    actions.push({ text: 'Proforma', icon: 'ti ti-printer', form: 'act-proforma', group: 'Çıktı' })
   // A4 belge çıktısı (Modül Kitapçığı 03 "Yazdırma"): yazdırma etkinlik akışına düşer.
-  if (doc) actions.push({ text: 'Yazdır', icon: 'ti ti-printer', href: ctx.url(`${k.prefix}.print`, { id: doc.id }) })
+  if (doc)
+    actions.push({
+      text: 'Yazdır',
+      icon: 'ti ti-printer',
+      href: ctx.url(`${k.prefix}.print`, { id: doc.id }),
+      group: 'Çıktı',
+    })
   const deletable = doc && canDelete && (kind === 'quotation' ? s === 'draft' : s === 'draft' || s === 'cancelled')
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>

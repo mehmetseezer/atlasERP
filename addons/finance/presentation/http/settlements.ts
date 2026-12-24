@@ -1,6 +1,10 @@
 /** Kapatma satırlarının gösterimi (fatura, tahsilat/ödeme ve cari ekranları). */
-import type { SettlementDto } from '../../contracts/index.ts'
+import type { InvoiceTypeDto, SettlementDto } from '../../contracts/index.ts'
 import { dmy, trMoney } from './form-errors.ts'
+
+/** Fatura kaydının adresi: iade, tarafının ekranındadır. */
+export const invoiceHref = (id: string, type: InvoiceTypeDto | null) =>
+  `/finance/${type === 'purchase' || type === 'purchase_return' ? 'bills' : 'invoices'}/${id}`
 
 /** `ownId` verilirse yalnızca karşı belge gösterilir. */
 export function settlementRows(rows: readonly SettlementDto[], ownId?: string) {
@@ -12,7 +16,7 @@ export function settlementRows(rows: readonly SettlementDto[], ownId?: string) {
       date: dmy(s.date),
       amount: `${trMoney(s.amount)} ${s.currencyCode}`,
       fx: Number(s.fxDiff) ? `${trMoney(s.fxDiff)} TRY` : '',
-      how: s.auto ? 'Otomatik (FIFO)' : 'Elle',
+      how: s.auto ? 'Otomatik' : 'Elle',
     }
   })
 }

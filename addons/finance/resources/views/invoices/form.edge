@@ -32,7 +32,8 @@
         { icon: 'ti ti-calendar-due', text: 'Vade ' + text.due },
         { icon: 'ti ti-coin', text: doc.currencyCode },
         { icon: 'ti ti-list', text: lines.length + ' satır' },
-        ...(doc.supplierInvoiceNo ? [{ icon: 'ti ti-file-invoice', text: 'Tedarikçi no ' + doc.supplierInvoiceNo }] : []),
+        ...(doc.supplierInvoiceNo ? [{ icon: 'ti ti-file-invoice', text: 'Karşı taraf no ' + doc.supplierInvoiceNo }] : []),
+        ...(returnOf ? [{ icon: 'ti ti-arrow-back-up', text: 'İade edilen ' + returnOf.number }] : []),
         ...(payment ? [{ icon: 'ti ti-cash', text: payment.text }] : [])
       ],
       figs: totals ? [{ label: totals.grand.label, value: totals.grand.value + ' ' + doc.currencyCode, sub: totals.local || (text.residual ? 'Kalan ' + text.residual : 'Vergiler dahil') }] : []
@@ -59,22 +60,26 @@
         {{ csrfField() }}
         @if(doc)
           <input type="hidden" name="version" value="{{ doc.version }}" />
+        @else
+          <input type="hidden" name="isReturn" value="{{ k.returning ? '1' : '' }}" />
         @end
         @component('ui::components/accordion', { title: 'Genel', open: !doc || !!failure, summary: doc ? [{ label: k.partner, value: partner ? partner.name : doc.partnerName }, { label: 'Tarih', value: text.date }, { label: 'Vade', value: text.due }] : null })
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: k.partner })
-              @!component('ui::components/select', { name: 'partnerId', label: k.partner, value: v.partnerId, options: options.partners, searchable: true, placeholder: k.partner + ' seçin', required: true, disabled: locked, error: err('partnerId'), hint: doc ? '' : 'Para birimi ve ödeme koşulu cari kartından gelir.' })
-              @if(k.direction === 'in')
-                @!component('ui::components/input', { name: 'supplierInvoiceNo', label: 'Tedarikçi fatura no', value: v.supplierInvoiceNo, readonly: locked, error: err('supplierInvoiceNo'), hint: 'Kesinleştirmek için zorunlu.' })
+              @!component('ui::components/select', { name: 'partnerId', label: k.partner, value: v.partnerId, options: options.partners, searchable: true, placeholder: k.partner + ' seçin', required: true, disabled: locked || linked, error: err('partnerId'), hint: linked ? 'Asıl faturanın carisi.' : doc ? '' : 'Para birimi ve ödeme koşulu cari kartından gelir.' })
+              @if(k.numberLabel)
+                @!component('ui::components/input', { name: 'supplierInvoiceNo', label: k.numberLabel, value: v.supplierInvoiceNo, readonly: locked, error: err('supplierInvoiceNo'), hint: k.returning ? 'Şirket müşteride kesinleştirmek için zorunlu.' : 'Kesinleştirmek için zorunlu.' })
               @end
             @end
             @component('ui::components/field_group', { title: 'Belge' })
-              @!component('ui::components/datepicker', { name: 'invoiceDate', label: 'Fatura tarihi', value: v.invoiceDate, disabled: locked, error: err('invoiceDate'), hint: doc ? 'Kur bu tarihte sabitlenir.' : 'Boş bırakılırsa bugün.' })
-              @!component('ui::components/datepicker', { name: 'dueDate', label: 'Vade tarihi', value: v.dueDate, disabled: locked, error: err('dueDate'), hint: 'Boşsa ödeme koşulundan hesaplanır.' })
+              @!component('ui::components/datepicker', { name: 'invoiceDate', label: 'Fatura tarihi', value: v.invoiceDate, disabled: locked, error: err('invoiceDate'), hint: linked ? 'Kur asıl faturanın kurudur.' : doc ? 'Kur bu tarihte sabitlenir.' : 'Boş bırakılırsa bugün.' })
+              @!component('ui::components/datepicker', { name: 'dueDate', label: 'Vade tarihi', value: v.dueDate, disabled: locked, error: err('dueDate'), hint: linked ? 'Boşsa iade tarihi.' : 'Boşsa ödeme koşulundan hesaplanır.' })
             @end
             @component('ui::components/field_group', { title: 'Para ve koşul' })
-              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: options.currencies.length > 8, placeholder: 'Cari kartındaki', disabled: locked, error: err('currencyCode') })
-              @!component('ui::components/select', { name: 'paymentTermId', label: 'Ödeme koşulu', value: v.paymentTermId, options: options.paymentTerms, placeholder: 'Cari kartındaki', disabled: locked, error: err('paymentTermId') })
+              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: options.currencies.length > 8, placeholder: 'Cari kartındaki', disabled: locked || linked, error: err('currencyCode') })
+              @if(!linked)
+                @!component('ui::components/select', { name: 'paymentTermId', label: 'Ödeme koşulu', value: v.paymentTermId, options: options.paymentTerms, placeholder: 'Cari kartındaki', disabled: locked, error: err('paymentTermId') })
+              @end
             @end
             @component('ui::components/field_group', { title: 'Not' })
               @!component('ui::components/textarea', { name: 'notes', label: 'Fatura notu', value: v.notes, rows: 3, readonly: locked, error: err('notes') })
@@ -89,7 +94,9 @@
               @!component('ui::components/alert', { variant: 'danger', message: line.failure.message + (line.failure.fields._other ? ' ' + line.failure.fields._other : ''), layout: 'singleline' })
               <div style="height: 12px"></div>
             @end
-            @if(lines.length)
+            @if(returnLines.length && editable)
+              @include('finance::invoices/_return_lines')
+            @elseif(lines.length)
               @component('ui::components/data_table', { columnFilters: false })
                 @slot('header')
                   <th scope="col">Açıklama</th>
@@ -134,7 +141,7 @@
             @else
               <p class="ax-muted" style="margin: 0">Henüz satır yok.</p>
             @end
-            @if(editable)
+            @if(editable && !linked)
               <form method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px">
                 {{ csrfField() }}
                 <div class="ax-form-grid">
@@ -220,7 +227,7 @@
         @end
         @if(settlements.length)
           <section id="settlements">
-            @component('ui::components/accordion', { title: 'Tahsilat ve ödemeler', open: true, summary: [{ label: 'Kapatma', value: String(settlements.length) }, ...(text.residual ? [{ label: 'Kalan', value: text.residual }] : [])] })
+            @component('ui::components/accordion', { title: 'Kapatmalar', open: true, summary: [{ label: 'Kapatma', value: String(settlements.length) }, ...(text.residual ? [{ label: 'Kalan', value: text.residual }] : [])] })
               @let(undoUrl = null)
               @include('finance::partials/_settlements')
             @end
@@ -228,7 +235,7 @@
         @end
         @if(actions.some((a) => a.href === '#cancel'))
           <section id="cancel">
-            @component('ui::components/accordion', { title: 'Faturayı iptal et', open: false })
+            @component('ui::components/accordion', { title: 'Faturayı iptal et', open: !!err('reason') })
               <p class="ax-muted" style="margin: 0 0 12px">Cari hesaba ters kayıt yazılır; numara boşa düşmez, belge iptal olarak kalır.</p>
               <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
                 {{ csrfField() }}
@@ -248,7 +255,7 @@
       @end
     </div>
     @if(doc)
-      @component('ui::components/factbox_pane', { boxes: [{ id: 'partner', title: k.partner }, { id: 'source', title: 'Kaynak belge' }] })
+      @component('ui::components/factbox_pane', { boxes: [{ id: 'partner', title: k.partner }, { id: 'source', title: 'Kaynak belge' }, ...(k.returning ? [] : [{ id: 'returns', title: 'İadeler' }])] })
         @slot('partner')
           @!component('ui::components/kv_list', { items: [
             { label: 'Kod', value: partner ? partner.code : doc.partnerCode },
@@ -264,10 +271,22 @@
             </div>
           @end
         @end
+        @slot('returns')
+          @if(returns.length)
+            @each(r in returns)
+              <p style="margin: 0 0 6px"><a href="{{ r.href }}">{{ r.number }}</a> <span class="ax-muted">{{ r.amount }} · {{ r.badge.text }}</span></p>
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0">Bu faturanın iadesi yok.</p>
+          @end
+        @end
         @slot('source')
+          @if(returnOf)
+            <p style="margin: 0 0 6px">İade edilen fatura: <a href="{{ returnOf.href }}">{{ returnOf.number }}</a> <span class="ax-muted">{{ returnOf.date }}</span></p>
+          @end
           @if(text.source)
             <p style="margin: 0" class="ax-mono">{{ text.source }}</p>
-          @else
+          @elseif(!returnOf)
             <p class="ax-muted" style="margin: 0">Elle açılmış fatura.</p>
           @end
         @end

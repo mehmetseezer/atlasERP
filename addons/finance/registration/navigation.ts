@@ -39,6 +39,12 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'bills.index',
             permission: 'finance.vendor-bill.read',
           },
+          {
+            id: 'finance.return-list',
+            label: 'İade faturaları',
+            icon: 'ti ti-arrow-back-up',
+            route: 'returns.index',
+          },
           // atlas:navigation
         ],
       },
@@ -54,6 +60,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Cari hesaplar',
             icon: 'ti ti-users',
             route: 'partners.index',
+            permission: 'finance.ledger.read',
+          },
+          {
+            id: 'finance.aging',
+            label: 'Yaşlandırma',
+            icon: 'ti ti-calendar-due',
+            route: 'aging.index',
             permission: 'finance.ledger.read',
           },
         ],
