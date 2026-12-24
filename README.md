@@ -83,6 +83,25 @@ npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:co
 (`TL-2026-00001`), formda elle girilmez ve değişmez. Biçimde `{YYYY}`, `{MM}` ve `{SEQ:n}` kullanılır; yıl ya da
 ay geçiyorsa seri o dönemde baştan başlar. Seri modülün `index.ts` dosyasında `ctx.sequences.define` ile tanımlanır.
 
+**Satırlı belge.** `--lines` verilirse kayıt başlık ve satırlardan oluşur: teklif, sipariş, fatura, fiş gibi. Satırlar
+kayıtla aynı formda düzenlenir ve tek komutla kaydedilir; listede gönderilmeyen satır silinir, kalan satır kimliğini korur.
+
+```
+npm run atlas -- make:entity stock order --label "Sipariş" --plural-label "Siparişler" \
+  --fields "no:number(SP-{YYYY}-{SEQ:5})=Sipariş no,customer:text!=Müşteri" \
+  --lines "warehouseId:relation(warehouse)!=Depo,qty:decimal!~1=Miktar,unitPrice:money!=Birim fiyat" \
+  --line-amount "qty*unitPrice=Tutar" --line-totals "qty=Toplam miktar,amount=Genel toplam" \
+  --states "draft=Taslak,confirmed=Onaylandı" --transitions "confirm=Onayla:draft>confirmed!"
+```
+
+Satır alanları `--fields` biçimindedir; `code` ve `number` satırda kullanılmaz. `--line-amount` satır tutarını miktar × fiyat
+olarak hesaplar ve kuruşa yuvarlar. `--line-totals` verilen alanları toplar; toplam belgede saklanır, kayıtta ve listede
+görünür. Bölümün adı `--lines-label` ile değişir. Geçişin sonundaki `!` düğmeyi yalnızca belge tamken çalıştırır (en az bir
+satır); durumu olmayan belgede aynı denetim kaydederken yapılır. Bir belgede en çok 500 satır olur.
+
+Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
+belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.
+
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 
@@ -94,11 +113,12 @@ denetimlerden geçer.
 düğme, seçenek ve hazır kayıt ekler, etiket ve varsayılanları değiştirir. Elle eklenen kod korunur: dosya, eski tanımın
 üretimiyle karşılaştırılıp yalnızca değişen satırlar yazılır. Aynı satır elle de değiştirilmişse yazmaz ve bildirir;
 `--allow-conflicts` iki sürümü git işaretleriyle bırakır. Tablo değişiyorsa yeni migration yazılır. Dolu tabloya zorunlu
-alan eklerken mevcut kayıtların değeri `--backfill '{"alan":"değer"}'` ile, yoksa alanın varsayılanından gelir. Alan,
+alan eklerken mevcut kayıtların değeri `--backfill '{"alan":"değer"}'` ile, yoksa alanın varsayılanından gelir. Satır
+alanı `lines.alan` diye yazılır; satırı olmayan kayda sonradan satır, tutar ve toplam da eklenebilir. Alan,
 durum ve seçenek silinmez, alan türü değişmez. `make:settings --from ... --update` ayarlar için aynısını yapar.
 
 **Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Module builder" görünür
-(`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
+(`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü (satırları, toplamları ve durum akışıyla) ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
 önce değişecek dosyalar satır satır gösterilir. "Kur ve etkinleştir" ve "Veritabanını güncelle" düğmeleri
 `modules:install` ve `modules:upgrade` komutlarını çalıştırır; yeni kod sunucu yeniden başlayınca yüklenir. Üretimde
 açılırsa uygulama başlamaz.

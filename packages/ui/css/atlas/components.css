@@ -2277,6 +2277,10 @@ a.ax-step:hover .ax-step__text > span {
 .ax-grid__table .ax-num {
   text-align: right;
 }
+/* Satırlı belge formu: sayı girişi başlığıyla aynı yana yaslanır */
+.ax-lines .ax-num .ax-input__control {
+  text-align: right;
+}
 .ax-grid__table .text-center {
   text-align: center;
 }

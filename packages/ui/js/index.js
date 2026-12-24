@@ -28,6 +28,7 @@ import { registerKanbanBoard } from './components/kanban_board.js'
 import { registerGanttTimeline } from './components/gantt_timeline.js'
 import { registerListFactbox } from './components/list_factbox.js'
 import { registerModuleBuilder } from './components/module_builder.js'
+import { registerLineRows } from './components/line_rows.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -58,6 +59,7 @@ registerKanbanBoard(Alpine)
 registerGanttTimeline(Alpine)
 registerListFactbox(Alpine)
 registerModuleBuilder(Alpine)
+registerLineRows(Alpine)
 
 registerLoadingStore(Alpine)
 

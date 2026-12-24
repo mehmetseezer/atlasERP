@@ -29,12 +29,16 @@ Kullanım:
                     [--states "draft=Taslak,active=Etkin" --transitions "activate=Etkinleştir:draft>active"]
                     Durum makinesi: süreç adımları, "Süreç" düğmeleri, geçiş komutları ve izinleri.
                     Etiketten sonra @Grup düğmeyi başka gruba alır: "approve=Onayla@Onay:draft>approved"
+                    [--lines "<alanlar>" --line-amount "qty*unitPrice=Tutar" --line-totals "amount=Genel toplam,qty"]
+                    Satırlı belge: satır tablosu, satır tutarı (miktar × fiyat) ve belge toplamları.
+                    Geçişin sonundaki "!" en az bir satır ister: "post=İşle:draft>posted!". --lines-label bölüm adıdır.
                     [--seeds '[{"code":"KG","name":"Kilogram"}]']   "Hazır kayıtları ekle" düğmesi
   atlas make:entity <modül> --from <tanım.json>
                     Her üretim tanımı addons/<modül>/builder/<kayıt>.json dosyasına yazar; --from aynı biçimi okur.
   atlas make:entity <modül> --from <tanım.json> --update [--backfill '{"alan":"değer"}'] [--allow-conflicts]
                     Üretilmiş kaydı yeni tanıma taşır: alan, durum, düğme, seçenek ekler; yeni migration yazar.
-                    Elle eklenen kod kalır. --backfill mevcut kayıtlara yazılacak değerdir.
+                    Elle eklenen kod kalır. --backfill mevcut kayıtlara yazılacak değerdir;
+                    satır alanı için anahtar "lines.<alan>" olur.
   atlas make:settings <modül> --fields "<alanlar>" [--label "Depo ayarları"]
                     Şirket bazında tek kayıtlık ayarlar: tablo, sorgu, komut, ekran, izin ve menü.
   atlas make:settings <modül> --from <tanım.json> [--update]
@@ -180,6 +184,10 @@ export function run(argv: readonly string[], io: CliIo): number {
             addons: text(flags.addons),
             states: text(flags.states),
             transitions: text(flags.transitions),
+            lines: text(flags.lines),
+            linesLabel: text(flags['lines-label']),
+            lineAmount: text(flags['line-amount']),
+            lineTotals: text(flags['line-totals']),
             seeds: text(flags.seeds) === undefined ? undefined : parseSeeds(text(flags.seeds)!),
           }),
         })

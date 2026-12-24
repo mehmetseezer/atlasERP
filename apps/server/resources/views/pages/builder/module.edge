@@ -45,6 +45,7 @@
         <th scope="col">Kayıt türü</th>
         <th scope="col">Tablo</th>
         <th scope="col" class="ax-num">Alan</th>
+        <th scope="col" class="ax-num">Satır alanı</th>
         <th scope="col" class="ax-num">Durum</th>
         <th scope="col" class="ax-num">Hazır kayıt</th>
         <th scope="col">Kaynak</th>
@@ -55,6 +56,7 @@
           <td><a href="{{ e.href }}">{{ e.label }}</a></td>
           <td class="ax-mono">{{ e.table }}</td>
           <td class="ax-num">{{ e.fields }}</td>
+          <td class="ax-num">{{ e.lines || '–' }}</td>
           <td class="ax-num">{{ e.states || '–' }}</td>
           <td class="ax-num">{{ e.seeds || '–' }}</td>
           <td>
@@ -73,6 +75,7 @@
         <tr>
           <td class="ax-muted">{{ t }}</td>
           <td class="ax-mono">{{ t }}</td>
+          <td class="ax-num">–</td>
           <td class="ax-num">–</td>
           <td class="ax-num">–</td>
           <td class="ax-num">–</td>
