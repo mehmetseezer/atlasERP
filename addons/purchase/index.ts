@@ -38,6 +38,7 @@ import {
 } from './application/agreements.ts'
 import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
 import { scoreCommandHandlers, scoreQueryHandlers } from './application/scores.ts'
+import { PurchaseOrderPanel } from './contracts/index.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -66,6 +67,7 @@ export default defineModule({
       bills: financeBills(bus, commandBus),
     }
     registerPermissions(ctx.permissions)
+    ctx.extensions.declare(PurchaseOrderPanel)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)

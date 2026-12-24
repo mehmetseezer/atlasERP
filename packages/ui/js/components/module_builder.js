@@ -4,6 +4,7 @@
  * tanımı komut satırıyla aynı kurallardan geçirir ve değişecek dosyaları döner.
  */
 import { getCsrfToken } from '../lib/csrf.js'
+import { accessMethods, accessState } from './module_builder_access.js'
 
 const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
 
@@ -52,6 +53,8 @@ const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v 
 
 export function registerModuleBuilder(Alpine) {
   Alpine.data('axModuleBuilder', () => ({
+    ...accessState(),
+    ...accessMethods,
     kind: 'entity',
     mode: 'create',
     module: '',
@@ -91,6 +94,7 @@ export function registerModuleBuilder(Alpine) {
       this.types = s.types || []
       this.lineTypes = s.lineTypes || []
       this.relations = s.relations || []
+      if (s.contracts) this.contracts = s.contracts
       const d = s.definition
       if (!d) {
         if (this.kind === 'entity') this.fields = [fieldFrom({ label: 'Kod', name: 'code', type: 'code', required: true }), fieldFrom({ label: 'Ad', name: 'name', type: 'text', required: true })]
@@ -101,6 +105,8 @@ export function registerModuleBuilder(Alpine) {
       for (const k of ['label', 'pluralLabel', 'name', 'plural', 'icon']) this.head[k] = d[k] || ''
       this.fields = d.fields.map((f) => fieldFrom(f, true))
       this.states = (d.states || []).map((x) => ({ key: key(), existing: true, auto: false, id: x.id, label: x.label || x.id }))
+      // Düğmenin tutar ve komut değerleri satır alanlarına da bağlanabilir.
+      if (d.lines) this.loadLines(d.lines)
       const stateKey = (id) => this.states.find((x) => x.id === id)?.key || ''
       this.transitions = (d.transitions || []).map((t) => ({
         key: key(),
@@ -112,8 +118,9 @@ export function registerModuleBuilder(Alpine) {
         to: stateKey(t.to),
         group: t.group || '',
         requireLines: Boolean(t.requireLines),
+        ...this.stepFrom(t),
       }))
-      if (d.lines) this.loadLines(d.lines)
+      if (this.kind === 'entity') this.loadAccess(d)
       this.hasMachine = this.machineExisting = this.states.length > 0
       this.seeds = (d.seeds || []).map((seed) => ({
         key: key(),
@@ -239,7 +246,7 @@ export function registerModuleBuilder(Alpine) {
         { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı' },
       ]
       this.transitions = [
-        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines },
+        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, ...this.stepFrom() },
       ]
     },
     addState() {
@@ -253,7 +260,7 @@ export function registerModuleBuilder(Alpine) {
       }
     },
     addTransition() {
-      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false })
+      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, ...this.stepFrom() })
     },
     get seedFields() {
       return this.fields.filter((f) => !['relation', 'number'].includes(f.type))
@@ -326,9 +333,11 @@ export function registerModuleBuilder(Alpine) {
                 ...compact({ label: t.label.trim(), group: t.group.trim(), requireLines: this.hasLines && t.requireLines }),
                 from: t.from.map(idOf),
                 to: idOf(t.to),
+                ...this.stepPayload(t),
               })),
             }
           : {}),
+        ...this.accessPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }
           : {}),

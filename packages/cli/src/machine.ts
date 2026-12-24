@@ -10,9 +10,28 @@
  */
 import { checkLabel, FieldSpecError } from './fields.ts'
 
+/** Onay beklerken kaydın durumu (Modül Kitapçığı 03 · durum adları); onaya giden düğme varsa kendiliğinden eklenir. */
+export const APPROVAL_PENDING = 'pending_approval'
+
 export interface MachineState {
   readonly id: string
   readonly label: string
+}
+
+/** Tutar kuralı için kaydın alanı ya da toplamı */
+export interface ApprovalInput {
+  readonly amount?: string
+  readonly currency?: string
+}
+/**
+ * Komut girdisi: hedef yol → değer. `$alan` kaydın alanı, `$id` kaydın kimliği, `$today` bugün,
+ * `$line.alan` satırın alanı (hedef yol `lines[].qty` gibi bir liste içindeyse); öbür metinler sabittir.
+ */
+export interface CallInput {
+  readonly command: string
+  readonly input: Readonly<Record<string, string>>
+  /** Oluşan kaydın kimliğinin yazılacağı alan */
+  readonly result?: string
 }
 
 export interface MachineTransition {
@@ -25,6 +44,10 @@ export interface MachineTransition {
   readonly group?: string
   /** Satırlı belge: geçişten önce domain/<kayıt>.ts denetimi çalışır (en az bir satır) */
   readonly requireLines?: boolean
+  /** Eşleşen onay kuralı varsa kayıt önce onaya gider (base onay motoru) */
+  readonly approval?: ApprovalInput
+  /** Düğme başka modülün komutunu da çalıştırır (access.ts) */
+  readonly call?: CallInput
 }
 
 export interface Machine {
@@ -58,21 +81,39 @@ export function buildMachine(
     st.push({ id, label: label || id })
   }
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
+  const first = transitions.find((t) => t.approval)
+  if (first && !st.some((s) => s.id === APPROVAL_PENDING)) {
+    const at = st.findIndex((s) => s.id === first.from[0])
+    if (at >= 0) st.splice(at + 1, 0, { id: APPROVAL_PENDING, label: 'Onay bekliyor' })
+  }
+  if (first && st[0]!.id === APPROVAL_PENDING) throw new FieldSpecError('onay bekleme durumu ilk durum olamaz')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const { id, label, from, to, group, requireLines } of transitions) {
+  for (const { id, label, from, to, group, requireLines, approval, call } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
     if (!from.length) throw new FieldSpecError(`"${id}": en az bir kaynak durum gerekli`)
     for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${id}": bilinmeyen durum "${s}"`)
     if (from.includes(to)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez`)
+    if (approval && (from.length > 1 || from[0] === APPROVAL_PENDING))
+      throw new FieldSpecError(`"${id}": onaya giden düğme tek bir durumdan başlar (onay reddedilince kayıt oraya döner)`)
+    if (first && to === APPROVAL_PENDING) throw new FieldSpecError(`"${id}": onay bekleme durumuna yalnızca onay süreci geçirir`)
     checkLabel(`"${id}"`, label)
     checkLabel(`"${id}" grubu`, group)
-    tr.push({ id, label: label || id, from, to, ...(group ? { group } : {}), ...(requireLines ? { requireLines } : {}) })
+    tr.push({
+      id,
+      label: label || id,
+      from,
+      to,
+      ...(group ? { group } : {}),
+      ...(requireLines ? { requireLines } : {}),
+      ...(approval ? { approval } : {}),
+      ...(call ? { call } : {}),
+    })
   }
   if (!tr.length) throw new FieldSpecError('en az bir geçiş gerekli (--transitions "done=Tamamla:draft>done")')
-  const reachable = new Set([st[0]!.id])
+  const reachable = new Set([st[0]!.id, ...(first ? [APPROVAL_PENDING] : [])])
   for (let changed = true; changed;) {
     changed = false
     for (const t of tr)

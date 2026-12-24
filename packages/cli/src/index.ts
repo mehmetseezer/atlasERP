@@ -1,7 +1,7 @@
 /** @atlas/cli — atlas CLI (Bölüm 9) ve module builder üreteçleri (Modül Kitapçığı "Module builder"). */
 export { run, parseArgs, type CliIo } from './cli.ts'
 export { moduleNew, type ModuleOptions } from './generators/module.ts'
-export { makeEntity, makeEntityFrom, moduleLayout, relationChoices, updateEntityFrom, type EntityOptions } from './generators/entity.ts'
+export { contractChoices, makeEntity, makeEntityFrom, moduleLayout, relationChoices, updateEntityFrom, type EntityOptions } from './generators/entity.ts'
 export { makeSettings, makeSettingsFrom, updateSettingsFrom, type SettingsOptions } from './generators/settings.ts'
 export {
   readDefinition,
@@ -17,6 +17,7 @@ export { NOT_IN_LINES } from './lines.ts'
 export { type RelationChoice } from './relations.ts'
 export { diffLines, type DiffLine } from './merge.ts'
 export { type Backfill } from './evolve.ts'
-export { Plan, PlanError, type PlannedFile } from './plan.ts'
+export { Plan, PlanError, type PlanAction, type PlannedFile } from './plan.ts'
 export { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
 export { discoverModules, validateModule, CHECK_TITLES, type ModuleReport, type CheckResult } from './validate.ts'
+export { type ContractChoice, type ContractChoices, type ContractLeaf } from './access.ts'

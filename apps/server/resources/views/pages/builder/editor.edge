@@ -92,9 +92,9 @@
           <div class="ax-grid__scroll">
             <table class="ax-grid__table ax-builder__table">
               <thead><tr><th scope="col" style="min-width: 150px">Düğme</th><th scope="col" style="min-width: 130px">Kod</th><th scope="col">Göründüğü durumlar</th><th scope="col" style="min-width: 150px">Geçeceği durum</th><th scope="col" style="min-width: 120px">Grup</th><th scope="col" x-show="hasLines" title="Düğme yalnızca belge tamken çalışır: en az bir satır ve domain dosyasındaki kurallar">Satır ister</th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
-              <tbody>
-                <template x-for="(t, i) in transitions" :key="t.key">
-                  <tr>
+              <template x-for="(t, i) in transitions" :key="t.key">
+                <tbody>
+                  <tr class="has-detail">
                     <td>
                       @!component('ui::components/input', { size: 'sm', attributes: cell('t.label', 'Düğme etiketi', { ':id': 't.key + "-label"', 'x-on:input': 'transitionLabelChanged(t)' }) })
                     </td>
@@ -128,8 +128,13 @@
                       @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(transitions, i)', 'x-show': '!t.existing', 'aria-label': 'Düğmeyi sil', 'title': 'Düğmeyi sil' } })
                     </td>
                   </tr>
-                </template>
-              </tbody>
+                  <tr>
+                    <td :colspan="hasLines ? 7 : 6">
+                      @include('pages/builder/partials/_step')
+                    </td>
+                  </tr>
+                </tbody>
+              </template>
             </table>
             <div class="ax-builder__add">
               @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Düğme ekle', attributes: { '@click': 'addTransition()' } })
@@ -137,6 +142,11 @@
           </div>
         </div>
         </div>
+      @end
+
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Diğer modüller', open: true })
+        @include('pages/builder/partials/_access')
       @end
 
       <div style="height: 12px"></div>

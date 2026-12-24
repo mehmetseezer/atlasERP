@@ -7,10 +7,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { readDefinition, readSeeds, readSettingsDefinition } from './definition.ts'
 import { FieldSpecError } from './fields.ts'
-import { makeEntity, makeEntityFrom, updateEntityFrom } from './generators/entity.ts'
+import { parseApprovals, parseLookups, parsePanels, type AccessInput, type ListenInput } from './access.ts'
+import { contractChoices, makeEntity, makeEntityFrom, updateEntityFrom } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
 import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
 import { makeSettings, makeSettingsFrom, updateSettingsFrom } from './generators/settings.ts'
+import type { CallInput } from './machine.ts'
 import { PlanError, type Plan } from './plan.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
@@ -33,6 +35,17 @@ Kullanım:
                     Satırlı belge: satır tablosu, satır tutarı (miktar × fiyat) ve belge toplamları.
                     Geçişin sonundaki "!" en az bir satır ister: "post=İşle:draft>posted!". --lines-label bölüm adıdır.
                     [--seeds '[{"code":"KG","name":"Kilogram"}]']   "Hazır kayıtları ekle" düğmesi
+                    [--lookups "partnerId.taxNumber=Vergi no"]   Bağlı kaydın bilgileri formda görünür
+                    [--approval "confirm=amountTotal"]           Düğme önce onay kurallarına sorulur
+                    [--calls '{"confirm":{"command":"finance.create-invoice.v1","input":{"partnerId":"$partnerId"}}}']
+                    Düğme başka modülün komutunu aynı işlemde çalıştırır. Değerler: $alan, $id, $today, $line.alan
+                    (hedef "lines[].qty" gibi listedeyse) ya da sabit metin. "result" oluşan kaydın yazılacağı alandır.
+                    [--listens '[{"id":"paid","event":"finance.invoice-paid.v1","action":"update",
+                                  "match":{"path":"invoiceId","field":"invoiceId"},"transition":"close"}]']
+                    [--panel-slot]   Kaydın ekranını başka modüllerin panellerine açar
+                    [--panels "contacts.partner-panel:partnerId=partnerId=Servis kayıtları"]
+  atlas contracts:list <modül>
+                    Modülün erişebildiği komutlar, dinleyebildiği olaylar ve panel yuvaları (girdileriyle).
   atlas make:entity <modül> --from <tanım.json>
                     Her üretim tanımı addons/<modül>/builder/<kayıt>.json dosyasına yazar; --from aynı biçimi okur.
   atlas make:entity <modül> --from <tanım.json> --update [--backfill '{"alan":"değer"}'] [--allow-conflicts]
@@ -105,6 +118,25 @@ function readFrom(io: CliIo, from: string): string {
   return readFileSync(path, 'utf8')
 }
 
+function parseJson<T>(flag: string, json: string | undefined): T | undefined {
+  if (json === undefined) return undefined
+  try {
+    return JSON.parse(json) as T
+  } catch {
+    throw new PlanError(`--${flag} geçerli JSON olmalı (örnek: atlas help)`)
+  }
+}
+
+function accessFlags(flags: Record<string, string | true>): AccessInput {
+  const [lookups, panels] = [text(flags.lookups), text(flags.panels)]
+  return defined({
+    lookups: lookups === undefined ? undefined : parseLookups(lookups),
+    listens: parseJson<ListenInput[]>('listens', text(flags.listens)),
+    panelSlot: flags['panel-slot'] === true ? true : undefined,
+    panels: panels === undefined ? undefined : parsePanels(panels),
+  })
+}
+
 function parseBackfill(json: string | undefined): Record<string, string> | undefined {
   if (json === undefined) return undefined
   try {
@@ -138,6 +170,23 @@ export function run(argv: readonly string[], io: CliIo): number {
         return 0
       case 'module:validate':
         return validate(args, flags, io)
+      case 'contracts:list': {
+        if (!args[0]) throw new PlanError('kullanım: atlas contracts:list <modül>')
+        if (!existsSync(resolve(io.cwd, text(flags.addons) ?? 'addons', args[0], 'module.json')))
+          throw new PlanError(`${args[0]} modülü bulunamadı.`)
+        const c = contractChoices({ root: io.cwd, module: args[0], ...defined({ addons: text(flags.addons) }) })
+        if (json) io.out(JSON.stringify({ ok: true, ...c }))
+        else
+          for (const [title, list] of [['Komutlar', c.commands], ['Olaylar', c.events], ['Panel yuvaları', c.slots]] as const) {
+            io.out(`${title}:`)
+            for (const x of list) {
+              io.out(`  ${x.name}${x.blocked ? ` (kullanılamaz: ${x.blocked})` : ''}`)
+              const inputs = x.inputs.map((i) => `${i.path}${i.required ? '!' : ''}:${i.values?.join('|') ?? i.kind}`)
+              if (inputs.length) io.out(`      ${inputs.join(', ')}`)
+            }
+          }
+        return 0
+      }
       case 'module:new': {
         if (!args[0]) throw new PlanError('modül kimliği gerekli: atlas module:new <id>')
         const order = text(flags.order)
@@ -184,6 +233,9 @@ export function run(argv: readonly string[], io: CliIo): number {
             addons: text(flags.addons),
             states: text(flags.states),
             transitions: text(flags.transitions),
+            approvals: text(flags.approval) === undefined ? undefined : parseApprovals(text(flags.approval)!),
+            calls: parseJson<Record<string, CallInput>>('calls', text(flags.calls)),
+            access: accessFlags(flags),
             lines: text(flags.lines),
             linesLabel: text(flags['lines-label']),
             lineAmount: text(flags['line-amount']),
@@ -281,7 +333,7 @@ export function run(argv: readonly string[], io: CliIo): number {
     })
     if (json) io.out(JSON.stringify({ ok: true, dryRun: flags['dry-run'] === true, files }))
     else {
-      for (const f of files) io.out(`${f.action === 'create' ? '  + ' : '  ~ '}${f.path}`)
+      for (const f of files) io.out(`${{ create: '  + ', edit: '  ~ ', delete: '  - ' }[f.action]}${f.path}`)
       io.out(flags['dry-run'] === true ? '\nDeneme: hiçbir dosya yazılmadı.' : `\n${files.length} dosya yazıldı.`)
       if (command === 'module:new' && flags['dry-run'] !== true)
         io.out(

@@ -77,6 +77,7 @@ Hızlı filtre alanları: cari kodu, unvan, VKN/TCKN, telefon.
 | Olay | `contacts.partner-updated.v1` | değişen alan adları |
 | Olay | `contacts.partner-risk-changed.v1` | eski/yeni durum, gerekçe |
 | Olay | `contacts.partners-merged.v1` | kalan ve birleşen kart |
+| Genişleme noktası | `contacts.partner-panel` | Cari kartında başka modüllerin paneli (crm, helpdesk) |
 
 ## İzinler
 

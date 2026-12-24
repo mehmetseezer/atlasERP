@@ -88,6 +88,7 @@ Hızlı filtre alanları: ürün kodu, ad, barkod.
 | Olay | `product.product-updated.v1` | değişen alanlar |
 | Olay | `product.price-changed.v1` | liste, varyant, eski/yeni fiyat, geçerlilik (Mimari Kitapçık örneğindeki olay) |
 | Olay | `product.lifecycle-changed.v1` | eski/yeni yaşam döngüsü |
+| Genişleme noktası | `product.product-panel` | Ürün kartında başka modüllerin paneli |
 
 ## İzinler
 

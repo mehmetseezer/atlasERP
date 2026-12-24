@@ -23,7 +23,7 @@
       <template x-for="(f, i) in files" :key="f.path">
         <button type="button" class="ax-toc__item" style="position: relative" :aria-current="(i === selected).toString()" @click="selected = i">
           <span class="ax-builder__file" x-text="f.path.split('/').slice(2).join('/') || f.path" :title="f.path"></span>
-          <span class="ax-toc__count" x-text="f.conflicts ? 'çakışma' : (f.action === 'create' ? 'yeni' : 'değişir')"></span>
+          <span class="ax-toc__count" x-text="f.conflicts ? 'çakışma' : ({ create: 'yeni', delete: 'silinir' }[f.action] || 'değişir')"></span>
         </button>
       </template>
     </nav>

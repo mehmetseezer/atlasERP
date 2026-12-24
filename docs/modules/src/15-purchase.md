@@ -98,6 +98,7 @@ Modül seçicide **Satın alma** adıyla görünür.
 | Olay | `purchase.order-cancelled.v1` | |
 | Olay | `purchase.match-exception-opened.v1`, `purchase.match-exception-resolved.v1` | finance ödeme blokesi paneli için |
 | Olay | `purchase.requisition-approved.v1` | |
+| Genişleme noktası | `purchase.order-panel` | Sipariş ekranında başka modüllerin paneli |
 
 ## İzinler
 

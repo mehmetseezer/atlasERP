@@ -39,6 +39,7 @@ import {
   type SalesLineDto,
   type SalesLineInput,
   type SalesOrderDetailDto,
+  SalesOrderPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
@@ -370,9 +371,11 @@ async function form(
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>
     items.map(map)
+  const panels = doc && kind === 'order' ? await ctx.panels(SalesOrderPanel, { orderId: doc.id, customerId: doc.customerId, status: doc.status }) : []
   return respond.view(
     'sales::documents/form',
     {
+      panels,
       kind,
       k,
       doc: doc ?? null,

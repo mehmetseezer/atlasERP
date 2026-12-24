@@ -17,7 +17,7 @@ import { transferCommandHandlers, transferQueryHandlers } from './application/tr
 import { workspaceQueryHandlers } from './application/workspace.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { lifecycleCommandHandlers } from './application/lifecycle.ts'
-import { PartnerDeleteCheck, PartnerMergeCheck } from './contracts/index.ts'
+import { PartnerDeleteCheck, PartnerMergeCheck, PartnerPanel } from './contracts/index.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -31,6 +31,7 @@ export default defineModule({
     }
     const deps: ContactsDeps = { t: contactsTables(ctx.data), refs: baseReferences(bus) }
     registerPermissions(ctx.permissions)
+    ctx.extensions.declare(PartnerPanel)
     ctx.extensions.declare(PartnerDeleteCheck)
     ctx.extensions.declare(PartnerMergeCheck)
     ctx.customFields.target({ type: 'contacts.partner', label: 'Cari' })

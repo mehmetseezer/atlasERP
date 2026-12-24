@@ -417,6 +417,8 @@ export function validateModule(id: string, o: ValidateOptions): ModuleReport {
           add('imports', 'error', `"${other.id}" modülünden yalnızca contracts import edilebilir: ${spec}`, where)
         else if (!(other.id in declaredDeps))
           add('imports', 'error', `"${other.id}" modülü import ediliyor ama module.json bağımlılıklarında yok`, where)
+        else if (!f.rel.startsWith('infrastructure/adapters/'))
+          add('imports', 'error', `"${other.id}" sözleşmeleri yalnızca infrastructure/adapters/ içinden import edilir`, where)
         continue
       }
       if (pkg.startsWith('@atlas/'))

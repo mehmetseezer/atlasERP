@@ -16,86 +16,55 @@ import {
   titleField,
   type Field,
 } from '../../src/fields.ts'
-import type { Lines, LineTotal } from '../../src/lines.ts'
-import type { Machine } from '../../src/machine.ts'
-import { lowerFirst, pascal, q, snake } from '../../src/naming.ts'
+import type { LineTotal } from '../../src/lines.ts'
+import { lowerFirst, pascal, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
+import {
+  commandInput,
+  detailType,
+  foreignImports,
+  machineName,
+  numberField,
+  parentColumn,
+  queryName,
+  relationFields,
+  relationName,
+  relationTargets,
+  relationVar,
+  seedsName,
+  selectOptions,
+  selectType,
+  selects,
+  sequenceName,
+  totalsOf,
+  type EntityContext,
+} from './context.ts'
+import {
+  accessContracts,
+  approvalBanner,
+  choicesQuery,
+  hasActions,
+  hasApproval,
+  hasLookups,
+  hasStep,
+  linkedQuery,
+  linkedView,
+  panelSlotName,
+  panelsView,
+  stepApplication,
+} from './access.ts'
 
-export interface EntityContext {
-  readonly module: { readonly id: string; readonly name: string }
-  /** kebab: stock-level */
-  readonly name: string
-  readonly pascal: string
-  readonly camel: string
-  /** kebab çoğul: stock-levels (rota ve görünüm klasörü) */
-  readonly plural: string
-  readonly pluralPascal: string
-  readonly pluralCamel: string
-  /** Türkçe tekil ve çoğul etiket: "Depo", "Depolar" */
-  readonly label: string
-  readonly pluralLabel: string
-  readonly table: string
-  readonly icon: string
-  readonly fields: readonly Field[]
-  /** Durum makinesi (--states/--transitions); yoksa kayıt durumsuzdur. */
-  readonly machine?: Machine
-  /** Alan adına göre çözülmüş kayıt bağlantıları (relation alanları) */
-  readonly relations: Readonly<Record<string, Relation>>
-  /** Modülle gelen hazır kayıtlar: alan adı → değer; koda göre bir kez eklenir */
-  readonly seeds?: ReadonlyArray<Readonly<Record<string, string>>>
-  /** Satırlı belge; satır dosyaları lines.ts şablonundan gelir. */
-  readonly lines?: LinesContext
-}
-
-/** `entity`: satır tablosunun adları ve alanları (order → order-line). */
-export interface LinesContext extends Lines {
-  readonly entity: EntityContext
-}
-
-/** Kayıt sorgusu ve komutların döndürdüğü tür: satırlı belgede satırlarıyla birlikte. */
-const detailType = (c: EntityContext) => `${c.pascal}${c.lines ? 'Detail' : ''}Dto`
-/** Oluştur ve güncelle girdisi: satırlı belgede satırlarıyla birlikte. */
-const commandInput = (c: EntityContext) => `${c.pascal}${c.lines ? 'Document' : ''}Input`
-/** Satırdan belgeye kolon: order_id */
-export const parentColumn = (c: EntityContext) => `${snake(c.name)}_id`
-const totalsOf = (c: EntityContext) => c.lines?.totals ?? []
-
-const numberField = (c: EntityContext) => c.fields.find((f) => f.type === 'number')
-/** Numara serisinin TS adı: TicketSequence */
-export const sequenceName = (c: EntityContext) => `${c.pascal}Sequence`
-const seedsName = (c: EntityContext) => `Default${c.pluralPascal}`
-
-export const selects = (c: EntityContext) => c.fields.filter((f) => f.type === 'select')
-export const relationFields = (c: EntityContext) => c.fields.filter((f) => f.type === 'relation')
-/** Seçim listesinin TS adları: TransferKind, TransferKindOptions */
-export const selectType = (c: EntityContext, f: Field) => `${c.pascal}${pascal(f.name)}`
-export const selectOptions = (c: EntityContext, f: Field) => `${selectType(c, f)}Options`
-/** Aynı kaydı gösteren alanlar tek listeyi paylaşır (fromWarehouseId, toWarehouseId). */
-export const relationTargets = (c: EntityContext): Relation[] => [
-  ...new Map(relationFields(c).map((f) => [c.relations[f.name]!.key, c.relations[f.name]!])).values(),
-]
-export const relationName = (r: Relation) => r.key.replace(/[.-](\w)/g, (_m, ch: string) => ch.toUpperCase())
-/** Controller'daki değişken: warehouseChoices (ekran değişkenleriyle çakışmaz) */
-export const relationVar = (r: Relation) => `${relationName(r)}Choices`
-const contractsPackage = (module: string) => `@atlas/addon-${module}/contracts`
-/** Başka modülün sorgusu, kayıt adlarıyla karışmasın diye modül adıyla alınır: ContactsListPartners */
-export const queryName = (r: Relation, name: string) => (r.module ? `${pascal(r.module)}${name}` : name)
-/** `import { ListPartners as ContactsListPartners } from '@atlas/addon-contacts/contracts'` satırları */
-export function foreignImports(relations: readonly Relation[], nameOf: (r: Relation) => string): string[] {
-  const byModule = new Map<string, string[]>()
-  for (const r of relations)
-    if (r.module)
-      byModule.set(r.module, [...(byModule.get(r.module) ?? []), `${nameOf(r)} as ${queryName(r, nameOf(r))}`])
-  return [...byModule].map(([m, names]) => `import { ${names.sort().join(', ')} } from ${q(contractsPackage(m))}`)
-}
+export { sequenceName, type EntityContext } from './context.ts'
 
 const perm = (c: EntityContext, action: string) => `${c.module.id}.${c.name}.${action}`
 const msg = (c: EntityContext, verb: string) => `${c.module.id}.${verb}-${c.name}.v1`
 const msgs = (c: EntityContext, verb: string) => `${c.module.id}.${verb}-${c.plural}.v1`
+/** Onaya giden kayıtta bekleyen talebin kimliği ve son onay sonucunun açıklaması */
+export const approvalColumns = (c: EntityContext): string[] =>
+  hasApproval(c) ? ['approval_request_id TEXT', "approval_note TEXT NOT NULL DEFAULT ''"] : []
 /** Geçiş komutunun TS adı: ActivateWarehouse */
 export const transitionCommand = (c: EntityContext, id: string) => `${pascal(id)}${c.pascal}`
 const statusType = (c: EntityContext) => `${c.pascal}Status`
-const machineName = (c: EntityContext) => `${c.pascal}Machine`
 
 // --- Migration --------------------------------------------------------------------------------
 
@@ -138,6 +107,7 @@ export function migration(c: EntityContext): string {
       return table ? `${sqlColumn(f)} REFERENCES ${table} (id)` : sqlColumn(f)
     }),
     ...(c.machine ? [`status TEXT NOT NULL DEFAULT '${c.machine.initial}'`] : []),
+    ...approvalColumns(c),
     ...totalsOf(c).map((t) => `${t.column} TEXT`),
     'version INTEGER NOT NULL DEFAULT 1',
     'created_at TEXT NOT NULL',
@@ -227,11 +197,15 @@ export const Load${seedsName(c)} = defineCommand<Record<string, never>, { readon
 `
     : ''
   return `/** ${c.pluralLabel} sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery } from '@atlas/sdk'
 ${c.lines ? `import type { ${c.lines.entity.pascal}Dto, ${c.lines.entity.pascal}Input } from './${c.lines.entity.name}.ts'\n` : ''}
 ${options}export interface ${c.pascal}Dto {
   readonly id: string
-${dto}${m ? `\n  readonly status: ${statusType(c)}` : ''}${totalsOf(c)
+${dto}${m ? `\n  readonly status: ${statusType(c)}` : ''}${
+    hasApproval(c)
+      ? '\n  /** Bekleyen onay talebi (base) */\n  readonly approvalRequestId: string | null\n  /** Son onay reddedildiyse ya da geri çekildiyse nedeni */\n  readonly approvalNote: string'
+      : ''
+  }${totalsOf(c)
     .map((t) => `\n  /** ${t.label} */\n  readonly ${t.name}: string`)
     .join('')}
   readonly version: number
@@ -270,7 +244,7 @@ export const Update${c.pascal} = defineCommand<
 >(${q(msg(c, 'update'))})
 /** İzin: ${perm(c, 'delete')} */
 export const Delete${c.pascal} = defineCommand<{ readonly id: string }, void>(${q(msg(c, 'delete'))})
-${seeds}${machine}`
+${seeds}${machine}${accessContracts(c)}`
 }
 
 /** Denetlenmiş metin değerin TS karşılığı. */
@@ -358,6 +332,13 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   const L = c.lines?.entity
   const lineRefs = !!L && relationFields(L).length > 0
   const totals = totalsOf(c)
+  const step = hasStep(c)
+  const actions = hasActions(c)
+  const approvalRow = hasApproval(c) ? { approval_request_id: 'null', approval_note: "''" } : {}
+  const approvalValues = (indent: string) =>
+    Object.entries(approvalRow)
+      .map(([k, v]) => `\n${indent}${k}: ${v},`)
+      .join('')
   // Durumsuz belge kaydedilince kesindir; tamlık denetimi kayıtta, durumlu belgede geçişte yapılır.
   const checkOnSave = !!L && !m
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
@@ -468,9 +449,9 @@ function assertEditable(row: ${c.pascal}Row) {
     )
 }
 
-/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+${step ? `${stepApplication(c).trimStart()}\n` : ''}/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}
+  table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}${actions ? `\n  actions: ${c.pascal}Actions,` : ''}
   command: CommandHandlerRegistration<{ id: string; version: number }, ${detailType(c)}>['command'],
   id: (typeof ${machineName(c)}.transitions)[number]['id']
 ): CommandHandlerRegistration<{ id: string; version: number }, ${detailType(c)}> {
@@ -489,11 +470,18 @@ function transition(
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(\`"\${step.label}" bu durumda yapılamaz (şu an: \${statusLabel(before.status)}).\`, [])${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
+        throw new ValidationError(\`"\${step.label}" bu durumda yapılamaz (şu an: \${statusLabel(before.status)}).\`, [])${
+        step
+          ? `
+      const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version })
+      ctx.audit.resource(RESOURCE, before.id)
+      return ${result('after')}`
+          : `${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
-      return ${result('{ ...before, ...patch, version }')}
+      return ${result('{ ...before, ...patch, version }')}`
+      }
     },
   }
 }
@@ -507,7 +495,7 @@ import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : '
 import {
   ID,
   InputReader,
-  type CommandHandlerRegistration,
+  type CommandHandlerRegistration,${step ? '\n  type HandlerContext,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -518,7 +506,7 @@ ${lineImports}
 export type ${c.pascal}Row = {
   id: string
   company_id: string
-${rowFields}${m ? '\n  status: string' : ''}${totals.map((t) => `\n  ${t.column}: string | null`).join('')}
+${rowFields}${m ? '\n  status: string' : ''}${hasApproval(c) ? '\n  approval_request_id: string | null\n  approval_note: string' : ''}${totals.map((t) => `\n  ${t.column}: string | null`).join('')}
   version: number
   created_at: string
   updated_at: string
@@ -545,7 +533,7 @@ ${helpers.join('\n')}
 export function to${c.pascal}(r: ${c.pascal}Row): ${c.pascal}Dto {
   return {
     id: r.id,
-${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}
+${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${hasApproval(c) ? '\n    approvalRequestId: r.approval_request_id,\n    approvalNote: r.approval_note,' : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -592,7 +580,7 @@ export function ${c.camel}QueryHandlers(${handlerParams}) {
   return [list, get]
 }
 
-export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, refs: ${c.pascal}Refs` : ''}${lineRefs ? `, lineRefs: ${L!.pascal}Refs` : ''}) {
+export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, refs: ${c.pascal}Refs` : ''}${lineRefs ? `, lineRefs: ${L!.pascal}Refs` : ''}${actions ? `, actions: ${c.pascal}Actions` : ''}) {
   const create: CommandHandlerRegistration<${commandInput(c)}, ${detailType(c)}> = {
     command: Create${c.pascal},
     access: CREATE,
@@ -607,7 +595,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
         company_id: ctx.companyId!,${number ? `\n        ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
-        ...columnsOf(input),${m ? `\n        status: ${machineName(c)}.initial,` : ''}${totals.length ? '\n        ...totalColumns(input),' : ''}
+        ...columnsOf(input),${m ? `\n        status: ${machineName(c)}.initial,` : ''}${approvalValues('        ')}${totals.length ? '\n        ...totalColumns(input),' : ''}
         version: 1,
         created_at: now,
         updated_at: now,
@@ -677,7 +665,7 @@ ${
         await table.insert({
           id,
           company_id: ctx.companyId!,${number ? `\n          ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
-          ...columnsOf(seed),${m ? `\n          status: ${machineName(c)}.initial,` : ''}${totals.map((t) => `\n          ${t.column}: null,`).join('')}
+          ...columnsOf(seed),${m ? `\n          status: ${machineName(c)}.initial,` : ''}${approvalValues('          ')}${totals.map((t) => `\n          ${t.column}: null,`).join('')}
           version: 1,
           created_at: now,
           updated_at: now,
@@ -691,7 +679,7 @@ ${
 
 `
     : ''
-}  return [create, update, remove${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+}  return [create, update, remove${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
 }
 `
 }
@@ -720,7 +708,7 @@ ${fields
   .map((f) => {
     const r = c.relations[f.name]!
     return r.module
-      ? `  ${f.name}: (id) => bus().ask(${queryName(r, r.getQuery!)}, { id }),`
+      ? `  ${f.name}: (id) => bus().ask(${queryName(r, r.getQuery!)}, { ${r.getKey ? `${r.getKey}: id` : 'id'} }),`
       : `  ${f.name}: (id) => t.${r.tableProp}.findOne({ id }),`
   })
   .join('\n')}
@@ -785,6 +773,10 @@ export function controller(c: EntityContext): string {
       r.labels.length > 1
         ? `[${r.labels.map((l) => `d.${l}`).join(', ')}].filter(Boolean).join(' · ')`
         : `d.${r.labels[0]}`
+    // Başka modülün listesi modülün kendi sorgusundan gelir (infrastructure/adapters/<kayıt>-links.ts).
+    if (r.module)
+      return `const ${relationName(r)}Options = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(${choicesQuery(c)}, { source: ${q(relationName(r))} }))`
     return `const ${relationName(r)}Options = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(${queryName(r, r.listQuery)}, {})).map((d) => ({ value: d.id, label: ${label} || d.id }))
@@ -834,9 +826,7 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 ${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-${foreignImports(targets, (r) => r.listQuery)
-  .map((l) => `${l}\n`)
-  .join('')}import {
+import {
   ${[
     `Create${c.pascal}`,
     `Delete${c.pascal}`,
@@ -847,6 +837,9 @@ ${foreignImports(targets, (r) => r.listQuery)
     ...(m ? [...m.transitions.map((t) => transitionCommand(c, t.id)), M] : []),
     ...selects(c).map((f) => selectOptions(c, f)),
     ...[...ownImports].filter((n) => n !== `List${c.pluralPascal}`),
+    ...(targets.some((r) => r.module) ? [choicesQuery(c)] : []),
+    ...(hasLookups(c) ? [linkedQuery(c)] : []),
+    ...(c.access.panelSlot ? [panelSlotName(c)] : []),
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'
@@ -890,6 +883,18 @@ async function process(ctx: HttpRequestContext, record: ${detailType(c)}) {
 }
 `
       : ''
+  }${
+    hasApproval(c)
+      ? `
+/** Onay bandı: bekleyen talebin bağlantısı ya da son reddin nedeni. */
+const approvalState = (d: ${detailType(c)}) =>
+  d.approvalRequestId
+    ? { variant: 'info', text: 'Kayıt onay bekliyor.', href: \`/base/approvals/\${d.approvalRequestId}\` }
+    : d.approvalNote
+      ? { variant: 'warning', text: d.approvalNote, href: '' }
+      : null
+`
+      : ''
   }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -928,7 +933,11 @@ async function form(
   const open = !record || record.status === ${M}.initial
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }`
       : ''
-  }${L ? `\n  const editable = ${editable}` : ''}
+  }${L ? `\n  const editable = ${editable}` : ''}${
+    c.access.panelSlot
+      ? `\n  const panels = record ? await ctx.panels(${panelSlotName(c)}, { ${c.camel}Id: record.id${m ? ', status: record.status' : ''} }) : []`
+      : ''
+  }
   return respond.view(
     ${q(`${c.module.id}::${c.plural}/form`)},
     {
@@ -949,7 +958,7 @@ async function form(
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-      deletable: !!record && canDelete${m ? ' && open' : ''},${m ? '\n      ...flow,' : ''}
+      deletable: !!record && canDelete${m ? ' && open' : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
@@ -1201,7 +1210,7 @@ ${fields.map((f) => `          ${formControl(f)}`).join('\n')}
       : `
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)}, url: links.index }, { label: record ? (number || title) : 'Yeni' }] })`
   }
-  @include(${q(`${c.module.id}::partials/_messages`)})
+  @include(${q(`${c.module.id}::partials/_messages`)})${approvalBanner(c)}
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     @if(record)
@@ -1211,8 +1220,8 @@ ${fields.map((f) => `          ${formControl(f)}`).join('\n')}
       <div class="ax-form-grid">
 ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
       </div>
-    @end${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
-  </form>
+    @end${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
+  </form>${panelsView(c)}
 @end
 `
 }

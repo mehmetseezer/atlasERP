@@ -11,6 +11,8 @@ export const camel = (kebab: string) => {
   const p = pascal(kebab)
   return p.charAt(0).toLowerCase() + p.slice(1)
 }
+/** GetPartner içindeki Partner → partner, SalesOrder → sales-order */
+export const kebab = (name: string) => name.replace(/[A-Z]/g, (ch, i: number) => `${i ? '-' : ''}${ch.toLowerCase()}`)
 export const snake = (kebab: string) => kebab.replace(/-/g, '_')
 /** camelCase alan adından kolon adı: taxNumber → tax_number */
 export const column = (camelName: string) => camelName.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
