@@ -257,6 +257,11 @@
           </section>
         @end
       @end
+      @each(p in panels)
+        @component('ui::components/accordion', { title: p.title, open: true })
+          <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+        @end
+      @end
     </div>
     @if(doc)
       @component('ui::components/factbox_pane', { boxes: [{ id: 'supplier', title: 'Tedarikçi' }, { id: 'prices', title: 'Tedarikçi fiyatları' }] })

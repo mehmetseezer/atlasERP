@@ -2,7 +2,7 @@
  * Dosya değişiklik planı: önce bütün adımlar denetlenir (var olan dosyanın üzerine yazılmaz,
  * işaretçi bulunmalı), sonra hepsi birlikte yazılır. Yarım kalan üretim olmaz.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { PlanError } from './errors.ts'
 import { merge3, type Merged } from './merge.ts'
@@ -13,9 +13,12 @@ type Step =
   | { kind: 'create'; path: string; content: string }
   | { kind: 'edit'; path: string; apply: (text: string) => string }
   | { kind: 'merge'; path: string; base: string; next: string }
+  | { kind: 'remove'; path: string; base: string }
+
+export type PlanAction = 'create' | 'edit' | 'delete'
 
 export interface PlannedFile {
-  readonly action: 'create' | 'edit'
+  readonly action: PlanAction
   /** Kökten göreli */
   readonly path: string
   /** Yeni dosyada boş */
@@ -48,9 +51,15 @@ export class Plan {
     return this
   }
 
+  /** Artık üretilmeyen dosyayı siler; elle değiştirilmişse silmez, hata verir. */
+  remove(path: string, base: string): this {
+    this.#steps.push({ kind: 'remove', path, base })
+    return this
+  }
+
   /** Bütün adımları denetler ve değişecek dosyaları içeriğiyle döner; yazmaz. */
   preview(): PlannedFile[] {
-    const files = new Map<string, { action: 'create' | 'edit'; before: string; after: string }>()
+    const files = new Map<string, { action: PlanAction; before: string; after: string }>()
     const conflicts = new Map<string, Merged['conflicts']>()
     for (const step of this.#steps) {
       const known = files.get(step.path)
@@ -60,9 +69,16 @@ export class Plan {
         files.set(step.path, { action: 'create', before: '', after: step.content })
         continue
       }
+      if (step.kind === 'remove' && !existsSync(step.path)) continue
       if (!known && !existsSync(step.path)) throw new PlanError(`${this.#rel(step.path)} bulunamadı.`)
       const before = known?.before ?? readFileSync(step.path, 'utf8')
       const current = known?.after ?? before
+      if (step.kind === 'remove') {
+        if (before.replace(/\r\n/g, '\n') !== step.base)
+          throw new PlanError(`${this.#rel(step.path)} elle değiştirilmiş; silinmedi. Önce elle eklenen kısmı taşıyın ve dosyayı silin.`)
+        files.set(step.path, { action: 'delete', before, after: '' })
+        continue
+      }
       let after: string
       try {
         if (step.kind === 'edit') after = step.apply(current)
@@ -88,7 +104,7 @@ export class Plan {
    */
   apply(
     options: { dryRun?: boolean; allowConflicts?: boolean } = {}
-  ): Array<{ action: 'create' | 'edit'; path: string }> {
+  ): Array<{ action: PlanAction; path: string }> {
     const files = this.preview()
     const clashing = files.filter((f) => f.conflicts.length)
     if (clashing.length && !options.dryRun && !options.allowConflicts)
@@ -98,6 +114,10 @@ export class Plan {
     if (!options.dryRun)
       for (const f of files) {
         const path = join(this.root, f.path)
+        if (f.action === 'delete') {
+          rmSync(path)
+          continue
+        }
         mkdirSync(dirname(path), { recursive: true })
         writeFileSync(path, f.after)
       }

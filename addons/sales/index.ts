@@ -22,6 +22,7 @@ import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './a
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
 import { outputCommandHandlers } from './application/output.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
+import { SalesOrderPanel } from './contracts/index.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -51,6 +52,7 @@ export default defineModule({
       stock: stockOrders(commandsBus, bus),
     }
     registerPermissions(ctx.permissions)
+    ctx.extensions.declare(SalesOrderPanel)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerInvoiceChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)

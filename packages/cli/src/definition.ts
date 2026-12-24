@@ -3,8 +3,9 @@
  * `make:entity <modül> --from <dosya>` aynı tanımdan üretir. Komut satırı ve arayüz bu biçimi paylaşır.
  * Biçim denetimi burada, alan ve durum kuralları buildFields ve buildMachine içindedir.
  */
+import type { AccessInput } from './access.ts'
 import { buildFields, checkLabel, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
-import { buildMachine, type Machine } from './machine.ts'
+import { buildMachine, type ApprovalInput, type CallInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
@@ -21,7 +22,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition {
+export interface EntityDefinition extends AccessInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -38,6 +39,8 @@ export interface EntityDefinition {
     readonly to: string
     readonly group?: string
     readonly requireLines?: boolean
+    readonly approval?: ApprovalInput
+    readonly call?: CallInput
   }>
   /** Satırlı belge: satır tablosu, satır tutarı ve belge toplamları */
   readonly lines?: LinesInput
@@ -122,6 +125,10 @@ export function readDefinition(text: string): EntityDefinition {
     'transitions?': 'array',
     'seeds?': 'array',
     'lines?': 'object',
+    'lookups?': 'array',
+    'listens?': 'array',
+    'panelSlot?': 'boolean',
+    'panels?': 'array',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -134,7 +141,14 @@ export function readDefinition(text: string): EntityDefinition {
       'to': 'string',
       'group?': 'string',
       'requireLines?': 'boolean',
+      'approval?': 'object',
+      'call?': 'object',
     })
+    if (step.approval) shape(`transitions[${i}].approval`, step.approval, { 'amount?': 'string', 'currency?': 'string' })
+    if (step.call) {
+      const call = shape(`transitions[${i}].call`, step.call, { 'command': 'string', 'input': 'object', 'result?': 'string' })
+      checkTexts(`transitions[${i}].call.input`, call.input)
+    }
     if (!list(step.from).every((x) => typeof x === 'string'))
       throw new PlanError(`transitions[${i}].from: metin listesi olmalı`)
   })
@@ -144,7 +158,36 @@ export function readDefinition(text: string): EntityDefinition {
     if (lines.amount) shape('lines.amount', lines.amount, { 'label?': 'string', 'quantity': 'string', 'price': 'string' })
     list(lines.totals).forEach((t, i) => shape(`lines.totals[${i}]`, t, { 'field': 'string', 'label?': 'string' }))
   }
+  list(d.lookups).forEach((l, i) => shape(`lookups[${i}]`, l, { 'field': 'string', 'source': 'string', 'label?': 'string' }))
+  list(d.panels).forEach((p, i) =>
+    shape(`panels[${i}]`, p, { 'slot': 'string', 'input': 'string', 'field': 'string', 'title?': 'string' })
+  )
+  checkListens(d.listens)
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
+}
+
+function checkTexts(at: string, value: unknown): void {
+  if (!isObject(value) || !Object.values(value).every((v) => typeof v === 'string'))
+    throw new PlanError(`${at}: değerleri metin olan bir nesne olmalı`)
+}
+
+export function checkListens(listens: unknown): void {
+  if (listens !== undefined && !Array.isArray(listens)) throw new PlanError('listens: liste olmalı')
+  list(listens).forEach((l, i) => {
+    const at = `listens[${i}]`
+    const listen = shape(at, l, {
+      'id': 'string',
+      'event': 'string',
+      'action': 'string',
+      'when?': 'array',
+      'match?': 'object',
+      'set?': 'object',
+      'transition?': 'string',
+    })
+    list(listen.when).forEach((w, j) => shape(`${at}.when[${j}]`, w, { 'path': 'string', 'equals': 'string' }))
+    if (listen.match) shape(`${at}.match`, listen.match, { 'path': 'string', 'field': 'string' })
+    if (listen.set) checkTexts(`${at}.set`, listen.set)
+  })
 }
 
 export function readSeeds(value: unknown): Seed[] {

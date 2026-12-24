@@ -1,14 +1,16 @@
 /**
  * Kayıt bağlantısı (`relation`) hedefinin çözümü. Uygulama başlatılmaz: hedefin liste ve kayıt
- * sorguları ile etiket alanları contracts/ dosyalarından, aynı modüldeki tablosu tablo tiplerinden okunur.
+ * sorguları ile etiket alanları contracts/ dosyalarından (contracts.ts), aynı modüldeki tablosu tablo
+ * tiplerinden okunur.
  *
  * - Aynı modül: varlık tablodan denetlenir, migration'a REFERENCES yazılır (bağlı kayıt silinemez).
  * - Başka modül: yalnızca contracts sorgularıyla okunur; tabloya dokunulmaz, foreign key kurulmaz.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { leavesOf, readContracts, type Contracts, type Leaf, type MessageContract } from './contracts.ts'
 import { keyField, titleField, type Field, type RelationTarget } from './fields.ts'
-import { KEBAB, pascal, plural } from './naming.ts'
+import { camel, KEBAB, kebab, pascal, plural } from './naming.ts'
 import { PlanError } from './plan.ts'
 
 export interface Relation {
@@ -18,8 +20,12 @@ export interface Relation {
   readonly module?: string
   /** contracts'taki liste sorgusu: ListWarehouses */
   readonly listQuery: string
-  /** Başka modülün kayıt sorgusu (varlık denetimi): GetPartner */
+  /** Kayıt sorgusu: GetPartner. Başka modülde varlık denetimidir ve zorunludur. */
   readonly getQuery?: string
+  /** Kayıt sorgusunun girdi adı; verilmezse id (ürün varyantında variantId) */
+  readonly getKey?: string
+  /** Kayıt sorgusundan okunabilen tek değerli alanlar (lookups) */
+  readonly readable: readonly Leaf[]
   /** Aynı modülde tablo özelliği (warehouses) ve SQL tablosu; kaydın kendisine bağlantıda da dolu */
   readonly tableProp?: string
   readonly table?: string
@@ -36,39 +42,46 @@ export interface SelfEntity {
   readonly fields: readonly Field[]
 }
 
-const readTree = (dir: string): string =>
-  existsSync(dir)
-    ? readdirSync(dir, { recursive: true, encoding: 'utf8' })
-        .filter((f) => f.endsWith('.ts'))
-        .sort()
-        .map((f) => readFileSync(join(dir, f), 'utf8'))
-        .join('\n')
-    : ''
+const membersOf = (q: MessageContract) => (q.input.kind === 'object' ? q.input.members : [])
 
-/** Liste sorgusu: önce ada, bulunamazsa döndürdüğü kayda göre (özel çoğul adlar için). */
-function findList(contracts: string, entity: string): { name: string; dto: string } | undefined {
-  const all = [...contracts.matchAll(/export const (List\w+)\s*=\s*defineQuery<([\s\S]*?)>\(\s*['"]/g)].flatMap((m) => {
-    const dto = /(?:\b(\w+)\[\]|\bReadonlyArray<(\w+)>|\bArray<(\w+)>)\s*,?\s*$/.exec(m[2]!)
-    return dto ? [{ name: m[1]!, dto: (dto[1] ?? dto[2] ?? dto[3])! }] : []
-  })
-  const byName = all.find((l) => l.name === `List${pascal(plural(entity))}`)
+/** Liste sorgusu: önce ada, bulunamazsa döndürdüğü türe göre (özel çoğul adlar için kayıt sorgusuyla eşleşir). */
+function findList(contracts: Contracts, entity: string): MessageContract | undefined {
+  const lists = contracts.queries.filter((x) => x.const.startsWith('List') && x.output.kind === 'array')
+  const byName = lists.find((x) => x.const === `List${pascal(plural(entity))}`)
   if (byName) return byName
-  const byDto = all.filter((l) => l.dto === `${pascal(entity)}Dto`)
-  return byDto.length === 1 ? byDto[0] : undefined
+  const own = contracts.queries.find((x) => x.const === `Get${pascal(entity)}`)
+  const listed = JSON.stringify(own?.output)
+  const same = own ? lists.filter((x) => x.output.kind === 'array' && JSON.stringify(x.output.item) === listed) : []
+  return same.length === 1 ? same[0] : undefined
 }
 
-/** Arayüzün düz `string` alanları (extends zinciriyle). */
-function stringFields(contracts: string, name: string, seen = new Set<string>()): string[] {
-  if (seen.has(name)) return []
-  seen.add(name)
-  const m = new RegExp(`export interface ${name}(?:\\s+extends\\s+([^{]+))?\\s*\\{([\\s\\S]*?)\\n\\}`).exec(contracts)
-  if (!m) return []
-  const parents = (m[1] ?? '').split(',').map((s) => s.trim())
-  return [
-    ...parents.filter(Boolean).flatMap((p) => stringFields(contracts, p, seen)),
-    ...[...m[2]!.matchAll(/^\s*(?:readonly\s+)?(\w+):\s*string\s*;?\s*$/gm)].map((f) => f[1]!),
-  ]
+/**
+ * Kaydı kimliğiyle getiren sorgu: Get<Kayıt> { id }. Yoksa adı böyle başlayan { id } sorgusu
+ * (product → GetProductTemplate) ya da { <kayıt>Id } alan sorgu (variant → GetProduct).
+ */
+function findGet(contracts: Contracts, entity: string): { query: MessageContract; key: string } | undefined {
+  const name = `Get${pascal(entity)}`
+  const found = contracts.queries.flatMap((query) => {
+    const [key, ...rest] = membersOf(query)
+    if (!query.const.startsWith('Get') || !key || rest.length || key.optional || key.shape.kind !== 'string') return []
+    return (key.name === 'id' && query.const.startsWith(name)) || key.name === `${camel(entity)}Id`
+      ? [{ query, key: key.name }]
+      : []
+  })
+  return (
+    found.find((x) => x.query.const === name && x.key === 'id') ??
+    found.sort((x, y) => x.query.const.length - y.query.const.length || x.query.const.localeCompare(y.query.const))[0]
+  )
 }
+
+const listedText = (list: MessageContract): string[] =>
+  list.output.kind === 'array' && list.output.item.kind === 'object'
+    ? list.output.item.members.filter((m) => m.shape.kind === 'string' && !m.optional && !m.nullable).map((m) => m.name)
+    : []
+
+const HIDDEN = new Set(['id', 'companyId', 'version', 'createdAt', 'updatedAt'])
+const readableOf = (get: MessageContract | undefined): Leaf[] =>
+  get ? leavesOf(get.output, { arrays: false }).filter((l) => l.shape.kind !== 'unknown' && !HIDDEN.has(l.path)) : []
 
 const KEYS = ['code', 'number']
 const NAMES = ['name', 'displayName', 'title', 'legalName']
@@ -93,28 +106,32 @@ export function resolveRelation(o: {
   if (!foreign && target.entity === self.name) {
     const labels = [...new Set([keyField(self.fields), titleField(self.fields)].flatMap((f) => f?.name ?? []))]
     if (!labels.length) throw new PlanError(`"${self.name}": kendine bağlantı için bir text ya da code alanı gerekli.`)
-    return { key: self.name, listQuery: self.listQuery, tableProp: self.tableProp, table: self.table, labels }
+    return { key: self.name, listQuery: self.listQuery, tableProp: self.tableProp, table: self.table, labels, readable: [] }
   }
   const key = foreign ? `${foreign}.${target.entity}` : target.entity
   const dir = join(o.addonsDir, foreign ?? o.moduleId)
   if (!existsSync(join(dir, 'module.json'))) throw new PlanError(`"${key}": ${foreign} modülü bulunamadı.`)
-  const contracts = readTree(join(dir, 'contracts'))
+  const contracts = readContracts(dir)
   const list = findList(contracts, target.entity)
   if (!list)
     throw new PlanError(
       `"${key}": contracts içinde liste sorgusu bulunamadı (List${pascal(plural(target.entity))} ya da ${pascal(target.entity)}Dto[] döndüren bir sorgu).`
     )
-  const labels = labelFields(stringFields(contracts, list.dto))
-  if (!labels.length) throw new PlanError(`"${key}": ${list.dto} içinde etiket olacak metin alanı bulunamadı.`)
+  const labels = labelFields(listedText(list))
+  const get = findGet(contracts, target.entity)
+  if (!labels.length) throw new PlanError(`"${key}": ${list.const} sonucunda etiket olacak metin alanı bulunamadı.`)
   if (foreign) {
-    const getQuery = `Get${pascal(target.entity)}`
-    if (
-      !new RegExp(`export const ${getQuery}\\s*=\\s*defineQuery<\\s*\\{\\s*readonly id: string;?\\s*\\}`).test(
-        contracts
-      )
-    )
-      throw new PlanError(`"${key}": contracts içinde { id } ile çalışan ${getQuery} sorgusu yok.`)
-    return { key, module: foreign, listQuery: list.name, getQuery, labels }
+    if (!get)
+      throw new PlanError(`"${key}": contracts içinde { id } ile çalışan Get${pascal(target.entity)} sorgusu yok.`)
+    return {
+      key,
+      module: foreign,
+      listQuery: list.const,
+      getQuery: get.query.const,
+      ...(get.key === 'id' ? {} : { getKey: get.key }),
+      labels,
+      readable: readableOf(get.query),
+    }
   }
   const row = `${pascal(target.entity)}Row`
   const tableProp = new RegExp(`\\b(\\w+)\\s*:\\s*ScopedTable<${row}>`).exec(
@@ -124,7 +141,15 @@ export function resolveRelation(o: {
     readFileSync(join(dir, 'infrastructure/tables.ts'), 'utf8')
   )?.[1]
   if (!tableProp || !table) throw new PlanError(`"${key}": ${row} tablosu modülün tablo dosyalarında bulunamadı.`)
-  return { key, listQuery: list.name, tableProp, table, labels }
+  return {
+    key,
+    listQuery: list.const,
+    ...(get ? { getQuery: get.query.const, ...(get.key === 'id' ? {} : { getKey: get.key }) } : {}),
+    tableProp,
+    table,
+    labels,
+    readable: readableOf(get?.query),
+  }
 }
 
 export interface RelationChoice {
@@ -133,6 +158,8 @@ export interface RelationChoice {
   readonly module: string
   /** Doluysa bağlantı kurulamaz; nedeni */
   readonly blocked?: string
+  /** Bağlı kayıttan okunabilen alanlar (lookups): taxNumber */
+  readonly fields: readonly string[]
 }
 
 /** Kayıt bağlantısı kurulabilecek kayıt türleri: liste sorgusu, başka modülde ayrıca { id } sorgusu olanlar. */
@@ -140,16 +167,26 @@ export function listRelationTargets(o: { readonly addonsDir: string; readonly mo
   const out: RelationChoice[] = []
   for (const module of readdirSync(o.addonsDir).sort()) {
     if (!existsSync(join(o.addonsDir, module, 'module.json'))) continue
-    const contracts = readTree(join(o.addonsDir, module, 'contracts'))
+    const contracts = readContracts(join(o.addonsDir, module))
     const entities = new Set(
-      [...contracts.matchAll(/export const Get(\w+)\s*=\s*defineQuery<\s*\{\s*readonly id: string;?\s*\}/g)].map((m) =>
-        m[1]!.replace(/[A-Z]/g, (ch, i: number) => `${i ? '-' : ''}${ch.toLowerCase()}`)
-      )
+      contracts.queries.flatMap((x) => {
+        const [key, ...rest] = membersOf(x)
+        if (!x.const.startsWith('Get') || !key || rest.length || key.optional) return []
+        if (key.name !== 'id') return key.name.endsWith('Id') ? [kebab(key.name.slice(0, -2))] : []
+        // GetProductTemplate hem product-template hem product olabilir; liste sorgusu olan kalır.
+        const words = kebab(x.const.slice(3)).split('-')
+        return words.map((_w, i) => words.slice(0, i + 1).join('-'))
+      })
     )
     for (const entity of [...entities].sort()) {
       const list = KEBAB.test(entity) ? findList(contracts, entity) : undefined
-      if (list && labelFields(stringFields(contracts, list.dto)).length)
-        out.push({ target: module === o.moduleId ? entity : `${module}.${entity}`, module })
+      const get = findGet(contracts, entity)
+      if (list && get && labelFields(listedText(list)).length)
+        out.push({
+          target: module === o.moduleId ? entity : `${module}.${entity}`,
+          module,
+          fields: readableOf(get.query).map((l) => l.path),
+        })
     }
   }
   return out

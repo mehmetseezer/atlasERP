@@ -9,4 +9,5 @@ export * from './rfqs.ts'
 export * from './agreements.ts'
 export * from './scores.ts'
 export * from './events/purchase.v1.ts'
+export * from './extensions.ts'
 // atlas:exports

@@ -7,24 +7,20 @@ import { inputType, isNumeric, isTextual, rowType, sqlColumn, dtoType, type Fiel
 import { AMOUNT, type LineTotal } from '../../src/lines.ts'
 import { q } from '../../src/naming.ts'
 import {
-  columnValue,
-  foreignImports,
-  inputEntry,
-  inputHelpers,
   parentColumn,
   queryName,
-  readLine,
   relationFields,
   relationName,
   relationTargets,
   relationVar,
-  sample,
   selectOptions,
   selects,
   selectType,
   type EntityContext,
   type LinesContext,
-} from './index.ts'
+} from './context.ts'
+import { columnValue, inputEntry, inputHelpers, readLine, sample } from './index.ts'
+import { choicesQuery } from './access.ts'
 
 const linesOf = (c: EntityContext): LinesContext & { e: EntityContext } => ({ ...c.lines!, e: c.lines!.entity })
 const parentId = (c: EntityContext) => `${c.camel}Id`
@@ -370,6 +366,9 @@ export function lineController(c: EntityContext): string {
   const optionsOf = targets.map((r) => {
     const label =
       r.labels.length > 1 ? `[${r.labels.map((l) => `d.${l}`).join(', ')}].filter(Boolean).join(' · ')` : `d.${r.labels[0]}`
+    if (r.module)
+      return `const ${relationName(r)}Options = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(${choicesQuery(c)}, { source: ${q(relationName(r))} }))`
     return `const ${relationName(r)}Options = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(${queryName(r, r.listQuery)}, {})).map((d) => ({ value: d.id, label: ${label} || d.id }))
@@ -417,6 +416,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   const contractImports = [
     ...selects(e).map((f) => selectOptions(e, f)),
     ...new Set(own),
+    ...(targets.some((r) => r.module) ? [choicesQuery(c)] : []),
     `type ${e.pascal}Dto`,
     `type ${e.pascal}Input`,
   ]
@@ -430,9 +430,7 @@ const withCurrent = (options: Option[], ...values: string[]): Option[] => [
   )
   return `/** ${c.module.name} · ${c.label} kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
 ${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}type HttpRequestContext } from '@atlas/sdk'
-${foreignImports(targets, (r) => r.listQuery)
-  .map((l) => `${l}\n`)
-  .join('')}import { ${contractImports.join(', ')} } from '../../../contracts/index.ts'
+import { ${contractImports.join(', ')} } from '../../../contracts/index.ts'
 import { ${formImports.join(', ')} } from '../form-errors.ts'
 
 export interface LineValues {

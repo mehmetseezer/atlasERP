@@ -36,6 +36,7 @@ import {
   type ProductDetailDto,
   type ProductInput,
   type ProductTypeDto,
+  ProductPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
@@ -276,9 +277,11 @@ async function productForm(
   const variantCode = new Map((product?.variants ?? []).map((v) => [v.id, v.code]))
   const activeVariants = (product?.variants ?? []).filter((v) => v.isActive)
 
+  const panels = product ? await ctx.panels(ProductPanel, { productId: product.id }) : []
   return respond.view(
     'product::products/form',
     {
+      panels,
       ...data,
       ...extra,
       canEdit: product ? canUpdate : true,

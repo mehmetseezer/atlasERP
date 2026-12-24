@@ -25,6 +25,7 @@ import {
   type PurchaseOrderLineDto,
   type PurchaseOrderLineInput,
   type SupplierDefaultsDto,
+  PurchaseOrderPanel,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
@@ -220,9 +221,11 @@ async function form(
   const variantName = new Map(lookups.variants.map((v) => [v.id, v.name]))
   const lines = (doc?.lines ?? []) as readonly PurchaseOrderLineDto[]
   const tracked = !!doc && (s === 'confirmed' || s === 'done')
+  const panels = doc ? await ctx.panels(PurchaseOrderPanel, { orderId: doc.id, supplierId: doc.supplierId, status: doc.status }) : []
   return respond.view(
     'purchase::orders/form',
     {
+      panels,
       doc: doc ?? null,
       values,
       editable,

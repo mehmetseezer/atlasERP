@@ -6,6 +6,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as tpl from '../../templates/entity/index.ts'
 import * as lineTpl from '../../templates/entity/lines.ts'
+import * as accessTpl from '../../templates/entity/access.ts'
+import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
   checkDefinition,
   definitionText,
@@ -19,7 +21,7 @@ import {
 import { addedFields, alterColumns, checkMachineChange, type Backfill } from '../evolve.ts'
 import { FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
-import { parseMachine } from '../machine.ts'
+import { parseMachine, type ApprovalInput, type CallInput } from '../machine.ts'
 import { replaceBlock } from '../merge.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
@@ -46,6 +48,12 @@ export interface EntityOptions {
   readonly linesLabel?: string
   readonly lineAmount?: string
   readonly lineTotals?: string
+  /** Onaya giden düğmeler: { confirm: { amount: 'amountTotal' } } */
+  readonly approvals?: Readonly<Record<string, ApprovalInput>>
+  /** Başka modülün komutunu çalıştıran düğmeler */
+  readonly calls?: Readonly<Record<string, CallInput>>
+  /** Bağlı bilgiler, olay dinleyicileri ve paneller */
+  readonly access?: AccessInput
 }
 
 interface Manifest {
@@ -53,6 +61,8 @@ interface Manifest {
   name: string
   data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
   permissions: string[]
+  capabilities?: string[]
+  events?: { publishes?: string[]; subscribes?: string[] }
   version?: string
   dependencies?: { required?: Record<string, string>; optional?: Record<string, string> }
 }
@@ -74,12 +84,12 @@ export function makeEntity(o: EntityOptions): Plan {
         fieldInput
       )
     : undefined
+  const step = [...Object.keys(o.approvals ?? {}), ...Object.keys(o.calls ?? {})].find(
+    (id) => !machine?.transitions.some((t) => t.id === id)
+  )
+  if (step) throw new FieldSpecError(`"${step}": onay ya da komut verilen düğme yok (--transitions)`)
   const text = (key: 'label' | 'pluralLabel' | 'plural' | 'icon') => (o[key]?.trim() ? { [key]: o[key].trim() } : {})
-  return makeEntityFrom({
-    root: o.root,
-    module: o.module,
-    ...(o.addons ? { addons: o.addons } : {}),
-    definition: {
+  const definition: EntityDefinition = {
       version: DEFINITION_VERSION,
       name: o.name,
       ...text('plural'),
@@ -87,10 +97,26 @@ export function makeEntity(o: EntityOptions): Plan {
       ...text('pluralLabel'),
       ...text('icon'),
       fields: parseFields(o.fields, { record: true }).map(fieldInput),
-      ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
+      ...(machine
+        ? {
+            states: machine.states,
+            transitions: machine.transitions.map((t) => ({
+              ...t,
+              ...(o.approvals?.[t.id] ? { approval: o.approvals[t.id]! } : {}),
+              ...(o.calls?.[t.id] ? { call: o.calls[t.id]! } : {}),
+            })),
+          }
+        : {}),
       ...(o.seeds?.length ? { seeds: o.seeds } : {}),
       ...(lines ? { lines } : {}),
-    },
+      ...accessInput(o.access ?? {}),
+    }
+  // Çağrı ve dinleyiciler JSON olarak gelir; tanım dosyasıyla aynı biçim denetiminden geçer.
+  return makeEntityFrom({
+    root: o.root,
+    module: o.module,
+    ...(o.addons ? { addons: o.addons } : {}),
+    definition: readDefinition(JSON.stringify(definition)),
   })
 }
 
@@ -106,6 +132,8 @@ interface Block {
   readonly path: string
   readonly marker: string
   readonly lines: readonly string[]
+  /** İşaretçi yerine rotalardan önce eklenir (index.ts) */
+  readonly beforeRoutes?: boolean
 }
 
 interface Entity {
@@ -116,8 +144,12 @@ interface Entity {
   readonly lay: ReturnType<typeof moduleLayout>
   readonly c: tpl.EntityContext
   readonly permissions: ReadonlyArray<{ readonly name: string; readonly label: string }>
-  /** Bağlanılan başka modüller */
+  /** Sorgusu, komutu ya da panel yuvası kullanılan modüller: zorunlu bağımlılık */
   readonly foreign: readonly string[]
+  /** Yalnızca olayı dinlenen modüller: isteğe bağlı bağımlılık da olabilir */
+  readonly heard: readonly string[]
+  readonly subscribes: readonly string[]
+  readonly buses: { readonly query: boolean; readonly command: boolean }
   /** Yalnızca bu kayda ait dosyalar (modüle göreli) */
   readonly files: ReadonlyMap<string, string>
   readonly blocks: readonly Block[]
@@ -170,6 +202,19 @@ function describe(o: Target): Entity {
     icon: 'ti ti-list',
     fields: l.fields,
     relations: relationsOf(l.fields),
+    access: NO_ACCESS,
+  })
+  const pluralLabel = d.pluralLabel?.trim() || label
+  const access = resolveAccess(d, {
+    moduleId: manifest.id,
+    addonsDir,
+    name: d.name,
+    label,
+    pluralLabel,
+    fields,
+    relations,
+    ...(machine ? { machine } : {}),
+    ...(lines ? { lines } : {}),
   })
   const c: tpl.EntityContext = {
     module: { id: manifest.id, name: manifest.name },
@@ -180,7 +225,7 @@ function describe(o: Target): Entity {
     pluralPascal: pascal(plural),
     pluralCamel: camel(plural),
     label,
-    pluralLabel: d.pluralLabel?.trim() || label,
+    pluralLabel,
     table,
     icon: d.icon || 'ti ti-list',
     fields,
@@ -188,6 +233,7 @@ function describe(o: Target): Entity {
     ...(machine ? { machine } : {}),
     ...(seeds ? { seeds } : {}),
     ...(lines ? { lines: { ...lines, entity: lineEntity(lines) } } : {}),
+    access,
   }
   const L = c.lines?.entity
   const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
@@ -199,6 +245,13 @@ function describe(o: Target): Entity {
     { name: perm('delete'), label: `${c.label} kaydını sil` },
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
   ]
+  const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
+  const foreign = other([
+    ...linked.flatMap((x) => x.module ?? []),
+    ...access.calls.map((x) => x.module),
+    ...access.panels.map((x) => x.module),
+    ...(access.approvals.length ? ['base'] : []),
+  ])
   const number = hasNumber(c)
 
   const files = new Map([
@@ -216,6 +269,7 @@ function describe(o: Target): Entity {
         ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
         ...(seeds ? { seeds } : {}),
         ...(lines ? { lines: linesInput(lines) } : {}),
+        ...accessInput(d),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],
@@ -242,6 +296,31 @@ function describe(o: Target): Entity {
       `infrastructure/adapters/${x.name}-refs.ts`,
       tpl.refsAdapter(x, { type: lay.tablesType, file: basename(lay.tableTypes) })
     )
+  const parts = {
+    links: accessTpl.hasLinks(c),
+    actions: accessTpl.hasActions(c),
+    events: accessTpl.hasEvents(c),
+    eventCommands: accessTpl.hasEventCommands(c),
+    panels: accessTpl.hasPanels(c),
+  }
+  const adapter = (part: string) => `infrastructure/adapters/${c.name}-${part}.ts`
+  if (parts.links) {
+    files.set(`application/${c.name}-links.ts`, accessTpl.linksApplication(c))
+    files.set(adapter('links'), accessTpl.linksAdapter(c))
+  }
+  if (parts.actions) files.set(adapter('actions'), accessTpl.actionsAdapter(c))
+  if (parts.eventCommands) files.set(`application/${c.name}-events.ts`, accessTpl.eventsApplication(c))
+  if (parts.events) {
+    files.set(adapter('events'), accessTpl.eventsAdapter(c))
+    files.set(`tests/unit/${c.name}-events.test.ts`, accessTpl.eventsTest(c))
+  }
+  if (parts.panels) {
+    files.set(`application/${c.name}-panels.ts`, accessTpl.panelsApplication(c))
+    files.set(adapter('panels'), accessTpl.panelsAdapter(c))
+    files.set(`resources/views/${c.plural}/_panel.edge`, accessTpl.panelView(c))
+  }
+  const commandBus = commandBusName(readFileSync(join(dir, 'index.ts'), 'utf8'))
+  const actions = parts.actions ? [`${c.camel}Actions(${commandBus})`] : []
   const tables = [`${lay.tables}.${c.pluralCamel}`, ...(L ? [`${lay.tables}.${L.pluralCamel}`] : [])]
 
   const r = (method: string, path: string, name: string, action: string, handler: string) =>
@@ -253,16 +332,55 @@ function describe(o: Target): Entity {
       lines: [
         `import { ${number ? `${tpl.sequenceName(c)}, ` : ''}${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
         ...withRefs.map((x) => `import { ${x.camel}Refs } from './infrastructure/adapters/${x.name}-refs.ts'`),
+        ...(parts.links
+          ? [
+              `import { ${c.camel}LinkQueryHandlers } from './application/${c.name}-links.ts'`,
+              `import { ${c.camel}Links } from './${adapter('links')}'`,
+            ]
+          : []),
+        ...(parts.actions ? [`import { ${c.camel}Actions } from './${adapter('actions')}'`] : []),
+        ...(parts.eventCommands ? [`import { ${c.camel}EventCommandHandlers } from './application/${c.name}-events.ts'`] : []),
+        ...(parts.events ? [`import { register${c.pascal}Events } from './${adapter('events')}'`] : []),
+        ...(parts.panels
+          ? [
+              `import { ${c.camel}PanelQueryHandlers } from './application/${c.name}-panels.ts'`,
+              `import { register${c.pascal}Panels } from './${adapter('panels')}'`,
+            ]
+          : []),
+        ...(access.panelSlot ? [`import { ${accessTpl.panelSlotName(c)} } from './contracts/${c.name}.ts'`] : []),
       ],
     },
     {
       path: 'index.ts',
       marker: 'commands',
       lines: [
-        `...${c.camel}CommandHandlers(${[...tables, ...withRefs.map((x) => tpl.refsCall(x, lay.tables))].join(', ')}),`,
+        `...${c.camel}CommandHandlers(${[...tables, ...withRefs.map((x) => tpl.refsCall(x, lay.tables)), ...actions].join(', ')}),`,
+        ...(parts.eventCommands
+          ? [`...${c.camel}EventCommandHandlers(${accessTpl.hasSteppedEvents(c) ? [...tables, ...actions].join(', ') : tables[0]}),`]
+          : []),
       ],
     },
-    { path: 'index.ts', marker: 'queries', lines: [`...${c.camel}QueryHandlers(${tables.join(', ')}),`] },
+    {
+      path: 'index.ts',
+      marker: 'queries',
+      lines: [
+        `...${c.camel}QueryHandlers(${tables.join(', ')}),`,
+        ...(parts.links
+          ? [`...${c.camel}LinkQueryHandlers(${[...(accessTpl.hasLookups(c) ? [tables[0]] : []), `${c.camel}Links(bus)`].join(', ')}),`]
+          : []),
+        ...(parts.panels ? [`...${c.camel}PanelQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
+      ],
+    },
+    {
+      path: 'index.ts',
+      marker: 'registrations',
+      beforeRoutes: true,
+      lines: [
+        ...(access.panelSlot ? [`ctx.extensions.declare(${accessTpl.panelSlotName(c)})`] : []),
+        ...(parts.panels ? [`register${c.pascal}Panels(ctx.extensions)`] : []),
+        ...(parts.events ? [`register${c.pascal}Events(ctx.events.subscribe)`] : []),
+      ],
+    },
     {
       path: 'registration/permissions.ts',
       marker: 'permissions',
@@ -322,7 +440,10 @@ function describe(o: Target): Entity {
     lay,
     c,
     permissions,
-    foreign: [...new Set(linked.flatMap((x) => x.module ?? []))],
+    foreign,
+    heard: other(access.listeners.map((l) => l.module)).filter((m) => !foreign.includes(m)),
+    subscribes: [...new Set([...access.listeners.map((l) => l.event), ...(access.approvals.length ? accessTpl.APPROVAL_EVENT_NAMES : [])])],
+    buses: { query: linked.some((x) => x.module) || parts.links, command: parts.actions },
     files,
     blocks,
   }
@@ -332,20 +453,25 @@ const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
 const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'number')
 export const definitionPath = (entity: string) => `builder/${entity}.json`
 
-/** Başka modüle bağlantı: package.json, module.json ve sorgu yolu. İzinler ve tablo da manifestte bildirilir. */
+/** Başka modüle erişim: package.json, module.json, sorgu ve komut yolu. İzinler, tablo ve olaylar da manifestte bildirilir. */
 function declare(plan: Plan, e: Entity, newTables: readonly string[]): void {
   const at = (path: string) => join(e.dir, path)
-  const missing = e.foreign.filter((id) => !e.manifest.dependencies?.required?.[id])
+  const { required = {}, optional = {} } = e.manifest.dependencies ?? {}
+  const missing = [...e.foreign.filter((id) => !required[id]), ...e.heard.filter((id) => !required[id] && !optional[id])]
   for (const id of missing) assertDependable(e.addonsDir, e.manifest, id)
-  if (missing.length)
+  const packages = [...e.foreign, ...e.heard].map((id) => `@atlas/addon-${id}`)
+  if (packages.length)
     plan.edit(at('package.json'), (text) => {
       const p = JSON.parse(text) as { dependencies?: Record<string, string> }
-      const deps = { ...p.dependencies, ...Object.fromEntries(missing.map((id) => [`@atlas/addon-${id}`, '*'])) }
+      const added = packages.filter((name) => !p.dependencies?.[name])
+      if (!added.length) return text
+      const deps = { ...p.dependencies, ...Object.fromEntries(added.map((name) => [name, '*'])) }
       p.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)))
       return `${JSON.stringify(p, null, 2)}\n`
     })
   const added = e.permissions.map((p) => p.name).filter((p) => !e.manifest.permissions.includes(p))
-  if (newTables.length || added.length || missing.length)
+  const subscribes = e.subscribes.filter((name) => !e.manifest.events?.subscribes?.includes(name))
+  if (newTables.length || added.length || missing.length || subscribes.length)
     plan.edit(e.manifestPath, (text) => {
       const m = JSON.parse(text) as Manifest
       m.data.tables.push(...newTables.map((name) => ({ name, scope: 'company' })))
@@ -357,9 +483,14 @@ function declare(plan: Plan, e: Entity, newTables: readonly string[]): void {
           ...Object.fromEntries(missing.map((id) => [id, versionRange(e.addonsDir, id)])),
         }
       }
+      if (subscribes.length) {
+        m.events = { ...m.events, subscribes: [...(m.events?.subscribes ?? []), ...subscribes] }
+        if (!m.capabilities?.includes('events')) m.capabilities = [...(m.capabilities ?? []), 'events']
+      }
       return `${JSON.stringify(m, null, 2)}\n`
     })
-  if (e.foreign.length) plan.edit(at('index.ts'), (text) => ensureBus(text, e.manifest.id))
+  if (e.buses.query) plan.edit(at('index.ts'), (text) => ensureBus(text, e.manifest.id))
+  if (e.buses.command) plan.edit(at('index.ts'), (text) => ensureCommandBus(text, e.manifest.id))
 }
 
 function assertNewTable(e: Entity, table: string): void {
@@ -371,6 +502,16 @@ function bindTable(plan: Plan, e: Entity, x: tpl.EntityContext): void {
   plan.edit(join(e.dir, 'contracts/index.ts'), insertAt('exports', `export * from './${x.name}.ts'`))
   addTable(plan, e.dir, e.lay, { prop: x.pluralCamel, row: `${x.pascal}Row`, file: x.name, table: x.table })
 }
+
+const ROUTES = /^([ \t]*)registerRoutes\(ctx\.http\)/m
+const insertBlock = (b: Block) =>
+  b.beforeRoutes
+    ? (text: string) => {
+        if (!ROUTES.test(text))
+          throw new PlanError(`"registerRoutes(ctx.http)" satırı bulunamadı; şu satırları elle ekleyin: ${b.lines.join('; ')}`)
+        return text.replace(ROUTES, (all, indent: string) => `${b.lines.map((l) => `${indent}${l}\n`).join('')}${all}`)
+      }
+    : insertAt(b.marker, b.lines)
 
 /** Tanımdan üretir (tanım dosyası ve arayüz). */
 export function makeEntityFrom(o: Target): Plan {
@@ -389,7 +530,7 @@ export function makeEntityFrom(o: Target): Plan {
   for (const x of tables) bindTable(plan, e, x)
   if (hasNumber(c)) plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
   plan.edit(at(WORKSPACE), (text) => addContractImport(text, `List${c.pluralPascal}`))
-  for (const b of e.blocks) plan.edit(at(b.path), insertAt(b.marker, b.lines))
+  for (const b of e.blocks) if (b.lines.length) plan.edit(at(b.path), insertBlock(b))
   return plan
 }
 
@@ -410,6 +551,7 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   const added = addedFields(before.c.fields, after.c.fields)
   checkMachineChange(before.c.machine, after.c.machine)
   checkLinesChange(before.c.lines, after.c.lines)
+  checkAccessChange(before.c.access, after.c.access)
   if (before.c.seeds && !after.c.seeds) throw new PlanError('hazır kayıtların tümü sonradan kaldırılamaz')
   const { c, dir } = after
   const plan = new Plan(o.root)
@@ -421,17 +563,21 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
     else if (file === definitionPath(c.name)) plan.edit(at(file), () => content)
     else plan.merge(at(file), base, content)
   }
+  // Kaldırılan dinleyici ya da panelin dosyaları silinir; elle değiştirilmiş dosya silinmez, hata verir.
+  for (const [file, content] of before.files) if (!after.files.has(file)) plan.remove(at(file), content)
   const newMachine = after.c.machine && !before.c.machine
   const [headerFill, lineFill] = splitBackfill(o.backfill ?? {})
   const lines = lineChanges(before.c, c, lineFill)
-  if (added.length || newMachine || lines.sql.length)
+  const approval = tpl.approvalColumns(before.c).length ? [] : tpl.approvalColumns(c)
+  const more = [...approval.map((sql) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`), ...lines.sql]
+  if (added.length || newMachine || more.length)
     plan.create(
       at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_update_${c.table}.sql`),
       tpl.alterMigration(
         c,
         alterColumns(added, headerFill, (f) => c.relations[f.name]?.table),
         !!newMachine,
-        lines.sql
+        more
       )
     )
   else alterColumns([], headerFill)
@@ -443,7 +589,7 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   after.blocks.forEach((b, i) => {
     const previous = before.blocks[i]!.lines
     if (previous.join('\n') !== b.lines.join('\n'))
-      plan.edit(at(b.path), (text) => replaceBlock(text, previous, b.lines, insertAt(b.marker, b.lines)))
+      plan.edit(at(b.path), (text) => replaceBlock(text, previous, b.lines, insertBlock(b)))
   })
   return plan
 }
@@ -576,6 +722,33 @@ export function relationChoices(o: {
 }
 
 /**
+ * Modülün erişebildiği sözleşmeler (arayüz ve contracts:list). Komut ve panel yalnızca daha temel modülde
+ * kullanılır; isteğe bağlı bağımlılıkta yalnızca olay dinlenir.
+ */
+export function contractChoices(o: { readonly root: string; readonly module: string; readonly addons?: string }): ContractChoices {
+  const addonsDir = join(o.root, o.addons ?? 'addons')
+  const manifest = readManifest(addonsDir, o.module)
+  const out = { commands: [], events: [], slots: [] } as { [K in keyof ContractChoices]: Array<ContractChoices[K][number]> }
+  for (const module of readdirSync(addonsDir).sort()) {
+    if (!existsSync(join(addonsDir, module, 'module.json'))) continue
+    let blocked: string | undefined
+    if (module !== o.module)
+      try {
+        assertDependable(addonsDir, manifest, module)
+      } catch (error) {
+        if (!manifest.dependencies?.optional?.[module]) continue
+        blocked = (error as Error).message
+      }
+    const c = moduleContracts(addonsDir, module)
+    const mark = <T extends { readonly blocked?: string }>(list: readonly T[]) => (blocked ? list.map((x) => ({ ...x, blocked })) : list)
+    out.commands.push(...mark(c.commands))
+    out.events.push(...c.events)
+    if (module !== o.module) out.slots.push(...mark(c.slots))
+  }
+  return out
+}
+
+/**
  * Başka modülün kaydı sorgu yoluyla okunur; sorgu yolu boot'ta bağlanır (sales, purchase, stock kalıbı).
  * index.ts'te `bus` yoksa eklenir, varsa dokunulmaz.
  */
@@ -608,6 +781,35 @@ export default defineModule({
 `
   )
   return replace(out, /^ {2}boot\(ctx\) \{\n/m, '  boot(ctx) {\n    queryBus = ctx.queries\n')
+}
+
+const COMMAND_BUS = /\bconst (commandsBus|commandBus) = \(\)/
+/** Modülün komut yolu işlevi; elle yazılmış modüllerde iki ad kullanılır. */
+const commandBusName = (index: string) => COMMAND_BUS.exec(index)?.[1] ?? 'commandsBus'
+
+/** Başka modülün komutu komut yoluyla çalışır; ensureBus ile aynı kalıp. */
+function ensureCommandBus(text: string, moduleId: string): string {
+  if (COMMAND_BUS.test(text)) return text
+  const replace = (source: string, pattern: RegExp, value: (match: string, group: string) => string) => {
+    if (!pattern.test(source))
+      throw new PlanError(`komut yolu (commandsBus) eklenemedi: ${pattern.source} kalıbı bulunamadı; tanımı elle ekleyin.`)
+    return source.replace(pattern, value)
+  }
+  let out = replace(text, /import \{ (defineModule[^}]*?) \} from '@atlas\/sdk'/, (all, names) =>
+    /\bCommandBus\b/.test(names)
+      ? all
+      : `import { ${['defineModule', 'type CommandBus', ...names.split(',').map((n) => n.trim()).filter((n) => n !== 'defineModule')].join(', ')} } from '@atlas/sdk'`
+  )
+  out = replace(out, /^(?:let \w+: QueryBus \| undefined\n\n?)?(?=(?:\/\*\*[\s\S]*?\*\/\n)?export default defineModule)/m, (all) =>
+    `${all.trimEnd()}${all ? '\n' : ''}let commandBus: CommandBus | undefined\n\n`
+  )
+  out = replace(out, /^ {2}register\(ctx\) \{\n/m, (all) => `${all}    // Başka modüllerin komutları aynı transaction'da çalışır; komut yolu boot'ta bağlanır.
+    const commandsBus = () => {
+      if (!commandBus) throw new Error(${q(`${moduleId} modülü henüz hazır değil`)})
+      return commandBus
+    }
+`)
+  return replace(out, /^ {2}boot\(ctx\) \{\n/m, (all) => `${all}    commandBus = ctx.commands\n`)
 }
 
 /** Çalışma alanının contracts import'una ad ekler; import tek ya da çok satırlı olabilir, yoksa yenisi yazılır. */

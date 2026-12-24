@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@atlas/core-runtime": "*",
-    "@atlas/sdk": "*"
+    "@atlas/sdk": "*",
+    "typescript": "~6.0.3"
   }
 }

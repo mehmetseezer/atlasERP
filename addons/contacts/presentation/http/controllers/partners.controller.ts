@@ -22,6 +22,7 @@ import {
   type PartnerInput,
   type PartnerKindDto,
   type PartnerRoleDto,
+  PartnerPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
@@ -298,9 +299,11 @@ export async function partnerForm(
   const invoice = partner?.addresses.find((a) => a.type === 'invoice' && a.isDefault)
   const primary = partner?.people.find((p) => p.isPrimary)
   const existing = extra.failure?.existingPartnerId
+  const panels = partner ? await ctx.panels(PartnerPanel, { partnerId: partner.id }) : []
   return respond.view(
     'contacts::partners/form',
     {
+      panels,
       ...data,
       ...extra,
       canEdit: partner ? canUpdate && !partner.anonymizedAt : true,
