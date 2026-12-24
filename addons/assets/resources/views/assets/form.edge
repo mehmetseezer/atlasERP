@@ -1,0 +1,101 @@
+{{-- Sabit kıymetler · Sabit kıymet kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Sabit kıymet' : 'Yeni sabit kıymet', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Sabit kıymetler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('assets::partials/_messages')
+  @if(warning)
+    @!component('ui::components/alert', { variant: 'warning', message: warning, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sabit kıymet' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'classId', label: 'Sınıf', value: values.classId, error: err('classId'), required: true, options: options.classId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'acquisitionDate', label: 'Edinim tarihi', value: values.acquisitionDate, error: err('acquisitionDate'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'inServiceDate', label: 'Kullanıma alma tarihi', value: values.inServiceDate, error: err('inServiceDate'), disabled: !editable })
+          @!component('ui::components/input', { name: 'acquisitionCost', label: 'Edinim bedeli (TL)', value: values.acquisitionCost, error: err('acquisitionCost'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'salvageValue', label: 'Hurda değeri (TL)', value: values.salvageValue, error: err('salvageValue'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'usefulLifeMonths', label: 'Faydalı ömür (ay)', value: values.usefulLifeMonths, error: err('usefulLifeMonths'), hint: 'Boş bırakılırsa sınıf kaydından gelir', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'method', label: 'Amortisman yöntemi', value: values.method, error: err('method'), hint: 'Boş bırakılırsa sınıf kaydından gelir', options: options.method, disabled: !editable })
+          @!component('ui::components/switch', { name: 'isPassengerCar', value: 'true', checked: values.isPassengerCar === 'true', label: 'Binek otomobil', disabled: !editable })
+          @!component('ui::components/select', { name: 'locationId', label: 'Yer', value: values.locationId, error: err('locationId'), options: options.locationId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'custodianUserId', label: 'Sorumlu', value: values.custodianUserId, error: err('custodianUserId'), options: options.custodianUserId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'costCenter', label: 'Masraf merkezi kodu', value: values.costCenter, error: err('costCenter'), readonly: !editable })
+          @!component('ui::components/input', { name: 'serialNo', label: 'Seri no', value: values.serialNo, error: err('serialNo'), readonly: !editable })
+          @!component('ui::components/select', { name: 'vendorBillId', label: 'Alış faturası', value: values.vendorBillId, error: err('vendorBillId'), options: options.vendorBillId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'warrantyUntil', label: 'Garanti bitişi', value: values.warrantyUntil, error: err('warrantyUntil'), disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+    @if(linked.length)
+      @component('ui::components/accordion', { title: 'Bağlı kayıt bilgileri', open: true })
+        @!component('ui::components/kv_list', { items: linked.map((l) => ({ label: l.label, value: l.value || '–' })) })
+      @end
+    @end
+  </form>
+  @if(schedule && schedule.rows.length)
+    @component('ui::components/accordion', { title: 'Amortisman tablosu', open: false, summary: [{ label: 'Birikmiş', value: schedule.accumulated }, { label: 'Net defter değeri', value: schedule.bookValue }] })
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Dönem</th>
+          <th scope="col" class="ax-num">Amortisman (TL)</th>
+          <th scope="col" class="ax-num">Birikmiş (TL)</th>
+          <th scope="col" class="ax-num">Net defter değeri (TL)</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(l in schedule.rows)
+          <tr>
+            <td>{{ l.period }}</td>
+            <td class="ax-num">{{ l.amount }}</td>
+            <td class="ax-num">{{ l.accumulated }}</td>
+            <td class="ax-num">{{ l.bookValue }}</td>
+            <td>
+              @!component('ui::components/badge', { text: l.posted ? 'Kesinleşti' : 'Planlandı', variant: l.posted ? 'success' : 'neutral' })
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

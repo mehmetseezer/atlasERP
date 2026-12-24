@@ -184,6 +184,8 @@
   "credit-card": "credit_card_person",
   "upload": "arrow_upload",
   "package": "box",
+  "package-export": "box_arrow_up",
+  "calculator": "calculator",
   "packages": "box_multiple",
   "barcode": "barcode_scanner",
   "category": "text_bullet_list_tree",

@@ -1,0 +1,22 @@
+{{-- Sabit kıymetler · Sabit kıymet ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Sabit kıymet ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Sabit kıymet ayarları', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Sabit kıymet ayarları' }] })
+  @include('assets::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sabit kıymet ayarları' })
+          @!component('ui::components/input', { name: 'decliningMaxRate', label: 'Azalan bakiyeler üst oranı (%)', value: values.decliningMaxRate, error: err('decliningMaxRate'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'directExpenseLimit', label: 'Doğrudan gider yazma sınırı (TL)', value: values.directExpenseLimit, error: err('directExpenseLimit'), required: true, inputmode: 'decimal', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

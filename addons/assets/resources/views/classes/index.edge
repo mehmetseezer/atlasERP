@@ -1,0 +1,37 @@
+{{-- Sabit kıymetler · Kıymet sınıfları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kıymet sınıfları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kıymet sınıfı', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])] }] : []
+  })
+  @if(loadable)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: 'Kıymet sınıfları', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Kıymet sınıfları' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col" class="ax-num">Faydalı ömür (ay)</th>
+        <th scope="col">Amortisman yöntemi</th>
+        <th scope="col">Muhasebe hesap grubu</th>
+        <th scope="col">Maddi olmayan</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td class="ax-num">{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-category', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kıymet sınıfı" düğmesiyle açın.' })
+  @end
+@end

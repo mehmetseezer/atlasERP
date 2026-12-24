@@ -1,0 +1,24 @@
+{{-- Sabit kıymetler · Yerler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yerler', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yer', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Yerler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Yerler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-map-pin', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni yer" düğmesiyle açın.' })
+  @end
+@end

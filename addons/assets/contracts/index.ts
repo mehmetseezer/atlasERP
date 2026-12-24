@@ -1,0 +1,15 @@
+/** Sabit kıymetler modülünün dışa açık sözleşmeleri: diğer modüller yalnızca buradan import eder. */
+export * from './asset-class.ts'
+export * from './location.ts'
+export * from './asset.ts'
+export * from './asset-reports.ts'
+export * from './events/asset-in-service.v1.ts'
+export * from './depreciation-run.ts'
+export * from './disposal.ts'
+export * from './disposal-reports.ts'
+export * from './pending-acquisition.ts'
+export * from './settings.ts'
+export * from './events/depreciation-posted.v1.ts'
+export * from './events/disposed.v1.ts'
+export * from './overview-page.ts'
+// atlas:exports

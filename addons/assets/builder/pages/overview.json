@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "overview",
+  "title": "Sabit kıymet panosu",
+  "icon": "ti ti-layout-dashboard",
+  "blocks": [
+    {
+      "type": "section",
+      "columns": 4,
+      "blocks": [
+        {
+          "type": "stat-card",
+          "source": "pending-acquisition",
+          "title": "Bekleyen edinim",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "pending"
+              ]
+            }
+          ],
+          "icon": "ti ti-inbox"
+        },
+        {
+          "type": "stat-card",
+          "source": "asset",
+          "title": "Kullanımdaki kıymet",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "in_service"
+              ]
+            }
+          ],
+          "icon": "ti ti-building-factory"
+        },
+        {
+          "type": "stat-card",
+          "source": "asset",
+          "title": "Kullanımdaki kıymetlerin bedeli",
+          "measure": "acquisitionCost",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "in_service"
+              ]
+            }
+          ],
+          "color": "emerald"
+        },
+        {
+          "type": "stat-card",
+          "source": "depreciation-run",
+          "title": "Taslak amortisman",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "draft"
+              ]
+            }
+          ],
+          "color": "amber"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "chart",
+          "source": "asset",
+          "title": "Sınıfa göre edinim bedeli",
+          "group": "classId",
+          "measure": "acquisitionCost",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "in_service"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "data-table",
+          "source": "asset",
+          "title": "Garantisi bu ay bitenler",
+          "columns": [
+            "code",
+            "name",
+            "warrantyUntil"
+          ],
+          "sort": "warrantyUntil",
+          "limit": 8,
+          "where": [
+            {
+              "field": "warrantyUntil",
+              "is": "month"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

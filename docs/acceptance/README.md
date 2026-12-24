@@ -18,3 +18,4 @@ Yeni modül eklerken `matrix.json`'a modülün bölümünü ekleyin; test adı d
 | product | 6 | 6 | — |
 | stock | 8 | 7 | #8 dönem kilidi v1.1 |
 | sales | 8 | 8 | — |
+| assets | 6 | 5 | #3 kıst amortisman v1.1 |

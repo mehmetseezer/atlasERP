@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { run } from '../src/index.ts'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
-const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument']
+const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'crm', 'assets']
 
 const COMMANDS: string[][] = [
   ['make:entity', 'zz-kart', '--plural', 'zz-kartlar', '--fields', 'code:code!=Kod,name:text!=Ad'],
@@ -37,8 +37,8 @@ describe('iş modülleri module builder ile genişletilebilir', () => {
 
     const read = (path: string) => readFileSync(join(dir, 'addons', id, path), 'utf8')
     // Üretilen işleyici modülün kendi tablo ifadesini ve tablo tipleri dosyasını kullanır.
-    expect(read('index.ts')).toContain('zzCloseHandler(deps.t),')
-    expect(read('index.ts')).toContain('...zzKartCommandHandlers(deps.t.zzKartlar),')
+    expect(read('index.ts')).toMatch(/zzCloseHandler\((?:deps\.)?t\),/)
+    expect(read('index.ts')).toMatch(/\.\.\.zzKartCommandHandlers\((?:deps\.)?t\.zzKartlar\),/)
     const typesFile = /from '\.\.\/(\w+\.ts)'/.exec(read('application/commands/zz-close.ts'))![1]!
     expect(read(`application/${typesFile}`)).toContain('zzKartlar: ScopedTable<ZzKartRow>')
     // Kutucuk eklenince sorgu import edilir (import tek ya da çok satırlı olabilir).

@@ -1,0 +1,111 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { assetsTables } from './infrastructure/tables.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { assetClassCommandHandlers, assetClassQueryHandlers } from './application/asset-class.ts'
+import { assetClassExtraQueryHandlers } from './application/asset-class-extras.ts'
+import { locationCommandHandlers, locationQueryHandlers } from './application/location.ts'
+import { assetCommandHandlers, assetQueryHandlers } from './application/asset.ts'
+import { assetRefs } from './infrastructure/adapters/asset-refs.ts'
+import { assetLinkQueryHandlers } from './application/asset-links.ts'
+import { assetLinks } from './infrastructure/adapters/asset-links.ts'
+import { assetReportQueryHandlers } from './application/asset-reports.ts'
+import { AssetPanel } from './contracts/asset.ts'
+import { AssetInServiceV1, parseAssetInServiceV1 } from './contracts/events/asset-in-service.v1.ts'
+import { assetExtraQueryHandlers } from './application/asset-extras.ts'
+import { DepreciationRunSequence, depreciationRunCommandHandlers, depreciationRunQueryHandlers } from './application/depreciation-run.ts'
+import { depreciationRunExtraQueryHandlers } from './application/depreciation-run-extras.ts'
+import { DisposalSequence, disposalCommandHandlers, disposalQueryHandlers } from './application/disposal.ts'
+import { disposalRefs } from './infrastructure/adapters/disposal-refs.ts'
+import { disposalLinkQueryHandlers } from './application/disposal-links.ts'
+import { disposalLinks } from './infrastructure/adapters/disposal-links.ts'
+import { disposalReportQueryHandlers } from './application/disposal-reports.ts'
+import { disposalExtraQueryHandlers } from './application/disposal-extras.ts'
+import { pendingAcquisitionCommandHandlers, pendingAcquisitionQueryHandlers } from './application/pending-acquisition.ts'
+import { pendingAcquisitionRefs } from './infrastructure/adapters/pending-acquisition-refs.ts'
+import { pendingAcquisitionLinkQueryHandlers } from './application/pending-acquisition-links.ts'
+import { pendingAcquisitionLinks } from './infrastructure/adapters/pending-acquisition-links.ts'
+import { pendingAcquisitionExtraQueryHandlers } from './application/pending-acquisition-extras.ts'
+import { getSettings, updateSettings } from './application/settings.ts'
+import { overviewPageQueryHandler } from './infrastructure/adapters/overview-page.ts'
+import { scheduleQueryHandlers } from './application/schedule.ts'
+import { acquisitionCards } from './infrastructure/adapters/acquisition-cards.ts'
+import { disposalLookupsHandler, openSaleInvoice } from './infrastructure/adapters/disposal-invoice.ts'
+import { registerFinanceEvents } from './infrastructure/adapters/finance-events.ts'
+import { DepreciationPostedV1, parseDepreciationPostedV1 } from './contracts/events/depreciation-posted.v1.ts'
+import { DisposedV1, parseDisposedV1 } from './contracts/events/disposed.v1.ts'
+// atlas:imports
+
+let queryBus: QueryBus | undefined
+let commandBus: CommandBus | undefined
+
+export default defineModule({
+  register(ctx) {
+    // Finansın ve modülün kendi komutları aynı transaction'da çalışır; komut yolu boot'ta bağlanır.
+    const commandsBus = () => {
+      if (!commandBus) throw new Error('assets modülü henüz hazır değil')
+      return commandBus
+    }
+    // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queryBus) throw new Error('assets modülü henüz hazır değil')
+      return queryBus
+    }
+    const t = assetsTables(ctx.data)
+    registerPermissions(ctx.permissions)
+    const commands: unknown[] = [
+      ...assetClassCommandHandlers(t.classes),
+      ...locationCommandHandlers(t.locations),
+      ...assetCommandHandlers(t, assetRefs(t, bus)),
+      ...depreciationRunCommandHandlers(t),
+      ...disposalCommandHandlers(t, disposalRefs(t), openSaleInvoice(commandsBus)),
+      ...pendingAcquisitionCommandHandlers(t.pendingAcquisitions, pendingAcquisitionRefs(bus), acquisitionCards(commandsBus, bus)),
+      updateSettings(t.settings),
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
+      ...assetClassQueryHandlers(t.classes),
+      ...assetClassExtraQueryHandlers(t.classes),
+      ...locationQueryHandlers(t.locations),
+      ...assetQueryHandlers(t.assets),
+      ...assetLinkQueryHandlers(t.assets, assetLinks(bus)),
+      ...assetReportQueryHandlers(t.assets),
+      ...assetExtraQueryHandlers(t.assets),
+      ...depreciationRunQueryHandlers(t.depreciationRuns),
+      ...depreciationRunExtraQueryHandlers(t.depreciationRuns),
+      ...disposalQueryHandlers(t.disposals),
+      ...disposalLinkQueryHandlers(disposalLinks(bus)),
+      ...disposalReportQueryHandlers(t.disposals),
+      ...disposalExtraQueryHandlers(t.disposals),
+      ...pendingAcquisitionQueryHandlers(t.pendingAcquisitions, t.settings),
+      ...pendingAcquisitionLinkQueryHandlers(pendingAcquisitionLinks(bus)),
+      ...pendingAcquisitionExtraQueryHandlers(t.pendingAcquisitions),
+      getSettings(t.settings),
+      overviewPageQueryHandler(bus),
+      ...scheduleQueryHandlers(t),
+      disposalLookupsHandler(bus),
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
+    ctx.customFields.target({ type: 'assets.asset-class', label: 'Kıymet sınıfı' })
+    ctx.extensions.declare(AssetPanel)
+    ctx.events.publish.register({ event: AssetInServiceV1, validate: parseAssetInServiceV1 })
+    ctx.customFields.target({ type: 'assets.asset', label: 'Sabit kıymet' })
+    ctx.sequences.define(DepreciationRunSequence)
+    ctx.sequences.define(DisposalSequence)
+    ctx.events.publish.register({ event: DepreciationPostedV1, validate: parseDepreciationPostedV1 })
+    ctx.events.publish.register({ event: DisposedV1, validate: parseDisposedV1 })
+    registerFinanceEvents(ctx.events.subscribe)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+    void t
+  },
+  boot(ctx) {
+    commandBus = ctx.commands
+    queryBus = ctx.queries
+    ctx.logger.info('assets modülü hazır')
+  },
+})
