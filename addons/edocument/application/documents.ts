@@ -1,0 +1,666 @@
+/**
+ * Giden e-belgenin yaşam döngüsü (Modül Kitapçığı edocument, "Durum makinesi", iş kuralları 4–7 ve 10).
+ *
+ * Fatura kesinleşirken numara ve ETTN verilir (aynı transaction); XML kesinleşme olayıyla hazırlanır; gönderim ve
+ * durum sorgusu arka plan işlerindedir. Bu dosyadaki komutlar ağa çıkmaz.
+ */
+import { randomUUID } from 'node:crypto'
+import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
+import {
+  ID,
+  defineCommand,
+  defineQuery,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type NotificationInput,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  ConfirmPortalCancellation,
+  DocumentDeliveredV1,
+  DocumentFailedV1,
+  DocumentRejectedV1,
+  DocumentSentV1,
+  GetDocumentStatusBySource,
+  GetEDocument,
+  GetEDocumentXml,
+  GetInvoicePlan,
+  ListEDocuments,
+  ResendDocument,
+  ResendPendingDocuments,
+  SendDocument,
+  type DocumentActionDto,
+  type DocumentSourceDto,
+  type EDocumentDetailDto,
+  type EDocumentDto,
+  type EDocumentEventV1Payload,
+  type EDocumentFilter,
+  type InvoicePlanDto,
+  type OutgoingDocument,
+  type ProviderStatus,
+} from '../contracts/index.ts'
+import {
+  MAX_ATTEMPTS,
+  RESENDABLE,
+  UNSENT,
+  canConfirmPortalCancel,
+  canRetryCancel,
+  cancelBlocker,
+  needsPolling,
+  retryDelayMs,
+  type Status,
+} from '../domain/document.ts'
+import { buildInvoiceXml } from '../domain/ubl.ts'
+import {
+  CANCEL_DAYS_PARAMETER,
+  DOCUMENT_RESOURCE,
+  RECORD,
+  readId,
+  readRef,
+  today,
+  validator,
+  type Ctx,
+  type EDocumentDeps,
+  type Ref,
+} from './deps.ts'
+import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
+import { documentContent, planInvoice } from './plan.ts'
+import type { DocumentRow } from './rows.ts'
+import { nextNumber } from './series.ts'
+import { activeProvider, type ProviderKey } from './providers.ts'
+import { loadSettings } from './settings.ts'
+
+const READ = { permission: 'edocument.document.read' } as const
+/** Kaynak: finans faturası */
+export const INVOICE_SOURCE = { source_module: 'finance', source_type: 'invoice' } as const
+/** Yanıt alınamayan gönderim bu süreden sonra yeniden kuyruğa girer. */
+const STUCK_MS = 15 * 60_000
+const POLL_LIMIT = 200
+
+// --- Modül içi komutlar -------------------------------------------------------------------------
+
+/** Kesinleşen faturaya numara ve ETTN verir; e-belge gerekmiyorsa boş döner. */
+export const AssignDocument = defineCommand<{ invoiceId: string; type: string }, { documentNo: string }>(
+  'edocument.assign-document.v1'
+)
+export const CheckInvoiceCancel = defineQuery<{ invoiceId: string }, { blocker: string }>(
+  'edocument.check-invoice-cancel.v1'
+)
+/** `actorId`: faturayı kesinleştiren; belge hatası ona bildirilir */
+export const PrepareDocument = defineCommand<{ invoiceId: string; actorId: string }, void>('edocument.prepare-document.v1')
+export const CloseCancelledInvoice = defineCommand<{ invoiceId: string; reason: string }, void>(
+  'edocument.close-cancelled-invoice.v1'
+)
+
+export interface SendRequest {
+  readonly via: ProviderKey
+  readonly document: OutgoingDocument
+  readonly issueDate: string
+  /** Mükellef bilgisi eskidi: göndermeden önce yeniden sorulur (iş kuralı 1) */
+  readonly recheckTaxpayer: boolean
+}
+export const BeginSend = defineCommand<{ id: string }, SendRequest | null>('edocument.begin-send.v1')
+export type SendResult =
+  | { readonly outcome: 'sent'; readonly ref: string }
+  | { readonly outcome: 'failed'; readonly transient: boolean; readonly code: string; readonly message: string }
+export const RecordSend = defineCommand<{ id: string; result: SendResult }, void>('edocument.record-send.v1')
+export const RecordStatus = defineCommand<{ id: string; status: ProviderStatus }, void>('edocument.record-status.v1')
+export const RecordCancel = defineCommand<{ id: string; error?: { transient: boolean; code: string; message: string } }, void>(
+  'edocument.record-cancel.v1'
+)
+export interface PolledDocument {
+  readonly id: string
+  readonly ref: string
+  readonly via: ProviderKey
+}
+/** Durumu sorulacak belgeler; yarıda kalmış gönderimleri de yeniden kuyruğa alır. */
+export const PlanPolling = defineCommand<Record<string, never>, { documents: PolledDocument[] }>(
+  'edocument.plan-polling.v1'
+)
+export const GetCancelRequest = defineQuery<{ id: string }, { ref: string; via: ProviderKey } | null>('edocument.get-cancel-request.v1')
+
+// --- Yardımcılar --------------------------------------------------------------------------------
+
+type Doc = DocumentRow
+type Change = Partial<Doc> & { status: Status }
+const viaOf = (d: Doc): ProviderKey => ({ providerCode: d.provider_code, environment: d.provider_environment })
+
+export function documentHandlers(deps: EDocumentDeps) {
+  const { documents, contents, log } = deps.t
+
+  const actionsOf = (d: Doc, hasXml: boolean): DocumentActionDto[] => [
+    ...(d.status === 'queued' && hasXml ? (['send'] as const) : []),
+    ...(RESENDABLE.has(d.status) ? (['resend'] as const) : []),
+    ...(canRetryCancel(d.kind, d.status, d.retry_count) ? (['retry-cancel'] as const) : []),
+    ...(canConfirmPortalCancel(d.kind, d.status) ? (['confirm-portal'] as const) : []),
+  ]
+  const toDocument = async (d: Doc): Promise<EDocumentDto> => {
+    const hasXml = (await contents.count({ document_id: d.id })) > 0
+    return {
+      id: d.id,
+      kind: d.kind,
+      profile: d.profile,
+      invoiceType: d.invoice_type,
+      source: { module: d.source_module, type: d.source_type, id: d.source_id },
+      sourceKind: d.source_kind,
+      documentNo: d.document_no,
+      uuid: d.uuid,
+      partnerId: d.partner_id,
+      receiverName: d.receiver_name,
+      receiverVkn: d.receiver_vkn,
+      receiverAlias: d.receiver_alias,
+      issueDate: d.issue_date,
+      currencyCode: d.currency_code,
+      total: d.total,
+      status: d.status,
+      statusDetail: d.status_detail,
+      deliveryMethod: d.delivery_method,
+      sentAt: d.sent_at,
+      respondedAt: d.responded_at,
+      responseReason: d.response_reason,
+      retryCount: d.retry_count,
+      hasXml,
+      actions: actionsOf(d, hasXml),
+      version: d.version,
+      createdAt: d.created_at,
+    }
+  }
+  const toDetail = async (d: Doc): Promise<EDocumentDetailDto> => ({
+    ...(await toDocument(d)),
+    history: (await log.find({ document_id: d.id }, { orderBy: [['at', 'desc'], ['id', 'desc']] })).map((l) => ({
+      at: l.at,
+      status: l.status,
+      code: l.code,
+      message: l.message,
+    })),
+  })
+  const load = async (id: string): Promise<Doc> => {
+    const d = await documents.findOne({ id })
+    if (!d) throw new NotFoundError('e-Belge bulunamadı.')
+    return d
+  }
+  const ofInvoice = (invoiceId: string) => documents.findOne({ ...INVOICE_SOURCE, source_id: invoiceId })
+
+  const writeLog = (ctx: HandlerContext, d: Doc, status: Status, message: string, code = '') =>
+    log.insert({
+      id: ctx.newId(),
+      company_id: d.company_id,
+      document_id: d.id,
+      at: ctx.now().toISOString(),
+      status,
+      code,
+      message,
+    })
+
+  /** Durumu ve geçmişi birlikte yazar. */
+  async function change(ctx: HandlerContext, d: Doc, patch: Change, message: string, code = ''): Promise<Doc> {
+    await documents.updateVersioned({ id: d.id }, d.version, { ...patch, updated_at: ctx.now().toISOString() })
+    await writeLog(ctx, d, patch.status, message, code)
+    ctx.audit.resource(DOCUMENT_RESOURCE, d.id, { status: { before: d.status, after: patch.status } })
+    return load(d.id)
+  }
+  const eventOf = (d: Doc): EDocumentEventV1Payload => ({
+    documentId: d.id,
+    kind: d.kind,
+    documentNo: d.document_no,
+    uuid: d.uuid,
+    source: { module: d.source_module, type: d.source_type, id: d.source_id },
+  })
+  const notify = (ctx: HandlerContext, d: Doc, n: Pick<NotificationInput, 'kind' | 'title' | 'body'>) =>
+    d.created_by
+      ? ctx.notifications.notify([d.created_by], {
+          ...n,
+          body: (n.body ?? '').slice(0, 2000),
+          link: `/edocument/${d.kind}/${d.id}`,
+          resource: { type: DOCUMENT_RESOURCE, id: d.id },
+          // Belgeyi işi kuyruğa alan kişi de sonucu saatler sonra öğrenir.
+          includeActor: true,
+        })
+      : Promise.resolve(0)
+
+  /** Kullanıcı düzeltmesi bekleyen durum: `error` belge ya da veri hatası, `failed` ulaşılamayan entegratör. */
+  async function fail(ctx: HandlerContext, d: Doc, status: 'error' | 'failed', message: string, code = '', patch: Partial<Doc> = {}) {
+    const after = await change(ctx, d, { ...patch, status, status_detail: message }, message, code)
+    ctx.publish(DocumentFailedV1, { ...eventOf(after), reason: message })
+    await notify(ctx, after, { kind: 'edocument.document-failed', title: `${d.document_no} gönderilemedi`, body: message })
+  }
+
+  /** XML'i güncel verilerle üretir. Veri eksikse belge `error` olur ve false döner. */
+  async function build(ctx: HandlerContext, d: Doc): Promise<boolean> {
+    const inv = await deps.invoices.get(d.source_id, d.source_kind)
+    if (!inv) throw new NotFoundError('Kaynak fatura bulunamadı.')
+    const { data, issues } = await documentContent(deps, d, inv)
+    if (issues.length) {
+      await fail(ctx, d, 'error', issues.join(' '))
+      return false
+    }
+    const row = { xml: buildInvoiceXml(data), updated_at: ctx.now().toISOString() }
+    if (!(await contents.update({ document_id: d.id }, row)))
+      await contents.insert({ document_id: d.id, company_id: d.company_id, ...row })
+    await documents.update({ id: d.id }, { receiver_name: data.customer.name, receiver_vkn: data.customer.taxId })
+    return true
+  }
+  /**
+   * `uniqueKey` verilmez: çalışan iş kendi anahtarını tuttuğu için sonraki denemeyi yutardı. Çift gönderimi
+   * BeginSend önler; belgeyi yalnızca `queued` iken alır.
+   */
+  const enqueue = (ctx: Ctx, id: string, delayMs = 0) => ctx.jobs.enqueue(SendDocumentJob, { documentId: id }, { delayMs })
+  const enqueueCancel = (ctx: Ctx, id: string, delayMs = 0) =>
+    ctx.jobs.enqueue(CancelDocumentJob, { documentId: id }, { delayMs })
+
+  // --- Kesinleştirme ----------------------------------------------------------------------------
+
+  const assign: CommandHandlerRegistration<{ invoiceId: string; type: string }, { documentNo: string }> = {
+    command: AssignDocument,
+    // Fatura kesinleştirme yetkisi finansta denetlenir; bu komut yalnızca o transaction içinde çağrılır.
+    access: { public: true },
+    validate: validator((r) => ({
+      invoiceId: r.text('invoiceId', { required: true, pattern: ID }) ?? '',
+      type: r.text('type', { required: true }) ?? '',
+    })),
+    async handle({ invoiceId, type }, ctx) {
+      const inv = await deps.invoices.get(invoiceId, type)
+      if (!inv) throw new NotFoundError('Fatura bulunamadı.')
+      if ((inv.status !== 'draft' && inv.status !== 'pending_approval') || (await ofInvoice(invoiceId)))
+        throw new ConflictError('Bu faturaya e-belge numarası verilemez.')
+      const plan = await planInvoice(deps, ctx, inv)
+      if (plan.outcome === 'blocked') throw new DomainError(`e-Belge oluşturulamaz. ${plan.issues.join(' ')}`)
+      if (plan.outcome !== 'document') return { documentNo: '' }
+      const now = ctx.now()
+      const at = now.toISOString()
+      const d: Doc = {
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        kind: plan.kind,
+        profile: plan.profile,
+        invoice_type: plan.invoiceType,
+        ...INVOICE_SOURCE,
+        source_id: inv.id,
+        source_kind: inv.type,
+        document_no: await nextNumber(deps, ctx, plan.kind, Number(inv.invoiceDate.slice(0, 4))),
+        uuid: randomUUID(),
+        partner_id: inv.partnerId,
+        receiver_name: plan.receiver.name,
+        receiver_vkn: plan.receiver.taxId,
+        receiver_alias: plan.receiverAlias,
+        issue_date: inv.invoiceDate,
+        issue_time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', timeStyle: 'medium' }).format(now),
+        currency_code: inv.currencyCode,
+        total: inv.totals.payable,
+        status: 'queued',
+        status_detail: '',
+        provider_code: '',
+        provider_environment: 'test',
+        provider_ref: '',
+        delivery_method: plan.deliveryMethod,
+        sent_at: '',
+        responded_at: '',
+        response: '',
+        response_reason: '',
+        retry_count: 0,
+        created_by: ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
+        version: 1,
+        created_at: at,
+        updated_at: at,
+      }
+      await documents.insert(d)
+      await writeLog(ctx, d, 'queued', 'Belge oluşturuldu.')
+      ctx.audit.resource(DOCUMENT_RESOURCE, d.id, { documentNo: { after: d.document_no }, status: { after: d.status } })
+      return { documentNo: d.document_no }
+    },
+  }
+  const plan: QueryHandlerRegistration<{ invoiceId: string; type: string }, InvoicePlanDto> = {
+    query: GetInvoicePlan,
+    access: READ,
+    async handle({ invoiceId, type }, ctx) {
+      const inv = await deps.invoices.get(invoiceId, type)
+      if (!inv) throw new NotFoundError('Fatura bulunamadı.')
+      const p = await planInvoice(deps, ctx, inv)
+      return p.outcome === 'document'
+        ? { outcome: p.outcome, kind: p.kind, profile: p.profile, invoiceType: p.invoiceType }
+        : p
+    },
+  }
+  const prepare: CommandHandlerRegistration<{ invoiceId: string; actorId: string }, void> = {
+    command: PrepareDocument,
+    access: RECORD,
+    async handle({ invoiceId, actorId }, ctx) {
+      let d = await ofInvoice(invoiceId)
+      if (!d || d.status !== 'queued' || (await contents.count({ document_id: d.id }))) return
+      if (!d.created_by && actorId) {
+        await documents.update({ id: d.id }, { created_by: actorId })
+        d = await load(d.id)
+      }
+      if ((await build(ctx, d)) && (await loadSettings(deps)).autoSend) await enqueue(ctx, d.id)
+    },
+  }
+
+  // --- Gönderim ---------------------------------------------------------------------------------
+
+  const begin: CommandHandlerRegistration<{ id: string }, SendRequest | null> = {
+    command: BeginSend,
+    access: RECORD,
+    async handle({ id }, ctx) {
+      const d = await documents.lockForUpdate({ id })
+      if (!d || d.status !== 'queued') return null
+      const content = await contents.findOne({ document_id: id })
+      if (!content) return null
+      // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir.
+      const inv = await deps.invoices.get(d.source_id, d.source_kind)
+      if (inv?.status !== 'posted') {
+        await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'Fatura iptal edildi; belge gönderilmedi.')
+        return null
+      }
+      // Kendiliğinden yenilenen deneme aynı entegratöre gider: ilk deneme ulaşmış olabilir, başkasına gönderilirse
+      // fatura iki kez kesilir. Elle yeniden gönderim etkin entegratörü seçer.
+      const via = d.provider_code ? viaOf(d) : await activeProvider(deps)
+      const s = await loadSettings(deps)
+      const taxpayer = await deps.t.taxpayers.findOne({ vkn: d.receiver_vkn })
+      const checkedAt = taxpayer?.checked_at ? Date.parse(taxpayer.checked_at) : 0
+      await documents.updateVersioned({ id }, d.version, {
+        status: 'sending',
+        provider_code: via.providerCode,
+        provider_environment: via.environment,
+        updated_at: ctx.now().toISOString(),
+      })
+      return {
+        via,
+        document: {
+          kind: d.kind,
+          documentNo: d.document_no,
+          uuid: d.uuid,
+          receiverVkn: d.receiver_vkn,
+          receiverAlias: d.receiver_alias,
+          deliveryMethod: d.delivery_method,
+          xml: content.xml,
+        },
+        issueDate: d.issue_date,
+        recheckTaxpayer:
+          s.efaturaSince !== '' &&
+          s.efaturaSince <= d.issue_date &&
+          inv.partnerId === d.partner_id &&
+          !!taxpayer &&
+          ctx.now().getTime() - checkedAt > s.taxpayerCacheHours * 3_600_000,
+      }
+    },
+  }
+  const recordSend: CommandHandlerRegistration<{ id: string; result: SendResult }, void> = {
+    command: RecordSend,
+    access: RECORD,
+    async handle({ id, result }, ctx) {
+      const d = await load(id)
+      if (d.status !== 'sending') return
+      if (result.outcome === 'sent') {
+        const sent = await change(
+          ctx,
+          d,
+          { status: 'sent', status_detail: '', provider_ref: result.ref, sent_at: ctx.now().toISOString() },
+          'Entegratör belgeyi kabul etti.'
+        )
+        ctx.publish(DocumentSentV1, eventOf(sent))
+        return
+      }
+      const { message, code } = result
+      if (!result.transient) return fail(ctx, d, 'error', message, code)
+      const failures = d.retry_count + 1
+      if (failures >= MAX_ATTEMPTS)
+        return fail(ctx, d, 'failed', `${MAX_ATTEMPTS} denemede gönderilemedi. ${message}`, code, { retry_count: failures })
+      await change(ctx, d, { status: 'queued', status_detail: message, retry_count: failures }, message, code)
+      await enqueue(ctx, id, retryDelayMs(failures))
+    },
+  }
+  const send: CommandHandlerRegistration<Ref, EDocumentDetailDto> = {
+    command: SendDocument,
+    access: { permission: 'edocument.document.send' },
+    validate: validator(readRef),
+    async handle(input, ctx) {
+      const d = await load(input.id)
+      if (d.status !== 'queued') throw new ConflictError('Yalnızca kuyrukta bekleyen belge gönderilir.')
+      if (!(await contents.count({ document_id: d.id })))
+        throw new ConflictError('Belgenin XML’i henüz hazırlanıyor; birkaç saniye sonra yeniden deneyin.')
+      await documents.updateVersioned({ id: d.id }, input.version, { updated_at: ctx.now().toISOString() })
+      await enqueue(ctx, d.id)
+      return toDetail(await load(d.id))
+    },
+  }
+  /** Aynı numara ve ETTN ile, güncel cari ve şirket bilgilerinden yeniden üretir (iş kuralı 6). */
+  async function requeue(ctx: HandlerContext, d: Doc): Promise<boolean> {
+    if (!(await build(ctx, d))) return false
+    const queued = await change(
+      ctx,
+      await load(d.id),
+      { status: 'queued', status_detail: '', retry_count: 0, provider_code: '' },
+      'Belge yeniden kuyruğa alındı.'
+    )
+    await enqueue(ctx, queued.id)
+    return true
+  }
+  const resend: CommandHandlerRegistration<Ref, EDocumentDetailDto> = {
+    command: ResendDocument,
+    access: { permission: 'edocument.document.resend' },
+    validate: validator(readRef),
+    async handle(input, ctx) {
+      const d = await load(input.id)
+      if (d.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
+      if (canRetryCancel(d.kind, d.status, d.retry_count)) {
+        await change(ctx, d, { status: d.status, status_detail: '', retry_count: 0 }, 'İptal yeniden kuyruğa alındı.')
+        await enqueueCancel(ctx, d.id)
+        return toDetail(await load(d.id))
+      }
+      if (!RESENDABLE.has(d.status)) throw new ConflictError('Yalnızca hatalı ya da gönderilemeyen belge yeniden gönderilir.')
+      await requeue(ctx, d)
+      return toDetail(await load(d.id))
+    },
+  }
+  const resendPending: CommandHandlerRegistration<Record<string, never>, { queued: number }> = {
+    command: ResendPendingDocuments,
+    access: { permission: 'edocument.document.resend' },
+    async handle(_input, ctx) {
+      let queued = 0
+      for (const status of ['failed', 'error'] as const)
+        for (const d of await documents.find({ status })) if (await requeue(ctx, d)) queued++
+      for (const d of await documents.find({ status: 'queued' }))
+        if (await contents.count({ document_id: d.id })) await enqueue(ctx, d.id)
+      return { queued }
+    },
+  }
+
+  // --- Durum izleme -----------------------------------------------------------------------------
+
+  const planPolling: CommandHandlerRegistration<Record<string, never>, { documents: PolledDocument[] }> = {
+    command: PlanPolling,
+    access: RECORD,
+    async handle(_input, ctx) {
+      const stale = ctx.now().getTime() - STUCK_MS
+      for (const d of await documents.find({ status: 'sending' }))
+        if (Date.parse(d.updated_at) < stale) {
+          const message = 'Gönderimin sonucu alınamadı; aynı ETTN ile yeniden denenecek.'
+          await change(ctx, d, { status: 'queued', status_detail: message }, message)
+          await enqueue(ctx, d.id)
+        }
+      const orderBy = [['updated_at', 'asc'] as ['updated_at', 'asc']]
+      const waiting = [
+        ...(await documents.find({ status: 'sent' }, { orderBy, limit: POLL_LIMIT })),
+        ...(await documents.find({ status: 'delivered', profile: 'TICARIFATURA' }, { orderBy, limit: POLL_LIMIT })),
+      ]
+      // Sorulan belge sıranın sonuna geçer; belge sayısı sınırı aşsa da her biri sırayla sorulur.
+      const updated_at = ctx.now().toISOString()
+      for (const d of waiting) await documents.update({ id: d.id }, { updated_at })
+      return { documents: waiting.map((d) => ({ id: d.id, ref: d.provider_ref, via: viaOf(d) })) }
+    },
+  }
+  const recordStatus: CommandHandlerRegistration<{ id: string; status: ProviderStatus }, void> = {
+    command: RecordStatus,
+    access: RECORD,
+    async handle({ id, status: s }, ctx) {
+      const d = await load(id)
+      if (!needsPolling(d) || s.status === d.status || s.status === 'sent') return
+      const at = ctx.now().toISOString()
+      if (s.status === 'error') return fail(ctx, d, 'error', s.message, s.code)
+      const answered = s.status === 'accepted' || s.status === 'rejected'
+      const after = await change(
+        ctx,
+        d,
+        {
+          status: s.status,
+          status_detail: '',
+          ...(answered ? { responded_at: at, response: s.status as 'accepted' | 'rejected', response_reason: s.message } : {}),
+        },
+        s.message,
+        s.code
+      )
+      if (d.status === 'sent') ctx.publish(DocumentDeliveredV1, eventOf(after))
+      if (s.status !== 'rejected') return
+      ctx.publish(DocumentRejectedV1, { ...eventOf(after), reason: s.message || 'Gerekçe bildirilmedi.' })
+      await notify(ctx, after, {
+        kind: 'edocument.document-rejected',
+        title: `${d.receiver_name}, ${d.document_no} numaralı faturayı reddetti`,
+        body: `${s.message} Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.`.trim(),
+      })
+    },
+  }
+
+  // --- İptal ------------------------------------------------------------------------------------
+
+  const checkCancel: QueryHandlerRegistration<{ invoiceId: string }, { blocker: string }> = {
+    query: CheckInvoiceCancel,
+    // Yalnızca engelin gerekçesini döner; iptal yetkisi finansta denetlenir.
+    access: { public: true },
+    async handle({ invoiceId }, ctx) {
+      const d = await ofInvoice(invoiceId)
+      if (!d) return { blocker: '' }
+      const days = await ctx.parameters.require<number>(CANCEL_DAYS_PARAMETER, d.issue_date)
+      return {
+        blocker:
+          cancelBlocker(
+            { kind: d.kind, status: d.status, documentNo: d.document_no, issueDate: d.issue_date },
+            today(ctx),
+            days
+          ) ?? '',
+      }
+    },
+  }
+  const closeCancelled: CommandHandlerRegistration<{ invoiceId: string; reason: string }, void> = {
+    command: CloseCancelledInvoice,
+    access: RECORD,
+    async handle({ invoiceId, reason }, ctx) {
+      const d = await ofInvoice(invoiceId)
+      if (!d || d.status === 'cancelled') return
+      const message = `Fatura iptal edildi: ${reason}`
+      if (UNSENT.has(d.status) || d.kind === 'efatura') {
+        // Gönderilmiş e-Fatura buraya ancak portalda iptal edildiği bildirildikten sonra gelir.
+        await change(ctx, d, { status: 'cancelled', status_detail: '' }, message)
+        return
+      }
+      await change(ctx, d, { status: 'cancel_requested', status_detail: '', retry_count: 0 }, message)
+      await enqueueCancel(ctx, d.id)
+    },
+  }
+  const confirmPortal: CommandHandlerRegistration<Ref & { reason: string }, EDocumentDetailDto> = {
+    command: ConfirmPortalCancellation,
+    access: { permission: 'edocument.document.cancel' },
+    validate: validator((r) => ({ ...readRef(r), reason: r.text('reason', { required: true, max: 500 }) ?? '' })),
+    async handle(input, ctx) {
+      const d = await load(input.id)
+      if (d.version !== input.version) throw new ConflictError('Belge siz bakarken değişti; sayfayı yenileyin.')
+      if (!canConfirmPortalCancel(d.kind, d.status))
+        throw new ConflictError('Yalnızca alıcıya gönderilmiş e-Fatura için portal iptali bildirilir.')
+      return toDetail(
+        await change(
+          ctx,
+          d,
+          { status: 'cancel_requested', status_detail: `GİB portalında iptal edildi: ${input.reason}` },
+          `GİB portalında iptal edildiği bildirildi: ${input.reason}`
+        )
+      )
+    },
+  }
+  const cancelRequest: QueryHandlerRegistration<{ id: string }, { ref: string; via: ProviderKey } | null> = {
+    query: GetCancelRequest,
+    access: RECORD,
+    async handle({ id }) {
+      const d = await documents.findOne({ id })
+      return d?.status === 'cancel_requested' && d.kind === 'earsiv' ? { ref: d.provider_ref, via: viaOf(d) } : null
+    },
+  }
+  const recordCancel: CommandHandlerRegistration<
+    { id: string; error?: { transient: boolean; code: string; message: string } },
+    void
+  > = {
+    command: RecordCancel,
+    access: RECORD,
+    async handle({ id, error }, ctx) {
+      const d = await load(id)
+      if (d.status !== 'cancel_requested') return
+      if (!error) {
+        await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'e-Arşiv fatura entegratörde iptal edildi.')
+        return
+      }
+      const failures = d.retry_count + 1
+      const message = `İptal entegratöre iletilemedi: ${error.message}`
+      await change(ctx, d, { status: 'cancel_requested', status_detail: message, retry_count: failures }, message, error.code)
+      // Fatura finansta iptaldir; entegratörde açık kalan belge vergi beyanını bozar. İlk kalıcı ya da onuncu geçici hatada bildirilir.
+      if ((!error.transient && failures === 1) || failures === MAX_ATTEMPTS)
+        await notify(ctx, d, { kind: 'edocument.cancel-failed', title: `${d.document_no} entegratörde iptal edilemedi`, body: message })
+      if (error.transient && failures < MAX_ATTEMPTS)
+        await enqueueCancel(ctx, id, retryDelayMs(failures))
+    },
+  }
+
+  // --- Sorgular ---------------------------------------------------------------------------------
+
+  const list: QueryHandlerRegistration<EDocumentFilter, EDocumentDto[]> = {
+    query: ListEDocuments,
+    access: READ,
+    async handle(filter) {
+      const rows = await documents.find(
+        { ...(filter.kind ? { kind: filter.kind } : {}), ...(filter.status ? { status: filter.status } : {}) },
+        { orderBy: [['issue_date', 'desc'], ['document_no', 'desc']] }
+      )
+      return Promise.all(rows.map(toDocument))
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, EDocumentDetailDto> = {
+    query: GetEDocument,
+    access: READ,
+    validate: validator(readId),
+    handle: async ({ id }) => toDetail(await load(id)),
+  }
+  const xml: QueryHandlerRegistration<{ id: string }, { fileName: string; xml: string }> = {
+    query: GetEDocumentXml,
+    access: READ,
+    validate: validator(readId),
+    async handle({ id }) {
+      const d = await load(id)
+      const content = await contents.findOne({ document_id: id })
+      if (!content) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      return { fileName: `${d.document_no}.xml`, xml: content.xml }
+    },
+  }
+  const bySource: QueryHandlerRegistration<DocumentSourceDto, EDocumentDto | null> = {
+    query: GetDocumentStatusBySource,
+    access: READ,
+    async handle(s) {
+      const d = await documents.findOne({ source_module: s.module, source_type: s.type, source_id: s.id })
+      return d ? toDocument(d) : null
+    },
+  }
+
+  return {
+    queries: [plan, checkCancel, cancelRequest, list, get, xml, bySource],
+    commands: [
+      assign,
+      prepare,
+      begin,
+      recordSend,
+      send,
+      resend,
+      resendPending,
+      planPolling,
+      recordStatus,
+      closeCancelled,
+      confirmPortal,
+      recordCancel,
+    ],
+  }
+}

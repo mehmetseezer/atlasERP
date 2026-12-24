@@ -94,7 +94,7 @@ const notConfigured = (): never => {
   throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
 }
 const unprotected = {
-  secrets: { get: notConfigured },
+  secrets: { get: notConfigured, set: notConfigured },
   crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },
 }
 
@@ -167,6 +167,16 @@ export class MessageBus implements CommandBus, QueryBus {
 
   ask<I, O>(query: QueryDefinition<I, O>, input: I): Promise<O> {
     return this.#measured('query', query.name, input) as Promise<O>
+  }
+
+  /** Sır yazma yalnızca command'dadır; query yan etkisiz kalır. */
+  #protection(kind: 'command' | 'query', owner: string): { secrets: SecretAccess; crypto: FieldCrypto } {
+    const p = this.#options.protection?.for(owner) ?? unprotected
+    if (kind === 'command') return p
+    const set = async () => {
+      throw new InfrastructureError('Query handler sır yazamaz.')
+    }
+    return { ...p, secrets: { ...p.secrets, set } }
   }
 
   /** Query'de yalnızca okuma; servis yoksa okuma boş döner, yazma hata verir. */
@@ -305,8 +315,9 @@ export class MessageBus implements CommandBus, QueryBus {
             check: async () => ({ allow: true }),
             require: async () => {},
             provide: async () => undefined,
+            collect: async () => [],
           },
-      ...(this.#options.protection ? this.#options.protection.for(entry.owner) : unprotected),
+      ...this.#protection(kind, entry.owner),
       parameters: this.#options.parameters?.access() ?? { get: notConfigured, require: notConfigured },
       notifications: {
         notify: async (userIds, n) => {

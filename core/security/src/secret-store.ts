@@ -100,16 +100,18 @@ export class SecretStore {
 
 /** Modül adına sır ve alan şifreleme yüzeyi: sırlar ve bağlamlar modül önekiyle sınırlıdır. */
 export function protectionFor(owner: string, secrets: SecretStore, cipher: FieldCipher): { secrets: SecretAccess; crypto: FieldCrypto } {
+  const own = (name: string) => {
+    if (!name.startsWith(`${owner}.`)) throw new ValidationError(`"${owner}" yalnızca kendi sırlarını okuyup yazabilir: ${name}`)
+    return name
+  }
   const field = (f: string) => {
     if (!f || f.length > 200) throw new ValidationError('Alan bağlamı 1-200 karakter olmalı.')
     return `field:${owner}:${f}`
   }
   return {
     secrets: {
-      get: async (name) => {
-        if (!name.startsWith(`${owner}.`)) throw new ValidationError(`"${owner}" yalnızca kendi sırlarını okuyabilir: ${name}`)
-        return secrets.get(name)
-      },
+      get: async (name) => secrets.get(own(name)),
+      set: async (name, value) => secrets.set(own(name), value),
     },
     crypto: {
       encrypt: (value, f) => cipher.encrypt(value, field(f)),

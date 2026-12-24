@@ -1,0 +1,96 @@
+{
+  "id": "edocument",
+  "name": "e-Belge",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "finance": ">=0.1.0 <2.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "edocument_",
+    "tables": [
+      {
+        "name": "edocument_documents",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_contents",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_status_log",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_series",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_taxpayers",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_providers",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_settings",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "edocument.document-sent.v1",
+        "realtime": true
+      },
+      {
+        "name": "edocument.document-delivered.v1",
+        "realtime": true
+      },
+      {
+        "name": "edocument.document-rejected.v1",
+        "realtime": true
+      },
+      {
+        "name": "edocument.document-failed.v1",
+        "realtime": true
+      }
+    ],
+    "subscribes": [
+      "finance.invoice-posted.v1",
+      "finance.invoice-cancelled.v1",
+      "contacts.partner-created.v1",
+      "contacts.partner-updated.v1"
+    ]
+  },
+  "permissions": [
+    "edocument.workspace.read",
+    "edocument.document.read",
+    "edocument.document.send",
+    "edocument.document.resend",
+    "edocument.document.cancel",
+    "edocument.document.record",
+    "edocument.taxpayer.query",
+    "edocument.settings.manage",
+    "edocument.provider.manage"
+  ]
+}

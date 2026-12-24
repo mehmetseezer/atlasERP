@@ -1,0 +1,30 @@
+{{-- e-Belge · Kurulum · e-Belge ayarları --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'e-Belge ayarları', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }, { caption: 'Kurulum', items: [{ text: 'Seriler', icon: 'ti ti-list-numbers', href: links.series }] }] })
+  @!component('ui::components/page_header', { title: 'e-Belge ayarları', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'e-Belge ayarları' }] })
+  @include('edocument::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kullanım başlangıcı' })
+          @!component('ui::components/datepicker', { name: 'efaturaSince', label: 'e-Fatura', value: v.efaturaSince, error: err('efaturaSince'), hint: 'Bu tarihten sonraki faturalar e-Fatura olur. Boşsa kapalı.' })
+          @!component('ui::components/datepicker', { name: 'earsivSince', label: 'e-Arşiv fatura', value: v.earsivSince, error: err('earsivSince'), hint: 'Alıcı e-Fatura kullanıcısı değilse kullanılır. Boşsa kapalı.' })
+        @end
+        @component('ui::components/field_group', { title: 'Gönderim' })
+          @!component('ui::components/select', { name: 'autoSend', label: 'Gönderim zamanı', value: v.autoSend, options: sending, required: true, error: err('autoSend') })
+          @!component('ui::components/select', { name: 'defaultProfile', label: 'e-Fatura senaryosu', value: v.defaultProfile, options: profiles, required: true, error: err('defaultProfile'), hint: 'Ticari faturada alıcı kabul ya da ret yanıtı verir. Alıcıya özel senaryo Mükellef sorgula ekranındadır.' })
+          @!component('ui::components/select', { name: 'earsivDelivery', label: 'e-Arşiv teslim şekli', value: v.earsivDelivery, options: deliveries, required: true, error: err('earsivDelivery') })
+          @!component('ui::components/input', { name: 'taxpayerCacheHours', label: 'Mükellef bilgisi geçerliliği (saat)', value: v.taxpayerCacheHours, required: true, error: err('taxpayerCacheHours'), hint: 'Süresi dolan bilgi, belge gönderilmeden önce yeniden sorulur.', attributes: { inputmode: 'numeric' } })
+        @end
+        @component('ui::components/field_group', { title: 'Gönderici adresi' })
+          @!component('ui::components/input', { name: 'senderDistrict', label: 'İlçe', value: v.senderDistrict, error: err('senderDistrict') })
+          @!component('ui::components/input', { name: 'senderCity', label: 'İl', value: v.senderCity, error: err('senderCity'), hint: 'Unvan, VKN, vergi dairesi ve açık adres şirket kartından alınır.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

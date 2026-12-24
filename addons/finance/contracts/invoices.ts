@@ -13,6 +13,7 @@ export type InvoiceTypeDto = 'sale' | 'purchase' | 'sale_return' | 'purchase_ret
 export type InvoiceDirectionDto = 'out' | 'in'
 export type InvoiceStatusDto = 'draft' | 'pending_approval' | 'posted' | 'cancelled'
 export type PaymentStateDto = 'unpaid' | 'partial' | 'paid'
+export type EDocumentPolicyDto = 'auto' | 'skip'
 export type AccountRoleDto = 'goods' | 'service' | 'expense' | 'asset'
 
 /** Kaynak belge bağı: finance kaynak modülü bilmez, yalnızca bu bağı saklar. */
@@ -195,6 +196,8 @@ export interface InvoiceDto {
   readonly source: InvoiceSourceDto | null
   readonly approvalRequestId: string | null
   readonly cancelReason: string
+  /** `skip`: e-belge kullanan şirkette de bu fatura e-belgeye çevrilmez */
+  readonly edocumentPolicy: EDocumentPolicyDto
   readonly notes: string
   readonly postedAt: string
   readonly version: number

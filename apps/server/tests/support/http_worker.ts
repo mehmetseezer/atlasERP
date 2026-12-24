@@ -87,6 +87,12 @@ parentPort!.on('message', async (message: { id: number; type: string; args?: unk
       case 'drainOutbox':
         result = await booted.drainOutbox()
         break
+      case 'drainJobs':
+        result = await booted.drainJobs((message.args as [boolean | undefined])[0])
+        break
+      case 'runSchedule':
+        result = await booted.runSchedule((message.args as [string])[0])
+        break
       case 'deliverEvent': {
         const [name, payload, companyId, eventId] = message.args as [string, unknown, string, string]
         result = await booted.deliverEvent(name, payload, companyId, eventId)

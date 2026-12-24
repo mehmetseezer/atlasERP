@@ -380,9 +380,9 @@ export function validateModule(id: string, o: ValidateOptions): ModuleReport {
   // 5. imports
   const declaredDeps = { ...manifest.dependencies?.required, ...manifest.dependencies?.optional }
   const byPackage = new Map(siblings.filter((s) => s.packageName).map((s) => [s.packageName!, s]))
-  const ownPackage = existsSync(join(dir, 'package.json'))
-    ? (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name?: string }).name
-    : undefined
+  const own: { name?: string; dependencies?: Record<string, string> } = existsSync(join(dir, 'package.json'))
+    ? JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    : {}
   for (const f of appSources) {
     const code = stripComments(f.text)
     const specs = [
@@ -409,7 +409,7 @@ export function validateModule(id: string, o: ValidateOptions): ModuleReport {
       }
       if (BUILTINS.has(spec)) continue
       const pkg = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!
-      if (ALLOWED_PACKAGES.has(pkg) || pkg === ownPackage) continue
+      if (ALLOWED_PACKAGES.has(pkg) || pkg === own.name) continue
       const other = byPackage.get(pkg)
       if (other) {
         const sub = spec.slice(pkg.length)
@@ -421,11 +421,11 @@ export function validateModule(id: string, o: ValidateOptions): ModuleReport {
       }
       if (pkg.startsWith('@atlas/'))
         add('imports', 'error', `modüller ${pkg} paketini import edemez (yalnızca sdk ve kernel)`, where)
-      else
+      else if (!(pkg in (own.dependencies ?? {})))
         add(
           'imports',
           'warning',
-          `üçüncü taraf paket: ${pkg}; modülün package.json'unda bildirildiğinden emin olun`,
+          `üçüncü taraf paket modülün package.json bağımlılıklarında yok: ${pkg}`,
           where
         )
     }

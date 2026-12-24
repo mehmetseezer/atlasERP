@@ -128,3 +128,32 @@ Yoktur. Belge içeriği kaynak belgeden gelir.
 - **MVP:** e-Fatura (temel ve ticari) ve e-Arşiv gönderimi, durum izleme, numaralandırma, mükellef sorgusu, tek entegratör adaptörü, fatura paneli.
 - **v1.1:** Gelen kutusu ve dönüştürme, ticari fatura yanıtı, e-İrsaliye (giden ve gelen), ikinci entegratör adaptörü.
 - **Sonra:** e-Müstahsil, e-SMM, e-Defter berat, e-Gider Pusulası, doğrudan GİB entegrasyonu.
+
+## Uygulama durumu
+
+İlk dilim MVP kapsamını test entegratörüyle karşılar. Kitapçıktan ayrılan ya da sonraya kalan noktalar:
+
+- **Belge türü kesinleşme anında seçilir**, `finance.invoice-posted` olayında değil: numara serisi belge türüne bağlıdır ve numara kesinleşirken verilir. Transaction içinde ağ çağrısı yapılmadığı için mükellef durumu önbellekten okunur; alıcı hiç sorgulanmadıysa fatura kesinleşmez. Eskimiş bilgi göndermeden önce yeniden sorulur; tür değiştiyse belge `error` olur.
+- **Eksik bilgi kesinleşmeden önce yakalanır:** VKN/TCKN, adres, istisna kodu ve tek belgeye sığmayan tip karışımı fatura panelinde listelenir ve kesinleştirmeyi durdurur.
+- **e-Belgeye çevrilmeyen faturalar** finans serisinden numara alır, gerekçesi panelde yazar: mal ihracatı (301), DİİB (702), yatırım teşvik (308, 339), 555 kodu, stopajlı satış, satıcının 16 haneli numarası olmayan ya da vergisiz alışın iadesi.
+- **Doğrulama:** GİB şeması (XSD) her belgeye göndermeden önce uygulanır. Şematron çalışma anında çalıştırılmaz; temel kuralları `domain/ubl.ts` içindedir.
+- **XML modül tablosundadır** (`edocument_contents`), `xml_file_id` ile dosya deposunda değil: modüllerin Core dosya deposuna erişimi yoktur.
+- **Gönderim** Core outbox yerine iş kuyruğuyla yapılır; bekleme süreleri modülündür (30 saniyeden 4 saate).
+- **e-Arşiv iptal süresi** `edocument.earsiv-cancel-days` parametresidir (varsayılan 8 gün) ve düzenleme tarihinden sayılır.
+- **Entegratör** olarak yalnızca `test` vardır; belge GİB'e iletilmez. Gerçek entegratör ayrı modüldür (aşağıda).
+- **Sonraya kalanlar:** PDF ve önizleme, görsel şablon, e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, gelen kutusu, e-İrsaliye, `IssueRetailEArchive`.
+
+### Entegratör eklemek ve değiştirmek
+
+Entegratör, `edocument` koduna dokunmadan eklenen ayrı bir modüldür:
+
+1. `npm run atlas -- module:new <id> --name "..."` ile modül açılır; `module.json` ve `package.json` bağımlılıklarına `edocument` eklenir.
+2. `EDocumentProvider` uygulanır (`@atlas/addon-edocument/contracts`): gönderim, durum, iptal, mükellef sorgusu ve bağlantı sınaması. İstenen bağlantı bilgileri `fields` ile bildirilir (metin, adres, şifre, seçim); ekran bunlardan kurulur.
+3. `register` içinde katkı yapılır: `ctx.extensions.provide(EDocumentIntegrators, () => [provider])`.
+
+Örnek: `apps/server/tests/fixtures/addons/demointegrator`. Kurallar:
+
+- Ayarlar entegratör ve ortam (test, canlı) başına ayrı saklanır; başka entegratöre geçip geri dönünce yeniden girilmez. Yeni belgeler etkin bağlantıdan gider.
+- Şifre alanları kasada `edocument.<entegratör>.<ortam>.<alan>` adıyla durur; ekranda ve denetim kaydında görünmez, boş bırakılırsa değişmez.
+- Gönderilmiş belgenin durumu ve iptali, onu gönderen bağlantıdan sorulur; bu yüzden eski entegratörün modülü belgeleri sonuçlanana kadar kaldırılmaz. Kendiliğinden yenilenen deneme de aynı entegratöre gider, elle yeniden gönderim etkin olana.
+- Etkin bağlantı değişince mükellef önbelleği geçersiz sayılır ve bütün cariler yeniden sorulur; sorgu bitene kadar fatura kesinleşmez.

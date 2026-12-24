@@ -483,7 +483,7 @@ const notConfigured = (): never => {
   throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
 }
 const unprotected = {
-  secrets: { get: notConfigured },
+  secrets: { get: notConfigured, set: notConfigured },
   crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },
 }
 
