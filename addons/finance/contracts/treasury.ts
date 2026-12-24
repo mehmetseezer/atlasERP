@@ -136,6 +136,8 @@ export interface FinanceSettingsDto {
   readonly autoReconcile: boolean
   /** Kasa eksi bakiyeye düşebilir (iş kuralı 13) */
   readonly allowNegativeCash: boolean
+  /** Sevkten sonra fatura düzenleme süresi, gün (iş kuralı 4); 0 uyarıyı kapatır */
+  readonly invoiceDueDays: number
   readonly version: number
 }
 
@@ -180,6 +182,11 @@ export const GetTreasuryLookups = defineQuery<Record<string, never>, TreasuryLoo
 /** İzin: finance.settings.manage */
 export const GetFinanceSettings = defineQuery<Record<string, never>, FinanceSettingsDto>('finance.get-settings.v1')
 export const UpdateFinanceSettings = defineCommand<
-  { readonly autoReconcile?: boolean; readonly allowNegativeCash?: boolean; readonly version: number },
+  {
+    readonly autoReconcile?: boolean
+    readonly allowNegativeCash?: boolean
+    readonly invoiceDueDays?: number
+    readonly version: number
+  },
   FinanceSettingsDto
 >('finance.update-settings.v1')

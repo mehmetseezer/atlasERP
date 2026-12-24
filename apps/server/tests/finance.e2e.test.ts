@@ -47,6 +47,8 @@ describe('Finans · fatura ve cari hareket', () => {
   let customer: string
   let other: string
   let supplier: string
+  let designated: string
+  let cleaning: string
   let variantId: string
   let vat20: string
   let vat10: string
@@ -96,7 +98,7 @@ describe('Finans · fatura ve cari hareket', () => {
     await run('product.change-lifecycle.v1', { id: p.id, version: p.version, to: 'active' })
     variantId = p.variants[0]!.id
     const taxOfficeId = (await q<Array<{ id: string }>>('base.list-tax-offices.v1', {}))[0]!.id
-    const partner = async (name: string, taxNumber: string, roles: string[]) =>
+    const partner = async (name: string, taxNumber: string, roles: string[], over = {}) =>
       withInvoiceAddress(
         harness,
         companyId,
@@ -108,19 +110,66 @@ describe('Finans · fatura ve cari hareket', () => {
             taxNumber,
             taxOfficeId,
             roles,
+            ...over,
           })
         ).id
       )
     customer = await partner('Delta Gıda A.Ş.', VKN[0]!, ['customer'])
     other = await partner('Kredili Ticaret A.Ş.', VKN[1]!, ['customer'])
     supplier = await partner('Tedarik Metal A.Ş.', VKN[2]!, ['supplier'])
+    designated = await partner('Belirlenmiş Alıcı A.Ş.', '5554443334', ['customer'], { isDesignatedBuyer: true })
+    const withheld = await run<{ id: string }>('product.create-tax-group.v1', {
+      code: 'TEMIZLIK',
+      name: 'Temizlik',
+      saleTaxIds: [vat20],
+      purchaseTaxIds: [vat20],
+      withholdingCode: '612',
+    })
+    const c = await run<{ id: string; version: number; variants: Array<{ id: string }> }>('product.create-product.v1', {
+      code: 'HZM-02',
+      name: 'Temizlik hizmeti',
+      type: 'service',
+      uomCode: 'C62',
+      taxGroupId: withheld.id,
+    })
+    await run('product.change-lifecycle.v1', { id: c.id, version: c.version, to: 'active' })
+    cleaning = c.variants[0]!.id
   }, 120_000)
 
   afterAll(async () => {
     await harness?.close()
   })
 
-  it('3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve belge toplamıyla 0,00 fark vardır', async () => {
+  it('kısmi tevkifat alt sınırı: KDV dahil 12.000 TL’yi aşmayan 2026 işleminde uygulanmaz, aşınca tamamına', async () => {
+    const line = (unitPrice: string, over = {}) => ({ variantId: cleaning, qty: '1', unitPrice, ...over })
+    const at = await invoice(designated, [line('10000')])
+    expect(at.totals).toMatchObject({ tax: '2000.00', withholding: '0.00', payable: '12000.00' })
+    const above = await invoice(designated, [line('10000.01')])
+    expect(above.totals).toMatchObject({ withholding: '1800.00' })
+    // Aynı işin satırları birlikte değerlendirilir.
+    const split = await invoice(designated, [line('6000'), line('6000')])
+    expect(split.totals).toMatchObject({ tax: '2400.00', withholding: '2160.00' })
+    // 2024'ün ilk iki ayında sınır 2.000 TL idi.
+    const old = await run<Invoice>('finance.create-invoice.v1', {
+      partnerId: designated,
+      invoiceDate: '2024-02-29',
+      lines: [line('5000')],
+    })
+    expect(old.totals.withholding).toBe('900.00')
+
+    // Elle seçilen kod korunur; fatura ekranı uyarır.
+    const typed = await invoice(customer, [line('100', { withholdingCode: '612' })])
+    expect(typed.totals.withholding).toBe('18.00')
+    expect(typed as unknown as { withholdingBelowLimit: unknown }).toMatchObject({
+      withholdingBelowLimit: { codes: ['612'], limit: '12000.00' },
+    })
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    expect((await client.request('GET', `/finance/invoices/${typed.id}`)).text).toContain('tevkifat sınırını aşmıyor')
+    expect((await client.request('GET', `/finance/invoices/${above.id}`)).text).not.toContain('sınırını aşmıyor')
+  })
+
+  it('3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır ve belge toplamıyla 0,00 fark vardır', async () => {
     const draft = await invoice(customer, [
       { description: 'Kalem A', qty: '1', unitPrice: '0.3333', taxIds: [vat20] },
       { description: 'Kalem B', qty: '1', unitPrice: '0.3333', taxIds: [vat20] },
@@ -129,7 +178,7 @@ describe('Finans · fatura ve cari hareket', () => {
     expect(draft.status).toBe('draft')
     expect(draft.number).toBe('')
     const k20 = draft.taxes.find((t) => t.rate === '1/5')!
-    expect(k20).toMatchObject({ baseAmount: '0.66', amount: '0.13' })
+    expect(k20).toMatchObject({ baseAmount: '0.66', amount: '0.14' })
     const cents = (v: string) => Math.round(Number(v) * 100)
     const breakdown = draft.taxes.reduce((s, t) => s + cents(t.amount), 0)
     expect(draft.lines.reduce((s, l) => s + cents(l.taxAmount), 0)).toBe(breakdown)

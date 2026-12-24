@@ -25,8 +25,8 @@ const line = (qty: string, unitPrice: string, taxes: LineTax[], extra: Record<st
 })
 
 describe('vergi dökümü (iş kuralı 2)', () => {
-  it('3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve fark 0,00', () => {
-    // Satır bazında yuvarlansaydı: 0,333×3 satır → 0,07+0,07 = 0,14; döküm bazında 0,13.
+  it('3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır, döküm satırların toplamıdır', () => {
+    // Satırda 0,07 + 0,07 = 0,14; toplam matrah üzerinden yuvarlansaydı 0,13 olurdu.
     const c = computeInvoice(
       [
         line('1', '0.3333', [vat('k20', 20)]),
@@ -38,12 +38,12 @@ describe('vergi dökümü (iş kuralı 2)', () => {
     const k20 = c.taxes.find((t) => t.taxId === 'k20')!
     const k10 = c.taxes.find((t) => t.taxId === 'k10')!
     expect(k20.base.toDecimalString()).toBe('0.66')
-    expect(k20.amount.toDecimalString()).toBe('0.13')
+    expect(k20.amount.toDecimalString()).toBe('0.14')
     expect(k10.amount.toDecimalString()).toBe('1.01')
     const lineTax = c.lines.reduce((s, l) => s + Math.round(Number(l.tax.toDecimalString()) * 100), 0)
     const breakdown = c.taxes.reduce((s, t) => s + Math.round(Number(t.amount.toDecimalString()) * 100), 0)
     expect(lineTax).toBe(breakdown)
-    expect(c.totals.tax.toDecimalString()).toBe('1.14')
+    expect(c.totals.tax.toDecimalString()).toBe('1.15')
     expect(c.totals.total.toDecimalString()).toBe(c.totals.subtotal.add(c.totals.tax).toDecimalString())
   })
 

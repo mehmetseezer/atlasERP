@@ -364,6 +364,7 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
     await ctx.commands.dispatch(UpdateFinanceSettings, {
       autoReconcile: flag(ctx.body.autoReconcile),
       allowNegativeCash: flag(ctx.body.allowNegativeCash),
+      ...(str(ctx.body.invoiceDueDays) ? { invoiceDueDays: Number(ctx.body.invoiceDueDays) } : {}),
       version: Number(ctx.body.version) || 0,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

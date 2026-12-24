@@ -105,7 +105,8 @@ export interface SalesLineAmounts {
 
 /**
  * Satır tutarı. KDV dahil fiyatta önce KDV dahil satır tutarı bulunur, sonra satır bazında KDV
- * hariç tutara geri çevrilir ve yuvarlanır (product iş kuralı 7); KDV = dahil tutar − matrah.
+ * hariç tutara geri çevrilir ve yuvarlanır (product iş kuralı 7). KDV, faturadaki gibi matrah × oran'dır;
+ * bu yüzden satır toplamı KDV dahil fiyattan bir kuruş farklı olabilir ama faturasıyla aynıdır.
  */
 export function computeSalesLine(input: SalesLineInput): SalesLineAmounts {
   const quantity = Quantity.parse(input.qty, 'qty', QTY_SCALE)
@@ -129,9 +130,9 @@ export function computeSalesLine(input: SalesLineInput): SalesLineAmounts {
     )
   const net = back(inc.net)
   const gross = back(inc.gross)
-  const tax = inc.net.subtract(net)
+  const tax = net.multiply(input.taxRate, 'half-up')
   const withheld = tax.multiply(input.withholding, 'half-up')
-  return { gross, discount: gross.subtract(net), net, tax, withheld, total: inc.net.subtract(withheld) }
+  return { gross, discount: gross.subtract(net), net, tax, withheld, total: net.add(tax).subtract(withheld) }
 }
 
 /** Birim fiyatı yerel para birimi üzerinden başka para birimine çevirir (4 ondalık); kurlar 1 birimin yerel karşılığıdır. */

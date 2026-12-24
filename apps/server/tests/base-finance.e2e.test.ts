@@ -510,7 +510,17 @@ describe('Base finansal ana veri', () => {
     expect(taxes.text).not.toContain('@!component')
     expect((await client.get('/base/taxes?tab=codes')).text).toContain('GERÇEK USULDE KATMA DEĞER VERGİSİ')
     expect((await client.get('/base/taxes?tab=exemptions')).text).toContain('KDV tam istisna')
-    expect((await client.get('/base/taxes?tab=withholding')).text).toContain('Yük Taşimaciliği Hizmeti')
+    const withholdingTab = (await client.get('/base/taxes?tab=withholding')).text
+    expect(withholdingTab).toContain('Yük Taşimaciliği Hizmeti')
+    expect(withholdingTab).toContain('12000.00')
+    const post = (form: Record<string, string>) =>
+      client.request('POST', '/base/taxes/withholding-limit', { form: { _csrf: client.csrfToken, ...form } })
+    expect((await post({ validFrom: '2027-01-01', amount: '1.500.0' })).status).toBe(422)
+    expect((await post({ validFrom: '2027-01-01', amount: '15000,5' })).status).toBe(303)
+    const limit = (date: string) => q<{ amount: string } | null>('base.get-withholding-limit.v1', { date })
+    expect(await limit('2027-06-01')).toMatchObject({ validFrom: '2027-01-01', amount: '15000.50' })
+    expect(await limit('2026-12-31')).toMatchObject({ amount: '12000.00' })
+    expect(await limit('2020-01-01')).toBeNull()
     expect((await client.get('/base/taxes/new')).text).toContain('ya da tevkifatta kesir')
     await client.get('/base/taxes/new')
     const badTax = await client.post('/base/taxes', {

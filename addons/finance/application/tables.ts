@@ -3,6 +3,7 @@ import type { ScopedTable } from '@atlas/sdk'
 import type {
   AllocationRow,
   BankAccountRow,
+  CashClosingRow,
   CashEntryRow,
   CashboxRow,
   InstallmentRow,
@@ -31,5 +32,6 @@ export interface FinanceTables {
   reconciliations: ScopedTable<ReconciliationRow>
   moneyMoves: ScopedTable<MoneyMoveRow>
   settings: ScopedTable<SettingsRow>
+  cashClosings: ScopedTable<CashClosingRow>
   // atlas:table-types
 }

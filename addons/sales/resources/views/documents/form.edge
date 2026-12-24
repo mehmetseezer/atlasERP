@@ -77,6 +77,9 @@
               @else
                 @!component('ui::components/input', { name: 'customerPoNo', label: 'Müşteri sipariş no', value: v.customerPoNo, readonly: locked, error: err('customerPoNo') })
                 @!component('ui::components/datepicker', { name: 'requestedDate', label: 'İstenen teslim tarihi', value: v.requestedDate, disabled: locked, error: err('requestedDate') })
+                @if(options.warehouses.length)
+                  @!component('ui::components/select', { name: 'warehouseId', label: 'Sevk deposu', value: v.warehouseId, options: options.warehouses, placeholder: 'Ana depo', disabled: locked, error: err('warehouseId') })
+                @end
               @end
               @!component('ui::components/select', { name: 'salesRepUserId', label: 'Satış temsilcisi', value: v.salesRepUserId, options: options.users, searchable: options.users.length > 8, placeholder: 'Cari kartındaki', disabled: locked, error: err('salesRepUserId') })
             @end

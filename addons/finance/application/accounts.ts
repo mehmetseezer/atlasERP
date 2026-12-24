@@ -105,7 +105,7 @@ export async function accountNames(deps: FinanceDeps): Promise<(ref: AccountRef)
 const signedMove = (m: MoneyMoveRow) =>
   Money.parse(m.amount_in, m.currency_code).subtract(Money.parse(m.amount_out, m.currency_code))
 
-const movesOf = (deps: FinanceDeps, type: 'cashbox' | 'bank', id: string) =>
+export const movesOf = (deps: FinanceDeps, type: 'cashbox' | 'bank', id: string) =>
   deps.t.moneyMoves.find(
     { account_type: type, account_id: id },
     {
@@ -117,7 +117,7 @@ const movesOf = (deps: FinanceDeps, type: 'cashbox' | 'bank', id: string) =>
     }
   )
 
-const sum = (moves: readonly MoneyMoveRow[], currency: string) =>
+export const sumMoves = (moves: readonly MoneyMoveRow[], currency: string) =>
   moves.reduce((s, m) => s.add(signedMove(m)), Money.zero(currency))
 
 /**
@@ -173,7 +173,7 @@ export async function addMove(
 }
 
 function movements(moves: readonly MoneyMoveRow[], currency: string, from: string, to: string): AccountMovementsDto {
-  const opening = sum(
+  const opening = sumMoves(
     moves.filter((m) => m.date < from),
     currency
   )
@@ -326,7 +326,7 @@ export function accountQueryHandlers(deps: FinanceDeps) {
       if (list) list.push(m)
       else groups.set(m.account_id, [m])
     }
-    return (id: string, currency: string) => sum(groups.get(id) ?? [], currency)
+    return (id: string, currency: string) => sumMoves(groups.get(id) ?? [], currency)
   }
   const activeOnly = (all: boolean | undefined) => (all ? {} : { is_active: 1 })
   const readList = reader((r) => ({ includeInactive: r.bool('includeInactive') ?? false }))
@@ -353,7 +353,7 @@ export function accountQueryHandlers(deps: FinanceDeps) {
       if (!c || !(await cashboxFilter(ctx))(c)) throw notFound('Kasa')
       const moves = await movesOf(deps, 'cashbox', c.id)
       return {
-        ...toCashbox(c, sum(moves, c.currency_code)),
+        ...toCashbox(c, sumMoves(moves, c.currency_code)),
         movements: movements(moves, c.currency_code, input.from ?? '', input.to ?? ''),
       }
     },
@@ -381,7 +381,7 @@ export function accountQueryHandlers(deps: FinanceDeps) {
       if (!(await allowed(ctx, 'finance.bank-balance.read'))) return { ...toBank(b, null), movements: null }
       const moves = await movesOf(deps, 'bank', b.id)
       return {
-        ...toBank(b, sum(moves, b.currency_code)),
+        ...toBank(b, sumMoves(moves, b.currency_code)),
         movements: movements(moves, b.currency_code, input.from ?? '', input.to ?? ''),
       }
     },
@@ -457,7 +457,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
     if (before) await deps.t.cashboxes.updateVersioned({ id }, input.version!, patch)
     else await deps.t.cashboxes.insert({ id, company_id: ctx.companyId!, ...patch, version: 1, created_at: now })
     ctx.audit.resource('finance.cashbox', id)
-    return toCashbox((await deps.t.cashboxes.findOne({ id }))!, sum(await movesOf(deps, 'cashbox', id), currency))
+    return toCashbox((await deps.t.cashboxes.findOne({ id }))!, sumMoves(await movesOf(deps, 'cashbox', id), currency))
   }
 
   async function saveBank(ctx: HandlerContext, input: BankAccountInput & Partial<Ref>): Promise<BankAccountDto> {
@@ -502,7 +502,7 @@ export function accountCommandHandlers(deps: FinanceDeps) {
     const canBalance = await allowed(ctx, 'finance.bank-balance.read')
     return toBank(
       (await deps.t.bankAccounts.findOne({ id }))!,
-      canBalance ? sum(await movesOf(deps, 'bank', id), currency) : null
+      canBalance ? sumMoves(await movesOf(deps, 'bank', id), currency) : null
     )
   }
 

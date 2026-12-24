@@ -368,6 +368,7 @@ async function requestDelivery(deps: SalesDeps, ctx: Ctx, o: OrderRow, products:
     orderNo: o.number,
     customerId: o.customer_id,
     date: o.requested_date || today(ctx),
+    warehouseId: o.warehouse_id,
     lines: products.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '' })),
   })
   if (r.transferNo) await ctx.activity.note(ORDER_RESOURCE, o.id, `Sevk emri ${r.transferNo} açıldı.`)
@@ -761,6 +762,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
         orderNo: o.number,
         customerId: o.customer_id,
         date: o.requested_date > today(ctx) ? o.requested_date : today(ctx),
+        warehouseId: o.warehouse_id,
         remainder: true,
         lines: rest,
       })

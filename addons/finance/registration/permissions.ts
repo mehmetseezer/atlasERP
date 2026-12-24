@@ -26,6 +26,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.bank.read', { label: 'Banka hesaplarını görüntüle' })
   permissions.define('finance.bank.manage', { label: 'Banka hesabı tanımla, banka hareketi ve virman gir' })
   permissions.define('finance.bank-balance.read', { label: 'Banka bakiyesi ve hareketlerini görüntüle' })
+  permissions.define('finance.report.read', { label: 'KDV dökümü ve Ba/Bs mutabakat listesini görüntüle' })
   permissions.define('finance.settings.manage', { label: 'Finans ayarlarını değiştir' })
   // atlas:permissions
 }

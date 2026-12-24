@@ -6,6 +6,7 @@ import {
   CreateDeliveryOrder,
   CreateReceiptOrder,
   ListTransfersBySource,
+  ListWarehouses,
 } from '@atlas/addon-stock/contracts'
 import type { StockOrders } from '../../application/ports/catalog.ts'
 
@@ -20,12 +21,22 @@ const explain = (error: unknown) => {
 
 export function stockOrders(bus: () => CommandBus, queries: () => QueryBus): StockOrders {
   return {
+    async warehouses() {
+      try {
+        const rows = await queries().ask(ListWarehouses, { activeOnly: true })
+        return rows.map((w) => ({ id: w.id, code: w.code, name: w.name }))
+      } catch (error) {
+        if (error instanceof AuthorizationError) return undefined
+        throw error
+      }
+    },
     async deliver(input) {
       try {
         const r = await bus().dispatch(CreateDeliveryOrder, {
           source: { type: 'sales.order', id: input.orderId, no: input.orderNo },
           partnerId: input.customerId,
           date: input.date,
+          ...(input.warehouseId ? { warehouseId: input.warehouseId } : {}),
           ...(input.remainder ? { remainder: true } : {}),
           lines: input.lines.map((l) => ({
             sourceLineId: l.lineId,
@@ -62,6 +73,7 @@ export function stockOrders(bus: () => CommandBus, queries: () => QueryBus): Sto
           kind: 'return_in',
           source: { type: 'sales.return', id: input.returnId, no: input.returnNo },
           partnerId: input.customerId,
+          ...(input.warehouseId ? { warehouseId: input.warehouseId } : {}),
           date: input.date,
           lines: input.lines.map((l) => ({
             sourceLineId: l.lineId,

@@ -3,6 +3,7 @@ import type { FinanceTables } from '../application/tables.ts'
 import type {
   AllocationRow,
   BankAccountRow,
+  CashClosingRow,
   CashEntryRow,
   CashboxRow,
   InstallmentRow,
@@ -32,6 +33,7 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     reconciliations: data.table<ReconciliationRow>('finance_reconciliations'),
     moneyMoves: data.table<MoneyMoveRow>('finance_money_moves'),
     settings: data.table<SettingsRow>('finance_settings'),
+    cashClosings: data.table<CashClosingRow>('finance_cash_closings'),
     // atlas:tables
   }
 }

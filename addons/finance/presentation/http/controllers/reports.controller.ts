@@ -1,0 +1,315 @@
+/** Finans · Raporlar (Modül Kitapçığı finance, "Raporlar"): KDV dökümü, Ba/Bs listesi, kasa raporu, faturasız sevkler. */
+import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  CloseCashDay,
+  GetCashReport,
+  GetPartnerTurnover,
+  GetVatReport,
+  ListUninvoicedDispatches,
+  type InvoiceTypeDto,
+} from '../../../contracts/index.ts'
+import { dmy, formFailure, rateLabel, str, trMoney, type FormFailure } from '../form-errors.ts'
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const ID = /^[0-9A-Za-z_-]{1,64}$/
+const TYPE: Record<InvoiceTypeDto, string> = {
+  sale: 'Satış',
+  purchase: 'Alış',
+  sale_return: 'Satış iadesi',
+  purchase_return: 'Alış iadesi',
+}
+
+/** Adres çubuğundan dönem; ters girilen uçlar yer değiştirir. */
+function period(source: Readonly<Record<string, unknown>>): { from?: string; to?: string } {
+  const [from, to] = [str(source.from), str(source.to)].map((v) => (DATE.test(v) ? v : ''))
+  if (from && to && from > to) return { from: to, to: from }
+  return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
+}
+const queryText = (values: Record<string, string>) =>
+  `?${Object.entries(values)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&')}`
+const csv = (name: string, header: string[], rows: string[][]): HttpResponse => ({
+  kind: 'download',
+  filename: `${name}.csv`,
+  contentType: 'text/csv; charset=utf-8',
+  body: toCsv(header, rows),
+})
+const periodText = (r: { from: string; to: string }) => `${dmy(r.from)} – ${dmy(r.to)}`
+
+// --- KDV dökümü ---------------------------------------------------------------------------------
+
+export async function vat(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetVatReport, period(ctx.query))
+  const negative = r.totals.difference.startsWith('-')
+  const amounts = (v: { base: string; vat: string; withheld: string }) => ({
+    base: trMoney(v.base),
+    vat: trMoney(v.vat),
+    withheld: Number(v.withheld) ? trMoney(v.withheld) : '–',
+  })
+  const rows = (list: typeof r.output) =>
+    list.map((v) => ({
+      ...amounts(v),
+      type: TYPE[v.type],
+      rate: `${rateLabel(v.rate)}${v.exemptionCode ? ` · istisna ${v.exemptionCode}` : ''}`,
+      count: v.count,
+      declared: trMoney(v.declared),
+    }))
+  return respond.view('finance::reports/vat', {
+    from: r.from,
+    to: r.to,
+    periodText: periodText(r),
+    empty: r.documents.length === 0,
+    tiles: [
+      { title: 'Hesaplanan KDV', value: trMoney(r.totals.output), icon: 'ti ti-arrow-up' },
+      { title: 'İndirilecek KDV', value: trMoney(r.totals.input), icon: 'ti ti-arrow-down' },
+      {
+        title: negative ? 'Fark (devreden yönünde)' : 'Fark (ödenecek yönünde)',
+        value: trMoney(negative ? r.totals.difference.slice(1) : r.totals.difference),
+        icon: 'ti ti-receipt-2',
+      },
+      { title: 'Sorumlu sıfatıyla KDV (2 No.lu)', value: trMoney(r.totals.reverseCharge), icon: 'ti ti-user-check' },
+    ],
+    sections: [
+      { title: 'Hesaplanan KDV', rows: rows(r.output), total: trMoney(r.totals.output) },
+      { title: 'İndirilecek KDV', rows: rows(r.input), total: trMoney(r.totals.input) },
+    ],
+    withholding: r.withholding.map((w) => ({ ...amounts(w), type: TYPE[w.type], code: w.code, count: w.count })),
+    links: {
+      self: ctx.url('reports.vat'),
+      export: `${ctx.url('reports.vat-export')}${queryText({ from: r.from, to: r.to })}`,
+    },
+  })
+}
+
+export async function vatExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetVatReport, period(ctx.query))
+  return csv(
+    `kdv-dokumu-${r.from}-${r.to}`,
+    [
+      'Tarih',
+      'Fatura no',
+      'Tür',
+      'Cari',
+      'KDV oranı',
+      'Matrah (TRY)',
+      'KDV (TRY)',
+      'Tevkifat kodu',
+      'Tevkif edilen (TRY)',
+      'İstisna kodu',
+    ],
+    r.documents.map((d) => [
+      d.date,
+      d.number,
+      TYPE[d.type],
+      d.partnerName,
+      rateLabel(d.rate),
+      d.base,
+      d.vat,
+      d.withholdingCode,
+      d.withheld,
+      d.exemptionCode,
+    ])
+  )
+}
+
+// --- Ba/Bs mutabakat listesi --------------------------------------------------------------------
+
+function turnoverFilter(ctx: HttpRequestContext) {
+  const threshold = str(ctx.query.threshold).trim()
+  return {
+    side: ctx.query.side === 'ba' ? ('ba' as const) : ('bs' as const),
+    ...period(ctx.query),
+    ...(/^\d{1,12}(?:[.,]\d{1,2})?$/.test(threshold) ? { threshold } : {}),
+  }
+}
+
+export async function turnover(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetPartnerTurnover, turnoverFilter(ctx))
+  const self = ctx.url('reports.turnover')
+  const threshold = r.threshold.replace(/\.00$/, '').replace('.', ',')
+  const query = (side: string) => queryText({ side, from: r.from, to: r.to, threshold })
+  const canLedger = await ctx.can('finance.ledger.read')
+  return respond.view('finance::reports/turnover', {
+    side: r.side,
+    from: r.from,
+    to: r.to,
+    threshold,
+    periodText: periodText(r),
+    tabs: [
+      { label: 'Bs · satışlar', href: `${self}${query('bs')}`, active: r.side === 'bs' },
+      { label: 'Ba · alışlar', href: `${self}${query('ba')}`, active: r.side === 'ba' },
+    ],
+    rows: r.rows.map((p) => ({
+      name: p.partnerName || p.partnerId,
+      code: p.partnerCode,
+      taxNumber: p.taxNumber || '–',
+      count: p.count,
+      total: trMoney(p.total),
+      href: canLedger ? ctx.url('partners.show', { id: p.partnerId }) : '',
+    })),
+    total: trMoney(r.total),
+    links: { self, export: `${ctx.url('reports.turnover-export')}${query(r.side)}` },
+  })
+}
+
+export async function turnoverExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetPartnerTurnover, turnoverFilter(ctx))
+  return csv(
+    `${r.side}-mutabakat-${r.from}-${r.to}`,
+    ['Cari kodu', 'Cari', 'VKN/TCKN', 'Belge sayısı', 'KDV hariç tutar (TRY)'],
+    r.rows.map((p) => [p.partnerCode, p.partnerName, p.taxNumber, String(p.count), p.total])
+  )
+}
+
+// --- Kasa raporu ve gün sonu --------------------------------------------------------------------
+
+type CashExtra = { failure?: FormFailure; saved?: string; values?: Record<string, string> }
+
+const cashFilter = (source: Readonly<Record<string, unknown>>) => ({
+  ...period(source),
+  ...(ID.test(str(source.cashboxId)) ? { cashboxId: str(source.cashboxId) } : {}),
+})
+
+async function cashPage(
+  ctx: HttpRequestContext,
+  source: Readonly<Record<string, unknown>>,
+  extra: CashExtra,
+  status?: number
+): Promise<HttpResponse> {
+  const { cashboxId = '', ...range } = cashFilter(source)
+  const [r, canClose] = await Promise.all([ctx.queries.ask(GetCashReport, range), ctx.can('finance.cash.manage')])
+  const shown = r.cashboxes.filter((b) => (cashboxId ? b.cashboxId === cashboxId : b.isActive || b.days.length))
+  const options = r.cashboxes.map((b) => ({ value: b.cashboxId, label: `${b.code} · ${b.name}` }))
+  return respond.view(
+    'finance::reports/cash',
+    {
+      from: r.from,
+      to: r.to,
+      cashboxId,
+      periodText: periodText(r),
+      options,
+      canClose: canClose && options.length > 0,
+      values: {
+        closeCashboxId: cashboxId || (shown[0]?.cashboxId ?? ''),
+        date: r.to,
+        counted: '',
+        note: '',
+        ...extra.values,
+      },
+      boxes: shown.map((b) => ({
+        title: `${b.code} · ${b.name}`,
+        currency: b.currencyCode,
+        opening: trMoney(b.opening),
+        totalIn: trMoney(b.totalIn),
+        totalOut: trMoney(b.totalOut),
+        closing: trMoney(b.closing),
+        href: `${ctx.url('cashboxes.show', { id: b.cashboxId })}${queryText({ from: r.from, to: r.to })}`,
+        days: b.days.map((d) => ({
+          date: dmy(d.date),
+          opening: trMoney(d.opening),
+          in: trMoney(d.totalIn),
+          out: trMoney(d.totalOut),
+          closing: trMoney(d.closing),
+          counted: d.count ? trMoney(d.count.counted) : '–',
+          difference: d.count ? trMoney(d.count.difference) : '–',
+          off: !!d.count && Number(d.count.difference) !== 0,
+          note: d.count?.note ?? '',
+          stale: d.count?.stale ?? false,
+        })),
+      })),
+      links: {
+        self: ctx.url('reports.cash'),
+        close: ctx.url('reports.cash-close'),
+        export: `${ctx.url('reports.cash-export')}${queryText({ from: r.from, to: r.to, cashboxId })}`,
+      },
+      ...(extra.failure ? { failure: extra.failure } : {}),
+      ...(extra.saved ? { saved: extra.saved } : {}),
+    },
+    status
+  )
+}
+
+export const cash = (ctx: HttpRequestContext) =>
+  cashPage(ctx, ctx.query, ctx.query.saved === '1' ? { saved: 'Gün sonu kaydedildi.' } : {})
+
+export async function cashExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetCashReport, cashFilter(ctx.query))
+  return csv(
+    `kasa-raporu-${r.from}-${r.to}`,
+    [
+      'Kasa kodu',
+      'Kasa',
+      'Para birimi',
+      'Tarih',
+      'Açılış',
+      'Giriş',
+      'Çıkış',
+      'Kapanış',
+      'Sayılan',
+      'Fark',
+      'Açıklama',
+      'Sayımdan sonra değişti',
+    ],
+    r.cashboxes.flatMap((b) =>
+      b.days.map((d) => [
+        b.code,
+        b.name,
+        b.currencyCode,
+        d.date,
+        d.opening,
+        d.totalIn,
+        d.totalOut,
+        d.closing,
+        d.count?.counted ?? '',
+        d.count?.difference ?? '',
+        d.count?.note ?? '',
+        d.count?.stale ? 'Evet' : '',
+      ])
+    )
+  )
+}
+
+export async function closeDay(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const values = Object.fromEntries(
+    ['closeCashboxId', 'date', 'counted', 'note'].map((k) => [k, str(ctx.body[k]).trim()])
+  )
+  // Dönem ve kasa süzgeci sayımdan sonra korunur; sayılan gün dönemin dışındaysa dönem ona uzatılır.
+  const view = { ...cashFilter(ctx.body) }
+  try {
+    await ctx.commands.dispatch(CloseCashDay, {
+      cashboxId: values.closeCashboxId!,
+      date: values.date!,
+      counted: values.counted!,
+      ...(values.note ? { note: values.note } : {}),
+    })
+    const date = values.date!
+    const from = view.from && view.from > date ? date : (view.from ?? '')
+    const to = view.to && view.to < date ? date : (view.to ?? '')
+    const query = queryText({ from, to, cashboxId: view.cashboxId ?? '', saved: '1' })
+    return respond.redirect(`${ctx.url('reports.cash')}${query}`)
+  } catch (error) {
+    return cashPage(ctx, ctx.body, { failure: formFailure(error), values }, 422)
+  }
+}
+
+// --- Faturalanmamış sevkler ---------------------------------------------------------------------
+
+export async function dispatches(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(ListUninvoicedDispatches, {})
+  return respond.view('finance::reports/dispatches', {
+    available: r.available,
+    dueDays: r.dueDays,
+    overdueCount: r.overdueCount,
+    rows: r.rows.map((d) => ({
+      no: d.dispatchNo,
+      date: dmy(d.date),
+      partner: d.partnerName || d.partnerId,
+      source: d.sourceNo,
+      href: d.href,
+      days: d.days,
+      overdue: d.overdue,
+    })),
+  })
+}

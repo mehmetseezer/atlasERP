@@ -15,7 +15,9 @@ import {
   ListTaxExemptions,
   ListCurrencyRateHistory,
   ComputePaymentSchedule,
+  ListWithholdingLimits,
   ListWithholdingTypes,
+  SetWithholdingLimit,
   RequestCurrencyRateImport,
   SetCurrencyRate,
   UpdateCurrency,
@@ -306,43 +308,72 @@ function withRateField(failure: FormFailure): FormFailure {
   return { ...failure, fields }
 }
 
-export async function taxes(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tab = ['withholding', 'exemptions', 'codes'].includes(String(ctx.query.tab)) ? String(ctx.query.tab) : 'taxes'
-  const [list, withholding, exemptions, codes] = await Promise.all([
+export const taxes = (ctx: HttpRequestContext) => taxesPage(ctx, {})
+
+export async function withholdingLimitSet(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const values = { validFrom: str(ctx.body.validFrom), amount: str(ctx.body.amount) }
+  try {
+    await ctx.commands.dispatch(SetWithholdingLimit, values)
+    return respond.redirect(`${ctx.url('taxes.index')}?tab=withholding&saved=1`)
+  } catch (error) {
+    return taxesPage(ctx, { failure: formFailure(error), limitValues: values, tab: 'withholding' }, 422)
+  }
+}
+
+async function taxesPage(
+  ctx: HttpRequestContext,
+  extra: { failure?: FormFailure; limitValues?: Record<string, string>; tab?: string },
+  status?: number
+): Promise<HttpResponse> {
+  const asked = extra.tab ?? String(ctx.query.tab)
+  const tab = ['withholding', 'exemptions', 'codes'].includes(asked) ? asked : 'taxes'
+  const [list, withholding, exemptions, codes, limits] = await Promise.all([
     tab === 'taxes' ? ctx.queries.ask(ListTaxes, { includeInactive: true }) : Promise.resolve([]),
     tab === 'withholding' ? ctx.queries.ask(ListWithholdingTypes, {}) : Promise.resolve([]),
     tab === 'exemptions' ? ctx.queries.ask(ListTaxExemptions, {}) : Promise.resolve([]),
     tab === 'codes' ? ctx.queries.ask(ListTaxCodes, {}) : Promise.resolve([]),
+    tab === 'withholding' ? ctx.queries.ask(ListWithholdingLimits, {}) : Promise.resolve([]),
   ])
   const base = ctx.url('taxes.index')
-  return respond.view('base::finance/taxes/index', {
-    tab,
-    taxes: list,
-    withholding,
-    exemptions,
-    codes,
-    today: today(),
-    typeLabels: TAX_TYPE_LABELS,
-    scopeLabels: SCOPE_LABELS,
-    exemptionTypeLabels: {
-      vat_partial: 'KDV kısmi istisna',
-      vat_full: 'KDV tam istisna',
-      vat_other: 'Diğer işlem türü',
-      excise: 'ÖTV istisna',
-      accommodation: 'Konaklama vergisi istisna',
-      special_base: 'Özel matrah',
-      export_registered: 'İhraç kayıtlı satış',
+  return respond.view(
+    'base::finance/taxes/index',
+    {
+      tab,
+      taxes: list,
+      withholding,
+      exemptions,
+      codes,
+      limits,
+      // Sınır her yıl değişir: bu yıl için kayıt girilmemişse uyarı çıkar.
+      limitMissing: tab === 'withholding' && !limits.some((l) => l.validFrom.slice(0, 4) === today().slice(0, 4)),
+      limitValues: extra.limitValues ?? { validFrom: '', amount: '' },
+      saved: tab === 'withholding' && ctx.query.saved === '1' ? 'Tevkifat sınırı kaydedildi.' : '',
+      failure: extra.failure,
+      today: today(),
+      typeLabels: TAX_TYPE_LABELS,
+      scopeLabels: SCOPE_LABELS,
+      exemptionTypeLabels: {
+        vat_partial: 'KDV kısmi istisna',
+        vat_full: 'KDV tam istisna',
+        vat_other: 'Diğer işlem türü',
+        excise: 'ÖTV istisna',
+        accommodation: 'Konaklama vergisi istisna',
+        special_base: 'Özel matrah',
+        export_registered: 'İhraç kayıtlı satış',
+      },
+      canManage: await ctx.can(TAX_MANAGE),
+      links: {
+        taxes: base,
+        withholding: `${base}?tab=withholding`,
+        exemptions: `${base}?tab=exemptions`,
+        codes: `${base}?tab=codes`,
+        create: ctx.url('taxes.new'),
+        limit: ctx.url('taxes.withholding-limit'),
+        show: (id: string) => ctx.url('taxes.show', { id }),
+      },
     },
-    canManage: await ctx.can(TAX_MANAGE),
-    links: {
-      taxes: base,
-      withholding: `${base}?tab=withholding`,
-      exemptions: `${base}?tab=exemptions`,
-      codes: `${base}?tab=codes`,
-      create: ctx.url('taxes.new'),
-      show: (id: string) => ctx.url('taxes.show', { id }),
-    },
-  })
+    status
+  )
 }
 
 async function taxForm(

@@ -1,0 +1,84 @@
+{{-- Finans · KDV dökümü (Modül Kitapçığı finance, "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'KDV dökümü', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: empty ? [] : [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'KDV dökümü',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'KDV dökümü' }],
+    meta: [{ text: periodText }, { text: 'Kesinleşmiş faturalar' }, { text: 'Tutarlar TRY' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+  </form>
+  <div class="ax-tiles">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  <div style="height: 16px"></div>
+  @if(empty)
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'Bu dönemde KDV’li fatura yok', description: 'Yalnızca kesinleşmiş faturalar dökümde yer alır.' })
+  @else
+    @each(s in sections)
+      @if(s.rows.length)
+        <h2 style="margin: 16px 0 8px; font-size: 15px">{{ s.title }}</h2>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tür</th>
+            <th scope="col">Oran</th>
+            <th scope="col" class="ax-num">Fatura</th>
+            <th scope="col" class="ax-num">Matrah</th>
+            <th scope="col" class="ax-num">KDV</th>
+            <th scope="col" class="ax-num">Tevkif edilen</th>
+            <th scope="col" class="ax-num">Beyana giren</th>
+          @end
+          @each(r in s.rows)
+            <tr>
+              <td>{{ r.type }}</td>
+              <td>{{ r.rate }}</td>
+              <td class="ax-num">{{ r.count }}</td>
+              <td class="ax-num">{{ r.base }}</td>
+              <td class="ax-num">{{ r.vat }}</td>
+              <td class="ax-num">{{ r.withheld }}</td>
+              <td class="ax-num">{{ r.declared }}</td>
+            </tr>
+          @end
+          <tr>
+            <td style="font-weight: 600" colspan="6">Toplam</td>
+            <td class="ax-num" style="font-weight: 600">{{ s.total }}</td>
+          </tr>
+        @end
+      @end
+    @end
+    @if(withholding.length)
+      <h2 style="margin: 16px 0 8px; font-size: 15px">Tevkifat</h2>
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Tür</th>
+          <th scope="col">Tevkifat kodu</th>
+          <th scope="col" class="ax-num">Fatura</th>
+          <th scope="col" class="ax-num">Matrah</th>
+          <th scope="col" class="ax-num">KDV</th>
+          <th scope="col" class="ax-num">Tevkif edilen</th>
+        @end
+        @each(w in withholding)
+          <tr>
+            <td>{{ w.type }}</td>
+            <td class="ax-mono">{{ w.code }}</td>
+            <td class="ax-num">{{ w.count }}</td>
+            <td class="ax-num">{{ w.base }}</td>
+            <td class="ax-num">{{ w.vat }}</td>
+            <td class="ax-num">{{ w.withheld }}</td>
+          </tr>
+        @end
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Dönem fatura tarihine göredir; dövizli faturalar belge kuruyla TRY’ye çevrilir. Tevkifatlı alışta KDV’nin tamamı indirilecek sütunundadır, tevkif edilen kısım 2 No.lu beyannameyle ayrıca ödenir. Önceki dönemden devreden KDV bu dökümde yoktur; beyanname yerine geçmez.</p>
+  @end
+@end

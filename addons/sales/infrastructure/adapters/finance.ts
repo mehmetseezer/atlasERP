@@ -14,8 +14,10 @@ import {
   GetPartnerExposure,
   GetSourceReturn,
   ListInvoicesBySource,
+  UninvoicedDispatches,
 } from '@atlas/addon-finance/contracts'
 import { invoicePostBlocker } from '../../application/fulfilment.ts'
+import { uninvoicedDispatches } from '../../application/invoicing.ts'
 import type { SalesTables } from '../../application/rows.ts'
 import type { Finance, Modules, ReturnInvoiceRequest } from '../../application/ports/catalog.ts'
 
@@ -144,4 +146,6 @@ export function registerInvoiceChecks(extensions: ExtensionRegistry, t: SalesTab
     )
     return blocker ? deny(blocker) : allow
   })
+  // Sevk edilmiş ama faturası kesinleşmemiş irsaliyeler (finance iş kuralı 4)
+  extensions.provide(UninvoicedDispatches, () => uninvoicedDispatches(t))
 }

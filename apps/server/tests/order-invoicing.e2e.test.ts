@@ -209,6 +209,65 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     expect((await app.getInvoice(again.invoiceId)).lines[0]!.qty).toBe('4')
   })
 
+  it('KDV satır satır yuvarlanır: siparişle faturasının vergisi ve toplamı aynıdır (iş kuralı 2)', async () => {
+    const line = { variantId: app.variantId, qty: '1', unitPrice: '0.33' }
+    const o = await app.sale({ invoicePolicy: 'ordered', lines: [line, line, line] })
+    const order = await app.q<{ totals: { tax: string; total: string } }>('sales.get-order.v1', { id: o.id })
+    const invoice = await app.getInvoice((await app.invoiceSale(o.id)).invoiceId)
+    // Satır başına 0,066 → 0,07; toplamdan yuvarlansaydı 0,20 olurdu.
+    expect(invoice.totals).toMatchObject({ subtotal: '0.99', tax: '0.21', total: '1.20' })
+    expect(order.totals).toMatchObject({ tax: '0.21', total: '1.20' })
+    const posted = await app.post(invoice.id)
+    expect(posted.totals.total).toBe('1.20')
+    await app.drain()
+  })
+
+  it('sevk emri siparişte seçilen depodan açılır; seçilmezse ana depodan', async () => {
+    const warehouse = (code: string, name: string) =>
+      app.run<{ id: string; version: number }>('stock.create-warehouse.v1', { code, name })
+    const branch = await warehouse('SUBE', 'Şube')
+    const warehouseOf = async (id: string) =>
+      (
+        await app.q<Array<{ warehouseId: string }>>('stock.list-transfers-by-source.v1', { type: 'sales.order', id })
+      )[0]!.warehouseId
+    const main = await warehouseOf((await app.sale()).id)
+    const o = await app.sale({ warehouseId: branch.id })
+    expect(main).not.toBe(branch.id)
+    expect(await warehouseOf(o.id)).toBe(branch.id)
+    expect((await app.getSale(o.id)) as unknown as { warehouseId: string }).toMatchObject({ warehouseId: branch.id })
+    await expect(app.sale({ warehouseId: '01ARZ3NDEKTSV4RRFFQ69G5FAV' })).rejects.toThrow()
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    expect((await client.request('GET', '/sales/orders/new')).text).toContain('Sevk deposu')
+  })
+
+  it('faturası kesinleşmeyen sevk finansta listelenir, kesinleşince düşer (finance iş kuralı 4)', async () => {
+    const o = await app.sale()
+    const [first, second] = [await move('sales.order', o.id, '4'), await move('sales.order', o.id, '6')]
+    const open = async () =>
+      (
+        await app.q<{ available: boolean; rows: Array<{ dispatchNo: string; sourceNo: string; overdue: boolean }> }>(
+          'finance.list-uninvoiced-dispatches.v1',
+          {}
+        )
+      ).rows
+        .filter((r) => r.sourceNo === o.number)
+        .map((r) => r.dispatchNo)
+    expect(await open()).toEqual([first, second])
+    const { invoiceId } = await app.invoiceSale(o.id)
+    // Taslak fatura düzenlenmiş sayılmaz.
+    expect(await open()).toEqual([first, second])
+    const draft = await app.getInvoice(invoiceId)
+    expect(draft.lines[0]!.qty).toBe('10')
+    await app.post(invoiceId)
+    await app.drain()
+    expect(await open()).toEqual([])
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    expect((await client.request('GET', '/finance/workspace')).text).toContain('7 günü geçen faturasız sevk')
+    expect((await client.request('GET', '/finance/reports/dispatches')).status).toBe(200)
+  })
+
   it('taslak silinince yeniden faturalanır; açık taslak varken sipariş iptal edilemez', async () => {
     const o = await app.sale({ invoicePolicy: 'ordered' })
     const first = await app.invoiceSale(o.id)

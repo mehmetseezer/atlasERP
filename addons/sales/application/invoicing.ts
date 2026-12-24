@@ -17,16 +17,18 @@ import {
   effectiveInvoicePolicy,
   invoicePrice,
   invoiceableQty,
+  qty as parseQty,
   qtyText,
   uninvoicedDeliveries,
 } from '../domain/fulfilment.ts'
 import { ORDER_RESOURCE, O_READ, type SalesDeps } from './deps.ts'
 import { assertStatus, assertVisible } from './documents.ts'
 import type { SourceInvoiceRef } from './ports/catalog.ts'
-import type { OrderLineRow, OrderRow } from './rows.ts'
+import type { MoveRow, OrderLineRow, OrderRow, SalesTables } from './rows.ts'
 
-const INVOICEABLE = ['confirmed', 'done']
+const INVOICEABLE = ['confirmed', 'done'] as const
 
+const isInvoiceable = (status: OrderRow['status']) => INVOICEABLE.some((s) => s === status)
 const isOpen = (i: SourceInvoiceRef) => i.status === 'draft' || i.status === 'pending_approval'
 
 /** Faturalanabilir miktarı olan satırlar. */
@@ -43,13 +45,59 @@ const invoiceableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
 const orderLines = (deps: SalesDeps, id: string) =>
   deps.t.orderLines.find({ document_id: id }, { orderBy: [['sequence', 'asc']] })
 
+/** Sevk hareketleri, irsaliye numarası ve sevk tarihiyle. */
+const deliveriesOf = (moves: readonly MoveRow[]) =>
+  moves
+    .filter((m) => m.kind === 'delivery' && m.source_type === 'stock.delivery' && !m.is_cancelled)
+    .map((m) => ({
+      documentId: m.source_id,
+      lineId: m.order_line_id,
+      qty: m.qty,
+      no: m.source_no,
+      date: localDate(new Date(m.created_at)),
+    }))
+
+/**
+ * Faturası kesinleşmemiş sevkler (finance iş kuralı 4). İade edilip faturalanması gerekmeyen miktar
+ * da faturalanmış gibi en eski sevkten düşülür.
+ */
+export async function uninvoicedDispatches(t: Pick<SalesTables, 'orders' | 'orderLines' | 'moves'>) {
+  const [byStatus, lines] = await Promise.all([
+    Promise.all(INVOICEABLE.map((status) => t.orders.find({ status }))),
+    t.orderLines.find({ type: 'product' }),
+  ])
+  const settledQty = (l: OrderLineRow) => parseQty(l.qty_invoiced).add(parseQty(l.qty_waived))
+  // Fatura durumuna değil miktara bakılır: tamamı faturalanmış siparişte de fazla sevk kalabilir.
+  const open = new Set(
+    lines.filter((l) => parseQty(l.qty_delivered).compare(settledQty(l)) > 0).map((l) => l.document_id)
+  )
+  const orders = byStatus.flat().filter((o) => open.has(o.id))
+  const moves =
+    orders.length <= 20
+      ? (await Promise.all(orders.map((o) => t.moves.find({ order_id: o.id, kind: 'delivery' })))).flat()
+      : await t.moves.find({ kind: 'delivery', is_cancelled: 0 })
+  const movesByOrder = Map.groupBy(
+    moves.toSorted((x, y) => x.created_at.localeCompare(y.created_at)),
+    (m) => m.order_id
+  )
+  const settled = new Map(lines.filter((l) => open.has(l.document_id)).map((l) => [l.id, qtyText(settledQty(l))]))
+  return orders.flatMap((o) =>
+    uninvoicedDeliveries(deliveriesOf(movesByOrder.get(o.id) ?? []), settled).map(({ no, date }) => ({
+      dispatchNo: no,
+      date,
+      partnerId: o.customer_id,
+      sourceNo: o.number,
+      href: `/sales/orders/${o.id}`,
+    }))
+  )
+}
+
 /**
  * Faturası açılmış sipariş iptal edilemez (iş kuralı 9): taslak da sayılır, yoksa iptal edilmiş
  * siparişin faturası kesinleşebilir. Satış faturalarını göremeyen kullanıcıda denetlenemez.
  */
 export async function assertNoOpenInvoice(deps: SalesDeps, ctx: Pick<HandlerContext, 'can'>, o: OrderRow) {
-  if (!INVOICEABLE.includes(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
-    return
+  if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read'))) return
   if ((await deps.finance.invoicesOf(o.id)).some(isOpen))
     throw new DomainError('Siparişin kesinleşmemiş satış faturası var; önce o taslağı silin.')
 }
@@ -63,7 +111,7 @@ export function invoicingQueryHandlers(deps: SalesDeps) {
       const row = await deps.t.orders.findOne({ id: input.id })
       if (!row) throw new NotFoundError('Sipariş bulunamadı.')
       const o = await assertVisible(ctx, row, 'sipariş')
-      if (!INVOICEABLE.includes(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
+      if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
         return none
       const open = (await deps.finance.invoicesOf(o.id)).find(isOpen)
       if (open) return { canInvoice: false, openInvoiceId: open.id }
@@ -114,16 +162,7 @@ export function invoicingCommandHandlers(deps: SalesDeps) {
               : 'Faturalanacak miktar yok: sipariş miktarının tamamı faturalanmış ya da iade edilmiş.'
           )
         const billed = new Set(billable.map((b) => b.line.id))
-        const deliveries = moves
-          .filter((m) => m.kind === 'delivery' && m.source_type === 'stock.delivery' && !m.is_cancelled)
-          .filter((m) => billed.has(m.order_line_id))
-          .map((m) => ({
-            documentId: m.source_id,
-            lineId: m.order_line_id,
-            qty: m.qty,
-            no: m.source_no,
-            date: localDate(new Date(m.created_at)),
-          }))
+        const deliveries = deliveriesOf(moves.filter((m) => billed.has(m.order_line_id)))
         const { id: invoiceId } = await deps.finance.draftInvoice({
           orderId: o.id,
           partnerId: o.customer_id,

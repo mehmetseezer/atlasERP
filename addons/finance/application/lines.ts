@@ -3,12 +3,13 @@
  * ürün varsayılanları (birim, vergi, belirlenmiş alıcı tevkifatı), girdi denetimi, vergi dökümü ve
  * tutarlar. Satırlar her kayıtta baştan hesaplanır.
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
 import { ID, InputReader, type InputIssue } from '@atlas/sdk'
 import type { AccountRoleDto, InvoiceLineInput, InvoiceLineSourceDto } from '../contracts/index.ts'
 import {
   TYPE_INFO,
   computeInvoice,
+  isReturn,
   normalizeQty,
   parsePercent,
   rateText,
@@ -17,9 +18,9 @@ import {
   type InvoiceType,
   type LineTax,
 } from '../domain/invoice.ts'
-import type { FinanceDeps } from './deps.ts'
+import { LOCAL_CURRENCY, type FinanceDeps } from './deps.ts'
 import type { PartnerRef, ResolvedTax } from './ports/catalog.ts'
-import type { InvoiceLineRow, InvoiceTaxRow } from './rows.ts'
+import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow } from './rows.ts'
 
 export const QTY = /^\d{1,12}(?:[.,]\d{1,3})?$/
 export const PRICE = /^\d{1,15}(?:[.,]\d{1,4})?$/
@@ -108,15 +109,63 @@ export type BuildLineInput = InvoiceLineInput & { readonly returnOfLineId?: stri
 export interface LineContext {
   readonly type: InvoiceType
   readonly currency: string
+  /** Belge kuru: 1 birimin TL karşılığı */
+  readonly rate: string
   readonly date: string
   readonly partner: PartnerRef
   /** Satırlar asıl faturadan kopyalandı: ürün tanımına bakılmaz (ürün artık satılmıyor olabilir) */
   readonly copied?: boolean
 }
 
+/** Aynı tevkifat kodundaki satırların KDV dahil toplamı sınırı aşmayan kodlar. */
+function codesBelowLimit(
+  lines: ReadonlyArray<{ readonly code: string; readonly gross: Money }>,
+  rate: string,
+  limit: string
+): Set<string> {
+  const max = Money.parse(limit, LOCAL_CURRENCY)
+  const below = new Set<string>()
+  for (const [code, group] of Map.groupBy(lines, (l) => l.code)) {
+    const total = group.map((l) => l.gross).reduce((a, b) => a.add(b))
+    const local = total.currency === LOCAL_CURRENCY ? total : convertMoney(total, rate, LOCAL_CURRENCY)
+    if (local.compare(max) <= 0) below.add(code)
+  }
+  return below
+}
+const isPartial = (r: { numerator: number; denominator: number }) => r.numerator < r.denominator
+
+/**
+ * Taslakta elle seçilmiş, sınırı aşmayan tevkifat kodları (uyarı). Kaynağı olan satırın kodu
+ * siparişin tamamına göre belirlendiğinden sayılmaz.
+ */
+export async function withholdingBelowLimit(
+  deps: FinanceDeps,
+  invoice: Pick<InvoiceRow, 'type' | 'currency_code' | 'rate' | 'invoice_date'>,
+  lines: readonly InvoiceLineRow[]
+): Promise<{ codes: string[]; limit: string } | null> {
+  const coded = lines.filter((l) => l.withholding_code)
+  if (!coded.length || isReturn(invoice.type)) return null
+  const [limit, types] = await Promise.all([deps.refs.withholdingLimit(invoice.invoice_date), deps.refs.withholdings()])
+  if (!limit) return null
+  const partial = new Set(types.filter((w) => isPartial(w.rate)).map((w) => w.code))
+  const money = (text: string) => Money.parse(text, invoice.currency_code)
+  const below = codesBelowLimit(
+    coded.map((l) => ({ code: l.withholding_code, gross: money(l.net_amount).add(money(l.tax_amount)) })),
+    invoice.rate,
+    limit
+  )
+  const codes = new Set(
+    coded
+      .filter((l) => !l.source_type && partial.has(l.withholding_code) && below.has(l.withholding_code))
+      .map((l) => l.withholding_code)
+  )
+  return codes.size ? { codes: [...codes].sort(), limit } : null
+}
+
 /**
  * Satırları tamamlar, denetler ve hesaplar. Ürün seçiliyse boş birim ve vergiler ürünün satış/alış
- * tanımından gelir; belirlenmiş alıcıya satışta ürünün vergi grubundaki tevkifat kodu uygulanır.
+ * tanımından gelir; belirlenmiş alıcıya satışta ürünün vergi grubundaki tevkifat kodu uygulanır. Bu
+ * kendiliğinden gelen kod, tutar kısmi tevkifatın alt sınırını aşmıyorsa düşer (iş kuralı 3).
  */
 export async function buildLines(
   deps: FinanceDeps,
@@ -135,6 +184,8 @@ export async function buildLines(
   const exemptCodes = new Set(exemptions.map((e) => e.code))
   const unitCodes = new Set(units.map((u) => u.code))
   const variants = productInstalled ? new Map((await deps.products.variants()).map((v) => [v.id, v])) : new Map()
+  /** Tevkifat kodu kullanıcıdan ya da kaynaktan değil, alıcı tanımından gelen satırlar */
+  const automatic = new Set<number>()
   const domain: DomainLine[] = []
   const rows: Array<Omit<BuiltLineRow, 'discount_amount' | 'net_amount' | 'tax_amount' | 'withheld_amount'>> = []
   for (const [i, input] of inputs.entries()) {
@@ -154,8 +205,10 @@ export async function buildLines(
             const s = await deps.products.sellable(input.variantId, ctx.date)
             uom ||= s.uomCode
             taxIds ??= s.taxIds
-            if (!input.withholdingCode && ctx.partner.isDesignatedBuyer && ctx.type === 'sale')
+            if (!input.withholdingCode && ctx.partner.isDesignatedBuyer && ctx.type === 'sale' && s.withholdingCode) {
               withholdingCode = s.withholdingCode
+              automatic.add(i)
+            }
           } else {
             const p = await deps.products.purchasable(input.variantId)
             uom ||= p.uomCode
@@ -216,7 +269,26 @@ export async function buildLines(
       return_of_line_id: input.returnOfLineId ?? null,
     })
   }
-  const computation = computeInvoice(issues.length ? [] : domain, ctx.currency)
+  let computation = computeInvoice(issues.length ? [] : domain, ctx.currency)
+  const limit = automatic.size && !issues.length ? await deps.refs.withholdingLimit(ctx.date) : undefined
+  if (limit) {
+    const below = codesBelowLimit(
+      domain.flatMap((l, i) => {
+        const a = computation.lines[i]!
+        return l.withholding && isPartial(l.withholding.rate)
+          ? [{ code: l.withholding.code, gross: a.net.add(a.tax) }]
+          : []
+      }),
+      ctx.rate,
+      limit
+    )
+    for (const i of automatic) {
+      if (!below.has(rows[i]!.withholding_code)) continue
+      domain[i] = { ...domain[i]!, withholding: undefined }
+      rows[i] = { ...rows[i]!, withholding_code: '' }
+    }
+    if (below.size) computation = computeInvoice(domain, ctx.currency)
+  }
   return {
     issues,
     computation,

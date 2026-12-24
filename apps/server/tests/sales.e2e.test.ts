@@ -218,10 +218,13 @@ describe('Satış · teklif ve sipariş', () => {
   it('vergi profili: yurt dışı müşteride KDV istisnası, belirlenmiş alıcıda tevkifat', async () => {
     const exp = await quotation(foreign, [{ variantId, qty: '1', unitPrice: '100' }], { currencyCode: 'TRY' })
     expect(exp.lines[0]).toMatchObject({ exemptionCode: '301', tax: '0.00', total: '100.00' })
-    const wh = await quotation(special, [{ variantId, qty: '1', unitPrice: '80' }])
+    // KDV dahil 12.000 TL'yi (2026) aşmayan kısmi tevkifat uygulanmaz.
+    const small = await quotation(special, [{ variantId, qty: '1', unitPrice: '80' }])
+    expect(small.lines[0]).toMatchObject({ withholdingCode: '', withholding: '0.00', total: '96.00' })
+    const wh = await quotation(special, [{ variantId, qty: '1', unitPrice: '80000' }])
     expect(wh.lines[0]!.withholdingCode).not.toBe('')
     expect(Number(wh.lines[0]!.withholding)).toBeGreaterThan(0)
-    expect(Number(wh.totals.total)).toBeLessThan(96)
+    expect(Number(wh.totals.total)).toBeLessThan(96000)
   })
 
   it('izinsiz kullanıcı liste fiyatının altına birim fiyatla inemez, iskonto kullanır', async () => {

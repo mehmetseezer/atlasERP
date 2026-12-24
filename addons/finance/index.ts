@@ -24,7 +24,15 @@ import { cashEntryCommandHandlers, cashEntryQueryHandlers } from './application/
 import { paymentCommandHandlers, paymentQueryHandlers } from './application/payments.ts'
 import { settlementCommandHandlers, settlementQueryHandlers } from './application/settlement.ts'
 import { settingsHandlers } from './application/settings.ts'
-import { CanCancelInvoice, CanPostInvoice, CanPostOnDate, InvoiceNumbering } from './contracts/index.ts'
+import { cashReportCommandHandlers, cashReportQueryHandlers } from './application/cash-report.ts'
+import { reportQueryHandlers } from './application/reports.ts'
+import {
+  CanCancelInvoice,
+  CanPostInvoice,
+  CanPostOnDate,
+  InvoiceNumbering,
+  UninvoicedDispatches,
+} from './contracts/index.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -50,7 +58,7 @@ export default defineModule({
       modules: { has: (id) => available?.(id) ?? false },
     }
     registerPermissions(ctx.permissions)
-    for (const point of [CanPostOnDate, CanPostInvoice, CanCancelInvoice, InvoiceNumbering])
+    for (const point of [CanPostOnDate, CanPostInvoice, CanCancelInvoice, InvoiceNumbering, UninvoicedDispatches])
       ctx.extensions.declare(point)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
@@ -66,6 +74,7 @@ export default defineModule({
       ...paymentCommandHandlers(deps),
       ...settlementCommandHandlers(deps),
       ...settings.commands,
+      ...cashReportCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -77,6 +86,8 @@ export default defineModule({
       ...paymentQueryHandlers(deps),
       ...settlementQueryHandlers(deps),
       ...settings.queries,
+      ...reportQueryHandlers(deps),
+      ...cashReportQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)

@@ -10,6 +10,7 @@ import {
   ListPaymentTerms,
   ListTaxExemptions,
   ListTaxes,
+  GetWithholdingLimit,
   ListWithholdingTypes,
   RequestApproval,
   ResolveTaxes,
@@ -33,6 +34,7 @@ export function baseReferences(bus: () => QueryBus): References {
       (await bus().ask(ListTaxes, {})).map((t) => ({ id: t.id, name: t.name, type: t.type, scope: t.scope })),
     withholdings: async () =>
       (await bus().ask(ListWithholdingTypes, {})).map((w) => ({ code: w.code, name: w.name, rate: w.rate })),
+    withholdingLimit: async (date) => (await bus().ask(GetWithholdingLimit, { date }))?.amount,
     exemptions: async () => (await bus().ask(ListTaxExemptions, {})).map((e) => ({ code: e.code, name: e.name })),
     async rate(currencyCode, date) {
       try {

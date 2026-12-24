@@ -112,6 +112,8 @@ export interface SalesOrderDto extends DocumentBase {
   readonly customerPoNo: string
   readonly customerPoDate: string
   readonly requestedDate: string
+  /** Sevk deposu; boşsa ana depo */
+  readonly warehouseId: string | null
   readonly invoicePolicy: InvoicePolicyDto
   readonly deliveryStatus: DeliveryStatusDto
   readonly invoiceStatus: InvoiceStatusDto
@@ -159,6 +161,8 @@ export interface SalesOrderInput extends DocumentHeaderInput {
   readonly customerPoNo?: string
   readonly customerPoDate?: string
   readonly requestedDate?: string
+  /** Sevk deposu (stock kuruluysa); boşsa ana depo */
+  readonly warehouseId?: string
   readonly invoicePolicy?: InvoicePolicyDto
   readonly lines?: SalesLineInput[]
 }
@@ -218,6 +222,8 @@ export interface SalesLookupsDto {
   readonly users: ReadonlyArray<{ id: string; name: string }>
   readonly lostReasons: ReadonlyArray<{ id: string; name: string }>
   readonly units: ReadonlyArray<{ code: string; name: string }>
+  /** Etkin depolar; stock kurulu değilse ya da görme izni yoksa boş */
+  readonly warehouses: ReadonlyArray<{ id: string; code: string; name: string }>
 }
 
 /** Müşteri seçilince belgeye önerilen varsayılanlar. */

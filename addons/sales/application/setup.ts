@@ -111,7 +111,7 @@ export function setupQueryHandlers(deps: SalesDeps) {
     query: GetSalesLookups,
     access: O_READ,
     async handle() {
-      const [customers, variants, pricelists, currencies, paymentTerms, incoterms, users, lost, units] =
+      const [customers, variants, pricelists, currencies, paymentTerms, incoterms, users, lost, units, warehouses] =
         await Promise.all([
           deps.partners.customers(),
           deps.products.variants(),
@@ -122,6 +122,7 @@ export function setupQueryHandlers(deps: SalesDeps) {
           deps.refs.users(),
           deps.t.lostReasons.find({ is_active: 1 }, { orderBy: [['name', 'asc']] }),
           deps.products.units(),
+          deps.modules.has('stock') ? deps.stock.warehouses() : undefined,
         ])
       return {
         customers,
@@ -133,6 +134,7 @@ export function setupQueryHandlers(deps: SalesDeps) {
         users,
         lostReasons: lost.map((r) => ({ id: r.id, name: r.name })),
         units,
+        warehouses: warehouses ?? [],
       }
     },
   }

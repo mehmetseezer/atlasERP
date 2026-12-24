@@ -72,6 +72,10 @@
       {
         "name": "finance_settings",
         "scope": "company"
+      },
+      {
+        "name": "finance_cash_closings",
+        "scope": "company"
       }
     ]
   },
@@ -137,6 +141,7 @@
     "finance.bank.read",
     "finance.bank.manage",
     "finance.bank-balance.read",
+    "finance.report.read",
     "finance.settings.manage"
   ]
 }

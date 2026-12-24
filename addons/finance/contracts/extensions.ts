@@ -41,3 +41,20 @@ export const InvoiceNumbering = defineProviderPoint<
   { readonly invoiceId: string; readonly type: string; readonly date: string },
   string
 >('finance.invoice-numbering')
+
+/**
+ * İş kuralı 4: sevk edildiği hâlde faturası kesinleşmemiş irsaliyeler. Kaynak modül (sales) sağlar;
+ * finance süreyi ve uyarıyı uygular.
+ */
+export const UninvoicedDispatches = defineProviderPoint<
+  Record<string, never>,
+  ReadonlyArray<{
+    readonly dispatchNo: string
+    /** Fiili sevk tarihi (YYYY-AA-GG) */
+    readonly date: string
+    readonly partnerId: string
+    /** Kaynak belgenin numarası ve ekran yolu */
+    readonly sourceNo: string
+    readonly href: string
+  }>
+>('finance.uninvoiced-dispatches')

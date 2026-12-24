@@ -54,6 +54,12 @@ export interface WithholdingTypeDto {
   readonly rate: { readonly numerator: number; readonly denominator: number }
 }
 
+/** Kısmi tevkifatın alt sınırı: KDV dahil bedeli `amount`'u (TRY) aşmayan işlemde tevkifat yapılmaz. */
+export interface WithholdingLimitDto {
+  readonly validFrom: string
+  readonly amount: string
+}
+
 export interface TaxDto {
   readonly id: string
   readonly type: TaxType
@@ -165,6 +171,18 @@ export const ListTaxCodes = defineQuery<Record<string, never>, TaxCodeDto[]>('ba
 export const ListTaxExemptions = defineQuery<Record<string, never>, TaxExemptionDto[]>('base.list-tax-exemptions.v1')
 export const ListWithholdingTypes = defineQuery<Record<string, never>, WithholdingTypeDto[]>(
   'base.list-withholding-types.v1'
+)
+/** Tarihte geçerli kısmi tevkifat sınırı; kayıt yoksa null (sınır uygulanmaz) */
+export const GetWithholdingLimit = defineQuery<{ readonly date: string }, WithholdingLimitDto | null>(
+  'base.get-withholding-limit.v1'
+)
+/** Yeniden eskiye sınırlar */
+export const ListWithholdingLimits = defineQuery<Record<string, never>, WithholdingLimitDto[]>(
+  'base.list-withholding-limits.v1'
+)
+/** İzin: base.tax.manage. Aynı tarihli sınır varsa tutarı güncellenir; kayıtlı belgeler değişmez. */
+export const SetWithholdingLimit = defineCommand<WithholdingLimitDto, WithholdingLimitDto>(
+  'base.set-withholding-limit.v1'
 )
 /** `date` verilirse yalnızca o gün geçerli olan vergiler döner. */
 export const ListTaxes = defineQuery<

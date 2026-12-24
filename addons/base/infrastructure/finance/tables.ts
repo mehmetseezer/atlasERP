@@ -9,6 +9,7 @@ import type {
   TaxCodeRow,
   TaxExemptionRow,
   TaxRow,
+  WithholdingLimitRow,
   WithholdingTypeRow,
 } from '../../application/ports/finance-store.ts'
 
@@ -19,6 +20,7 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     taxCodes: data.table<TaxCodeRow>('base_tax_codes'),
     exemptions: data.table<TaxExemptionRow>('base_tax_exemptions'),
     withholdingTypes: data.table<WithholdingTypeRow>('base_withholding_types'),
+    withholdingLimits: data.table<WithholdingLimitRow>('base_withholding_limits'),
     incoterms: data.table<IncotermRow>('base_incoterms'),
     taxes: data.table<TaxRow>('base_taxes'),
     paymentTerms: data.table<PaymentTermRow>('base_payment_terms'),
