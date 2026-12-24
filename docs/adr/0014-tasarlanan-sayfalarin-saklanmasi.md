@@ -1,6 +1,6 @@
 # ADR-0014: Tasarlanan sayfaların saklanması
 
-- **Durum:** Öneri
+- **Durum:** Kabul edildi
 - **Tarih:** 2026-12-24
 - **Kaynak:** Mimari Kitapçığı v2.1 Bölüm 14.4; Modül Kitapçığı 02 · Module builder
 
