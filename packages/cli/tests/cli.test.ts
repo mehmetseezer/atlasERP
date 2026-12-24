@@ -100,7 +100,11 @@ describe('modül yerleşimi (make:entity)', () => {
     dir = mkdtempSync(join(tmpdir(), 'atlas-layout-'))
     write('application/tables.ts', '// atlas:table-types\n')
     write('index.ts', 'const t = depoTables(ctx.data)\n')
-    expect(moduleLayout(dir, 'addons/depo')).toEqual({ tableTypes: 'application/tables.ts', tables: 't' })
+    expect(moduleLayout(dir, 'addons/depo')).toEqual({
+      tableTypes: 'application/tables.ts',
+      tablesType: expect.any(String),
+      tables: 't',
+    })
   })
 
   it('stok düzeni: işaretçili rows.ts ve deps nesnesindeki tablolar', () => {
@@ -108,7 +112,11 @@ describe('modül yerleşimi (make:entity)', () => {
     write('application/rows.ts', 'export interface StockTables {\n  // atlas:table-types\n}\n')
     write('application/deps.ts', 'export interface StockDeps {}\n')
     write('index.ts', 'const deps: StockDeps = { t: stockTables(ctx.data), catalog: catalog(bus) }\n')
-    expect(moduleLayout(dir, 'addons/stock')).toEqual({ tableTypes: 'application/rows.ts', tables: 'deps.t' })
+    expect(moduleLayout(dir, 'addons/stock')).toEqual({
+      tableTypes: 'application/rows.ts',
+      tablesType: 'StockTables',
+      tables: 'deps.t',
+    })
   })
 
   it('işaretçi ya da tablo bağlaması yoksa ne yapılacağını söyler', () => {

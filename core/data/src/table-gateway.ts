@@ -47,7 +47,8 @@ export class TableGateway<R extends Row = Row> {
 
   async find(where: Where<R> = {}, options: FindOptions<R> = {}): Promise<R[]> {
     const query = this.#scoped(this.#tx.connectionForRead().client.query().from(this.table), where)
-    for (const [column, direction] of options.orderBy ?? []) query.orderBy(colName(column), direction === 'desc' ? 'desc' : 'asc')
+    for (const [column, direction] of options.orderBy ?? [])
+      query.orderBy(colName(column), direction === 'desc' ? 'desc' : 'asc')
     if (options.limit !== undefined) query.limit(Math.trunc(options.limit))
     if (options.offset !== undefined) query.offset(Math.trunc(options.offset))
     return (await query) as R[]
@@ -101,9 +102,12 @@ export class TableGateway<R extends Row = Row> {
     const changes = Number(await query.update({ ...(patch as Row), version: expectedVersion + 1 }))
     if (changes === 0) {
       if ((await this.count(where)) === 0) throw new NotFoundError(`${this.table}: kayıt bulunamadı.`)
-      throw new ConcurrencyError(`${this.table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.`, {
-        details: { expectedVersion },
-      })
+      throw new ConcurrencyError(
+        `${this.table}: kayıt siz okuduktan sonra değiştirilmiş; yeniden yükleyip tekrar deneyin.`,
+        {
+          details: { expectedVersion },
+        }
+      )
     }
     if (changes > 1) throw new InfrastructureError(`${this.table}: versiyonlu güncelleme birden fazla satırı etkiledi.`)
     return expectedVersion + 1
@@ -126,7 +130,12 @@ export class TableGateway<R extends Row = Row> {
     const uow = this.#tx.requireWritable()
     if (Object.keys(where).length === 0) throw new InfrastructureError('Koşulsuz DELETE reddedildi.')
     const query = this.#scoped(uow.connection.client.query().from(this.table), where)
-    return Number(await query.del())
+    try {
+      return Number(await query.del())
+    } catch (error) {
+      // Bağlı kayıt (foreign key) hatası handler'a ConflictError olarak ulaşır; anlaşılır iletiye çevrilebilir.
+      throw this.#tx.dialect.mapError(error)
+    }
   }
 
   #scopeColumn(): string | undefined {

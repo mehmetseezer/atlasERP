@@ -13,5 +13,7 @@ referans modüllerin (contacts, product, sales) kalıbını üretir.
 İşleyicilere verilen tablo ifadesi index.ts'teki `xTables(ctx.data)` çağrısından çıkarılır:
 `const t = xTables(ctx.data)` için `t`, `const deps = { t: xTables(ctx.data), ... }` için `deps.t`.
 
-Sonraki dilimlerde: durum makinesinden süreç düğmeleri, seçim listesi ve kayıt bağlantısı alan
-türleri, görsel düzenleyici (SortableJS + Turbo Frames, 14.4).
+Kayıt bağlantısı (`relation`) alanı olan kayıtta `infrastructure/adapters/<kayıt>-refs.ts` de üretilir;
+hedefin sorguları ve etiket alanları `src/relations.ts` ile contracts dosyalarından okunur.
+
+Sonraki dilimde: görsel düzenleyici (SortableJS + Turbo Frames, 14.4).
