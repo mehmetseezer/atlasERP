@@ -174,12 +174,7 @@ html.no-motion *::after {
 .atlas-card {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
-}
-.dark .atlas-card {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
+  box-shadow: var(--ax-card-ring);
 }
 .atlas-input {
   width: 100%;

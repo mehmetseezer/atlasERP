@@ -503,19 +503,16 @@
 .ax-card {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   min-width: 0;
-}
-.dark .ax-card {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
 }
 .ax-card--interactive {
   transition: box-shadow var(--ax-dur-fast) var(--ax-ease);
 }
 .ax-card--interactive:hover {
-  box-shadow: var(--ax-shadow8);
+  box-shadow:
+    0 0 0 1px var(--ax-border-strong),
+    var(--ax-shadow4);
 }
 .ax-card__header {
   display: flex;
@@ -524,6 +521,13 @@
   min-height: 52px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--ax-border);
+}
+/* Dolgulu gövdeyle devam eden başlıkta çizgi yok; tablo gibi kenara dayanan içerikte kalır. */
+.ax-card__header:has(+ .ax-card__body) {
+  border-bottom: 0;
+}
+.ax-card__header + .ax-card__body {
+  padding-top: 4px;
 }
 .ax-card__icon {
   width: 32px;
@@ -566,8 +570,6 @@
   gap: 12px;
   padding: 10px 16px;
   border-top: 1px solid var(--ax-border);
-  background: var(--ax-surface-2);
-  border-radius: 0 0 var(--ax-r-lg) var(--ax-r-lg);
   font: var(--ax-caption1);
   color: var(--ax-fg-2);
 }
@@ -576,12 +578,7 @@
 .ax-section {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
-}
-.dark .ax-section {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
+  box-shadow: var(--ax-card-ring);
 }
 .ax-section--plain {
   background: transparent;
@@ -700,7 +697,7 @@
 }
 @media (max-width: 639px) {
   .ax-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .ax-form-group__title {
@@ -845,19 +842,16 @@
   padding: 12px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   color: var(--ax-fg);
   text-decoration: none;
   overflow: hidden;
 }
-.dark .ax-kpi {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
-}
 a.ax-kpi:hover,
 .ax-kpi--link:hover {
-  box-shadow: var(--ax-shadow8);
+  box-shadow:
+    0 0 0 1px var(--ax-border-strong),
+    var(--ax-shadow4);
 }
 .ax-kpi__title {
   padding-right: 28px;
@@ -1889,13 +1883,8 @@ a.ax-kpi:hover,
   margin-bottom: 12px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   overflow: hidden;
-}
-.dark .ax-record {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
 }
 .ax-record__stripe {
   background: var(--ax-primary);
@@ -2006,7 +1995,7 @@ a.ax-kpi:hover,
   padding: 10px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
 }
 .ax-step {
   position: relative;
@@ -2232,14 +2221,9 @@ a.ax-step:hover .ax-step__text > span {
 .ax-grid {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   overflow: hidden;
   min-width: 0;
-}
-.dark .ax-grid {
-  box-shadow:
-    var(--ax-shadow4),
-    0 0 0 1px var(--ax-border);
 }
 .ax-grid__toolbar {
   display: flex;
