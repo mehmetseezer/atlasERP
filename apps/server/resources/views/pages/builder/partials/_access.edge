@@ -1,0 +1,186 @@
+{{-- Bağlı bilgiler, olay dinleyicileri ve paneller. Kapsam: axModuleBuilder (module_builder_access.js) --}}
+<p class="ax-muted" style="margin: 0 0 12px">Yalnızca bu modülün bağımlı olabileceği modüllerin dışa açtığı sözleşmeler listelenir; tablolara erişilmez. Eksik bağımlılık module.json dosyasına eklenir.</p>
+<div style="display: grid; gap: 20px">
+  <section>
+    <h3 class="ax-builder__title">Bağlı kayıttan bilgi</h3>
+    <p class="ax-muted" style="margin: 0 0 8px" x-show="!linkFields().length">Önce alanlara bir kayıt bağlantısı ekleyin.</p>
+    <div class="ax-grid__scroll" x-show="lookups.length">
+      <table class="ax-grid__table ax-builder__table" style="max-width: 760px" data-testid="builder-lookups">
+        <thead><tr><th scope="col">Bağlantı</th><th scope="col">Gösterilecek alan</th><th scope="col">Etiket</th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+        <tbody>
+          <template x-for="(l, i) in lookups" :key="l.key">
+            <tr>
+              <td>
+                @component('ui::components/select', { size: 'sm', placeholder: 'Bağlantı', attributes: cell('l.field', 'Bağlantı alanı', { ':id': 'l.key + "-field"', 'x-on:change': 'l.source = ""' }) })
+                  <template x-for="f in linkFields()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === l.field"></option></template>
+                @end
+              </td>
+              <td>
+                @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('l.source', 'Gösterilecek alan', { ':id': 'l.key + "-source"' }) })
+                  <template x-for="name in readable(l.field)" :key="name"><option :value="name" x-text="name" :selected="name === l.source"></option></template>
+                @end
+              </td>
+              <td>
+                @!component('ui::components/input', { size: 'sm', attributes: cell('l.label', 'Bilginin etiketi', { ':id': 'l.key + "-label"', ':placeholder': 'l.source' }) })
+              </td>
+              <td class="ax-builder__moves">
+                @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(lookups, i)', 'aria-label': 'Bilgiyi sil', 'title': 'Bilgiyi sil' } })
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <div class="ax-builder__add">
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Bilgi ekle', attributes: { '@click': 'addLookup()', ':disabled': '!linkFields().length', 'data-testid': 'builder-lookup-add' } })
+    </div>
+  </section>
+
+  <section>
+    <h3 class="ax-builder__title">Olay dinleyicileri</h3>
+    <p class="ax-muted" style="margin: 0 0 8px">Başka modülde bir şey olunca kayıt güncellenir ya da yeni kayıt açılır.</p>
+    <div style="display: grid; gap: 12px" data-testid="builder-listens">
+      <template x-for="(l, i) in listens" :key="l.key">
+        <div class="ax-builder__card">
+          <div class="ax-builder__row">
+            <div style="width: 320px">
+              @component('ui::components/select', { size: 'sm', placeholder: 'Olay', attributes: cell('l.event', 'Olay', { ':id': 'l.key + "-event"', 'x-on:change': 'eventChanged(l)' }) })
+                <template x-for="e in contracts.events" :key="e.name"><option :value="e.name" x-text="e.name" :selected="e.name === l.event"></option></template>
+              @end
+            </div>
+            <div style="width: 200px">
+              @!component('ui::components/select', { size: 'sm', options: [{ value: 'update', label: 'Kaydı güncelle' }, { value: 'create', label: 'Yeni kayıt aç' }], attributes: cell('l.action', 'Yapılacak iş', { ':id': 'l.key + "-action"' }) })
+            </div>
+            <div style="width: 200px">
+              @!component('ui::components/input', { size: 'sm', placeholder: 'dinleyici-adi', attributes: cell('l.id', 'Dinleyici adı', { ':id': 'l.key + "-id"', 'x-on:input': 'l.auto = false', 'title': 'Adı değişen dinleyici eski olayları yeniden işleyebilir.' }) })
+            </div>
+            <span style="flex: 1"></span>
+            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(listens, i)', 'aria-label': 'Dinleyiciyi sil', 'title': 'Dinleyiciyi sil' } })
+          </div>
+          <template x-if="l.event">
+            <div style="display: grid; gap: 8px">
+              <template x-for="(w, j) in l.when" :key="w.key">
+                <div class="ax-builder__row">
+                  <span class="ax-muted ax-builder__lead">Yalnızca</span>
+                  <div style="width: 220px">
+                    @component('ui::components/select', { size: 'sm', placeholder: 'Olayın alanı', attributes: cell('w.path', 'Koşul alanı', { ':id': 'w.key + "-path"', 'x-on:change': 'w.equals = ""' }) })
+                      <template x-for="x in inputsOf('events', l.event)" :key="x.path"><option :value="x.path" x-text="x.path" :selected="x.path === w.path"></option></template>
+                    @end
+                  </div>
+                  <span class="ax-muted">=</span>
+                  <div style="width: 200px">
+                    <template x-if="leafValues('events', l.event, w.path).length">
+                      <div>
+                        @component('ui::components/select', { size: 'sm', placeholder: 'Değer', attributes: cell('w.equals', 'Koşul değeri', { ':id': 'w.key + "-equals"' }) })
+                          <template x-for="v in leafValues('events', l.event, w.path)" :key="v"><option :value="v" x-text="v" :selected="v === w.equals"></option></template>
+                        @end
+                      </div>
+                    </template>
+                    <template x-if="!leafValues('events', l.event, w.path).length">
+                      <div>
+                        @!component('ui::components/input', { size: 'sm', placeholder: 'değer', attributes: cell('w.equals', 'Koşul değeri', { ':id': 'w.key + "-equals"' }) })
+                      </div>
+                    </template>
+                  </div>
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'remove(l.when, j)', 'aria-label': 'Koşulu sil', 'title': 'Koşulu sil' } })
+                </div>
+              </template>
+              <div class="ax-builder__row" x-show="l.action === 'update'">
+                <span class="ax-muted ax-builder__lead">Eşleşen kayıt</span>
+                <div style="width: 220px">
+                  @component('ui::components/select', { size: 'sm', placeholder: 'Olayın alanı', attributes: cell('l.path', 'Eşleşmede olayın alanı', { ':id': 'l.key + "-path"' }) })
+                    <template x-for="x in matchPaths(l)" :key="x.path"><option :value="x.path" x-text="x.path" :selected="x.path === l.path"></option></template>
+                  @end
+                </div>
+                <span class="ax-muted">=</span>
+                <div style="width: 200px">
+                  @component('ui::components/select', { size: 'sm', placeholder: 'Kaydın alanı', attributes: cell('l.field', 'Eşleşmede kaydın alanı', { ':id': 'l.key + "-field"' }) })
+                    <option value="id" :selected="l.field === 'id'">Kaydın kimliği</option>
+                    <template x-for="f in matchFields()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === l.field"></option></template>
+                  @end
+                </div>
+              </div>
+              <template x-for="(s, j) in l.set" :key="s.key">
+                <div class="ax-builder__row">
+                  <span class="ax-muted ax-builder__lead">Alanı yaz</span>
+                  <div style="width: 220px">
+                    @component('ui::components/select', { size: 'sm', placeholder: 'Kaydın alanı', attributes: cell('s.field', 'Yazılacak alan', { ':id': 's.key + "-field"', 'x-on:change': 's.value = { source: "", text: "" }' }) })
+                      <template x-for="f in settableFields(l)" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === s.field"></option></template>
+                    @end
+                  </div>
+                  <span class="ax-muted">=</span>
+                  @each(m in [{ value: 's.value', sources: 'eventSources(l, s.field)', options: '(fields.find((f) => f.key === s.field)?.options || []).map((o) => o.value)', id: 's.key' }])
+                    @include('pages/builder/partials/_value')
+                  @end
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'remove(l.set, j)', 'aria-label': 'Alanı çıkar', 'title': 'Alanı çıkar' } })
+                </div>
+              </template>
+              <div class="ax-builder__row" x-show="l.action === 'update' && hasMachine">
+                <span class="ax-muted ax-builder__lead">Düğmeyi çalıştır</span>
+                <div style="width: 220px">
+                  @component('ui::components/select', { size: 'sm', placeholder: 'Çalıştırma', attributes: cell('l.transition', 'Çalışacak düğme', { ':id': 'l.key + "-transition"' }) })
+                    <template x-for="t in transitions.filter((x) => !x.approval.on)" :key="t.key"><option :value="t.key" x-text="t.label || t.id" :selected="t.key === l.transition"></option></template>
+                  @end
+                </div>
+              </div>
+              <div class="ax-builder__row">
+                @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Alan yaz', attributes: { '@click': 'addSet(l)' } })
+                @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Koşul ekle', attributes: { '@click': 'addWhen(l)' } })
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+    <div class="ax-builder__add">
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Dinleyici ekle', attributes: { '@click': 'addListen()', 'data-testid': 'builder-listen-add' } })
+    </div>
+  </section>
+
+  <section>
+    <h3 class="ax-builder__title">Paneller</h3>
+    <label class="ax-switch">
+      <input type="checkbox" role="switch" x-model="panelSlot" :disabled="panelSlotExisting" data-testid="builder-panel-slot" />
+      <span class="ax-check__text">
+        <span>Başka modüller bu kaydın ekranına panel ekleyebilir</span>
+        <span class="ax-check__desc">Kaydın ekranında panel yuvası açılır; sonradan kapatılamaz.</span>
+      </span>
+    </label>
+    <p class="ax-muted" style="margin: 12px 0 8px">Bu kayıtlar başka modülün ekranında liste olarak görünür. Eşleşen kayıt yoksa panel gizlenir.</p>
+    <div class="ax-grid__scroll" x-show="panels.length">
+      <table class="ax-grid__table ax-builder__table" data-testid="builder-panels">
+        <thead><tr><th scope="col" style="min-width: 220px">Ekran</th><th scope="col" style="min-width: 150px">Ekrandaki değer</th><th scope="col" style="min-width: 170px">Bu kaydın alanı</th><th scope="col" style="min-width: 170px">Başlık</th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+        <tbody>
+          <template x-for="(p, i) in panels" :key="p.key">
+            <tr>
+              <td>
+                @component('ui::components/select', { size: 'sm', placeholder: 'Panel yuvası', attributes: cell('p.slot', 'Panel yuvası', { ':id': 'p.key + "-slot"', 'x-on:change': 'slotChanged(p)' }) })
+                  <template x-for="s in contracts.slots" :key="s.name"><option :value="s.name" x-text="contractLabel(s)" :disabled="Boolean(s.blocked)" :title="s.blocked || ''" :selected="s.name === p.slot"></option></template>
+                @end
+              </td>
+              <td>
+                @component('ui::components/select', { size: 'sm', placeholder: 'Değer', attributes: cell('p.input', 'Ekrandaki değer', { ':id': 'p.key + "-input"' }) })
+                  <template x-for="x in inputsOf('slots', p.slot)" :key="x.path"><option :value="x.path" x-text="x.path" :selected="x.path === p.input"></option></template>
+                @end
+              </td>
+              <td>
+                @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('p.field', 'Eşleşen alan', { ':id': 'p.key + "-field"' }) })
+                  <template x-for="f in panelFields()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === p.field"></option></template>
+                @end
+              </td>
+              <td>
+                @!component('ui::components/input', { size: 'sm', attributes: cell('p.title', 'Panel başlığı', { ':id': 'p.key + "-title"', ':placeholder': 'head.pluralLabel' }) })
+              </td>
+              <td class="ax-builder__moves">
+                @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(panels, i)', 'aria-label': 'Paneli sil', 'title': 'Paneli sil' } })
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <div class="ax-builder__add">
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Panel ekle', attributes: { '@click': 'addPanel()', 'data-testid': 'builder-panel-add' } })
+    </div>
+  </section>
+</div>

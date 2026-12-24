@@ -92,6 +92,13 @@ function labelFields(fields: readonly string[]): string[] {
   return picked.length ? picked : fields.filter((f) => !NOT_LABEL.has(f)).slice(0, 1)
 }
 
+/** Yalnız numarası olan belgeye cari gibi bir ad eklenir: taslak faturanın numarası boştur. */
+function foreignLabels(fields: readonly string[]): string[] {
+  const labels = labelFields(fields)
+  const name = labels.length === 1 && KEYS.includes(labels[0]!) && fields.find((f) => /[a-z]Name$/.test(f))
+  return name ? [...labels, name] : labels
+}
+
 export function resolveRelation(o: {
   readonly target: RelationTarget
   readonly moduleId: string
@@ -117,7 +124,7 @@ export function resolveRelation(o: {
     throw new PlanError(
       `"${key}": contracts içinde liste sorgusu bulunamadı (List${pascal(plural(target.entity))} ya da ${pascal(target.entity)}Dto[] döndüren bir sorgu).`
     )
-  const labels = labelFields(listedText(list))
+  const labels = (foreign ? foreignLabels : labelFields)(listedText(list))
   const get = findGet(contracts, target.entity)
   if (!labels.length) throw new PlanError(`"${key}": ${list.const} sonucunda etiket olacak metin alanı bulunamadı.`)
   if (foreign) {

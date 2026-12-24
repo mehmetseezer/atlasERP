@@ -165,7 +165,7 @@ describe('module builder · modüller arası erişim', () => {
     )
     harness = await startHttpApp({
       installModules: ['base', 'contacts', 'product', 'finance', 'servis'],
-      env: { ATLAS_ADDONS_PATH: join(tmp, 'addons') },
+      env: { ATLAS_ADDONS_PATH: join(tmp, 'addons'), ATLAS_MODULE_BUILDER: 'true' },
     })
     const setup = await harness.dispatch<{ companyId: string; userId: string }>('base.setup-installation.v1', {
       company: { code: 'ACME', legalName: 'Acme Ticaret A.Ş.' },
@@ -299,6 +299,10 @@ describe('module builder · modüller arası erişim', () => {
     expect(form).toContain('Bağlı kayıt bilgileri')
     expect(form).toContain('1234567808')
     expect(form).toContain('Fatura toplamı')
+    expect(form).toMatch(/Fatura toplamı[\s\S]{0,200}200,00/)
+    // Taslak faturanın numarası yoktur; bağlantı ham kimlik yerine carinin adını gösterir.
+    const invoices = await ask<Array<{ value: string; label: string }>>('servis.list-order-link-choices.v1', { source: 'financeInvoice' })
+    expect(invoices).toContainEqual({ value: withInvoice.invoiceId, label: 'Delta Gıda A.Ş.' })
     const partner = (await client.get(`/contacts/partners/${partnerId}`)).text
     expect(partner).toContain('Carinin servis fişleri')
     expect(partner).toContain(`/servis/orders/${first!.id}`)
@@ -313,6 +317,16 @@ describe('module builder · modüller arası erişim', () => {
     await expect(ask('servis.list-order-link-choices.v1', { source: 'contactsPartner' }, clerk)).rejects.toThrow()
     const [any] = await ask<Order[]>('servis.list-orders.v1')
     expect(await ask('servis.get-order-linked.v1', { id: any!.id }, clerk)).toEqual([])
+  })
+
+  it('düzenleyici diğer modüllerin sözleşmelerini listeler; değişmeyen kayıt dosya değiştirmez', async () => {
+    const page = await client.get('/_dev/builder/modules/servis/entities/order')
+    for (const text of ['Diğer modüller', 'finance.create-invoice.v1', 'finance.invoice-posted.v1', 'contacts.partner-panel'])
+      expect(page.text).toContain(text)
+    const form = { kind: 'entity', module: 'servis', mode: 'update', payload: read('builder/order.json') }
+    const preview = await client.post('/_dev/builder/preview', form, { accept: 'application/json' })
+    expect(preview.status, preview.text).toBe(200)
+    expect((JSON.parse(preview.text) as { files: unknown[] }).files).toEqual([])
   })
 
   it('döngü kuran, isteğe bağlı bağımlılığa giden ve contracts dışındaki erişim reddedilir', () => {

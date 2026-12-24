@@ -1,0 +1,23 @@
+{{-- Değer: kaynağı ve sabitse metni. m.value model yolu, m.sources ve m.options ifadeleri, m.id öğe kimliği --}}
+<div class="ax-builder__value">
+  @component('ui::components/select', { size: 'sm', placeholder: 'Boş', attributes: cell(m.value + '.source', 'Değerin kaynağı', { ':id': m.id + ' + "-source"' }) })
+    <template x-for="c in {{ m.sources }}" :key="c.value">
+      <option :value="c.value" x-text="c.label" :selected="c.value === {{ m.value }}.source"></option>
+    </template>
+    <option value="const" :selected="{{ m.value }}.source === 'const'">Sabit değer…</option>
+  @end
+  <template x-if="{{ m.value }}.source === 'const' && ({{ m.options }}).length">
+    <div>
+      @component('ui::components/select', { size: 'sm', placeholder: 'Seçin', attributes: cell(m.value + '.text', 'Sabit değer', { ':id': m.id + ' + "-text"' }) })
+        <template x-for="v in {{ m.options }}" :key="v">
+          <option :value="v" x-text="v" :selected="v === {{ m.value }}.text"></option>
+        </template>
+      @end
+    </div>
+  </template>
+  <template x-if="{{ m.value }}.source === 'const' && !({{ m.options }}).length">
+    <div>
+      @!component('ui::components/input', { size: 'sm', attributes: cell(m.value + '.text', 'Sabit değer', { ':id': m.id + ' + "-text"' }) })
+    </div>
+  </template>
+</div>

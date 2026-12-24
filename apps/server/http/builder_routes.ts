@@ -12,6 +12,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
+  contractChoices,
   diffLines,
   FIELD_TYPES,
   FieldSpecError,
@@ -248,6 +249,7 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       types: typeChoices(kind === 'entity' ? [] : NOT_IN_SETTINGS),
       lineTypes: kind === 'entity' ? typeChoices(NOT_IN_LINES) : [],
       relations: kind === 'entity' ? relationChoices({ ...l, module: id }) : [],
+      ...(kind === 'entity' ? { contracts: contractChoices({ ...l, module: id }) } : {}),
     },
   })
 }

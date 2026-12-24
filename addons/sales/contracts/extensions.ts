@@ -1,4 +1,4 @@
-/** Satış ekranının genişleme noktası: modül, panel ekleyen modülleri bilmez (Modül Kitapçığı 01, kural 6). */
+/** Satış ekranının genişleme noktası: modül, panel ekleyen modülleri bilmez (Modül Kitapçığı 01, kural 7). */
 import { definePanelSlot } from '@atlas/sdk'
 
 /** Satış siparişi ekranında başka modüllerin paneli. */

@@ -38,3 +38,119 @@ describe('module builder düzenleyicisi · satırlar', () => {
     expect(left).not.toHaveProperty('totals')
   })
 })
+
+describe('module builder düzenleyicisi · diğer modüller', () => {
+  const leaf = (path: string, required = false, kind = 'string') => ({ path, required, kind })
+  const CONTRACTS = {
+    commands: [
+      {
+        name: 'finance.create-invoice.v1',
+        returnsId: true,
+        inputs: [leaf('partnerId', true), leaf('notes'), leaf('isDraft', false, 'boolean'), leaf('lines[].qty')],
+      },
+    ],
+    events: [{ name: 'finance.invoice-posted.v1', inputs: [leaf('invoiceId', true), leaf('invoiceNo', true)] }],
+    slots: [{ name: 'contacts.partner-panel', inputs: [leaf('partnerId', true)] }],
+  }
+  const DEFINITION = {
+    name: 'order',
+    label: 'Fiş',
+    pluralLabel: 'Fişler',
+    fields: [
+      { name: 'name', type: 'text', required: true, label: 'Ad' },
+      { name: 'partnerId', type: 'relation', required: true, label: 'Cari', target: 'contacts.partner' },
+      { name: 'invoiceId', type: 'relation', label: 'Fatura', target: 'finance.invoice' },
+    ],
+    states: [
+      { id: 'draft', label: 'Taslak' },
+      { id: 'pending_approval', label: 'Onay bekliyor' },
+      { id: 'done', label: 'Bitti' },
+    ],
+    transitions: [
+      {
+        id: 'finish',
+        label: 'Bitir',
+        from: ['draft'],
+        to: 'done',
+        approval: { amount: 'amountTotal', currency: 'USD' },
+        call: {
+          command: 'finance.create-invoice.v1',
+          input: { 'partnerId': '$partnerId', 'notes': 'Servis', 'lines[].qty': '$line.qty' },
+          result: 'invoiceId',
+        },
+      },
+    ],
+    lines: {
+      fields: [
+        { name: 'qty', type: 'decimal', required: true, label: 'Miktar' },
+        { name: 'unitPrice', type: 'money', required: true, label: 'Birim fiyat' },
+      ],
+      amount: { label: 'Tutar', quantity: 'qty', price: 'unitPrice' },
+      totals: [{ field: 'amount', label: 'Toplam' }],
+    },
+    lookups: [{ field: 'partnerId', source: 'taxNumber', label: 'Vergi no' }],
+    listens: [
+      {
+        id: 'invoice-posted',
+        event: 'finance.invoice-posted.v1',
+        action: 'update',
+        when: [{ path: 'invoiceNo', equals: 'FT-1' }],
+        match: { path: 'invoiceId', field: 'invoiceId' },
+        set: { name: '$invoiceNo' },
+        transition: 'finish',
+      },
+    ],
+    panelSlot: true,
+    panels: [{ slot: 'contacts.partner-panel', input: 'partnerId', field: 'partnerId', title: 'Fişler' }],
+  }
+  function open(definition?: object) {
+    let factory: (() => any) | undefined
+    registerModuleBuilder({ data: (_name: string, f: () => any) => (factory = f) })
+    const e = factory!()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', module: 'servis', contracts: CONTRACTS, definition }) } }
+    e.init()
+    return e
+  }
+  const ACCESS = ['transitions', 'lookups', 'listens', 'panelSlot', 'panels'] as const
+  const accessOf = (d: any) => Object.fromEntries(ACCESS.map((k) => [k, d[k]]))
+
+  it('açılıp değiştirilmeden kaydedilen tanım aynı kalır; kullanılmayan bölüm yazılmaz', () => {
+    expect(accessOf(open(DEFINITION).payload())).toEqual(accessOf(DEFINITION))
+    const empty = open().payload()
+    for (const name of ['lookups', 'listens', 'panelSlot', 'panels']) expect(empty).not.toHaveProperty(name)
+  })
+
+  it('alan adı değişince onu kullanan eşleşmeler de değişir', () => {
+    const e = open(DEFINITION)
+    e.fields[1].name = 'customerId'
+    e.lineFields[0].name = 'hours'
+    const d = e.payload()
+    expect(d.transitions[0].call.input).toMatchObject({ 'partnerId': '$customerId', 'lines[].qty': '$line.hours' })
+    expect(d.lookups[0].field).toBe('customerId')
+    expect(d.panels[0].field).toBe('customerId')
+  })
+
+  it('komut seçilince zorunlu girdiler aynı adlı alanla dolar; türü uymayan alan önerilmez', () => {
+    const e = open(DEFINITION)
+    const t = e.transitions[0]
+    e.commandChanged(t)
+    expect(e.stepPayload(t).call).toEqual({ command: 'finance.create-invoice.v1', input: { partnerId: '$partnerId' } })
+    e.addInput(t, 'lines[].qty')
+    expect(e.stepPayload(t).call.input).toHaveProperty(['lines[].qty'], '$line.qty')
+    expect(e.callSources(CONTRACTS.commands[0]!.inputs[2])).toEqual([])
+  })
+
+  it('ilk onaylı düğme bekleme durumunu ekler, sonuncusu kaldırır', () => {
+    const { approval: _approval, ...plain } = DEFINITION.transitions[0]!
+    const e = open({ ...DEFINITION, states: DEFINITION.states.filter((s) => s.id !== 'pending_approval'), transitions: [plain] })
+    const t = e.transitions[0]
+    const ids = () => e.states.map((s: { id: string }) => s.id)
+    t.approval.on = true
+    e.approvalToggled(t)
+    expect(ids()).toEqual(['draft', 'pending_approval', 'done'])
+    expect(e.stepPayload(t).approval).toEqual({ amount: 'amountTotal', currency: 'TRY' })
+    t.approval.on = false
+    e.approvalToggled(t)
+    expect(ids()).toEqual(['draft', 'done'])
+  })
+})

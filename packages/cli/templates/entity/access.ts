@@ -205,6 +205,8 @@ function text(value: unknown): string {
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
   const s = String(value)
+  // Ondalık değerler sözleşmelerde metindir: 1250.50
+  if (/^-?\\d+\\.\\d+$/.test(s)) return Number(s).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
   return /^\\d{4}-\\d{2}-\\d{2}$/.test(s) ? s.split('-').reverse().join('.') : s
 }
 `

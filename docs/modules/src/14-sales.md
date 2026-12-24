@@ -111,6 +111,7 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 | Olay | `sales.order-cancelled.v1` | sipariş |
 | Olay | `sales.order-done.v1` | sipariş |
 | Olay | `sales.return-confirmed.v1` | iade, satırlar |
+| Genişleme noktası | `sales.order-panel` | Sipariş ekranında başka modüllerin paneli |
 
 ## İzinler
 

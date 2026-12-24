@@ -102,6 +102,39 @@ satır); durumu olmayan belgede aynı denetim kaydederken yapılır. Bir belgede
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.
 
+**Modüller arası erişim.** Kayıt başka modüllerle yalnızca onların `contracts` klasöründen konuşur; üretilen kod bu
+importları `infrastructure/adapters/` içinde tutar. `contracts:list <modül>` modülün kullanabileceği komutları, olayları ve
+panel yuvalarını girdileriyle listeler.
+
+```
+npm run atlas -- contracts:list service
+npm run atlas -- make:entity service order --label "Servis fişi" --plural-label "Servis fişleri" \
+  --fields "name:text!=Konu,partnerId:relation(contacts.partner)!=Cari,invoiceId:relation(finance.invoice)=Fatura" \
+  --lines "note:text!=Açıklama,qty:decimal!=Miktar,unitPrice:money!=Birim fiyat" \
+  --line-amount "qty*unitPrice=Tutar" --line-totals "amount=Toplam" \
+  --states "draft=Taslak,confirmed=Onaylandı,invoiced=Faturalandı,closed=Kapandı" \
+  --transitions "confirm=Onayla:draft>confirmed!,invoice=Faturala:confirmed>invoiced,close=Kapat:invoiced>closed" \
+  --lookups "partnerId.taxNumber=Vergi no" --approval "confirm=amountTotal" \
+  --calls '{"invoice":{"command":"finance.create-invoice.v1","result":"invoiceId","input":{"partnerId":"$partnerId",
+    "lines[].description":"$line.note","lines[].qty":"$line.qty","lines[].unitPrice":"$line.unitPrice"}}}' \
+  --listens '[{"id":"invoice-posted","event":"finance.invoice-posted.v1","action":"update",
+    "match":{"path":"invoiceId","field":"invoiceId"},"transition":"close"}]' \
+  --panel-slot --panels "contacts.partner-panel:partnerId=partnerId=Servis fişleri"
+```
+
+| Bayrak | Üretir |
+| --- | --- |
+| `--lookups` | Bağlı kaydın alanları kayıt ekranında; görme izni olmayan kullanıcıda gizlenir |
+| `--calls` | Düğme başka modülün komutunu aynı işlemde çalıştırır: komut hata verirse durum da değişmez |
+| `--listens` | Olay gelince kaydı günceller (`update`) ya da yeni kayıt açar (`create`); aynı olay bir kez işlenir |
+| `--panels` | Kayıtlar başka modülün ekranında liste olarak görünür |
+| `--panel-slot` | Kaydın ekranı başka modüllerin panellerine açılır; sonradan kapatılamaz |
+| `--approval` | Düğme önce Sistem yönetimi › Onay kuralları'na sorulur (belge türü `<modül>.<kayıt>-<düğme>`). Eşleşen kural varsa kayıt "Onay bekliyor" olur; onaylanınca ilerler, reddedilince eski durumuna nedeniyle döner |
+
+Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir. Bağımlılık kuralları (Modül Kitapçığı Bölüm 1) aynen
+geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
+`contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
+
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 
@@ -118,7 +151,7 @@ alanı `lines.alan` diye yazılır; satırı olmayan kayda sonradan satır, tuta
 durum ve seçenek silinmez, alan türü değişmez. `make:settings --from ... --update` ayarlar için aynısını yapar.
 
 **Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Module builder" görünür
-(`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü (satırları, toplamları ve durum akışıyla) ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
+(`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü (satırları, toplamları, durum akışı ve diğer modüllerle bağlarıyla) ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
 önce değişecek dosyalar satır satır gösterilir. "Kur ve etkinleştir" ve "Veritabanını güncelle" düğmeleri
 `modules:install` ve `modules:upgrade` komutlarını çalıştırır; yeni kod sunucu yeniden başlayınca yüklenir. Üretimde
 açılırsa uygulama başlamaz.
