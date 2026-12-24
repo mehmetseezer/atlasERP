@@ -32,7 +32,7 @@
   --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
 
   /* Nötrler */
-  --ax-canvas: #fafafa; /* tek zemin: üst çubuk, kenar menü ve sayfa (D365) */
+  --ax-canvas: #fafafa; /* sayfa zemini (D365) */
   --ax-surface: #ffffff;
   --ax-surface-2: #f8f9fa;
   --ax-subtle: #eceef1;
@@ -69,10 +69,12 @@
   --ax-neutral-bg: #eceef1;
 
   /* Üst çubuk */
-  --ax-hdr-bg: transparent;
-  --ax-hdr-fg: var(--ax-fg);
-  --ax-hdr-fg-2: var(--ax-fg-2);
-  --ax-hdr-line: var(--ax-border-strong);
+  --ax-hdr-bg: var(--ax-brand-20); /* D365 finans ve operasyon: her iki temada lacivert */
+  --ax-hdr-fg: #ffffff;
+  --ax-hdr-fg-2: #c9d6e4;
+  --ax-hdr-line: rgba(255, 255, 255, 0.24);
+  --ax-hdr-hover: rgba(255, 255, 255, 0.12);
+  --ax-hdr-on: rgba(255, 255, 255, 0.2);
 
   /* Odak (Fluent çift halka) */
   --ax-focus-outer: #1b1f24;

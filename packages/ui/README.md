@@ -97,7 +97,7 @@ olarak yazılıdır, ayrı bir LICENSE dosyası yoktur. Depodaki Aptos fontu ve 
 | `progress`, `.spinner`, `meter` | `progress_bar`, `spinner`, `meter` | |
 | `table` | `table`, `data_table` | satır yüksekliği ERP yoğunluğunda (36 px) kalır |
 | `.intent-*` | `alert`, `badge` | renkler Atlas durum paletinden |
-| `templates/mainline-overview` kabuğu | `layout`, `topbar`, `sidebar` | D365 gibi tek zemin: üst çubuk, kenar menü ve sayfa `--ax-canvas` (`#fafafa`) |
+| `templates/mainline-overview` kabuğu | `layout`, `topbar`, `sidebar` | D365 gibi üç katman: lacivert üst çubuk (`--ax-hdr-bg`), beyaz kenar menü, `--ax-canvas` (`#fafafa`) sayfa |
 | `.tabs.vertical.type-subtle` (yan menü) | `.ax-nav-item`, `.ax-nav-section` | 32 px satır, saydam gri seçim, solda marka çizgisi |
 | `bg-card border rounded-lg` | `card`, `accordion`, `stat_card`, `table`, `record_header`, `factbox_pane`, `action_pane` | D365 gibi beyaz, gölgeli kart: `--ax-card-shadow` |
 
