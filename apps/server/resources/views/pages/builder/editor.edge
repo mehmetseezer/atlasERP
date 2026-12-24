@@ -150,6 +150,11 @@
       @end
 
       <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Raporlar ve dışa aktarma', open: true })
+        @include('pages/builder/partials/_reports')
+      @end
+
+      <div style="height: 12px"></div>
       @component('ui::components/accordion', { title: 'Hazır kayıtlar', open: true })
         <p class="ax-muted" style="margin: 0 0 8px" x-show="!canSeed">Hazır kayıt için zorunlu bir "Kod" alanı gerekir; kayıt kodundan tanınır.</p>
         <div x-show="canSeed">

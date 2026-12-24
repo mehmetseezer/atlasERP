@@ -154,3 +154,56 @@ describe('module builder düzenleyicisi · diğer modüller', () => {
     expect(ids()).toEqual(['draft', 'done'])
   })
 })
+
+describe('module builder düzenleyicisi · raporlar', () => {
+  const REPORT = { id: 'summary', label: 'Özet', date: 'openedOn', filters: ['status', 'kind'], groups: ['kind', 'month'], totals: ['amountTotal', 'km'] }
+  const DEFINITION = {
+    version: 1,
+    name: 'visit',
+    fields: [
+      { name: 'openedOn', type: 'date', label: 'Tarih' },
+      { name: 'kind', type: 'select', label: 'Tür', options: [{ value: 'a' }] },
+      { name: 'km', type: 'int', label: 'Yol' },
+    ],
+    states: [{ id: 'draft' }],
+    transitions: [],
+    lines: {
+      fields: [
+        { name: 'qty', type: 'decimal' },
+        { name: 'price', type: 'money' },
+      ],
+      amount: { quantity: 'qty', price: 'price' },
+      totals: [{ field: 'amount', label: 'Tutar' }],
+    },
+    export: true,
+    reports: [REPORT],
+  }
+  function open(definition?: object) {
+    let factory: (() => any) | undefined
+    registerModuleBuilder({ data: (_name: string, f: () => any) => (factory = f) })
+    const e = factory!()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', module: 'servis', definition }) } }
+    e.init()
+    return e
+  }
+
+  it('açılıp değiştirilmeden kaydedilen rapor aynı kalır; kullanılmayan bölüm yazılmaz', () => {
+    expect(open(DEFINITION).payload()).toMatchObject({ export: true, reports: [REPORT] })
+    for (const name of ['export', 'reports']) expect(open().payload()).not.toHaveProperty(name)
+  })
+
+  it('alan adı değişince rapor da değişir; silinen alan rapordan düşer', () => {
+    const e = open(DEFINITION)
+    e.fields[1].name = 'type'
+    e.fields.splice(2, 1)
+    e.fields.splice(0, 1)
+    expect(e.payload().reports).toEqual([{ ...REPORT, date: 'createdAt', filters: ['status', 'type'], groups: ['type', 'month'], totals: ['amountTotal'] }])
+  })
+
+  it('yeni rapor uygun alanların tümüyle gelir ve dışa aktarmayı açar; son kayıtlı rapor silinemez', () => {
+    const e = open({ ...DEFINITION, export: undefined, reports: undefined })
+    e.addReport()
+    expect(e.payload()).toMatchObject({ export: true, reports: [{ id: 'summary', date: 'openedOn', filters: ['status', 'kind'], groups: ['status', 'kind', 'month'], totals: ['amountTotal', 'km'] }] })
+    expect(open(DEFINITION).canRemoveReport()).toBe(false)
+  })
+})

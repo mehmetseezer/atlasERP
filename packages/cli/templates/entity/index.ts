@@ -895,15 +895,29 @@ const approvalState = (d: ${detailType(c)}) =>
       : null
 `
       : ''
+  }${
+    c.output.export
+      ? `
+/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
+async function outputs(ctx: HttpRequestContext) {
+  const [${c.output.reports.length ? 'canReport, ' : ''}canExport] = await Promise.all([${c.output.reports.length ? `ctx.can(${q(perm(c, 'report'))}), ` : ''}ctx.can(${q(perm(c, 'export'))})])
+  return [
+${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon: 'ti ti-chart-bar', href: ctx.url(\`\${PREFIX}.report-${r.id}\`) }] : []),\n`).join('')}    ...(canExport
+      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(\`\${PREFIX}.export\`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      : []),
+  ]
+}
+`
+      : ''
   }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate]${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
+  const [rows, [canCreate]${c.output.export ? ', reports' : ''}${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
     ctx.queries.ask(List${c.pluralPascal}, {}),
-    can(ctx),${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
+    can(ctx),${c.output.export ? '\n    outputs(ctx),' : ''}${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
   ])
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
+    canCreate,${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
     rows: rows.map((d) => ({
       id: d.id,
       cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],
@@ -1114,7 +1128,7 @@ export function listView(c: EntityContext): string {
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: ${q(c.pluralLabel)}, active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []
+    groups: ${c.output.export ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${c.output.export ? "), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]" : ''}
   })${
     c.seeds?.length
       ? `

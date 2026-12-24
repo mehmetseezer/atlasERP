@@ -5,6 +5,7 @@
  */
 import { getCsrfToken } from '../lib/csrf.js'
 import { accessMethods, accessState } from './module_builder_access.js'
+import { reportMethods, reportState } from './module_builder_reports.js'
 
 const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
 
@@ -55,6 +56,8 @@ export function registerModuleBuilder(Alpine) {
   Alpine.data('axModuleBuilder', () => ({
     ...accessState(),
     ...accessMethods,
+    ...reportState(),
+    ...reportMethods,
     kind: 'entity',
     mode: 'create',
     module: '',
@@ -120,8 +123,11 @@ export function registerModuleBuilder(Alpine) {
         requireLines: Boolean(t.requireLines),
         ...this.stepFrom(t),
       }))
-      if (this.kind === 'entity') this.loadAccess(d)
       this.hasMachine = this.machineExisting = this.states.length > 0
+      if (this.kind === 'entity') {
+        this.loadAccess(d)
+        this.loadReports(d)
+      }
       this.seeds = (d.seeds || []).map((seed) => ({
         key: key(),
         values: Object.fromEntries(this.fields.map((f) => [f.key, seed[f.name] || ''])),
@@ -158,6 +164,10 @@ export function registerModuleBuilder(Alpine) {
     },
     transitionLabelChanged(t) {
       if (t.auto) t.id = words(t.label).join('-')
+    },
+
+    reportLabelChanged(r) {
+      if (r.auto) r.id = words(r.label).join('-')
     },
 
     // --- Satırlar ---
@@ -338,6 +348,7 @@ export function registerModuleBuilder(Alpine) {
             }
           : {}),
         ...this.accessPayload(),
+        ...this.reportsPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }
           : {}),

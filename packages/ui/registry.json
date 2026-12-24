@@ -417,6 +417,36 @@
         }
       }
     },
+    "chart": {
+      "partial": "ui::components/chart",
+      "file": "views/components/chart.edge",
+      "label": "Chart",
+      "icon": "ti ti-chart-bar",
+      "category": "data",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "enum",
+          "values": ["bar", "column"],
+          "default": "bar"
+        },
+        "items": {
+          "type": "array",
+          "default": []
+        },
+        "limit": {
+          "type": "number",
+          "default": 12
+        },
+        "empty": {
+          "type": "string"
+        }
+      }
+    },
     "stat-card": {
       "partial": "ui::components/stat_card",
       "file": "views/components/stat_card.edge",

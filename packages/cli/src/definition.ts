@@ -9,6 +9,7 @@ import { buildMachine, type ApprovalInput, type CallInput, type Machine } from '
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
+import type { OutputInput } from './reports.ts'
 
 export const DEFINITION_VERSION = 1
 
@@ -22,7 +23,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition extends AccessInput {
+export interface EntityDefinition extends AccessInput, OutputInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -129,6 +130,8 @@ export function readDefinition(text: string): EntityDefinition {
     'listens?': 'array',
     'panelSlot?': 'boolean',
     'panels?': 'array',
+    'export?': 'boolean',
+    'reports?': 'array',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -163,6 +166,7 @@ export function readDefinition(text: string): EntityDefinition {
     shape(`panels[${i}]`, p, { 'slot': 'string', 'input': 'string', 'field': 'string', 'title?': 'string' })
   )
   checkListens(d.listens)
+  checkReports(d.reports)
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -187,6 +191,15 @@ export function checkListens(listens: unknown): void {
     list(listen.when).forEach((w, j) => shape(`${at}.when[${j}]`, w, { 'path': 'string', 'equals': 'string' }))
     if (listen.match) shape(`${at}.match`, listen.match, { 'path': 'string', 'field': 'string' })
     if (listen.set) checkTexts(`${at}.set`, listen.set)
+  })
+}
+
+function checkReports(reports: unknown): void {
+  list(reports).forEach((r, i) => {
+    const at = `reports[${i}]`
+    const report = shape(at, r, { 'id': 'string', 'label?': 'string', 'date?': 'string', 'filters?': 'array', 'groups?': 'array', 'totals?': 'array' })
+    for (const key of ['filters', 'groups', 'totals'])
+      if (!list(report[key]).every((x) => typeof x === 'string')) throw new PlanError(`${at}.${key}: metin listesi olmalı`)
   })
 }
 

@@ -1,0 +1,39 @@
+{{--
+  Atlas v4 — Tek serili grafik: büyüklük karşılaştırması ('bar', yatay) ya da zaman içinde değişim ('column', dikey).
+  Props: title, type ('bar'|'column'), items [{ label, value (sayı), text (yazılan değer), href }], limit (varsayılan 12), empty
+  Çubuklar sıfırdan başlar. Sığmayan 'bar' kalemleri "Diğer" satırında toplanır; tablo her zaman grafiğin altında verilir.
+--}}
+@let(type = $props.get('type') === 'column' ? 'column' : 'bar')
+@let(limit = Number($props.get('limit') || 12))
+@let(all = ($props.get('items') || []).map((x) => ({ ...x, value: Number(x.value) || 0 })))
+@let(rest = type === 'bar' && all.length > limit ? all.slice(limit - 1) : [])
+@let(restSum = rest.reduce((sum, x) => sum + x.value, 0))
+@let(items = rest.length ? [...all.slice(0, limit - 1), { label: 'Diğer (' + rest.length + ')', value: restSum, text: restSum.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }] : type === 'column' ? all.slice(-limit) : all)
+@let(low = Math.min(0, ...items.map((x) => x.value)))
+@let(span = Math.max(0, ...items.map((x) => x.value)) - low || 1)
+@let(pct = (n) => (Math.round((n / span) * 10000) / 100) + '%')
+@let(start = (x) => pct(Math.min(0, x.value) - low))
+<figure class="ax-chart ax-chart--{{ type }} {{ $props.get('class') || '' }}">
+  @if($props.get('title'))
+    <figcaption class="ax-chart__title">{{ $props.get('title') }}</figcaption>
+  @end
+  @if(items.length)
+    <ul class="ax-chart__items">
+      @each(x in items)
+        <li class="ax-chart__item" title="{{ x.label }}: {{ x.text ?? x.value }}">
+          <span class="ax-chart__label">
+            @if(x.href)
+              <a href="{{ x.href }}">{{ x.label }}</a>
+            @else
+              {{ x.label }}
+            @end
+          </span>
+          <span class="ax-chart__track" aria-hidden="true"><i class="{{ x.value < 0 ? 'is-negative' : '' }}" style="--start: {{ start(x) }}; --size: {{ pct(Math.abs(x.value)) }}"></i></span>
+          <span class="ax-chart__value">{{ x.text ?? x.value }}</span>
+        </li>
+      @end
+    </ul>
+  @else
+    <p class="ax-muted" style="margin: 0">{{ $props.get('empty') || 'Gösterilecek veri yok.' }}</p>
+  @end
+</figure>

@@ -135,6 +135,20 @@ Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir. Bağımlılık k
 geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
 `contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
 
+**Raporlar ve dışa aktarma.** `--export` listeye "Dışa aktar" (CSV) düğmesini, `--reports` ölçütlü rapor ekranını ekler:
+dönem, süzgeç, gruplama, grafik, toplam ve aynı ölçütlerle CSV.
+
+```
+npm run atlas -- make:entity service order … \
+  --reports '[{"id":"summary","label":"Servis özeti","date":"openedOn","groups":["partnerId","month"],"totals":["amountTotal"]}]'
+```
+
+`filters`, `groups` ve `totals` verilmezse kaydın uygun bütün alanlarından gelir; `date` verilmezse açılış tarihine bakılır.
+Seçenek, bağlantı, evet/hayır ve durum süzülür; bunlar, metin alanları ve ay (`month`) gruplanır; sayılar, tutarlar ve satır
+toplamları toplanır. İzinler ayrıdır (`….report`, `….export`). Kâr ya da yaşlandırma gibi hesaplar iş kuralıdır, üretilen
+`application/<kayıt>-reports.ts` içindeki `RULES` tablosuna elle eklenir. Satır alanına göre gruplama üretilmez. Listeden
+dışa aktarma bütün kayıtları verir, süzülmüş CSV rapordan alınır.
+
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 

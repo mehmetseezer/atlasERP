@@ -8,6 +8,7 @@ import type { Lines } from '../../src/lines.ts'
 import type { Machine } from '../../src/machine.ts'
 import { pascal, q, snake } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
+import type { Output } from '../../src/reports.ts'
 
 export interface EntityContext {
   readonly module: { readonly id: string; readonly name: string }
@@ -35,6 +36,8 @@ export interface EntityContext {
   readonly lines?: LinesContext
   /** Başka modüllerle ilişkisi; dosyaları access.ts şablonundan gelir. */
   readonly access: Access
+  /** Dışa aktarma ve raporlar; dosyaları reports.ts şablonundan gelir. */
+  readonly output: Output
 }
 
 /** `entity`: satır tablosunun adları ve alanları (order → order-line). */
