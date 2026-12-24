@@ -194,5 +194,48 @@
         ]
       }
     }
+  },
+  "finance": {
+    "source": "docs/modules/src/16-finance.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/finance.e2e.test.ts::3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve belge toplamıyla 0,00 fark vardır",
+          "addons/finance/tests/unit/finance.test.ts::3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve fark 0,00"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/finance.e2e.test.ts::10.000 TL + %20 KDV, 9/10 tevkifatlı satış faturası: KDV 2.000, tevkif 1.800, tahsil edilecek 10.200; kesinleşince numara ve cari borç",
+          "addons/finance/tests/unit/finance.test.ts::10.000 TL + %20 KDV, 9/10 tevkifat: KDV 2.000, tevkif 1.800, tahsil edilecek 10.200"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/finance.e2e.test.ts::kesinleşmiş fatura değiştirilemez (kabul 3); iptal ters kayıt yazar, numara boşa düşmez"
+        ],
+        "note": "Komut ConflictError (HTTP 409) döner; ekranda kesinleşmiş fatura salt okunurdur."
+      },
+      "4": {
+        "pending": "Tahsilat ve FIFO kapatma ikinci dilimde."
+      },
+      "5": {
+        "pending": "Döviz kapatma ve kur farkı v1.1 diliminde."
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/finance.e2e.test.ts::satış siparişinden taslak: aynı idempotency anahtarı ilk taslağı döner (kabul 6); kesinleşince siparişte faturalanan miktar yazılır, iptalde geri alınır"
+        ]
+      },
+      "7": {
+        "pending": "Çek ve senet v1.1 diliminde."
+      },
+      "8": {
+        "pending": "Kapalı dönem kontrolü accounting modülüyle gelir; finance.can-post-on-date karar noktası bu dilimde tanımlı, accounting kurulu değilken fatura kesinleşir (ikinci kabul testinde görülür)."
+      },
+      "9": {
+        "pending": "Banka ekstresi içe aktarma v1.1 diliminde."
+      }
+    }
   }
 }

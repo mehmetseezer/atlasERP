@@ -2,8 +2,8 @@
  * Satışın dinlediği stock ve finance olayları (Modül Kitapçığı sales, "Bağımlılıklar").
  *
  * stock olayları stock modülünün sözleşmesinden gelir; bu dosya yalnızca satışın iç biçimine
- * eşler. finance henüz yazılmadı; beklenen biçim burada tanımlıdır ve finance bu biçimde
- * yayımlamalıdır. Uygulama katmanı değişmez.
+ * eşler. finance olayları finance sözleşmesindeki biçimdedir; kaynak bağı olmayan satırlar (elle
+ * eklenen fatura satırları) satışı ilgilendirmez ve atlanır.
  */
 import { defineEvent } from '@atlas/sdk'
 import { DeliveryDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
@@ -67,12 +67,14 @@ export function toInboundInvoice(payload: unknown): InboundInvoice {
   return {
     documentId: text(v, 'invoiceId'),
     documentNo: text(v, 'invoiceNo'),
-    lines: lines(v).map((l) => ({
-      sourceType: text(l, 'sourceType'),
-      orderId: text(l, 'sourceId'),
-      lineId: text(l, 'sourceLineId'),
-      qty: qty(l),
-    })),
+    lines: lines(v)
+      .filter((l) => typeof l.sourceType === 'string' && l.sourceType !== '')
+      .map((l) => ({
+        sourceType: text(l, 'sourceType'),
+        orderId: text(l, 'sourceId'),
+        lineId: text(l, 'sourceLineId'),
+        qty: qty(l),
+      })),
   }
 }
 

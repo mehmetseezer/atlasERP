@@ -1,0 +1,75 @@
+/** Finans · Çalışma alanı: onay bekleyen ve taslak faturalar, vadesi geçen alacak ve borçlar. */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { ListInvoices, ListPartnerBalances, ListVendorBills } from '../../../contracts/index.ts'
+import { trMoney } from '../form-errors.ts'
+
+interface Tile {
+  title: string
+  value: string
+  icon: string
+  href: string
+}
+
+export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [canInvoices, canBills, canLedger] = await Promise.all([
+    ctx.can('finance.invoice.read'),
+    ctx.can('finance.vendor-bill.read'),
+    ctx.can('finance.ledger.read'),
+  ])
+  const tiles: Tile[] = []
+  const links: Array<{ label: string; href: string }> = []
+  if (canInvoices) {
+    const docs = await ctx.queries.ask(ListInvoices, {})
+    tiles.push({
+      title: 'Taslak satış faturası',
+      value: String(docs.filter((d) => d.status === 'draft').length),
+      icon: 'ti ti-file-invoice',
+      href: `${ctx.url('invoices.index')}?status=draft`,
+    })
+    tiles.push({
+      title: 'Onay bekleyen satış faturası',
+      value: String(docs.filter((d) => d.status === 'pending_approval').length),
+      icon: 'ti ti-clock',
+      href: `${ctx.url('invoices.index')}?status=pending_approval`,
+    })
+    links.push({ label: 'Satış faturaları', href: ctx.url('invoices.index') })
+  }
+  if (canBills) {
+    const docs = await ctx.queries.ask(ListVendorBills, {})
+    tiles.push({
+      title: 'Taslak alış faturası',
+      value: String(docs.filter((d) => d.status === 'draft').length),
+      icon: 'ti ti-receipt',
+      href: `${ctx.url('bills.index')}?status=draft`,
+    })
+    links.push({ label: 'Alış faturaları', href: ctx.url('bills.index') })
+  }
+  if (canLedger) {
+    const rows = await ctx.queries.ask(ListPartnerBalances, {})
+    let receivable = 0n
+    let payable = 0n
+    for (const r of rows) {
+      const minor = BigInt(r.overdue.replace('.', '').replace(/^(-?)0+(?=\d)/, '$1'))
+      if (minor > 0n) receivable += minor
+      else payable -= minor
+    }
+    const text = (v: bigint) => trMoney(`${v / 100n}.${(v % 100n).toString().padStart(2, '0')}`)
+    tiles.push({
+      title: 'Vadesi geçen alacak (TRY)',
+      value: text(receivable),
+      icon: 'ti ti-alert-triangle',
+      href: ctx.url('partners.index'),
+    })
+    tiles.push({
+      title: 'Vadesi geçen borç (TRY)',
+      value: text(payable),
+      icon: 'ti ti-calendar-due',
+      href: ctx.url('partners.index'),
+    })
+    links.push({ label: 'Cari hesaplar', href: ctx.url('partners.index') })
+  }
+  return respond.view('finance::workspace', {
+    tiles,
+    sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
+  })
+}

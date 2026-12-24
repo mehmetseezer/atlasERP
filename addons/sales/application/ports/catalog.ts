@@ -90,7 +90,7 @@ export interface Approvals {
   }): Promise<{ id: string; no: string } | undefined>
 }
 
-/** finance (opsiyonel, henüz yok): carinin açık bakiyesi yerel para biriminde. */
+/** finance (opsiyonel): carinin açık bakiyesi ve risk sayılan çekleri, yerel para biriminde. */
 export interface Finance {
   /** finance kurulu değilse `null`: kredi kontrolü yalnızca açık siparişlerle yapılır. */
   partnerBalance(customerId: string): Promise<string | null>

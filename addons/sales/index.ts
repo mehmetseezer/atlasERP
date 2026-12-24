@@ -36,14 +36,15 @@ export default defineModule({
       if (!commands) throw new Error('sales modülü henüz hazır değil')
       return commands
     }
+    const modules = { has: (id: 'stock' | 'finance') => available?.(id) ?? false }
     const deps: SalesDeps = {
       t: salesTables(ctx.data),
       partners: contactsPartners(bus),
       products: productCatalog(bus),
       refs: baseReferences(bus),
       approvals: baseApprovals(commandBus),
-      finance: financeBalances(),
-      modules: { has: (id) => available?.(id) ?? false },
+      finance: financeBalances(bus, modules),
+      modules,
       stock: stockOrders(commandBus),
     }
     registerPermissions(ctx.permissions)

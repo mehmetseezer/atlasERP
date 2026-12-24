@@ -1,0 +1,77 @@
+/** base vergi, kur, ödeme koşulu ve onay sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
+import { AuthorizationError, NotFoundError } from '@atlas/kernel'
+import type { CommandBus, QueryBus } from '@atlas/sdk'
+import {
+  ComputePaymentSchedule,
+  GetCurrencyRate,
+  ListCurrencies,
+  ListPaymentTerms,
+  ListTaxExemptions,
+  ListTaxes,
+  ListWithholdingTypes,
+  RequestApproval,
+  ResolveTaxes,
+} from '@atlas/addon-base/contracts'
+import type { Approvals, References } from '../../application/ports/catalog.ts'
+
+export function baseReferences(bus: () => QueryBus): References {
+  return {
+    taxes: async (taxIds, date, direction) =>
+      taxIds.length === 0
+        ? []
+        : (await bus().ask(ResolveTaxes, { taxIds, date, direction })).map((t) => ({
+            id: t.id,
+            type: t.type,
+            name: t.name,
+            gibCode: t.gibCode,
+            rate: t.rate,
+            rateText: t.rateText,
+          })),
+    allTaxes: async () =>
+      (await bus().ask(ListTaxes, {})).map((t) => ({ id: t.id, name: t.name, type: t.type, scope: t.scope })),
+    withholdings: async () =>
+      (await bus().ask(ListWithholdingTypes, {})).map((w) => ({ code: w.code, name: w.name, rate: w.rate })),
+    exemptions: async () => (await bus().ask(ListTaxExemptions, {})).map((e) => ({ code: e.code, name: e.name })),
+    async rate(currencyCode, date) {
+      try {
+        return (await bus().ask(GetCurrencyRate, { currencyCode, date })).rate
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined
+        throw error
+      }
+    },
+    currencies: async () => (await bus().ask(ListCurrencies, {})).map((c) => c.code),
+    paymentTerms: async () => (await bus().ask(ListPaymentTerms, {})).map((t) => ({ id: t.id, name: t.name })),
+    schedule: async (termId, date, amount, currency) =>
+      (await bus().ask(ComputePaymentSchedule, { termId, date, amount, currency })).map((s) => ({
+        dueDate: s.dueDate,
+        amount: s.amount,
+      })),
+  }
+}
+
+/** Komut, çağıranın transaction'ına katılır. */
+export function baseApprovals(bus: () => CommandBus): Approvals {
+  return {
+    async request(input) {
+      try {
+        const result = await bus().dispatch(RequestApproval, input)
+        return result.required ? { id: result.requestId, no: result.no } : undefined
+      } catch (error) {
+        if (error instanceof AuthorizationError)
+          throw new AuthorizationError(
+            'Faturayı kesinleştirmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+            { cause: error }
+          )
+        throw error
+      }
+    },
+  }
+}
+
+export {
+  ApprovalGrantedV1,
+  ApprovalRejectedV1,
+  parseApprovalGrantedV1,
+  parseApprovalRejectedV1,
+} from '@atlas/addon-base/contracts'

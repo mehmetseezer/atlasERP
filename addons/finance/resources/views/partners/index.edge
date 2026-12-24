@@ -1,0 +1,33 @@
+{{-- Finans · Cari hesaplar (bakiye listesi; Modül Kitapçığı finance, "Ekranlar ve menü · Cari") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Cari hesaplar', active: true }], groups: [] })
+  @!component('ui::components/page_header', {
+    title: 'Cari hesaplar',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar' }],
+    meta: [{ text: rows.length + ' cari' }, { text: 'Tutarlar TRY; B borçlu, A alacaklı' }]
+  })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Cari</th>
+        <th scope="col" class="ax-num">Borç</th>
+        <th scope="col" class="ax-num">Alacak</th>
+        <th scope="col" class="ax-num">Bakiye</th>
+        <th scope="col" class="ax-num">Vadesi geçen</th>
+        <th scope="col">Son hareket</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.partnerName || r.partnerId }}</a> <span class="ax-muted">{{ r.partnerCode }}</span></td>
+          <td class="ax-num">{{ r.debitText }}</td>
+          <td class="ax-num">{{ r.creditText }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.balanceText }}</td>
+          <td class="ax-num">{{ r.overdueText }}</td>
+          <td>{{ r.last }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Henüz cari hareket yok', description: 'Kesinleşen faturalar cari hesaplara buradan yansır.' })
+  @end
+@end
