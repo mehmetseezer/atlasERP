@@ -200,7 +200,7 @@
     "criteria": {
       "1": {
         "tests": [
-          "apps/server/tests/finance.e2e.test.ts::3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve belge toplamıyla 0,00 fark vardır",
+          "apps/server/tests/finance.e2e.test.ts::3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır ve belge toplamıyla 0,00 fark vardır",
           "addons/finance/tests/unit/finance.test.ts::3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve fark 0,00"
         ]
       },

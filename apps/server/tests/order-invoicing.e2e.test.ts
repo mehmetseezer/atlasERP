@@ -227,8 +227,9 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
       app.run<{ id: string; version: number }>('stock.create-warehouse.v1', { code, name })
     const branch = await warehouse('SUBE', 'Şube')
     const warehouseOf = async (id: string) =>
-      (await app.q<Array<{ warehouseId: string }>>('stock.list-transfers-by-source.v1', { type: 'sales.order', id }))[0]!
-        .warehouseId
+      (
+        await app.q<Array<{ warehouseId: string }>>('stock.list-transfers-by-source.v1', { type: 'sales.order', id })
+      )[0]!.warehouseId
     const main = await warehouseOf((await app.sale()).id)
     const o = await app.sale({ warehouseId: branch.id })
     expect(main).not.toBe(branch.id)

@@ -89,6 +89,10 @@
         "scope": "global"
       },
       {
+        "name": "base_withholding_limits",
+        "scope": "global"
+      },
+      {
         "name": "base_incoterms",
         "scope": "global"
       },

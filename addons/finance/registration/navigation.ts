@@ -125,7 +125,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
       {
         id: 'finance.reports',
         label: 'Raporlar',
-        icon: 'ti ti-report',
+        icon: 'ti ti-report-analytics',
         route: 'reports.vat',
         children: [
           {
@@ -138,7 +138,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           {
             id: 'finance.turnover-report',
             label: 'Ba/Bs mutabakat listesi',
-            icon: 'ti ti-list-check',
+            icon: 'ti ti-list-details',
             route: 'reports.turnover',
             permission: 'finance.report.read',
           },

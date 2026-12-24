@@ -52,6 +52,8 @@ export interface References {
   taxes(taxIds: readonly string[], date: string, direction: 'sale' | 'purchase'): Promise<ResolvedTax[]>
   allTaxes(): Promise<Array<{ id: string; name: string; type: string; scope: string }>>
   withholdings(): Promise<Array<{ code: string; name: string; rate: Rate }>>
+  /** Kısmi tevkifatın alt sınırı (KDV dahil, TRY); tanımsızsa uygulanmaz */
+  withholdingLimit(date: string): Promise<string | undefined>
   exemptions(): Promise<Array<{ code: string; name: string }>>
   /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
   rate(currencyCode: string, date: string): Promise<string | undefined>

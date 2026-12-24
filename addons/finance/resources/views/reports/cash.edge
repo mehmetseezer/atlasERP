@@ -4,7 +4,7 @@
     tabs: [{ label: 'Kasa raporu', active: true }],
     groups: [
       { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
-      { caption: 'Gün sonu', items: canClose ? [{ text: 'Gün sonunu kaydet', icon: 'ti ti-lock-check', type: 'submit', form: 'close-form' }] : [] },
+      { caption: 'Gün sonu', items: canClose ? [{ text: 'Gün sonunu kaydet', icon: 'ti ti-clipboard-check', type: 'submit', form: 'close-form' }] : [] },
       { caption: 'Veri', items: boxes.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
     ]
   })

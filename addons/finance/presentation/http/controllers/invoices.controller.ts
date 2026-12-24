@@ -386,7 +386,12 @@ export function invoiceController(side: 'sales' | 'purchase') {
                       ? 'Kesinleşmiş iade faturası değiştirilemez; düzeltme için iptal edilir.'
                       : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
                   }
-                : null,
+                : doc?.withholdingBelowLimit
+                  ? {
+                      variant: 'warning',
+                      message: `${doc.withholdingBelowLimit.codes.join(', ')} kodlu satırların KDV dahil toplamı ${trMoney(doc.withholdingBelowLimit.limit)} TL tevkifat sınırını aşmıyor; bu tutarda kısmi tevkifat yapılmaz. Aynı işin başka faturası yoksa satırdaki tevkifatı kaldırın.`,
+                    }
+                  : null,
         lines: lines.map((l) => ({
           ...l,
           qtyText: trQty(l.qty),

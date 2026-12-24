@@ -3,7 +3,7 @@
  * vergi profili ve tutarlar. Teklif ve sipariş aynı kuralı kullanır; satırlar her kayıtta
  * baştan hesaplanır, belge toplamı satır toplamlarıdır.
  */
-import { UnitPrice, ratio, type Ratio } from '@atlas/kernel'
+import { Money, UnitPrice, convertMoney, ratio, type Ratio } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { SalesLineInput } from '../contracts/index.ts'
 import {
@@ -240,9 +240,53 @@ export async function buildLines(
       },
     })
   }
+  await dropWithholdingBelowLimit(deps, lc, lines, rateOf)
   // Opsiyonel satırlar teklif toplamına girmez (iş kuralı 13: müşteri seçerse siparişe aktarılır).
   const counted = lines.filter((l) => l.amounts && !l.row.is_optional).map((l) => l.amounts!)
   return { lines, totals: sumSalesLines(counted, lc.currency), issues }
+}
+
+/**
+ * Kısmi tevkifatın alt sınırı (KDV Genel Uygulama Tebliği I/C-2.1.3.4.1): aynı koddaki satırların KDV
+ * dahil toplamı sınırı aşmıyorsa tevkifat uygulanmaz; aşıyorsa tutarın tamamına uygulanır. Opsiyonel
+ * satır toplama girmez, kendisi eklenmiş gibi değerlendirilir. Kur yoksa sınır denetlenemez.
+ */
+async function dropWithholdingBelowLimit(
+  deps: SalesDeps,
+  lc: LineContext,
+  lines: BuiltLine[],
+  rateOf: (currency: string) => Promise<string | undefined>
+): Promise<void> {
+  const partial = lines.flatMap((l, i) => {
+    const [n, d] = l.row.withholding_rate.split('/').map(Number)
+    return l.amounts && l.row.withholding_code && n! < d! ? [{ i, row: l.row, amounts: l.amounts }] : []
+  })
+  if (!partial.length) return
+  const [limit, rate] = await Promise.all([deps.refs.withholdingLimit(lc.date), rateOf(lc.currency)])
+  if (!limit || !rate) return
+  const max = Money.parse(limit, LOCAL_CURRENCY)
+  const gross = (a: SalesLineAmounts) => a.net.add(a.tax)
+  const totals = Map.groupBy(
+    partial.filter((l) => !l.row.is_optional),
+    (l) => l.row.withholding_code
+  )
+  for (const { i, row, amounts } of partial) {
+    const zero = Money.zero(lc.currency)
+    const counted = (totals.get(row.withholding_code) ?? []).reduce((s, l) => s.add(gross(l.amounts)), zero)
+    const total = row.is_optional ? counted.add(gross(amounts)) : counted
+    const local = lc.currency === LOCAL_CURRENCY ? total : convertMoney(total, rate, LOCAL_CURRENCY)
+    if (local.compare(max) > 0) continue
+    lines[i] = {
+      amounts: { ...amounts, withheld: zero, total: gross(amounts) },
+      row: {
+        ...row,
+        withholding_code: '',
+        withholding_rate: '0/1',
+        line_withholding: zero.toDecimalString(),
+        line_total: gross(amounts).toDecimalString(),
+      },
+    }
+  }
 }
 
 /** "3" → "3.000" yerine "3": miktar en sade ondalık metinle saklanır. */

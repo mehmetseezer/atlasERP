@@ -73,7 +73,9 @@ describe('Finans · raporlar', () => {
           rate: { numerator: number; denominator: number }
         }>
       >('base.list-taxes.v1')
-    ).find((t) => t.type === 'vat' && t.isActive && t.scope === 'both' && t.rate.numerator * 5 === t.rate.denominator)!.id
+    ).find(
+      (t) => t.type === 'vat' && t.isActive && t.scope === 'both' && t.rate.numerator * 5 === t.rate.denominator
+    )!.id
     const taxOfficeId = (await base<Array<{ id: string }>>('base.list-tax-offices.v1'))[0]!.id
     const partner = async (name: string, taxNumber: string, role: string) => {
       const input = { kind: 'company', name, countryCode: 'TR', taxNumber, taxOfficeId, roles: [role] }
@@ -214,7 +216,13 @@ describe('Finans · raporlar', () => {
     expect(await get('/finance/settings')).toContain('Sevkten sonra fatura süresi')
     expect(await get('/finance/workspace')).not.toContain('faturasız sevk')
 
-    const form = { _csrf: client.csrfToken, from: november.from, to: november.to, cashboxId: '', closeCashboxId: boxes[0]!.cashboxId }
+    const form = {
+      _csrf: client.csrfToken,
+      from: november.from,
+      to: november.to,
+      cashboxId: '',
+      closeCashboxId: boxes[0]!.cashboxId,
+    }
     const wrong = await client.request('POST', '/finance/reports/cash/close', {
       form: { ...form, date: '2026-11-04', counted: '1', note: '' },
     })

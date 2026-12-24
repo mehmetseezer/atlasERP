@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { ConflictError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   auditDiff,
   defineJob,
@@ -30,7 +30,11 @@ import {
   ListTaxCodes,
   ListTaxes,
   ListTaxExemptions,
+  ListWithholdingLimits,
   ListWithholdingTypes,
+  GetWithholdingLimit,
+  SetWithholdingLimit,
+  type WithholdingLimitDto,
   RequestCurrencyRateImport,
   SetCurrencyRate,
   UpdateCurrency,
@@ -586,6 +590,26 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     },
   }
 
+  const listLimits: QueryHandlerRegistration<Record<string, never>, WithholdingLimitDto[]> = {
+    query: ListWithholdingLimits,
+    access: REFERENCE,
+    requiresCompany: false,
+    handle: () => withholdingLimits(deps),
+  }
+
+  const getLimit: QueryHandlerRegistration<{ date: string }, WithholdingLimitDto | null> = {
+    query: GetWithholdingLimit,
+    access: REFERENCE,
+    requiresCompany: false,
+    validate(input) {
+      const r = new InputReader(input)
+      const date = checkDate(r, 'date', true) ?? ''
+      r.done()
+      return { date }
+    },
+    handle: async (input) => (await withholdingLimits(deps)).find((l) => l.validFrom <= input.date) ?? null,
+  }
+
   const listTaxes: QueryHandlerRegistration<{ type?: TaxType; date?: string; includeInactive?: boolean }, TaxDto[]> = {
     query: ListTaxes,
     access: REFERENCE,
@@ -763,6 +787,8 @@ export function financeQueryHandlers(deps: FinanceDeps) {
     listTaxCodes,
     listExemptions,
     listWithholding,
+    listLimits,
+    getLimit,
     listTaxes,
     getTax,
     resolveTaxes,
@@ -776,6 +802,13 @@ export function financeQueryHandlers(deps: FinanceDeps) {
 function exemptionDto(r: { code: string; name: string; type: string }) {
   return { code: r.code, name: r.name, type: r.type as TaxExemptionType }
 }
+
+/** Yeniden eskiye: tarihte geçerli olan, tarihi geçmeyen ilk kayıttır. */
+const withholdingLimits = async (deps: FinanceDeps): Promise<WithholdingLimitDto[]> =>
+  (await deps.f.withholdingLimits.find({}, { orderBy: [['valid_from', 'desc']] })).map((r) => ({
+    validFrom: r.valid_from,
+    amount: r.amount,
+  }))
 
 function withholdingDto(r: { code: string; name: string; numerator: number; denominator: number }) {
   return { code: r.code, name: r.name, rate: { numerator: r.numerator, denominator: r.denominator } }
@@ -858,6 +891,33 @@ export function financeCommandHandlers(deps: FinanceDeps) {
         rate: { after: formatRate(rate) },
       })
       return toRateDto({ ...key, rate })
+    },
+  }
+
+  const setWithholdingLimit: CommandHandlerRegistration<WithholdingLimitDto, WithholdingLimitDto> = {
+    command: SetWithholdingLimit,
+    access: TAX_MANAGE,
+    requiresCompany: false,
+    validate(input) {
+      const r = new InputReader(input)
+      const validFrom = checkDate(r, 'validFrom', true) ?? ''
+      const text =
+        r.text('amount', {
+          required: true,
+          pattern: /^\d{1,12}([.,]\d{1,2})?$/,
+          patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
+        }) ?? ''
+      r.done()
+      return { validFrom, amount: Money.parse(text.replace(',', '.'), TRY).toDecimalString() }
+    },
+    async handle(input, ctx) {
+      const before = await deps.f.withholdingLimits.findOne({ valid_from: input.validFrom })
+      if (before) await deps.f.withholdingLimits.update({ valid_from: input.validFrom }, { amount: input.amount })
+      else await deps.f.withholdingLimits.insert({ valid_from: input.validFrom, amount: input.amount })
+      ctx.audit.resource('withholding-limit', input.validFrom, {
+        amount: { before: before?.amount ?? null, after: input.amount },
+      })
+      return input
     },
   }
 
@@ -1272,6 +1332,7 @@ export function financeCommandHandlers(deps: FinanceDeps) {
     updateCurrency,
     setRate,
     deleteManualRate,
+    setWithholdingLimit,
     importRates,
     requestImport,
     createTax,

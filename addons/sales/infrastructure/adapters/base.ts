@@ -8,6 +8,7 @@ import {
   ListCurrencies,
   ListIncoterms,
   ListPaymentTerms,
+  GetWithholdingLimit,
   ListWithholdingTypes,
   ResolveTaxes,
 } from '@atlas/addon-base/contracts'
@@ -24,6 +25,7 @@ export function baseReferences(bus: () => QueryBus): References {
             rate: t.rate,
           })),
     withholdingRate: async (code) => (await bus().ask(ListWithholdingTypes, {})).find((w) => w.code === code)?.rate,
+    withholdingLimit: async (date) => (await bus().ask(GetWithholdingLimit, { date }))?.amount,
     async rate(currencyCode, date) {
       try {
         return (await bus().ask(GetCurrencyRate, { currencyCode, date })).rate

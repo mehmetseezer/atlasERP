@@ -106,11 +106,7 @@ export function reportQueryHandlers(deps: FinanceDeps) {
       const documents: VatDocumentDto[] = []
       for (const i of invoices)
         for (const t of byInvoice.get(i.id) ?? []) {
-          const amounts = [
-            toLocal(t.base_amount, i),
-            toLocal(t.amount, i),
-            toLocal(t.withheld_amount, i),
-          ] as const
+          const amounts = [toLocal(t.base_amount, i), toLocal(t.amount, i), toLocal(t.withheld_amount, i)] as const
           groupIn(rates, `${i.type}|${t.rate}|${t.exemption_code}`).add(i.id, ...amounts)
           if (t.withholding_code) groupIn(codes, `${i.type}|${t.withholding_code}`).add(i.id, ...amounts)
           documents.push({

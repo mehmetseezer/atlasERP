@@ -108,7 +108,14 @@ import {
   today,
   type FinanceDeps,
 } from './deps.ts'
-import { buildLines, lineInput, readLines, type BuildLineInput, type BuiltLines } from './lines.ts'
+import {
+  buildLines,
+  lineInput,
+  readLines,
+  withholdingBelowLimit,
+  type BuildLineInput,
+  type BuiltLines,
+} from './lines.ts'
 import type { PartnerRef } from './ports/catalog.ts'
 import {
   activeReturns,
@@ -346,6 +353,7 @@ async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise
     taxes: taxes.map(toTax),
     installments: installments.map((i) => ({ dueDate: i.due_date, amount: i.amount, residual: i.residual })),
     settlements,
+    withholdingBelowLimit: r.status === 'draft' ? await withholdingBelowLimit(deps, r, lines) : null,
   }
 }
 
@@ -529,7 +537,7 @@ async function resolveReturnHeader(
 async function computeLines(
   deps: FinanceDeps,
   type: InvoiceType,
-  header: Pick<ResolvedHeader, 'currency_code' | 'invoice_date'>,
+  header: Pick<ResolvedHeader, 'currency_code' | 'invoice_date' | 'rate'>,
   partner: PartnerRef,
   lines: readonly BuildLineInput[],
   original?: InvoiceRow
@@ -537,7 +545,7 @@ async function computeLines(
   const date = original?.invoice_date ?? header.invoice_date
   const built = await buildLines(
     deps,
-    { type, currency: header.currency_code, date, partner, copied: !!original },
+    { type, currency: header.currency_code, rate: header.rate, date, partner, copied: !!original },
     lines
   )
   if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)

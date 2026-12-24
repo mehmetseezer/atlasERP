@@ -73,8 +73,8 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 
 1. Fatura numarası `PostInvoice` anında `core_sequences`'tan, şirket ve fatura türü serisine göre alınır; taslakta numara yoktur. e-Belge kullanan şirkette numara biçimini `edocument` sağlar (genişleme noktası `finance.invoice-numbering`): 3 harf seri + 4 hane yıl + 9 hane sıra.
 2. Vergi ve tevkifat satır bazında hesaplanır ve satırda kuruşa yuvarlanır (Bölüm 3, "Yuvarlama"). Vergi dökümü ve belge toplamı satırların toplamıdır, yeniden yuvarlanmaz; böylece sipariş ile faturası kuruşu kuruşuna aynıdır. Belge toplamı ile vergi dökümü arasındaki fark 0 olmak zorundadır.
-3. Tevkifat: satırda tevkifat kodu varsa `withheld_amount = KDV × oran` (ör. 9/10, 7/10, 5/10, 2/10). Satıcı olarak düzenlenen tevkifatlı faturada alıcı tutarı ödemez; tahsil edilecek tutar `total − withholding_total` olur. Alıcı olarak kaydedilen tevkifatlı faturada tevkif edilen KDV, beyan için ayrıca raporlanır (2 No.lu KDV).
-4. İrsaliyeli fatura veya irsaliyeye bağlı fatura: `dispatch_refs` doldurulur. Sevk tarihinden itibaren 7 gün içinde fatura düzenlenmesi gerekir (VUK 231/5); 7 günü geçen sevkler çalışma alanında uyarı olarak çıkar. Bu kural sevk bilgisini kaynak modülden (sales) gelen komut verisinden alır.
+3. Tevkifat: satırda tevkifat kodu varsa `withheld_amount = KDV × oran` (ör. 9/10, 7/10, 5/10, 2/10). Kısmi tevkifat, KDV dahil tutar tebliğdeki alt sınırı aşıyorsa uygulanır (Bölüm 3, "KDV tevkifatı"). Satıcı olarak düzenlenen tevkifatlı faturada alıcı tutarı ödemez; tahsil edilecek tutar `total − withholding_total` olur. Alıcı olarak kaydedilen tevkifatlı faturada tevkif edilen KDV, beyan için ayrıca raporlanır (2 No.lu KDV).
+4. İrsaliyeli fatura veya irsaliyeye bağlı fatura: `dispatch_refs` doldurulur. Sevk tarihinden itibaren 7 gün içinde fatura düzenlenmesi gerekir (VUK 231/5); süresi geçen sevkler çalışma alanında uyarı olarak çıkar ve **Faturalanmamış sevkler** listesinde görünür. Süre ayardır (varsayılan 7 gün, 0 kapatır). Sevk bilgisini kaynak modül (sales) `finance.uninvoiced-dispatches` genişleme noktasıyla verir; taslak fatura düzenlenmiş sayılmaz.
 5. Kesinleşmiş fatura değiştirilemez. Düzeltme iade faturası veya iptal ile yapılır. e-Belge gönderilmiş faturanın iptali `edocument`'in onayına bağlıdır (genişleme noktası `finance.can-cancel-invoice` bir "hayır" ve gerekçe dönebilir).
 6. `CancelInvoice` yalnızca kapatılmamış (`residual = total`) faturada yapılabilir; önce kapatmalar geri alınır.
 7. Cari hareket defteri yalnızca ekleme ile değişir; silme yoktur. İptal ters kayıt olarak yazılır.
@@ -83,7 +83,7 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 10. Çek/senet: aynı seri numarası ve banka için mükerrer kayıt engellenir. Vadesi geçmiş ve portföyde duran çekler çalışma alanında çıkar. Karşılıksız çek müşterinin cari hesabına geri borç kaydı yazar ve risk kuralını tetikler.
 11. Risk kullanımı = cari açık bakiye + (ayar açıksa) portföydeki ve ciro edilmiş, vadesi gelmemiş müşteri çekleri. Sales açık siparişleri bu tutara kendi tarafında ekler. Risk kuralı "uyar" veya "engelle" olabilir; "engelle" seçiliyse kullanılan tutar limiti aştığında `contacts.SetPartnerRiskStatus(blocked)` çağrılabilir (ayar).
 12. Banka ekstresi eşleştirmesi sırası: referansla birebir (ödeme no, fatura no), tutar + karşı IBAN, kural tablosu, tutar + tarih yakınlığı. Önerilen eşleşme kullanıcı onayı olmadan kesinleşmez.
-13. Kasa bakiyesi eksiye düşemez (ayar ile kapatılabilir). Gün sonu raporu kasa sorumlusuna aittir.
+13. Kasa bakiyesi eksiye düşemez (ayar ile kapatılabilir). Gün sonu raporu kasa sorumlusuna aittir: sayılan tutar kasa bakiyesiyle karşılaştırılır, fark varsa açıklama zorunludur. Sayım kasayı kilitlemez ve farkı kendiliğinden kaydetmez; sonradan güne hareket eklenirse sayım "değişti" olarak işaretlenir ve gün yeniden sayılabilir.
 14. Kapalı muhasebe dönemine tarihli fatura, tahsilat veya ödeme kesinleştirilemez: `accounting` kuruluysa genişleme noktası `finance.can-post-on-date` dönem kontrolünü yapar. Finance bu kuralı muhasebeyi bilmeden uygular.
 15. Fatura oluşturma komutları (`CreateInvoiceDraft`, `CreateVendorBillDraft`) her zaman taslak üretir; kesinleştirme kullanıcı işlemidir. Aynı kaynak satır için faturalanabilir miktarın aşılmasını kaynak modül denetler; finance gelen komutun `idempotency_key` değerini kontrol ederek çift taslağı engeller.
 
@@ -114,6 +114,8 @@ Modül seçicide **Finans** adıyla görünür.
 | Sorgu | `GetPartnerExposure(partnerId)` | açık bakiye + risk sayılan çekler; sales risk kontrolü |
 | Sorgu | `GetInvoice(id)`, `ListInvoicesBySource(source)` | kaynak belgenin fatura durumunu görmek için |
 | Sorgu | `GetOpenItems(partnerId)` | portal ve mutabakat |
+| Sorgu | `GetVatReport(from?, to?)`, `GetPartnerTurnover(side, from?, to?, threshold?)`, `GetCashReport(from?, to?, cashboxId?)`, `ListUninvoicedDispatches()` | raporlar |
+| Komut | `CloseCashDay(cashboxId, date, counted, note?)` | gün sonu sayımı |
 | Olay | `finance.invoice-posted.v1` | fatura, yön, tür, cari, satırlar (kaynak satır, miktar, tutar, vergi), vergi dökümü, toplamlar, kur |
 | Olay | `finance.invoice-cancelled.v1` | fatura, kaynak |
 | Olay | `finance.payment-posted.v1` | ödeme/tahsilat, yöntem, kasa/banka, kapatılan faturalar |
@@ -122,21 +124,23 @@ Modül seçicide **Finans** adıyla görünür.
 | Olay | `finance.instrument-moved.v1` | çek/senet, eski/yeni durum, bordro |
 | Olay | `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1` | kur farkı |
 | Olay | `finance.invoice-overdue.v1` | günlük iş: vadesi geçen faturalar (bildirim ve portal için) |
-| Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.can-post-on-date`, `finance.can-post-invoice` (kaynak satırın faturalanabilir miktarı), `finance.invoice-panel` | edocument, accounting, purchase, sales panelleri |
+| Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.can-post-on-date`, `finance.can-post-invoice` (kaynak satırın faturalanabilir miktarı), `finance.uninvoiced-dispatches` (faturası kesinleşmemiş sevkler), `finance.invoice-panel` | edocument, accounting, purchase, sales panelleri |
 
 Olay adlarının tamamı `*-posted` / `*-cancelled` kalıbına uyar; `accounting` bu kalıbı dinler.
 
 ## İzinler
 
-`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.fx.manage`, `finance.report`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
+`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.fx.manage`, `finance.report.read`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
 
 ## Ayarlar
 
-Fatura türü ve seri eşlemesi, varsayılan vade, kesinleştirmede onay kuralı (tutar eşiği), risk kuralı (uyar/engelle, çekler dahil mi, otomatik bloke), otomatik kapatma (açık/kapalı), kur farkı politikası (otomatik taslak/rapor), dönem sonu değerleme ve ters çevirme, kasa eksi bakiye izni, banka eşleştirme toleransı (gün ve tutar), 7 gün kuralı uyarısı.
+Fatura türü ve seri eşlemesi, varsayılan vade, kesinleştirmede onay kuralı (tutar eşiği), risk kuralı (uyar/engelle, çekler dahil mi, otomatik bloke), otomatik kapatma (açık/kapalı), kur farkı politikası (otomatik taslak/rapor), dönem sonu değerleme ve ters çevirme, kasa eksi bakiye izni, banka eşleştirme toleransı (gün ve tutar), sevkten sonra fatura süresi (7 gün kuralı uyarısı).
 
 ## Raporlar
 
-Cari ekstre (para birimi bazında, açılış/kapanış), alacak ve borç yaşlandırması (0–30, 31–60, 61–90, 90+), vade analizi ve tahsilat tahmini, kasa raporu ve gün sonu, banka bakiye özeti, çek/senet portföy ve vade raporu, KDV dökümü (hesaplanan, indirilecek, tevkifat), satış ve alış fatura listesi, kur farkı raporu, nakit akış (vadeye göre giriş/çıkış), Ba/Bs için cari bazında 5.000 TL üzeri (eşik parametre) fatura toplamları.
+Cari ekstre (para birimi bazında, açılış/kapanış), alacak ve borç yaşlandırması (0–30, 31–60, 61–90, 90+), vade analizi ve tahsilat tahmini, kasa raporu ve gün sonu, banka bakiye özeti, çek/senet portföy ve vade raporu, KDV dökümü (hesaplanan, indirilecek, tevkifat), satış ve alış fatura listesi, kur farkı raporu, nakit akış (vadeye göre giriş/çıkış), Ba/Bs mutabakatı için cari bazında KDV hariç 5.000 TL ve üzeri (eşik parametre) fatura toplamları.
+
+KDV dökümü fatura tarihine göredir. Hesaplanan: satış ve alış iadesi; indirilecek: alış ve satış iadesi. Tevkifatlı alışta KDV'nin tamamı indirilir, tevkif edilen kısım sorumlu sıfatıyla (2 No.lu) ayrıca gösterilir; satışta ve iadelerde yalnızca tevkif edilmeyen kısım sayılır. Devreden KDV dökümde yoktur.
 
 ## Bildirimler
 
@@ -150,7 +154,7 @@ Fatura onaya düştü → onaylayıcı; vadesi geçen alacak (günlük özet) �
 - Serbest meslek makbuzu (stopaj, KDV tevkifatı) ve gider pusulası (stopaj) türleri.
 - Fatura düzenleme süresi (7 gün), fatura üzerinde irsaliye bilgisi, VKN/TCKN zorunluluğu (e-Arşiv'de nihai tüketici için TCKN veya 11111111111).
 - Çek Kanunu'na uygun çek bilgileri (keşide yeri, seri no, karekod alanı isteğe bağlı) ve senet (bono) takibi.
-- Ba/Bs için cari bazında belge sayısı ve KDV hariç tutar.
+- Ba/Bs bildirim yükümlülüğü Eylül 2024 döneminden itibaren kaldırıldı (VUK Genel Tebliği 565); liste cari mutabakatı içindir: belge sayısı ve KDV hariç tutar.
 
 ## Özel alanlar
 
@@ -159,7 +163,7 @@ Fatura, fatura satırı, tahsilat/ödeme, çek/senet, banka hesabı.
 ## Kabul kriterleri
 
 1. 3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır, vergi dökümü oran bazında satırların toplamıdır ve belge toplamı ile döküm arasında 0,00 fark vardır.
-2. 10.000 TL + %20 KDV, 9/10 tevkifatlı satış faturası: KDV 2.000, tevkif edilen 1.800, tahsil edilecek 10.200.
+2. 10.000 TL + %20 KDV, 9/10 tevkifat kodu elle seçilmiş satış faturası (2026 sınırı 12.000 TL aşılmaz, taslak uyarır): KDV 2.000, tevkif edilen 1.800, tahsil edilecek 10.200.
 3. Kesinleşmiş fatura düzenleme ekranında salt okunurdur; düzenleme isteği 409 döner.
 4. 3 açık faturalı cariye gelen tahsilat FIFO ile en eski faturadan başlayarak kapatır; artan tutar avans kalır.
 5. 1.000 EUR fatura kur 35,00, tahsilat kur 36,00: kapatmada 1.000 TL kur farkı hesaplanır ve kur farkı faturası taslağı önerilir.

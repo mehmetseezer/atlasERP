@@ -187,6 +187,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     ['GET', '/taxes', 'taxes.index', taxRead, finance.taxes],
     ['GET', '/taxes/new', 'taxes.new', taxManage, finance.taxCreate],
     ['POST', '/taxes', 'taxes.store', taxManage, finance.taxStore],
+    ['POST', '/taxes/withholding-limit', 'taxes.withholding-limit', taxManage, finance.withholdingLimitSet],
     ['GET', '/taxes/:id', 'taxes.show', taxRead, finance.taxShow],
     ['POST', '/taxes/:id', 'taxes.update', taxManage, finance.taxUpdate],
     ['POST', '/taxes/:id/rate', 'taxes.rate', taxManage, finance.taxRate],

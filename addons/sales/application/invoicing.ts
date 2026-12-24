@@ -97,8 +97,7 @@ export async function uninvoicedDispatches(t: Pick<SalesTables, 'orders' | 'orde
  * siparişin faturası kesinleşebilir. Satış faturalarını göremeyen kullanıcıda denetlenemez.
  */
 export async function assertNoOpenInvoice(deps: SalesDeps, ctx: Pick<HandlerContext, 'can'>, o: OrderRow) {
-  if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
-    return
+  if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read'))) return
   if ((await deps.finance.invoicesOf(o.id)).some(isOpen))
     throw new DomainError('Siparişin kesinleşmemiş satış faturası var; önce o taslağı silin.')
 }

@@ -68,6 +68,8 @@ export interface References {
   /** Belge tarihinde geçerli satış vergileri (oran geçmişi çözülür). */
   taxes(taxIds: readonly string[], date: string): Promise<Array<{ id: string; type: string; rate: Rate }>>
   withholdingRate(code: string): Promise<Rate | undefined>
+  /** Kısmi tevkifatın alt sınırı (KDV dahil, TRY); tanımsızsa uygulanmaz */
+  withholdingLimit(date: string): Promise<string | undefined>
   /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
   rate(currencyCode: string, date: string): Promise<string | undefined>
   currencies(): Promise<string[]>

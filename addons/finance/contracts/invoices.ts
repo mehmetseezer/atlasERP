@@ -235,6 +235,8 @@ export interface InvoiceDetailDto extends InvoiceDto {
   readonly installments: readonly InstallmentDto[]
   /** Bu faturayı kapatan tahsilat, ödeme veya iade */
   readonly settlements: readonly SettlementDto[]
+  /** Taslakta elle seçilmiş kısmi tevkifatın KDV dahil tutarı alt sınırı aşmıyor (iş kuralı 3) */
+  readonly withholdingBelowLimit: { readonly codes: readonly string[]; readonly limit: string } | null
 }
 
 export interface InvoiceFilter {
@@ -298,7 +300,9 @@ export const ExportInvoices = defineQuery<
   { columns: Array<{ key: string; label: string }>; rows: Array<Record<string, string>> }
 >('finance.export-invoices.v1')
 /** `isReturn`: asıl faturası sistemde olmayan satış iadesi (elle satır girilir). */
-export const CreateInvoice = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>('finance.create-invoice.v1')
+export const CreateInvoice = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>(
+  'finance.create-invoice.v1'
+)
 export const UpdateInvoice = defineCommand<InvoiceInput & Ref, InvoiceDetailDto>('finance.update-invoice.v1')
 export const SaveInvoiceLines = defineCommand<Lines, InvoiceDetailDto>('finance.save-invoice-lines.v1')
 export const PostInvoice = defineCommand<Ref, InvoiceDetailDto>('finance.post-invoice.v1')
@@ -309,7 +313,9 @@ export const CreateInvoiceDraft = defineCommand<CreateInvoiceDraftInput, Invoice
 )
 
 /** Kesinleşmiş satış faturasından satış iade faturası taslağı (iş kuralı 5). İzin: finance.invoice.create */
-export const CreateReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>('finance.create-return-invoice.v1')
+export const CreateReturnInvoice = defineCommand<CreateReturnInput, InvoiceDetailDto>(
+  'finance.create-return-invoice.v1'
+)
 /** Kaynak iade belgesinin iade faturaları. İzin: finance.invoice.read */
 export const GetSourceReturn = defineQuery<SourceReturnInput, SourceReturnDto>('finance.get-source-return.v1')
 /**
@@ -337,7 +343,9 @@ export const ExportVendorBills = defineQuery<
   { columns: Array<{ key: string; label: string }>; rows: Array<Record<string, string>> }
 >('finance.export-vendor-bills.v1')
 /** `isReturn`: asıl faturası sistemde olmayan alış iadesi (elle satır girilir). */
-export const CreateVendorBill = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>('finance.create-vendor-bill.v1')
+export const CreateVendorBill = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>(
+  'finance.create-vendor-bill.v1'
+)
 export const UpdateVendorBill = defineCommand<InvoiceInput & Ref, InvoiceDetailDto>('finance.update-vendor-bill.v1')
 export const SaveVendorBillLines = defineCommand<Lines, InvoiceDetailDto>('finance.save-vendor-bill-lines.v1')
 export const PostVendorBill = defineCommand<Ref, InvoiceDetailDto>('finance.post-vendor-bill.v1')

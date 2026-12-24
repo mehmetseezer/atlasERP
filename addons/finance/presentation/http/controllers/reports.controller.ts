@@ -67,7 +67,7 @@ export async function vat(ctx: HttpRequestContext): Promise<HttpResponse> {
       {
         title: negative ? 'Fark (devreden yönünde)' : 'Fark (ödenecek yönünde)',
         value: trMoney(negative ? r.totals.difference.slice(1) : r.totals.difference),
-        icon: 'ti ti-scale',
+        icon: 'ti ti-receipt-2',
       },
       { title: 'Sorumlu sıfatıyla KDV (2 No.lu)', value: trMoney(r.totals.reverseCharge), icon: 'ti ti-user-check' },
     ],
@@ -76,7 +76,10 @@ export async function vat(ctx: HttpRequestContext): Promise<HttpResponse> {
       { title: 'İndirilecek KDV', rows: rows(r.input), total: trMoney(r.totals.input) },
     ],
     withholding: r.withholding.map((w) => ({ ...amounts(w), type: TYPE[w.type], code: w.code, count: w.count })),
-    links: { self: ctx.url('reports.vat'), export: `${ctx.url('reports.vat-export')}${queryText({ from: r.from, to: r.to })}` },
+    links: {
+      self: ctx.url('reports.vat'),
+      export: `${ctx.url('reports.vat-export')}${queryText({ from: r.from, to: r.to })}`,
+    },
   })
 }
 

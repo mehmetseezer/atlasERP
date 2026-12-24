@@ -40,6 +40,8 @@ export type WithholdingTypeRow = {
   is_active: number
 }
 
+export type WithholdingLimitRow = { valid_from: string; amount: string }
+
 export type IncotermRow = { code: string; name: string; transport: string; sequence: number; is_active: number }
 
 export type TaxRow = {
@@ -87,6 +89,7 @@ export interface FinanceTables {
   readonly taxCodes: ScopedTable<TaxCodeRow>
   readonly exemptions: ScopedTable<TaxExemptionRow>
   readonly withholdingTypes: ScopedTable<WithholdingTypeRow>
+  readonly withholdingLimits: ScopedTable<WithholdingLimitRow>
   readonly incoterms: ScopedTable<IncotermRow>
   readonly taxes: ScopedTable<TaxRow>
   readonly paymentTerms: ScopedTable<PaymentTermRow>
