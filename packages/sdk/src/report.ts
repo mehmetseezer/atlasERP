@@ -1,8 +1,9 @@
 /**
  * Liste raporunun ortak hesabı: gruplama ve toplam. Ondalık değerler metin olarak gelir ve tam sayı
- * aritmetiğiyle toplanır (kayan nokta kullanılmaz); en çok 4 ondalık basamak taşınır.
+ * aritmetiğiyle toplanır (kayan nokta kullanılmaz). Kayıtlı değerler en çok 4, iki alanın çarpımı en çok
+ * 10 ondalık basamak taşır.
  */
-const SCALE = 4
+const SCALE = 10
 
 export type ReportValue = string | number | null | undefined
 
@@ -22,6 +23,22 @@ function decimal(n: bigint): string {
 
 /** "10.5" + "2" → "12.5" */
 export const sumDecimals = (values: readonly ReportValue[]): string => decimal(values.reduce<bigint>((sum, v) => sum + scaled(v), 0n))
+
+/**
+ * İki ondalığın tam çarpımı; biri boşsa sonuç da boştur. `percent`: ikinci değer yüzdedir ("1000" × "25" → "250").
+ */
+export function multiplyDecimals(a: ReportValue, b: ReportValue, o: { readonly percent?: boolean } = {}): string | null {
+  const parts = [a, b].map((value) => {
+    if (value === null || value === undefined || value === '') return undefined
+    const m = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(String(value))
+    if (!m) throw new RangeError(`çarpılamayan değer: ${value}`)
+    const n = BigInt(m[2]! + (m[3] ?? '').padEnd(4, '0'))
+    return m[1] ? -n : n
+  })
+  if (parts[0] === undefined || parts[1] === undefined) return null
+  // 4 + 4 basamak; SCALE'e tamamlanır, yüzdede iki basamak kayar.
+  return decimal(parts[0] * parts[1] * (o.percent ? 1n : 100n))
+}
 
 export interface ReportTotals {
   readonly count: number

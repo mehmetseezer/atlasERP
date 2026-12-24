@@ -72,6 +72,7 @@ export function routeHandler(route: RegisteredRoute) {
       files: await readUploads(ctx, route),
       turboFrame: ctx.request.header('turbo-frame') ?? undefined,
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
+      userId: ctx.atlas.principal?.userId ?? undefined,
       commands: bus,
       queries: bus,
       panels: async (slot: PanelSlot<unknown>, input: unknown) => {

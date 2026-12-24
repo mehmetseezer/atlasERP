@@ -95,6 +95,21 @@ describe('ActivityService', () => {
     expect(await as('c2', () => activity.timeline('sales.order', 'o1'))).toEqual([])
   })
 
+  it('geçmiş: değişiklik, not ve işlemi yapanın adı', async () => {
+    const named = new ActivityService({ tx, context, ids: new UlidGenerator(new FixedClock('2026-06-01T10:00:00.000Z')), files, audit, resolveName: async () => 'Ali Veli' })
+    await as('c1', () => named.note('sales.order', 'o1', 'iletildi'))
+    await as('c1', () =>
+      audit.record({ action: 'sales.confirm.v1', outcome: 'success', resourceType: 'sales.order', resourceId: 'o1', changes: { status: { before: 'a', after: 'b' } } })
+    )
+    const items = await as('c1', () => named.history('sales.order', 'o1'))
+    expect(items.find((i) => i.kind === 'note')).toMatchObject({ body: 'iletildi', action: null, actorName: 'Ali Veli' })
+    expect(items.find((i) => i.kind === 'change')).toMatchObject({
+      action: 'sales.confirm.v1',
+      changes: { status: { before: 'a', after: 'b' } },
+      actorName: 'Ali Veli',
+    })
+  })
+
   it('ek gizlenince dosyası da gizlenir; not gizlenemez', async () => {
     const f = await as('c1', () => files.store({ name: 'a.pdf', data: PDF }))
     const a = await as('c1', () => activity.attach('sales.order', 'o1', f.id))

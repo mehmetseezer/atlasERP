@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sumDecimals, summarize } from '../src/report.ts'
+import { multiplyDecimals, sumDecimals, summarize } from '../src/report.ts'
 
 describe('rapor hesabı', () => {
   it('ondalıkları kayan nokta hatası olmadan toplar', () => {
@@ -8,6 +8,17 @@ describe('rapor hesabı', () => {
     expect(sumDecimals(['-1.5', 1, null, undefined, ''])).toBe('-0.5')
     expect(sumDecimals([])).toBe('0')
     expect(() => sumDecimals(['1,5'])).toThrow(RangeError)
+  })
+
+  it('iki alanı kayıpsız çarpar; yüzdede sonuç yüze bölünür, boş değer boş kalır', () => {
+    expect(multiplyDecimals('12.5', 2)).toBe('25')
+    expect(multiplyDecimals('100000.10', 35, { percent: true })).toBe('35000.035')
+    expect(multiplyDecimals('9999999999999.9999', '0.0001')).toBe('999999999.99999999')
+    expect(multiplyDecimals('-3', '0.5')).toBe('-1.5')
+    expect(multiplyDecimals(null, 10)).toBeNull()
+    expect(multiplyDecimals('10', '')).toBeNull()
+    expect(() => multiplyDecimals('1,5', 1)).toThrow(RangeError)
+    expect(sumDecimals([multiplyDecimals('0.0001', '33.3333', { percent: true }), '1'])).toBe('1.0000333333')
   })
 
   it('gruplar ve genel toplam aynı kayıtları sayar', () => {

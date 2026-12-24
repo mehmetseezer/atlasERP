@@ -1,6 +1,7 @@
 import { NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
+import type { AuditChanges, HistoryEntry } from '@atlas/sdk'
 import type { AuditService } from '@atlas/core-security'
 import type { FileService } from './storage.ts'
 import type { NotificationService } from './notifications.ts'
@@ -39,6 +40,8 @@ export interface ActivityServiceOptions {
   notifications?: NotificationService
   /** `@kullanıcı` adını kullanıcı kimliğine çevirir (kimlik yönetimi gelince bağlanır). */
   resolveMention?: (handle: string) => Promise<string | undefined>
+  /** Kullanıcının görünen adı (kaydın geçmişinde). */
+  resolveName?: (userId: string) => Promise<string | undefined>
 }
 
 interface Row {
@@ -189,6 +192,23 @@ export class ActivityService {
       }
     }
     return items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? 1 : -1)).slice(0, n)
+  }
+
+  /** Modüllerin okuduğu geçmiş: zaman çizelgesi, işlemi yapanların adıyla. */
+  async history(resourceType: string, resourceId: string, limit?: number): Promise<HistoryEntry[]> {
+    const items = await this.timeline(resourceType, resourceId, limit)
+    const names = new Map<string, string | null>()
+    for (const id of new Set(items.map((i) => i.actorId)))
+      if (id) names.set(id, (await this.#o.resolveName?.(id)) ?? null)
+    return items.map((i) => ({
+      id: i.id,
+      kind: i.source === 'audit' ? 'change' : i.kind,
+      body: i.source === 'audit' ? null : i.body,
+      action: i.source === 'audit' ? i.action : null,
+      changes: i.source === 'audit' ? ((i.changes as AuditChanges | null) ?? null) : null,
+      actorName: i.actorId ? (names.get(i.actorId) ?? null) : null,
+      at: i.createdAt,
+    }))
   }
 
   async #insert(
