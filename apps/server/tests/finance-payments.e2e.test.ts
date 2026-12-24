@@ -5,7 +5,7 @@
  * RegisterPayment, izinler ve ekranlar.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { startHttpApp, type HttpHarness, withInvoiceAddress } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 const VKN = ['1234567808', '1234578925', '1234590042']
@@ -57,23 +57,31 @@ describe('Finans · tahsilat, ödeme, kasa ve banka', () => {
   const q = <T>(name: string, input: unknown, as?: string) =>
     harness.query<T>(`finance.${name}.v1`, input, companyId, as)
   const partner = async (name: string, taxNumber: string, roles: string[]) =>
-    (
-      await harness.dispatch<{ id: string }>(
-        'contacts.create-partner.v1',
-        { kind: 'company', name, countryCode: 'TR', taxNumber, taxOfficeId, roles },
-        companyId
-      )
-    ).id
+    withInvoiceAddress(
+      harness,
+      companyId,
+      (
+        await harness.dispatch<{ id: string }>(
+          'contacts.create-partner.v1',
+          { kind: 'company', name, countryCode: 'TR', taxNumber, taxOfficeId, roles },
+          companyId
+        )
+      ).id
+    )
   /** Test başına ayrı müşteri (yabancı firma: VKN denetimi yok). */
   let serial = 100000000
   const customer = async (name: string) =>
-    (
-      await harness.dispatch<{ id: string }>(
-        'contacts.create-partner.v1',
-        { kind: 'company', name, countryCode: 'DE', foreignTaxId: `DE${++serial}`, roles: ['customer'] },
-        companyId
-      )
-    ).id
+    withInvoiceAddress(
+      harness,
+      companyId,
+      (
+        await harness.dispatch<{ id: string }>(
+          'contacts.create-partner.v1',
+          { kind: 'company', name, countryCode: 'DE', foreignTaxId: `DE${++serial}`, roles: ['customer'] },
+          companyId
+        )
+      ).id
+    )
   /** KDV'siz tutar üzerinden %20 KDV'li kesinleşmiş satış faturası. */
   const invoice = async (partnerId: string, net: string, date: string, over: Record<string, unknown> = {}) => {
     const draft = await run<Invoice>('create-invoice', {

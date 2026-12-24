@@ -71,10 +71,9 @@ export function invoicePrice(line: {
  * Henüz faturalanmamış sevkler (irsaliye bilgisi, VUK 231/5): faturalanan miktar satır bazında en
  * eski sevkten düşülür, artanı olan sevkler döner. Sevkler eskiden yeniye sıralı gelir.
  */
-export function uninvoicedDeliveries<T extends { readonly documentId: string; readonly lineId: string; readonly qty: string }>(
-  deliveries: readonly T[],
-  invoiced: ReadonlyMap<string, string>
-): T[] {
+export function uninvoicedDeliveries<
+  T extends { readonly documentId: string; readonly lineId: string; readonly qty: string },
+>(deliveries: readonly T[], invoiced: ReadonlyMap<string, string>): T[] {
   const left = new Map([...invoiced].map(([id, q]) => [id, qty(q)]))
   const open = new Map<string, T>()
   for (const d of deliveries) {
@@ -122,6 +121,38 @@ export function lineDiscount(discounts: readonly string[]): Ratio {
 export function exceedsMaxDiscount(lineDiscounts: readonly Ratio[], max: Ratio | undefined): boolean {
   if (!max) return false
   return lineDiscounts.some((d) => d.numerator * max.denominator > max.numerator * d.denominator)
+}
+
+/**
+ * Liste fiyatının altına inilerek verilen indirim de iskontodur (iş kuralı 3): net birim fiyat,
+ * liste fiyatına üst sınır kadar iskonto uygulanmış fiyatın altında mı?
+ */
+export function belowListLimit(
+  line: { readonly listPrice: string | null; readonly unitPrice: string; readonly discount: Ratio },
+  max: Ratio | undefined
+): boolean {
+  if (!max || !line.listPrice) return false
+  const price = (text: string) => BigInt(Quantity.parse(text, 'price', 4).value)
+  const list = price(line.listPrice)
+  const unit = price(line.unitPrice)
+  if (list <= 0n || unit >= list) return false
+  const kept = (r: Ratio) => BigInt(r.denominator) - BigInt(r.numerator)
+  return unit * kept(line.discount) * BigInt(max.denominator) < list * kept(max) * BigInt(line.discount.denominator)
+}
+
+/** Satır toplamının henüz faturalanmamış payı (iş kuralı 5; faturalanan kısım açık bakiyededir). */
+export function uninvoicedShare(line: FulfilmentLine & { readonly total: Money }): Money {
+  const ordered = BigInt(qty(line.qty).value)
+  const rest = ordered - BigInt(qty(line.qtyInvoiced).value)
+  if (ordered <= 0n || rest <= 0n) return Money.zero(line.total.currency)
+  return Money.of(Number(divideRounded(BigInt(line.total.amount) * rest, ordered, 'half-up')), line.total.currency)
+}
+
+/** İş kuralı 8: fatura kesinleşirken satırın toplam faturalanabilir miktarı (fazla sevk dahil). */
+export function invoiceLimit(line: FulfilmentLine, policy: InvoicePolicy): Quantity {
+  const delivered = qty(line.qtyDelivered)
+  const ordered = qty(line.qty)
+  return policy === 'delivered' || delivered.compare(ordered) > 0 ? delivered : ordered
 }
 
 export type CreditMode = 'off' | 'warn' | 'block'

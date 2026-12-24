@@ -31,7 +31,13 @@ export function productCatalog(bus: () => QueryBus): Products {
         currency: input.currency,
         ...(input.pricelistId ? { pricelistId: input.pricelistId } : {}),
       })
-      return { found: p.found, price: p.price, includesTax: p.includesTax, pricelistId: p.pricelistId }
+      return {
+        found: p.found,
+        price: p.price,
+        currencyCode: p.currencyCode,
+        includesTax: p.includesTax,
+        pricelistId: p.pricelistId,
+      }
     },
     pricelists: async () =>
       (await bus().ask(ListPricelists, {}))

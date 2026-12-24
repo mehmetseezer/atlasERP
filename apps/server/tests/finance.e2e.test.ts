@@ -6,7 +6,7 @@
  * beklediği olaylar, cari bakiye ve risk kullanımı (sales kredi kontrolü) ve ekranlar.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { startHttpApp, type HttpHarness, withInvoiceAddress } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 const VKN = ['1234567808', '1234578925', '1234590042']
@@ -97,16 +97,20 @@ describe('Finans · fatura ve cari hareket', () => {
     variantId = p.variants[0]!.id
     const taxOfficeId = (await q<Array<{ id: string }>>('base.list-tax-offices.v1', {}))[0]!.id
     const partner = async (name: string, taxNumber: string, roles: string[]) =>
-      (
-        await run<{ id: string }>('contacts.create-partner.v1', {
-          kind: 'company',
-          name,
-          countryCode: 'TR',
-          taxNumber,
-          taxOfficeId,
-          roles,
-        })
-      ).id
+      withInvoiceAddress(
+        harness,
+        companyId,
+        (
+          await run<{ id: string }>('contacts.create-partner.v1', {
+            kind: 'company',
+            name,
+            countryCode: 'TR',
+            taxNumber,
+            taxOfficeId,
+            roles,
+          })
+        ).id
+      )
     customer = await partner('Delta Gıda A.Ş.', VKN[0]!, ['customer'])
     other = await partner('Kredili Ticaret A.Ş.', VKN[1]!, ['customer'])
     supplier = await partner('Tedarik Metal A.Ş.', VKN[2]!, ['supplier'])

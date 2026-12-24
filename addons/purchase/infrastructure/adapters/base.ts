@@ -63,6 +63,8 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
 export {
   ApprovalGrantedV1,
   ApprovalRejectedV1,
+  ApprovalWithdrawnV1,
   parseApprovalGrantedV1,
   parseApprovalRejectedV1,
+  parseApprovalWithdrawnV1,
 } from '@atlas/addon-base/contracts'

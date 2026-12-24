@@ -30,6 +30,7 @@ import {
 } from '@atlas/sdk'
 import {
   CanCancelInvoice,
+  CanPostInvoice,
   CanPostOnDate,
   CancelInvoice,
   CancelVendorBill,
@@ -91,6 +92,7 @@ import {
   isReturn,
   ledgerAmounts,
   paymentState,
+  qty,
   qtyText,
   type Direction,
   type InvoiceType,
@@ -650,9 +652,77 @@ async function createInvoice(
 
 /** İç komut: base onay olayı sonucunu faturaya işler (yalnızca olay tüketicisi çağırır). */
 export const ApplyInvoiceApproval = defineCommand<
-  { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+  { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
   void
 >('finance.apply-invoice-approval.v1')
+
+/** Aynı belgeyi düzenleyen karşı tarafın aynı yıldaki aynı numaralı faturası ikinci kez kaydedilemez. */
+async function assertPartnerNumberFree(deps: FinanceDeps, r: InvoiceRow) {
+  const no = r.supplier_invoice_no.trim()
+  if (!no || !needsPartnerNumber(r)) return
+  const key = (text: string) => text.replace(/\s+/g, '').toLocaleUpperCase('en-US')
+  const same = (await deps.t.invoices.find({ partner_id: r.partner_id })).find(
+    (x) =>
+      x.id !== r.id &&
+      (x.status === 'posted' || x.status === 'pending_approval') &&
+      (x.type === 'purchase' || x.type === 'sale_return') &&
+      x.invoice_date.slice(0, 4) === r.invoice_date.slice(0, 4) &&
+      key(x.supplier_invoice_no) === key(no)
+  )
+  if (same)
+    throw new ValidationError(
+      `Bu carinin ${no} numaralı faturası zaten kayıtlı (${same.number ?? 'onayda'}, ${same.invoice_date}).`,
+      [{ path: 'supplierInvoiceNo', message: 'bu numara bu cari için kayıtlı' }]
+    )
+}
+
+/**
+ * Bizim düzenlediğimiz faturada carinin fatura adresi zorunludur (Modül Kitapçığı contacts, iş
+ * kuralı 5). Adres kesinleştirme anındaki hâliyle saklanır.
+ */
+async function issuedAddress(deps: FinanceDeps, r: InvoiceRow): Promise<string | undefined> {
+  if (r.type !== 'sale' && r.type !== 'purchase_return') return undefined
+  const partner = await deps.partners.get(r.partner_id)
+  if (!partner?.hasInvoiceAddress)
+    throw new ValidationError(
+      `${partner?.name ?? 'Cari'}: fatura adresi yok. Cari kartının Adresler bölümünden fatura adresi ekleyin.`,
+      [{ path: 'partnerId', message: 'carinin fatura adresi yok' }]
+    )
+  return JSON.stringify(partner.invoiceAddress)
+}
+
+/** Kaynak modül (sales) faturalanabilir miktarı denetler (iş kuralı 15). */
+async function assertSourceAllows(deps: FinanceDeps, ctx: Ctx, r: InvoiceRow) {
+  const lines = (await deps.t.invoiceLines.find({ invoice_id: r.id })).filter((l) => l.source_type && l.source_line_id)
+  if (!lines.length) return
+  const byLine = new Map<string, InvoiceLineRow[]>()
+  for (const l of lines) {
+    const key = `${l.source_module}|${l.source_type}|${l.source_line_id}`
+    byLine.set(key, [...(byLine.get(key) ?? []), l])
+  }
+  const sum = (rows: readonly InvoiceLineRow[]) => qtyText(rows.reduce((s, l) => s.add(qty(l.qty)), qty('0')))
+  const asked = []
+  for (const own of byLine.values()) {
+    const l = own[0]!
+    // Olay kaynak modüle geç ulaşabilir: önceden faturalanan miktar finance kayıtlarından toplanır.
+    const others = []
+    for (const x of await deps.t.invoiceLines.find({
+      source_module: l.source_module,
+      source_type: l.source_type,
+      source_line_id: l.source_line_id,
+    })) {
+      if (x.invoice_id === r.id) continue
+      const other = await deps.t.invoices.findOne({ id: x.invoice_id })
+      if (other?.status === 'posted' && other.type === r.type) others.push(x)
+    }
+    asked.push({
+      source: { module: l.source_module, type: l.source_type, id: l.source_id, lineId: l.source_line_id },
+      qty: sum(own),
+      invoicedQty: sum(others),
+    })
+  }
+  await ctx.extensions.require(CanPostInvoice, { invoiceId: r.id, type: r.type, lines: asked })
+}
 
 async function assertPostable(ctx: Ctx, r: InvoiceRow, side: Side) {
   const lines = await ctx.extensions.check(CanPostOnDate, {
@@ -673,6 +743,9 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   const side = sideOf(r.type)
   const label = TYPE_LABEL[r.type]
   await assertPostable(ctx, r, side)
+  await assertPartnerNumberFree(deps, r)
+  await assertSourceAllows(deps, ctx, r)
+  const address = await issuedAddress(deps, r)
   const number =
     (await ctx.extensions.provide(InvoiceNumbering, { invoiceId: r.id, type: r.type, date: r.invoice_date })) ??
     (await ctx.sequences.next(SEQUENCES[r.type].code, { date: r.invoice_date }))
@@ -696,6 +769,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
       number,
       status: 'posted',
       due_date: dueDate,
+      ...(address ? { address_snapshot: address } : {}),
       residual: r.payable,
       approval_request_id: null,
       posted_at: now,
@@ -1153,10 +1227,7 @@ function sideCommands(
     },
   }
 
-  const saveReturnLines: CommandHandlerRegistration<
-    Ref & { lines: readonly ReturnLineInput[] },
-    InvoiceDetailDto
-  > = {
+  const saveReturnLines: CommandHandlerRegistration<Ref & { lines: readonly ReturnLineInput[] }, InvoiceDetailDto> = {
     command: c.returnLines,
     access: p(side.perms.update),
     validate: (input) =>
@@ -1245,9 +1316,15 @@ function sideCommands(
       if (Number(r.total) <= 0) throw new ValidationError('Tutarı sıfır olan fatura kesinleştirilemez.', [])
       if (needsPartnerNumber(r) && !r.supplier_invoice_no)
         throw new ValidationError('Geçersiz girdi', [
-          { path: 'supplierInvoiceNo', message: `${r.type === 'purchase' ? 'tedarikçinin' : 'müşterinin iade'} fatura numarası zorunlu` },
+          {
+            path: 'supplierInvoiceNo',
+            message: `${r.type === 'purchase' ? 'tedarikçinin' : 'müşterinin iade'} fatura numarası zorunlu`,
+          },
         ])
       await assertPostable(ctx, r, side)
+      await assertPartnerNumberFree(deps, r)
+      await assertSourceAllows(deps, ctx, r)
+      await issuedAddress(deps, r)
       await deps.t.invoices.updateVersioned({ id: r.id }, input.version, { updated_at: ctx.now().toISOString() })
       // Onay kuralı varsa onaya düşer (sistem işlemleri onaysız geçer).
       const opened = ctx.principal?.userId
@@ -1405,7 +1482,7 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
 
 export function invoiceCommandHandlers(deps: FinanceDeps) {
   const applyApproval: CommandHandlerRegistration<
-    { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+    { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
     void
   > = {
     command: ApplyInvoiceApproval,
@@ -1414,20 +1491,26 @@ export function invoiceCommandHandlers(deps: FinanceDeps) {
       const r = await deps.t.invoices.lockForUpdate({ id: input.documentId })
       if (!r || r.status !== 'pending_approval' || r.approval_request_id !== input.requestId) return
       await deps.t.invoices.updateVersioned({ id: r.id }, r.version, { updated_at: ctx.now().toISOString() })
-      if (input.decision === 'rejected') {
+      if (input.decision !== 'granted') {
+        const withdrawn = input.decision === 'withdrawn'
         await deps.t.invoices.update(
           { id: r.id },
           { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
         )
-        await ctx.activity.note(INVOICE_RESOURCE, r.id, `Onay reddedildi: ${input.reason ?? ''}`.trim())
+        await ctx.activity.note(
+          INVOICE_RESOURCE,
+          r.id,
+          `${withdrawn ? 'Onay talebi geri çekildi; fatura taslağa döndü.' : 'Onay reddedildi:'} ${input.reason ?? ''}`.trim()
+        )
         ctx.audit.resource(INVOICE_RESOURCE, r.id, { status: { before: r.status, after: 'draft' } })
-        await notifyCreator(ctx, r, 'Fatura onayı reddedildi', input.reason)
+        if (!withdrawn) await notifyCreator(ctx, r, 'Fatura onayı reddedildi', input.reason)
         return
       }
       try {
         await markPosted(deps, ctx, r.id)
       } catch (error) {
-        if (!(error instanceof DomainError || error instanceof AuthorizationError)) throw error
+        if (!(error instanceof DomainError || error instanceof ValidationError || error instanceof AuthorizationError))
+          throw error
         await deps.t.invoices.update({ id: r.id }, { status: 'draft', approval_request_id: null })
         await ctx.activity.note(INVOICE_RESOURCE, r.id, `${error.message} Fatura taslağa döndü.`)
         await notifyCreator(ctx, r, 'Fatura kesinleştirilemedi', error.message)

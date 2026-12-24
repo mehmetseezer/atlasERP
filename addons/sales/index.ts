@@ -8,7 +8,7 @@ import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
 import { baseApprovals } from './infrastructure/adapters/approvals.ts'
 import { stockOrders } from './infrastructure/adapters/stock.ts'
-import { salesFinance } from './infrastructure/adapters/finance.ts'
+import { registerInvoiceChecks, salesFinance } from './infrastructure/adapters/finance.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
@@ -51,6 +51,7 @@ export default defineModule({
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
+    registerInvoiceChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     for (const handler of [

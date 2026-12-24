@@ -7,8 +7,10 @@ import type { SubscriberRegistry } from '@atlas/sdk'
 import {
   ApprovalGrantedV1,
   ApprovalRejectedV1,
+  ApprovalWithdrawnV1,
   parseApprovalGrantedV1,
   parseApprovalRejectedV1,
+  parseApprovalWithdrawnV1,
 } from '../adapters/approvals.ts'
 import {
   APPROVAL_DISCOUNT,
@@ -40,6 +42,8 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         requestId: e.requestId,
         documentId: e.documentId,
         decision: 'granted',
+        documentType: e.documentType,
+        ...(e.requestedBy ? { requestedBy: e.requestedBy } : {}),
       })
     },
   })
@@ -54,6 +58,20 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         documentId: e.documentId,
         decision: 'rejected',
         reason: e.reason,
+      })
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-approval-withdrawn',
+    event: ApprovalWithdrawnV1,
+    async handle(envelope, ctx) {
+      const e = parseApprovalWithdrawnV1(envelope.payload)
+      if (!ORDER_TYPES.has(e.documentType)) return
+      await ctx.commands.dispatch(ApplyOrderApproval, {
+        requestId: e.requestId,
+        documentId: e.documentId,
+        decision: 'withdrawn',
+        reason: e.comment,
       })
     },
   })

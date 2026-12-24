@@ -119,7 +119,7 @@ Onay motoru `base` modülündedir; her modül onaylanabilir belge türünü kayd
 | Ret | Gerekçe zorunludur; belge `draft` durumuna döner |
 | Değişiklik | Onay bekleyen belge düzenlenemez; düzenlemek için geri çekilir ve onay baştan başlar |
 
-Onay olayları: `base.approval-requested.v1`, `base.approval-granted.v1`, `base.approval-rejected.v1`. Sahip modül `approval-granted` olayını dinleyip belgeyi `confirmed` durumuna geçirir.
+Onay olayları: `base.approval-requested.v1`, `base.approval-granted.v1`, `base.approval-rejected.v1`, `base.approval-withdrawn.v1`. Sahip modül `approval-granted` olayını dinleyip belgeyi `confirmed` durumuna geçirir; talep reddedilince ya da geri çekilince belge `draft` durumuna döner.
 
 ## İptal ve düzeltme
 

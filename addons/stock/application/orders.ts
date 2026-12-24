@@ -199,7 +199,8 @@ export function orderCommandHandlers(deps: StockDeps) {
       await releaseUnbound(deps, ctx, input.source)
       let cancelled = 0
       for (const t of await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })) {
-        if (!OPEN.has(t.status)) continue
+        // Açık iade kabulü siparişin kalan miktarı değildir; belge kapansa da mal geri alınır.
+        if (!OPEN.has(t.status) || t.return_of_id) continue
         await releaseTransfer(deps, ctx, t)
         await setStatus(deps, ctx, t, 'cancelled')
         ctx.publish(TransferCancelledV1, { transferId: t.id, transferNo: t.number, type: t.type, sourceType: t.source_type, sourceId: t.source_id })

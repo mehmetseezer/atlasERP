@@ -4,7 +4,7 @@
  * ve ekranlar.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { startHttpApp, type HttpHarness, withInvoiceAddress } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 
@@ -60,16 +60,20 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
     return `${d}${(10 - (sum % 10)) % 10}`
   }
   const partner = async (name: string, roles = ['customer']) =>
-    (
-      await run<{ id: string }>('contacts.create-partner.v1', {
-        kind: 'company',
-        name,
-        countryCode: 'TR',
-        taxNumber: vkn(),
-        taxOfficeId,
-        roles,
-      })
-    ).id
+    withInvoiceAddress(
+      harness,
+      companyId,
+      (
+        await run<{ id: string }>('contacts.create-partner.v1', {
+          kind: 'company',
+          name,
+          countryCode: 'TR',
+          taxNumber: vkn(),
+          taxOfficeId,
+          roles,
+        })
+      ).id
+    )
   const line = (qty: string, unitPrice: string, over: Record<string, unknown> = {}) => ({
     description: 'Kalem',
     qty,
@@ -131,7 +135,13 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
       })
     ).companyId
     const taxes = await q<
-      Array<{ id: string; type: string; scope: string; isActive: boolean; rate: { numerator: number; denominator: number } }>
+      Array<{
+        id: string
+        type: string
+        scope: string
+        isActive: boolean
+        rate: { numerator: number; denominator: number }
+      }>
     >('base.list-taxes.v1', {})
     vat20 = taxes.find(
       (t) => t.type === 'vat' && t.isActive && t.scope === 'both' && t.rate.numerator * 5 === t.rate.denominator
@@ -160,7 +170,11 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
     const posted = await postReturn({ ...draft, partnerId: c })
     expect(posted.number).toMatch(/^SIF-2026-\d{6}$/)
     expect(posted).toMatchObject({ paymentState: 'paid', residual: '0.00', settlements: [{ amount: '360.00' }] })
-    expect(await get(s.id)).toMatchObject({ residual: '1056.00', paymentState: 'partial', returns: [{ id: posted.id }] })
+    expect(await get(s.id)).toMatchObject({
+      residual: '1056.00',
+      paymentState: 'partial',
+      returns: [{ id: posted.id }],
+    })
     expect(await balance(c)).toBe('1056.00')
     await noDead()
   })
@@ -320,7 +334,8 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
 
   it('yaşlandırma: dilimler, geçmiş tarih, avansın ayrı gösterilmesi ve net tutarın bakiyeye eşitliği', async () => {
     const c = await partner('Yaşlı Müşteri')
-    const at = (d: string, amount: string) => sale(c, [line('1', amount, { taxIds: [] })], { invoiceDate: d, dueDate: d })
+    const at = (d: string, amount: string) =>
+      sale(c, [line('1', amount, { taxIds: [] })], { invoiceDate: d, dueDate: d })
     await at('2026-08-01', '1000')
     await at('2026-10-15', '200')
     await at('2026-11-15', '300')
@@ -342,9 +357,9 @@ describe('Finans · iade faturası, yaşlandırma ve ekstre', () => {
       oldestDays: 152,
     })
     expect(await balance(c)).toBe(row!.net)
-    expect(
-      await q('get-partner-balance', { partnerId: c, date: '2026-12-31' })
-    ).toMatchObject({ overdue: row!.overdue })
+    expect(await q('get-partner-balance', { partnerId: c, date: '2026-12-31' })).toMatchObject({
+      overdue: row!.overdue,
+    })
     // Kasım sonu: aralık faturaları ve sonradan yapılan tahsilat yok.
     expect((await aging('receivable', c, '2026-11-30')).rows).toMatchObject([
       { notDue: '0.00', d30: '300.00', d60: '200.00', over90: '1000.00', unapplied: '0.00', total: '1500.00' },

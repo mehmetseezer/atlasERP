@@ -9,6 +9,7 @@ import type { SalesLineInput } from '../contracts/index.ts'
 import {
   LINE_TYPES,
   computeSalesLine,
+  convertUnitPrice,
   parsePercent,
   rateText,
   sumSalesLines,
@@ -16,7 +17,7 @@ import {
   type LineType,
   type SalesLineAmounts,
 } from '../domain/sales.ts'
-import { OVERRIDE_PRICE, type SalesDeps } from './deps.ts'
+import { LOCAL_CURRENCY, OVERRIDE_PRICE, type SalesDeps } from './deps.ts'
 import type { CustomerRef } from './ports/catalog.ts'
 import type { LineRow } from './rows.ts'
 
@@ -92,6 +93,14 @@ export async function buildLines(
   const canOverride = await ctx.can(OVERRIDE_PRICE)
   const variants = new Map((await deps.products.variants()).map((v) => [v.id, v]))
   const foreign = lc.customer.countryCode !== 'TR'
+  // Listenin para birimi belgeninkinden farklıysa fiyat belge tarihindeki kurla çevrilir.
+  const rateOf = async (currency: string) =>
+    currency === LOCAL_CURRENCY ? '1' : await deps.refs.rate(currency, lc.date)
+  const inDocumentCurrency = async (price: string, currency: string) => {
+    if (!currency || currency === lc.currency) return price
+    const [from, to] = [await rateOf(currency), await rateOf(lc.currency)]
+    return from && to ? convertUnitPrice(price, from, to) : undefined
+  }
   for (const [i, input] of inputs.entries()) {
     const at = (field: string, message: string) => issues.push({ path: `lines.${i}.${field}`, message })
     const type = input.type ?? 'product'
@@ -148,6 +157,7 @@ export async function buildLines(
     const uom = input.uomCode ?? sellable.saleUomCode
     // Fiyat bulma (iş kuralı 1): müşteri listesi → belge listesi → varsayılan liste.
     let list: { price: string; includesTax: boolean } | undefined
+    let missingRate = ''
     for (const pricelistId of [...lc.pricelistIds, undefined]) {
       const p = await deps.products.price({
         variantId: variant.id,
@@ -157,13 +167,23 @@ export async function buildLines(
         currency: lc.currency,
         ...(pricelistId ? { pricelistId } : {}),
       })
-      if (p.found) {
-        list = { price: p.price, includesTax: p.includesTax }
-        break
+      if (!p.found) continue
+      const price = await inDocumentCurrency(p.price, p.currencyCode)
+      if (price === undefined) {
+        missingRate = p.currencyCode
+        continue
       }
+      list = { price, includesTax: p.includesTax }
+      break
     }
     const typed = input.unitPrice ? dot(input.unitPrice) : undefined
-    if (!typed && !list) at('unitPrice', 'fiyat listesinde fiyat yok; birim fiyat girin')
+    if (!typed && !list)
+      at(
+        'unitPrice',
+        missingRate
+          ? `liste fiyatı ${missingRate}; ${lc.date} tarihli kur olmadığı için ${lc.currency} fiyatı bulunamadı, birim fiyat girin`
+          : 'fiyat listesinde fiyat yok; birim fiyat girin'
+      )
     if (typed && list && !canOverride) {
       const below = UnitPrice.parse(typed, lc.currency).value < UnitPrice.parse(list.price, lc.currency).value
       if (below) at('unitPrice', `liste fiyatı ${list.price}; altına inmek için iskonto kullanın`)

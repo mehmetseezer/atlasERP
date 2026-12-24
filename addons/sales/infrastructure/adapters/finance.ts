@@ -5,8 +5,9 @@
  * `CreateInvoiceDraft` komutuyla açar.
  */
 import { AuthorizationError } from '@atlas/kernel'
-import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { allow, deny, type CommandBus, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
+  CanPostInvoice,
   CreateInvoiceDraft,
   CreateSourceReturnInvoices,
   GetInvoice,
@@ -14,6 +15,8 @@ import {
   GetSourceReturn,
   ListInvoicesBySource,
 } from '@atlas/addon-finance/contracts'
+import { invoicePostBlocker } from '../../application/fulfilment.ts'
+import type { SalesTables } from '../../application/rows.ts'
 import type { Finance, Modules, ReturnInvoiceRequest } from '../../application/ports/catalog.ts'
 
 const SOURCE = { module: 'sales', type: 'sales.order' } as const
@@ -61,9 +64,7 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
       try {
         const rows = await bus().ask(ListInvoicesBySource, { ...SOURCE, id: orderId })
         // İade faturası da siparişin kaynak bağını taşır ama faturalanan miktarı değiştirmez.
-        return rows
-          .filter((r) => r.type === 'sale')
-          .map((r) => ({ id: r.id, number: r.number, status: r.status }))
+        return rows.filter((r) => r.type === 'sale').map((r) => ({ id: r.id, number: r.number, status: r.status }))
       } catch (error) {
         throw explain(error)
       }
@@ -111,7 +112,12 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
         const r = await bus().ask(GetSourceReturn, returnInput(input))
         return {
           canCreate: r.canCreate,
-          invoices: r.invoices.map((i) => ({ id: i.id, number: i.number, status: i.status, invoiceDate: i.invoiceDate })),
+          invoices: r.invoices.map((i) => ({
+            id: i.id,
+            number: i.number,
+            status: i.status,
+            invoiceDate: i.invoiceDate,
+          })),
         }
       } catch (error) {
         throw explainReturn(error)
@@ -125,4 +131,17 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
       }
     },
   }
+}
+
+/** Siparişe bağlı satış faturası, faturalanabilir miktarı aşarsa kesinleşmez (iş kuralı 8). */
+export function registerInvoiceChecks(extensions: ExtensionRegistry, t: SalesTables): void {
+  extensions.decide(CanPostInvoice, async ({ type, lines }) => {
+    if (type !== 'sale') return allow
+    const ours = lines.filter((l) => l.source.module === SOURCE.module && l.source.type === SOURCE.type)
+    const blocker = await invoicePostBlocker(
+      t,
+      ours.map((l) => ({ orderId: l.source.id, lineId: l.source.lineId, qty: l.qty, invoicedQty: l.invoicedQty }))
+    )
+    return blocker ? deny(blocker) : allow
+  })
 }

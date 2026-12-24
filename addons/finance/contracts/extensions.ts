@@ -13,6 +13,22 @@ export const CanPostOnDate = defineDecisionPoint<{
   readonly documentId: string
 }>('finance.can-post-on-date')
 
+/**
+ * İş kuralı 15: kaynak satır için faturalanabilir miktarın aşılmasını kaynak modül denetler. Kaynağı
+ * olan satırlar kesinleştirmeden önce sorulur; kaynağı tanımayan modül izin verir.
+ */
+export const CanPostInvoice = defineDecisionPoint<{
+  readonly invoiceId: string
+  readonly type: string
+  readonly lines: ReadonlyArray<{
+    readonly source: { readonly module: string; readonly type: string; readonly id: string; readonly lineId: string }
+    /** Bu faturada kaynak satırın toplam miktarı */
+    readonly qty: string
+    /** Aynı kaynak satırın kesinleşmiş diğer faturalardaki toplamı */
+    readonly invoicedQty: string
+  }>
+}>('finance.can-post-invoice')
+
 /** İş kuralı 5: e-belgesi gönderilmiş faturanın iptali edocument onayına bağlıdır. */
 export const CanCancelInvoice = defineDecisionPoint<{
   readonly invoiceId: string

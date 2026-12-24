@@ -4,7 +4,16 @@
  * satır tutarı kuruşa yarıma yuvarlanır, KDV satır bazında hesaplanır, belge toplamı satır
  * toplamlarıdır.
  */
-import { Money, Quantity, UnitPrice, computeLine, divideRounded, ratio, type Ratio } from '@atlas/kernel'
+import {
+  Money,
+  Quantity,
+  UnitPrice,
+  ValidationError,
+  computeLine,
+  divideRounded,
+  ratio,
+  type Ratio,
+} from '@atlas/kernel'
 
 export const QTY_SCALE = 3
 export const LINE_TYPES = ['product', 'section', 'note'] as const
@@ -123,6 +132,15 @@ export function computeSalesLine(input: SalesLineInput): SalesLineAmounts {
   const tax = inc.net.subtract(net)
   const withheld = tax.multiply(input.withholding, 'half-up')
   return { gross, discount: gross.subtract(net), net, tax, withheld, total: inc.net.subtract(withheld) }
+}
+
+/** Birim fiyatı yerel para birimi üzerinden başka para birimine çevirir (4 ondalık); kurlar 1 birimin yerel karşılığıdır. */
+export function convertUnitPrice(price: string, fromRate: string, toRate: string): string {
+  const scaled = (text: string, scale: number) => BigInt(Quantity.parse(text, 'x', scale).value)
+  const to = scaled(toRate, 6)
+  if (to <= 0n) throw new ValidationError('Kur pozitif olmalı.', [])
+  const value = divideRounded(scaled(price, 4) * scaled(fromRate, 6), to, 'half-up')
+  return `${value / 10000n}.${(value % 10000n).toString().padStart(4, '0')}`
 }
 
 export interface DocumentTotals {

@@ -122,7 +122,7 @@ Modül seçicide **Finans** adıyla görünür.
 | Olay | `finance.instrument-moved.v1` | çek/senet, eski/yeni durum, bordro |
 | Olay | `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1` | kur farkı |
 | Olay | `finance.invoice-overdue.v1` | günlük iş: vadesi geçen faturalar (bildirim ve portal için) |
-| Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.can-post-on-date`, `finance.invoice-panel` | edocument, accounting, purchase, sales panelleri |
+| Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.can-post-on-date`, `finance.can-post-invoice` (kaynak satırın faturalanabilir miktarı), `finance.invoice-panel` | edocument, accounting, purchase, sales panelleri |
 
 Olay adlarının tamamı `*-posted` / `*-cancelled` kalıbına uyar; `accounting` bu kalıbı dinler.
 

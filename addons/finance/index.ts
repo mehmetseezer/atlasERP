@@ -24,7 +24,7 @@ import { cashEntryCommandHandlers, cashEntryQueryHandlers } from './application/
 import { paymentCommandHandlers, paymentQueryHandlers } from './application/payments.ts'
 import { settlementCommandHandlers, settlementQueryHandlers } from './application/settlement.ts'
 import { settingsHandlers } from './application/settings.ts'
-import { CanCancelInvoice, CanPostOnDate, InvoiceNumbering } from './contracts/index.ts'
+import { CanCancelInvoice, CanPostInvoice, CanPostOnDate, InvoiceNumbering } from './contracts/index.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -50,7 +50,8 @@ export default defineModule({
       modules: { has: (id) => available?.(id) ?? false },
     }
     registerPermissions(ctx.permissions)
-    for (const point of [CanPostOnDate, CanCancelInvoice, InvoiceNumbering]) ctx.extensions.declare(point)
+    for (const point of [CanPostOnDate, CanPostInvoice, CanCancelInvoice, InvoiceNumbering])
+      ctx.extensions.declare(point)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)

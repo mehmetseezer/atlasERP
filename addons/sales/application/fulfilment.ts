@@ -7,18 +7,22 @@
  * kaldığı adımdan sürer. Sevk ve fatura miktarları stock ve finance olaylarından gelir; her
  * kaynak belge × satır tek kayıttır, aynı belge yeniden gelirse miktar üzerine yazılır.
  */
-import { DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
+import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { OrderConfirmedV1, OrderDoneV1, ReleaseSalesOrderHold, type SalesOrderDetailDto } from '../contracts/index.ts'
 import {
+  belowListLimit,
   creditDecision,
   deliveryOverrun,
   deliveryStatusOf,
+  effectiveInvoicePolicy,
   exceedsMaxDiscount,
+  invoiceLimit,
   invoiceStatusOf,
   lineDiscount,
   qty,
   qtyText,
+  uninvoicedShare,
   type FulfilmentLine,
 } from '../domain/fulfilment.ts'
 import { parsePercent, percentText } from '../domain/sales.ts'
@@ -83,43 +87,32 @@ async function notifyRep(deps: SalesDeps, ctx: Ctx, o: OrderRow, title: string, 
 async function discountExceeded(deps: SalesDeps, o: OrderRow, lines: readonly OrderLineRow[]) {
   const terms = await customerTermsRow(deps, o.customer_id)
   const max = terms?.max_discount ? parsePercent(terms.max_discount) : undefined
-  const discounts = productLines(lines).map((l) => lineDiscount([l.discount1, l.discount2, l.discount3]))
-  return exceedsMaxDiscount(discounts, max) ? percentText(max!) : undefined
+  const priced = productLines(lines).map((l) => ({
+    listPrice: l.list_price,
+    unitPrice: l.unit_price,
+    discount: lineDiscount([l.discount1, l.discount2, l.discount3]),
+  }))
+  const exceeded =
+    exceedsMaxDiscount(
+      priced.map((l) => l.discount),
+      max
+    ) || priced.some((l) => belowListLimit(l, max))
+  return exceeded ? percentText(max!) : undefined
 }
 
-/**
- * Taslak siparişi onaya sokar. Onay gerekirse `pending_approval` olur ve false döner; gerekmezse
- * true döner ve kredi adımına geçilir.
- */
-async function requestApprovalIfNeeded(deps: SalesDeps, ctx: Ctx, o: OrderRow, lines: readonly OrderLineRow[]) {
-  // Onay akışı kullanıcı işlemleri içindir; sistem (entegrasyon, toplu işlem) onaysız geçer.
-  if (!ctx.principal?.userId) return true
-  const request = (documentType: string) =>
-    deps.approvals.request({
-      documentType,
-      documentId: o.id,
-      documentNo: o.number,
-      title: `Satış siparişi ${o.number}`,
-      amount: o.total_local,
-      currency: LOCAL_CURRENCY,
-      link: orderLink(o.id),
-    })
-  const maxDiscount = await discountExceeded(deps, o, lines)
-  let opened: { id: string; no: string } | undefined
-  let reason = ''
-  if (maxDiscount) {
-    opened = await request(APPROVAL_DISCOUNT)
-    if (!opened)
-      throw new ValidationError(
-        `Satır iskontosu bu müşterinin üst sınırını (%${maxDiscount}) aşıyor ve "${APPROVAL_DISCOUNT}" belge türü için onay kuralı tanımlı değil. İskontoyu düşürün ya da Sistem yönetimi → Onay kurallarından kural tanımlayın.`,
-        []
-      )
-    reason = `Satır iskontosu müşteri üst sınırını (%${maxDiscount}) aşıyor.`
-  } else {
-    opened = await request(APPROVAL_ORDER)
-    if (opened) reason = 'Tutar onay kuralına takıldı.'
-  }
-  if (!opened) return true
+const approvalRequest = (deps: SalesDeps, o: OrderRow, documentType: string, requestedBy?: string) =>
+  deps.approvals.request({
+    documentType,
+    documentId: o.id,
+    documentNo: o.number,
+    title: `Satış siparişi ${o.number}`,
+    amount: o.total_local,
+    currency: LOCAL_CURRENCY,
+    link: orderLink(o.id),
+    ...(requestedBy ? { requestedBy } : {}),
+  })
+
+async function markPending(deps: SalesDeps, ctx: Ctx, o: OrderRow, opened: { id: string; no: string }, reason: string) {
   await deps.t.orders.update(
     { id: o.id },
     {
@@ -131,6 +124,43 @@ async function requestApprovalIfNeeded(deps: SalesDeps, ctx: Ctx, o: OrderRow, l
   )
   await ctx.activity.note(ORDER_RESOURCE, o.id, `Sipariş onaya gönderildi (${opened.no}). ${reason}`)
   ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'pending_approval' } })
+}
+
+async function backToDraft(deps: SalesDeps, ctx: Ctx, o: OrderRow, note: string) {
+  await deps.t.orders.update(
+    { id: o.id },
+    { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
+  )
+  await ctx.activity.note(ORDER_RESOURCE, o.id, note)
+  ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'draft' } })
+}
+
+const AMOUNT_REASON = 'Tutar onay kuralına takıldı.'
+
+/**
+ * Taslak siparişi onaya sokar. Onay gerekirse `pending_approval` olur ve false döner; gerekmezse
+ * true döner ve kredi adımına geçilir.
+ */
+async function requestApprovalIfNeeded(deps: SalesDeps, ctx: Ctx, o: OrderRow, lines: readonly OrderLineRow[]) {
+  // Onay akışı kullanıcı işlemleri içindir; sistem (entegrasyon, toplu işlem) onaysız geçer.
+  if (!ctx.principal?.userId) return true
+  const maxDiscount = await discountExceeded(deps, o, lines)
+  let opened: { id: string; no: string } | undefined
+  let reason = ''
+  if (maxDiscount) {
+    opened = await approvalRequest(deps, o, APPROVAL_DISCOUNT)
+    if (!opened)
+      throw new ValidationError(
+        `Satır iskontosu (liste fiyatına göre) bu müşterinin üst sınırını (%${maxDiscount}) aşıyor ve "${APPROVAL_DISCOUNT}" belge türü için onay kuralı tanımlı değil. İskontoyu düşürün ya da Sistem yönetimi → Onay kurallarından kural tanımlayın.`,
+        []
+      )
+    reason = `Satır iskontosu (liste fiyatına göre) müşteri üst sınırını (%${maxDiscount}) aşıyor.`
+  } else {
+    opened = await approvalRequest(deps, o, APPROVAL_ORDER)
+    if (opened) reason = AMOUNT_REASON
+  }
+  if (!opened) return true
+  await markPending(deps, ctx, o, opened, reason)
   return false
 }
 
@@ -148,15 +178,38 @@ async function creditLimitLocal(deps: SalesDeps, o: OrderRow, limit: string | nu
   return convertMoney(Money.parse(limit, cur), rate, LOCAL_CURRENCY)
 }
 
-/** Açık siparişler: onaylı ve tamamen faturalanmamış (bu sipariş hariç), yerel para biriminde. */
+async function uninvoicedTotal(deps: SalesDeps, o: OrderRow): Promise<Money> {
+  const total = money(o.total_local)
+  if (o.invoice_status !== 'partial') return total
+  const lines = productLines(await orderLines(deps, o.id))
+  const zero = Money.zero(o.currency_code)
+  const sums = lines.reduce(
+    (s, l) => {
+      const lineTotal = Money.parse(l.line_total || '0', o.currency_code)
+      return { all: s.all.add(lineTotal), rest: s.rest.add(uninvoicedShare({ ...asFulfilment(l), total: lineTotal })) }
+    },
+    { all: zero, rest: zero }
+  )
+  // Yerel tutar siparişin kendi kuruyla sabitlenmiştir; kalan pay aynı oranla bulunur.
+  return sums.all.amount > 0
+    ? Money.of(
+        Number(divideRounded(BigInt(total.amount) * BigInt(sums.rest.amount), BigInt(sums.all.amount), 'half-up')),
+        LOCAL_CURRENCY
+      )
+    : total
+}
+
+/**
+ * Açık siparişler: onaylı ve tamamen faturalanmamış (bu sipariş hariç), yerel para biriminde. Kısmen
+ * faturalanan siparişin yalnızca kalan kısmı sayılır; faturalanan kısım finance bakiyesindedir.
+ */
 export async function openOrderExposure(deps: SalesDeps, customerId: string, excludeOrderId?: string) {
   const rows = (await deps.t.orders.find({ customer_id: customerId })).filter(
     (o) => o.status === 'confirmed' && o.invoice_status !== 'full' && o.id !== excludeOrderId
   )
-  return {
-    amount: rows.reduce((s, o) => s.add(money(o.total_local)), Money.zero(LOCAL_CURRENCY)),
-    count: rows.length,
-  }
+  let amount = Money.zero(LOCAL_CURRENCY)
+  for (const o of rows) amount = amount.add(await uninvoicedTotal(deps, o))
+  return { amount, count: rows.length }
 }
 
 /**
@@ -315,11 +368,18 @@ export async function confirmOrder(deps: SalesDeps, ctx: Ctx, o: OrderRow, lines
   await markConfirmed(deps, ctx, o.id, o.status)
 }
 
+interface OrderApprovalResult {
+  readonly requestId: string
+  readonly documentId: string
+  readonly decision: 'granted' | 'rejected' | 'withdrawn'
+  readonly reason?: string
+  readonly documentType?: string
+  /** Talebi açan kullanıcı; iskonto onayından sonra tutar onayı onun adına açılır. */
+  readonly requestedBy?: string
+}
+
 /** İç komut: base onay olayı sonucunu siparişe işler (yalnızca olay tüketicisi çağırır). */
-export const ApplyOrderApproval = defineCommand<
-  { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
-  void
->('sales.apply-order-approval.v1')
+export const ApplyOrderApproval = defineCommand<OrderApprovalResult, void>('sales.apply-order-approval.v1')
 
 /** İç komutlar: stock ve finance olaylarını siparişe işler (yalnızca olay tüketicileri çağırır). */
 export const RecordOrderDelivery = defineCommand<InboundDelivery, void>('sales.record-order-delivery.v1')
@@ -353,6 +413,13 @@ async function upsertMove(
       created_at: now,
       updated_at: now,
     })
+}
+
+/** Belgede aynı sipariş satırı birden çok kez geçebilir (bölünmüş satır): miktarlar toplanır. */
+function sumByLine(lines: ReadonlyArray<{ readonly lineId: string; readonly qty: string }>) {
+  const sums = new Map<string, string>()
+  for (const l of lines) sums.set(l.lineId, qtyText(qty(sums.get(l.lineId) ?? '0').add(qty(l.qty))))
+  return [...sums].map(([lineId, total]) => ({ lineId, qty: total }))
 }
 
 const sumMoves = (moves: readonly MoveRow[], lineId: string, kind: MoveRow['kind']) =>
@@ -389,9 +456,13 @@ async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<vo
         `${o.number} satır ${l.sequence}: sevk edilen ${delivered}, sipariş ${l.qty}; teslim toleransı (%${settings.delivery_tolerance}) aşılıyor.`
       )
     if (qty(invoiced).compare(qty(l.qty).add(qty(over.over))) > 0)
-      throw new DomainError(
-        `${o.number} satır ${l.sequence}: faturalanan ${invoiced}, sipariş ${l.qty} miktarını aşıyor.`
-      )
+      // Fatura kesinleşmiştir: miktar yazılır, fazlalık iz bırakır (kesinleşmeden önce denetlenir).
+      if (invoiced !== l.qty_invoiced)
+        await ctx.activity.note(
+          ORDER_RESOURCE,
+          o.id,
+          `Uyarı: satır ${l.sequence} faturalanan ${invoiced}, sipariş ${l.qty} miktarını aşıyor.`
+        )
     if (over.over !== '0' && delivered !== l.qty_delivered)
       await ctx.activity.note(
         ORDER_RESOURCE,
@@ -417,6 +488,28 @@ async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<vo
     ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: status } })
     if (status === 'done') ctx.publish(OrderDoneV1, { orderId: o.id, number: o.number, customerId: o.customer_id })
   }
+}
+
+/**
+ * finance satış faturasını kesinleştirmeden önce sorar (iş kuralı 8): sipariş satırının
+ * faturalanabilir miktarı aşılıyorsa engel metni döner.
+ */
+export async function invoicePostBlocker(
+  t: Pick<SalesDeps['t'], 'orders' | 'orderLines'>,
+  lines: ReadonlyArray<{ orderId: string; lineId: string; qty: string; invoicedQty: string }>
+): Promise<string | undefined> {
+  for (const l of lines) {
+    const o = await t.orders.findOne({ id: l.orderId })
+    const line = await t.orderLines.findOne({ id: l.lineId })
+    if (!o || !line || line.document_id !== o.id) return 'Faturanın bağlı olduğu sipariş satırı bulunamadı.'
+    if (o.status !== 'confirmed' && o.status !== 'done')
+      return `${o.number} siparişi onaylı değil; faturası kesinleştirilemez.`
+    const policy = effectiveInvoicePolicy(o.status, o.invoice_policy)
+    const limit = invoiceLimit(asFulfilment(line), policy)
+    if (qty(l.invoicedQty).add(qty(l.qty)).compare(limit) > 0)
+      return `${o.number} satır ${line.sequence}: faturalanabilir miktar ${qtyText(limit)} (${policy === 'delivered' ? 'sevk edilen' : 'sipariş edilen'}), daha önce faturalanan ${qtyText(qty(l.invoicedQty))}, bu faturada ${qtyText(qty(l.qty))}.`
+  }
+  return undefined
 }
 
 function assertFulfillable(o: OrderRow, what: string) {
@@ -464,10 +557,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
     },
   }
 
-  const approval: CommandHandlerRegistration<
-    { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
-    void
-  > = {
+  const approval: CommandHandlerRegistration<OrderApprovalResult, void> = {
     command: ApplyOrderApproval,
     access: O_FULFIL,
     async handle(input, ctx) {
@@ -475,18 +565,33 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
       // Başka belgenin ya da eski bir talebin sonucu: yok sayılır.
       if (!o || o.status !== 'pending_approval' || o.approval_request_id !== input.requestId) return
       await touch(deps, ctx, o)
+      if (input.decision === 'withdrawn') {
+        await backToDraft(deps, ctx, o, `Onay talebi geri çekildi; sipariş taslağa döndü. ${input.reason ?? ''}`.trim())
+        return
+      }
       if (input.decision === 'rejected') {
-        await deps.t.orders.update(
-          { id: o.id },
-          { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
-        )
-        await ctx.activity.note(ORDER_RESOURCE, o.id, `Onay reddedildi: ${input.reason ?? ''}`.trim())
-        ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'draft' } })
+        await backToDraft(deps, ctx, o, `Onay reddedildi: ${input.reason ?? ''}`.trim())
         await notifyRep(deps, ctx, o, 'onay reddedildi', input.reason)
         return
       }
       await ctx.activity.note(ORDER_RESOURCE, o.id, 'Onay verildi.')
-      if (!(await passCreditCheck(deps, ctx, o))) return
+      // Onaydan sonraki engel (tutar onayında onaylayan yok, bloke cari, eksik kur) siparişi onayda
+      // kilitlemez: taslağa döner ve temsilci uyarılır.
+      try {
+        if (input.documentType === APPROVAL_DISCOUNT && input.requestedBy) {
+          const opened = await approvalRequest(deps, o, APPROVAL_ORDER, input.requestedBy)
+          if (opened) {
+            await markPending(deps, ctx, o, opened, AMOUNT_REASON)
+            return
+          }
+        }
+        if (!(await passCreditCheck(deps, ctx, o))) return
+      } catch (error) {
+        if (!(error instanceof DomainError || error instanceof ValidationError)) throw error
+        await backToDraft(deps, ctx, o, `Onay verildi ama sipariş onaylanamadı: ${error.message}`)
+        await notifyRep(deps, ctx, o, 'onaylanamadı, taslağa döndü', error.message)
+        return
+      }
       await markConfirmed(deps, ctx, o.id, o.status)
     },
   }
@@ -499,7 +604,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
       const o = await lockOrder(deps, input.orderId)
       assertFulfillable(o, `sevk belgesi ${input.documentNo}`)
       const lineIds = new Set((await orderLines(deps, o.id)).map((l) => l.id))
-      for (const l of input.lines) {
+      for (const l of sumByLine(input.lines)) {
         if (!lineIds.has(l.lineId)) throw new DomainError(`${input.documentNo}: ${o.number} siparişinde olmayan satır.`)
         await upsertMove(deps, ctx, {
           order_id: o.id,
@@ -525,7 +630,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
         const o = await lockOrder(deps, orderId)
         assertFulfillable(o, `fatura ${input.documentNo}`)
         const lineIds = new Set((await orderLines(deps, o.id)).map((l) => l.id))
-        for (const l of lines.filter((x) => x.orderId === orderId)) {
+        for (const l of sumByLine(lines.filter((x) => x.orderId === orderId))) {
           if (!lineIds.has(l.lineId))
             throw new DomainError(`${input.documentNo}: ${o.number} siparişinde olmayan satır.`)
           await upsertMove(deps, ctx, {

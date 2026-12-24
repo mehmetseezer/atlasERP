@@ -8,6 +8,7 @@ import {
   ApprovalGrantedV1,
   ApprovalRejectedV1,
   ApprovalRequestedV1,
+  ApprovalWithdrawnV1,
   ApproveRequest,
   CreateApprovalRule,
   GetApprovalRequest,
@@ -322,6 +323,7 @@ function eventBase(request: ApprovalRequestRow, companyId: string) {
     documentType: request.document_type,
     documentId: request.document_id,
     documentNo: request.document_no,
+    requestedBy: request.requested_by,
   }
 }
 
@@ -598,13 +600,23 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         r.issues.push({ path: 'amount', message: 'en çok 4 ondalıklı tutar olmalı' })
       const currency = r.text('currency', { max: 3, pattern: CURRENCY }) || null
       if (amountRaw && !currency) r.issues.push({ path: 'currency', message: 'tutar verildiyse zorunlu' })
+      const requestedBy = r.text('requestedBy', { pattern: ID })
       const link =
         r.text('link', { max: 300, pattern: /^\/[^\s]*$/, patternMessage: 'uygulama içi yol olmalı' }) || null
       r.done()
-      return { documentType, documentId, documentNo, title, amount: amountRaw, currency, link }
+      return {
+        documentType,
+        documentId,
+        documentNo,
+        title,
+        amount: amountRaw,
+        currency,
+        link,
+        ...(requestedBy ? { requestedBy } : {}),
+      }
     },
     async handle(input, ctx) {
-      const requester = userId(ctx)
+      const requester = ctx.principal?.kind === 'system' && input.requestedBy ? input.requestedBy : userId(ctx)
       const companyId = ctx.companyId!
       const open = await deps.requests.findOne({
         document_type: input.documentType,
@@ -806,6 +818,11 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
         created_at: now,
       })
       await deps.requests.updateVersioned({ id: row.id }, row.version, { status: 'withdrawn', decided_at: now })
+      ctx.publish(ApprovalWithdrawnV1, {
+        ...eventBase(row, ctx.companyId!),
+        withdrawnBy: me,
+        comment: input.comment ?? '',
+      })
       ctx.audit.resource('approval-request', row.id, { status: { before: 'pending', after: 'withdrawn' } })
       return loadDto(deps, row.id)
     },

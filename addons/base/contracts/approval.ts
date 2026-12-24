@@ -1,7 +1,8 @@
 /**
  * Onay motoru sözleşmeleri (Modül Kitapçığı 5.3; base sözleşmeleri). Onaylanabilir belgesi olan
  * modül belgeyi `RequestApproval` ile akışa sokar, `base.approval-granted.v1` ve
- * `base.approval-rejected.v1` olaylarını dinleyip belgesinin durumunu değiştirir.
+ * `base.approval-rejected.v1` ve `base.approval-withdrawn.v1` olaylarını dinleyip belgesinin
+ * durumunu değiştirir.
  * Eşleşen kural yoksa `RequestApproval` `required: false` döner; belge onaysız onaylanır.
  */
 import { defineCommand, defineQuery } from '@atlas/sdk'
@@ -97,6 +98,11 @@ export interface RequestApprovalInput {
   readonly currency?: string | null
   /** Belgenin uygulama içi yolu (`/sales/orders/…`). */
   readonly link?: string | null
+  /**
+   * Talep sahibi. Yalnızca sistem kimliğiyle (olay tüketicisi) açılan talepte geçerlidir; kullanıcı
+   * oturumunda talep her zaman oturum sahibinindir.
+   */
+  readonly requestedBy?: string
 }
 
 export type RequestApprovalResult =
