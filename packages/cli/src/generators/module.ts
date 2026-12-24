@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as tpl from '../../templates/module/index.ts'
+import { ICON, labelProblem } from '../naming.ts'
 import { Plan, PlanError } from '../plan.ts'
 
 export interface ModuleOptions {
@@ -30,6 +31,11 @@ export function moduleNew(o: ModuleOptions): Plan {
     icon: o.icon || 'ti ti-apps',
     order: o.order ?? 500,
   }
+  for (const [at, text] of [['modül adı', c.name], ['açıklama', c.description]] as const) {
+    const problem = labelProblem(text)
+    if (problem) throw new PlanError(`${at} uygun değil (${problem})`)
+  }
+  if (!ICON.test(c.icon)) throw new PlanError(`"${c.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
   const plan = new Plan(o.root)
   const file = (path: string, content: string) => plan.create(join(dir, path), content)
   file('module.json', tpl.manifest(c))

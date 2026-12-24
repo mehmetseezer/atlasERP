@@ -9,6 +9,9 @@
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
  *   POST /_dev/login   yalnızca ATLAS_DEV_LOGIN=true iken (geliştirme)
  *
+ * Yalnızca geliştirme (ATLAS_MODULE_BUILDER=true), oturum ve base.settings.manage izni ister:
+ *   /_dev/builder/*   module builder ekranları (http/builder_routes.ts)
+ *
  * Oturum isteyen platform uçları (modül dışı):
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
@@ -151,6 +154,8 @@ router
 registerNotificationRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()
+// @atlas/cli yalnızca geliştirme bağımlılığıdır; kapalıyken hiç yüklenmez.
+if (atlas.config.moduleBuilder) (await import('../http/builder_routes.ts')).registerBuilderRoutes()
 if (atlas.config.realtimeEnabled)
   registerRealtimeRoutes(transmit as unknown as Parameters<typeof registerRealtimeRoutes>[0], atlas)
 

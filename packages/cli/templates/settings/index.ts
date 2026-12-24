@@ -42,6 +42,14 @@ ${c.fields.map((f) => `  ${sqlColumn(f)},`).join('\n')}
 CREATE UNIQUE INDEX ${c.table}_uq ON ${c.table} (company_id);
 `
 
+/** Üretilmiş ayarlara eklenen kolonlar (updateSettingsFrom). */
+export const alterMigration = (
+  c: SettingsContext,
+  columns: ReadonlyArray<{ readonly sql: string }>
+) => `-- ${c.module.id} · ${c.label}: yeni ayarlar (üreten: atlas make:settings --update)
+${columns.map((x) => `ALTER TABLE ${c.table} ADD COLUMN ${x.sql};`).join('\n')}
+`
+
 export const contracts = (c: SettingsContext) => `/** ${c.label} (üreten: atlas make:settings). İzin: ${c.permission} */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 

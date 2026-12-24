@@ -56,6 +56,11 @@ export const appConfigSchema = defineConfig({
    */
   devLogin: { type: 'boolean', env: 'ATLAS_DEV_LOGIN', default: false },
   /**
+   * Yalnızca geliştirme: /_dev/builder ekranları depoya modül kodu yazar (Modül Kitapçığı 02 ·
+   * Module builder). Üretimde açılırsa uygulama başlamaz.
+   */
+  moduleBuilder: { type: 'boolean', env: 'ATLAS_MODULE_BUILDER', default: false },
+  /**
    * PDF 3.2/6.5: Faz A'da HTTP ve worker aynı süreçte çalışabilir. Açıksa
    * http profili outbox dispatcher'ı da başlatır; ayrı worker süreci
    * kullanılıyorsa kapatın (tek dispatcher önerilir).

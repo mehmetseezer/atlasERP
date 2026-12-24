@@ -5,7 +5,7 @@ import { SESSION_USER_KEY, SecurityTokens } from '@atlas/core-security'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { FoundationTokens } from '@atlas/core-kernel'
 import { atlasApplication } from '../atlas_state.ts'
-import { menusFor } from '../shell.ts'
+import { BUILDER_MENU, BUILDER_PERMISSION, menusFor } from '../shell.ts'
 import { ServicesTokens, notificationChannel } from '@atlas/core-services'
 
 /** API uçları (/api/…) yalnızca Bearer token ile kimlik doğrular; oturum çerezi kullanılmaz. */
@@ -76,7 +76,12 @@ export default class RequestContextMiddleware {
         : null,
       activeCompany: companyId ? { id: companyId, ...(active ? { name: active.name } : {}) } : null,
       userCompanies: companies,
-      sidebarMenus: await menusFor(presentation.navigation(), principal, identity, companyId),
+      sidebarMenus: [
+        ...(await menusFor(presentation.navigation(), principal, identity, companyId)),
+        ...(atlas.config.moduleBuilder && principal && (await identity.can(principal, BUILDER_PERMISSION, companyId))
+          ? [BUILDER_MENU]
+          : []),
+      ],
       activeAddons: [],
       addonAssets: { styles: [], scripts: [] },
       addonGlobalWidgets: [],

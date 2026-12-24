@@ -1,0 +1,9 @@
+<div x-ref="error" class="ax-msgbar ax-msgbar--danger ax-msgbar--single" role="alert" x-show="error && !previewOpen" x-cloak style="margin-bottom: 12px" data-testid="builder-error">
+  <i class="ti ti-alert-circle ax-msgbar__icon" aria-hidden="true"></i>
+  <div class="ax-msgbar__body"><span x-text="error"></span></div>
+</div>
+<datalist id="builder-icons">
+  @each(name in icons)
+    <option value="{{ 'ti ti-' + name }}"></option>
+  @end
+</datalist>

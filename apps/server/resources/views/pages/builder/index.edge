@@ -1,0 +1,33 @@
+{{-- Module builder · modül listesi (yalnızca geliştirme; http/builder_routes.ts) --}}
+@let(stateLabels = { READY: { text: 'Çalışıyor', variant: 'success' }, FAILED: { text: 'Hata verdi', variant: 'danger' }, NEW: { text: 'Kurulu değil', variant: 'neutral' }, VALIDATED: { text: 'Kurulu değil', variant: 'neutral' }, changed: { text: 'Yeniden başlatma bekliyor', variant: 'warning' } })
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Module builder', active: true }],
+    groups: [{ caption: 'Üret', items: [{ text: 'Yeni modül', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Module builder', breadcrumbs: [{ label: 'Geliştirme' }, { label: 'Module builder' }], meta: [{ text: modules.length + ' modül' }] })
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Modül</th>
+      <th scope="col">Kod</th>
+      <th scope="col">Sürüm</th>
+      <th scope="col" class="ax-num">Tablo</th>
+      <th scope="col" class="ax-num">Builder kaydı</th>
+      <th scope="col">Çalışma</th>
+      <th scope="col">Builder</th>
+    @end
+    @each(m in modules)
+      <tr>
+        <td><a href="{{ m.href }}">{{ m.name }}</a></td>
+        <td class="ax-mono">{{ m.id }}</td>
+        <td class="ax-mono">{{ m.version }}</td>
+        <td class="ax-num">{{ m.tables }}</td>
+        <td class="ax-num">{{ m.entities }}</td>
+        <td>
+          @!component('ui::components/badge', { text: (stateLabels[m.state] || { text: m.state }).text, variant: (stateLabels[m.state] || { variant: 'neutral' }).variant })
+        </td>
+        <td>{{ m.supported ? 'Kayıt türü eklenebilir' : 'Ekleme noktaları yok' }}</td>
+      </tr>
+    @end
+  @end
+@end

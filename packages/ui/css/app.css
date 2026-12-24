@@ -20,6 +20,7 @@
 @import './atlas/components.css';
 @import './atlas/patterns.css';
 @import './components/boards.css';
+@import './components/module_builder.css';
 
 @theme {
   --font-sans: var(--ax-font);

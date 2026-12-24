@@ -83,6 +83,33 @@ const machineName = (c: EntityContext) => `${c.pascal}Machine`
 
 // --- Migration --------------------------------------------------------------------------------
 
+/** `partial`: boş değer birden çok kayıtta olabilir (isteğe bağlı kod, sonradan eklenen kod ve numara). */
+const uniqueIndex = (c: EntityContext, f: Field, partial: boolean) =>
+  `CREATE UNIQUE INDEX ${c.table}_${f.column}_uq ON ${c.table} (company_id, ${f.column})${partial ? ` WHERE ${f.column} <> ''` : ''};`
+
+/** Üretilmiş kayda eklenen kolonlar (updateEntityFrom). */
+export function alterMigration(
+  c: EntityContext,
+  columns: ReadonlyArray<{ readonly field: Field; readonly sql: string }>,
+  status: boolean
+): string {
+  const add = (sql: string) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`
+  return `-- ${c.module.id} · ${c.pluralLabel}: yeni alanlar (üreten: atlas make:entity --update)
+${[
+  ...columns.map((x) => add(x.sql)),
+  ...(status ? [add(`status TEXT NOT NULL DEFAULT '${c.machine!.initial}'`)] : []),
+  ...columns.flatMap(({ field: f }) =>
+    f.type === 'code' || f.type === 'number'
+      ? [uniqueIndex(c, f, true)]
+      : f.type === 'relation'
+        ? [`CREATE INDEX ${c.table}_${f.column}_ix ON ${c.table} (company_id, ${f.column});`]
+        : []
+  ),
+  ...(status ? [`CREATE INDEX ${c.table}_status_ix ON ${c.table} (company_id, status);`] : []),
+].join('\n')}
+`
+}
+
 export function migration(c: EntityContext): string {
   const cols = [
     'id TEXT PRIMARY KEY',
@@ -99,9 +126,7 @@ export function migration(c: EntityContext): string {
   const code = c.fields.find((f) => f.type === 'code')
   const unique = [code, numberField(c)].flatMap((f) => f ?? [])
   const index = unique.length
-    ? unique
-        .map((f) => `CREATE UNIQUE INDEX ${c.table}_${f.column}_uq ON ${c.table} (company_id, ${f.column});`)
-        .join('\n')
+    ? unique.map((f) => uniqueIndex(c, f, !f.required)).join('\n')
     : `CREATE INDEX ${c.table}_company_ix ON ${c.table} (company_id);`
   return `-- ${c.module.id} · ${c.pluralLabel} (üreten: atlas make:entity)
 CREATE TABLE ${c.table} (
@@ -283,7 +308,7 @@ export function application(c: EntityContext): string {
   const unique = code
     ? `
 /** ${code.label} şirket içinde benzersizdir. */
-async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, selfId?: string) {
+async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, selfId?: string) {${code.required ? '' : '\n  if (!value) return'}
   const clash = await table.findOne({ ${code.column}: value })
   if (clash && clash.id !== selfId)
     throw new ValidationError('Geçersiz girdi', [{ path: ${q(code.name)}, message: 'bu kod kullanılıyor' }])
@@ -490,7 +515,7 @@ export function ${c.camel}CommandHandlers(table: ScopedTable<${c.pascal}Row>${re
       r.done()
       return value
     },
-    async handle(input, ctx) {${code ? `\n      await assertUnique(table, input.${code.name})` : ''}${refs.length ? '\n      await assertRefs(refs, input)' : ''}
+    async handle(input, ctx) {${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input)' : ''}
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
@@ -519,7 +544,7 @@ export function ${c.camel}CommandHandlers(table: ScopedTable<${c.pascal}Row>${re
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${code ? `\n      await assertUnique(table, input.${code.name}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before)' : ''}
+      if (!before) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before)' : ''}
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)

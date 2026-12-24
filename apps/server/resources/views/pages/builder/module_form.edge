@@ -1,0 +1,26 @@
+{{-- Module builder · yeni modül --}}
+@component('ui::components/layout')
+  <div x-data="axModuleBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: 'Yeni modül', active: true }],
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+    })
+    @!component('ui::components/page_header', { title: 'Yeni modül', breadcrumbs: [{ label: 'Module builder', url: links.back }, { label: 'Yeni modül' }] })
+    @include('pages/builder/partials/_error')
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Modül' })
+          @!component('ui::components/input', { id: 'm-label', label: 'Ad', required: true, hint: 'Menüde görünür. Örnek: Servis', attributes: { 'x-model': 'head.label', 'x-on:input': 'moduleNameChanged()' } })
+          @!component('ui::components/input', { id: 'm-id', label: 'Kod', required: true, hint: 'Klasör, tablo öneki ve adres. Küçük harf ve rakam; sonradan değişmez.', attributes: { 'x-model': 'head.id', 'x-on:input': 'autoName = false' } })
+          @!component('ui::components/input', { id: 'm-desc', label: 'Açıklama', attributes: { 'x-model': 'head.description' } })
+        @end
+        @component('ui::components/field_group', { title: 'Menü' })
+          @!component('ui::components/input', { id: 'm-icon', label: 'Simge', placeholder: 'ti ti-apps', hint: 'Yazdıkça simge setinden önerir.', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
+          @!component('ui::components/input', { id: 'm-order', type: 'number', label: 'Sıra', placeholder: '500', min: 1, attributes: { 'x-model': 'head.order' } })
+        @end
+      </div>
+    @end
+    @include('pages/builder/partials/_preview')
+  </div>
+@end
