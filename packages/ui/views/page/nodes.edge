@@ -1,0 +1,41 @@
+{{--
+  Sayfa ağacının blokları; bölümde kendini çağırır. Props: nodes (PageNode[]), columns, path, design
+  design: builder tuvali. Aynı bloklar seçilebilir ve sürüklenebilir sarmalla çizilir; bağlantılar çalışmaz.
+--}}
+@let(design = Boolean($props.get('design')))
+@let(nodes = $props.get('nodes') || [])
+<div class="ax-page" style="--ax-page-cols: {{ $props.get('columns') || 1 }}"
+  @if(design)
+    data-list="{{ $props.get('path') || '' }}"
+  @end
+>
+  @each(node in nodes)
+    @if(design || !node.denied)
+      <div class="ax-page__cell" style="--ax-page-span: {{ Math.min(node.span, $props.get('columns') || 1) }}"
+        @if(design)
+          data-path="{{ node.path }}" data-type="{{ node.type }}"
+        @end
+      >
+        @if(design)
+          <button type="button" class="ax-page__pick" data-pick="{{ node.path }}" aria-label="{{ node.title || node.type }} bloğunu seç"></button>
+        @end
+        @if(node.type === 'section')
+          <section class="ax-page__section">
+            @if(node.title)
+              <h2 class="ax-page__title">{{ node.title }}</h2>
+            @end
+            @!component('ui::page/nodes', { nodes: node.children, columns: node.columns, path: node.path + '.', design: design })
+          </section>
+        @elseif(node.denied)
+          @!component('ui::components/alert', { variant: 'warning', message: node.title + ': bu kaynağı görme izniniz yok; blok sayfada gizlenir.', layout: 'singleline' })
+        @elseif(design)
+          <div inert>
+            @!component(node.partial, node.props)
+          </div>
+        @else
+          @!component(node.partial, node.props)
+        @end
+      </div>
+    @end
+  @end
+</div>

@@ -1,0 +1,11 @@
+{{-- Builder ile tasarlanan sayfa. Girdi: @atlas/sdk buildPage() sonucu (title, module, filtered, nodes) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: filtered ? [{ caption: 'Sayfa', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'page-form', variant: 'primary' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: module }, { label: title }] })
+  <form id="page-form" method="GET" data-turbo="false">
+    @!component('ui::page/nodes', { nodes: nodes })
+  </form>
+@end

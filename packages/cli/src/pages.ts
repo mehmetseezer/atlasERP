@@ -1,0 +1,313 @@
+/**
+ * Tasarlanan sayfa (Mimari Kitapçık 14.4): bölüm, kutucuk, tablo, grafik, süzgeç ve hazır bloklardan oluşan ağaç.
+ * Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; blok türleri packages/ui/registry.json `page`
+ * alanından gelir. Kaynaklar modülün ve bağımlı olabileceği modüllerin liste sorgularıdır: alanlar sözleşmeden,
+ * etiket ve seçenekler (builder ile üretildiyse) kaydın tanımından okunur. Veri yolu sorgudur, tabloya erişilmez.
+ */
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { PageBlock, PageCondition, PageDefinition, PageField, PageSource, SectionBlock, StaticBlock } from '@atlas/sdk'
+import { loadRegistry, type RegistryEntry } from '@atlas/ui'
+import { leavesOf, type Leaf } from './contracts.ts'
+import { checkDefinition, DEFINITION_VERSION, readDefinition } from './definition.ts'
+import { checkLabel } from './fields.ts'
+import { ICON, KEBAB, kebab, plural } from './naming.ts'
+import { PlanError } from './plan.ts'
+import { listContract } from './relations.ts'
+
+// --- Tanım biçimi -----------------------------------------------------------------------------
+
+export interface SectionInput extends Omit<SectionBlock, 'blocks'> {
+  readonly blocks: readonly PageBlockInput[]
+}
+/** Dosyadaki blok: `static` bloğun partial'ı yazılmaz, kayıt defterinden gelir. */
+export type PageBlockInput = SectionInput | Exclude<PageBlock, SectionBlock | StaticBlock> | Omit<StaticBlock, 'partial'>
+export interface PageInput {
+  readonly version: number
+  readonly id: string
+  readonly title: string
+  readonly icon?: string
+  readonly blocks: readonly PageBlockInput[]
+}
+
+export const pagePath = (id: string) => `builder/pages/${id}.json`
+export const MAX_DEPTH = 3
+const MAX_BLOCKS = 60
+export const STAT_COLORS = ['blue', 'emerald', 'amber', 'rose'] as const
+const CONDITIONS: ReadonlyArray<PageCondition['is']> = ['in', 'not-in', 'empty', 'filled', 'past', 'month']
+
+/** Sayfa tasarımında kullanılabilen kayıt defteri blokları */
+export const pageBlocks = (): Record<string, RegistryEntry> =>
+  Object.fromEntries(Object.entries(loadRegistry().components).filter(([, x]) => x.page))
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Biçim denetimi: bilinmeyen anahtar ve yanlış tür yeriyle bildirilir. */
+function check(at: string, value: unknown, keys: Record<string, 'string' | 'number' | 'strings' | 'array' | 'object'>): Record<string, unknown> {
+  if (!isObject(value)) throw new PlanError(`${at}: nesne olmalı`)
+  for (const k of Object.keys(value)) if (!(k in keys) && !(`${k}?` in keys)) throw new PlanError(`${at}: bilinmeyen anahtar "${k}"`)
+  for (const [k, type] of Object.entries(keys)) {
+    const name = k.replace('?', '')
+    const v = value[name]
+    if (v === undefined && k.endsWith('?')) continue
+    const ok =
+      type === 'strings' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : type === 'array' ? Array.isArray(v) : type === 'object' ? isObject(v) : typeof v === type
+    if (!ok) throw new PlanError(`${at}.${name}: ${{ string: 'metin', number: 'sayı', strings: 'metin listesi', array: 'liste', object: 'nesne' }[type]} olmalı`)
+  }
+  return value
+}
+
+const BOUND = { 'type': 'string', 'span?': 'number', 'source': 'string', 'title?': 'string', 'where?': 'array' } as const
+const SHAPES = {
+  'section': { 'type': 'string', 'span?': 'number', 'title?': 'string', 'columns?': 'number', 'blocks': 'array' },
+  'stat-card': { ...BOUND, 'measure?': 'string', 'icon?': 'string', 'color?': 'string' },
+  'data-table': { ...BOUND, 'columns': 'strings', 'sort?': 'string', 'limit?': 'number' },
+  'chart': { ...BOUND, 'group': 'string', 'measure?': 'string', 'limit?': 'number' },
+  'form-field': { 'type': 'string', 'span?': 'number', 'source': 'string', 'field': 'string', 'label?': 'string' },
+  'static': { 'type': 'string', 'span?': 'number', 'block': 'string', 'props': 'object' },
+} as const satisfies Record<PageBlock['type'], Parameters<typeof check>[2]>
+
+export function readPageInput(text: string): PageInput {
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch (error) {
+    throw new PlanError(`sayfa tanımı geçerli JSON değil: ${(error as Error).message}`)
+  }
+  const d = check('sayfa', value, { 'version': 'number', 'id': 'string', 'title': 'string', 'icon?': 'string', 'blocks': 'array' })
+  if (d.version !== DEFINITION_VERSION) throw new PlanError(`sayfa sürümü ${String(d.version)} desteklenmiyor (beklenen: ${DEFINITION_VERSION})`)
+  let count = 0
+  const visit = (list: readonly unknown[], at: string, depth: number) =>
+    list.forEach((b, i) => {
+      const here = `${at}[${i}]`
+      const type = isObject(b) ? String(b.type) : ''
+      if (!Object.hasOwn(SHAPES, type)) throw new PlanError(`${here}: bilinmeyen blok türü "${type}" (${Object.keys(SHAPES).join(', ')})`)
+      const block = check(here, b, SHAPES[type as keyof typeof SHAPES])
+      if (++count > MAX_BLOCKS) throw new PlanError(`sayfada en çok ${MAX_BLOCKS} blok olabilir`)
+      ;((block.where ?? []) as unknown[]).forEach((c, j) => check(`${here}.where[${j}]`, c, { 'field': 'string', 'is': 'string', 'values?': 'strings' }))
+      if (type !== 'section') return
+      if (depth >= MAX_DEPTH) throw new PlanError(`${here}: bölümler en çok ${MAX_DEPTH} kat iç içe olabilir`)
+      visit(block.blocks as unknown[], `${here}.blocks`, depth + 1)
+    })
+  visit(d.blocks as unknown[], 'blocks', 0)
+  return value as PageInput
+}
+
+// --- Kaynaklar --------------------------------------------------------------------------------
+
+export interface SourceChoice extends PageSource {
+  /** visit ya da contacts.partner */
+  readonly id: string
+  readonly module: string
+  /** Liste sorgusu: ListVisits, servis.list-visits.v1 */
+  readonly const: string
+  readonly query: string
+}
+
+/** Etiketi olmayan sözleşme alanının türü addan tahmin edilir; ondalık ve tarih sözleşmelerde metindir. */
+const NUMBER = /(amount|total|price|cost|qty|quantity|balance|rate|debit|credit|limit|percent)$/i
+const DATE = /(On|At|Date)$|^date$/
+function contractField(leaf: Leaf, refs: ReadonlyMap<string, string>): PageField | undefined {
+  const { path, shape } = leaf
+  const base = { name: path, label: path }
+  if (shape.kind === 'enum') return { ...base, kind: 'enum', options: Object.fromEntries(shape.values.map((v) => [v, v])) }
+  if (shape.kind === 'boolean') return { ...base, kind: 'bool' }
+  if (shape.kind === 'number') return { ...base, kind: 'number', digits: 0 }
+  if (shape.kind !== 'string') return undefined
+  const target = path.endsWith('Id') ? refs.get(kebab(path.slice(0, -2))) : undefined
+  if (target) return { ...base, kind: 'ref', source: target }
+  // Karşılığı bilinmeyen kimlik ekranda anlamsızdır.
+  if (/Id$/.test(path)) return undefined
+  if (NUMBER.test(path)) return { ...base, kind: 'number', digits: /(qty|quantity|rate|percent)$/i.test(path) ? 0 : 2 }
+  return { ...base, kind: DATE.test(path) ? 'date' : 'text' }
+}
+
+/** Kaydın builder tanımından etiketli alanlar; yalnızca liste sonucunda bulunanlar kalır. */
+function definedFields(dir: string, module: string, own: string, entity: string, names: ReadonlySet<string>) {
+  const path = join(dir, `builder/${entity}.json`)
+  if (!existsSync(path)) return undefined
+  const d = readDefinition(readFileSync(path, 'utf8'))
+  const { fields, machine, lines } = checkDefinition(d)
+  const digits = (type: string) => (type === 'money' ? 2 : 0)
+  const out: PageField[] = fields.map((f): PageField => {
+    const base = { name: f.name, label: f.label }
+    if (f.type === 'select') return { ...base, kind: 'enum', options: Object.fromEntries((f.options ?? []).map((o) => [o.value, o.label])) }
+    // Başka modülün tanımındaki kısa hedef o modülün kaydıdır.
+    if (f.target) {
+      const target = f.target.module ?? module
+      return { ...base, kind: 'ref', source: target === own ? f.target.entity : `${target}.${f.target.entity}` }
+    }
+    if (f.type === 'bool' || f.type === 'date') return { ...base, kind: f.type }
+    return ['int', 'decimal', 'money'].includes(f.type) ? { ...base, kind: 'number', digits: digits(f.type) } : { ...base, kind: 'text' }
+  })
+  if (machine) out.push({ name: 'status', label: 'Durum', kind: 'enum', options: Object.fromEntries(machine.states.map((s) => [s.id, s.label])) })
+  for (const t of lines?.totals ?? []) out.push({ name: t.name, label: t.label, kind: 'number', digits: digits(t.type) })
+  out.push({ name: 'createdAt', label: 'Açılış tarihi', kind: 'date' })
+  return { label: d.pluralLabel || d.label || d.name, plural: d.plural ?? plural(d.name), fields: out.filter((f) => names.has(f.name)) }
+}
+
+/** Kayıt ekranı olan liste adresi: ['GET', '/partners/:id', 'partners.show', …] */
+function listPath(dir: string, entity: string): string | undefined {
+  const path = join(dir, 'presentation/http/routes.ts')
+  const routes = existsSync(path) ? readFileSync(path, 'utf8') : ''
+  const name = plural(entity)
+  for (const m of routes.matchAll(/'GET',\s*'(\/[\w-]+)\/:id',\s*'([\w-]+)\.show'/g)) if (m[2] === name || m[1] === `/${name}`) return m[1]
+  return undefined
+}
+
+const SKIPPED = new Set(['id', 'companyId', 'version', 'updatedAt'])
+
+/** `targets`: erişilebilen kayıt türleri (relationChoices): partner ya da contacts.partner */
+export function resolveSources(o: { readonly addonsDir: string; readonly module: string; readonly targets: readonly string[] }): SourceChoice[] {
+  const refs = new Map<string, string>()
+  // Kendi modülündeki kayıt, aynı adlı başka modül kaydından önce gelir.
+  const ordered = o.targets.toSorted((a, b) => Number(a.includes('.')) - Number(b.includes('.')))
+  for (const t of ordered) {
+    const entity = t.split('.').at(-1)!
+    if (!refs.has(entity)) refs.set(entity, t)
+  }
+  const nameOf = (dir: string) => (JSON.parse(readFileSync(join(dir, 'module.json'), 'utf8')) as { name: string }).name
+  return ordered.map((id): SourceChoice => {
+    const [entity = '', foreign] = id.split('.').reverse()
+    const module = foreign ?? o.module
+    const dir = join(o.addonsDir, module)
+    const list = listContract(dir, entity, !!foreign)
+    const leaves = leavesOf(list.item, { arrays: false }).filter((l) => !SKIPPED.has(l.path))
+    const defined = definedFields(dir, module, o.module, entity, new Set(leaves.map((l) => l.path)))
+    const path = defined ? `/${defined.plural}` : listPath(dir, entity)
+    const fields = defined?.fields ?? leaves.flatMap((l) => contractField(l, refs) ?? [])
+    return {
+      id,
+      module,
+      const: list.const,
+      query: list.name,
+      label: `${foreign ? `${nameOf(dir)}: ` : ''}${defined?.label ?? entity}`,
+      labels: list.labels,
+      ...(path ? { href: `/${module}${path}` } : {}),
+      // Hedefi erişilemeyen bağlantının etiketi okunamaz.
+      fields: fields.filter((f) => f.kind !== 'ref' || o.targets.includes(f.source!)),
+    }
+  })
+}
+
+// --- Çözümleme --------------------------------------------------------------------------------
+
+export interface ResolvedPage {
+  readonly input: PageInput
+  readonly icon: string
+  readonly page: PageDefinition
+  /** Sayfanın okuduğu kaynaklar; etiketi gösterilen bağlı kayıtlar dahil */
+  readonly sources: readonly SourceChoice[]
+}
+
+const URL = /^(\/(?!\/)|https:\/\/)[^\s"'<>\\]*$/
+
+function staticProps(at: string, block: string, props: Readonly<Record<string, unknown>>): { partial: string; props: Record<string, string | number | boolean> } {
+  const entry = pageBlocks()[block]
+  if (!entry?.page?.length) throw new PlanError(`${at}: "${block}" bloğu sayfada kullanılamaz`)
+  const out: Record<string, string | number | boolean> = {}
+  for (const [name, value] of Object.entries(props)) {
+    const schema = entry.page.includes(name) ? entry.props[name] : undefined
+    if (!schema) throw new PlanError(`${at}: "${name}" özelliği yok (${entry.page.join(', ')})`)
+    if (value === '') continue
+    if (typeof value !== 'string') throw new PlanError(`${at}.${name}: metin olmalı`)
+    if (schema.type === 'enum' && !schema.values?.includes(value)) throw new PlanError(`${at}.${name}: ${schema.values?.join(', ')} değerlerinden biri olmalı`)
+    if (schema.type === 'icon' && !ICON.test(value)) throw new PlanError(`${at}.${name}: simge biçimi uygun değil (örnek: ti ti-box)`)
+    if (schema.type === 'url' && !URL.test(value)) throw new PlanError(`${at}.${name}: adres / ya da https:// ile başlamalı`)
+    if (schema.type === 'string' && value.length > 500) throw new PlanError(`${at}.${name}: en çok 500 karakter`)
+    out[name] = value
+  }
+  return { partial: entry.partial, props: out }
+}
+
+/** Tanımı kaynaklara göre denetler; kullanılan kaynak ve alanlarla sayfanın çalışma tanımını kurar. */
+export function resolvePage(input: PageInput, module: { readonly id: string; readonly name: string }, choices: readonly SourceChoice[]): ResolvedPage {
+  if (!KEBAB.test(input.id) || input.id.length > 40) throw new PlanError(`"${input.id}": sayfa kodu küçük harf ve tire olmalı (örnek: overview)`)
+  if (!input.title.trim()) throw new PlanError('sayfa adı boş olamaz')
+  checkLabel('sayfa adı', input.title)
+  if (input.icon && !ICON.test(input.icon)) throw new PlanError(`"${input.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
+  const used = new Map<string, Set<string>>()
+  const sourceOf = (at: string, id: string): SourceChoice => {
+    const found = choices.find((s) => s.id === id)
+    if (!found) throw new PlanError(`${at}: "${id}" kaynağı yok ya da bu modülden okunamaz (kullanılabilen: ${choices.map((s) => s.id).join(', ') || 'yok'})`)
+    if (!used.has(id)) used.set(id, new Set())
+    return found
+  }
+  const fieldOf = (at: string, source: string, name: string, kinds?: readonly PageField['kind'][]): PageField => {
+    const choice = sourceOf(at, source)
+    const allowed = choice.fields.filter((f) => !kinds || kinds.includes(f.kind))
+    const found = allowed.find((f) => f.name === name)
+    if (!found) throw new PlanError(`${at}: "${name}" burada kullanılamaz (${source}: ${allowed.map((f) => f.name).join(', ') || 'uygun alan yok'})`)
+    used.get(source)!.add(name)
+    if (found.source) sourceOf(at, found.source)
+    return found
+  }
+  const whole = (at: string, value: number | undefined, max: number) => {
+    if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > max)) throw new PlanError(`${at}: 1 ile ${max} arasında tam sayı olmalı`)
+  }
+  const filters = new Set<string>()
+  const block = (b: PageBlockInput, at: string): PageBlock => {
+    whole(`${at}.span`, b.span, 4)
+    if (b.type === 'section') {
+      checkLabel(`${at}.title`, b.title)
+      whole(`${at}.columns`, b.columns, 4)
+      return { ...b, blocks: b.blocks.map((x, i) => block(x, `${at}.blocks[${i}]`)) }
+    }
+    if (b.type === 'static') return { ...b, ...staticProps(at, b.block, b.props) }
+    if (b.type === 'form-field') {
+      checkLabel(`${at}.label`, b.label)
+      fieldOf(at, b.source, b.field)
+      const key = `${b.source} ${b.field}`
+      if (filters.has(key)) throw new PlanError(`${at}: bu alanın süzgeci sayfada zaten var`)
+      filters.add(key)
+      return b
+    }
+    checkLabel(`${at}.title`, b.title)
+    sourceOf(at, b.source)
+    for (const c of b.where ?? []) {
+      if (!CONDITIONS.includes(c.is)) throw new PlanError(`${at}: koşul "${c.is}" bilinmiyor (${CONDITIONS.join(', ')})`)
+      const f = fieldOf(at, b.source, c.field, ['past', 'month'].includes(c.is) ? ['date'] : undefined)
+      if (['in', 'not-in'].includes(c.is)) {
+        if (!c.values?.length) throw new PlanError(`${at}: "${c.field}" koşuluna değer seçin`)
+        const wrong = f.options && c.values.find((v) => !Object.hasOwn(f.options!, v))
+        if (wrong !== undefined) throw new PlanError(`${at}: "${wrong}" ${c.field} seçeneklerinde yok`)
+      }
+    }
+    if (b.type === 'data-table') {
+      if (!b.columns.length) throw new PlanError(`${at}: tabloya en az bir kolon seçin`)
+      if (new Set(b.columns).size !== b.columns.length) throw new PlanError(`${at}: aynı kolon iki kez seçilmiş`)
+      for (const name of b.columns) fieldOf(at, b.source, name)
+      if (b.sort) fieldOf(at, b.source, b.sort.replace(/^-/, ''))
+      whole(`${at}.limit`, b.limit, 100)
+      return b
+    }
+    if (b.measure) fieldOf(at, b.source, b.measure, ['number'])
+    if (b.type === 'chart') {
+      fieldOf(at, b.source, b.group)
+      whole(`${at}.limit`, b.limit, 24)
+      return b
+    }
+    if (b.icon && !ICON.test(b.icon)) throw new PlanError(`${at}.icon: simge biçimi uygun değil (örnek: ti ti-box)`)
+    if (b.color && !(STAT_COLORS as readonly string[]).includes(b.color)) throw new PlanError(`${at}.color: ${STAT_COLORS.join(', ')} değerlerinden biri olmalı`)
+    return b
+  }
+  const blocks = input.blocks.map((b, i) => block(b, `blocks[${i}]`))
+  const sources = choices.filter((s) => used.has(s.id))
+  return {
+    input,
+    icon: input.icon || 'ti ti-layout-dashboard',
+    sources,
+    page: {
+      id: input.id,
+      title: input.title.trim(),
+      module: module.name,
+      sources: Object.fromEntries(
+        sources.map((s): [string, PageSource] => [
+          s.id,
+          { label: s.label, ...(s.href ? { href: s.href } : {}), labels: s.labels, fields: s.fields.filter((f) => used.get(s.id)!.has(f.name)) },
+        ])
+      ),
+      blocks,
+    },
+  }
+}

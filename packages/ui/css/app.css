@@ -21,6 +21,7 @@
 @import './atlas/patterns.css';
 @import './components/boards.css';
 @import './components/module_builder.css';
+@import './components/page.css';
 
 @theme {
   --font-sans: var(--ax-font);

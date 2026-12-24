@@ -3,9 +3,9 @@
  * Başlangıç durumu kök öğenin data-state özniteliğinden okunur. Denetim sunucudadır: önizleme isteği
  * tanımı komut satırıyla aynı kurallardan geçirir ve değişecek dosyaları döner.
  */
-import { getCsrfToken } from '../lib/csrf.js'
 import { accessMethods, accessState } from './module_builder_access.js'
 import { reportMethods, reportState } from './module_builder_reports.js'
+import { withSaving } from './module_builder_save.js'
 
 const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
 
@@ -53,7 +53,7 @@ function fieldFrom(input, existing = false) {
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== false))
 
 export function registerModuleBuilder(Alpine) {
-  Alpine.data('axModuleBuilder', () => ({
+  Alpine.data('axModuleBuilder', () => withSaving({
     ...accessState(),
     ...accessMethods,
     ...reportState(),
@@ -81,13 +81,6 @@ export function registerModuleBuilder(Alpine) {
     states: [],
     transitions: [],
     seeds: [],
-    busy: false,
-    error: '',
-    previewOpen: false,
-    files: [],
-    digest: '',
-    selected: 0,
-    allowConflicts: false,
 
     init() {
       const s = JSON.parse(this.$root.dataset.state || '{}')
@@ -357,58 +350,6 @@ export function registerModuleBuilder(Alpine) {
     backfill() {
       const added = (list, prefix) => list.filter((f) => !f.existing).map((f) => [prefix + f.name.trim(), this.value(f, f.backfill)])
       return compact(Object.fromEntries([...added(this.fields, ''), ...(this.linesExisting ? added(this.lineFields, 'lines.') : [])]))
-    },
-
-    // --- Önizleme ve kaydetme ---
-    async send(action, extra = {}) {
-      this.busy = true
-      this.error = ''
-      try {
-        const response = await fetch(`/_dev/builder/${action}`, {
-          method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: new URLSearchParams({
-            _csrf: getCsrfToken(),
-            kind: this.kind,
-            module: this.module,
-            mode: this.mode,
-            payload: JSON.stringify(this.payload()),
-            backfill: JSON.stringify(this.backfill()),
-            ...extra,
-          }),
-        })
-        const body = await response.json().catch(() => ({}))
-        if (response.ok) return body
-        this.error = body.error?.message || `İstek başarısız (${response.status}).`
-      } catch {
-        this.error = 'Sunucuya ulaşılamadı.'
-      } finally {
-        this.busy = false
-      }
-      return undefined
-    },
-    async preview() {
-      const result = await this.send('preview')
-      if (!result) {
-        this.previewOpen = false
-        this.$nextTick(() => this.$refs.error?.scrollIntoView({ block: 'center' }))
-        return
-      }
-      this.files = result.files
-      this.digest = result.digest
-      this.selected = Math.max(0, result.files.findIndex((f) => f.conflicts))
-      this.allowConflicts = false
-      this.previewOpen = true
-    },
-    async apply() {
-      const result = await this.send('apply', { digest: this.digest, ...(this.allowConflicts ? { allowConflicts: '1' } : {}) })
-      if (result) window.location.assign(result.redirect)
-    },
-    get conflicts() {
-      return this.files.filter((f) => f.conflicts).length
-    },
-    get current() {
-      return this.files[this.selected]
     },
   }))
 }

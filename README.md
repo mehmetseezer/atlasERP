@@ -149,6 +149,16 @@ toplamları toplanır. İzinler ayrıdır (`….report`, `….export`). Kâr ya 
 `application/<kayıt>-reports.ts` içindeki `RULES` tablosuna elle eklenir. Satır alanına göre gruplama üretilmez. Listeden
 dışa aktarma bütün kayıtları verir, süzülmüş CSV rapordan alınır.
 
+**Sayfa tasarımı.** `/_dev/builder` ekranında modülün "Yeni sayfa" düğmesi sürükle-bırak tasarım ekranını açar: bölüm,
+kutucuk, tablo, grafik, süzgeç alanı ve hazır bloklar (uyarı, düğme gibi). Tuval, sayfanın kendisiyle aynı Edge
+partial'larıyla ve gerçek kayıtlarla çizilir. Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; komut
+satırından `make:page <modül> --from sayfa.json [--update]` aynı işi yapar.
+
+Kaynaklar modülün ve bağımlı olabileceği modüllerin liste sorgularıdır. Sayfanın izni (`<modül>.<sayfa>-page.read`) ve her
+kaynağın kendi izni denetlenir; kaynağı göremeyen kullanıcıda blok gizlenir. Elle yazılmış modüllerin alanları
+sözleşmedeki adlarıyla listelenir, sayı ve tarih alanı addan tanınır. Blok türleri `packages/ui/registry.json` içindeki
+`page` alanından gelir. Sayfaların neden kaynak kodda durduğu ADR-0014'tedir.
+
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 

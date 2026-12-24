@@ -15,6 +15,8 @@ export {
 export { parseFields, FieldSpecError, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
 export { NOT_IN_LINES } from './lines.ts'
 export { type RelationChoice } from './relations.ts'
+export { makePageFrom, pageSources, resolvePageInput, updatePageFrom } from './generators/page.ts'
+export { MAX_DEPTH, pageBlocks, pagePath, readPageInput, STAT_COLORS, type PageInput, type SourceChoice } from './pages.ts'
 export { diffLines, type DiffLine } from './merge.ts'
 export { type Backfill } from './evolve.ts'
 export { Plan, PlanError, type PlanAction, type PlannedFile } from './plan.ts'

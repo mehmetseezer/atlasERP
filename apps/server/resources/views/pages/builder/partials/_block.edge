@@ -1,0 +1,131 @@
+{{-- Seçili bloğun özellikleri. Kapsam: axPageBuilder, `node` --}}
+@let(size = 'sm')
+<template x-if="node.type === 'section'">
+  <div style="display: grid; gap: 10px">
+    @!component('ui::components/input', { size: size, id: 'b-title', label: 'Başlık', attributes: { 'x-model': 'node.title' } })
+    @!component('ui::components/select', { size: size, id: 'b-columns', label: 'Kolon sayısı', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) })), attributes: { 'x-model': 'node.columns' } })
+  </div>
+</template>
+
+<template x-if="node.type === 'static'">
+  <div style="display: grid; gap: 10px">
+    @each((block, type) in design.palette)
+      @if(block.props.length)
+        <template x-if="node.block === '{{ type }}'">
+          <div style="display: grid; gap: 10px">
+            @each(p in block.props)
+              @let(label = { text: 'Metin', variant: 'Görünüm', icon: 'Simge', href: 'Adres', label: 'Metin', title: 'Başlık', message: 'Açıklama', description: 'Açıklama', actionText: 'Düğme metni', actionHref: 'Düğme adresi' }[p.name] || p.name)
+              @if(p.type === 'enum')
+                @!component('ui::components/select', { size: size, id: 'b-' + p.name, label: label, options: p.values.map((v) => ({ value: v, label: v })), attributes: { 'x-model': 'node.props.' + p.name } })
+              @else
+                @!component('ui::components/input', { size: size, id: 'b-' + p.name, label: label, attributes: { 'x-model': 'node.props.' + p.name, ...(p.type === 'icon' ? { list: 'builder-icons' } : {}) } })
+              @end
+            @end
+          </div>
+        </template>
+      @end
+    @end
+  </div>
+</template>
+
+<template x-if="node.source !== undefined">
+  <div style="display: grid; gap: 10px">
+    @component('ui::components/select', { size: size, id: 'b-source', label: 'Kaynak', attributes: { 'x-model': 'node.source', 'x-on:change': 'sourceChanged()' } })
+      <template x-for="s in sources" :key="s.id"><option :value="s.id" x-text="s.label" :selected="s.id === node.source"></option></template>
+    @end
+
+    <template x-if="node.type === 'form-field'">
+      <div style="display: grid; gap: 10px">
+        @component('ui::components/select', { size: size, id: 'b-field', label: 'Süzülecek alan', hint: 'Aynı kaynağın bütün bloklarını süzer.', attributes: { 'x-model': 'node.field' } })
+          <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.field"></option></template>
+        @end
+        @!component('ui::components/input', { size: size, id: 'b-label', label: 'Etiket', attributes: { 'x-model': 'node.label' } })
+      </div>
+    </template>
+
+    <template x-if="node.type !== 'form-field'">
+      @!component('ui::components/input', { size: size, id: 'b-title', label: 'Başlık', placeholder: 'Kaynağın adı', attributes: { 'x-model': 'node.title' } })
+    </template>
+
+    <template x-if="node.type === 'chart'">
+      @component('ui::components/select', { size: size, id: 'b-group', label: 'Grupla', hint: 'Tarih alanı aya göre gruplanır.', attributes: { 'x-model': 'node.group' } })
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.group"></option></template>
+      @end
+    </template>
+
+    <template x-if="node.measure !== undefined">
+      @component('ui::components/select', { size: size, id: 'b-measure', label: 'Değer', attributes: { 'x-model': 'node.measure' } })
+        <option value="">Kayıt sayısı</option>
+        <template x-for="f in fieldsOf(node.source, ['number'])" :key="f.name"><option :value="f.name" x-text="'Toplam: ' + f.label" :selected="f.name === node.measure"></option></template>
+      @end
+    </template>
+
+    <template x-if="node.type === 'stat-card'">
+      <div style="display: grid; gap: 10px">
+        @!component('ui::components/input', { size: size, id: 'b-icon', label: 'Simge', attributes: { 'x-model': 'node.icon', 'list': 'builder-icons' } })
+        @!component('ui::components/select', { size: size, id: 'b-color', label: 'Renk', options: [{ value: '', label: 'Yok' }, ...design.colors.map((c) => ({ value: c, label: { blue: 'Mavi', emerald: 'Yeşil', amber: 'Sarı', rose: 'Kırmızı' }[c] || c }))], attributes: { 'x-model': 'node.color' } })
+      </div>
+    </template>
+
+    <template x-if="node.type === 'data-table'">
+      <div style="display: grid; gap: 10px">
+        <fieldset style="margin: 0; padding: 0; border: 0">
+          <legend class="ax-field__label">Kolonlar (seçim sırasıyla)</legend>
+          <template x-for="f in fieldsOf(node.source)" :key="f.name">
+            <label class="ax-check"><input type="checkbox" :checked="node.columns.includes(f.name)" @change="toggleColumn(f.name, $event.target.checked)" /><span class="ax-check__text"><span x-text="f.label"></span></span></label>
+          </template>
+        </fieldset>
+        @component('ui::components/select', { size: size, id: 'b-sort', label: 'Sıralama', attributes: { 'x-model': 'node.sort' } })
+          <option value="">Listenin sırası</option>
+          <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.sort"></option></template>
+        @end
+        <label class="ax-check" x-show="node.sort"><input type="checkbox" x-model="node.descending" /><span class="ax-check__text"><span>Büyükten küçüğe</span></span></label>
+      </div>
+    </template>
+
+    <template x-if="node.limit !== undefined">
+      @!component('ui::components/input', { size: size, id: 'b-limit', type: 'number', min: 1, max: 100, label: 'En çok satır', attributes: { 'x-model': 'node.limit' } })
+    </template>
+
+    <template x-if="node.where">
+      <div style="display: grid; gap: 8px" data-testid="page-conditions">
+        <span class="ax-field__label">Koşullar</span>
+        <template x-for="(c, i) in node.where" :key="c.key">
+          <div class="ax-builder__card" style="display: grid; gap: 6px">
+            @component('ui::components/select', { size: size, attributes: cell('c.field', 'Koşul alanı', { ':id': 'c.key + "-field"', 'x-on:change': 'conditionChanged(c)' }) })
+              <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === c.field"></option></template>
+            @end
+            @component('ui::components/select', { size: size, attributes: cell('c.is', 'Koşul', { ':id': 'c.key + "-is"' }) })
+              <template x-for="x in conditionsOf(c.field)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === c.is"></option></template>
+            @end
+            <template x-if="['in', 'not-in'].includes(c.is) && valuesOf(c.field).length">
+              <div class="ax-builder__froms">
+                <template x-for="v in valuesOf(c.field)" :key="v.value">
+                  <label class="ax-check"><input type="checkbox" :value="v.value" x-model="c.values" /><span class="ax-check__text"><span x-text="v.label"></span></span></label>
+                </template>
+              </div>
+            </template>
+            <template x-if="['in', 'not-in'].includes(c.is) && !valuesOf(c.field).length">
+              <div>
+                @!component('ui::components/input', { size: size, attributes: { ':value': 'c.values[0] || ""', 'x-on:input': 'c.values = [$event.target.value]', 'aria-label': 'Koşulun değeri', ':id': 'c.key + "-value"' } })
+              </div>
+            </template>
+            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', text: 'Koşulu sil', attributes: { '@click': 'node.where.splice(i, 1)' } })
+          </div>
+        </template>
+        <div>
+          @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Koşul ekle', attributes: { '@click': 'addCondition()' } })
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+
+<div style="display: grid; gap: 10px">
+  <template x-if="at.includes('.')">
+    @!component('ui::components/select', { size: size, id: 'b-span', label: 'Kapladığı kolon', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) })), attributes: { 'x-model': 'node.span' } })
+  </template>
+  @component('ui::components/select', { size: size, id: 'b-home', label: 'Bulunduğu yer', attributes: { ':value': 'home', 'x-on:change': 'moveTo($event.target.value)' } })
+    <template x-for="h in homes" :key="h.value"><option :value="h.value" x-text="h.label" :selected="h.value === home"></option></template>
+  @end
+</div>

@@ -1,0 +1,128 @@
+/* Builder ile tasarlanan sayfa (views/page) ve tuvali (pages/builder/page) */
+.ax-page {
+  display: grid;
+  grid-template-columns: repeat(var(--ax-page-cols, 1), minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ax-page__cell {
+  position: relative;
+  min-width: 0;
+  grid-column: span var(--ax-page-span, 1);
+}
+.ax-page__title {
+  margin: 0 0 8px;
+  font: var(--ax-subtitle2);
+}
+.ax-page__period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1023px) {
+  .ax-page {
+    grid-template-columns: repeat(min(var(--ax-page-cols, 1), 2), minmax(0, 1fr));
+  }
+  .ax-page__cell {
+    grid-column: span min(var(--ax-page-span, 1), 2);
+  }
+}
+@media (max-width: 639px) {
+  .ax-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ax-page__cell {
+    grid-column: span 1;
+  }
+}
+
+/* Tasarım ekranı: palet, tuval, özellik paneli */
+.ax-designer {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 280px;
+  gap: 12px;
+  align-items: start;
+}
+.ax-designer__panel {
+  position: sticky;
+  top: 110px;
+  display: grid;
+  gap: 10px;
+  max-height: calc(100vh - 130px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--ax-border);
+  border-radius: 6px;
+  background: var(--ax-surface);
+}
+.ax-designer__palette {
+  display: grid;
+  gap: 4px;
+}
+.ax-designer__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--ax-border);
+  border-radius: 4px;
+  background: var(--ax-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: grab;
+}
+.ax-designer__item:hover {
+  background: var(--ax-surface-2);
+}
+.ax-designer .ax-page[data-list] {
+  min-height: 56px;
+}
+.ax-designer .ax-page[data-list]:not(:has(> .ax-page__cell)) {
+  border: 1px dashed var(--ax-border-strong);
+  border-radius: 4px;
+}
+.ax-designer .ax-page[data-list]:not(:has(> .ax-page__cell))::before {
+  content: 'Buraya blok sürükleyin';
+  grid-column: 1 / -1;
+  place-self: center;
+  padding: 16px;
+  color: var(--ax-fg-3);
+}
+.ax-designer .ax-page__section {
+  padding: 10px;
+  border: 1px dashed var(--ax-border);
+  border-radius: 4px;
+}
+/* Seçme düğmesi bloğun üstünü kaplar; bölümde yalnızca kenar ve başlık seçer, içindeki bloklar üstte kalır. */
+.ax-page__pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: grab;
+}
+.ax-page__pick:hover {
+  outline: 1px solid var(--ax-accent);
+}
+.ax-page__pick:focus-visible,
+.ax-page__pick[aria-pressed='true'] {
+  outline: 2px solid var(--ax-accent);
+}
+.ax-page__cell[data-type='section'] > .ax-page__section > .ax-page > .ax-page__cell {
+  z-index: 2;
+}
+.ax-designer .sortable-ghost {
+  opacity: 0.4;
+}
+@media (max-width: 1023px) {
+  .ax-designer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ax-designer__panel {
+    position: static;
+    max-height: none;
+  }
+}

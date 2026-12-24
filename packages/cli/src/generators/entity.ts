@@ -60,7 +60,7 @@ export interface EntityOptions {
   readonly output?: OutputInput
 }
 
-interface Manifest {
+export interface Manifest {
   id: string
   name: string
   data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
@@ -133,13 +133,16 @@ interface Target {
 }
 
 /** `// atlas:` işaretçisine bağlanan üretilmiş blok; güncellemede eskisi yenisiyle değişir. */
-interface Block {
+export interface Block {
   readonly path: string
   readonly marker: string
   readonly lines: readonly string[]
   /** İşaretçi yerine rotalardan önce eklenir (index.ts) */
   readonly beforeRoutes?: boolean
 }
+
+/** Manifest, paket ve yolların bildirimi için gerekenler (kayıt ve sayfa) */
+export type Declared = Pick<Entity, 'dir' | 'addonsDir' | 'manifest' | 'manifestPath' | 'permissions' | 'foreign' | 'heard' | 'subscribes' | 'buses'>
 
 interface Entity {
   readonly dir: string
@@ -495,12 +498,12 @@ function describe(o: Target): Entity {
   }
 }
 
-const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
+export const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
 const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'number')
 export const definitionPath = (entity: string) => `builder/${entity}.json`
 
 /** Başka modüle erişim: package.json, module.json, sorgu ve komut yolu. İzinler, tablo ve olaylar da manifestte bildirilir. */
-function declare(plan: Plan, e: Entity, newTables: readonly string[]): void {
+export function declare(plan: Plan, e: Declared, newTables: readonly string[]): void {
   const at = (path: string) => join(e.dir, path)
   const { required = {}, optional = {} } = e.manifest.dependencies ?? {}
   const missing = [...e.foreign.filter((id) => !required[id]), ...e.heard.filter((id) => !required[id] && !optional[id])]
@@ -550,7 +553,7 @@ function bindTable(plan: Plan, e: Entity, x: tpl.EntityContext): void {
 }
 
 const ROUTES = /^([ \t]*)registerRoutes\(ctx\.http\)/m
-const insertBlock = (b: Block) =>
+export const insertBlock = (b: Block) =>
   b.beforeRoutes
     ? (text: string) => {
         if (!ROUTES.test(text))
@@ -860,7 +863,7 @@ function ensureCommandBus(text: string, moduleId: string): string {
 }
 
 /** Çalışma alanının contracts import'una ad ekler; import tek ya da çok satırlı olabilir, yoksa yenisi yazılır. */
-function addContractImport(text: string, name: string): string {
+export function addContractImport(text: string, name: string): string {
   const re = /import \{([^}]*)\} from '\.\.\/\.\.\/\.\.\/contracts\/index\.ts'/
   const m = re.exec(text)
   if (!m) return insertAt('imports', `import { ${name} } from '../../../contracts/index.ts'`)(text)

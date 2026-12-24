@@ -11,8 +11,10 @@ import { parseApprovals, parseLookups, parsePanels, type AccessInput, type Liste
 import { contractChoices, makeEntity, makeEntityFrom, updateEntityFrom } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
 import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
+import { makePageFrom, updatePageFrom } from './generators/page.ts'
 import { makeSettings, makeSettingsFrom, updateSettingsFrom } from './generators/settings.ts'
 import type { CallInput } from './machine.ts'
+import { readPageInput } from './pages.ts'
 import { PlanError, type Plan } from './plan.ts'
 import type { ReportInput } from './reports.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
@@ -58,6 +60,8 @@ Kullanım:
                     Üretilmiş kaydı yeni tanıma taşır: alan, durum, düğme, seçenek ekler; yeni migration yazar.
                     Elle eklenen kod kalır. --backfill mevcut kayıtlara yazılacak değerdir;
                     satır alanı için anahtar "lines.<alan>" olur.
+  atlas make:page <modül> --from <sayfa.json> [--update]
+                    Sayfa tasarımı: bölüm, kutucuk, tablo, grafik, süzgeç; ekranda /_dev/builder üzerinden çizilir
   atlas make:settings <modül> --fields "<alanlar>" [--label "Depo ayarları"]
                     Şirket bazında tek kayıtlık ayarlar: tablo, sorgu, komut, ekran, izin ve menü.
   atlas make:settings <modül> --from <tanım.json> [--update]
@@ -253,6 +257,13 @@ export function run(argv: readonly string[], io: CliIo): number {
             seeds: text(flags.seeds) === undefined ? undefined : parseSeeds(text(flags.seeds)!),
           }),
         })
+        break
+      }
+      case 'make:page': {
+        const from = text(flags.from)
+        if (!args[0] || !from) throw new PlanError('kullanım: atlas make:page <modül> --from sayfa.json [--update]')
+        const target = { root: io.cwd, module: args[0], page: readPageInput(readFrom(io, from)), ...defined({ addons: text(flags.addons) }) }
+        plan = flags.update ? updatePageFrom(target) : makePageFrom(target)
         break
       }
       case 'make:settings': {

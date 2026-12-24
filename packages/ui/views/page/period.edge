@@ -1,0 +1,6 @@
+{{-- Tarih aralığı süzgeci. Props: name (ad_from, ad_to), label, from, to --}}
+@let(name = $props.get('name'))
+<div class="ax-page__period">
+  @!component('ui::components/datepicker', { name: name + '_from', label: $props.get('label') + ', başlangıç', value: $props.get('from') })
+  @!component('ui::components/datepicker', { name: name + '_to', label: $props.get('label') + ', bitiş', value: $props.get('to') })
+</div>

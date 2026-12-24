@@ -1,0 +1,32 @@
+{{-- Tasarlanan sayfanın tablosu. Props: title, heads [{ label, num }], rows [{ href, cells }], total, more --}}
+@let(heads = $props.get('heads') || [])
+@let(rows = $props.get('rows') || [])
+@let(more = $props.get('more'))
+@component('ui::components/data_table', { title: $props.get('title'), columnFilters: false })
+  @slot('tools')
+    @if(more)
+      <a href="{{ more }}">Tümü ({{ $props.get('total') }})</a>
+    @end
+  @end
+  @slot('header')
+    @each(h in heads)
+      <th scope="col" class="{{ h.num ? 'ax-num' : '' }}">{{ h.label }}</th>
+    @end
+  @end
+  @each(r in rows)
+    <tr>
+      @each((v, i) in r.cells)
+        <td class="{{ heads[i].num ? 'ax-num' : '' }}">
+          @if(i === 0 && r.href)
+            <a href="{{ r.href }}">{{ v || 'Aç' }}</a>
+          @else
+            {{ v }}
+          @end
+        </td>
+      @end
+    </tr>
+  @end
+  @if(!rows.length)
+    <tr><td colspan="{{ heads.length }}" class="ax-muted">Kayıt yok.</td></tr>
+  @end
+@end

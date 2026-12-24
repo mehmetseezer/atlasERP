@@ -17,16 +17,19 @@ import {
   FIELD_TYPES,
   FieldSpecError,
   makeEntityFrom,
+  makePageFrom,
   makeSettingsFrom,
   NOT_IN_LINES,
   moduleLayout,
   moduleNew,
   PlanError,
   readDefinition,
+  readPageInput,
   readSettingsDefinition,
   relationChoices,
   SETTINGS_FILE,
   updateEntityFrom,
+  updatePageFrom,
   updateSettingsFrom,
   type EntityDefinition,
   type Plan,
@@ -36,6 +39,7 @@ import { SecurityTokens } from '@atlas/core-security'
 import { isAtlasError } from '@atlas/kernel'
 import { REPO_ROOT } from '../start/kernel.ts'
 import { atlasApplication } from './atlas_state.ts'
+import { designState, drawCanvas, pagesOf } from './builder_pages.ts'
 import { BUILDER_PERMISSION } from './shell.ts'
 
 const HOME = '/_dev/builder'
@@ -212,6 +216,11 @@ async function modulePage(ctx: HttpContext, error?: string) {
       href: `${base}/entities/${d.name}`,
       live: live && !changed.has(id) ? `/${id}/${d.plural}` : null,
     })),
+    pages: pagesOf({ ...l, module: id }).map((p) => ({
+      title: p.title,
+      href: `${base}/pages/${p.id}`,
+      live: live && !changed.has(id) ? `/${id}/pages/${p.id}` : null,
+    })),
     handwritten: manifest.data.tables.map((t) => t.name).filter((t) => !generated.has(t)),
     settings: { generated: settings, handwritten: !settings && manifest.data.tables.some((t) => t.name === settingsTable) },
     database: {
@@ -220,7 +229,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       problem: 'problem' in database ? database.problem : null,
     },
     restart: changed.has(id),
-    links: { back: HOME, entity: `${base}/entities/new`, settings: `${base}/settings`, database: `${base}/database` },
+    links: { back: HOME, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, database: `${base}/database` },
   })
 }
 
@@ -252,6 +261,28 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       ...(kind === 'entity' ? { contracts: contractChoices({ ...l, module: id }) } : {}),
     },
   })
+}
+
+function designer(ctx: HttpContext) {
+  const id = String(ctx.params.module)
+  const l = locate(id)
+  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  const name = ctx.params.name as string | undefined
+  const design = name === undefined || ENTITY.test(name) ? designState({ ...l, module: id }, name) : undefined
+  if (!design || (name !== undefined && !design.page)) return notFound(ctx, 'Sayfanın tanım dosyası yok.')
+  const base = `${HOME}/modules/${id}`
+  return ctx.view.render('pages/builder/page', {
+    manifest: manifestOf(l, id),
+    icons: ICONS,
+    links: { back: base, home: HOME, canvas: `${base}/canvas` },
+    design,
+  })
+}
+
+function canvas(ctx: HttpContext) {
+  const id = String(ctx.params.module)
+  const l = locate(id)
+  return l ? drawCanvas(ctx, { ...l, module: id }) : notFound(ctx, 'Modül bulunamadı.')
 }
 
 // --- Önizleme ve yazma ------------------------------------------------------------------------
@@ -300,6 +331,12 @@ function planOf(ctx: HttpContext): { plan: Plan; module: string } {
     const target = { ...l, module, definition }
     return { plan: update ? updateEntityFrom({ ...target, backfill }) : makeEntityFrom(target), module }
   }
+  if (kind === 'page') {
+    const page = readPageInput(payload)
+    assertPageIcons(page)
+    const target = { ...l, module, page }
+    return { plan: update ? updatePageFrom(target) : makePageFrom(target), module }
+  }
   if (kind !== 'settings') throw new PlanError('bilinmeyen üretim türü')
   const target = { ...l, module, definition: readSettingsDefinition(payload) }
   return { plan: update ? updateSettingsFrom({ ...target, backfill }) : makeSettingsFrom(target), module }
@@ -309,6 +346,14 @@ function planOf(ctx: HttpContext): { plan: Plan; module: string } {
 function assertIcon(icon: unknown): void {
   if (typeof icon === 'string' && icon && !ICONS.includes(icon.replace(/^ti ti-/, '')))
     throw new PlanError(`"${icon}" simge setinde yok; listeden seçin`)
+}
+
+/** Sayfanın ve bloklarının simgeleri */
+const assertPageIcons = (page: unknown): void => {
+  JSON.stringify(page, (name, value: unknown) => {
+    if (/icon$/i.test(name)) assertIcon(value)
+    return value
+  })
 }
 
 const digestOf = (files: readonly PlannedFile[]) =>
@@ -387,5 +432,8 @@ export function registerBuilderRoutes(): void {
     .get(`${HOME}/modules/:module/entities/new`, guarded((ctx) => editor(ctx, 'entity')))
     .as('dev.builder.entity.new')
   router.get(`${HOME}/modules/:module/entities/:name`, guarded((ctx) => editor(ctx, 'entity'))).as('dev.builder.entity')
+  router.get(`${HOME}/modules/:module/pages/new`, guarded(designer)).as('dev.builder.page.new')
+  router.get(`${HOME}/modules/:module/pages/:name`, guarded(designer)).as('dev.builder.page')
+  router.post(`${HOME}/modules/:module/canvas`, guarded(canvas)).as('dev.builder.canvas')
   router.post(`${HOME}/modules/:module/database`, guarded(database)).as('dev.builder.database')
 }

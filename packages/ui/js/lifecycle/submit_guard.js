@@ -25,7 +25,8 @@ export function installSubmitGuard(Alpine) {
     const form = event.target
     if (!(form instanceof HTMLFormElement)) return
     if (form.method.toUpperCase() !== 'POST') return
-    if (event.defaultPrevented) return
+    // Ekranda sürekli yenilenen çizim (sayfa tasarımı) kayıt değildir.
+    if (event.defaultPrevented || 'noGuard' in form.dataset) return
 
     Alpine.store('loading').start('Değişiklikler kaydediliyor…')
 
