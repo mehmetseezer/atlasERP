@@ -18,6 +18,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0011](0011-arayuz-teknolojisi.md) | Arayüz teknolojisi | Kabul edildi |
 | [0012](0012-ucuncu-taraf-modul-izolasyonu.md) | Üçüncü taraf modül izolasyonu | Açık — kapsam dışı (v1) |
 | [0013](0013-dagitim-modeli.md) | Dağıtım modeli: müşteri başına ayrı kurulum | Kabul edildi |
-| [0014](0014-tasarlanan-sayfalarin-saklanmasi.md) | Tasarlanan sayfaların saklanması | Öneri |
+| [0014](0014-tasarlanan-sayfalarin-saklanmasi.md) | Tasarlanan sayfaların saklanması | Kabul edildi |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.
