@@ -39,6 +39,10 @@
   --ax-hover: #f0f2f5;
   --ax-pressed: #e6e9ee;
   --ax-selected: #ebf3fc;
+  /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
+  --ax-fill-selected: rgba(0, 0, 0, 0.05);
+  --ax-fill-hover: rgba(0, 0, 0, 0.065);
+  --ax-fill-active: rgba(0, 0, 0, 0.12);
   --ax-border: #e1e4e8;
   --ax-border-strong: #d1d5db;
   --ax-stroke-accessible: #6b7380;
@@ -47,6 +51,7 @@
   --ax-fg-3: #636b77;
   --ax-fg-disabled: #a3a9b2;
   --ax-bg-disabled: #f2f3f5;
+  --ax-opacity-disabled: 0.6;
 
   /* Durum */
   --ax-success: #237a45;
@@ -143,6 +148,9 @@
   --ax-hover: #222a35;
   --ax-pressed: #2a3340;
   --ax-selected: #0c2a45;
+  --ax-fill-selected: rgba(255, 255, 255, 0.075);
+  --ax-fill-hover: rgba(255, 255, 255, 0.125);
+  --ax-fill-active: rgba(0, 0, 0, 0.3);
   --ax-border: #2b323d;
   --ax-border-strong: #3c4553;
   --ax-stroke-accessible: #8b94a1;

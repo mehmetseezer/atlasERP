@@ -60,28 +60,36 @@
   display: flex;
   align-items: center;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   font: var(--ax-body1);
   color: var(--ax-fg-2);
   text-decoration: none;
   white-space: nowrap;
 }
+/* Sekme çizgisi ui::components/tabs ile aynıdır (Fluent TabList). */
+.ax-apane__tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ax-border-strong);
+  opacity: 0;
+  transition: opacity var(--ax-dur-faster) linear;
+}
 a.ax-apane__tab:hover {
   color: var(--ax-fg);
+}
+a.ax-apane__tab:hover::after {
+  opacity: 1;
 }
 .ax-apane__tab[aria-current='page'] {
   font-weight: 600;
   color: var(--ax-fg);
 }
 .ax-apane__tab[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 1px;
   background: var(--ax-primary);
+  opacity: 1;
 }
 .ax-apane__links {
   display: flex;
@@ -147,6 +155,10 @@ a.ax-apane__tab:hover {
 .ax-apane__cmds .ax-btn--icon {
   padding: 0;
 }
+/* D365 işlem çubuğunda komut simgeleri her zaman marka rengindedir. */
+.ax-apane__cmds .ax-btn--subtle .ti {
+  color: var(--ax-brand-fg);
+}
 .ax-apane__cmds .ax-btn--primary {
   font-weight: 600;
 }
@@ -161,9 +173,8 @@ a.ax-apane__tab:hover {
 .ax-apane__cmds .ax-btn--danger .ti {
   color: var(--ax-danger);
 }
-.ax-apane__cmds .ax-btn:disabled,
 .ax-apane__cmds .ax-btn:disabled .ti {
-  color: var(--ax-fg-disabled);
+  color: inherit;
 }
 .ax-apane__split {
   position: relative;
@@ -839,7 +850,8 @@ html.dark .ax-chip__remove:hover {
 .ax-toc__nav {
   display: flex;
   flex-direction: column;
-  padding: 8px 0;
+  gap: 2px;
+  padding: 8px;
   border-right: 1px solid var(--ax-border);
 }
 .ax-toc__item {
@@ -847,8 +859,10 @@ html.dark .ax-chip__remove:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
+  border-radius: var(--ax-r-md);
   background: transparent;
   font: var(--ax-body1);
   color: var(--ax-fg);
@@ -857,21 +871,21 @@ html.dark .ax-chip__remove:hover {
   position: relative;
 }
 .ax-toc__item:hover {
-  background: var(--ax-hover);
+  background: var(--ax-fill-hover);
 }
 .ax-toc__item[aria-current='true'] {
-  background: var(--ax-selected);
+  background: var(--ax-fill-selected);
   font-weight: 600;
 }
 .ax-toc__item[aria-current='true']::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 6px;
-  bottom: 6px;
+  top: 8px;
+  bottom: 8px;
   width: 3px;
-  border-radius: 2px;
-  background: var(--ax-brand-80);
+  border-radius: 999px;
+  background: var(--ax-primary);
 }
 .ax-toc__count {
   color: var(--ax-fg-3);
