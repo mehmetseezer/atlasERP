@@ -1,0 +1,82 @@
+/**
+ * Finansın diğer modüllerden okudukları (Mimari Kitapçık 4.4). Uygulamaları
+ * infrastructure/adapters/ içindedir: cariler (contacts), ürün (product, opsiyonel), vergi, kur,
+ * ödeme koşulu ve onay motoru (base).
+ */
+type Rate = { readonly numerator: number; readonly denominator: number }
+
+export interface PartnerRef {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+  readonly isActive: boolean
+  readonly roles: readonly string[]
+  readonly currencyCode: string | null
+  readonly paymentTermCustomerId: string | null
+  readonly paymentTermSupplierId: string | null
+  readonly isDesignatedBuyer: boolean
+  readonly taxProfile: Readonly<Record<string, unknown>>
+  readonly invoiceAddress: Readonly<Record<string, unknown>>
+}
+
+export interface Partners {
+  /** Kayıt kuralı cariler modülünde uygulanır: görme yetkisi yoksa hata döner. */
+  get(id: string): Promise<PartnerRef | undefined>
+  list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
+}
+
+export interface Products {
+  variants(): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Satış yönü: birim, satış vergileri ve (belirlenmiş alıcı için) tevkifat kodu */
+  sellable(
+    variantId: string,
+    date: string
+  ): Promise<{ uomCode: string; taxIds: readonly string[]; withholdingCode: string }>
+  purchasable(variantId: string): Promise<{ uomCode: string; taxIds: readonly string[] }>
+  units(): Promise<Array<{ code: string; name: string }>>
+}
+
+export interface ResolvedTax {
+  readonly id: string
+  readonly type: string
+  readonly name: string
+  readonly gibCode: string
+  readonly rate: Rate
+  readonly rateText: string
+}
+
+export interface References {
+  /** Belge tarihinde geçerli vergiler (oran geçmişi ve yön uyumu base'de denetlenir). */
+  taxes(taxIds: readonly string[], date: string, direction: 'sale' | 'purchase'): Promise<ResolvedTax[]>
+  allTaxes(): Promise<Array<{ id: string; name: string; type: string; scope: string }>>
+  withholdings(): Promise<Array<{ code: string; name: string; rate: Rate }>>
+  exemptions(): Promise<Array<{ code: string; name: string }>>
+  /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
+  rate(currencyCode: string, date: string): Promise<string | undefined>
+  currencies(): Promise<string[]>
+  paymentTerms(): Promise<Array<{ id: string; name: string }>>
+  /** Tutarı ödeme koşuluna göre vadelere böler; toplam tutara eşittir. */
+  schedule(
+    termId: string,
+    date: string,
+    amount: string,
+    currency: string
+  ): Promise<Array<{ dueDate: string; amount: string }>>
+}
+
+/** base onay motoru. */
+export interface Approvals {
+  request(input: {
+    documentType: string
+    documentId: string
+    documentNo: string
+    title: string
+    amount: string
+    currency: string
+    link: string
+  }): Promise<{ id: string; no: string } | undefined>
+}
+
+export interface Modules {
+  has(id: 'product'): boolean
+}

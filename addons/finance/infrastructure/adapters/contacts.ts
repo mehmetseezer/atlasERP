@@ -1,0 +1,76 @@
+/** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
+import { NotFoundError } from '@atlas/kernel'
+import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
+import { GetPartner, ListPartners, PartnerDeleteCheck, PartnerMergeCheck } from '@atlas/addon-contacts/contracts'
+import type { Partners } from '../../application/ports/catalog.ts'
+import type { FinanceTables } from '../../application/tables.ts'
+
+export function contactsPartners(bus: () => QueryBus): Partners {
+  return {
+    async get(id) {
+      try {
+        const p = await bus().ask(GetPartner, { id })
+        const address =
+          p.addresses.find((a) => a.type === 'invoice' && a.isDefault) ??
+          p.addresses.find((a) => a.type === 'invoice') ??
+          p.addresses.find((a) => a.isDefault) ??
+          p.addresses[0]
+        return {
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          isActive: p.isActive,
+          roles: p.roles,
+          currencyCode: p.currencyCode,
+          paymentTermCustomerId: p.paymentTermCustomerId,
+          paymentTermSupplierId: p.paymentTermSupplierId,
+          isDesignatedBuyer: p.isDesignatedBuyer,
+          taxProfile: {
+            kind: p.kind,
+            name: p.name,
+            countryCode: p.countryCode,
+            taxNumber: p.taxNumber,
+            nationalId: p.nationalId,
+            taxOfficeId: p.taxOfficeId,
+            foreignTaxId: p.foreignTaxId,
+            isDesignatedBuyer: p.isDesignatedBuyer,
+          },
+          invoiceAddress: address
+            ? {
+                line1: address.line1,
+                line2: address.line2,
+                districtId: address.districtId,
+                cityCode: address.cityCode,
+                postalCode: address.postalCode,
+                countryCode: address.countryCode,
+              }
+            : {},
+        }
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined
+        throw error
+      }
+    },
+    list: async (role) =>
+      (await bus().ask(ListPartners, role ? { role } : {})).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+  }
+}
+
+/**
+ * Faturası ya da cari hareketi olan cari silinemez (geçmiş belgeler kimliğini korur); açık
+ * (kapatılmamış) faturası olan cari birleştirilemez.
+ */
+export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceTables): void {
+  extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
+    const used = (await t.invoices.count({ partner_id: partnerId })) + (await t.ledger.count({ partner_id: partnerId }))
+    return used > 0 ? deny('Carinin faturaları veya cari hareketleri var; silmek yerine pasife alın.') : allow
+  })
+  extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
+    const open = (await t.invoices.find({ partner_id: partnerId })).filter(
+      (i) => i.status === 'draft' || i.status === 'pending_approval'
+    )
+    return open.length
+      ? deny(`Birleşecek carinin taslak faturaları var (${open.length}). Önce kesinleştirin veya silin.`)
+      : allow
+  })
+}

@@ -1,0 +1,75 @@
+{
+  "id": "finance",
+  "name": "Finans",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0"
+    },
+    "optional": {
+      "product": "^1.0.0"
+    }
+  },
+  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "data": {
+    "tablePrefix": "finance_",
+    "tables": [
+      {
+        "name": "finance_invoices",
+        "scope": "company"
+      },
+      {
+        "name": "finance_invoice_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_invoice_taxes",
+        "scope": "company"
+      },
+      {
+        "name": "finance_installments",
+        "scope": "company"
+      },
+      {
+        "name": "finance_partner_ledger",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "finance.invoice-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.invoice-cancelled.v1",
+        "realtime": true
+      }
+    ],
+    "subscribes": ["base.approval-granted.v1", "base.approval-rejected.v1"]
+  },
+  "permissions": [
+    "finance.workspace.read",
+    "finance.invoice.read",
+    "finance.invoice.create",
+    "finance.invoice.update",
+    "finance.invoice.delete",
+    "finance.invoice.post",
+    "finance.invoice.cancel",
+    "finance.invoice.export",
+    "finance.invoice.record",
+    "finance.vendor-bill.read",
+    "finance.vendor-bill.create",
+    "finance.vendor-bill.post",
+    "finance.vendor-bill.cancel",
+    "finance.ledger.read"
+  ]
+}

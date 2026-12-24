@@ -1,0 +1,67 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { financeTables } from './infrastructure/tables.ts'
+import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
+import { productCatalog } from './infrastructure/adapters/product.ts'
+import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
+import { registerPublishers } from './infrastructure/messaging/publishers.ts'
+import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { INVOICE_RESOURCE, SEQUENCES, type FinanceDeps } from './application/deps.ts'
+import { invoiceCommandHandlers, invoiceQueryHandlers } from './application/invoices.ts'
+import { ledgerQueryHandlers } from './application/ledger.ts'
+import { CanCancelInvoice, CanPostOnDate, InvoiceNumbering } from './contracts/index.ts'
+// atlas:imports
+
+let queries: QueryBus | undefined
+let commands: CommandBus | undefined
+let available: ((id: string) => boolean) | undefined
+
+export default defineModule({
+  register(ctx) {
+    const bus = () => {
+      if (!queries) throw new Error('finance modülü henüz hazır değil')
+      return queries
+    }
+    const commandBus = () => {
+      if (!commands) throw new Error('finance modülü henüz hazır değil')
+      return commands
+    }
+    const deps: FinanceDeps = {
+      t: financeTables(ctx.data),
+      partners: contactsPartners(bus),
+      products: productCatalog(bus),
+      refs: baseReferences(bus),
+      approvals: baseApprovals(commandBus),
+      modules: { has: (id) => available?.(id) ?? false },
+    }
+    registerPermissions(ctx.permissions)
+    for (const point of [CanPostOnDate, CanCancelInvoice, InvoiceNumbering]) ctx.extensions.declare(point)
+    registerPartnerChecks(ctx.extensions, deps.t)
+    registerPublishers(ctx.events.publish)
+    registerSubscribers(ctx.events.subscribe)
+    ctx.customFields.target({ type: INVOICE_RESOURCE, label: 'Fatura' })
+    for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
+    const commandHandlers: unknown[] = [
+      ...invoiceCommandHandlers(deps),
+      // atlas:commands
+    ]
+    const queryHandlers: unknown[] = [
+      ...invoiceQueryHandlers(deps),
+      ...ledgerQueryHandlers(deps),
+      // atlas:queries
+    ]
+    for (const handler of commandHandlers) ctx.commands.register(handler as never)
+    for (const handler of queryHandlers) ctx.queries.register(handler as never)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+  },
+  boot(ctx) {
+    queries = ctx.queries
+    commands = ctx.commands
+    available = (id) => ctx.isModuleAvailable(id)
+    ctx.logger.info('finance modülü hazır')
+  },
+})
