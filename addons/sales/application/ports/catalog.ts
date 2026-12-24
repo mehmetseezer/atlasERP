@@ -43,6 +43,8 @@ export interface SellableRef {
 export interface PriceRef {
   readonly found: boolean
   readonly price: string
+  /** Listenin para birimi; belgeninkinden farklı olabilir */
+  readonly currencyCode: string
   readonly includesTax: boolean
   readonly pricelistId: string | null
 }
@@ -87,6 +89,8 @@ export interface Approvals {
     amount: string
     currency: string
     link: string
+    /** Yalnızca olay tüketicisinden açılan talepte: talep sahibi */
+    requestedBy?: string
   }): Promise<{ id: string; no: string } | undefined>
 }
 

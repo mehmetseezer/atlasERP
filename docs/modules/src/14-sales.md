@@ -59,7 +59,7 @@ Sipariş:
 | Durum | Anlamı | Geçiş |
 |---|---|---|
 | `draft` | Taslak | `ConfirmSalesOrder` → onay kuralı varsa `pending_approval`, risk aşımı varsa `on_hold`, değilse `confirmed` |
-| `pending_approval` | Onayda | `base.approval-granted` → `confirmed` · `base.approval-rejected` → `draft` |
+| `pending_approval` | Onayda | `base.approval-granted` → `confirmed` · `base.approval-rejected`, `base.approval-withdrawn` → `draft` · iskonto onayından sonra tutar kuralı varsa ikinci talep açılır |
 | `on_hold` | Kredi/risk blokesi | `ReleaseHold` (yetkili) → `confirmed` · `CancelSalesOrder` → `cancelled` |
 | `confirmed` | Onaylı; sevk ve fatura süreci açık | sevk ve fatura tamamlanınca otomatik `done` · `CancelSalesOrder` (sevk ve fatura yoksa) → `cancelled` · `CloseSalesOrder` (kalan miktarı kapat) → `done` |
 | `done` | Tamamlandı | yok |
@@ -67,15 +67,15 @@ Sipariş:
 
 ## İş kuralları
 
-1. Fiyat bulma sırası: müşteriye özel fiyat listesi (`sales_customer_terms`) → teklif/siparişte seçilen liste → varsayılan liste (`product.ResolvePrice`). Kullanıcı fiyatı değiştirebilir; liste fiyatının altına inilmesi iskonto sayılır.
+1. Fiyat bulma sırası: müşteriye özel fiyat listesi (`sales_customer_terms`) → teklif/siparişte seçilen liste → varsayılan liste (`product.ResolvePrice`). Kullanıcı fiyatı değiştirebilir; liste fiyatının altına inilmesi iskonto sayılır. Listenin para birimi belgeninkinden farklıysa fiyat belge tarihindeki kurla çevrilir; kur yoksa birim fiyat elle girilir.
 2. İskonto: satırda en fazla üç zincir iskonto (%10 + %5 = %14,5). Uygulanabilir iskonto anlaşmaları otomatik önerilir; `stackable = false` olan anlaşma diğerleriyle birleşmez, en yüksek olanı seçilir.
 3. Kullanıcının iskonto üst sınırı (rol veya müşteri ayarı) aşılırsa sipariş onaya düşer (onay kuralı koşulu: `max_line_discount > x`).
 4. Vergiler `base.ResolveTaxes` ile bulunur: ürünün vergi grubu, müşterinin vergi profili (yurt dışı → ihracat istisnası, belirlenmiş alıcı → tevkifat), belge tarihi.
-5. Kredi kontrolü sipariş onayında yapılır: açık bakiye (`finance`) + onaylı ama faturalanmamış siparişler + bu sipariş > kredi limiti ise sipariş `on_hold` olur. Müşterinin risk durumu `blocked` ise onay reddedilir. `finance` kurulu değilse yalnızca açık siparişler toplamı dikkate alınır.
+5. Kredi kontrolü sipariş onayında yapılır: açık bakiye (`finance`) + onaylı ama faturalanmamış siparişler (kısmen faturalananın yalnızca kalan kısmı) + bu sipariş > kredi limiti ise sipariş `on_hold` olur. Müşterinin risk durumu `blocked` ise onay reddedilir. `finance` kurulu değilse yalnızca açık siparişler toplamı dikkate alınır.
 6. Sipariş onaylanınca `stock` kuruluysa sevk emri oluşturulur (ayar: onayda / elle). Rezervasyon ayara göre onayda yapılır.
 7. Sevk edilen miktar sipariş miktarını aşamaz; tolerans ayarı varsa (%x) aşabilir ve fark etkinlik akışına yazılır.
 8. Faturalanabilir miktar: `invoice_policy = delivered` ise `qty_delivered − qty_invoiced`; `ordered` ise `qty_ordered − qty_invoiced`. "Faturala" işlemi `finance.CreateInvoiceDraft` komutuyla taslak fatura açar ve kullanıcıyı faturaya götürür.
-9. Sevk veya fatura başlamış sipariş iptal edilemez; önce sevk iadesi / fatura iptali gerekir. Kapatma (`CloseSalesOrder`) kalan miktarları iptal eder, rezervasyonu çözer.
+9. Sevk veya fatura başlamış sipariş iptal edilemez; önce sevk iadesi / fatura iptali gerekir. Kapatma (`CloseSalesOrder`) kalan miktarları iptal eder, açık sevk emrini kapatır, rezervasyonu çözer.
 10. İade, yalnızca sevk edilmiş miktar kadar yapılabilir. `resellable` iade stoka girer; `damaged` iade fire/karantina lokasyonuna gider. İade faturası `finance`'ta iade faturası türüyle açılır.
 11. Döviz cinsinden siparişte kur, sipariş tarihindeki kurdur; fatura kendi tarihindeki kurla kesilir.
 12. Proforma fatura sipariş veya tekliften üretilir, numara serisi ayrıdır ve mali kayıt oluşturmaz.

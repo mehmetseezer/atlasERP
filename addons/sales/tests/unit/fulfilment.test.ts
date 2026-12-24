@@ -1,19 +1,22 @@
 import { Money } from '@atlas/kernel'
 import { describe, expect, it } from 'vitest'
 import {
+  belowListLimit,
   creditDecision,
   deliveryOverrun,
   deliveryStatusOf,
   exceedsMaxDiscount,
   effectiveInvoicePolicy,
+  invoiceLimit,
   invoicePrice,
   invoiceStatusOf,
   invoiceableQty,
   lineDiscount,
   qtyText,
   uninvoicedDeliveries,
+  uninvoicedShare,
 } from '../../domain/fulfilment.ts'
-import { parsePercent } from '../../domain/sales.ts'
+import { convertUnitPrice, parsePercent } from '../../domain/sales.ts'
 
 const TRY = (v: string) => Money.parse(v, 'TRY')
 const line = (qty: string, qtyDelivered = '0', qtyInvoiced = '0') => ({ qty, qtyDelivered, qtyInvoiced })
@@ -69,15 +72,28 @@ describe('iskonto üst sınırı ve kredi', () => {
 
 describe('siparişten faturaya aktarım', () => {
   const price = (over: object) =>
-    invoicePrice({ qty: '3', unitPrice: '100.0000', discounts: ['0', '0', '0'], includesTax: false, subtotal: '300.00', ...over })
+    invoicePrice({
+      qty: '3',
+      unitPrice: '100.0000',
+      discounts: ['0', '0', '0'],
+      includesTax: false,
+      subtotal: '300.00',
+      ...over,
+    })
 
   it('tam çevrilen zincir iskonto tek yüzde olur: %10 + %5 = %14,5', () => {
-    expect(price({ discounts: ['10', '5', '0'], subtotal: '256.50' })).toEqual({ unitPrice: '100.0000', discount: '14.5' })
+    expect(price({ discounts: ['10', '5', '0'], subtotal: '256.50' })).toEqual({
+      unitPrice: '100.0000',
+      discount: '14.5',
+    })
   })
 
   it('iki ondalığa sığmayan zincir iskonto ve KDV dahil fiyat net birim fiyatla aktarılır', () => {
     // %7,5 + %3,3 = %10,5525
-    expect(price({ discounts: ['7.5', '3.3', '0'], subtotal: '268.34' })).toEqual({ unitPrice: '89.4467', discount: '0' })
+    expect(price({ discounts: ['7.5', '3.3', '0'], subtotal: '268.34' })).toEqual({
+      unitPrice: '89.4467',
+      discount: '0',
+    })
     expect(price({ includesTax: true, subtotal: '250.00' })).toEqual({ unitPrice: '83.3333', discount: '0' })
   })
 
@@ -93,6 +109,41 @@ describe('siparişten faturaya aktarım', () => {
     expect(ids([])).toEqual(['S1', 'S2'])
     expect(ids([['a', '6']])).toEqual(['S2'])
     expect(ids([['a', '2']])).toEqual(['S1', 'S2'])
-    expect(ids([['a', '10'], ['b', '1']])).toEqual([])
+    expect(
+      ids([
+        ['a', '10'],
+        ['b', '1'],
+      ])
+    ).toEqual([])
+  })
+})
+
+describe('liste fiyatı, kalan risk ve fatura sınırı', () => {
+  it('liste fiyatının altına inmek iskonto sayılır; satır iskontosuyla birlikte ölçülür', () => {
+    const below = (unitPrice: string, discount: string, listPrice: string | null = '100') =>
+      belowListLimit({ listPrice, unitPrice, discount: parsePercent(discount)! }, parsePercent('10'))
+    expect(below('90', '0')).toBe(false)
+    expect(below('89.99', '0')).toBe(true)
+    expect(below('95', '5')).toBe(false)
+    expect(below('95', '6')).toBe(true)
+    expect(below('1', '0', null)).toBe(false)
+    expect(belowListLimit({ listPrice: '100', unitPrice: '1', discount: parsePercent('0')! }, undefined)).toBe(false)
+  })
+
+  it('liste fiyatı belge para birimine 4 ondalıkla çevrilir', () => {
+    expect(convertUnitPrice('4000', '1', '40')).toBe('100.0000')
+    expect(convertUnitPrice('10', '45', '40')).toBe('11.2500')
+    expect(convertUnitPrice('100', '1', '34.5')).toBe('2.8986')
+  })
+
+  it('kısmen faturalanan satırın yalnızca kalan payı risktir', () => {
+    expect(uninvoicedShare({ ...line('10', '6', '6'), total: TRY('1200') }).toDecimalString()).toBe('480.00')
+    expect(uninvoicedShare({ ...line('10', '10', '12'), total: TRY('1200') }).toDecimalString()).toBe('0.00')
+  })
+
+  it('fatura sınırı politikaya göre; fazla sevk edilen de faturalanabilir', () => {
+    expect(qtyText(invoiceLimit(line('10', '6'), 'delivered'))).toBe('6')
+    expect(qtyText(invoiceLimit(line('10', '6'), 'ordered'))).toBe('10')
+    expect(qtyText(invoiceLimit(line('10', '10.5'), 'ordered'))).toBe('10.5')
   })
 })

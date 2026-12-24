@@ -35,6 +35,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
             foreignTaxId: p.foreignTaxId,
             isDesignatedBuyer: p.isDesignatedBuyer,
           },
+          hasInvoiceAddress: p.addresses.some((a) => a.type === 'invoice'),
           invoiceAddress: address
             ? {
                 line1: address.line1,

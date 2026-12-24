@@ -260,7 +260,14 @@ export function orderQueryHandlers(deps: SalesDeps) {
       return { amount: open.amount.toDecimalString(), currencyCode: LOCAL_CURRENCY, orderCount: open.count }
     },
   }
-  const STATUS: Record<string, string> = { draft: 'Taslak', pending_approval: 'Onayda', on_hold: 'Bloke', confirmed: 'Onaylı', done: 'Tamamlandı', cancelled: 'İptal' }
+  const STATUS: Record<string, string> = {
+    draft: 'Taslak',
+    pending_approval: 'Onayda',
+    on_hold: 'Bloke',
+    confirmed: 'Onaylı',
+    done: 'Tamamlandı',
+    cancelled: 'İptal',
+  }
   const LEVEL: Record<string, string> = { none: 'Yok', to_invoice: 'Faturalanacak', partial: 'Kısmi', full: 'Tamamı' }
   const exportOrders: QueryHandlerRegistration<ListFilter, SalesOrderExportDto> = {
     query: ExportSalesOrders,
@@ -489,6 +496,10 @@ export function orderCommandHandlers(deps: SalesDeps) {
         updated_at: ctx.now().toISOString(),
       })
       ctx.publish(OrderDoneV1, { orderId: o.id, number: o.number, customerId: o.customer_id })
+      // Kalan miktar iptal edilir (iş kuralı 9): açık sevk emri kapanır, rezervasyon çözülür.
+      const cancelled = deps.modules.has('stock') ? await deps.stock.cancel(o.id) : 0
+      if (cancelled)
+        await ctx.activity.note(ORDER_RESOURCE, o.id, 'Sipariş kapatıldı; kalan miktarın sevk emri iptal edildi.')
       ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'done' } })
       return orderDetail(deps, ctx, o.id)
     },

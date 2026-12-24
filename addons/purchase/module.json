@@ -123,6 +123,7 @@
     "subscribes": [
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1",
       "stock.receipt-done.v1",
       "finance.invoice-posted.v1",
       "finance.invoice-cancelled.v1",

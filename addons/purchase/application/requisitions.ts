@@ -72,7 +72,7 @@ const dot = (v: string) => v.replace(',', '.')
 
 /** İç komut: base onay olayı sonucunu talebe işler (yalnızca olay tüketicisi çağırır). */
 export const ApplyPurchaseRequisitionApproval = defineCommand<
-  { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+  { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
   void
 >('purchase.apply-requisition-approval.v1')
 
@@ -577,7 +577,7 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
   })
 
   const applyApproval: CommandHandlerRegistration<
-    { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+    { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
     void
   > = {
     command: ApplyPurchaseRequisitionApproval,
@@ -587,7 +587,18 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
       if (!r || r.status !== 'submitted' || r.approval_request_id !== input.requestId) return
       await deps.t.requisitions.updateVersioned({ id: r.id }, r.version, { updated_at: ctx.now().toISOString() })
       if (input.decision === 'granted') await markApproved(deps, ctx, r, '')
-      else await markRejected(deps, ctx, r, input.reason ?? '')
+      else if (input.decision === 'withdrawn') {
+        await deps.t.requisitions.update(
+          { id: r.id },
+          { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
+        )
+        ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'draft' } })
+        await ctx.activity.note(
+          REQUISITION_RESOURCE,
+          r.id,
+          `Onay talebi geri çekildi; talep taslağa döndü. ${input.reason ?? ''}`.trim()
+        )
+      } else await markRejected(deps, ctx, r, input.reason ?? '')
     },
   }
 

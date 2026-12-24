@@ -7,6 +7,8 @@ export interface ApprovalEventBase {
   readonly documentType: string
   readonly documentId: string
   readonly documentNo: string
+  /** Talebi açan kullanıcı; sahip modül sonraki onay adımını onun adına açabilir. */
+  readonly requestedBy?: string
 }
 
 export interface ApprovalRequestedV1Payload extends ApprovalEventBase {
@@ -20,10 +22,16 @@ export interface ApprovalRejectedV1Payload extends ApprovalEventBase {
   readonly rejectedBy: string
   readonly reason: string
 }
+/** Talep sahibi talebi geri çekti: sahip modül belgesini taslağa döndürür. */
+export interface ApprovalWithdrawnV1Payload extends ApprovalEventBase {
+  readonly withdrawnBy: string
+  readonly comment: string
+}
 
 export const ApprovalRequestedV1 = defineEvent<ApprovalRequestedV1Payload>('base.approval-requested.v1')
 export const ApprovalGrantedV1 = defineEvent<ApprovalGrantedV1Payload>('base.approval-granted.v1')
 export const ApprovalRejectedV1 = defineEvent<ApprovalRejectedV1Payload>('base.approval-rejected.v1')
+export const ApprovalWithdrawnV1 = defineEvent<ApprovalWithdrawnV1Payload>('base.approval-withdrawn.v1')
 
 function base(payload: unknown): ApprovalEventBase & Record<string, unknown> {
   const v = payload as Record<string, unknown> | null
@@ -39,6 +47,7 @@ const pick = (v: ApprovalEventBase): ApprovalEventBase => ({
   documentType: v.documentType,
   documentId: v.documentId,
   documentNo: v.documentNo,
+  ...(typeof v.requestedBy === 'string' && v.requestedBy ? { requestedBy: v.requestedBy } : {}),
 })
 
 export function parseApprovalRequestedV1(payload: unknown): ApprovalRequestedV1Payload {
@@ -62,4 +71,11 @@ export function parseApprovalRejectedV1(payload: unknown): ApprovalRejectedV1Pay
   if (typeof v.rejectedBy !== 'string' || v.rejectedBy === '') throw new Error('rejectedBy boş olmayan metin olmalı')
   if (typeof v.reason !== 'string' || v.reason === '') throw new Error('reason boş olmayan metin olmalı')
   return { ...pick(v), rejectedBy: v.rejectedBy, reason: v.reason }
+}
+
+export function parseApprovalWithdrawnV1(payload: unknown): ApprovalWithdrawnV1Payload {
+  const v = base(payload)
+  if (typeof v.withdrawnBy !== 'string' || v.withdrawnBy === '') throw new Error('withdrawnBy boş olmayan metin olmalı')
+  if (typeof v.comment !== 'string') throw new Error('comment metin olmalı')
+  return { ...pick(v), withdrawnBy: v.withdrawnBy, comment: v.comment }
 }

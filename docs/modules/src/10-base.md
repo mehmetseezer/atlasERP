@@ -136,6 +136,7 @@ Ana sayfadaki "Onayımı bekleyenler" kutucuğu bütün modüllerin onay taleple
 | Olay | `base.approval-requested.v1` | Onay talebi oluştu (belge türü, belge id, adım, onaylayıcılar) |
 | Olay | `base.approval-granted.v1` | Son adım onaylandı |
 | Olay | `base.approval-rejected.v1` | Talep reddedildi (gerekçe) |
+| Olay | `base.approval-withdrawn.v1` | Talep sahibi talebi geri çekti; sahip modül belgeyi taslağa döndürür |
 | Olay | `base.user-deactivated.v1` | Kullanıcı pasife alındı (açık onaylar ve atamalar devredilmeli) |
 
 ## İzinler

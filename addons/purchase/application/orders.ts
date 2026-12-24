@@ -373,7 +373,7 @@ const ref = (input: unknown, extra?: (r: InputReader) => Record<string, unknown>
 
 /** İç komut: base onay olayı sonucunu siparişe işler (yalnızca olay tüketicisi çağırır). */
 export const ApplyPurchaseOrderApproval = defineCommand<
-  { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+  { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
   void
 >('purchase.apply-order-approval.v1')
 
@@ -746,7 +746,7 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
   }
 
   const applyApproval: CommandHandlerRegistration<
-    { requestId: string; documentId: string; decision: 'granted' | 'rejected'; reason?: string },
+    { requestId: string; documentId: string; decision: 'granted' | 'rejected' | 'withdrawn'; reason?: string },
     void
   > = {
     command: ApplyPurchaseOrderApproval,
@@ -755,14 +755,19 @@ export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {})
       const o = await deps.t.orders.lockForUpdate({ id: input.documentId })
       if (!o || o.status !== 'pending_approval' || o.approval_request_id !== input.requestId) return
       await deps.t.orders.updateVersioned({ id: o.id }, o.version, { updated_at: ctx.now().toISOString() })
-      if (input.decision === 'rejected') {
+      if (input.decision !== 'granted') {
+        const withdrawn = input.decision === 'withdrawn'
         await deps.t.orders.update(
           { id: o.id },
           { status: 'draft', approval_request_id: null, updated_at: ctx.now().toISOString() }
         )
-        await ctx.activity.note(ORDER_RESOURCE, o.id, `Onay reddedildi: ${input.reason ?? ''}`.trim())
+        await ctx.activity.note(
+          ORDER_RESOURCE,
+          o.id,
+          `${withdrawn ? 'Onay talebi geri çekildi; sipariş taslağa döndü.' : 'Onay reddedildi:'} ${input.reason ?? ''}`.trim()
+        )
         ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'draft' } })
-        await notifyBuyer(deps, ctx, o, 'onay reddedildi', input.reason)
+        if (!withdrawn) await notifyBuyer(deps, ctx, o, 'onay reddedildi', input.reason)
         return
       }
       await ctx.activity.note(ORDER_RESOURCE, o.id, 'Onay verildi.')

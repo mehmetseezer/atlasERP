@@ -159,6 +159,10 @@
       {
         "name": "base.approval-rejected.v1",
         "realtime": false
+      },
+      {
+        "name": "base.approval-withdrawn.v1",
+        "realtime": false
       }
     ],
     "subscribes": []

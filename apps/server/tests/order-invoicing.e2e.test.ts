@@ -6,7 +6,7 @@
  * kuralı 10, purchase iş kuralı 8).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { startHttpApp, type HttpHarness, withInvoiceAddress } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 
@@ -47,7 +47,13 @@ async function setup(installModules: string[]) {
   const run = <T>(name: string, input: unknown, as?: string) => harness.dispatch<T>(name, input, companyId, as)
   const q = <T>(name: string, input: unknown, as?: string) => harness.query<T>(name, input, companyId, as)
   const taxes = await q<
-    Array<{ id: string; type: string; scope: string; isActive: boolean; rate: { numerator: number; denominator: number } }>
+    Array<{
+      id: string
+      type: string
+      scope: string
+      isActive: boolean
+      rate: { numerator: number; denominator: number }
+    }>
   >('base.list-taxes.v1', {})
   const vat = taxes.find(
     (t) => t.type === 'vat' && t.isActive && t.scope === 'both' && t.rate.numerator * 5 === t.rate.denominator
@@ -68,16 +74,20 @@ async function setup(installModules: string[]) {
   await run('product.change-lifecycle.v1', { id: p.id, version: p.version, to: 'active' })
   const taxOfficeId = (await q<Array<{ id: string }>>('base.list-tax-offices.v1', {}))[0]!.id
   const partner = async (name: string, taxNumber: string, role: string) =>
-    (
-      await run<{ id: string }>('contacts.create-partner.v1', {
-        kind: 'company',
-        name,
-        countryCode: 'TR',
-        taxNumber,
-        taxOfficeId,
-        roles: [role],
-      })
-    ).id
+    withInvoiceAddress(
+      harness,
+      companyId,
+      (
+        await run<{ id: string }>('contacts.create-partner.v1', {
+          kind: 'company',
+          name,
+          countryCode: 'TR',
+          taxNumber,
+          taxOfficeId,
+          roles: [role],
+        })
+      ).id
+    )
   const customer = await partner('Delta Gıda A.Ş.', '1234567808', 'customer')
   const supplier = await partner('Tedarik Metal A.Ş.', '1234578925', 'supplier')
   const variantId = p.variants[0]!.id
@@ -203,7 +213,8 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     const o = await app.sale({ invoicePolicy: 'ordered' })
     const first = await app.invoiceSale(o.id)
     expect((await app.getInvoice(first.invoiceId)).lines[0]!.qty).toBe('10')
-    const cancel = async () => app.run('sales.cancel-order.v1', { id: o.id, version: (await app.getSale(o.id)).version })
+    const cancel = async () =>
+      app.run('sales.cancel-order.v1', { id: o.id, version: (await app.getSale(o.id)).version })
     await expect(cancel()).rejects.toThrow(/kesinleşmemiş satış faturası/)
     await app.run('finance.delete-invoice.v1', { id: first.invoiceId })
     const second = await app.invoiceSale(o.id)
@@ -438,7 +449,13 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     const r = await returnSale(o, '1')
     const role = await app.run<{ id: string }>('base.create-role.v1', {
       name: 'İade görevlisi',
-      permissions: ['sales.return.read', 'sales.order.read', 'sales.order.read-all', 'contacts.partner.read', 'product.product.read'],
+      permissions: [
+        'sales.return.read',
+        'sales.order.read',
+        'sales.order.read-all',
+        'contacts.partner.read',
+        'product.product.read',
+      ],
     })
     const user = await app.run<{ id: string }>('base.create-user.v1', {
       name: 'İade görevlisi',
@@ -467,7 +484,13 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
   }
 
   it('satın alma iadesi: 60 ve 40 olarak faturalanmış siparişten 70 iade iki alış iade taslağı açar', async () => {
-    const { bills, r } = await returnedPurchase([['60', 'TDR2026000000011'], ['40', 'TDR2026000000012']], '70')
+    const { bills, r } = await returnedPurchase(
+      [
+        ['60', 'TDR2026000000011'],
+        ['40', 'TDR2026000000012'],
+      ],
+      '70'
+    )
     const opened = await app.run<OpenedReturn>('purchase.bill-return.v1', { id: r.id })
     const drafts = (await Promise.all(opened.invoiceIds.map(getBill))) as Linked[]
     expect(drafts.map((d) => [d.type, d.returnOfInvoiceId, d.lines[0]!.qty, d.lines[0]!.netAmount])).toEqual([
@@ -535,7 +558,11 @@ describe('Siparişten fatura · opsiyonel modüller eksik', () => {
       })
       await app.post(first.invoiceId)
       await app.drain()
-      expect((await app.getSale(o.id)).lines[0]).toMatchObject({ qtyDelivered: '10', qtyInvoiced: '6', qtyToInvoice: '4' })
+      expect((await app.getSale(o.id)).lines[0]).toMatchObject({
+        qtyDelivered: '10',
+        qtyInvoiced: '6',
+        qtyToInvoice: '4',
+      })
       await app.post((await app.invoiceSale(o.id)).invoiceId)
       await app.drain()
       expect((await app.getSale(o.id)).status).toBe('done')
@@ -549,7 +576,10 @@ describe('Siparişten fatura · opsiyonel modüller eksik', () => {
     try {
       await app.run('stock.create-warehouse.v1', { code: 'MRK', name: 'Merkez' })
       const o = await app.sale({ invoicePolicy: 'ordered' })
-      expect(await app.q('sales.get-order-invoicing.v1', { id: o.id })).toEqual({ canInvoice: false, openInvoiceId: null })
+      expect(await app.q('sales.get-order-invoicing.v1', { id: o.id })).toEqual({
+        canInvoice: false,
+        openInvoiceId: null,
+      })
       await expect(app.invoiceSale(o.id)).rejects.toThrow(/Finans modülü kurulu değil/)
       const client = app.harness.client()
       await client.login(ADMIN.email, ADMIN.password)
@@ -561,7 +591,10 @@ describe('Siparişten fatura · opsiyonel modüller eksik', () => {
         lines: [{ variantId: app.variantId, qty: '20', unitPrice: '20' }],
       })
       await app.run('purchase.confirm-order.v1', { id: supply.id, version: supply.version })
-      for (const [type, id] of [['purchase.order', supply.id], ['sales.order', o.id]]) {
+      for (const [type, id] of [
+        ['purchase.order', supply.id],
+        ['sales.order', o.id],
+      ]) {
         const [t] = await app.q<Transfer[]>('stock.list-transfers-by-source.v1', { type, id })
         await app.run('stock.validate-transfer.v1', { id: t!.id, lines: [{ lineId: t!.lines[0]!.id, qtyDone: '10' }] })
         await app.drain()

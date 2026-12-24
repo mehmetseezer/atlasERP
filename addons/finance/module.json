@@ -110,7 +110,7 @@
         "realtime": true
       }
     ],
-    "subscribes": ["base.approval-granted.v1", "base.approval-rejected.v1"]
+    "subscribes": ["base.approval-granted.v1", "base.approval-rejected.v1", "base.approval-withdrawn.v1"]
   },
   "permissions": [
     "finance.workspace.read",

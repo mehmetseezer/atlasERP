@@ -169,3 +169,17 @@ export class CookieClient {
     if (response.status !== 303) throw new Error(`dev login başarısız: ${response.status}`)
   }
 }
+
+/** Satış faturası kesinleşmek için carinin fatura adresini ister; test carisine ekler ve kimliğini döner. */
+export async function withInvoiceAddress(
+  harness: Pick<HttpHarness, 'dispatch'>,
+  companyId: string,
+  partnerId: string
+): Promise<string> {
+  await harness.dispatch(
+    'contacts.save-partner-address.v1',
+    { partnerId, type: 'invoice', line1: 'Hauptstraße 1', countryCode: 'DE' },
+    companyId
+  )
+  return partnerId
+}
