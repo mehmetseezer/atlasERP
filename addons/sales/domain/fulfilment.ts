@@ -2,8 +2,8 @@
  * Sevk, fatura ve kredi kuralları (Modül Kitapçığı sales, iş kuralları 3, 5, 7, 8, 9). Saf
  * fonksiyonlar: miktarlar metin ondalık olarak gelir, QTY_SCALE ölçeğinde hesaplanır.
  */
-import { Money, Quantity, type Ratio } from '@atlas/kernel'
-import { QTY_SCALE, chainDiscount, parsePercent } from './sales.ts'
+import { Money, Quantity, divideRounded, type Ratio } from '@atlas/kernel'
+import { QTY_SCALE, chainDiscount, parsePercent, percentText } from './sales.ts'
 
 export type DeliveryStatus = 'none' | 'partial' | 'full'
 export type InvoiceStatus = 'none' | 'to_invoice' | 'partial' | 'full'
@@ -34,6 +34,60 @@ export function invoiceableQty(line: FulfilmentLine, policy: InvoicePolicy): Qua
   const base = policy === 'delivered' ? qty(line.qtyDelivered) : qty(line.qty)
   const rest = base.subtract(qty(line.qtyInvoiced))
   return rest.isNegative() ? qty('0') : rest
+}
+
+/**
+ * Kapatılan siparişte kalan miktar iptal edilmiştir (iş kuralı 9): sipariş politikasında bile
+ * yalnızca sevk edilen faturalanır.
+ */
+export const effectiveInvoicePolicy = (status: string, policy: InvoicePolicy): InvoicePolicy =>
+  status === 'done' ? 'delivered' : policy
+
+/**
+ * Sipariş satırının fatura fiyatı. Finance satırı KDV hariç birim fiyat ve tek iskonto yüzdesi (en
+ * çok 2 ondalık) ister: zincir iskonto bu biçime tam çevrilebiliyorsa olduğu gibi aktarılır; çevrilemiyorsa
+ * ya da fiyat KDV dahilse satır matrahından bulunan net birim fiyat (4 ondalık) iskontosuz aktarılır.
+ */
+export function invoicePrice(line: {
+  readonly qty: string
+  readonly unitPrice: string
+  readonly discounts: readonly string[]
+  readonly includesTax: boolean
+  readonly subtotal: string
+}): { unitPrice: string; discount: string } {
+  const discount = lineDiscount(line.discounts)
+  if (!line.includesTax && (BigInt(discount.numerator) * 10000n) % BigInt(discount.denominator) === 0n)
+    return { unitPrice: line.unitPrice, discount: percentText(discount) }
+  const [int, frac = ''] = line.subtotal.split('.')
+  const scaled = divideRounded(
+    BigInt(`${int}${frac}`) * 10n ** BigInt(4 + QTY_SCALE),
+    BigInt(qty(line.qty).rescale(QTY_SCALE).value) * 10n ** BigInt(frac.length),
+    'half-up'
+  )
+  return { unitPrice: `${scaled / 10000n}.${(scaled % 10000n).toString().padStart(4, '0')}`, discount: '0' }
+}
+
+/**
+ * Henüz faturalanmamış sevkler (irsaliye bilgisi, VUK 231/5): faturalanan miktar satır bazında en
+ * eski sevkten düşülür, artanı olan sevkler döner. Sevkler eskiden yeniye sıralı gelir.
+ */
+export function uninvoicedDeliveries<T extends { readonly documentId: string; readonly lineId: string; readonly qty: string }>(
+  deliveries: readonly T[],
+  invoiced: ReadonlyMap<string, string>
+): T[] {
+  const left = new Map([...invoiced].map(([id, q]) => [id, qty(q)]))
+  const open = new Map<string, T>()
+  for (const d of deliveries) {
+    const used = left.get(d.lineId) ?? qty('0')
+    const rest = qty(d.qty).subtract(used)
+    if (rest.isNegative() || rest.isZero()) {
+      left.set(d.lineId, used.subtract(qty(d.qty)))
+      continue
+    }
+    left.set(d.lineId, qty('0'))
+    if (!open.has(d.documentId)) open.set(d.documentId, d)
+  }
+  return [...open.values()]
 }
 
 export function invoiceStatusOf(lines: readonly FulfilmentLine[], policy: InvoicePolicy): InvoiceStatus {

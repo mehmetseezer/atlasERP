@@ -15,6 +15,7 @@ import {
   priceWithinTolerance,
   receiptStatusOf,
   unitPriceToLocal,
+  billableQty,
 } from '../../domain/purchase.ts'
 
 const price = (over: Partial<Parameters<typeof pickSupplierPrice>[0][number]> = {}) => ({
@@ -133,5 +134,15 @@ describe('tedarikçi değerlendirme oranı', () => {
     expect(rate(2n, 3n)).toBe('66.7')
     expect(rate(0n, 5n)).toBe('0.0')
     expect(rate(1n, 0n)).toBe('')
+  })
+})
+
+describe('siparişten alış faturasına aktarılacak miktar', () => {
+  const line = { qtyOrdered: '10', qtyReceived: '6', qtyBilled: '2' }
+  it('politikaya göre kalan; kapatılan siparişte yalnızca kabul edilen; eksi çıkmaz', () => {
+    expect(billableQty('confirmed', 'received', line)).toBe('4')
+    expect(billableQty('confirmed', 'ordered', line)).toBe('8')
+    expect(billableQty('done', 'ordered', line)).toBe('4')
+    expect(billableQty('confirmed', 'received', { ...line, qtyBilled: '7' })).toBe('0')
   })
 })

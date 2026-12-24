@@ -4,6 +4,7 @@
  */
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  BillPurchaseOrder,
   CancelPurchaseOrder,
   ClosePurchaseOrder,
   ConfirmPurchaseOrder,
@@ -12,6 +13,7 @@ import {
   ExportPurchaseOrders,
   GetPurchaseLookups,
   GetPurchaseOrder,
+  GetPurchaseOrderBilling,
   GetSupplierDefaults,
   ListPurchaseOrders,
   ListSupplierPrices,
@@ -38,8 +40,9 @@ const SOURCE_TYPE: Record<string, string> = {
   'stock.receipt': 'Stok mal kabulü',
   'purchase.manual': 'Elle kabul',
   'purchase.non-stock': 'Stoksuz satır',
-  'finance.bill': 'Satıcı faturası',
+  'finance.invoice': 'Satıcı faturası',
 }
+const billUrl = (id: string) => `/finance/bills/${id}`
 const PRICE_SOURCE: Record<string, string> = {
   manual: 'Elle girildi',
   supplier_price: 'Tedarikçi fiyatı',
@@ -198,6 +201,11 @@ async function form(
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
     if (s === 'confirmed' && canReceive && !lookups.stockInstalled)
       actions.push({ text: 'Mal kabulü işle', icon: 'ti ti-package', href: '#receive' })
+    // Alış faturası (iş kuralı 6): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
+    const billing = await ctx.queries.ask(GetPurchaseOrderBilling, { id: doc.id })
+    if (billing.openBillId)
+      actions.push({ text: 'Taslak faturayı aç', icon: 'ti ti-file-invoice', href: billUrl(billing.openBillId) })
+    else if (billing.canBill) actions.push({ text: 'Alış faturası aç', icon: 'ti ti-file-invoice', form: 'act-bill' })
     const returnable = doc.lines.some((l) => Number(l.qtyReceived) > Number(l.qtyReturned))
     if ((s === 'confirmed' || s === 'done') && returnable && canReturn)
       actions.push({
@@ -443,6 +451,8 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     if (action === 'confirm') await ctx.commands.dispatch(ConfirmPurchaseOrder, ref)
     else if (action === 'close') await ctx.commands.dispatch(ClosePurchaseOrder, ref)
+    else if (action === 'bill')
+      return respond.redirect(billUrl((await ctx.commands.dispatch(BillPurchaseOrder, ref)).invoiceId))
     else if (action === 'receive') {
       const lines = doc.lines
         .map((l) => ({ lineId: l.id, qty: str(ctx.body[`qty_${l.id}`]).replace(',', '.') }))

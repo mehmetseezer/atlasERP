@@ -4,6 +4,7 @@ import { purchaseTables } from './infrastructure/tables.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
+import { financeBills } from './infrastructure/adapters/bills.ts'
 import { stockWarehouses } from './infrastructure/adapters/stock.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
@@ -15,6 +16,7 @@ import { supplierPriceCommandHandlers, supplierPriceQueryHandlers } from './appl
 import { combineHooks, orderCommandHandlers, orderQueryHandlers } from './application/orders.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { receiptCommandHandlers, receiptHooks } from './application/receipts.ts'
+import { billingCommandHandlers, billingHooks, billingQueryHandlers } from './application/billing.ts'
 import { RETURN_RESOURCE, RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import {
   REQUISITION_RESOURCE,
@@ -60,6 +62,7 @@ export default defineModule({
       approvals: baseApprovals(commandBus),
       modules: { has: (id) => available?.(id) ?? false },
       warehouses: stockWarehouses(bus, commandBus),
+      bills: financeBills(bus, commandBus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
@@ -76,7 +79,7 @@ export default defineModule({
     ctx.sequences.define(AGREEMENT_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
-      ...orderCommandHandlers(deps, combineHooks(receiptHooks(), requisitionHooks(), agreementHooks())),
+      ...orderCommandHandlers(deps, combineHooks(billingHooks(), receiptHooks(), requisitionHooks(), agreementHooks())),
       ...requisitionCommandHandlers(deps),
       ...matchCommandHandlers(deps),
       ...rfqCommandHandlers(deps),
@@ -84,6 +87,7 @@ export default defineModule({
       ...reorderCommandHandlers(deps),
       ...scoreCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
+      ...billingCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       // atlas:commands
@@ -91,6 +95,7 @@ export default defineModule({
     const queryHandlers: unknown[] = [
       ...supplierPriceQueryHandlers(deps),
       ...orderQueryHandlers(deps),
+      ...billingQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...requisitionQueryHandlers(deps),
       ...matchQueryHandlers(deps),

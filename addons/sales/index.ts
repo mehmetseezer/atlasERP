@@ -8,7 +8,7 @@ import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
 import { baseApprovals } from './infrastructure/adapters/approvals.ts'
 import { stockOrders } from './infrastructure/adapters/stock.ts'
-import { financeBalances } from './infrastructure/adapters/finance.ts'
+import { salesFinance } from './infrastructure/adapters/finance.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
@@ -16,6 +16,7 @@ import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './applicatio
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
 import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './application/orders.ts'
 import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
+import { invoicingCommandHandlers, invoicingQueryHandlers } from './application/invoicing.ts'
 import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
 import { outputCommandHandlers } from './application/output.ts'
@@ -43,7 +44,7 @@ export default defineModule({
       products: productCatalog(bus),
       refs: baseReferences(bus),
       approvals: baseApprovals(commandBus),
-      finance: financeBalances(bus, modules),
+      finance: salesFinance(bus, commandBus, modules),
       modules,
       stock: stockOrders(commandBus),
     }
@@ -55,6 +56,7 @@ export default defineModule({
       ...quotationCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...fulfilmentCommandHandlers(deps, orderDetail),
+      ...invoicingCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...proformaCommandHandlers(deps),
       ...outputCommandHandlers(deps),
@@ -64,6 +66,7 @@ export default defineModule({
     for (const handler of [
       ...quotationQueryHandlers(deps),
       ...orderQueryHandlers(deps),
+      ...invoicingQueryHandlers(deps),
       ...setupQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...reportQueryHandlers(deps),

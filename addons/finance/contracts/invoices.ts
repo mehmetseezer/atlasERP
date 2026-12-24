@@ -176,6 +176,9 @@ export interface CreateInvoiceDraftInput {
   readonly source: InvoiceSourceDto
   readonly currencyCode?: string
   readonly invoiceDate?: string
+  /** Kaynak belgenin ödeme koşulu; boşsa carininki */
+  readonly paymentTermId?: string
+  readonly notes?: string
   readonly dispatchRefs?: readonly DispatchRefDto[]
   /** Aynı anahtarla ikinci çağrı yeni taslak açmaz, ilk taslağı döner (kabul 6) */
   readonly idempotencyKey: string
@@ -187,6 +190,9 @@ export interface CreateVendorBillDraftInput {
   readonly source: InvoiceSourceDto
   readonly currencyCode?: string
   readonly invoiceDate?: string
+  /** Kaynak belgenin ödeme koşulu; boşsa carininki */
+  readonly paymentTermId?: string
+  readonly notes?: string
   readonly supplierInvoiceNo?: string
   readonly idempotencyKey: string
 }

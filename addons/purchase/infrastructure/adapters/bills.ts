@@ -1,0 +1,68 @@
+/**
+ * finance alış faturası komutları (Modül Kitapçığı 15.3 `CreateVendorBillDraft`; Bölüm 4.4: yalnızca
+ * adapters/ içinden). finance opsiyoneldir; komut çağıranın transaction'ına katılır.
+ */
+import { AuthorizationError } from '@atlas/kernel'
+import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { CreateVendorBillDraft, GetVendorBill, ListVendorBillsBySource } from '@atlas/addon-finance/contracts'
+import type { Bills } from '../../application/ports/catalog.ts'
+
+const SOURCE = { module: 'purchase', type: 'purchase.order' } as const
+
+const explain = (error: unknown) => {
+  if (error instanceof AuthorizationError)
+    return new AuthorizationError(
+      'Siparişten alış faturası açmak için rolünüzde "Alış faturalarını görüntüle ve dışa aktar" (finance.vendor-bill.read) ve "Alış faturası taslağı aç, düzenle ve sil" (finance.vendor-bill.create) izinleri de olmalı.',
+      { cause: error }
+    )
+  return error
+}
+
+export function financeBills(bus: () => QueryBus, commands: () => CommandBus): Bills {
+  return {
+    async billsOf(orderId) {
+      try {
+        const rows = await bus().ask(ListVendorBillsBySource, { ...SOURCE, id: orderId })
+        return rows.map((r) => ({ id: r.id, number: r.number, status: r.status }))
+      } catch (error) {
+        throw explain(error)
+      }
+    },
+    async billQtys(invoiceId, orderId) {
+      try {
+        return (await bus().ask(GetVendorBill, { id: invoiceId })).lines.flatMap((l) =>
+          l.source?.type === SOURCE.type && l.source.id === orderId ? [{ lineId: l.source.lineId, qty: l.qty }] : []
+        )
+      } catch (error) {
+        throw explain(error)
+      }
+    },
+    async draftBill(input) {
+      const source = { ...SOURCE, id: input.orderId }
+      try {
+        const r = await commands().dispatch(CreateVendorBillDraft, {
+          partnerId: input.partnerId,
+          currencyCode: input.currencyCode,
+          ...(input.paymentTermId ? { paymentTermId: input.paymentTermId } : {}),
+          ...(input.notes ? { notes: input.notes } : {}),
+          source,
+          idempotencyKey: input.idempotencyKey,
+          lines: input.lines.map((l) => ({
+            variantId: l.variantId,
+            description: l.description,
+            qty: l.qty,
+            ...(l.uomCode ? { uomCode: l.uomCode } : {}),
+            unitPrice: l.unitPrice,
+            discount: l.discount,
+            taxIds: l.taxIds,
+            ...(l.withholdingCode ? { withholdingCode: l.withholdingCode } : {}),
+            source: { ...source, lineId: l.lineId },
+          })),
+        })
+        return { id: r.id }
+      } catch (error) {
+        throw explain(error)
+      }
+    },
+  }
+}

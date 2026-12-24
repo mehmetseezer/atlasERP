@@ -270,6 +270,15 @@ export function priceWithinTolerance(expected: string, actual: string, percent: 
 export const billLimit = (policy: BillPolicy, l: { qtyOrdered: string; qtyReceived: string }) =>
   policy === 'ordered' ? l.qtyOrdered : l.qtyReceived
 
+/**
+ * Siparişten alış faturasına aktarılacak miktar; eksi çıkmaz. Kapatılan siparişte gelmeyecek miktar
+ * iptal edildiğinden sipariş politikasında da yalnızca kabul edilen faturalanır.
+ */
+export function billableQty(status: string, policy: BillPolicy, l: ReceivableLine): string {
+  const rest = qty(billLimit(status === 'done' ? 'received' : policy, l)).subtract(qty(l.qtyBilled))
+  return rest.isNegative() ? '0' : qtyText(rest)
+}
+
 /** Birim fiyatı yerel paraya çevirir: kur "1 birimin TL karşılığı" (6 ondalık). */
 export function unitPriceToLocal(price: string, rate: string): string {
   const p = dec(price)

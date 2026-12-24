@@ -5,10 +5,13 @@ import {
   deliveryOverrun,
   deliveryStatusOf,
   exceedsMaxDiscount,
+  effectiveInvoicePolicy,
+  invoicePrice,
   invoiceStatusOf,
   invoiceableQty,
   lineDiscount,
   qtyText,
+  uninvoicedDeliveries,
 } from '../../domain/fulfilment.ts'
 import { parsePercent } from '../../domain/sales.ts'
 
@@ -61,5 +64,35 @@ describe('iskonto üst sınırı ve kredi', () => {
     expect(creditDecision({ ...input, mode: 'off' }).result).toBe('ok')
     expect(creditDecision({ ...input, limit: null, mode: 'block' }).result).toBe('ok')
     expect(creditDecision({ ...input, order: TRY('112600'), mode: 'block' }).result).toBe('ok')
+  })
+})
+
+describe('siparişten faturaya aktarım', () => {
+  const price = (over: object) =>
+    invoicePrice({ qty: '3', unitPrice: '100.0000', discounts: ['0', '0', '0'], includesTax: false, subtotal: '300.00', ...over })
+
+  it('tam çevrilen zincir iskonto tek yüzde olur: %10 + %5 = %14,5', () => {
+    expect(price({ discounts: ['10', '5', '0'], subtotal: '256.50' })).toEqual({ unitPrice: '100.0000', discount: '14.5' })
+  })
+
+  it('iki ondalığa sığmayan zincir iskonto ve KDV dahil fiyat net birim fiyatla aktarılır', () => {
+    // %7,5 + %3,3 = %10,5525
+    expect(price({ discounts: ['7.5', '3.3', '0'], subtotal: '268.34' })).toEqual({ unitPrice: '89.4467', discount: '0' })
+    expect(price({ includesTax: true, subtotal: '250.00' })).toEqual({ unitPrice: '83.3333', discount: '0' })
+  })
+
+  it('kapatılan siparişte yalnızca sevk edilen faturalanır', () => {
+    expect(effectiveInvoicePolicy('done', 'ordered')).toBe('delivered')
+    expect(effectiveInvoicePolicy('confirmed', 'ordered')).toBe('ordered')
+  })
+
+  it('faturalanan miktar en eski sevkten düşülür; kalan sevkler irsaliye bilgisi olur', () => {
+    const d = (documentId: string, lineId: string, qty: string) => ({ documentId, lineId, qty })
+    const all = [d('S1', 'a', '6'), d('S2', 'a', '4'), d('S2', 'b', '1')]
+    const ids = (m: Array<[string, string]>) => uninvoicedDeliveries(all, new Map(m)).map((x) => x.documentId)
+    expect(ids([])).toEqual(['S1', 'S2'])
+    expect(ids([['a', '6']])).toEqual(['S2'])
+    expect(ids([['a', '2']])).toEqual(['S1', 'S2'])
+    expect(ids([['a', '10'], ['b', '1']])).toEqual([])
   })
 })
