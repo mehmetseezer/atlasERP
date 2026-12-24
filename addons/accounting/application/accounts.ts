@@ -28,6 +28,7 @@ const toAccount = (r: AccountRow): AccountDto => ({
   isPostable: r.is_postable === 1,
   isSystem: r.is_system === 1,
   requiresPartner: r.requires_partner === 1,
+  requiresCostCenter: r.requires_cost_center === 1,
   currencyCode: r.currency_code,
   isActive: r.is_active === 1,
   version: r.version,
@@ -53,6 +54,7 @@ export async function loadChart(deps: AccountingDeps, ctx: Ctx): Promise<void> {
       is_postable: a.isPostable ? 1 : 0,
       is_system: 1,
       requires_partner: a.requiresPartner ? 1 : 0,
+      requires_cost_center: 0,
       currency_code: null,
       is_active: 1,
       version: 1,
@@ -71,14 +73,16 @@ export function accountIssue(a: AccountRow | undefined, costSet: CostSet): strin
   return costSetIssue(a.code, costSet)
 }
 
-type Fields = { name: string; requiresPartner?: boolean; currencyCode?: string; isActive?: boolean }
+type Fields = { name: string; requiresPartner?: boolean; requiresCostCenter?: boolean; currencyCode?: string; isActive?: boolean }
 function readFields(r: InputReader): Fields {
   const requiresPartner = r.bool('requiresPartner')
+  const requiresCostCenter = r.bool('requiresCostCenter')
   const isActive = r.bool('isActive')
   const currencyCode = r.text('currencyCode', { pattern: /^[A-Z]{3}$/ })
   return {
     name: r.text('name', { required: true, max: 150 }) ?? '',
     ...(requiresPartner === undefined ? {} : { requiresPartner }),
+    ...(requiresCostCenter === undefined ? {} : { requiresCostCenter }),
     ...(isActive === undefined ? {} : { isActive }),
     ...(currencyCode === undefined ? {} : { currencyCode }),
   }
@@ -157,6 +161,7 @@ export function accountHandlers(deps: AccountingDeps) {
         is_postable: levelOf(input.code) >= 3 ? 1 : 0,
         is_system: 0,
         requires_partner: (input.requiresPartner ?? p.requires_partner === 1) ? 1 : 0,
+        requires_cost_center: (input.requiresCostCenter ?? p.requires_cost_center === 1) ? 1 : 0,
         currency_code: input.currencyCode || p.currency_code,
         is_active: input.isActive === false ? 0 : 1,
         version: 1,
@@ -187,6 +192,7 @@ export function accountHandlers(deps: AccountingDeps) {
       const patch = {
         name: input.name,
         requires_partner: (input.requiresPartner ?? row.requires_partner === 1) ? 1 : 0,
+        requires_cost_center: (input.requiresCostCenter ?? row.requires_cost_center === 1) ? 1 : 0,
         currency_code: currency,
         is_active: active ? 1 : 0,
         updated_at: ctx.now().toISOString(),
@@ -195,6 +201,7 @@ export function accountHandlers(deps: AccountingDeps) {
       ctx.audit.resource(ACCOUNT_RESOURCE, row.id, {
         name: { before: row.name, after: patch.name },
         requiresPartner: { before: row.requires_partner === 1, after: patch.requires_partner === 1 },
+        requiresCostCenter: { before: row.requires_cost_center === 1, after: patch.requires_cost_center === 1 },
         currencyCode: { before: row.currency_code, after: currency },
         isActive: { before: row.is_active === 1, after: active },
       })
@@ -215,6 +222,11 @@ export function accountHandlers(deps: AccountingDeps) {
         throw new ConflictError('Fişlerde kullanılan hesap silinemez; pasife alın.')
       if (await deps.t.rules.count({ account_id: id }))
         throw new ConflictError('Hesap belirleme kuralında kullanılan hesap silinemez; önce kuralı değiştirin.')
+      if (
+        (await deps.t.settings.count({ vat_payable_account_id: id })) ||
+        (await deps.t.settings.count({ vat_carried_account_id: id }))
+      )
+        throw new ConflictError('Muhasebe parametrelerinde seçili hesap silinemez; önce parametreyi değiştirin.')
       await deps.t.accounts.delete({ id })
       const parent = await load(deps, row.parent_id!)
       if (parent.level >= 3 && !(await deps.t.accounts.count({ parent_id: parent.id })))

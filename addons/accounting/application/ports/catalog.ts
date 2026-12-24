@@ -40,3 +40,16 @@ export interface Products {
   find(variantId: string): Promise<ProductRef | undefined>
   categories(): Promise<TreeNode[]>
 }
+
+/** base onay motoru; eşleşen kural yoksa undefined. */
+export interface Approvals {
+  request(input: {
+    documentType: string
+    documentId: string
+    documentNo: string
+    title: string
+    amount: string
+    currency: string
+    link: string
+  }): Promise<{ id: string; no: string } | undefined>
+}

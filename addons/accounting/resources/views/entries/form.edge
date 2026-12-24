@@ -24,7 +24,7 @@
       </form>
     @end
     <div style="height: 14px"></div>
-    @!component('ui::components/record_header', { number: doc.number || 'Taslak', title: text.type, variant: doc.status === 'posted' ? 'primary' : 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, ...(doc.source ? [{ icon: 'ti ti-link', text: doc.source.no }] : [])], figs: [{ label: 'Borç', value: text.debit }, { label: 'Alacak', value: text.credit }] })
+    @!component('ui::components/record_header', { number: doc.number || 'Taslak', title: text.type, variant: doc.status === 'posted' ? 'primary' : 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, ...(doc.journalNo ? [{ icon: 'ti ti-book', text: 'Yevmiye madde no ' + doc.journalNo }] : []), ...(doc.source ? [{ icon: 'ti ti-link', text: doc.source.no }] : [])], figs: [{ label: 'Borç', value: text.debit }, { label: 'Alacak', value: text.credit }] })
   @else
     @!component('ui::components/page_header', { title: 'Yeni yevmiye fişi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Yevmiye fişleri', url: links.index }, { label: 'Yeni' }] })
   @end
@@ -32,6 +32,9 @@
   @if(noYear)
     @!component('ui::components/alert', { variant: 'warning', message: 'Mali yıl açılmamış; fiş kaydetmek için önce Dönem › Mali yıllar ve dönemler ekranından mali yılı açın.', layout: 'singleline' })
     <div style="height: 12px"></div>
+  @end
+  @if(approvalUrl)
+    <p style="margin: 0 0 12px">Bu fiş onay bekliyor; değiştirmek için <a href="{{ approvalUrl }}">onay talebini</a> geri çekin.</p>
   @end
   @if(reversedBy)
     <p style="margin: 0 0 12px">Bu fiş <a href="{{ reversedBy.href }}">{{ reversedBy.number }}</a> ile ters kaydedildi.</p>
@@ -49,6 +52,11 @@
       <datalist id="partner-codes">
         @each(p in options.partners)
           <option value="{{ p.code }}">{{ p.name }}</option>
+        @end
+      </datalist>
+      <datalist id="cost-center-codes">
+        @each(c in options.costCenters)
+          <option value="{{ c.code }}">{{ c.name }}</option>
         @end
       </datalist>
       <datalist id="currency-codes">
@@ -82,6 +90,7 @@
             @slot('header')
               <th scope="col">Hesap</th>
               <th scope="col">Cari</th>
+              <th scope="col">Masraf merkezi</th>
               <th scope="col">Açıklama</th>
               <th scope="col">Borç</th>
               <th scope="col">Alacak</th>
@@ -101,6 +110,9 @@
                 </td>
                 <td style="min-width: 140px">
                   @!component('ui::components/input', { name: field('partnerCode'), id: 'partner-' + i, value: l.partnerCode, size: 'sm', error: lerr('partnerId'), hint: l.partnerName, autocomplete: 'off', attributes: { list: 'partner-codes', 'aria-label': label('cari kodu') } })
+                </td>
+                <td style="min-width: 120px">
+                  @!component('ui::components/input', { name: field('costCenterCode'), id: 'cost-center-' + i, value: l.costCenterCode, size: 'sm', error: lerr('costCenterId'), autocomplete: 'off', attributes: { list: 'cost-center-codes', 'aria-label': label('masraf merkezi') } })
                 </td>
                 <td style="min-width: 180px">
                   @!component('ui::components/input', { name: field('description'), id: 'description-' + i, value: l.description, size: 'sm', error: lerr('description'), attributes: { 'aria-label': label('açıklama') } })
@@ -140,6 +152,7 @@
           @slot('header')
             <th scope="col">Hesap</th>
             <th scope="col">Cari</th>
+            <th scope="col">Masraf merkezi</th>
             <th scope="col">Açıklama</th>
             <th scope="col">Belge</th>
             <th scope="col">Döviz</th>
@@ -150,6 +163,7 @@
             <tr>
               <td><span class="ax-mono">{{ l.account }}</span> {{ l.name }}</td>
               <td>{{ l.partner }}</td>
+              <td class="ax-mono">{{ l.costCenter }}</td>
               <td>{{ l.description }}</td>
               <td>{{ l.document }}</td>
               <td style="white-space: nowrap">{{ l.currency }}</td>

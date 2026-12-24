@@ -1,7 +1,7 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { accountingTables } from './infrastructure/tables.ts'
-import { baseReferences } from './infrastructure/adapters/base.ts'
+import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { readFinanceEvent, registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
 import { productCategories } from './infrastructure/adapters/product.ts'
@@ -17,9 +17,14 @@ import { periodHandlers } from './application/periods.ts'
 import { entryHandlers } from './application/entries.ts'
 import { mappingHandlers } from './application/mapping.ts'
 import { postingHandlers } from './application/posting.ts'
+import { costCenterHandlers } from './application/cost-centers.ts'
+import { reportHandlers } from './application/reports.ts'
+import { settingsHandlers } from './application/settings.ts'
+import { vatOffsetHandlers } from './application/vat-offsets.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
+let commandBus: CommandBus | undefined
 let available: ((id: string) => boolean) | undefined
 
 export default defineModule({
@@ -28,11 +33,16 @@ export default defineModule({
       if (!queryBus) throw new Error('accounting modülü henüz hazır değil')
       return queryBus
     }
+    const commandsBus = () => {
+      if (!commandBus) throw new Error('accounting modülü henüz hazır değil')
+      return commandBus
+    }
     const deps: AccountingDeps = {
       t: accountingTables(ctx.data),
       partners: contactsPartners(bus),
       refs: baseReferences(bus),
       products: productCategories(bus, () => available?.('product') ?? false),
+      approvals: baseApprovals(commandsBus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
@@ -46,12 +56,18 @@ export default defineModule({
     const entries = entryHandlers(deps)
     const mapping = mappingHandlers(deps)
     const posting = postingHandlers(deps, readFinanceEvent)
+    const costCenters = costCenterHandlers(deps)
+    const settings = settingsHandlers(deps)
+    const vatOffsets = vatOffsetHandlers(deps)
     const commands: unknown[] = [
       ...accounts.commands,
       ...periods.commands,
       ...entries.commands,
       ...mapping.commands,
       ...posting.commands,
+      ...costCenters.commands,
+      ...settings.commands,
+      ...vatOffsets.commands,
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -60,6 +76,10 @@ export default defineModule({
       ...entries.queries,
       ...mapping.queries,
       ...posting.queries,
+      ...costCenters.queries,
+      ...settings.queries,
+      ...vatOffsets.queries,
+      ...reportHandlers(deps).queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -69,6 +89,7 @@ export default defineModule({
   },
   boot(ctx) {
     queryBus = ctx.queries
+    commandBus = ctx.commands
     available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('accounting modülü hazır')
   },

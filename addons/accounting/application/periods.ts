@@ -16,6 +16,7 @@ import {
 import type { CostSet } from '../domain/chart.ts'
 import { monthsOf, periodName, periodStart } from '../domain/periods.ts'
 import { loadChart } from './accounts.ts'
+import { renumberJournal } from './book.ts'
 import { loadDefaultRules } from './mapping.ts'
 import {
   DATE,
@@ -238,6 +239,7 @@ export function periodHandlers(deps: AccountingDeps) {
         locked_modules: modules.join(','),
         updated_at: ctx.now().toISOString(),
       })
+      if (status === 'locked') await renumberJournal(deps, p)
       ctx.publish(PeriodLockedV1, {
         periodId: p.id,
         startDate: p.start_date,
@@ -271,6 +273,7 @@ export function periodHandlers(deps: AccountingDeps) {
         locked_modules: '',
         updated_at: ctx.now().toISOString(),
       })
+      if (p.status === 'locked') await renumberJournal(deps, p)
       ctx.publish(PeriodReopenedV1, {
         periodId: p.id,
         startDate: p.start_date,

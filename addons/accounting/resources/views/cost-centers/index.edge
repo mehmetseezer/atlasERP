@@ -1,0 +1,31 @@
+{{-- Genel muhasebe · Kurulum · Masraf merkezleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Masraf merkezleri', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni masraf merkezi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Masraf merkezleri', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Masraf merkezleri' }], meta: [{ text: rows.length + ' merkez' }] })
+  @include('accounting::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td class="ax-mono" style="white-space: nowrap; padding-left: {{ r.indent }}px"><a href="{{ r.href }}">{{ r.code }}</a></td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.type }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-hierarchy', title: 'Masraf merkezi yok', description: 'Giderleri bölüm ya da birim bazında izlemek için masraf merkezi açın; fiş satırında seçilir.' })
+  @end
+@end

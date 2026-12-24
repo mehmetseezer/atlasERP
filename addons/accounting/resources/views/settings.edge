@@ -1,0 +1,22 @@
+{{-- Genel muhasebe · Kurulum · Muhasebe parametreleri --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Muhasebe parametreleri', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Muhasebe parametreleri', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Muhasebe parametreleri' }] })
+  @include('accounting::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Elle fiş ve KDV mahsubu', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Elle fiş' })
+          @!component('ui::components/input', { name: 'approvalThreshold', label: 'Onay eşiği (TRY)', value: values.approvalThreshold, placeholder: 'Onay aranmaz', error: err('approvalThreshold'), hint: 'Bu tutar ve üstündeki elle girilen fiş onaylanınca kesinleşir. Onaylayanlar, onay kurallarında "accounting.journal-entry" belge türüyle tanımlanır; kural yoksa fiş kesinleşmez. Boşsa onay aranmaz.', attributes: { inputmode: 'decimal' } })
+        @end
+        @component('ui::components/field_group', { title: 'KDV mahsubu hesapları' })
+          @!component('ui::components/input', { name: 'vatPayableAccountCode', label: 'Ödenecek KDV', value: values.vatPayableAccountCode, required: true, error: err('vatPayableAccountCode'), hint: '360 ya da alt hesabı.' })
+          @!component('ui::components/input', { name: 'vatCarriedAccountCode', label: 'Devreden KDV', value: values.vatCarriedAccountCode, required: true, error: err('vatCarriedAccountCode'), hint: '190 ya da alt hesabı.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

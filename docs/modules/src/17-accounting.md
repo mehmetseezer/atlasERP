@@ -21,20 +21,21 @@ Tek Düzen Muhasebe Sistemi'ne göre çift taraflı kayıt tutar. Kaynak modüll
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`. Finance'a sağladığı genişleme noktası: `finance.can-post-on-date` (dönem kilidi).
+Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`; elle fiş onayı için `base.approval-granted|rejected|withdrawn.v1`. Finance'a sağladığı genişleme noktası: `finance.can-post-on-date` (dönem kilidi).
 
 ## Varlıklar
 
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
-| **`accounting_accounts`** | Hesap | `code`, `name`, `parent_id`, `level`, `type` (`asset`, `liability`, `equity`, `income`, `expense`, `cost`, `memo`), `normal_balance` (`debit`, `credit`), `is_postable` (yalnızca en alt seviye), `requires_partner`, `requires_cost_center`, `currency_code` (dövizli hesap), `is_active` |
+| **`accounting_accounts`** | Hesap | `code`, `name`, `parent_id`, `level`, `type` (`asset`, `liability`, `equity`, `income`, `expense`, `cost`, `memo`), `normal_balance` (`debit`, `credit`), `is_postable` (yalnızca en alt seviye), `requires_partner`, `requires_cost_center` (masraf merkezi taşımayan finans belgesi bu hesaba işlenemez), `currency_code` (dövizli hesap), `is_active` |
 | `accounting_fiscal_years` | Mali yıl | `year`, `start_date`, `end_date`, `status` (`open`, `closing`, `closed`) |
 | `accounting_periods` | Dönem | `fiscal_year_id`, `month`, `status` (`open`, `soft_locked`, `locked`), `locked_modules` |
-| **`accounting_journal_entries`** | Yevmiye fişi | `number`, `journal_no` (yevmiye madde no, yıl içinde ardışık), `date`, `type` (`general`, `receipt`, `payment`, `opening`, `closing`, `adjustment`), `description`, `source` (modül, olay, belge), `status` (`draft`, `posted`, `reversed`), `reversal_of_id`, `posted_at` |
+| **`accounting_journal_entries`** | Yevmiye fişi | `number`, `journal_no` (yevmiye madde no, yıl içinde ardışık), `date`, `type` (`general`, `receipt`, `payment`, `opening`, `closing`, `adjustment`), `description`, `source` (modül, olay, belge), `status` (`draft`, `posted`, `reversed`), `reversal_of_id`, `posted_at`, `approval_request_id` (dolu taslak onay bekler) |
 | `accounting_journal_lines` | Fiş satırı | `entry_id`, `sequence`, `account_id`, `debit`, `credit`, `currency_code`, `amount_currency`, `rate`, `partner_id`, `cost_center_id`, `analytic_tags`, `description`, `document_type`, `document_no`, `document_date` (e-Defter için) |
 | **`accounting_mapping_rules`** | Hesap belirleme | `event_type`, `account_role`, `conditions` (JSON değil; ayrı koşul kolonları: `partner_group_id`, `product_category_id`, `tax_id`, `warehouse_id`, `cost_center_id`, `currency_code`), `account_id`, `priority` |
 | `accounting_cost_centers` | Masraf merkezi | `code`, `name`, `parent_id`, `type` (`production`, `service`, `admin`, `sales`), `cost_account_set` |
 | `accounting_posting_log` | Olay işleme kaydı | `event_id`, `event_type`, `entry_id`, `status` (`posted`, `failed`, `skipped`), `error` |
+| `accounting_settings` | Muhasebe parametreleri | `approval_threshold`, `vat_payable_account_id`, `vat_carried_account_id` |
 | `accounting_recurring_entries` | Dağıtım şablonu | `name`, `account_from`, `account_to`, `total`, `start`, `months`, `posted_count` |
 | `accounting_vat_returns` | KDV hazırlık | `period`, `status`, satır tablosu (matrah, vergi, tevkifat, indirim, devreden) |
 
@@ -50,7 +51,7 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
 
 1. Her fiş dengeli olmak zorundadır: borç toplamı = alacak toplamı (yerel para biriminde, 0 kuruş fark). Dengesiz fiş kesinleştirilemez.
 2. Yalnızca `is_postable` hesaplara kayıt yapılır. Fiş satırı olan hesaba alt hesap açılamaz (kayıtlar üst hesapta kalmasın). `requires_partner` hesaplarda satır cari ister (120, 320, 136, 336 vb.).
-3. Yevmiye madde numarası mali yıl içinde boşluksuz ve tarih sırasına uygun olmalıdır (VUK defter tutma kuralları); bu yüzden kesin `journal_no` dönem kapanışında veya e-Defter hazırlığında yeniden sıralama ile verilir, fiş numarası (`number`) ise kayıt anında verilir.
+3. Yevmiye madde numarası mali yıl içinde boşluksuz ve tarih sırasına uygun olmalıdır (VUK defter tutma kuralları); bu yüzden kesin `journal_no` dönem kapanışında veya e-Defter hazırlığında yeniden sıralama ile verilir (yılın başından itibaren kesintisiz tam kilitli dönemlerde kesindir, dönem yeniden açılınca geri alınır; açık dönemde yevmiye defteri geçici numara gösterir), fiş numarası (`number`) ise kayıt anında verilir.
 4. Olaydan fiş üretimi idempotenttir: aynı `event_id` ikinci kez işlenmez (Core inbox). Hesap belirleme kuralı bulunamazsa olay `failed` olarak kaydedilir, fiş oluşmaz ve çalışma alanında "eşlenemeyen olaylar" listesine düşer; kural eklendikten sonra yeniden işlenir. Muhasebeye alınmayacak olay gerekçeyle kapsam dışı (`skipped`) bırakılır. Kural seçimi: önce büyük öncelik, sonra koşulu çok olan, sonra koşulu en yakın üst gruba/kategoriye bağlı olan.
 5. Olay → fiş eşlemesi (varsayılan kurallar):
    - Satış faturası: 120 (borç, cari) / 600 veya 601 (alacak) / 391 (alacak, KDV). Yurt dışındaki cariye KDV hesaplanmayan satır 601'e yazılır. Tevkifatlı satışta tevkif edilen KDV 120 yerine 136'da izlenir; başka hesap istenirse kuralı değiştirilir.
@@ -64,11 +65,11 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
    - Bordro: 770/760/730 (borç brüt + işveren payı) / 335 (net), 360 (GV, DV), 361 (SGK), 368 (gerekirse).
 6. Olay iptali (`*-cancelled`) orijinal fişin ters fişini üretir; orijinal fiş silinmez. Olaydan üretilen fiş elle ters kaydedilemez, kaynak belge iptal edilir; ters fişin kendisi yeniden ters kaydedilemez.
 7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Yumuşak kilit olayı durdurmaz; belgeyi kesinleştirenin izni kaynak modülde denetlenmiştir. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.
-8. KDV mahsubu ay sonunda yapılır: 391 borç / 191 alacak; fark 360 (ödenecek) veya 190 (devreden) olur. Hazırlık tablosu beyanname satırlarını (matrah, oran, vergi, tevkifat kodu bazında) gösterir.
+8. KDV mahsubu ay sonunda yapılır: 391 borç / 191 alacak; fark 360 (ödenecek) veya 190 (devreden) olur. Hesaplanan KDV fazlaysa önce 190'daki önceki dönem devri kullanılır. Bakiye kümülatif olduğundan dönemler sırayla mahsup edilir, sondan başa iptal edilir; mahsuptan sonra döneme KDV kaydı girilirse mahsup iptal edilip yenilenir. Hazırlık tablosu beyanname satırlarını (matrah, oran, vergi, tevkifat kodu bazında) gösterir.
 9. Yıl sonu kapanışı: gelir-gider hesapları 690 Dönem Kârı veya Zararı'na kapatılır, 690 → 590/591 (ayar ile vergi karşılığı 691 ve 370), bilanço hesapları kapanış fişiyle kapatılır ve yeni yılın açılış fişi oluşturulur. Kapanış geri alınabilir (yetkiyle) ama yeni yılda kayıt varsa uyarı verir.
 10. Dövizli hesaplarda dönem sonu değerlemesi finance olayıyla gelir; muhasebe yalnızca fişini üretir.
 11. 7/A seçilmişse masraf merkezli giderler 710–770 hesaplarına, 7/B seçilmişse 790–798 çeşit hesaplarına yazılır; seçim mali yıl başında yapılır ve yıl içinde değiştirilemez.
-12. Elle girilen fişlerde `source` boştur ve onay kuralı uygulanabilir (tutar eşiği).
+12. Elle girilen fişlerde `source` boştur ve onay kuralı uygulanabilir (tutar eşiği): eşik ve üstündeki fiş `accounting.journal-entry` belge türünün onay kuralıyla onaya gider, onaylanınca kesinleşir; uygun kural yoksa kesinleşmez. Eşik boşsa onay aranmaz.
 
 ## Ekranlar ve menü
 
@@ -80,7 +81,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Fişler | Yevmiye fişleri, Fiş girişi, Ters kayıtlar, Eşlenemeyen olaylar, Dağıtım şablonları | Liste, Kayıt (satır tablosu hızlı giriş: hesap kodu ile başlayan arama, borç/alacak, cari, masraf merkezi) |
 | Defterler | Yevmiye defteri, Büyük defter, Hesap ekstresi | Rapor |
 | Mali tablolar | Mizan, Bilanço, Gelir tablosu | Rapor (dönem karşılaştırmalı) |
-| Vergi | KDV hazırlık, Ba/Bs hazırlık, Muhtasar (bordro kuruluysa) | Rapor, Kayıt |
+| Vergi | KDV mahsubu, KDV hazırlık, Ba/Bs hazırlık, Muhtasar (bordro kuruluysa) | Rapor, Kayıt |
 | Dönem | Mali yıllar ve dönemler, Dönem sonu işlemleri, Yıl sonu kapanışı | Kayıt, sihirbaz |
 | Kurulum | Hesap planı, Hesap belirleme kuralları, Masraf merkezleri, Muhasebe parametreleri | Liste (ağaç), Kayıt |
 
@@ -92,6 +93,9 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Komut | `LockPeriod(id, mode, modules?)`, `ReopenPeriod(id, reason)` | Yumuşak, tam ya da yalnızca kaynak modüle kilit; tam kilit için dönemde taslak fiş kalmamalıdır |
 | Sorgu | `IsPeriodOpen(date, module?)` | Dönem açık mı; genişleme noktasının arkasındaki sorgu |
 | Sorgu | `GetAccountBalance(accountCode, from, to, partnerId?)` | Raporlama ve portal dışı kullanım |
+| Sorgu | `GetJournalBook`, `GetGeneralLedger`, `GetAccountStatement`, `GetTrialBalance(from?, to?, level?)` | Defterler ve mizan; aralık tek mali yıl içindedir, devir o yılın kayıtlarındandır |
+| Komut | `CreateVatOffset(periodId)`, `CancelVatOffset(periodId, reason)` | Dönem sonu KDV mahsubu; `ListVatOffsets`, `GetVatOffset` ile önizlenir |
+| Komut | `CreateCostCenter`, `UpdateCostCenter`, `DeleteCostCenter`, `UpdateAccountingSettings` | Masraf merkezleri ve parametreler |
 | Sorgu | `GetEntriesBySource(source)` | Kaynak belge ekranında "muhasebe kaydı" paneli için |
 | Komut | `CreateMappingRule`, `UpdateMappingRule`, `DeleteMappingRule`, `LoadDefaultMappingRules` | Hesap belirleme kuralları |
 | Komut | `ReprocessPostingEvents(ids?)`, `SkipPostingEvent(id, reason)` | Eşlenemeyen olayları yeniden işler ya da kapsam dışı bırakır |
@@ -103,7 +107,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 
 ## İzinler
 
-`accounting.account.read|manage`, `accounting.entry.read|create|post|reverse`, `accounting.mapping.manage`, `accounting.period.lock|reopen`, `accounting.year.close`, `accounting.report`, `accounting.vat.manage`, `accounting.settings.manage`. Kayıt kuralı yoktur; muhasebe verisi şirket bazında bütündür. Dönem kilidini açma ayrı izindir ve etkinlik akışına gerekçeyle yazılır.
+`accounting.account.read|manage`, `accounting.entry.read|create|post|reverse`, `accounting.mapping.manage`, `accounting.period.lock|reopen`, `accounting.year.close`, `accounting.report.read`, `accounting.vat.manage`, `accounting.settings.manage`. Kayıt kuralı yoktur; muhasebe verisi şirket bazında bütündür. Dönem kilidini açma ayrı izindir ve etkinlik akışına gerekçeyle yazılır.
 
 ## Ayarlar
 

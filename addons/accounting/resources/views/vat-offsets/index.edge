@@ -1,0 +1,38 @@
+{{-- Genel muhasebe · Vergi · KDV mahsubu --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'KDV mahsubu', active: true }],
+    groups: [{ caption: 'Mali yıl', items: [{ text: String(year - 1), icon: 'ti ti-chevron-left', href: links.previous }, { text: String(year + 1), icon: 'ti ti-chevron-right', href: links.next }] }]
+  })
+  @!component('ui::components/page_header', { title: 'KDV mahsubu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Vergi' }, { label: 'KDV mahsubu' }], meta: [{ text: year + ' mali yılı' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Dönem</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Mahsup fişi</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            @if(r.isStale)
+              @!component('ui::components/badge', { text: 'Sonradan kayıt var', variant: 'danger' })
+            @end
+          </td>
+          <td>
+            @if(r.entry && r.entry.href)
+              <a href="{{ r.entry.href }}">{{ r.entry.number }}</a>
+            @elseif(r.entry)
+              {{ r.entry.number }}
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Mahsup, 191 ve 391 hesaplarının dönem sonu bakiyesini kapatır; fark 360 ya da 190 hesabına yazılır. Dönemler sırayla mahsup edilir.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: year + ' mali yılı açılmamış', description: 'Mahsup, açılmış mali yılın dönemlerinde yapılır.' })
+  @end
+@end

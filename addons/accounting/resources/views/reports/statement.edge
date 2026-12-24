@@ -1,0 +1,33 @@
+{{-- Genel muhasebe · Defterler · Hesap ekstresi --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Hesap ekstresi', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Hesap ekstresi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Defterler' }, { label: 'Hesap ekstresi' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    <datalist id="account-codes">
+      @each(a in options.accounts)
+        <option value="{{ a.code }}">{{ a.name }}</option>
+      @end
+    </datalist>
+    @!component('ui::components/input', { name: 'accountCode', label: 'Hesap', value: filter.accountCode, required: true, autocomplete: 'off', error: err('accountCode'), attributes: { list: 'account-codes' } })
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+    @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: filter.partnerId, options: options.partners, searchable: true, placeholder: 'Bütün cariler' })
+    @!component('ui::components/select', { name: 'costCenterId', label: 'Masraf merkezi', value: filter.costCenterId, options: options.costCenters, searchable: true, placeholder: 'Bütün merkezler' })
+  </form>
+  @if(report)
+    @let(s = report)
+    <h2 style="margin: 8px 0; font-size: 15px"><span class="ax-mono">{{ s.code }}</span> {{ s.name }}</h2>
+    @include('accounting::reports/_section')
+    <p class="ax-muted" style="margin: 12px 0 0">Alt hesaplar dahildir. B: borç bakiyesi, A: alacak bakiyesi.</p>
+  @elseif(!failure)
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-text', title: 'Hesap seçin', description: 'Hesap kodunu yazın ya da listeden seçin; alt hesapları da ekstreye girer.' })
+  @end
+@end

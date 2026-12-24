@@ -1,7 +1,8 @@
 /** Genel muhasebe · Çalışma alanı: taslak ve dengesiz fişler, dönem durumu. */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListFiscalYears, ListJournalEntries, ListPostingEvents } from '../../../contracts/index.ts'
-import { PERIOD_STATUS } from '../labels.ts'
+import { GetTrialBalance, ListFiscalYears, ListJournalEntries, ListPostingEvents, ListVatOffsets } from '../../../contracts/index.ts'
+import { trMoney } from '../form-errors.ts'
+import { PERIOD_STATUS, VAT_OFFSET_STATUS } from '../labels.ts'
 
 interface Tile {
   title: string
@@ -12,11 +13,13 @@ interface Tile {
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [canEntries, canAccounts, canSetup, canMapping, years] = await Promise.all([
+  const [canEntries, canAccounts, canSetup, canMapping, canReport, canVat, years] = await Promise.all([
     ctx.can('accounting.entry.read'),
     ctx.can('accounting.account.read'),
     ctx.can('accounting.settings.manage'),
     ctx.can('accounting.mapping.manage'),
+    ctx.can('accounting.report.read'),
+    ctx.can('accounting.vat.manage'),
     ctx.queries.ask(ListFiscalYears, {}),
   ])
   const tiles: Tile[] = []
@@ -67,8 +70,40 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Ters kayıtlar', href: ctx.url('reversals.index') })
     links.push({ label: 'Eşlenemeyen olaylar', href: ctx.url('postings.index') })
   }
+  if (canVat) {
+    const last = periods.filter((p) => p.endDate < today).sort((a, b) => (a.endDate < b.endDate ? 1 : -1))[0]
+    const vat = last
+      ? (await ctx.queries.ask(ListVatOffsets, { year: Number(last.endDate.slice(0, 4)) })).find((v) => v.periodId === last.id)
+      : undefined
+    if (vat)
+      tiles.push({
+        title: `${vat.periodName} KDV mahsubu`,
+        value: vat.isStale ? 'Yenilenmeli' : VAT_OFFSET_STATUS[vat.status]!.text,
+        icon: 'ti ti-receipt-tax',
+        href: ctx.url('vat-offsets.show', { id: vat.periodId }),
+        alert: vat.isStale || vat.status === 'pending',
+      })
+    links.push({ label: 'KDV mahsubu', href: ctx.url('vat-offsets.index') })
+  }
+  if (canReport) {
+    if (years.length) {
+      const trial = await ctx.queries.ask(GetTrialBalance, {})
+      tiles.push({
+        title: 'Mizan toplamı (yıl başından)',
+        value: trial.isBalanced ? trMoney(trial.totals.totalDebit) : 'Dengesiz',
+        icon: 'ti ti-scale',
+        href: ctx.url('reports.trial'),
+        alert: !trial.isBalanced,
+      })
+    }
+    links.push({ label: 'Mizan', href: ctx.url('reports.trial') })
+    links.push({ label: 'Yevmiye defteri', href: ctx.url('reports.journal') })
+    links.push({ label: 'Büyük defter', href: ctx.url('reports.ledger') })
+    links.push({ label: 'Hesap ekstresi', href: ctx.url('reports.statement') })
+  }
   links.push({ label: 'Mali yıllar ve dönemler', href: ctx.url('periods.index') })
   if (canAccounts) links.push({ label: 'Hesap planı', href: ctx.url('accounts.index') })
+  if (canAccounts) links.push({ label: 'Masraf merkezleri', href: ctx.url('cost-centers.index') })
   if (canMapping) links.push({ label: 'Hesap belirleme kuralları', href: ctx.url('mapping.index') })
   return respond.view('accounting::workspace', {
     started: years.length > 0,

@@ -1,0 +1,36 @@
+{{-- Genel muhasebe · Masraf merkezi --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Masraf merkezi' : 'Yeni masraf merkezi', active: true }],
+    groups: locked ? [] : [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'center-form' }, doc ? { text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'center-delete' } : { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: doc ? doc.code + ' ' + doc.name : 'Yeni masraf merkezi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Masraf merkezleri', url: links.index }, { label: doc ? doc.code : 'Yeni' }] })
+  @include('accounting::partials/_messages')
+  @if(doc && !locked)
+    <form id="center-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Masraf merkezi kalıcı olarak silinir." data-confirm-title="Masraf merkezini sil">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="center-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: v.code, required: true, readonly: locked, error: err('code') })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: v.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/checkbox', { name: 'isActive', value: 'true', checked: v.isActive, disabled: locked, label: 'Etkin' })
+        @end
+        @component('ui::components/field_group', { title: 'Sınıflama' })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: v.type, options: types, required: true, disabled: locked, error: err('type') })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst merkez', value: v.parentId, options: parents, searchable: true, placeholder: 'Yok', disabled: locked, error: err('parentId') })
+        @end
+      </div>
+    @end
+  </form>
+@end

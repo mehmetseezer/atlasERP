@@ -1,0 +1,51 @@
+{{-- Defter bölümü: devir, hareketler, yürüyen bakiye, toplam (değişken: s) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Tarih</th>
+    <th scope="col">Fiş</th>
+    <th scope="col">Alt hesap</th>
+    <th scope="col">Açıklama</th>
+    <th scope="col">Belge no</th>
+    <th scope="col" class="ax-num">Borç</th>
+    <th scope="col" class="ax-num">Alacak</th>
+    <th scope="col" class="ax-num">Bakiye</th>
+  @end
+  <tr>
+    <td colspan="7">Devir</td>
+    <td class="ax-num" style="white-space: nowrap">{{ s.opening }}</td>
+  </tr>
+  @each(l in s.lines)
+    <tr>
+      <td style="white-space: nowrap">{{ l.date }}</td>
+      <td style="white-space: nowrap">
+        @if(l.href)
+          <a href="{{ l.href }}">{{ l.number }}</a>
+        @else
+          {{ l.number }}
+        @end
+      </td>
+      <td class="ax-mono">{{ l.account }}</td>
+      <td>
+        {{ l.description }}
+        @if(l.detail)
+          <span class="ax-muted">{{ l.detail }}</span>
+        @end
+      </td>
+      <td>{{ l.document }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ l.debit }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ l.credit }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ l.balance }}</td>
+    </tr>
+  @end
+  @if(s.hidden)
+    <tr>
+      <td colspan="8" class="ax-muted">{{ s.hidden }} satır ekranda gösterilmedi; aralığı daraltın ya da dışa aktarın. Toplam bütün satırları içerir.</td>
+    </tr>
+  @end
+  <tr>
+    <td style="font-weight: 600" colspan="5">Toplam</td>
+    <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ s.debit }}</td>
+    <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ s.credit }}</td>
+    <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ s.balance }}</td>
+  </tr>
+@end

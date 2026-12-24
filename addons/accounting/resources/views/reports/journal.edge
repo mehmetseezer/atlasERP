@@ -1,0 +1,65 @@
+{{-- Genel muhasebe · Defterler · Yevmiye defteri --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yevmiye defteri', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Yevmiye defteri', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Defterler' }, { label: 'Yevmiye defteri' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+  </form>
+  @if(report && report.count)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Hesap</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col">Belge</th>
+        <th scope="col" class="ax-num">Borç</th>
+        <th scope="col" class="ax-num">Alacak</th>
+      @end
+      @each(e in report.entries)
+        <tr>
+          <td colspan="3">
+            <strong>{{ e.no }}{{ e.isFinal ? '' : '*' }}</strong> · {{ e.date }} ·
+            @if(e.href)
+              <a href="{{ e.href }}">{{ e.number }}</a>
+            @else
+              {{ e.number }}
+            @end
+            · {{ e.type }}{{ e.description ? ' · ' + e.description : '' }}
+          </td>
+          <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ e.debit }}</td>
+          <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ e.credit }}</td>
+        </tr>
+        @each(l in e.lines)
+          <tr>
+            <td style="padding-left: 28px"><span class="ax-mono">{{ l.account }}</span> {{ l.name }}</td>
+            <td>{{ l.detail }}</td>
+            <td>{{ l.document }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ l.debit }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ l.credit }}</td>
+          </tr>
+        @end
+      @end
+      <tr>
+        <td style="font-weight: 600" colspan="3">Toplam ({{ report.count }} fiş)</td>
+        <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ report.totalDebit }}</td>
+        <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ report.totalCredit }}</td>
+      </tr>
+    @end
+    @if(report.hidden)
+      <p class="ax-muted" style="margin: 12px 0 0">{{ report.hidden }} fiş ekranda gösterilmedi; aralığı daraltın ya da dışa aktarın. Toplam bütün fişleri içerir.</p>
+    @end
+    @if(report.provisional)
+      <p class="ax-muted" style="margin: 12px 0 0">* Madde numarası geçicidir. Yılın başından itibaren dönemler sırayla tam kilitlenince kesinleşir.</p>
+    @end
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-book', title: 'Bu aralıkta kesinleşmiş fiş yok', description: 'Taslak fişler deftere girmez.' })
+  @end
+@end

@@ -55,6 +55,14 @@
       {
         "name": "accounting_posting_log",
         "scope": "company"
+      },
+      {
+        "name": "accounting_cost_centers",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_settings",
+        "scope": "company"
       }
     ]
   },
@@ -81,7 +89,10 @@
       "finance.cash-entry-posted.v1",
       "finance.cash-entry-cancelled.v1",
       "finance.bank-transfer-posted.v1",
-      "finance.bank-transfer-cancelled.v1"
+      "finance.bank-transfer-cancelled.v1",
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1"
     ]
   },
   "permissions": [
@@ -94,6 +105,8 @@
     "accounting.entry.reverse",
     "accounting.entry.record",
     "accounting.mapping.manage",
+    "accounting.report.read",
+    "accounting.vat.manage",
     "accounting.period.lock",
     "accounting.period.reopen",
     "accounting.settings.manage"

@@ -12,7 +12,7 @@ import {
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { ACCOUNT_TYPE } from '../labels.ts'
 
-type Values = { code: string; name: string; currencyCode: string; requiresPartner: boolean; isActive: boolean }
+type Values = { code: string; name: string; currencyCode: string; requiresPartner: boolean; requiresCostCenter: boolean; isActive: boolean }
 type Extra = { failure?: FormFailure; saved?: string }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -82,6 +82,7 @@ const valuesOf = (a: AccountDto): Values => ({
   name: a.name,
   currencyCode: a.currencyCode ?? '',
   requiresPartner: a.requiresPartner,
+  requiresCostCenter: a.requiresCostCenter,
   isActive: a.isActive,
 })
 const load = (ctx: HttpRequestContext) => ctx.queries.ask(GetAccount, { id: ctx.params.id! })
@@ -99,6 +100,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
       name: '',
       currencyCode: parent?.currencyCode ?? '',
       requiresPartner: parent?.requiresPartner ?? false,
+      requiresCostCenter: parent?.requiresCostCenter ?? false,
       isActive: true,
     },
     {}
@@ -116,6 +118,7 @@ async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse>
     name: str(ctx.body.name),
     currencyCode: str(ctx.body.currencyCode),
     requiresPartner: flag(ctx.body.requiresPartner),
+    requiresCostCenter: flag(ctx.body.requiresCostCenter),
     isActive: flag(ctx.body.isActive),
   }
   const { code, ...input } = values

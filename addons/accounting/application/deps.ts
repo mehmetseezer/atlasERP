@@ -1,7 +1,7 @@
 /** Uygulama katmanının bağımlılıkları, erişim tanımları ve ortak girdi okuyucuları. */
 import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
-import type { Partners, Products, References } from './ports/catalog.ts'
+import type { Approvals, Partners, Products, References } from './ports/catalog.ts'
 import type { AccountingTables } from './tables.ts'
 
 export interface AccountingDeps {
@@ -9,6 +9,7 @@ export interface AccountingDeps {
   readonly partners: Partners
   readonly refs: References
   readonly products: Products
+  readonly approvals: Approvals
 }
 
 export type Ctx = Omit<HandlerContext, 'publish'>
@@ -23,6 +24,10 @@ export const PERIOD_RESOURCE = 'accounting.period'
 export const RULE_RESOURCE = 'accounting.mapping-rule'
 export const POSTING_RESOURCE = 'accounting.posting-event'
 export const FISCAL_YEAR_RESOURCE = 'accounting.fiscal-year'
+export const COST_CENTER_RESOURCE = 'accounting.cost-center'
+export const SETTINGS_RESOURCE = 'accounting.settings'
+/** Onay kuralının belge türü */
+export const APPROVAL_ENTRY = 'accounting.journal-entry'
 export const ENTRY_SEQUENCE = {
   code: 'accounting.journal-entry',
   pattern: 'YF-{YYYY}-{SEQ:6}',
