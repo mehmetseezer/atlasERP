@@ -3,7 +3,7 @@
   <div class="ax-msgbar__body"><span x-text="error"></span></div>
 </div>
 <datalist id="builder-icons">
-  @each(name in icons)
+  @each(name in (typeof icons === 'undefined' ? [] : icons))
     <option value="{{ 'ti ti-' + name }}"></option>
   @end
 </datalist>

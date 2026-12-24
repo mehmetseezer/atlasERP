@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'crm',
     label: 'Müşteri ilişkileri',
-    icon: 'ti ti-target-arrow',
+    icon: 'svg:crm',
     route: 'workspace.index',
     order: 500,
     children: [

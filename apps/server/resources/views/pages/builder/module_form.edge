@@ -16,9 +16,34 @@
           @!component('ui::components/input', { id: 'm-desc', label: 'Açıklama', attributes: { 'x-model': 'head.description' } })
         @end
         @component('ui::components/field_group', { title: 'Menü' })
-          @!component('ui::components/input', { id: 'm-icon', label: 'Simge', placeholder: 'ti ti-apps', hint: 'Yazdıkça simge setinden önerir.', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
           @!component('ui::components/input', { id: 'm-order', type: 'number', label: 'Sıra', placeholder: '500', min: 1, attributes: { 'x-model': 'head.order' } })
         @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'İkon', open: true })
+      <div class="ax-iconpick" data-testid="builder-icon">
+        <img class="ax-iconpick__preview" :src="'{{ iconBase }}/' + head.iconShape + '-' + head.iconColor + '.svg'" alt="Seçilen ikon" />
+        <div>
+          <fieldset>
+            <legend>Biçim</legend>
+            @each(s in shapes)
+              <label title="{{ s.label }}">
+                <input type="radio" name="iconShape" value="{{ s.id }}" aria-label="{{ s.label }}" x-model="head.iconShape" />
+                <img :src="'{{ iconBase }}/{{ s.id }}-' + head.iconColor + '.svg'" alt="" />
+              </label>
+            @end
+          </fieldset>
+          <fieldset>
+            <legend>Renk</legend>
+            @each(c in colors)
+              <label title="{{ c.label }}">
+                <input type="radio" name="iconColor" value="{{ c.id }}" aria-label="{{ c.label }}" x-model="head.iconColor" />
+                <img :src="'{{ iconBase }}/' + head.iconShape + '-{{ c.id }}.svg'" alt="" />
+              </label>
+            @end
+          </fieldset>
+          <p class="ax-muted">Modülün klasörüne icon.svg olarak yazılır. Kendi çiziminizi kullanmak isterseniz bu dosyayı değiştirin.</p>
+        </div>
       </div>
     @end
     @include('pages/builder/partials/_preview')

@@ -16,10 +16,15 @@ import {
   diffLines,
   FIELD_TYPES,
   FieldSpecError,
+  ICON_COLORS,
+  ICON_SHAPES,
+  isIconColor,
+  isIconShape,
   makeEntityFrom,
   makePageFrom,
   makeSettingsFrom,
   NOT_IN_LINES,
+  moduleIcon,
   moduleLayout,
   moduleNew,
   PlanError,
@@ -175,7 +180,31 @@ function moduleList(ctx: HttpContext) {
 }
 
 const newModule = (ctx: HttpContext) =>
-  ctx.view.render('pages/builder/module_form', { icons: ICONS, links: { back: HOME }, design: { kind: 'module' } })
+  ctx.view.render('pages/builder/module_form', {
+    shapes: choices(ICON_SHAPES),
+    colors: choices(ICON_COLORS),
+    iconBase: `${HOME}/icons`,
+    links: { back: HOME },
+    design: { kind: 'module', ...suggestedIcon() },
+  })
+
+const choices = (set: Record<string, { label: string }>) => Object.entries(set).map(([id, { label }]) => ({ id, label }))
+
+/** Yeni modül formu her modülde sıradaki biçim ve renkle açılır; art arda açılan modüller birbirine benzemez. */
+function suggestedIcon(): { iconShape: string; iconColor: string } {
+  const count = locations().reduce((n, l) => n + readdirSync(join(l.root, l.addons)).length, 0)
+  const at = (set: object) => Object.keys(set)[count % Object.keys(set).length]!
+  return { iconShape: at(ICON_SHAPES), iconColor: at(ICON_COLORS) }
+}
+
+/** İkon önizlemesi: /_dev/builder/icons/<biçim>-<renk>.svg */
+function iconPreview(ctx: HttpContext) {
+  const [, shape = '', color = ''] = /^([a-z]+)-([a-z]+)\.svg$/.exec(String(ctx.params.file)) ?? []
+  if (!isIconShape(shape) || !isIconColor(color)) return ctx.response.status(404).send('')
+  ctx.response.header('Content-Type', 'image/svg+xml')
+  ctx.response.header('Cache-Control', 'private, max-age=3600')
+  return ctx.response.send(moduleIcon(shape, color))
+}
 
 async function modulePage(ctx: HttpContext, error?: string) {
   const id = String(ctx.params.module)
@@ -306,14 +335,14 @@ function planOf(ctx: HttpContext): { plan: Plan; module: string } {
     const text = (key: string) => (typeof p[key] === 'string' && p[key].trim() ? { [key]: p[key].trim() } : {})
     const id = typeof p.id === 'string' ? p.id.trim() : ''
     if (locations().some((l) => existsSync(join(l.root, l.addons, id || '?')))) throw new PlanError(`"${id}" zaten var.`)
-    assertIcon(p.icon)
     const order = Number(p.order)
     const plan = moduleNew({
       ...locations()[0]!,
       id,
       ...text('name'),
       ...text('description'),
-      ...text('icon'),
+      ...text('iconShape'),
+      ...text('iconColor'),
       ...(Number.isInteger(order) && order > 0 ? { order } : {}),
     })
     return { plan, module: id }
@@ -424,6 +453,7 @@ async function database(ctx: HttpContext) {
 export function registerBuilderRoutes(): void {
   router.get(HOME, guarded(moduleList)).as('dev.builder')
   router.get(`${HOME}/new`, guarded(newModule)).as('dev.builder.new')
+  router.get(`${HOME}/icons/:file`, guarded(iconPreview)).as('dev.builder.icon')
   router.post(`${HOME}/preview`, guarded(preview)).as('dev.builder.preview')
   router.post(`${HOME}/apply`, guarded(apply)).as('dev.builder.apply')
   router.get(`${HOME}/modules/:module`, guarded((ctx) => modulePage(ctx))).as('dev.builder.module')

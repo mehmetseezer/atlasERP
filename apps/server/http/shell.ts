@@ -23,7 +23,7 @@ export const BUILDER_PERMISSION = 'base.settings.manage'
 export const BUILDER_MENU: ShellMenu = {
   id: 'dev.builder',
   name: 'Module builder',
-  icon: 'ti ti-code',
+  icon: '/_dev/builder/icons/knot-slate.svg',
   route: '/_dev/builder',
   sequence: 9999,
   module: 'dev',
@@ -114,8 +114,9 @@ export function resolvePageTitle(menus: ShellMenu[] | undefined, path: string): 
  * sayfaya giden alt menünün, yoksa ilk alt menünün ikonu verilir.
  */
 function classIcon(menu: ShellMenu): string {
-  if (!menu.icon.startsWith('svg:')) return menu.icon
-  const items = flatten(menu.children).filter((m) => !m.icon.startsWith('svg:'))
+  const isClass = (m: ShellMenu) => m.icon.startsWith('ti ')
+  if (isClass(menu)) return menu.icon
+  const items = flatten(menu.children).filter(isClass)
   return (items.find((m) => m.route === menu.route && !m.children.length) ?? items[0])?.icon ?? 'ti ti-apps'
 }
 

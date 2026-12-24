@@ -90,12 +90,16 @@ describe('module builder arayüzü', () => {
   it('modülü açar: önizleme yazmaz, eski özetle kaydetme reddedilir', async () => {
     expect((await client.get(HOME)).text).toContain('Satış')
     expect((await client.get(`${HOME}/new`)).status).toBe(200)
-    const form = { kind: 'module', payload: JSON.stringify({ id: 'servis', name: 'Servis' }) }
+    const form = { kind: 'module', payload: JSON.stringify({ id: 'servis', name: 'Servis', iconShape: 'ring', iconColor: 'teal' }) }
     const { body } = await send('preview', form)
     expect(body.files.map((f) => f.path)).toContain('addons/servis/module.json')
     expect(existsSync(at('module.json'))).toBe(false)
     expect((await send('apply', { ...form, digest: 'eski' })).status).toBe(409)
     expect((await send('apply', { ...form, digest: body.digest })).body.redirect).toBe(`${HOME}/modules/servis?saved=1`)
+    const icon = await client.get(`${HOME}/icons/ring-teal.svg`)
+    expect(icon.headers.get('content-type')).toContain('image/svg+xml')
+    expect(readFileSync(at('icon.svg'), 'utf8')).toBe(icon.text)
+    expect((await client.get(`${HOME}/icons/ring-gold.svg`)).status).toBe(404)
     expect((await send('preview', form)).status).toBe(422)
     for (const id of ['../x', 'base', 'Servis'])
       expect((await send('preview', { kind: 'module', payload: JSON.stringify({ id }) })).status, id).toBe(422)

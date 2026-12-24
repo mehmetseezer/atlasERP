@@ -1,6 +1,7 @@
 /** @atlas/cli — atlas CLI (Bölüm 9) ve module builder üreteçleri (Modül Kitapçığı "Module builder"). */
 export { run, parseArgs, type CliIo } from './cli.ts'
 export { moduleNew, type ModuleOptions } from './generators/module.ts'
+export { ICON_COLORS, ICON_SHAPES, isIconColor, isIconShape, moduleIcon } from '../templates/module/icon.ts'
 export { contractChoices, makeEntity, makeEntityFrom, moduleLayout, relationChoices, updateEntityFrom, type EntityOptions } from './generators/entity.ts'
 export { makeSettings, makeSettingsFrom, updateSettingsFrom, type SettingsOptions } from './generators/settings.ts'
 export {

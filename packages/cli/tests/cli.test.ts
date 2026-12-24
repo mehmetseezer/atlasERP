@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkDefinition, parseFields, readDefinition, run } from '../src/index.ts'
+import { checkDefinition, moduleIcon, parseFields, readDefinition, run } from '../src/index.ts'
 import { column, pascal, plural } from '../src/naming.ts'
 import { moduleLayout } from '../src/generators/entity.ts'
 import { insertAt } from '../src/plan.ts'
@@ -110,6 +110,22 @@ describe('atlas komutu', () => {
     expect(result).toMatchObject({ ok: true, dryRun: true })
     expect(result.files.map((f) => f.path)).toContain('addons/depo/module.json')
     expect(existsSync(join(dir, 'addons/depo'))).toBe(false)
+  })
+
+  it('module:new modülün klasörüne icon.svg çizer; --icon verilirse simge sınıfı kullanır', () => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-cli-'))
+    const lines: string[] = []
+    const read = (path: string) => readFileSync(join(dir, 'addons', path), 'utf8')
+    expect(run(['module:new', 'depo'], io(lines))).toBe(0)
+    expect(read('depo/registration/navigation.ts')).toContain("icon: 'svg:depo'")
+    expect(read('depo/icon.svg')).toMatch(/^<svg [^>]*viewBox="0 0 48 48"/)
+    expect(run(['module:new', 'servis', '--icon-shape', 'knot', '--icon-color', 'red'], io(lines))).toBe(0)
+    expect(read('servis/icon.svg')).toBe(moduleIcon('knot', 'red'))
+    expect(run(['module:new', 'filo', '--icon', 'ti ti-box'], io(lines))).toBe(0)
+    expect(read('filo/registration/navigation.ts')).toContain("icon: 'ti ti-box'")
+    expect(existsSync(join(dir, 'addons/filo/icon.svg'))).toBe(false)
+    expect(run(['module:new', 'kalite', '--icon-shape', 'toString'], io(lines))).toBe(2)
+    expect(run(['module:new', 'kalite', '--icon-color', 'gold'], io(lines))).toBe(2)
   })
 
   it('make:entity manifest ve kayıt dosyalarını günceller', () => {
