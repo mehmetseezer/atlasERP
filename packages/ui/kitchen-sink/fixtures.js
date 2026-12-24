@@ -22,6 +22,20 @@ export function kitchenSinkFixtures() {
       { name: 'Taslak', value: 'draft', isSelected: false },
       { name: 'Onaylandı', value: 'confirmed', isSelected: true },
     ],
+    customFields: [
+      {
+        code: 'segment',
+        label: 'Segment',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'a', label: 'A sınıfı' },
+          { value: 'b', label: 'B sınıfı' },
+        ],
+      },
+      { code: 'visit', label: 'Ziyaret günü', type: 'date', required: false },
+      { code: 'vip', label: 'Öncelikli müşteri', type: 'boolean', required: false },
+    ],
     tabs: [
       { id: 'general', label: 'Genel', icon: 'ti ti-info-circle' },
       { id: 'lines', label: 'Satırlar', icon: 'ti ti-list', count: 12 },

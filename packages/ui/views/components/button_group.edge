@@ -1,0 +1,28 @@
+{{--
+  Atlas v4 — Düğme grubu (Fluent 2: bitişik düğmeler, bölünmüş düğme, alan + düğme)
+  Yalnızca birbirine bağlı seçenekler için kullanılır; formdaki Kaydet / Vazgeç çifti grup değildir.
+  Props:
+    label: erişilebilir ad
+    items: [{ text?, icon?, href?, variant?, selected?, title?, type?, disabled?, attributes? }]
+    size ('sm'|'md'|'lg'), class
+  Slot: main — items yerine ya da ardından; .ax-btn, .ax-input ve .ax-control doğrudan çocuk olmalıdır.
+--}}
+@let(items = $props.get('items') || [])
+<div class="ax-btn-group {{ $props.get('class') || '' }}" role="group" {{ $props.get('label') ? html.attrs({ 'aria-label': $props.get('label') }) : '' }}>
+  @each(item in items)
+    @!component('ui::components/button', {
+      text: item.text,
+      icon: item.icon,
+      href: item.href,
+      type: item.type || 'button',
+      variant: item.variant || 'secondary',
+      size: $props.get('size') || 'md',
+      selected: item.selected,
+      disabled: item.disabled,
+      attributes: Object.assign({}, item.title || !item.text ? { title: item.title, 'aria-label': item.title || item.text } : {}, item.attributes || {}),
+    })
+  @end
+  @if($slots.main)
+    {{{ await $slots.main() }}}
+  @end
+</div>

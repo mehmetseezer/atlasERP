@@ -148,6 +148,11 @@ html.no-motion *::after {
     transform: rotate(360deg);
   }
 }
+@keyframes ax-spin-twice {
+  to {
+    transform: rotate(720deg);
+  }
+}
 @keyframes ax-shimmer {
   0% {
     background-position: -200% 0;
@@ -183,13 +188,9 @@ html.no-motion *::after {
   border: 1px solid var(--ax-border-strong);
   border-bottom-color: var(--ax-stroke-accessible);
   border-radius: var(--ax-r-md);
-  background: var(--ax-surface);
   color: var(--ax-fg);
   font: var(--ax-body1);
   outline: none;
-}
-.atlas-input:focus {
-  border-bottom: 2px solid var(--ax-primary);
 }
 .fluent-acrylic {
   background: var(--ax-surface);
