@@ -187,6 +187,7 @@ const headerValues = (ctx: HttpRequestContext): Values => {
     'customerPoNo',
     'customerPoDate',
     'requestedDate',
+    'warehouseId',
     'invoicePolicy',
     'notesCustomer',
     'notesInternal',
@@ -197,7 +198,9 @@ const headerValues = (ctx: HttpRequestContext): Values => {
 /** Boş alanlar gönderilmez: komut varsayılanı cari kartından ve ayarlardan alır. */
 const headerInput = (kind: Kind, v: Values) => {
   const allowed =
-    kind === 'quotation' ? ['validUntil'] : ['customerPoNo', 'customerPoDate', 'requestedDate', 'invoicePolicy']
+    kind === 'quotation'
+      ? ['validUntil']
+      : ['customerPoNo', 'customerPoDate', 'requestedDate', 'warehouseId', 'invoicePolicy']
   const common = [
     'contactPersonId',
     'invoiceAddressId',
@@ -231,6 +234,7 @@ const valuesOf = (d: Detail): Values => ({
   customerPoNo: 'customerPoNo' in d ? d.customerPoNo : '',
   customerPoDate: 'customerPoDate' in d ? d.customerPoDate : '',
   requestedDate: 'requestedDate' in d ? d.requestedDate : '',
+  warehouseId: 'warehouseId' in d ? (d.warehouseId ?? '') : '',
   invoicePolicy: 'invoicePolicy' in d ? d.invoicePolicy : '',
   notesCustomer: d.notesCustomer,
   notesInternal: d.notesInternal,
@@ -451,6 +455,7 @@ async function form(
         users: opt(lookups.users, (u) => ({ value: u.id, label: u.name })),
         units: opt(lookups.units, (u) => ({ value: u.code, label: u.name, sublabel: u.code })),
         lostReasons: opt(lookups.lostReasons, (r) => ({ value: r.id, label: r.name })),
+        warehouses: opt(lookups.warehouses, (w) => ({ value: w.id, label: w.name, sublabel: w.code })),
         addresses: (defaults?.addresses ?? []).map((a) => ({ value: a.id, label: a.text })),
         people: (defaults?.people ?? []).map((p) => ({ value: p.id, label: p.name })),
         lineTypes: [

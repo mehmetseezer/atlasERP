@@ -72,7 +72,7 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 ## İş kuralları
 
 1. Fatura numarası `PostInvoice` anında `core_sequences`'tan, şirket ve fatura türü serisine göre alınır; taslakta numara yoktur. e-Belge kullanan şirkette numara biçimini `edocument` sağlar (genişleme noktası `finance.invoice-numbering`): 3 harf seri + 4 hane yıl + 9 hane sıra.
-2. Vergi hesabı satır bazında yapılır, yuvarlama satırda değil vergi dökümünde (vergi oranı bazında toplam) yapılır; fark en büyük satıra dağıtılır. Kuruş farkı belge toplamı ile vergi dökümü arasında 0 olmak zorundadır.
+2. Vergi ve tevkifat satır bazında hesaplanır ve satırda kuruşa yuvarlanır (Bölüm 3, "Yuvarlama"). Vergi dökümü ve belge toplamı satırların toplamıdır, yeniden yuvarlanmaz; böylece sipariş ile faturası kuruşu kuruşuna aynıdır. Belge toplamı ile vergi dökümü arasındaki fark 0 olmak zorundadır.
 3. Tevkifat: satırda tevkifat kodu varsa `withheld_amount = KDV × oran` (ör. 9/10, 7/10, 5/10, 2/10). Satıcı olarak düzenlenen tevkifatlı faturada alıcı tutarı ödemez; tahsil edilecek tutar `total − withholding_total` olur. Alıcı olarak kaydedilen tevkifatlı faturada tevkif edilen KDV, beyan için ayrıca raporlanır (2 No.lu KDV).
 4. İrsaliyeli fatura veya irsaliyeye bağlı fatura: `dispatch_refs` doldurulur. Sevk tarihinden itibaren 7 gün içinde fatura düzenlenmesi gerekir (VUK 231/5); 7 günü geçen sevkler çalışma alanında uyarı olarak çıkar. Bu kural sevk bilgisini kaynak modülden (sales) gelen komut verisinden alır.
 5. Kesinleşmiş fatura değiştirilemez. Düzeltme iade faturası veya iptal ile yapılır. e-Belge gönderilmiş faturanın iptali `edocument`'in onayına bağlıdır (genişleme noktası `finance.can-cancel-invoice` bir "hayır" ve gerekçe dönebilir).
@@ -158,7 +158,7 @@ Fatura, fatura satırı, tahsilat/ödeme, çek/senet, banka hesabı.
 
 ## Kabul kriterleri
 
-1. 3 satırlı, iki farklı KDV oranlı faturada vergi dökümü oran bazında yuvarlanır ve belge toplamı ile döküm arasında 0,00 fark vardır.
+1. 3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır, vergi dökümü oran bazında satırların toplamıdır ve belge toplamı ile döküm arasında 0,00 fark vardır.
 2. 10.000 TL + %20 KDV, 9/10 tevkifatlı satış faturası: KDV 2.000, tevkif edilen 1.800, tahsil edilecek 10.200.
 3. Kesinleşmiş fatura düzenleme ekranında salt okunurdur; düzenleme isteği 409 döner.
 4. 3 açık faturalı cariye gelen tahsilat FIFO ile en eski faturadan başlayarak kapatır; artan tutar avans kalır.

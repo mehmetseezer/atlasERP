@@ -49,6 +49,8 @@ export type OrderRow = HeaderRow & {
   customer_po_date: string
   requested_date: string
   committed_date: string
+  /** Sevk deposu; boşsa stock modülünün ana deposu */
+  warehouse_id: string | null
   invoice_policy: InvoicePolicy
   delivery_status: 'none' | 'partial' | 'full'
   invoice_status: 'none' | 'to_invoice' | 'partial' | 'full'

@@ -406,6 +406,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
           returnNo: row.number,
           customerId: row.customer_id,
           date: today(ctx),
+          warehouseId: order.warehouse_id,
           lines: lines.map((l) => ({
             lineId: l.id,
             variantId: l.variant_id!,

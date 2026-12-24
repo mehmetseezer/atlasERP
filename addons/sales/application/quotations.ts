@@ -483,6 +483,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         customer_po_date: '',
         requested_date: '',
         committed_date: '',
+        warehouse_id: null,
         invoice_policy: terms?.invoice_policy ?? settings.default_invoice_policy,
         delivery_status: 'none',
         invoice_status: 'none',

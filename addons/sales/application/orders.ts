@@ -97,6 +97,7 @@ export function toOrder(o: OrderRow, names: Names): SalesOrderDto {
     customerPoNo: o.customer_po_no,
     customerPoDate: o.customer_po_date,
     requestedDate: o.requested_date,
+    warehouseId: o.warehouse_id,
     invoicePolicy: o.invoice_policy,
     deliveryStatus: o.delivery_status,
     invoiceStatus: o.invoice_status,
@@ -145,6 +146,7 @@ function readOrder(input: unknown): SalesOrderInput {
   const customerPoNo = r.text('customerPoNo', { max: 60 })
   const customerPoDate = date('customerPoDate')
   const requestedDate = date('requestedDate')
+  const warehouseId = r.text('warehouseId', { pattern: ID })
   const policy = r.text('invoicePolicy')
   if (policy && policy !== 'ordered' && policy !== 'delivered')
     r.issues.push({ path: 'invoicePolicy', message: 'geçersiz' })
@@ -155,9 +157,29 @@ function readOrder(input: unknown): SalesOrderInput {
     ...(customerPoNo ? { customerPoNo } : {}),
     ...(customerPoDate ? { customerPoDate } : {}),
     ...(requestedDate ? { requestedDate } : {}),
+    ...(warehouseId ? { warehouseId } : {}),
     ...(policy ? { invoicePolicy: policy as 'ordered' | 'delivered' } : {}),
     ...(lines.length ? { lines } : {}),
   }
+}
+
+/**
+ * Siparişin sevk deposu: etkin bir depo olmalı. Depoları göremeyen kullanıcı depoyu değiştiremez;
+ * formunda alan olmadığı için kayıtlı depo korunur.
+ */
+async function resolveWarehouse(deps: SalesDeps, wanted: string | undefined, current: string | null) {
+  const fail = (message: string) => new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message }])
+  if (!deps.modules.has('stock')) {
+    if (wanted && wanted !== current) throw fail('stok modülü kurulu değil')
+    return current
+  }
+  const all = await deps.stock.warehouses()
+  if (!all) {
+    if (wanted && wanted !== current) throw fail('depoları görme izniniz yok')
+    return current
+  }
+  if (wanted && !all.some((w) => w.id === wanted)) throw fail('etkin depo bulunamadı')
+  return wanted ?? null
 }
 
 async function computeLines(
@@ -341,6 +363,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
         customer_po_date: input.customerPoDate ?? '',
         requested_date: input.requestedDate ?? '',
         committed_date: '',
+        warehouse_id: await resolveWarehouse(deps, input.warehouseId, null),
         invoice_policy: input.invoicePolicy ?? terms?.invoice_policy ?? settings.default_invoice_policy,
         delivery_status: 'none',
         invoice_status: 'none',
@@ -385,6 +408,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
         customer_po_no: input.customerPoNo ?? '',
         customer_po_date: input.customerPoDate ?? '',
         requested_date: input.requestedDate ?? '',
+        warehouse_id: await resolveWarehouse(deps, input.warehouseId, before.warehouse_id),
         invoice_policy: input.invoicePolicy ?? before.invoice_policy,
         ...totalsPatch(built.totals, header.currency_code, header.rate),
         updated_at: ctx.now().toISOString(),

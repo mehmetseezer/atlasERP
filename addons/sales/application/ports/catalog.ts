@@ -169,12 +169,16 @@ export interface Modules {
 
 /** stock (opsiyonel): sevk ve iade girişi emirleri (Modül Kitapçığı sales, "Bağımlılıklar"). */
 export interface StockOrders {
+  /** Etkin depolar; kullanıcı depoları göremiyorsa `undefined`. */
+  warehouses(): Promise<ReadonlyArray<{ id: string; code: string; name: string }> | undefined>
   /** Sevk emri açar; stoklu olmayan satırların kimliklerini döner (bunlar sevk edilmiş sayılır). */
   deliver(input: {
     orderId: string
     orderNo: string
     customerId: string
     date: string
+    /** Boşsa ana depo */
+    warehouseId: string | null
     /** Kalan miktar için yeni emir (önceki emir iptal edilmişse) */
     remainder?: boolean
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
@@ -189,6 +193,7 @@ export interface StockOrders {
     returnNo: string
     customerId: string
     date: string
+    warehouseId: string | null
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string; damaged: boolean }>
   }): Promise<string | null>
 }

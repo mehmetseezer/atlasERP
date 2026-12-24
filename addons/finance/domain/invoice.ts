@@ -2,10 +2,9 @@
  * Fatura kuralları (Modül Kitapçığı finance, "Durum makinesi" ve iş kuralları 2, 3, 6, 7).
  * Saf TypeScript: I/O yok.
  *
- * Vergi hesabı (iş kuralı 2): satır matrahı kuruşa yuvarlanır; vergi tutarı satırda değil, vergi
- * dökümünde (aynı vergi, tevkifat ve istisna kodu grubu) matrah toplamı üzerinden yuvarlanır.
- * Satırlara dağıtılan vergilerin toplamı döküme eşit olsun diye yuvarlama farkı matrahı en büyük
- * satıra yazılır. Belge toplamı ile vergi dökümü arasında fark oluşmaz.
+ * Vergi hesabı (iş kuralı 2): satır matrahı, vergisi ve tevkifatı satırda kuruşa yuvarlanır. Vergi
+ * dökümü (aynı vergi, tevkifat ve istisna kodu grubu) ve belge toplamı satırların toplamıdır, yeniden
+ * yuvarlanmaz; böylece fatura, aynı satırları taşıyan siparişle kuruşu kuruşuna tutar.
  */
 import { Money, Quantity, UnitPrice, computeLine, ratio, type Ratio } from '@atlas/kernel'
 
@@ -154,28 +153,6 @@ export interface InvoiceComputation {
 
 const ZERO = ratio(0)
 
-interface Share {
-  readonly line: number
-  readonly net: Money
-}
-
-/** Grup tutarını satırlara dağıtır: satırda yuvarlanır, fark matrahı en büyük satıra yazılır. */
-function distribute(total: Money, shares: readonly Share[], rate: Ratio): Map<number, Money> {
-  const out = new Map<number, Money>()
-  if (shares.length === 0) return out
-  let sum = Money.zero(total.currency)
-  let largest = shares[0]!
-  for (const s of shares) {
-    const v = s.net.multiply(rate, 'half-up')
-    out.set(s.line, v)
-    sum = sum.add(v)
-    if (s.net.compare(largest.net) > 0) largest = s
-  }
-  const diff = total.subtract(sum)
-  if (!diff.isZero()) out.set(largest.line, out.get(largest.line)!.add(diff))
-  return out
-}
-
 export function computeInvoice(lines: readonly InvoiceLineInput[], currency: string): InvoiceComputation {
   const zero = Money.zero(currency)
   const bases = lines.map((l) =>
@@ -186,52 +163,43 @@ export function computeInvoice(lines: readonly InvoiceLineInput[], currency: str
       taxRate: ZERO,
     })
   )
-  type Acc = Omit<TaxGroup, 'amount' | 'withheld'> & { shares: Share[] }
-  const groups = new Map<string, Acc>()
+  const groups = new Map<string, TaxGroup>()
+  const lineTax = lines.map(() => zero)
+  const lineWithheld = lines.map(() => zero)
   lines.forEach((l, i) => {
     const net = bases[i]!.net
     for (const t of l.taxes) {
       const vat = t.type === 'vat'
       const exemption = vat ? (l.exemptionCode ?? '') : ''
       const w = vat && !exemption && l.withholding ? l.withholding : undefined
+      const amount = exemption ? zero : net.multiply(t.rate, 'half-up')
+      // Tevkifat satırın KDV'si üzerinden hesaplanır; stopajın tamamı ödenecek tutardan düşülür.
+      const deducted = DEDUCTED_TAXES.has(t.type)
+      const withheld = deducted ? amount : w ? amount.multiply(w.rate, 'half-up') : zero
+      if (!deducted) lineTax[i] = lineTax[i]!.add(amount)
+      lineWithheld[i] = lineWithheld[i]!.add(withheld)
       const key = [t.taxId, exemption, w?.code ?? ''].join('|')
-      const g = groups.get(key) ?? {
-        taxId: t.taxId,
-        type: t.type,
-        gibCode: t.gibCode,
-        rate: reduce(t.rate),
-        withholdingCode: w?.code ?? '',
-        withholdingRate: w ? reduce(w.rate) : ZERO,
-        exemptionCode: exemption,
-        base: zero,
-        shares: [],
-      }
-      groups.set(key, { ...g, base: g.base.add(net), shares: [...g.shares, { line: i, net }] })
+      const g = groups.get(key)
+      groups.set(
+        key,
+        g
+          ? { ...g, base: g.base.add(net), amount: g.amount.add(amount), withheld: g.withheld.add(withheld) }
+          : {
+              taxId: t.taxId,
+              type: t.type,
+              gibCode: t.gibCode,
+              rate: reduce(t.rate),
+              withholdingCode: w?.code ?? '',
+              withholdingRate: w ? reduce(w.rate) : ZERO,
+              exemptionCode: exemption,
+              base: net,
+              amount,
+              withheld,
+            }
+      )
     }
   })
-  const lineTax = lines.map(() => zero)
-  const lineWithheld = lines.map(() => zero)
-  const taxes: TaxGroup[] = []
-  let tax = zero
-  let withheld = zero
-  for (const g of groups.values()) {
-    const effective = g.exemptionCode ? ZERO : g.rate
-    const amount = g.base.multiply(effective, 'half-up')
-    const deducted = DEDUCTED_TAXES.has(g.type)
-    // Tevkifat dökümdeki KDV üzerinden; stopaj matrah üzerinden hesaplanır ve tamamı düşülür.
-    const groupWithheld = deducted ? amount : amount.multiply(g.withholdingRate, 'half-up')
-    if (!deducted) {
-      for (const [line, v] of distribute(amount, g.shares, effective)) lineTax[line] = lineTax[line]!.add(v)
-      tax = tax.add(amount)
-    }
-    const wRate: Ratio = deducted
-      ? effective
-      : ratio(effective.numerator * g.withholdingRate.numerator, effective.denominator * g.withholdingRate.denominator)
-    for (const [line, v] of distribute(groupWithheld, g.shares, wRate)) lineWithheld[line] = lineWithheld[line]!.add(v)
-    withheld = withheld.add(groupWithheld)
-    const { shares: _shares, ...rest } = g
-    taxes.push({ ...rest, amount, withheld: groupWithheld })
-  }
+  const taxes = [...groups.values()]
   taxes.sort(
     (a, b) =>
       a.type.localeCompare(b.type) ||
@@ -241,6 +209,8 @@ export function computeInvoice(lines: readonly InvoiceLineInput[], currency: str
   )
   const subtotal = bases.reduce((s, b) => s.add(b.net), zero)
   const discount = bases.reduce((s, b) => s.add(b.discount), zero)
+  const tax = lineTax.reduce((s, t) => s.add(t), zero)
+  const withheld = lineWithheld.reduce((s, t) => s.add(t), zero)
   const total = subtotal.add(tax)
   return {
     lines: bases.map((b, i) => ({

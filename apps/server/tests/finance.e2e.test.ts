@@ -120,7 +120,7 @@ describe('Finans · fatura ve cari hareket', () => {
     await harness?.close()
   })
 
-  it('3 satırlı, iki farklı KDV oranlı faturada döküm oran bazında yuvarlanır ve belge toplamıyla 0,00 fark vardır', async () => {
+  it('3 satırlı, iki farklı KDV oranlı faturada KDV satırda yuvarlanır ve belge toplamıyla 0,00 fark vardır', async () => {
     const draft = await invoice(customer, [
       { description: 'Kalem A', qty: '1', unitPrice: '0.3333', taxIds: [vat20] },
       { description: 'Kalem B', qty: '1', unitPrice: '0.3333', taxIds: [vat20] },
@@ -129,7 +129,7 @@ describe('Finans · fatura ve cari hareket', () => {
     expect(draft.status).toBe('draft')
     expect(draft.number).toBe('')
     const k20 = draft.taxes.find((t) => t.rate === '1/5')!
-    expect(k20).toMatchObject({ baseAmount: '0.66', amount: '0.13' })
+    expect(k20).toMatchObject({ baseAmount: '0.66', amount: '0.14' })
     const cents = (v: string) => Math.round(Number(v) * 100)
     const breakdown = draft.taxes.reduce((s, t) => s + cents(t.amount), 0)
     expect(draft.lines.reduce((s, l) => s + cents(l.taxAmount), 0)).toBe(breakdown)
