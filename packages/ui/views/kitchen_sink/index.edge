@@ -127,8 +127,8 @@
     @!component('ui::components/command_bar', { groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni sipariş', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Düzenle', icon: 'ti ti-pencil' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }, { caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check' }, { text: 'Reddet', icon: 'ti ti-x' }] }, { caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer' }, { text: 'Excel', icon: 'ti ti-file-spreadsheet' }] }], end: [{ icon: 'ti ti-history', text: 'Geçmiş' }] })
   @end
   @component('ui::kitchen_sink/block', { key: 'action-pane' })
-    <div style="padding-top: 16px; overflow: hidden">
-      @!component('ui::components/action_pane', { backUrl: '#', tabs: [{ label: 'Sipariş', active: true }, { label: 'Sevkiyat' }], links: [{ label: 'Paylaş', icon: 'ti ti-share' }], groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }] })
+    <div style="padding-top: 16px">
+      @!component('ui::components/action_pane', { backUrl: '#', tabs: [{ label: 'Sipariş', active: true }, { label: 'Sevkiyat' }], groups: [{ caption: 'Kayıt', items: [{ text: 'Yeni', icon: 'ti ti-plus', variant: 'primary' }, { text: 'Sil', icon: 'ti ti-trash', variant: 'danger' }] }, { caption: 'Süreç', items: [{ text: 'Sevk et', icon: 'ti ti-truck', menu: [{ text: 'Kısmi sevk', icon: 'ti ti-package' }] }] }], end: [{ text: 'Geçmiş', icon: 'ti ti-history' }], more: [{ text: 'Kopyala', icon: 'ti ti-copy' }] })
     </div>
   @end
   @component('ui::kitchen_sink/block', { key: 'record-header' })

@@ -9,7 +9,7 @@
     tabs: [{ label: doc ? 'Satın alma siparişi' : 'Yeni satın alma siparişi', active: true }],
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : (deletable ? [{ caption: 'Kayıt', items: [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] }] : [])),
-      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form } : { text: a.text, icon: a.icon, href: a.href }) }] : [])
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form, group: a.group } : { text: a.text, icon: a.icon, href: a.href, group: a.group }) }] : [])
     ]
   })
   @if(doc)

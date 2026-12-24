@@ -7,11 +7,11 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: doc ? k.one : k.fresh, active: true }],
+    tabs: [{ label: doc ? k.one : k.fresh, active: true }, ...(doc ? [{ label: 'Satırlar', href: '#lines' }] : []), ...(doc && !isQ && moves.length ? [{ label: 'Sevk ve fatura', href: '#moves' }] : [])],
     links: [...(links.order ? [{ label: 'Siparişi aç', icon: 'ti ti-shopping-cart', href: links.order }] : []), ...(links.quotation ? [{ label: 'Kaynak teklifi aç', icon: 'ti ti-file-invoice', href: links.quotation }] : [])],
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }, ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : (deletable ? [{ caption: 'Kayıt', items: [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] }] : [])),
-      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form } : { text: a.text, icon: a.icon, href: a.href }) }] : [])
+      ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => a.form ? { text: a.text, icon: a.icon, type: 'submit', form: a.form, group: a.group } : { text: a.text, icon: a.icon, href: a.href, group: a.group }) }] : [])
     ]
   })
   @if(doc)

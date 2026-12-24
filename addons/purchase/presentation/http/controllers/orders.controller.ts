@@ -190,9 +190,10 @@ async function form(
   const s = doc?.status ?? 'draft'
   const open = s === 'draft'
   const editable = (doc ? canUpdate : canCreate) && open
-  const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
+  const actions: Array<{ text: string; icon: string; form?: string; href?: string; group?: string }> = []
   if (doc) {
-    if (s === 'draft' && canConfirm) actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm' })
+    if (s === 'draft' && canConfirm)
+      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', group: 'Onay' })
     if (s === 'confirmed' && canClose) actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'pending_approval', 'confirmed'].includes(s) && canCancel)
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
