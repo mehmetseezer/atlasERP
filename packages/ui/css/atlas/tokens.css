@@ -32,8 +32,8 @@
   --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
 
   /* Nötrler */
-  --ax-page: #ebedf0; /* kabuk zemini: üst çubuk ve kenar menü */
-  --ax-canvas: #fafbfc; /* sayfa paneli: kartların altındaki zemin */
+  --ax-page: #ffffff; /* kabuk zemini: üst çubuk ve kenar menü */
+  --ax-canvas: #f4f5f7; /* sayfa paneli: kartların altındaki zemin */
   --ax-surface: #ffffff;
   --ax-surface-2: #f8f9fa;
   --ax-subtle: #eceef1;
@@ -144,8 +144,8 @@
   --ax-brand-stroke-subtle: #1b4a75;
   --ax-accent: #d98a52;
 
-  --ax-page: #0a0c0f;
-  --ax-canvas: #12161a;
+  --ax-page: #171b21;
+  --ax-canvas: #101317;
   --ax-surface: #171b21;
   --ax-surface-2: #1c2129;
   --ax-subtle: #222833;
