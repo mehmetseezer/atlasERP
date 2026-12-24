@@ -31,6 +31,7 @@
         @end
         @component('ui::components/field_group', { title: 'Kayıt kuralları' })
           @!component('ui::components/checkbox', { name: 'requiresPartner', value: 'true', checked: v.requiresPartner, disabled: locked, label: 'Cari zorunlu', description: 'Bu hesaba yazılan her satırda cari seçilir.' })
+          @!component('ui::components/checkbox', { name: 'requiresCostCenter', value: 'true', checked: v.requiresCostCenter, disabled: locked, label: 'Masraf merkezi zorunlu', description: 'Finans belgeleri masraf merkezi taşımaz; işaretlenirse bu hesaba otomatik fiş yazılamaz.' })
           @!component('ui::components/select', { name: 'currencyCode', label: 'Dövizli hesap', value: v.currencyCode, options: currencies, searchable: true, placeholder: 'Bütün para birimleri', disabled: locked || (doc && doc.hasEntries), error: err('currencyCode'), hint: doc && doc.hasEntries ? 'Fişlerde kullanıldığı için değiştirilemez.' : 'Seçilirse hesap yalnızca bu para biriminde kayıt alır.' })
         @end
       </div>

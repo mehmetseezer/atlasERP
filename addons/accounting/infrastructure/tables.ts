@@ -1,6 +1,16 @@
 import type { RegisterContext } from '@atlas/sdk'
 import type { AccountingTables } from '../application/tables.ts'
-import type { AccountRow, EntryRow, FiscalYearRow, LineRow, MappingRuleRow, PeriodRow, PostingLogRow } from '../application/rows.ts'
+import type {
+  AccountRow,
+  CostCenterRow,
+  EntryRow,
+  FiscalYearRow,
+  LineRow,
+  MappingRuleRow,
+  PeriodRow,
+  PostingLogRow,
+  SettingsRow,
+} from '../application/rows.ts'
 // atlas:row-imports
 
 export function accountingTables(data: RegisterContext['data']): AccountingTables {
@@ -12,6 +22,8 @@ export function accountingTables(data: RegisterContext['data']): AccountingTable
     lines: data.table<LineRow>('accounting_journal_lines'),
     rules: data.table<MappingRuleRow>('accounting_mapping_rules'),
     postingLog: data.table<PostingLogRow>('accounting_posting_log'),
+    costCenters: data.table<CostCenterRow>('accounting_cost_centers'),
+    settings: data.table<SettingsRow>('accounting_settings'),
     // atlas:tables
   }
 }

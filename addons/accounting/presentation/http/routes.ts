@@ -5,6 +5,10 @@ import * as periods from './controllers/periods.controller.ts'
 import * as entries from './controllers/entries.controller.ts'
 import * as mapping from './controllers/mapping.controller.ts'
 import * as postings from './controllers/postings.controller.ts'
+import * as costCenters from './controllers/cost-centers.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
+import * as settings from './controllers/settings.controller.ts'
+import * as vatOffsets from './controllers/vat-offsets.controller.ts'
 // atlas:imports
 
 /** Genel muhasebe ekranları: /accounting/... (Modül Kitapçığı accounting, "Ekranlar ve menü"). */
@@ -46,6 +50,26 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/posting-events/:id', 'postings.show', p('entry.read'), postings.show],
     ['POST', '/posting-events/:id/reprocess', 'postings.reprocess', p('mapping.manage'), postings.reprocess],
     ['POST', '/posting-events/:id/skip', 'postings.skip', p('mapping.manage'), postings.skip],
+    ['GET', '/journal-book', 'reports.journal', p('report.read'), reports.journal],
+    ['GET', '/journal-book/export', 'reports.journal-export', p('report.read'), reports.journalExport],
+    ['GET', '/general-ledger', 'reports.ledger', p('report.read'), reports.ledger],
+    ['GET', '/general-ledger/export', 'reports.ledger-export', p('report.read'), reports.ledgerExport],
+    ['GET', '/account-statement', 'reports.statement', p('report.read'), reports.statement],
+    ['GET', '/account-statement/export', 'reports.statement-export', p('report.read'), reports.statementExport],
+    ['GET', '/trial-balance', 'reports.trial', p('report.read'), reports.trial],
+    ['GET', '/trial-balance/export', 'reports.trial-export', p('report.read'), reports.trialExport],
+    ['GET', '/vat-offsets', 'vat-offsets.index', p('vat.manage'), vatOffsets.index],
+    ['GET', '/vat-offsets/:id', 'vat-offsets.show', p('vat.manage'), vatOffsets.show],
+    ['POST', '/vat-offsets/:id/create', 'vat-offsets.create', p('vat.manage'), vatOffsets.create],
+    ['POST', '/vat-offsets/:id/cancel', 'vat-offsets.cancel', p('vat.manage'), vatOffsets.cancel],
+    ['GET', '/cost-centers', 'cost-centers.index', p('account.read'), costCenters.index],
+    ['GET', '/cost-centers/new', 'cost-centers.new', p('account.manage'), costCenters.create],
+    ['POST', '/cost-centers', 'cost-centers.store', p('account.manage'), costCenters.store],
+    ['GET', '/cost-centers/:id', 'cost-centers.show', p('account.read'), costCenters.show],
+    ['POST', '/cost-centers/:id', 'cost-centers.update', p('account.manage'), costCenters.update],
+    ['POST', '/cost-centers/:id/delete', 'cost-centers.destroy', p('account.manage'), costCenters.destroy],
+    ['GET', '/settings', 'settings.show', p('settings.manage'), settings.show],
+    ['POST', '/settings', 'settings.update', p('settings.manage'), settings.update],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })

@@ -1,0 +1,20 @@
+/** Muhasebe parametreleri (Modül Kitapçığı accounting, "Ayarlar"). İzin: accounting.settings.manage */
+import { defineCommand, defineQuery } from '@atlas/sdk'
+
+export interface AccountingSettingsDto {
+  /** Bu tutar (TRY) ve üstündeki elle girilen fiş onayla kesinleşir; boşsa onay aranmaz */
+  readonly approvalThreshold: string
+  /** KDV mahsubunda ödenecek ve devreden farkın yazıldığı hesaplar */
+  readonly vatPayableAccountCode: string
+  readonly vatCarriedAccountCode: string
+  /** Hiç kaydedilmediyse 0 */
+  readonly version: number
+}
+export const GetAccountingSettings = defineQuery<Record<string, never>, AccountingSettingsDto>(
+  'accounting.get-settings.v1'
+)
+/** Verilmeyen alan değişmez. */
+export const UpdateAccountingSettings = defineCommand<
+  Partial<Omit<AccountingSettingsDto, 'version'>> & { readonly version: number },
+  AccountingSettingsDto
+>('accounting.update-settings.v1')

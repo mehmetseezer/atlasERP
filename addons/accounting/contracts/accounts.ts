@@ -15,6 +15,7 @@ export interface AccountDto {
   /** Tek Düzen Hesap Planı'ndan gelir; silinemez */
   readonly isSystem: boolean
   readonly requiresPartner: boolean
+  readonly requiresCostCenter: boolean
   readonly currencyCode: string | null
   readonly isActive: boolean
   readonly version: number
@@ -23,6 +24,7 @@ export interface AccountDto {
 export interface AccountInput {
   readonly name: string
   readonly requiresPartner?: boolean
+  readonly requiresCostCenter?: boolean
   /** Boş: yerel para ve bütün dövizler */
   readonly currencyCode?: string
   readonly isActive?: boolean

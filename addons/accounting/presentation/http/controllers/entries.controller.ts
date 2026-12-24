@@ -15,11 +15,12 @@ import {
   type JournalLineInput,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
-import { DOCUMENT_TYPE, ENTRY_STATUS, ENTRY_TYPE, toOptions } from '../labels.ts'
+import { DOCUMENT_TYPE, ENTRY_STATUS, ENTRY_TYPE, PENDING_APPROVAL, toOptions } from '../labels.ts'
 
 const LINE_KEYS = [
   'accountCode',
   'partnerCode',
+  'costCenterCode',
   'description',
   'debit',
   'credit',
@@ -72,7 +73,7 @@ async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promis
       debit: trMoney(e.totalDebit),
       credit: trMoney(e.totalCredit),
       unbalanced: !e.isBalanced,
-      badge: ENTRY_STATUS[e.status],
+      badge: e.approvalRequestId ? PENDING_APPROVAL : ENTRY_STATUS[e.status],
       href: ctx.url('entries.show', { id: e.id }),
     })),
     links: { create: ctx.url('entries.new') },
@@ -97,6 +98,7 @@ function valuesOf(e: JournalEntryDetailDto): Values {
         accountName: l.accountName,
         partnerCode: l.partnerCode,
         partnerName: l.partnerName,
+        costCenterCode: l.costCenterCode,
         description: l.description,
         debit: isDebit ? comma(l.amountCurrency) : '',
         credit: isDebit ? '' : comma(l.amountCurrency),
@@ -128,20 +130,22 @@ function readValues(ctx: HttpRequestContext): Values {
 }
 
 async function toInput(ctx: HttpRequestContext, v: Values): Promise<JournalEntryInput> {
-  const needsPartners = v.lines.some((l) => l.partnerCode)
-  const partners = new Map(
-    needsPartners ? (await ctx.queries.ask(GetEntryLookups, {})).partners.map((p) => [p.code, p.id]) : []
-  )
+  const lookups = v.lines.some((l) => l.partnerCode || l.costCenterCode)
+    ? await ctx.queries.ask(GetEntryLookups, {})
+    : undefined
+  const partners = new Map(lookups?.partners.map((p) => [p.code, p.id]))
+  const costCenters = new Map(lookups?.costCenters.map((c) => [c.code, c.id]))
   return {
     type: v.type as 'general',
     description: v.description,
     ...(v.date ? { date: v.date } : {}),
-    lines: v.lines.map(({ partnerCode, currencyCode, ...l }): JournalLineInput => ({
+    lines: v.lines.map(({ partnerCode, costCenterCode, currencyCode, ...l }): JournalLineInput => ({
       ...l,
       documentType: l.documentType as 'invoice',
       currencyCode: currencyCode.toLocaleUpperCase('en'),
       // Bilinmeyen kod kimlik biçimine uymaz ya da bulunamaz; hata satırın cari alanında görünür.
       ...(partnerCode ? { partnerId: partners.get(partnerCode) ?? '?' } : {}),
+      ...(costCenterCode ? { costCenterId: costCenters.get(costCenterCode) ?? '?' } : {}),
     })),
   }
 }
@@ -159,7 +163,8 @@ async function form(
     ctx.can('accounting.entry.reverse'),
     ctx.queries.ask(ListFiscalYears, {}).catch(() => []),
   ])
-  const editable = canCreate && (!doc || doc.status === 'draft')
+  const pending = Boolean(doc?.approvalRequestId)
+  const editable = canCreate && !pending && (!doc || doc.status === 'draft')
   const lookups = editable ? await ctx.queries.ask(GetEntryLookups, {}) : undefined
   const linked = (r: { id: string; number: string } | null) =>
     r ? { number: r.number, href: ctx.url('entries.show', { id: r.id }) } : null
@@ -169,11 +174,12 @@ async function form(
       doc: doc ?? null,
       values: { ...values, lines: editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : [] },
       editable,
-      canPost: canPost && (doc ? doc.status === 'draft' : canCreate),
+      canPost: canPost && !pending && (doc ? doc.status === 'draft' : canCreate),
       canReverse: canReverse && doc?.status === 'posted' && !doc.reversalOf && !doc.source,
       noYear: !doc && years.length === 0,
       ...extra,
-      badge: doc ? ENTRY_STATUS[doc.status] : null,
+      approvalUrl: doc?.approvalRequestId ? `/base/approvals/${doc.approvalRequestId}` : '',
+      badge: doc ? (pending ? PENDING_APPROVAL : ENTRY_STATUS[doc.status]) : null,
       text: doc
         ? {
             type: `${ENTRY_TYPE[doc.type]} fişi`,
@@ -186,6 +192,7 @@ async function form(
         account: l.accountCode,
         name: l.accountName,
         partner: l.partnerName,
+        costCenter: l.costCenterCode,
         description: l.description,
         debit: Number(l.debit) ? trMoney(l.debit) : '',
         credit: Number(l.credit) ? trMoney(l.credit) : '',
@@ -200,6 +207,7 @@ async function form(
         documentTypes: toOptions(DOCUMENT_TYPE),
         accounts: lookups?.accounts ?? [],
         partners: lookups?.partners ?? [],
+        costCenters: lookups?.costCenters ?? [],
         currencies: lookups?.currencies ?? [],
       },
       links: {
@@ -216,6 +224,7 @@ async function form(
 const SAVED: Record<string, string> = {
   saved: 'Taslak fiş kaydedildi.',
   post: 'Fiş kesinleşti.',
+  approval: 'Fiş onaya gönderildi; onaylanınca kesinleşir.',
   reverse: 'Ters fiş oluşturuldu ve kesinleşti.',
 }
 
@@ -246,8 +255,8 @@ async function save(ctx: HttpRequestContext, id?: string): Promise<HttpResponse>
   const show = ctx.url('entries.show', { id: doc.id })
   if (str(ctx.body.intent) !== 'post') return respond.redirect(`${show}?saved=saved`)
   try {
-    await ctx.commands.dispatch(PostJournalEntry, { id: doc.id, version: doc.version })
-    return respond.redirect(`${show}?saved=post`)
+    const posted = await ctx.commands.dispatch(PostJournalEntry, { id: doc.id, version: doc.version })
+    return respond.redirect(`${show}?saved=${posted.approvalRequestId ? 'approval' : 'post'}`)
   } catch (error) {
     // Taslak kaydedildi; yalnızca kesinleşmedi.
     const failure = formFailure(error)
@@ -267,7 +276,10 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
       return respond.redirect(`${ctx.url('entries.index')}?deleted=1`)
     }
     let target = doc.id
-    if (action === 'post') await ctx.commands.dispatch(PostJournalEntry, ref)
+    let saved = action
+    if (action === 'post') {
+      if ((await ctx.commands.dispatch(PostJournalEntry, ref)).approvalRequestId) saved = 'approval'
+    }
     else if (action === 'reverse') {
       const date = str(ctx.body.date)
       const reversal = await ctx.commands.dispatch(ReverseJournalEntry, {
@@ -277,7 +289,7 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
       })
       target = reversal.id
     }
-    return respond.redirect(`${ctx.url('entries.show', { id: target })}?saved=${action}`)
+    return respond.redirect(`${ctx.url('entries.show', { id: target })}?saved=${saved}`)
   } catch (error) {
     return form(ctx, doc, valuesOf(doc), { failure: formFailure(error) }, 422)
   }

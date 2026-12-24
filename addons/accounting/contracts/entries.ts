@@ -15,6 +15,7 @@ export interface JournalLineInput {
   /** Dövizli satırda; boşsa fiş tarihindeki kur */
   readonly rate?: string
   readonly partnerId?: string
+  readonly costCenterId?: string
   readonly description?: string
   readonly documentType?: DocumentTypeDto
   readonly documentNo?: string
@@ -43,6 +44,8 @@ export interface JournalLineDto {
   readonly partnerId: string | null
   readonly partnerCode: string
   readonly partnerName: string
+  readonly costCenterId: string | null
+  readonly costCenterCode: string
   readonly description: string
   readonly documentType: DocumentTypeDto | ''
   readonly documentNo: string
@@ -53,6 +56,8 @@ export interface JournalEntryDto {
   readonly id: string
   /** Taslakta boş */
   readonly number: string
+  /** Yevmiye madde numarası; dönem kilitlenince verilir */
+  readonly journalNo: number | null
   readonly date: string
   readonly type: EntryTypeDto
   readonly status: EntryStatusDto
@@ -71,6 +76,8 @@ export interface JournalEntryDto {
   /** Bu fiş bir ters kayıtsa asıl fiş */
   readonly reversalOf: { readonly id: string; readonly number: string } | null
   readonly reversalReason: string
+  /** Dolu: taslak onay bekliyor, değiştirilemez */
+  readonly approvalRequestId: string | null
   readonly version: number
 }
 
@@ -106,6 +113,7 @@ export const GetEntryLookups = defineQuery<
   {
     readonly accounts: ReadonlyArray<{ readonly code: string; readonly name: string }>
     readonly partners: ReadonlyArray<{ readonly id: string; readonly code: string; readonly name: string }>
+    readonly costCenters: ReadonlyArray<{ readonly id: string; readonly code: string; readonly name: string }>
     readonly currencies: readonly string[]
   }
 >('accounting.get-entry-lookups.v1')
@@ -118,6 +126,7 @@ export const UpdateJournalEntry = defineCommand<JournalEntryInput & Ref, Journal
   'accounting.update-journal-entry.v1'
 )
 export const DeleteJournalEntry = defineCommand<{ readonly id: string }, void>('accounting.delete-journal-entry.v1')
+/** Tutarı onay eşiğine ulaşan fiş onaya gider (`approvalRequestId` dolar) ve onaylanınca kesinleşir. */
 export const PostJournalEntry = defineCommand<Ref, JournalEntryDetailDto>('accounting.post-journal-entry.v1')
 /** Ters fişi kesinleştirir ve döner; tarih verilmezse bugün (asıl fişten önce olamaz). */
 export const ReverseJournalEntry = defineCommand<

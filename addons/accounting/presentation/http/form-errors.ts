@@ -34,3 +34,8 @@ export function trMoney(value: string): string {
   return `${neg ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f.padEnd(2, '0').slice(0, 2)}`
 }
 export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+/** Borç eksi alacak bakiyesi: "1.234,50 B", "1.234,50 A", sıfırda yalnızca tutar */
+export function balanceText(value: string): string {
+  if (!/[1-9]/.test(value)) return trMoney('0')
+  return value.startsWith('-') ? `${trMoney(value.slice(1))} A` : `${trMoney(value)} B`
+}

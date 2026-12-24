@@ -1,0 +1,6 @@
+{{-- Rapor iletileri: geçersiz süzgeç ve eksik açılış fişi --}}
+@include('accounting::partials/_messages')
+@if(openingMissing)
+  @!component('ui::components/alert', { variant: 'warning', message: 'Bu mali yılın kesinleşmiş açılış fişi yok; devir ve bakiyeler önceki yılın bakiyelerini içermez.', layout: 'singleline' })
+  <div style="height: 12px"></div>
+@end

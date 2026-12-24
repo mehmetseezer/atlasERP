@@ -2,10 +2,11 @@
  * Yevmiye fişi: taslak → kesinleşmiş → ters kayıtlı (Modül Kitapçığı accounting, "Durum makinesi", iş kuralı
  * 1, 2, 3, 11 ve 12). Kesinleşmiş fiş değişmez; düzeltme ters fişle yapılır.
  */
-import { ConflictError, DomainError, Money, NotFoundError, convertMoney } from '@atlas/kernel'
+import { ConflictError, DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  defineCommand,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
@@ -29,7 +30,9 @@ import {
   type SourceRefDto,
 } from '../contracts/index.ts'
 import { DOCUMENT_TYPES, LOCAL_CURRENCY, balanceIssues, totals, type EntryStatus } from '../domain/entry.ts'
+import { local } from '../domain/ledger.ts'
 import {
+  APPROVAL_ENTRY,
   DATE,
   ENTRY_RESOURCE,
   ENTRY_SEQUENCE,
@@ -43,8 +46,9 @@ import {
   type Ref,
 } from './deps.ts'
 import { accountIssue } from './accounts.ts'
-import { checkPeriod, findPeriod } from './periods.ts'
+import { checkPeriod, eventPeriodIssue, findPeriod } from './periods.ts'
 import type { EntryRow, LineRow, PeriodRow } from './rows.ts'
+import { loadSettings } from './settings.ts'
 
 const READ = { permission: 'accounting.entry.read' } as const
 const CREATE = { permission: 'accounting.entry.create' } as const
@@ -82,6 +86,7 @@ function readLine(r: InputReader): JournalLineInput {
     rate,
     currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: 'üç harfli para birimi kodu' }),
     partnerId: r.text('partnerId', { pattern: ID, patternMessage: 'cari bulunamadı' }),
+    costCenterId: r.text('costCenterId', { pattern: ID, patternMessage: 'masraf merkezi bulunamadı' }),
     description: r.text('description', { max: 300 }),
     documentType,
     documentNo: r.text('documentNo', { max: 50 }),
@@ -121,6 +126,7 @@ function toEntry(r: EntryRow, numbers: ReadonlyMap<string, string>): JournalEntr
   return {
     id: r.id,
     number: r.number ?? '',
+    journalNo: r.journal_no,
     date: r.date,
     type: r.type,
     status: r.status,
@@ -133,6 +139,7 @@ function toEntry(r: EntryRow, numbers: ReadonlyMap<string, string>): JournalEntr
       : null,
     reversalOf: r.reversal_of_id ? { id: r.reversal_of_id, number: numbers.get(r.reversal_of_id) ?? '' } : null,
     reversalReason: r.reversal_reason,
+    approvalRequestId: r.approval_request_id,
     version: r.version,
   }
 }
@@ -146,6 +153,7 @@ export async function entryDetail(deps: AccountingDeps, id: string): Promise<Jou
   const original = r.reversal_of_id ? await deps.t.entries.findOne({ id: r.reversal_of_id }) : undefined
   const reversal = r.status === 'reversed' ? await deps.t.entries.findOne({ reversal_of_id: r.id }) : undefined
   const accounts = new Map((await deps.t.accounts.find({})).map((a) => [a.id, a]))
+  const centers = new Map((await deps.t.costCenters.find({})).map((c) => [c.id, c.code]))
   return {
     ...toEntry(r, new Map(original ? [[original.id, original.number ?? '']] : [])),
     reversedBy: reversal ? { id: reversal.id, number: reversal.number ?? '' } : null,
@@ -162,6 +170,8 @@ export async function entryDetail(deps: AccountingDeps, id: string): Promise<Jou
       partnerId: l.partner_id,
       partnerCode: l.partner_code,
       partnerName: l.partner_name,
+      costCenterId: l.cost_center_id,
+      costCenterCode: centers.get(l.cost_center_id ?? '') ?? '',
       description: l.description,
       documentType: l.document_type,
       documentNo: l.document_no,
@@ -173,7 +183,7 @@ export async function entryDetail(deps: AccountingDeps, id: string): Promise<Jou
 // --- Kurallar -----------------------------------------------------------------------------------
 
 /** Tarihin dönemini bulur; kayda kapalıysa `date` alanında hata verir. */
-async function requirePeriod(deps: AccountingDeps, ctx: Ctx, date: string): Promise<PeriodRow> {
+export async function requirePeriod(deps: AccountingDeps, ctx: Ctx, date: string): Promise<PeriodRow> {
   const period = await findPeriod(deps, date)
   const check = await checkPeriod(ctx, date, period)
   if (!check.open) failOn([{ path: 'date', message: check.reason }])
@@ -204,6 +214,12 @@ async function resolveLines(
     if (l.partnerId && !partner) fail('partnerId', 'cari bulunamadı')
     else if (partner && !partner.isActive) fail('partnerId', 'pasif cari seçilemez')
     else if (!partner && account!.requires_partner) fail('partnerId', `${account!.code} hesabı cari ister`)
+
+    const center = l.costCenterId ? await deps.t.costCenters.findOne({ id: l.costCenterId }) : undefined
+    if (l.costCenterId && !center) fail('costCenterId', 'masraf merkezi bulunamadı')
+    else if (center && !center.is_active) fail('costCenterId', 'pasif masraf merkezi seçilemez')
+    else if (!center && account!.requires_cost_center)
+      fail('costCenterId', `${account!.code} hesabı masraf merkezi ister`)
 
     const currency = l.currencyCode ?? account!.currency_code ?? LOCAL_CURRENCY
     if (account!.currency_code && currency !== account!.currency_code) {
@@ -242,6 +258,7 @@ async function resolveLines(
       document_date: l.documentDate ?? '',
       cashbox_id: null,
       bank_account_id: null,
+      cost_center_id: center?.id ?? null,
     })
   }
   failOn(issues)
@@ -275,6 +292,74 @@ async function loadLocked(deps: AccountingDeps, id: string): Promise<EntryRow> {
   const r = await deps.t.entries.lockForUpdate({ id })
   if (!r) throw new NotFoundError('Fiş bulunamadı.')
   return r
+}
+
+/** İç komut: base onay olayının sonucunu fişe işler (yalnızca olay tüketicisi çağırır). */
+type ApprovalDecision = {
+  requestId: string
+  documentId: string
+  decision: 'granted' | 'rejected' | 'withdrawn'
+  reason?: string
+}
+export const ApplyEntryApproval = defineCommand<ApprovalDecision, void>('accounting.apply-entry-approval.v1')
+
+const entryLink = (id: string) => `/accounting/entries/${id}`
+function assertNotPending(r: EntryRow) {
+  if (r.approval_request_id)
+    throw new ConflictError('Fiş onay bekliyor; değiştirmek ya da silmek için önce onay talebini geri çekin.')
+}
+async function notifyRequester(ctx: Ctx, r: EntryRow, title: string, body?: string) {
+  if (!r.posted_by) return
+  await ctx.notifications.notify([r.posted_by], {
+    kind: 'accounting.entry-status',
+    title,
+    ...(body ? { body } : {}),
+    link: entryLink(r.id),
+    resource: { type: ENTRY_RESOURCE, id: r.id },
+  })
+}
+
+/** Taslak açıldıktan sonra hesap pasife alınmış, cari zorunlu kılınmış ya da seçenek değişmiş olabilir. */
+async function validateDraft(deps: AccountingDeps, r: EntryRow, period: PeriodRow): Promise<void> {
+  const lines = await linesOf(deps, r.id)
+  const costSet = (await deps.t.years.findOne({ id: period.fiscal_year_id }))!.cost_set
+  const issues: InputIssue[] = []
+  for (const [i, l] of lines.entries()) {
+    const account = await deps.t.accounts.findOne({ id: l.account_id })
+    const problem = accountIssue(account, costSet)
+    if (problem) issues.push({ path: `lines.${i}.accountCode`, message: problem })
+    else if (account!.requires_partner && !l.partner_id)
+      issues.push({ path: `lines.${i}.partnerId`, message: `${account!.code} hesabı cari ister` })
+    else if (account!.requires_cost_center && !l.cost_center_id)
+      issues.push({ path: `lines.${i}.costCenterId`, message: `${account!.code} hesabı masraf merkezi ister` })
+  }
+  failOn([...issues, ...balanceIssues(lines)])
+}
+
+async function markPosted(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  r: EntryRow,
+  version: number,
+  postedBy: string | null
+): Promise<void> {
+  const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: r.date })
+  const now = ctx.now().toISOString()
+  const patch = {
+    number,
+    status: 'posted' as const,
+    posted_at: now,
+    posted_by: postedBy,
+    approval_request_id: null,
+    updated_at: now,
+  }
+  await deps.t.entries.updateVersioned({ id: r.id }, version, patch)
+  await deps.t.lines.update({ entry_id: r.id }, { is_posted: 1 })
+  publishPosted(ctx, { ...r, ...patch })
+  ctx.audit.resource(ENTRY_RESOURCE, r.id, {
+    status: { before: 'draft', after: 'posted' },
+    number: { after: number },
+  })
 }
 
 export function publishPosted(ctx: HandlerContext, r: EntryRow) {
@@ -407,6 +492,7 @@ export function entryHandlers(deps: AccountingDeps) {
     {
       accounts: ReadonlyArray<{ code: string; name: string }>
       partners: ReadonlyArray<{ id: string; code: string; name: string }>
+      costCenters: ReadonlyArray<{ id: string; code: string; name: string }>
       currencies: readonly string[]
     }
   > = {
@@ -417,6 +503,11 @@ export function entryHandlers(deps: AccountingDeps) {
       return {
         accounts: accounts.map((a) => ({ code: a.code, name: a.name })),
         partners: await deps.partners.list(),
+        costCenters: (await deps.t.costCenters.find({ is_active: 1 }, { orderBy: [['code', 'asc']] })).map((c) => ({
+          id: c.id,
+          code: c.code,
+          name: c.name,
+        })),
         currencies: await deps.refs.currencies(),
       }
     },
@@ -452,6 +543,7 @@ export function entryHandlers(deps: AccountingDeps) {
         reversal_reason: '',
         posted_at: '',
         posted_by: null,
+        approval_request_id: null,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -468,6 +560,7 @@ export function entryHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const r = await loadLocked(deps, input.id)
       if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş değiştirilemez; ters kaydedip yeniden girin.')
+      assertNotPending(r)
       const date = input.date ?? r.date
       const period = await requirePeriod(deps, ctx, date)
       const lines = await resolveLines(deps, date, period, input.lines)
@@ -492,6 +585,7 @@ export function entryHandlers(deps: AccountingDeps) {
     async handle({ id }, ctx) {
       const r = await loadLocked(deps, id)
       if (r.status !== 'draft') throw new ConflictError('Kesinleşmiş fiş silinemez; ters kaydedin.')
+      assertNotPending(r)
       await deps.t.lines.delete({ entry_id: id })
       await deps.t.entries.delete({ id })
       ctx.audit.resource(ENTRY_RESOURCE, id, { status: { before: 'draft' } })
@@ -504,36 +598,72 @@ export function entryHandlers(deps: AccountingDeps) {
     async handle(input, ctx) {
       const r = await loadLocked(deps, input.id)
       if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fiş kesinleştirilebilir.')
-      const period = await requirePeriod(deps, ctx, r.date)
-      const lines = await linesOf(deps, r.id)
-      // Taslak açıldıktan sonra hesap pasife alınmış, cari zorunlu kılınmış ya da seçenek değişmiş olabilir.
-      const costSet = (await deps.t.years.findOne({ id: period.fiscal_year_id }))!.cost_set
-      const issues: InputIssue[] = []
-      for (const [i, l] of lines.entries()) {
-        const account = await deps.t.accounts.findOne({ id: l.account_id })
-        const problem = accountIssue(account, costSet)
-        if (problem) issues.push({ path: `lines.${i}.accountCode`, message: problem })
-        else if (account!.requires_partner && !l.partner_id)
-          issues.push({ path: `lines.${i}.partnerId`, message: `${account!.code} hesabı cari ister` })
+      assertNotPending(r)
+      await validateDraft(deps, r, await requirePeriod(deps, ctx, r.date))
+      const userId = ctx.principal?.userId ?? null
+      const { approvalThreshold: threshold } = await loadSettings(deps)
+      // Sistem işlemleri onaysız geçer; onay talebini yalnızca kullanıcı açabilir.
+      if (!userId || !threshold || local(r.total_debit).compare(local(threshold)) < 0) {
+        await markPosted(deps, ctx, r, input.version, userId)
+        return entryDetail(deps, r.id)
       }
-      failOn([...issues, ...balanceIssues(lines)])
-      const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: r.date })
-      const now = ctx.now().toISOString()
-      const patch = {
-        number,
-        status: 'posted' as const,
-        posted_at: now,
-        posted_by: ctx.principal?.userId ?? null,
-        updated_at: now,
-      }
-      await deps.t.entries.updateVersioned({ id: r.id }, input.version, patch)
-      await deps.t.lines.update({ entry_id: r.id }, { is_posted: 1 })
-      publishPosted(ctx, { ...r, ...patch })
-      ctx.audit.resource(ENTRY_RESOURCE, r.id, {
-        status: { before: 'draft', after: 'posted' },
-        number: { after: number },
+      const opened = await deps.approvals.request({
+        documentType: APPROVAL_ENTRY,
+        documentId: r.id,
+        documentNo: 'Yevmiye fişi taslağı',
+        title: `Yevmiye fişi: ${r.description || r.date} · ${r.total_debit} ${LOCAL_CURRENCY}`,
+        amount: r.total_debit,
+        currency: LOCAL_CURRENCY,
+        link: entryLink(r.id),
       })
+      if (!opened)
+        throw new DomainError(
+          `Bu fiş ${threshold} ${LOCAL_CURRENCY} onay eşiğinde ama uygun onay kuralı yok; onay kurallarına "${APPROVAL_ENTRY}" belge türüyle bir kural ekleyin.`
+        )
+      await deps.t.entries.updateVersioned({ id: r.id }, input.version, {
+        approval_request_id: opened.id,
+        posted_by: userId,
+        updated_at: ctx.now().toISOString(),
+      })
+      await ctx.activity.note(ENTRY_RESOURCE, r.id, `Fiş onaya gönderildi (${opened.no}).`)
+      ctx.audit.resource(ENTRY_RESOURCE, r.id, { approval: { after: opened.no } })
       return entryDetail(deps, r.id)
+    },
+  }
+  const applyApproval: CommandHandlerRegistration<ApprovalDecision, void> = {
+    command: ApplyEntryApproval,
+    access: { permission: 'accounting.entry.record' },
+    async handle(input, ctx) {
+      const r = await deps.t.entries.lockForUpdate({ id: input.documentId })
+      if (!r || r.status !== 'draft' || r.approval_request_id !== input.requestId) return
+      const backToDraft = async (note: string, title?: string, body?: string) => {
+        await deps.t.entries.updateVersioned({ id: r.id }, r.version, {
+          approval_request_id: null,
+          posted_by: null,
+          updated_at: ctx.now().toISOString(),
+        })
+        await ctx.activity.note(ENTRY_RESOURCE, r.id, note)
+        if (title) await notifyRequester(ctx, r, title, body)
+      }
+      const reason = input.reason ?? ''
+      if (input.decision === 'withdrawn')
+        return backToDraft(`Onay talebi geri çekildi; fiş taslağa döndü. ${reason}`.trim())
+      if (input.decision === 'rejected')
+        return backToDraft(`Onay reddedildi: ${reason}`, 'Yevmiye fişi onayı reddedildi', reason)
+      try {
+        // Yumuşak kilit engel değildir: onaya gönderenin izni gönderirken denetlenmiştir.
+        const period = await findPeriod(deps, r.date)
+        const closed = eventPeriodIssue(r.date, period, '')
+        if (closed) throw new DomainError(`${closed}.`)
+        await validateDraft(deps, r, period!)
+      } catch (error) {
+        if (!(error instanceof DomainError || error instanceof ValidationError)) throw error
+        const message =
+          error instanceof ValidationError ? error.issues.map((i) => i.message).join('; ') : error.message
+        return backToDraft(`Onaylandı ama kesinleşmedi: ${message}`, 'Yevmiye fişi kesinleştirilemedi', message)
+      }
+      await markPosted(deps, ctx, r, r.version, r.posted_by)
+      await notifyRequester(ctx, r, 'Yevmiye fişi onaylandı ve kesinleşti')
     },
   }
   const reverse: CommandHandlerRegistration<Ref & { reason: string; date?: string }, JournalEntryDetailDto> = {
@@ -552,6 +682,8 @@ export function entryHandlers(deps: AccountingDeps) {
       if (r.status === 'reversed') throw new ConflictError('Fiş zaten ters kaydedilmiş.')
       if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş ters kaydedilebilir.')
       if (r.reversal_of_id) throw new DomainError('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.')
+      if (r.source_module === 'accounting')
+        throw new DomainError('KDV mahsubu fişi Vergi › KDV mahsubu ekranından iptal edilir; ters fişi orada oluşur.')
       if (r.source_module)
         throw new DomainError(`Bu fiş ${r.source_no || 'bir belgeden'} üretildi; kaynak belgeyi iptal edin, ters fiş kendiliğinden oluşur.`)
       const date = input.date ?? (today(ctx) > r.date ? today(ctx) : r.date)
@@ -561,5 +693,5 @@ export function entryHandlers(deps: AccountingDeps) {
       return entryDetail(deps, reversal.id)
     },
   }
-  return { queries: [list, get, bySource, lookups], commands: [create, update, remove, post, reverse] }
+  return { queries: [list, get, bySource, lookups], commands: [create, update, remove, post, reverse, applyApproval] }
 }

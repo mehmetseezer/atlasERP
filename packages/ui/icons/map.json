@@ -189,5 +189,11 @@
   "category": "text_bullet_list_tree",
   "color-swatch": "color",
   "versions": "branch_fork",
-  "tool": "wrench"
+  "tool": "wrench",
+  "arrow-forward": "arrow_forward",
+  "book": "book",
+  "book-2": "book_open",
+  "file-text": "document_text",
+  "hierarchy": "organization",
+  "scale": "scales"
 }

@@ -265,9 +265,9 @@
       },
       "4": {
         "tests": [
-          "apps/server/tests/accounting-posting.e2e.test.ts::fatura iptali asıl fişin ters fişini oluşturur; hesap bakiyeleri iptal öncesine döner (kabul 4)"
-        ],
-        "note": "Bakiye fiş satırlarından denetlenir; mizan ekranı üçüncü dilimde."
+          "apps/server/tests/accounting-posting.e2e.test.ts::fatura iptali asıl fişin ters fişini oluşturur; hesap bakiyeleri iptal öncesine döner (kabul 4)",
+          "apps/server/tests/accounting-reports.e2e.test.ts::fatura iptalinde mizan iptal öncesine döner (kabul 4)"
+        ]
       },
       "5": {
         "tests": [
@@ -276,13 +276,18 @@
         ]
       },
       "6": {
-        "pending": "Üçüncü dilimde: mizan, defterler ve KDV mahsubu."
+        "tests": [
+          "apps/server/tests/accounting-reports.e2e.test.ts::ay sonu mahsubu 191 ve 391 bakiyesini sıfırlar, farkı 190 ya da 360 hesabına aktarır (kabul 6)",
+          "addons/accounting/tests/unit/ledger.test.ts::hesaplanan fazlaysa fark ödenecek vergiye yazılır"
+        ]
       },
       "7": {
         "pending": "Yıl sonu kapanışı v1.1 diliminde."
       },
       "8": {
-        "pending": "Üçüncü dilimde: mizan, defterler ve KDV mahsubu."
+        "tests": [
+          "apps/server/tests/accounting-reports.e2e.test.ts::mizanda borç ve alacak toplamları eşittir; dönem, kümülatif ve cari kırılımı doğrudur (kabul 8)"
+        ]
       }
     }
   }

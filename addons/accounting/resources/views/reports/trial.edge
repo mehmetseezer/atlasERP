@@ -1,0 +1,60 @@
+{{-- Genel muhasebe · Mali tablolar · Mizan --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Mizan', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Mizan', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Mali tablolar' }, { label: 'Mizan' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+    @!component('ui::components/select', { name: 'level', label: 'Kırılım', value: filter.level, options: levels })
+  </form>
+  @if(report && report.rows.length)
+    @if(!report.isBalanced)
+      @!component('ui::components/alert', { variant: 'danger', message: 'Borç ve alacak toplamları eşit değil; kayıtları inceleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Hesap</th>
+        <th scope="col" class="ax-num">Dönem borç</th>
+        <th scope="col" class="ax-num">Dönem alacak</th>
+        <th scope="col" class="ax-num">Kümülatif borç</th>
+        <th scope="col" class="ax-num">Kümülatif alacak</th>
+        <th scope="col" class="ax-num">Borç bakiyesi</th>
+        <th scope="col" class="ax-num">Alacak bakiyesi</th>
+      @end
+      @each(r in report.rows)
+        <tr>
+          <td class="ax-mono" style="white-space: nowrap; padding-left: {{ r.indent }}px">
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.code }}</a>
+            @else
+              {{ r.code }}
+            @end
+          </td>
+          <td style="{{ r.isMain ? 'font-weight: 600' : '' }}">{{ r.name }}</td>
+          @each(a in r.amounts)
+            <td class="ax-num" style="white-space: nowrap">{{ a }}</td>
+          @end
+        </tr>
+      @end
+      <tr>
+        <td style="font-weight: 600" colspan="2">Toplam</td>
+        @each(a in report.totals)
+          <td class="ax-num" style="white-space: nowrap; font-weight: 600">{{ a }}</td>
+        @end
+      </tr>
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Kümülatif sütunlar yıl başından bitiş tarihine kadardır. Toplam satırı ana hesapları toplar; alt hesap ve cari satırları ana hesabın içindedir.</p>
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-scale', title: 'Kesinleşmiş kayıt yok', description: 'Yıl başından bitiş tarihine kadar kesinleşmiş fiş bulunmuyor.' })
+  @end
+@end

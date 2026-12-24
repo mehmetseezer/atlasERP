@@ -52,5 +52,17 @@ export const EVENT_TYPE: Record<string, string> = {
   'finance.bank-transfer-cancelled.v1': 'Virman iptal edildi',
 }
 export const COST_SET: Record<string, string> = { '7A': '7/A', '7B': '7/B' }
+export const COST_CENTER_TYPE: Record<string, string> = {
+  production: 'Üretim',
+  service: 'Hizmet',
+  admin: 'Yönetim',
+  sales: 'Satış ve pazarlama',
+}
+export const VAT_OFFSET_STATUS: Record<string, Badge> = {
+  done: { text: 'Mahsup edildi', variant: 'success' },
+  pending: { text: 'Bekliyor', variant: 'warning' },
+  empty: { text: 'KDV yok', variant: 'neutral' },
+}
+export const PENDING_APPROVAL: Badge = { text: 'Onayda', variant: 'warning' }
 export const toOptions = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }))

@@ -1,0 +1,80 @@
+{{-- Genel muhasebe · Vergi · KDV mahsubu dönemi --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'KDV mahsubu', active: true }],
+    groups: canCreate ? [{ caption: 'İşlem', items: [{ text: 'Mahsup fişini oluştur', icon: 'ti ti-circle-check', variant: 'primary', type: 'submit', form: 'create-form' }] }] : canCancel ? [{ caption: 'İşlem', items: [{ text: 'İptal et', icon: 'ti ti-arrow-back-up', href: '#cancel' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: name + ' KDV mahsubu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'KDV mahsubu', url: links.index }, { label: name }], meta: [{ text: badge.text }] })
+  @include('accounting::partials/_messages')
+  @if(canCreate)
+    <form id="create-form" method="POST" action="{{ links.create }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  @if(isStale)
+    @!component('ui::components/alert', { variant: 'danger', message: 'Mahsuptan sonra 191 ya da 391 hesabına kayıt girilmiş. Mahsubu iptal edip yeniden oluşturun.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(problem)
+    @!component('ui::components/alert', { variant: 'warning', message: problem, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(!done && earlierPending)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Önce şu dönemleri mahsup edin: ' + earlierPending + '. Edilmezse KDV’leri bu mahsuba girer.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(!done && (draftCount || failedEventCount))
+    @!component('ui::components/alert', { variant: 'warning', message: 'Defterde olmayan kayıtlar var: bu dönemde ' + draftCount + ' taslak fiş, dönem sonuna kadar ' + failedEventCount + ' eşlenemeyen olay. KDV’leri mahsuba girmez.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(lines.length)
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <h2 style="margin: 16px 0 8px; font-size: 15px">
+      @if(entry && entry.href)
+        Mahsup fişi <a href="{{ entry.href }}">{{ entry.number }}</a>
+      @elseif(entry)
+        Mahsup fişi {{ entry.number }}
+      @else
+        Oluşacak fiş
+      @end
+    </h2>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Hesap</th>
+        <th scope="col" class="ax-num">Borç</th>
+        <th scope="col" class="ax-num">Alacak</th>
+      @end
+      @each(l in lines)
+        <tr>
+          <td><span class="ax-mono">{{ l.accountCode }}</span> {{ l.accountName }}</td>
+          <td class="ax-num">{{ l.debit }}</td>
+          <td class="ax-num">{{ l.credit }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt-tax', title: 'Mahsup edilecek KDV yok', description: '191 ve 391 hesaplarının dönem sonu bakiyesi sıfır.' })
+  @end
+  @if(canCancel)
+    <section id="cancel" style="margin-top: 16px">
+      @component('ui::components/accordion', { title: 'Mahsubu iptal et', open: isStale || !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Aynı tarihli ters fiş oluşur; 191 ve 391 bakiyeleri mahsuptan önceki hâline döner.</p>
+        <form method="POST" action="{{ links.cancel }}" data-turbo="false">
+          {{ csrfField() }}
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'İptal' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: 'Mahsubu iptal et', icon: 'ti ti-arrow-back-up', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+@end

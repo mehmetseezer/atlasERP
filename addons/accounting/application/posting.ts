@@ -119,7 +119,9 @@ async function resolveAccounts(
         ? `hesap yalnızca ${a.currency_code} kayıt alır`
         : a.requires_partner && !partner
           ? 'hesap cari ister'
-          : undefined)
+          : a.requires_cost_center
+            ? 'hesap masraf merkezi ister, finans belgesi masraf merkezi taşımaz'
+            : undefined)
     if (issue) problems.add(`"${label}" kuralındaki ${a.code} hesabı kullanılamıyor: ${issue}`)
     accounts.push(a)
   }
@@ -171,6 +173,7 @@ function buildLines(
         document_date: documentDate,
         cashbox_id: line.cashboxId ?? null,
         bank_account_id: line.bankAccountId ?? null,
+        cost_center_id: null,
       },
     ]
   })
@@ -224,6 +227,7 @@ async function postDocument(
     reversal_reason: '',
     posted_at: now,
     posted_by: event.actor_id,
+    approval_request_id: null,
     version: 1,
     created_at: now,
     updated_at: now,

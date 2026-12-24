@@ -1,0 +1,27 @@
+{{-- Genel muhasebe · Defterler · Büyük defter --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Büyük defter', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Büyük defter', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Defterler' }, { label: 'Büyük defter' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+    @!component('ui::components/input', { name: 'accountCode', label: 'Hesap', value: filter.accountCode, placeholder: 'Tümü', error: err('accountCode'), hint: 'Sınıf, grup ya da ana hesap: 1, 12, 120', attributes: { inputmode: 'numeric' } })
+  </form>
+  @if(report && report.sections.length)
+    @each(s in report.sections)
+      <h2 style="margin: 20px 0 8px; font-size: 15px"><a href="{{ s.statement }}"><span class="ax-mono">{{ s.code }}</span> {{ s.name }}</a></h2>
+      @include('accounting::reports/_section')
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">B: borç bakiyesi, A: alacak bakiyesi.</p>
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-book-2', title: 'Hareket ve devir yok', description: 'Seçilen hesap ve aralıkta kesinleşmiş kayıt bulunmuyor.' })
+  @end
+@end

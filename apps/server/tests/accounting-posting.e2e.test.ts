@@ -164,7 +164,9 @@ describe('Genel muhasebe · finans olaylarından fiş', () => {
     expect(home.text).toContain('Eşlenemeyen olay')
     expect(home.text).toContain('Muhasebe henüz başlatılmadı')
 
-    await run('open-fiscal-year', { year: 2026, costSet: '7A' })
+    // İptal fişleri bugünün tarihini alır; içinde bulunulan yıl da açık olmalı.
+    for (let year = 2026; year <= Math.max(2026, new Date().getFullYear()); year++)
+      await run('open-fiscal-year', { year, costSet: '7A' })
     expect((await rules()).find((r) => r.accountRole === 'customer')!.accountCode).toBe('120')
     expect(await run('reprocess-posting-events', {})).toEqual({ posted: 1, failed: 0, skipped: 0 })
     expect(await entriesOf(early.id)).toHaveLength(1)

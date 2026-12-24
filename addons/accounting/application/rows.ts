@@ -14,6 +14,7 @@ export type AccountRow = {
   is_postable: number
   is_system: number
   requires_partner: number
+  requires_cost_center: number
   currency_code: string | null
   is_active: number
   version: number
@@ -69,6 +70,7 @@ export type EntryRow = {
   reversal_reason: string
   posted_at: string
   posted_by: string | null
+  approval_request_id: string | null
   version: number
   created_at: string
   updated_at: string
@@ -96,6 +98,7 @@ export type LineRow = {
   document_date: string
   cashbox_id: string | null
   bank_account_id: string | null
+  cost_center_id: string | null
 }
 
 export type MappingRuleRow = {
@@ -134,5 +137,28 @@ export type PostingLogRow = {
   attempts: number
   version: number
   created_at: string
+  updated_at: string
+}
+
+export type CostCenterRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  parent_id: string | null
+  type: 'production' | 'service' | 'admin' | 'sales'
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  approval_threshold: string
+  vat_payable_account_id: string | null
+  vat_carried_account_id: string | null
+  version: number
   updated_at: string
 }
