@@ -4,6 +4,7 @@ import type {
   AgreementLineRow,
   AgreementRow,
   BidLineRow,
+  CreditRow,
   ReorderSuggestionRow,
   BidRow,
   MatchExceptionRow,
@@ -23,6 +24,7 @@ import type {
 // atlas:row-imports
 
 export interface PurchaseTables {
+  readonly credits: ScopedTable<CreditRow>
   supplierScores: ScopedTable<SupplierScoreRow>
   supplierPrices: ScopedTable<SupplierPriceRow>
   orders: ScopedTable<OrderRow>

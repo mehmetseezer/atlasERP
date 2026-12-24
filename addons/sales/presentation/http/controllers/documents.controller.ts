@@ -20,6 +20,8 @@ import {
   GetSalesOrder,
   GetSalesSettings,
   InvoiceSalesOrder,
+  CanRequestOrderDelivery,
+  RequestOrderDelivery,
   IssueProforma,
   ListQuotations,
   ListSalesOrders,
@@ -291,7 +293,8 @@ async function form(
   const lines = (doc?.lines ?? []) as readonly SalesLineDto[]
   const optional = lines.filter((l) => l.isOptional)
   const order = doc && kind === 'order' ? (doc as SalesOrderDetailDto) : undefined
-  const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string; group?: string }> = []
+  const actions: Array<{ text: string; icon: string; form?: string; href?: string; variant?: string; group?: string }> =
+    []
   if (doc && kind === 'quotation') {
     if (open && can['sales.quotation.send']) actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
     if (open && can['sales.quotation.confirm']) {
@@ -302,13 +305,28 @@ async function form(
   }
   if (doc && kind === 'order') {
     if (s === 'draft' && can['sales.order.confirm'])
-      actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', group: 'Onay', form: 'act-confirm', variant: 'primary' })
+      actions.push({
+        text: 'Onayla',
+        icon: 'ti ti-circle-check',
+        group: 'Onay',
+        form: 'act-confirm',
+        variant: 'primary',
+      })
     if (s === 'on_hold' && can['sales.order.release-hold'])
-      actions.push({ text: 'Bloke kaldır', icon: 'ti ti-lock-open', group: 'Onay', href: '#release', variant: 'primary' })
+      actions.push({
+        text: 'Bloke kaldır',
+        icon: 'ti ti-lock-open',
+        group: 'Onay',
+        href: '#release',
+        variant: 'primary',
+      })
     if (s === 'confirmed' && can['sales.order.close'])
       actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+    // Sevk emri stokta iptal edilmişse kalan miktar için yenisi açılır.
+    if (can['sales.order.confirm'] && (await ctx.queries.ask(CanRequestOrderDelivery, { id: doc.id })))
+      actions.push({ text: 'Sevk emri aç', icon: 'ti ti-truck-delivery', form: 'act-deliver' })
     // Faturala (iş kuralı 8): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
     const invoicing = await ctx.queries.ask(GetOrderInvoicing, { id: doc.id })
     if (invoicing.openInvoiceId)
@@ -317,8 +335,7 @@ async function form(
         icon: 'ti ti-file-invoice',
         href: invoiceUrl(invoicing.openInvoiceId),
       })
-    else if (invoicing.canInvoice)
-      actions.push({ text: 'Faturala', icon: 'ti ti-file-invoice', form: 'act-invoice' })
+    else if (invoicing.canInvoice) actions.push({ text: 'Faturala', icon: 'ti ti-file-invoice', form: 'act-invoice' })
     const returnable = (doc.lines as readonly OrderLineDto[]).some(
       (l) => l.type === 'product' && Number(l.qtyDelivered) > Number(l.qtyReturned)
     )
@@ -340,7 +357,12 @@ async function form(
       href: ctx.url(`${k.prefix}.print`, { id: doc.id }),
       group: 'Çıktı',
     })
-  const deletable = doc && canDelete && (kind === 'quotation' ? s === 'draft' : s === 'draft' || s === 'cancelled')
+  const deletable =
+    doc &&
+    canDelete &&
+    (kind === 'quotation'
+      ? s === 'draft'
+      : s === 'draft' || (s === 'cancelled' && !(doc as SalesOrderDetailDto).confirmedAt))
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>
     items.map(map)
@@ -489,6 +511,7 @@ const SAVED: Record<string, string> = {
   confirm: 'Sipariş onaylandı.',
   close: 'Sipariş kapatıldı.',
   cancel: 'Sipariş iptal edildi.',
+  deliver: 'Kalan miktar için sevk emri açıldı.',
   converted: 'Tekliften sipariş açıldı.',
   release: 'Kredi blokesi kaldırıldı; sipariş onaylandı.',
 }
@@ -637,6 +660,7 @@ export function act(kind: Kind) {
       } else {
         if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesOrder, ref)
         else if (action === 'close') await ctx.commands.dispatch(CloseSalesOrder, ref)
+        else if (action === 'deliver') await ctx.commands.dispatch(RequestOrderDelivery, ref)
         else if (action === 'invoice')
           return respond.redirect(invoiceUrl((await ctx.commands.dispatch(InvoiceSalesOrder, ref)).invoiceId))
         else if (action === 'release')
@@ -644,7 +668,7 @@ export function act(kind: Kind) {
         else if (action === 'cancel')
           await ctx.commands.dispatch(CancelSalesOrder, {
             ...ref,
-            ...(str(ctx.body.reason) ? { reason: str(ctx.body.reason) } : {}),
+            reason: str(ctx.body.reason),
           })
         else if (action === 'proforma') return await proformaRedirect(kind, ctx, doc.id)
         else return back('')

@@ -1,4 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
+import { localDate } from '@atlas/sdk'
 import type { Approvals, Bills, Modules, Partners, Products, References, Warehouses } from './ports/catalog.ts'
 import type { PurchaseTables } from './tables.ts'
 
@@ -49,4 +50,4 @@ export const APPROVAL_ORDER = 'purchase.order'
 export const LOCAL_CURRENCY = 'TRY'
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
-export const today = (ctx: { now(): Date }) => ctx.now().toISOString().slice(0, 10)
+export const today = (ctx: { now(): Date }) => localDate(ctx.now())

@@ -7,7 +7,16 @@
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { RecordManualReceipt, type ManualReceiptInput } from '../contracts/index.ts'
-import { billStatusOf, parsePercent, qty, qtyText, receiptLimit, receiptStatusOf, sumQty } from '../domain/purchase.ts'
+import {
+  billStatusOf,
+  parsePercent,
+  qty,
+  qtyText,
+  receiptLimit,
+  receiptStatusOf,
+  sumQty,
+  waivedQty,
+} from '../domain/purchase.ts'
 import { DATE, LOCAL_CURRENCY, ORDER_RESOURCE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
 import { assertStatus, loadOrder, orderLines, type OrderHooks } from './orders.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
@@ -101,9 +110,10 @@ export async function recompute(
   const overTolerance: string[] = []
   const o = await deps.t.orders.lockForUpdate({ id: orderId })
   if (!o) throw new NotFoundError('Satın alma siparişi bulunamadı.')
-  const [lines, moves, settings, returns] = await Promise.all([
+  const [lines, moves, credits, settings, returns] = await Promise.all([
     orderLines(deps, orderId),
     deps.t.moves.find({ order_id: orderId }),
+    deps.t.credits.find({ order_id: orderId, is_cancelled: 0 }),
     loadSettings(deps),
     deps.t.returns.find({ order_id: orderId, status: 'confirmed' }),
   ])
@@ -116,6 +126,7 @@ export async function recompute(
     const received = sumMoves(moves, l.id, 'receipt')
     const billed = sumMoves(moves, l.id, 'bill')
     const returned = sumQty(returnLines.filter((r) => r.order_line_id === l.id).map((r) => r.qty))
+    const waived = waivedQty(returned, sumQty(credits.filter((c) => c.order_line_id === l.id).map((c) => c.qty)))
     const limit = receiptLimit(l.qty_ordered, tolerance)
     if (qty(received).compare(qty(limit)) > 0) {
       const message = `${o.number} satır ${l.sequence}: kabul edilen ${received}, sipariş ${l.qty_ordered}; kabul toleransı (%${settings.receipt_tolerance}) aşılıyor.`
@@ -127,11 +138,16 @@ export async function recompute(
       throw new DomainError(
         `${o.number} satır ${l.sequence}: iade ${returned}, kabul edilen ${received} miktarını aşıyor.`
       )
-    const row = { ...l, qty_received: received, qty_billed: billed, qty_returned: returned }
-    if (received !== l.qty_received || billed !== l.qty_billed || returned !== l.qty_returned)
+    const row = { ...l, qty_received: received, qty_billed: billed, qty_returned: returned, qty_waived: waived }
+    if (
+      received !== l.qty_received ||
+      billed !== l.qty_billed ||
+      returned !== l.qty_returned ||
+      waived !== l.qty_waived
+    )
       await deps.t.orderLines.update(
         { id: l.id },
-        { qty_received: received, qty_billed: billed, qty_returned: returned }
+        { qty_received: received, qty_billed: billed, qty_returned: returned, qty_waived: waived }
       )
     updated.push(row)
   }
@@ -139,20 +155,27 @@ export async function recompute(
     qtyOrdered: l.qty_ordered,
     qtyReceived: l.qty_received,
     qtyBilled: l.qty_billed,
+    qtyWaived: l.qty_waived,
   }))
   const receipt = receiptStatusOf(asReceivable)
   const bill = billStatusOf(asReceivable, o.bill_policy)
   const finished = o.status === 'confirmed' && receipt === 'full' && (bill === 'full' || !deps.modules.has('finance'))
+  // Fatura iptal edilince tamamlanmış sipariş yeniden açılır: yerine gelecek fatura beklenir.
+  const reopened = o.status === 'done' && o.bill_status === 'full' && bill !== 'full'
   await deps.t.orders.updateVersioned({ id: o.id }, o.version, {
     receipt_status: receipt,
     bill_status: bill,
-    ...(finished ? { status: 'done' as const } : {}),
+    ...(finished ? { status: 'done' as const } : reopened ? { status: 'confirmed' as const } : {}),
     updated_at: ctx.now().toISOString(),
   })
   for (const message of overTolerance) await ctx.activity.note(ORDER_RESOURCE, o.id, `Uyarı: ${message}`)
   if (finished) {
     await ctx.activity.note(ORDER_RESOURCE, o.id, 'Kabul tamamlandı; sipariş tamamlandı.')
     ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'done' } })
+  }
+  if (reopened) {
+    await ctx.activity.note(ORDER_RESOURCE, o.id, 'Faturalanan miktar azaldı; sipariş yeniden açıldı.')
+    ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'confirmed' } })
   }
   // Tedarikçi değerlendirme okuma modeli: siparişin değdiği dönemler yenilenir.
   await refreshScoresForOrder(deps, ctx, o.id)

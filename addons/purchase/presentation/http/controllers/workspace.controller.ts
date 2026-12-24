@@ -1,5 +1,5 @@
 /** Satın alma · Çalışma alanı (Modül Kitapçığı 15.7): özet kutucukları ve kısayollar. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListAgreements,
   ListMatchExceptions,
@@ -20,7 +20,7 @@ interface Tile {
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   if (await ctx.can('purchase.requisition.read')) {
     const href = ctx.url('requisitions.index')
     if (await ctx.can('purchase.requisition.approve')) {

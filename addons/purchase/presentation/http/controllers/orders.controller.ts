@@ -2,7 +2,7 @@
  * Satın alma siparişi ekranları (Modül Kitapçığı 15.7): liste, kayıt (kimlik bandı, Genel,
  * Satırlar, toplamlar, bağlam paneli) ve süreç düğmeleri.
  */
-import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseOrder,
   CancelPurchaseOrder,
@@ -97,7 +97,7 @@ export async function exportOrders(ctx: HttpRequestContext): Promise<HttpRespons
     data.columns.map((c) => c.label),
     data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
   )
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   return {
     kind: 'download',
     filename: `satin-alma-siparisleri-${today}.csv`,
@@ -215,7 +215,7 @@ async function form(
         href: `${ctx.url('returns.new')}?orderId=${doc.id}`,
       })
   }
-  const deletable = !!doc && canDelete && (s === 'draft' || s === 'cancelled')
+  const deletable = !!doc && canDelete && (s === 'draft' || (s === 'cancelled' && !doc.confirmedAt))
   const supplier = lookups.suppliers.find((c) => c.id === (doc?.supplierId ?? values.supplierId))
   const variantName = new Map(lookups.variants.map((v) => [v.id, v.name]))
   const lines = (doc?.lines ?? []) as readonly PurchaseOrderLineDto[]
@@ -467,7 +467,7 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
     } else if (action === 'cancel')
       await ctx.commands.dispatch(CancelPurchaseOrder, {
         ...ref,
-        ...(str(ctx.body.reason) ? { reason: str(ctx.body.reason) } : {}),
+        reason: str(ctx.body.reason),
       })
     else return back('')
     return back(action)

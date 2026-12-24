@@ -5,7 +5,7 @@
  * ve işlem yapmaya devam eder; ilk işlem geçerlidir.
  */
 import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
-import type { CommandHandlerRegistration, HandlerContext, QueryHandlerRegistration, ScopedTable } from '@atlas/sdk'
+import { localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import {
   CreateDelegation,
   ListDelegations,
@@ -53,7 +53,7 @@ const window = (row: DelegationRow) => ({
   documentTypes: types(row),
 })
 
-export const today = (ctx: Pick<HandlerContext, 'now'>) => ctx.now().toISOString().slice(0, 10)
+export const today = (ctx: Pick<HandlerContext, 'now'>) => localDate(ctx.now())
 
 /** Bu vekile bugün, bu belge türü için yetki devretmiş kullanıcılar. */
 export async function delegatorsOf(

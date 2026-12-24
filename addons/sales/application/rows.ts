@@ -95,6 +95,8 @@ export type OrderLineRow = LineRow & {
   qty_delivered: string
   qty_invoiced: string
   qty_returned: string
+  /** İade edilip iade faturası kesilmemiş miktar (faturalanmaz) */
+  qty_waived: string
   requested_date: string
 }
 
@@ -185,7 +187,22 @@ export type ReturnLineRow = {
   sequence: number
 }
 
+/** Kesinleşmiş iade faturası × sipariş satırı. */
+export type CreditRow = {
+  id: string
+  company_id: string
+  order_id: string
+  order_line_id: string
+  source_id: string
+  source_no: string
+  qty: string
+  is_cancelled: number
+  created_at: string
+  updated_at: string
+}
+
 export interface SalesTables {
+  readonly credits: ScopedTable<CreditRow>
   readonly quotations: ScopedTable<QuotationRow>
   readonly quotationLines: ScopedTable<LineRow>
   readonly orders: ScopedTable<OrderRow>

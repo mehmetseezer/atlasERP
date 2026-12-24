@@ -2,7 +2,7 @@
  * Stok yönetimi · Sayım: sayım listesi ve kayıt. Kayıt ekranı: taslakta kapsam, sayılırken her
  * satıra sayılan miktar (listede olmayan ürün için yeni satır), incelemede fark listesi.
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCount,
   CreateCount,
@@ -141,7 +141,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
     locationId: '',
     type: 'full',
     variantIds: [],
-    countDate: new Date().toISOString().slice(0, 10),
+    countDate: localDate(new Date()),
     freeze: true,
     notes: '',
   }, {})

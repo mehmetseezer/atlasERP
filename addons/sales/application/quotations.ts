@@ -5,6 +5,8 @@
  */
 import { Money, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
+  draftNumber,
+  issueNumber,
   ID,
   InputReader,
   type CommandHandlerRegistration,
@@ -33,7 +35,6 @@ import {
 } from '../contracts/index.ts'
 import { QUOTATION_ACTIONS, quotationState } from '../domain/sales.ts'
 import {
-  ORDER_SEQUENCE,
   QUOTATION_RESOURCE,
   QUOTATION_SEQUENCE,
   ORDER_RESOURCE,
@@ -216,6 +217,12 @@ const idVersion = (input: unknown) => {
   return { r, id, version }
 }
 
+/** Teklif numarası taslaktan çıkarken verilir (gönderme, kazanma ya da siparişe çevirme). */
+const numbered = async (ctx: HandlerContext, q: QuotationRow): Promise<QuotationRow> => ({
+  ...q,
+  number: await issueNumber(q.number, () => ctx.sequences.next(QUOTATION_SEQUENCE.code)),
+})
+
 export function quotationCommandHandlers(deps: SalesDeps) {
   const create: CommandHandlerRegistration<QuotationInput, QuotationDetailDto> = {
     command: CreateQuotation,
@@ -230,11 +237,12 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         throw new ValidationError('Geçersiz girdi', [{ path: 'validUntil', message: 'teklif tarihinden önce olamaz' }])
       const built = await computeLines(deps, ctx, header, customer, input.lines ?? [])
       if (built.issues.length) throw new ValidationError('Geçersiz girdi', built.issues)
+      const id = ctx.newId()
       const now = ctx.now().toISOString()
       const row: QuotationRow = {
-        id: ctx.newId(),
+        id,
         company_id: ctx.companyId!,
-        number: await ctx.sequences.next(QUOTATION_SEQUENCE.code),
+        number: draftNumber(id),
         revision: 1,
         status: 'draft',
         ...header,
@@ -326,11 +334,13 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       return { id, version }
     },
     async handle(input, ctx) {
-      const q = await load(deps, ctx, input.id, true)
-      assertOpen(q, today(ctx), 'send', 'Yalnızca açık teklif gönderilebilir.')
+      const row = await load(deps, ctx, input.id, true)
+      assertOpen(row, today(ctx), 'send', 'Yalnızca açık teklif gönderilebilir.')
+      const q = await numbered(ctx, row)
       if ((await deps.t.quotationLines.count({ document_id: q.id, type: 'product' })) === 0)
         throw new ValidationError('Ürün satırı olmayan teklif gönderilemez.', [])
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
+        number: q.number,
         status: 'sent',
         updated_at: ctx.now().toISOString(),
       })
@@ -356,9 +366,11 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       return { id, version }
     },
     async handle(input, ctx) {
-      const q = await load(deps, ctx, input.id, true)
-      assertOpen(q, today(ctx), 'won', 'Yalnızca açık teklif kazanıldı olarak işaretlenebilir.')
+      const row = await load(deps, ctx, input.id, true)
+      assertOpen(row, today(ctx), 'won', 'Yalnızca açık teklif kazanıldı olarak işaretlenebilir.')
+      const q = await numbered(ctx, row)
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
+        number: q.number,
         status: 'won',
         updated_at: ctx.now().toISOString(),
       })
@@ -420,8 +432,9 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       return { id, version, optionalLineIds }
     },
     async handle(input, ctx) {
-      const q = await load(deps, ctx, input.id, true)
-      assertOpen(q, today(ctx), 'confirm', 'Yalnızca açık teklif siparişe çevrilebilir.')
+      const row = await load(deps, ctx, input.id, true)
+      assertOpen(row, today(ctx), 'confirm', 'Yalnızca açık teklif siparişe çevrilebilir.')
+      const q = await numbered(ctx, row)
       const lines = await deps.t.quotationLines.find({ document_id: q.id }, { orderBy: [['sequence', 'asc']] })
       const chosen = new Set(input.optionalLineIds ?? [])
       const unknown = [...chosen].filter((id) => !lines.some((l) => l.id === id && l.is_optional === 1))
@@ -436,7 +449,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       const terms = await customerTermsRow(deps, q.customer_id)
       const now = ctx.now().toISOString()
       const orderId = ctx.newId()
-      const orderNumber = await ctx.sequences.next(ORDER_SEQUENCE.code)
+      const orderNumber = draftNumber(orderId)
       // Seçilen satırlar teklifteki fiyat ve vergiyle aynen aktarılır; toplam yeniden toplanır.
       const sum = (key: 'line_subtotal' | 'line_discount' | 'line_tax' | 'line_withholding' | 'line_total') =>
         kept
@@ -497,11 +510,13 @@ export function quotationCommandHandlers(deps: SalesDeps) {
           qty_delivered: '0',
           qty_invoiced: '0',
           qty_returned: '0',
+          qty_waived: '0',
           requested_date: '',
         }
         await deps.t.orderLines.insert(row)
       }
       await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
+        number: q.number,
         status: 'won',
         order_id: orderId,
         updated_at: now,

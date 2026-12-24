@@ -69,6 +69,7 @@ function readOrder(input: unknown, receipt: boolean) {
   const partnerId = r.text('partnerId', { pattern: ID })
   const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
   const date = r.text('date', { required: true, pattern: DATE }) ?? ''
+  const remainder = receipt ? undefined : r.bool('remainder')
   const kind = receipt ? (r.text('kind') ?? 'receipt') : undefined
   if (kind && kind !== 'receipt' && kind !== 'return_in') r.issues.push({ path: 'kind', message: 'receipt ya da return_in' })
   r.done()
@@ -79,6 +80,7 @@ function readOrder(input: unknown, receipt: boolean) {
     ...(warehouseId ? { warehouseId } : {}),
     ...(partnerId ? { partnerId } : {}),
     ...(deliveryAddress ? { deliveryAddress } : {}),
+    ...(remainder ? { remainder } : {}),
     ...(kind ? { kind: kind as 'receipt' | 'return_in' } : {}),
   }
 }
@@ -118,9 +120,14 @@ async function quarantineOf(deps: StockDeps, ctx: Ctx, w: WarehouseRow): Promise
   return row
 }
 
-async function existingFor(deps: StockDeps, source: SourceRef, type: TransferType): Promise<TransferRow | undefined> {
-  return (await deps.t.transfers.find({ source_type: source.type, source_id: source.id, type })).find(
-    (t) => t.status !== 'cancelled' && !t.backorder_of_id && !t.return_of_id
+async function existingFor(
+  deps: StockDeps,
+  source: SourceRef,
+  type: TransferType,
+  remainder: boolean
+): Promise<TransferRow | undefined> {
+  return (await deps.t.transfers.find({ source_type: source.type, source_id: source.id, type })).find((t) =>
+    remainder ? OPEN.has(t.status) && !t.return_of_id : t.status !== 'cancelled' && !t.backorder_of_id && !t.return_of_id
   )
 }
 
@@ -144,7 +151,7 @@ async function openOrder(
   input: DeliveryOrderInput | ReceiptOrderInput
 ): Promise<OrderResult> {
   const { stocked, skipped } = await split(deps, input.lines)
-  const prior = await existingFor(deps, input.source, type)
+  const prior = await existingFor(deps, input.source, type, 'remainder' in input && input.remainder === true)
   if (prior) return { transfer: await toDto(deps, prior), skippedLineIds: skipped, existing: true }
   if (!stocked.length) return { transfer: null, skippedLineIds: skipped, existing: false }
   const w = await warehouseFor(deps, input.warehouseId)

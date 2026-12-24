@@ -6,28 +6,33 @@
 import { DomainError, NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { BillPurchaseReturn, GetPurchaseReturnBilling, type PurchaseReturnBillingDto } from '../contracts/index.ts'
-import { qty, qtyText } from '../domain/purchase.ts'
+import { creditableQty, qty, qtyText } from '../domain/purchase.ts'
 import type { PurchaseDeps } from './deps.ts'
 import { assertStatus, loadOrder } from './orders.ts'
 import type { ReturnInvoiceRequest } from './ports/catalog.ts'
 import { RETURN_RESOURCE, R_READ, lockReturn } from './returns.ts'
-import type { ReturnRow } from './rows.ts'
+import type { OrderRow, ReturnRow } from './rows.ts'
 
-/** Miktarlar sipariş satırı başına toplanır; toplam, siparişin bütün onaylı iadeleridir. */
-async function invoiceRequest(deps: PurchaseDeps, r: ReturnRow): Promise<ReturnInvoiceRequest> {
+/**
+ * Miktarlar sipariş satırı başına toplanır. `returnedQty` iade faturası gereken toplamdır: faturası
+ * gelmeden iade edilen mal zaten faturalanmayacağı için iade faturasına girmez.
+ */
+async function invoiceRequest(deps: PurchaseDeps, r: ReturnRow, order: OrderRow): Promise<ReturnInvoiceRequest> {
   const own = new Map<string, { qty: string; uomCode: string }>()
-  const total = new Map<string, string>()
-  const sum = (a: string | undefined, b: string) => qtyText(qty(a ?? '0').add(qty(b)))
-  for (const other of await deps.t.returns.find({ order_id: r.order_id, status: 'confirmed' }))
-    for (const l of await deps.t.returnLines.find({ return_id: other.id }, { orderBy: [['sequence', 'asc']] })) {
-      total.set(l.order_line_id, sum(total.get(l.order_line_id), l.qty))
-      if (other.id === r.id)
-        own.set(l.order_line_id, { qty: sum(own.get(l.order_line_id)?.qty, l.qty), uomCode: l.uom_code })
-    }
+  for (const l of await deps.t.returnLines.find({ return_id: r.id }, { orderBy: [['sequence', 'asc']] }))
+    own.set(l.order_line_id, {
+      qty: qtyText(qty(own.get(l.order_line_id)?.qty ?? '0').add(qty(l.qty))),
+      uomCode: l.uom_code,
+    })
+  const lines = new Map((await deps.t.orderLines.find({ order_id: order.id })).map((l) => [l.id, l]))
   return {
     returnId: r.id,
     orderId: r.order_id,
-    lines: [...own].map(([lineId, l]) => ({ lineId, ...l, returnedQty: total.get(lineId)! })),
+    lines: [...own].map(([lineId, l]) => {
+      const ol = lines.get(lineId)!
+      const line = { qtyOrdered: ol.qty_ordered, qtyReceived: ol.qty_received, qtyBilled: ol.qty_billed }
+      return { lineId, ...l, returnedQty: creditableQty(order.status, order.bill_policy, line, ol.qty_returned) }
+    }),
   }
 }
 
@@ -38,10 +43,10 @@ export function returnBillingQueryHandlers(deps: PurchaseDeps) {
     async handle(input, ctx) {
       const r = await deps.t.returns.findOne({ id: input.id })
       if (!r) throw new NotFoundError('Satın alma iadesi bulunamadı.')
-      await loadOrder(deps, ctx, r.order_id) // kayıt kuralı siparişten gelir
+      const order = await loadOrder(deps, ctx, r.order_id) // kayıt kuralı siparişten gelir
       if (r.status !== 'confirmed' || !deps.modules.has('finance') || !(await ctx.can('finance.vendor-bill.read')))
         return { canInvoice: false, invoices: [] }
-      const found = await deps.bills.returnInvoices(await invoiceRequest(deps, r))
+      const found = await deps.bills.returnInvoices(await invoiceRequest(deps, r, order))
       return {
         canInvoice: found.canCreate && (await ctx.can('finance.vendor-bill.create')),
         invoices: found.invoices,
@@ -68,8 +73,16 @@ export function returnBillingCommandHandlers(deps: PurchaseDeps) {
       assertStatus(['confirmed'], r.status, 'Yalnızca onaylı iadeden iade faturası açılır.')
       // Aynı siparişin iadeleri sırayla faturalanır; toplamlar kilit altında okunur.
       const order = await loadOrder(deps, ctx, r.order_id, true)
+      const request = await invoiceRequest(deps, r, order)
+      if (
+        request.lines.every((l) => qty(l.returnedQty).isZero()) &&
+        !(await deps.bills.returnInvoices(request)).invoices.length
+      )
+        throw new DomainError(
+          'İade edilen malın faturası kaydedilmemiş; iade faturası gerekmez. Miktar siparişin faturalanacak miktarından düşülür.'
+        )
       const result = await deps.bills.draftReturnInvoices({
-        ...(await invoiceRequest(deps, r)),
+        ...request,
         notes: `İade: ${r.number}, sipariş: ${order.number}`,
       })
       if (result.created) await ctx.activity.note(RETURN_RESOURCE, r.id, 'İadeden alış iade faturası taslağı açıldı.')

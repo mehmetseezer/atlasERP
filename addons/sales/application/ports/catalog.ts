@@ -92,6 +92,8 @@ export interface Approvals {
     /** Yalnızca olay tüketicisinden açılan talepte: talep sahibi */
     requestedBy?: string
   }): Promise<{ id: string; no: string } | undefined>
+  /** İptal edilen belgenin açık talebini kapatır. */
+  cancel(input: { requestId: string; documentId: string; comment: string }): Promise<void>
 }
 
 /** Kaynak siparişten açılmış fatura (finance). */
@@ -173,8 +175,12 @@ export interface StockOrders {
     orderNo: string
     customerId: string
     date: string
+    /** Kalan miktar için yeni emir (önceki emir iptal edilmişse) */
+    remainder?: boolean
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
-  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[] }>
+  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[]; existing: boolean }>
+  /** Siparişin açık sevk emri var mı; kullanıcı sevkleri göremiyorsa `undefined`. */
+  hasOpenDelivery(orderId: string): Promise<boolean | undefined>
   /** Siparişin açık sevk emirlerini iptal eder. */
   cancel(orderId: string): Promise<number>
   /** Onaylanan iade için müşteri iadesi girişi; hasarlı satırlar karantinaya. */

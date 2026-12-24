@@ -4,6 +4,7 @@ import type {
   AgreementLineRow,
   AgreementRow,
   BidLineRow,
+  CreditRow,
   ReorderSuggestionRow,
   BidRow,
   MatchExceptionRow,
@@ -42,6 +43,7 @@ export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
     agreements: data.table<AgreementRow>('purchase_agreements'),
     agreementLines: data.table<AgreementLineRow>('purchase_agreement_lines'),
     reorderSuggestions: data.table<ReorderSuggestionRow>('purchase_reorder_suggestions'),
+    credits: data.table<CreditRow>('purchase_order_credits'),
     // atlas:tables
   }
 }

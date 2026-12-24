@@ -1,4 +1,4 @@
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ChangeTaxRate,
   CreatePaymentTerm,
@@ -561,7 +561,7 @@ async function termForm(
 ): Promise<HttpResponse> {
   const action = data.term ? ctx.url('payment-terms.update', { id: data.term.id }) : ctx.url('payment-terms.store')
   // Bilgi paneli: bugünkü 100.000,00 TL'lik bir belgenin vade planı.
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   const schedule = data.term
     ? await ctx.queries
         .ask(ComputePaymentSchedule, { termId: data.term.id, date: today, amount: '100000.00', currency: 'TRY' })

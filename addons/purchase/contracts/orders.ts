@@ -161,7 +161,7 @@ export const SavePurchaseOrderLines = defineCommand<
 /** İzin: purchase.order.confirm. Onay kuralı varsa `pending_approval`, değilse `confirmed`. */
 export const ConfirmPurchaseOrder = defineCommand<Ref, PurchaseOrderDetailDto>('purchase.confirm-order.v1')
 /** İzin: purchase.order.cancel. Kabul veya fatura yoksa. */
-export const CancelPurchaseOrder = defineCommand<Ref & { readonly reason?: string }, PurchaseOrderDetailDto>(
+export const CancelPurchaseOrder = defineCommand<Ref & { readonly reason: string }, PurchaseOrderDetailDto>(
   'purchase.cancel-order.v1'
 )
 /**

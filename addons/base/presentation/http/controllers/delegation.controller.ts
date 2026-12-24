@@ -1,5 +1,5 @@
 /** Sistem yönetimi · Onay · Vekâletler (iş kuralı 9): kendi vekâletleri; yönetici hepsini görür. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDelegation,
   ListColleagues,
@@ -31,7 +31,7 @@ async function page(
     ctx.queries.ask(ListDelegations, { scope: canManage ? 'all' : 'mine' }),
     ctx.queries.ask(ListColleagues, {}),
   ])
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   const options = colleagues.map((c) => ({ value: c.id, label: c.name }))
   return respond.view(
     'base::delegations/index',

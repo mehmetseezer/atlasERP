@@ -15,6 +15,8 @@ import { costKey } from './moves.ts'
 import { loadSettings } from './settings.ts'
 import { locationMap } from './stock-queries.ts'
 
+const min = (a: bigint, b: bigint) => (a < b ? a : b)
+
 export function costAdjustCommandHandlers(deps: StockDeps) {
   const adjust: CommandHandlerRegistration<AdjustReceiptCostInput, AdjustReceiptCostResult> = {
     command: AdjustReceiptCost,
@@ -28,9 +30,13 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       const sourceLineId = r.text('sourceLineId', { required: true, pattern: ID }) ?? ''
       const unitCost = r.text('unitCost', { required: true }) ?? ''
       if (unitCost && !isDecimal(unitCost, COST)) r.issues.push({ path: 'unitCost', message: 'en çok 4 ondalıklı sayı' })
+      const qty = r.text('qty')
+      const skipQty = r.text('skipQty')
+      for (const [path, value] of [['qty', qty], ['skipQty', skipQty]] as const)
+        if (value && !isDecimal(value, QTY)) r.issues.push({ path, message: 'en çok 3 ondalıklı sayı' })
       const reason = r.text('reason', { max: 200 })
       r.done()
-      return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(reason ? { reason } : {}) }
+      return { source: { type, id, no: '' }, sourceLineId, unitCost, ...(qty ? { qty } : {}), ...(skipQty ? { skipQty } : {}), ...(reason ? { reason } : {}) }
     },
     async handle(input, ctx) {
       const s = await loadSettings(deps)
@@ -44,14 +50,32 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
       let inventory = 0n
       let variance = 0n
       const now = ctx.now().toISOString()
+      transfers.sort((a, b) => `${a.done_date ?? ''} ${a.id}`.localeCompare(`${b.done_date ?? ''} ${b.id}`))
+      let skip = input.skipQty ? parse(input.skipQty, QTY) : 0n
+      let left = input.qty ? parse(input.qty, QTY) : undefined
       for (const t of transfers) {
         const lines = (await deps.t.transferLines.find({ transfer_id: t.id })).filter((l) => l.source_line_id === input.sourceLineId)
         for (const line of lines) {
           const lineCost = line.unit_cost ? parse(line.unit_cost, COST) : 0n
-          for (const m of await deps.t.moves.find({ transfer_line_id: line.id })) {
+          // Satırın faturanın kapsadığı kısmı; faturadan önceki faturaların malı atlanır.
+          const doneQty = parse(line.qty_done, QTY)
+          const skipped = min(skip, doneQty)
+          skip -= skipped
+          const covered = left === undefined ? doneQty - skipped : min(left, doneQty - skipped)
+          if (left !== undefined) left -= covered
+          if (covered <= 0n) continue
+          const whole = covered === doneQty
+          const lineMoves = await deps.t.moves.find({ transfer_line_id: line.id })
+          const movedQty = lineMoves.reduce((sum, m) => sum + parse(m.qty, QTY), 0n)
+          for (const m of lineMoves) {
             const moveCost = parse(m.unit_cost, COST)
             // Birim dönüşümü olduysa hareket maliyeti satır maliyetiyle aynı oranda değişir.
-            const next = lineCost > 0n ? divRound(moveCost * target, lineCost) : target
+            // Kısmi kapsamada fark, satırın kabul maliyetine göre bulunup hareketin tamamına yayılır.
+            const next = whole
+              ? lineCost > 0n
+                ? divRound(moveCost * target, lineCost)
+                : target
+              : moveCost + divRound((target - lineCost) * covered, movedQty)
             const delta = next - moveCost
             if (delta === 0n) continue
             const q = parse(m.qty, QTY)
@@ -69,7 +93,7 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
             if (r.state.unitCost !== state.unitCost)
               await deps.t.costs.update({ id: cost.id }, { avg_cost: format(r.state.unitCost, COST), updated_at: now })
             await deps.t.moves.update({ id: m.id }, { unit_cost: format(next, COST), value: format(valueOf(q, next), VALUE) })
-            if (line.unit_cost !== null) await deps.t.transferLines.update({ id: line.id }, { unit_cost: format(target, COST) })
+            if (whole && line.unit_cost !== null) await deps.t.transferLines.update({ id: line.id }, { unit_cost: format(target, COST) })
             for (const [role, value] of [['inventory', r.inventory], ['variance', r.variance]] as const)
               if (value !== 0n)
                 await deps.t.valuations.insert({

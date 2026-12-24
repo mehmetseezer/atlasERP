@@ -32,6 +32,7 @@ const billableLines = (o: OrderRow, lines: readonly OrderLineRow[]) =>
         qtyOrdered: line.qty_ordered,
         qtyReceived: line.qty_received,
         qtyBilled: line.qty_billed,
+        qtyWaived: line.qty_waived,
       }),
     }))
     .filter((l) => l.qty !== '0')
@@ -101,8 +102,8 @@ export function billingCommandHandlers(deps: PurchaseDeps) {
       if (!lines.length)
         throw new DomainError(
           o.bill_policy === 'received'
-            ? 'Faturalanacak miktar yok: kabul edilen miktarın tamamı faturalanmış ya da henüz mal kabulü yapılmamış.'
-            : 'Faturalanacak miktar yok: sipariş miktarının tamamı faturalanmış.'
+            ? 'Faturalanacak miktar yok: kabul edilen miktarın tamamı faturalanmış ya da iade edilmiş, ya da henüz mal kabulü yapılmamış.'
+            : 'Faturalanacak miktar yok: sipariş miktarının tamamı faturalanmış ya da iade edilmiş.'
         )
       const { id: invoiceId } = await deps.bills.draftBill({
         orderId: o.id,

@@ -69,7 +69,7 @@ export interface LineContext {
 
 export type BuiltRow = Omit<
   OrderLineRow,
-  'id' | 'company_id' | 'order_id' | 'qty_received' | 'qty_billed' | 'qty_returned'
+  'id' | 'company_id' | 'order_id' | 'qty_received' | 'qty_billed' | 'qty_returned' | 'qty_waived'
 >
 
 export interface BuiltLine {

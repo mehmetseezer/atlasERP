@@ -20,10 +20,12 @@ import {
   RecordOrderDelivery,
   RecordOrderInvoice,
 } from '../../application/fulfilment.ts'
+import { RecordStockReturn } from '../../application/returns.ts'
 import {
   DeliveryDoneV1,
   InvoiceCancelledV1,
   InvoicePostedV1,
+  ReturnReceivedV1,
   toInboundDelivery,
   toInboundInvoice,
   toInboundInvoiceCancel,
@@ -80,6 +82,13 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: DeliveryDoneV1,
     async handle(envelope, ctx) {
       await ctx.commands.dispatch(RecordOrderDelivery, toInboundDelivery(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'sales.order-stock-return',
+    event: ReturnReceivedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordStockReturn, toInboundDelivery(envelope.payload))
     },
   })
   subscribe.register({

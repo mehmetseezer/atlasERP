@@ -2,7 +2,7 @@
  * Satış raporları, satış yönetimi çalışma alanı ve proforma çıktısı (Modül Kitapçığı sales,
  * "Raporlar", "Ekranlar ve menü" ve iş kuralı 12).
  */
-import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportSalesOrders,
   GetOrderAging,
@@ -18,7 +18,7 @@ import {
 } from '../../../contracts/index.ts'
 import { dmy, trMoney, trPrice, trQty, type Kind } from './documents.controller.ts'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate(new Date())
 const monthStart = () => `${today().slice(0, 8)}01`
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
@@ -234,7 +234,9 @@ function printBody(doc: PrintableDoc) {
         { label: 'İskonto', value: trMoney(doc.totals.discount) },
         { label: 'Matrah', value: trMoney(doc.totals.subtotal) },
         { label: 'KDV', value: trMoney(doc.totals.tax) },
-        ...(Number(doc.totals.withholding) > 0 ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }] : []),
+        ...(Number(doc.totals.withholding) > 0
+          ? [{ label: 'KDV tevkifatı', value: `−${trMoney(doc.totals.withholding)}` }]
+          : []),
       ],
       grand: { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(doc.totals.total) },
     },
@@ -263,7 +265,9 @@ export function print(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const prefix = kind === 'quotation' ? 'quotations' : 'orders'
     const doc = await loadDoc(ctx, kind)
-    const company = await ctx.commands.dispatch(kind === 'quotation' ? RecordQuotationPrint : RecordOrderPrint, { id: doc.id })
+    const company = await ctx.commands.dispatch(kind === 'quotation' ? RecordQuotationPrint : RecordOrderPrint, {
+      id: doc.id,
+    })
     const extra =
       'validUntil' in doc
         ? [{ label: 'Geçerlilik', value: dmy(doc.validUntil) }]
@@ -277,7 +281,9 @@ export function print(kind: Kind) {
       title: kind === 'quotation' ? 'Satış teklifi' : 'Satış siparişi',
       kindText: kind === 'quotation' ? 'Teklif' : 'Sipariş',
       companyFacts: [
-        ...(company.taxOffice || company.taxNumber ? [{ label: 'Vergi dairesi / no', value: `${company.taxOffice} ${company.taxNumber}`.trim() }] : []),
+        ...(company.taxOffice || company.taxNumber
+          ? [{ label: 'Vergi dairesi / no', value: `${company.taxOffice} ${company.taxNumber}`.trim() }]
+          : []),
         ...(company.mersisNo ? [{ label: 'MERSİS no', value: company.mersisNo }] : []),
         ...(company.phone ? [{ label: 'Telefon', value: company.phone }] : []),
         ...(company.email ? [{ label: 'E-posta', value: company.email }] : []),
@@ -297,5 +303,10 @@ export async function exportOrders(ctx: HttpRequestContext): Promise<HttpRespons
     data.columns.map((c) => c.label),
     data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
   )
-  return { kind: 'download', filename: `satis-siparisleri-${today()}.csv`, contentType: 'text/csv; charset=utf-8', body: csv }
+  return {
+    kind: 'download',
+    filename: `satis-siparisleri-${today()}.csv`,
+    contentType: 'text/csv; charset=utf-8',
+    body: csv,
+  }
 }

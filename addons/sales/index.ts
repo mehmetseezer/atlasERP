@@ -15,7 +15,7 @@ import { registerRoutes } from './presentation/http/routes.ts'
 import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './application/deps.ts'
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
 import { orderCommandHandlers, orderDetail, orderQueryHandlers } from './application/orders.ts'
-import { fulfilmentCommandHandlers } from './application/fulfilment.ts'
+import { fulfilmentCommandHandlers, fulfilmentQueryHandlers } from './application/fulfilment.ts'
 import { returnInvoicingCommandHandlers, returnInvoicingQueryHandlers } from './application/return-invoicing.ts'
 import { invoicingCommandHandlers, invoicingQueryHandlers } from './application/invoicing.ts'
 import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
@@ -47,7 +47,7 @@ export default defineModule({
       approvals: baseApprovals(commandBus),
       finance: salesFinance(bus, commandBus, modules),
       modules,
-      stock: stockOrders(commandBus),
+      stock: stockOrders(commandBus, bus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
@@ -69,6 +69,7 @@ export default defineModule({
     for (const handler of [
       ...quotationQueryHandlers(deps),
       ...orderQueryHandlers(deps),
+      ...fulfilmentQueryHandlers(deps),
       ...invoicingQueryHandlers(deps),
       ...returnInvoicingQueryHandlers(deps),
       ...setupQueryHandlers(deps),

@@ -40,6 +40,10 @@
         "scope": "company"
       },
       {
+        "name": "purchase_order_credits",
+        "scope": "company"
+      },
+      {
         "name": "purchase_order_moves",
         "scope": "company"
       },

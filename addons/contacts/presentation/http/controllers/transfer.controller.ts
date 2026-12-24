@@ -1,7 +1,7 @@
 /**
  * Cari içe ve dışa aktarma ekranları (Modül Kitapçığı contacts, kabul kriteri 5).
  */
-import { decodeText, parseCsv, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, decodeText, parseCsv, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportPartners,
   ImportPartners,
@@ -22,7 +22,7 @@ export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> 
     data.columns.map((c) => c.label),
     data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
   )
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   return { kind: 'download', filename: `cariler-${today}.csv`, contentType: 'text/csv; charset=utf-8', body: csv }
 }
 

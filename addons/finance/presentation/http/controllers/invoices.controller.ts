@@ -4,7 +4,7 @@
  * cari bakiye ve kaynak belge) ve süreç düğmeleri. Satış ve satın alma tarafı aynı denetleyiciyi
  * paylaşır; iade faturası, tarafının kayıt ekranını kullanır ve ortak "İade faturaları" listesindedir.
  */
-import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInvoice,
   CancelVendorBill,
@@ -276,7 +276,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     )
     return {
       kind: 'download',
-      filename: `${k.file}-${new Date().toISOString().slice(0, 10)}.csv`,
+      filename: `${k.file}-${localDate(new Date())}.csv`,
       contentType: 'text/csv; charset=utf-8',
       body: csv,
     }
@@ -655,9 +655,7 @@ export async function returnsIndex(ctx: HttpRequestContext): Promise<HttpRespons
   ])
   const shown = RETURN_TYPES[type as keyof typeof RETURN_TYPES] ? sides.filter((k) => k.returnType === type) : sides
   const docs = (
-    await Promise.all(
-      shown.map((k) => ctx.queries.ask(k.list, { type: k.returnType, ...(status ? { status } : {}) }))
-    )
+    await Promise.all(shown.map((k) => ctx.queries.ask(k.list, { type: k.returnType, ...(status ? { status } : {}) })))
   )
     .flat()
     .sort((a, b) => b.invoiceDate.localeCompare(a.invoiceDate) || b.createdAt.localeCompare(a.createdAt))
@@ -710,7 +708,7 @@ export async function returnsExport(ctx: HttpRequestContext): Promise<HttpRespon
   const columns = parts[0]?.columns ?? []
   return {
     kind: 'download',
-    filename: `iade-faturalari-${new Date().toISOString().slice(0, 10)}.csv`,
+    filename: `iade-faturalari-${localDate(new Date())}.csv`,
     contentType: 'text/csv; charset=utf-8',
     body: toCsv(
       columns.map((c) => c.label),

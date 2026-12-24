@@ -309,7 +309,7 @@
                 <input type="hidden" name="version" value="{{ doc.version }}" />
                 <div class="ax-form-grid">
                   @component('ui::components/field_group', { title: 'İptal' })
-                    @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2 })
+                    @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2, required: true })
                     <div>
                       @!component('ui::components/button', { text: 'Siparişi iptal et', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
                     </div>

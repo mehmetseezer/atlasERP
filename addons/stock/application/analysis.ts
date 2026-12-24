@@ -2,7 +2,7 @@
  * Stok analiz raporları: yaşlandırma, ABC, devir hızı, ölü stok (Modül Kitapçığı stock, "Raporlar").
  * Hepsi hareketlerden hesaplanır; quants yalnızca anlık durumdur, geçmişi bilmez.
  */
-import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
+import { localDate, ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   AGING_BUCKETS,
   GetAbcReport,
@@ -119,7 +119,7 @@ export function analysisQueryHandlers(deps: StockDeps) {
       return { ...(asOf ? { asOf } : {}), ...(warehouseId ? { warehouseId } : {}) }
     },
     async handle(input, ctx) {
-      const asOf = input.asOf ?? ctx.now().toISOString().slice(0, 10)
+      const asOf = input.asOf ?? localDate(ctx.now())
       const all = balances(await flows(deps), asOf, input.warehouseId)
       const names = await products([...all.values()].map((b) => b.variantId))
       const codes = await warehouseCodes()
@@ -165,7 +165,7 @@ export function analysisQueryHandlers(deps: StockDeps) {
     access: VALUATION_READ,
     validate: readPeriod,
     async handle(input, ctx) {
-      const { from, to } = period(input, ctx.now().toISOString().slice(0, 10))
+      const { from, to } = period(input, localDate(ctx.now()))
       const used = new Map<string, { qty: bigint; value: bigint }>()
       for (const f of await flows(deps)) {
         if (!f.consumption || f.date < from || f.date > to || (input.warehouseId && f.warehouseId !== input.warehouseId)) continue
@@ -205,7 +205,7 @@ export function analysisQueryHandlers(deps: StockDeps) {
     access: VALUATION_READ,
     validate: readPeriod,
     async handle(input, ctx) {
-      const { from, to } = period(input, ctx.now().toISOString().slice(0, 10))
+      const { from, to } = period(input, localDate(ctx.now()))
       const span = days(from, to) + 1
       const per = new Map<string, { opening: bigint; closing: bigint; consumed: bigint }>()
       for (const f of await flows(deps)) {
@@ -248,7 +248,7 @@ export function analysisQueryHandlers(deps: StockDeps) {
       return { ...(idleDays !== undefined ? { idleDays } : {}), ...(warehouseId ? { warehouseId } : {}) }
     },
     async handle(input, ctx) {
-      const asOf = ctx.now().toISOString().slice(0, 10)
+      const asOf = localDate(ctx.now())
       const idle = input.idleDays ?? 180
       const all = balances(await flows(deps), asOf, input.warehouseId)
       const names = await products([...all.values()].map((b) => b.variantId))

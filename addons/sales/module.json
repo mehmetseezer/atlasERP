@@ -58,6 +58,10 @@
         "scope": "company"
       },
       {
+        "name": "sales_order_credits",
+        "scope": "company"
+      },
+      {
         "name": "sales_order_moves",
         "scope": "company"
       },
@@ -111,6 +115,7 @@
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1",
       "stock.delivery-done.v1",
+      "stock.return-received.v1",
       "finance.invoice-posted.v1",
       "finance.invoice-cancelled.v1"
     ]

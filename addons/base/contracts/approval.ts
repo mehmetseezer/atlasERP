@@ -116,6 +116,14 @@ export const UpdateApprovalRule = defineCommand<
   ApprovalRuleDto
 >('base.update-approval-rule.v1')
 
+/**
+ * Sahip modülün belgesi iptal edilince açık onay talebini kapatır. Talep sahibi olmak gerekmez;
+ * belge kimliği talebinkiyle eşleşmelidir. Kapanmış talep değişmez.
+ */
+export const CancelApproval = defineCommand<
+  { readonly requestId: string; readonly documentId: string; readonly comment?: string },
+  void
+>('base.cancel-approval.v1')
 export const RequestApproval = defineCommand<RequestApprovalInput, RequestApprovalResult>('base.request-approval.v1')
 export const ApproveRequest = defineCommand<{ readonly id: string; readonly comment?: string }, ApprovalRequestDto>(
   'base.approve-request.v1'

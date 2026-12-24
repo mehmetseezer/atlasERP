@@ -6,10 +6,10 @@
  * eklenen fatura satırları) satışı ilgilendirmez ve atlanır.
  */
 import { defineEvent } from '@atlas/sdk'
-import { DeliveryDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+import { DeliveryDoneV1, ReturnReceivedV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
 import type { InboundDelivery, InboundInvoice, InboundInvoiceCancel } from '../../application/ports/inbound.ts'
 
-export { DeliveryDoneV1 }
+export { DeliveryDoneV1, ReturnReceivedV1 }
 
 export interface InvoicePostedV1Payload {
   readonly invoiceId: string
@@ -59,18 +59,21 @@ export function toInboundDelivery(payload: unknown): InboundDelivery {
     orderId: e.sourceId,
     documentId: e.transferId,
     documentNo: e.transferNo,
+    date: e.doneDate,
     lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
   }
 }
 
-/** İade faturası siparişin faturalanan miktarını değiştirmez: iade, siparişin iade miktarında izlenir. */
+/** İade faturası siparişin faturalanan miktarını değiştirmez: iade faturası kesilen miktar ayrı izlenir. */
 export function toInboundInvoice(payload: unknown): InboundInvoice {
   const v = obj(payload, 'payload')
-  const isReturn = v.type === 'sale_return' || v.type === 'purchase_return'
+  // Alış faturaları satışı ilgilendirmez (kaynak türü zaten satın almadır).
+  const isReturn = v.type === 'sale_return'
   return {
     documentId: text(v, 'invoiceId'),
     documentNo: text(v, 'invoiceNo'),
-    lines: (isReturn ? [] : lines(v))
+    isReturn,
+    lines: (v.type === 'purchase_return' ? [] : lines(v))
       .filter((l) => typeof l.sourceType === 'string' && l.sourceType !== '')
       .map((l) => ({
         sourceType: text(l, 'sourceType'),

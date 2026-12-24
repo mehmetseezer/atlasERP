@@ -35,6 +35,11 @@ export interface DeliveryOrderInput {
   readonly warehouseId?: string
   readonly partnerId?: string
   readonly deliveryAddress?: string
+  /**
+   * Kalan miktar için yeni emir: kaynağın tamamlanmış ya da iptal edilmiş emirleri sayılmaz, yalnızca
+   * açık emri varsa o döner.
+   */
+  readonly remainder?: boolean
   readonly date: string
 }
 
@@ -72,6 +77,12 @@ export interface AdjustReceiptCostInput {
   readonly sourceLineId: string
   /** Yeni birim maliyet, kabul emrine verilen birimde ve yerel para biriminde (ölçek 4) */
   readonly unitCost: string
+  /**
+   * Maliyeti değişen miktar (satırın biriminde); boşsa satırın bütün kabulleri. Kabuller geliş
+   * sırasıyla sayılır, `skipQty` kadarı atlanır (daha önceki faturaların kapsadığı mal).
+   */
+  readonly qty?: string
+  readonly skipQty?: string
   readonly reason?: string
 }
 

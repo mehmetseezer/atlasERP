@@ -45,6 +45,8 @@ const RESOLVE = { permission: 'purchase.match.resolve' } as const
 
 /** finance'tan gelen satıcı faturası (bkz. adapters/finance.ts): yalnızca satın alma satırları. */
 export interface InboundBill {
+  /** Alış iade faturası: eşleştirilmez, iade faturası kesilen miktar yazılır */
+  readonly isReturn?: boolean
   readonly documentId: string
   readonly documentNo: string
   readonly lines: ReadonlyArray<{
@@ -178,6 +180,52 @@ async function openException(
   return true
 }
 
+/** İade faturasının satır başına miktarını yazar; aynı fatura yeniden gelirse üzerine yazılır. */
+async function recordCredit(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  orderId: string,
+  sourceId: string,
+  sourceNo: string,
+  lines: InboundBill['lines']
+) {
+  const now = ctx.now().toISOString()
+  for (const lineId of new Set(lines.map((l) => l.lineId))) {
+    const amount = qtyText(lines.filter((l) => l.lineId === lineId).reduce((s, l) => s.add(qty(l.qty)), qty('0')))
+    const existing = await deps.t.credits.findOne({ source_id: sourceId, order_line_id: lineId })
+    if (existing) await deps.t.credits.update({ id: existing.id }, { qty: amount, updated_at: now })
+    else
+      await deps.t.credits.insert({
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        order_id: orderId,
+        order_line_id: lineId,
+        source_id: sourceId,
+        source_no: sourceNo,
+        qty: amount,
+        is_cancelled: 0,
+        created_at: now,
+        updated_at: now,
+      })
+  }
+}
+
+/**
+ * Faturanın kapsadığı kabul aralığı: siparişin faturaları kabul edilen malı geliş sırasıyla kapatır,
+ * bu yüzden önceki faturaların miktarı atlanır.
+ */
+async function billedBefore(deps: PurchaseDeps, e: MatchExceptionRow): Promise<string> {
+  const bills = await deps.t.moves.find({ order_id: e.order_id, order_line_id: e.order_line_id, kind: 'bill' })
+  const own = bills.find((m) => m.source_id === e.bill_id)
+  const before = bills.filter(
+    (m) =>
+      !m.is_cancelled &&
+      m.source_id !== e.bill_id &&
+      (!own || `${m.created_at} ${m.id}`.localeCompare(`${own.created_at} ${own.id}`) < 0)
+  )
+  return qtyText(before.reduce((s, m) => s.add(qty(m.qty)), qty('0')))
+}
+
 export function matchQueryHandlers(deps: PurchaseDeps) {
   const list: QueryHandlerRegistration<{ status?: MatchStatusDto; orderId?: string }, MatchExceptionDto[]> = {
     query: ListMatchExceptions,
@@ -217,6 +265,12 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
             `${input.documentNo}: ${o.number} siparişi ${o.status} durumunda; fatura eşleştirilemez.`
           )
         const lines = new Map((await deps.t.orderLines.find({ order_id: o.id })).map((l) => [l.id, l]))
+        if (input.isReturn) {
+          await recordCredit(deps, ctx, o.id, input.documentId, input.documentNo, billLines)
+          await recompute(deps, ctx, o.id, { strictTolerance: false })
+          await ctx.activity.note(ORDER_RESOURCE, o.id, `Alış iade faturası ${input.documentNo} işlendi.`)
+          continue
+        }
         // Aynı satır faturada birden çok kez geçebilir: miktar toplanır, son fiyat alınır.
         const merged = new Map<string, { qty: string; unitPrice: string; lineRef: string }>()
         for (const l of billLines) {
@@ -290,7 +344,9 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
       const moves = await deps.t.moves.find({ kind: 'bill', source_id: input.documentId })
       const now = ctx.now().toISOString()
       for (const m of moves) await deps.t.moves.update({ id: m.id }, { is_cancelled: 1, updated_at: now })
-      for (const orderId of new Set(moves.map((m) => m.order_id))) {
+      const credits = await deps.t.credits.find({ source_id: input.documentId })
+      for (const c of credits) await deps.t.credits.update({ id: c.id }, { is_cancelled: 1, updated_at: now })
+      for (const orderId of new Set([...moves, ...credits].map((m) => m.order_id))) {
         await recompute(deps, ctx, orderId, { strictTolerance: false })
         await ctx.activity.note(ORDER_RESOURCE, orderId, `Satıcı faturası ${input.documentNo} iptal edildi.`)
       }
@@ -350,6 +406,8 @@ export function matchCommandHandlers(deps: PurchaseDeps) {
           orderId: o.id,
           lineId: e.order_line_id,
           unitCost,
+          qty: e.qty,
+          skipQty: await billedBefore(deps, e),
           reason: `${o.number} fiyat farkı kabulü (${e.bill_no})`,
         })
         effect = r?.adjusted

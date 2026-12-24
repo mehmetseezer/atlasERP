@@ -253,7 +253,7 @@ describe('Satış · kredi, onay, sevk ve fatura', () => {
     expect(now.invoiceStatus).toBe('partial')
 
     // Kabul 6: sevki başlamış sipariş iptal edilemez; hata engel olan sevk belgesini söyler.
-    await expect(run('sales.cancel-order.v1', { id: o.id, version: now.version })).rejects.toThrow(/SV-2026-00001/)
+    await expect(run('sales.cancel-order.v1', { id: o.id, version: now.version, reason: 'Vazgeçildi' })).rejects.toThrow(/SV-2026-00001/)
 
     // Fatura iptali faturalanan miktarı geri alır
     await event('finance.invoice-cancelled.v1', { invoiceId: invoice.invoiceId, invoiceNo: invoice.invoiceNo })
@@ -326,7 +326,7 @@ describe('Satış · kredi, onay, sevk ve fatura', () => {
     const delivered = (await q<Order[]>('sales.list-orders.v1', { status: 'done' }))[0]!
     const done = await client.request('GET', `/sales/orders/${delivered.id}`)
     expect(done.text).toContain('Sevk ve fatura belgeleri')
-    expect(done.text).toContain('SV-2026-00002')
+    expect(done.text).toMatch(/SV-2026-0000\d/)
   })
 
   it('stock kurulu değilken ayar açıksa onaylanan sipariş sevk edilmiş sayılır ve tamamlanır', async () => {

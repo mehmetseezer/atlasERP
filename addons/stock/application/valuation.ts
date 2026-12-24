@@ -1,6 +1,6 @@
 /** Stok değerleme listesi ve maliyet kapanışı (Modül Kitapçığı stock, "Ekranlar" > Değerleme). */
 import { ConflictError, ValidationError } from '@atlas/kernel'
-import { InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
+import { localDate, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   CloseCostPeriod,
   ListCostClosings,
@@ -54,7 +54,7 @@ export function valuationHandlers(deps: StockDeps) {
       return { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(role ? { accountRole: role as AccountRole } : {}) }
     },
     async handle(input, ctx) {
-      const today = ctx.now().toISOString().slice(0, 10)
+      const today = localDate(ctx.now())
       const to = input.to ?? today
       const from = input.from ?? `${to.slice(0, 7)}-01`
       const moves = new Map((await deps.t.moves.find()).filter((m) => m.date >= from && m.date <= to).map((m) => [m.id, m]))
@@ -109,7 +109,7 @@ export function valuationHandlers(deps: StockDeps) {
       return { period }
     },
     async handle(input, ctx) {
-      const today = ctx.now().toISOString().slice(0, 10)
+      const today = localDate(ctx.now())
       const end = monthEnd(input.period)
       if (end >= today) throw new ValidationError('Geçersiz girdi', [{ path: 'period', message: 'yalnızca bitmiş bir ay kapatılabilir' }])
       if (await deps.t.costClosings.findOne({ period: input.period })) throw new ConflictError(`${input.period} zaten kapatıldı.`)

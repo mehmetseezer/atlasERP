@@ -10,6 +10,7 @@ import {
   ApprovalRequestedV1,
   ApprovalWithdrawnV1,
   ApproveRequest,
+  CancelApproval,
   CreateApprovalRule,
   GetApprovalRequest,
   GetApprovalRule,
@@ -797,6 +798,43 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
     },
   }
 
+  const cancel: CommandHandlerRegistration<{ requestId: string; documentId: string; comment?: string }, void> = {
+    command: CancelApproval,
+    access: APPROVAL_READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const requestId = r.text('requestId', { required: true, pattern: ID }) ?? ''
+      const documentId = r.text('documentId', { required: true, max: 64 }) ?? ''
+      const comment = r.text('comment', { max: 500 })
+      r.done()
+      return { requestId, documentId, ...(comment ? { comment } : {}) }
+    },
+    async handle(input, ctx) {
+      const row = await lockPending(deps, input.requestId)
+      if (row.status !== 'pending') return
+      if (row.document_id !== input.documentId) throw new DomainError('Onay talebi bu belgeye ait değil.')
+      const me = userId(ctx)
+      const now = ctx.now().toISOString()
+      await deps.actions.insert({
+        id: ctx.newId(),
+        request_id: row.id,
+        step: row.step,
+        user_id: me,
+        on_behalf_of: null,
+        action: 'withdraw',
+        comment: input.comment ?? 'Belge iptal edildi.',
+        created_at: now,
+      })
+      await deps.requests.updateVersioned({ id: row.id }, row.version, { status: 'withdrawn', decided_at: now })
+      ctx.publish(ApprovalWithdrawnV1, {
+        ...eventBase(row, ctx.companyId!),
+        withdrawnBy: me,
+        comment: input.comment ?? 'Belge iptal edildi.',
+      })
+      ctx.audit.resource('approval-request', row.id, { status: { before: 'pending', after: 'withdrawn' } })
+    },
+  }
+
   const withdraw: CommandHandlerRegistration<{ id: string; comment?: string }, ApprovalRequestDto> = {
     command: WithdrawApproval,
     access: APPROVAL_READ,
@@ -828,5 +866,5 @@ export function approvalCommandHandlers(deps: ApprovalDeps) {
     },
   }
 
-  return [createRule, updateRule, request, approve, reject, withdraw]
+  return [createRule, updateRule, request, approve, reject, withdraw, cancel]
 }

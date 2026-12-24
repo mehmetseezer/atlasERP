@@ -74,9 +74,9 @@ Sipariş:
 5. Kredi kontrolü sipariş onayında yapılır: açık bakiye (`finance`) + onaylı ama faturalanmamış siparişler (kısmen faturalananın yalnızca kalan kısmı) + bu sipariş > kredi limiti ise sipariş `on_hold` olur. Müşterinin risk durumu `blocked` ise onay reddedilir. `finance` kurulu değilse yalnızca açık siparişler toplamı dikkate alınır.
 6. Sipariş onaylanınca `stock` kuruluysa sevk emri oluşturulur (ayar: onayda / elle). Rezervasyon ayara göre onayda yapılır.
 7. Sevk edilen miktar sipariş miktarını aşamaz; tolerans ayarı varsa (%x) aşabilir ve fark etkinlik akışına yazılır.
-8. Faturalanabilir miktar: `invoice_policy = delivered` ise `qty_delivered − qty_invoiced`; `ordered` ise `qty_ordered − qty_invoiced`. "Faturala" işlemi `finance.CreateInvoiceDraft` komutuyla taslak fatura açar ve kullanıcıyı faturaya götürür.
-9. Sevk veya fatura başlamış sipariş iptal edilemez; önce sevk iadesi / fatura iptali gerekir. Kapatma (`CloseSalesOrder`) kalan miktarları iptal eder, açık sevk emrini kapatır, rezervasyonu çözer.
-10. İade, yalnızca sevk edilmiş miktar kadar yapılabilir. `resellable` iade stoka girer; `damaged` iade fire/karantina lokasyonuna gider. İade faturası `finance`'ta iade faturası türüyle açılır.
+8. Faturalanabilir miktar: `invoice_policy = delivered` ise `qty_delivered − qty_invoiced`; `ordered` ise `qty_ordered − qty_invoiced`. "Faturala" işlemi `finance.CreateInvoiceDraft` komutuyla taslak fatura açar ve kullanıcıyı faturaya götürür. İade edilip iade faturası kesilmemiş miktar faturalanmaz; faturalanmadan dönen mal için iade faturası da kesilmez.
+9. Sevk veya fatura başlamış sipariş iptal edilemez; önce sevk iadesi / fatura iptali gerekir. Kapatma (`CloseSalesOrder`) kalan miktarları iptal eder, açık sevk emrini kapatır, rezervasyonu çözer. İptal gerekçe ister ve açık onay talebini kapatır; onaylanmış sipariş iptal edilse de silinmez. Sevk emri stokta iptal edilirse kalan miktar için yenisi açılır.
+10. İade, yalnızca sevk edilmiş miktar kadar yapılabilir. `resellable` iade stoka girer; `damaged` iade fire/karantina lokasyonuna gider. İade faturası `finance`'ta iade faturası türüyle açılır. Stokta sevk belgesinden alınan iade, siparişe onaylı iade olarak işlenir.
 11. Döviz cinsinden siparişte kur, sipariş tarihindeki kurdur; fatura kendi tarihindeki kurla kesilir.
 12. Proforma fatura sipariş veya tekliften üretilir, numara serisi ayrıdır ve mali kayıt oluşturmaz.
 13. Teklif onaylanırken (`ConfirmQuotation`) `is_optional` satırlar kullanıcı seçimine göre siparişe aktarılır.

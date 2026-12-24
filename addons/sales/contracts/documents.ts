@@ -318,7 +318,7 @@ export const ConfirmSalesOrder = defineCommand<{ readonly id: string; readonly v
   'sales.confirm-order.v1'
 )
 export const CancelSalesOrder = defineCommand<
-  { readonly id: string; readonly version: number; readonly reason?: string },
+  { readonly id: string; readonly version: number; readonly reason: string },
   SalesOrderDetailDto
 >('sales.cancel-order.v1')
 export const CloseSalesOrder = defineCommand<{ readonly id: string; readonly version: number }, SalesOrderDetailDto>(
@@ -334,6 +334,15 @@ export const InvoiceSalesOrder = defineCommand<
   { readonly id: string; readonly version: number },
   { readonly invoiceId: string; readonly created: boolean }
 >('sales.invoice-order.v1')
+/** Sevk emri iptal edilmiş siparişin sevk edilmemiş miktarı için yeni sevk emri açar (iş kuralı 6). */
+export const RequestOrderDelivery = defineCommand<
+  { readonly id: string; readonly version: number },
+  SalesOrderDetailDto
+>('sales.request-order-delivery.v1')
+/** Yeni sevk emri açılabilir mi: onaylı sipariş, sevk edilmemiş miktar var, açık sevk emri yok. */
+export const CanRequestOrderDelivery = defineQuery<{ readonly id: string }, boolean>(
+  'sales.can-request-order-delivery.v1'
+)
 /** Kredi blokesini kaldırır (on_hold → confirmed). İzin: sales.order.release-hold */
 export const ReleaseSalesOrderHold = defineCommand<
   { readonly id: string; readonly version: number; readonly note: string },

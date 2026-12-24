@@ -70,6 +70,8 @@ export type OrderLineRow = {
   qty_received: string
   qty_billed: string
   qty_returned: string
+  /** İade edilip iade faturası kesilmemiş miktar (faturası beklenmez) */
+  qty_waived: string
   uom_code: string
   unit_price: string
   price_source: PriceSource
@@ -340,6 +342,20 @@ export type SupplierScoreRow = {
   bills_measured: number
   price_variance: string
   version: number
+  created_at: string
+  updated_at: string
+}
+
+/** Kesinleşmiş alış iade faturası × sipariş satırı. */
+export type CreditRow = {
+  id: string
+  company_id: string
+  order_id: string
+  order_line_id: string
+  source_id: string
+  source_no: string
+  qty: string
+  is_cancelled: number
   created_at: string
   updated_at: string
 }

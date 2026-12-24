@@ -13,6 +13,8 @@ export interface FulfilmentLine {
   readonly qty: string
   readonly qtyDelivered: string
   readonly qtyInvoiced: string
+  /** İade edilip iade faturası kesilmemiş miktar: faturalanması gerekmez */
+  readonly qtyWaived?: string
 }
 
 export const qty = (text: string) => Quantity.parse(text || '0', 'u', QTY_SCALE)
@@ -32,7 +34,7 @@ export function deliveryStatusOf(lines: readonly FulfilmentLine[]): DeliveryStat
 /** İş kuralı 8: faturalanabilir miktar politikaya göre; eksi çıkmaz. */
 export function invoiceableQty(line: FulfilmentLine, policy: InvoicePolicy): Quantity {
   const base = policy === 'delivered' ? qty(line.qtyDelivered) : qty(line.qty)
-  const rest = base.subtract(qty(line.qtyInvoiced))
+  const rest = base.subtract(qty(line.qtyInvoiced)).subtract(qty(line.qtyWaived ?? '0'))
   return rest.isNegative() ? qty('0') : rest
 }
 
@@ -91,7 +93,15 @@ export function uninvoicedDeliveries<
 
 export function invoiceStatusOf(lines: readonly FulfilmentLine[], policy: InvoicePolicy): InvoiceStatus {
   if (lines.length === 0) return 'none'
-  if (lines.every((l) => qty(l.qtyInvoiced).compare(qty(l.qty)) >= 0)) return 'full'
+  if (
+    lines.every(
+      (l) =>
+        qty(l.qtyInvoiced)
+          .add(qty(l.qtyWaived ?? '0'))
+          .compare(qty(l.qty)) >= 0
+    )
+  )
+    return 'full'
   if (lines.some((l) => !qty(l.qtyInvoiced).isZero())) return 'partial'
   return lines.some((l) => !invoiceableQty(l, policy).isZero()) ? 'to_invoice' : 'none'
 }
@@ -152,7 +162,26 @@ export function uninvoicedShare(line: FulfilmentLine & { readonly total: Money }
 export function invoiceLimit(line: FulfilmentLine, policy: InvoicePolicy): Quantity {
   const delivered = qty(line.qtyDelivered)
   const ordered = qty(line.qty)
-  return policy === 'delivered' || delivered.compare(ordered) > 0 ? delivered : ordered
+  const limit = policy === 'delivered' || delivered.compare(ordered) > 0 ? delivered : ordered
+  const rest = limit.subtract(qty(line.qtyWaived ?? '0'))
+  return rest.isNegative() ? qty('0') : rest
+}
+
+/** Bedeli iade edilecek (alacaklandırılacak) iadelerden iade faturası kesilmemiş kısım. */
+export function waivedQty(returned: string, credited: string): string {
+  const rest = qty(returned).subtract(qty(credited))
+  return rest.isNegative() ? '0' : qtyText(rest)
+}
+
+/**
+ * İade faturası gereken toplam miktar: faturalanan, iadeden sonra faturalanması gerekeni aşıyorsa
+ * aşan kısım. Faturalanmadan geri gelen mal için iade faturası kesilmez.
+ */
+export function creditableQty(line: FulfilmentLine, returned: string, policy: InvoicePolicy): string {
+  const due = invoiceLimit({ ...line, qtyWaived: returned }, policy)
+  const over = qty(line.qtyInvoiced).subtract(due)
+  if (over.isNegative()) return '0'
+  return qtyText(over.compare(qty(returned)) > 0 ? qty(returned) : over)
 }
 
 export type CreditMode = 'off' | 'warn' | 'block'
