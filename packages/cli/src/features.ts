@@ -408,6 +408,17 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
   }
 }
 
+const SECTIONS = ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields']
+
+/** `--features` bayrağı: yanlış yazılan bölüm sessizce atlanmaz. */
+export function readFeatures(value: FeaturesInput | undefined): FeaturesInput | undefined {
+  if (value === undefined) return undefined
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new FieldSpecError('--features bir JSON nesnesi olmalı')
+  const unknown = Object.keys(value).find((k) => !SECTIONS.includes(k))
+  if (unknown) throw new FieldSpecError(`--features: "${unknown}" bölümü yok (${SECTIONS.join(', ')})`)
+  return value
+}
+
 /** Yalnızca verilen bölümleri taşıyan tanım parçası. */
 export const featuresInput = (d: FeaturesInput): FeaturesInput => ({
   ...(d.publishes?.length ? { publishes: d.publishes } : {}),

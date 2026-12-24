@@ -5,12 +5,13 @@
  */
 import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { localDate } from '@atlas/sdk'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 const DAY = 86_400_000
 /** Bugünden n gün önce/sonra (YYYY-AA-GG) */
-const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10)
+const day = (offset: number) => localDate(new Date(Date.now() + offset * DAY))
 
 interface Transfer {
   id: string

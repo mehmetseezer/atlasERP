@@ -13,7 +13,6 @@ import type { Field } from '../../src/fields.ts'
 import { q } from '../../src/naming.ts'
 import { APPROVAL_PENDING } from '../../src/machine.ts'
 import {
-  afterSave,
   changesName,
   contractsPackage,
   detailType,

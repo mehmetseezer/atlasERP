@@ -1,6 +1,6 @@
 /** Kampanyalar: özel alanlar (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCampaignCustomFields } from '../contracts/index.ts'
 import { type CampaignRow } from './campaign.ts'
 

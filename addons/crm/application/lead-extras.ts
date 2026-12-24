@@ -1,6 +1,6 @@
 /** Adaylar: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetLeadCustomFields, GetLeadTimeline, type LeadTimelineItem } from '../contracts/index.ts'
 import { visibleLead, type LeadRow } from './lead.ts'
 

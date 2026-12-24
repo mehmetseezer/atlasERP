@@ -469,7 +469,7 @@ export function extrasApplication(c: EntityContext): string {
   const labels = [...c.fields.filter((f) => f.type !== 'number'), ...totalsOf(c)].map((f) => `${f.name}: ${q(f.label)}`)
   return `/** ${c.pluralLabel}: ${[...(timeline ? ['kaydın geçmişi'] : []), ...(customFields ? ['özel alanlar'] : [])].join(' ve ')} (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, ${customFields ? 'type CustomFieldDefinition, type CustomFieldValues, ' : ''}type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, ${customFields ? 'type CustomFieldDefinition, type CustomFieldValues, ' : ''}type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ${[...(customFields ? [customFieldsQuery(c)] : []), ...(timeline ? [timelineQuery(c), `type ${c.pascal}TimelineItem`] : [])].join(', ')} } from '../contracts/index.ts'
 import { ${owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
 

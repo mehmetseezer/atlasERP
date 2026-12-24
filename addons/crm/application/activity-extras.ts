@@ -1,6 +1,6 @@
 /** Aktiviteler: özel alanlar (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetActivityCustomFields } from '../contracts/index.ts'
 import { visibleActivity, type ActivityRow } from './activity.ts'
 

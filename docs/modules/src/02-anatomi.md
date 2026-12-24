@@ -125,6 +125,7 @@ Module builder, referans modüllerden (contacts, product, sales) çıkarılan ka
 - Satırlı belge: başlık, satırlar, satır tutarı ve belge toplamları. Vergi, maliyet ve denge kuralı `domain/` içine elle yazılır.
 - Modüller arası erişim: bağlı kaydın bilgisi, düğmeyle başka modülün komutu, olay dinleyicisi, panel ve panel yuvası, onaya gönderme. Hepsi Bölüm 1'deki bağımlılık kurallarına uyar ve yalnızca `contracts` üzerinden geçer.
 - Liste raporu: dönem, süzgeç, gruplama, grafik, toplam ve CSV. Kâr ve yaşlandırma gibi ölçüler elle yazılır.
+- Görünüm ve otomasyon: kanban panosu, takvim, etkinlik akışı, kendi kayıtları kuralı, olay yayımlama, bildirim, günlük hatırlatma, iki sayının çarpımı, bağlı kayda göre zorunlu alan ve özel alanlar.
 - Sayfa: bölüm, kutucuk, tablo, grafik ve süzgeçlerden sürükle-bırak tasarlanır; verisini yalnızca sorgu yolundan okur.
 - Test iskeletleri (yukarıdaki beş katman).
 

@@ -3,11 +3,12 @@
  * raporları (envanter, SKT, sayım farkları).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { localDate } from '@atlas/sdk'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
 /** Sayım tarihi bugün olmalı: tarihsiz doğrulanan girişler bugünün tarihini alır ve hareket listesi tarihe göre sıralanır. */
-const TODAY = new Date().toISOString().slice(0, 10)
+const TODAY = localDate(new Date())
 
 interface CountLine {
   id: string
