@@ -13,15 +13,23 @@ import type { Field } from '../../src/fields.ts'
 import { q } from '../../src/naming.ts'
 import { APPROVAL_PENDING } from '../../src/machine.ts'
 import {
+  afterSave,
+  changesName,
   contractsPackage,
   detailType,
+  hasAfter,
   hasRequired,
+  hasSignals,
+  hidden,
   missingName,
   machineName,
   queryName,
   relationName,
   relationTargets,
   selectOptions,
+  signalName,
+  visibleName,
+  visibleRows,
   type EntityContext,
 } from './context.ts'
 
@@ -114,7 +122,7 @@ export function linksApplication(c: EntityContext): string {
  */
 ${kernel}import { ${lookups ? 'ID, ' : ''}InputReader, type QueryHandlerRegistration${lookups ? ', type ScopedTable' : ''} } from '@atlas/sdk'
 import { ${[...(lookups ? [linkedQuery(c)] : []), ...(choices ? [choicesQuery(c)] : [])].join(', ')} } from '../contracts/index.ts'
-${lookups ? `import type { ${c.pascal}Row } from './${c.name}.ts'\n` : ''}
+${lookups ? (c.features.owner ? `import { ${visibleName(c)}, type ${c.pascal}Row } from './${c.name}.ts'\n` : `import type { ${c.pascal}Row } from './${c.name}.ts'\n`) : ''}
 ${
   choices
     ? `export interface LinkOption {
@@ -160,9 +168,9 @@ ${
       r.done()
       return { id }
     },
-    async handle(input) {
+    async handle(input${c.features.owner ? ', ctx' : ''}) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
+      if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       return links.linked(row)
     },
   }
@@ -344,7 +352,9 @@ export async function apply${c.pascal}Step(
   await s.actions.run(id, record)`
       : ''
   }
-  return save({ status: step.to${approvals.length ? ", approval_request_id: null, approval_note: ''" : ''}${results.length ? ', ...(target && created ? { [target]: created } : {})' : ''} })
+  ${hasSignals(c) ? 'const after = await' : 'return'} save({ status: step.to${approvals.length ? ", approval_request_id: null, approval_note: ''" : ''}${results.length ? ', ...(target && created ? { [target]: created } : {})' : ''} })${hasSignals(c) ? `
+  await ${signalName(c)}(ctx, id, to${c.pascal}(after), to${c.pascal}(before))
+  return after` : ''}
 }
 `
 }
@@ -445,12 +455,13 @@ export function eventsApplication(c: EntityContext): string {
   const updates = eventUpdates(c)
   const steps = eventSteps(c)
   const stepped = hasSteppedEvents(c)
+  const diffed = hasAfter(c) && updates
   const T = transitionType(c)
   const params = `table: ScopedTable<${c.pascal}Row>${stepped && c.lines ? `, lines: ScopedTable<${lineRow(c)}>` : ''}${stepped && hasActions(c) ? `, actions: ${c.pascal}Actions` : ''}`
   // Zorunlu alanı boş kayıtta olay yeniden denenmez; kullanıcı görsün diye etkinliğe yazılır.
   const checked = stepped && hasRequired(c)
   const blocked = checked ? "${missing.length ? `yapılamadı; boş alanlar: ${missing.join(', ')}` : 'bu durumda yapılamadı'}." : 'bu durumda yapılamadı.'
-  const applied = [...(stepped ? [`apply${c.pascal}Step`] : []), ...(checked ? [missingName(c)] : []), ...(approval ? [`${c.pascal}Approvals`] : []), ...(stepped && hasActions(c) ? [`type ${c.pascal}Actions`] : []), `type ${c.pascal}Row`, ...(steps ? [`type ${T}`] : [])]
+  const applied = [...(diffed && c.features.timeline ? [changesName(c)] : []), ...(diffed && hasSignals(c) ? [`to${c.pascal}`] : []), ...(stepped ? [`apply${c.pascal}Step`] : []), ...(checked ? [missingName(c)] : []), ...(approval ? [`${c.pascal}Approvals`] : []), ...(stepped && hasActions(c) ? [`type ${c.pascal}Actions`] : []), `type ${c.pascal}Row`, ...(steps ? [`type ${T}`] : [])]
   const deps = `{ table${stepped && c.lines ? ', lines' : ''}${stepped && hasActions(c) ? ', actions' : ''} }`
   return `/**
  * ${c.pluralLabel}: olay tüketicilerinin iç komutları (üreten: atlas make:entity). Yalnızca sistem kimliği
@@ -460,7 +471,7 @@ export function eventsApplication(c: EntityContext): string {
 import { AuthorizationError } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 ${stepped ? `import { ${M} } from '../contracts/index.ts'\n` : ''}import { ${applied.join(', ')} } from './${c.name}.ts'
-${stepped && c.lines ? `import type { ${lineRow(c)} } from './${c.lines.entity.name}.ts'\n` : ''}
+${diffed && hasSignals(c) ? `import { ${signalName(c)} } from './${c.name}-signals.ts'\n` : ''}${stepped && c.lines ? `import type { ${lineRow(c)} } from './${c.lines.entity.name}.ts'\n` : ''}
 const UPDATE = { permission: ${q(`${c.module.id}.${c.name}.update`)} } as const
 const RESOURCE = ${q(`${c.module.id}.${c.name}`)}
 
@@ -504,9 +515,9 @@ ${
       for (const { id } of await table.find(input.where)) {
         const row = await table.lockForUpdate({ id })
         if (!row) continue
-        ${steps ? 'let current = row\n        ' : ''}if (Object.keys(input.set).length) {
+        ${steps || diffed ? 'let current = row\n        ' : ''}if (Object.keys(input.set).length) {
           const patch = { ...input.set, updated_at: ctx.now().toISOString() }
-          ${steps ? 'const version = ' : ''}await table.updateVersioned({ id }, row.version, patch)${steps ? '\n          current = { ...row, ...patch, version }' : ''}
+          ${steps || diffed ? 'const version = ' : ''}await table.updateVersioned({ id }, row.version, patch)${steps || diffed ? '\n          current = { ...row, ...patch, version }' : ''}${hasSignals(c) ? `\n          await ${signalName(c)}(ctx, 'update', to${c.pascal}(current), to${c.pascal}(row))` : ''}
         }${
           steps
             ? `
@@ -515,13 +526,13 @@ ${
           // Geç ya da ikinci kez gelen olay: kayıt geçişin kaynağında değilse durum değişmez.
           ${checked ? `const missing = (step.from as readonly string[]).includes(current.status) ? ${missingName(c)}(current, step.id) : []
           ` : ''}if (${approval ? `current.status !== ${q(APPROVAL_PENDING)} && ` : ''}(step.from as readonly string[]).includes(current.status)${checked ? ' && !missing.length' : ''})
-            await apply${c.pascal}Step(${deps}, ctx, current, step.id)
+            ${diffed ? 'current = ' : ''}await apply${c.pascal}Step(${deps}, ctx, current, step.id)
           else if (current.status !== step.to)
             await ctx.activity.note(RESOURCE, id, \`\${input.event} geldi; "\${step.label}" ${blocked}\`)
         }`
             : ''
         }
-        ctx.audit.resource(RESOURCE, id)
+        ctx.audit.resource(RESOURCE, id${diffed ? `, ${changesName(c)}(row, current)` : ''})
       }
     },
   }
@@ -714,7 +725,7 @@ export function panelsApplication(c: EntityContext): string {
  * infrastructure/adapters/${c.name}-panels.ts, görünüm resources/views/${c.plural}/_panel.edge içindedir.
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
-${contracts.length ? `import { ${contracts.join(', ')} } from '../contracts/index.ts'\n` : ''}import { to${c.pascal}, type ${c.pascal}Row } from './${c.name}.ts'
+${contracts.length ? `import { ${contracts.join(', ')} } from '../contracts/index.ts'\n` : ''}import { to${c.pascal}, ${c.features.owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
 ${lines ? `import { with${c.pascal}Totals, type ${lineRow(c)} } from './${c.lines!.entity.name}.ts'\n` : ''}
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { ${names.map((n) => `${n}: ${q(c.fields.find((f) => f.name === n)!.column)}`).join(', ')} } as const
@@ -746,8 +757,12 @@ export function ${c.camel}PanelQueryHandlers(table: ScopedTable<${c.pascal}Row>$
       r.done()
       return { field: field as PanelField, value }
     },
-    async handle(input) {
-      const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
+    async handle(input${c.features.owner ? ', ctx' : ''}) {
+      const found = ${
+        c.features.owner
+          ? `(${visibleRows(c, "await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })")}).slice(0, LIMIT)`
+          : "await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })"
+      }
       return (${lines ? `await with${c.pascal}Totals(lines, found)` : 'found'}).map(to${c.pascal}).map((d) => ({
         id: d.id,
         cells: [${cells.join(', ')}],

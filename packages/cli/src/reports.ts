@@ -20,6 +20,8 @@ export interface ReportInput {
   readonly filters?: readonly string[]
   readonly groups?: readonly string[]
   readonly totals?: readonly string[]
+  /** Yalnızca bu durumlardaki kayıtlar sayılır; verilmezse hepsi */
+  readonly states?: readonly string[]
 }
 /** Tanım dosyasındaki bölüm */
 export interface OutputInput {
@@ -45,6 +47,7 @@ export interface Report {
   readonly filters: readonly Dimension[]
   readonly groups: readonly Dimension[]
   readonly totals: ReadonlyArray<{ readonly name: string; readonly label: string; readonly type: FieldType }>
+  readonly states?: readonly string[]
 }
 export interface Output {
   readonly export: boolean
@@ -57,6 +60,8 @@ interface Target {
   readonly fields: readonly Field[]
   readonly machine?: Machine | undefined
   readonly lines?: Lines | undefined
+  /** Hesaplanan ölçüler (features.ts) */
+  readonly measures?: ReadonlyArray<{ readonly name: string; readonly label: string; readonly type: FieldType }>
 }
 
 /** Kaydın raporda kullanılabilen alanları; arayüz de bu ayrımı kullanır. */
@@ -71,6 +76,7 @@ export function reportFields(t: Omit<Target, 'label'>) {
     totals: [
       ...(t.lines?.totals ?? []).map(({ name, label, type }) => ({ name, label, type })),
       ...t.fields.filter(isNumeric).map(({ name, label, type }) => ({ name, label, type })),
+      ...(t.measures ?? []).map(({ name, label, type }) => ({ name, label, type })),
     ],
   }
 }
@@ -105,6 +111,8 @@ export function resolveOutput(input: OutputInput, t: Target): Output {
           return found
         })
       }
+      const badState = r.states?.find((s) => !t.machine?.states.some((x) => x.id === s))
+      if (badState) throw new FieldSpecError(`${at}: "${badState}" durumu yok`)
       const [date] = pick('dönem tarihi', [r.date ?? CREATED], known.dates, [])
       return {
         id: r.id,
@@ -113,6 +121,7 @@ export function resolveOutput(input: OutputInput, t: Target): Output {
         filters: pick('ölçüt', r.filters, known.filters, known.filters),
         groups: pick('gruplama', r.groups, known.groups, known.groups.filter(byDefault)),
         totals: pick('toplam', r.totals, known.totals, known.totals),
+        ...(r.states?.length ? { states: r.states } : {}),
       }
     }),
   }
@@ -130,6 +139,7 @@ export const outputInput = (o: Output): OutputInput => ({
           filters: r.filters.map((x) => x.name),
           groups: r.groups.map((x) => x.name),
           totals: r.totals.map((x) => x.name),
+          ...(r.states ? { states: r.states } : {}),
         })),
       }
     : {}),

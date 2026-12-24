@@ -14,7 +14,7 @@ import {
   type SettingsDefinition,
 } from '../definition.ts'
 import { addedFields, alterColumns, type Backfill } from '../evolve.ts'
-import { buildFields, checkLabel, parseFields } from '../fields.ts'
+import { buildFields, rejectRecordOnly, checkLabel, parseFields } from '../fields.ts'
 import { replaceBlock } from '../merge.ts'
 import { pascal, q } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
@@ -64,6 +64,7 @@ function describe(o: Target) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest
   checkLabel('ayarlar', o.definition.label)
   const fields = buildFields(o.definition.fields, { record: true })
+  rejectRecordOnly(fields)
   for (const f of fields) {
     if (f.type === 'code' || f.type === 'relation' || f.type === 'number')
       throw new PlanError(`"${f.name}": ayarlarda ${f.type} türü kullanılamaz`)

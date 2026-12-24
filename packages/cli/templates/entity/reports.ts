@@ -9,6 +9,8 @@ import {
   relationName,
   selectOptions,
   totalsOf,
+  visibleName,
+  visibleRows,
   type EntityContext,
 } from './context.ts'
 import { choicesQuery } from './access.ts'
@@ -104,7 +106,9 @@ export function reportApplication(c: EntityContext): string {
   const reports = c.output.reports
   const totals = totalsOf(c).length > 0
   const created = reports.some((r) => r.date.name === CREATED)
-  const rows = (where: string) => (totals ? `await with${c.pascal}Totals(lines, await table.find(${where}))` : `await table.find(${where})`)
+  const rows = (where: string) => (totals ? `await with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find(${where})`)})` : visibleRows(c, `await table.find(${where})`))
+  const owner = !!c.features.owner
+  const scoped = reports.some((r) => r.states)
   const column = (d: Dimension) => d.field?.column ?? d.name
   const where = (d: Dimension) =>
     d.kind === 'bool' ? `(v) => ({ ${column(d)}: v === 'true' ? 1 : 0 })` : `(v) => ({ ${column(d)}: v })`
@@ -121,7 +125,7 @@ import {
     ...(reports.length ? [`type ${c.pascal}ReportDto`, `type ${c.pascal}ReportId`, `type ${c.pascal}ReportInput`] : []),
   ].join(',\n  ')},
 } from '../contracts/index.ts'
-import { to${c.pascal}, type ${c.pascal}Row } from './${c.name}.ts'
+import { to${c.pascal}, ${owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
 ${totals ? `import { with${c.pascal}Totals, type ${lineRow(c)} } from './${c.lines!.entity.name}.ts'\n` : ''}
 const EXPORT = { permission: ${q(perm(c, 'export'))} } as const
 ${
@@ -134,7 +138,7 @@ interface Rule {
   readonly date: (d: ${c.pascal}Dto) => string
   readonly filters: Readonly<Record<string, (value: string) => TableWhere<${c.pascal}Row>>>
   readonly groups: Readonly<Record<string, (d: ${c.pascal}Dto) => string>>
-  readonly totals: Readonly<Record<string, (d: ${c.pascal}Dto) => ReportValue>>
+  readonly totals: Readonly<Record<string, (d: ${c.pascal}Dto) => ReportValue>>${scoped ? '\n  /** Rapora giren durumlar; verilmezse hepsi */\n  readonly states?: readonly string[]' : ''}
 }
 const RULES: Readonly<Record<${c.pascal}ReportId, Rule>> = {
 ${reports
@@ -143,7 +147,7 @@ ${reports
     date: (d) => ${dateValue(r)},
     filters: ${entries(r.filters.map((f) => `${f.name}: ${where(f)}`))},
     groups: ${entries(r.groups.map((g) => `${g.name}: (d) => ${groupValue(r, g)}`))},
-    totals: ${entries(r.totals.map((t) => `${t.name}: (d) => d.${t.name}`))},
+    totals: ${entries(r.totals.map((t) => `${t.name}: (d) => d.${t.name}`))},${r.states ? `\n    states: [${r.states.map(q).join(', ')}],` : ''}
   },`
   )
   .join('\n')}
@@ -176,17 +180,17 @@ export function ${c.camel}ReportQueryHandlers(table: ScopedTable<${c.pascal}Row>
   const all: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: ${exportQuery(c)},
     access: EXPORT,
-    async handle() {
+    async handle(${owner ? '_input, ctx' : ''}) {
       return (${rows("{}, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})
     },
   }
 ${
   reports.length
-    ? `  async function run(input: ${c.pascal}ReportInput): Promise<${c.pascal}ReportDto> {
+    ? `  async function run(input: ${c.pascal}ReportInput${owner ? ", ctx: Parameters<typeof " + visibleName(c) + '>[0]' : ''}): Promise<${c.pascal}ReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<${c.pascal}Row> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (${rows("where, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})
+    const found = (${rows("where, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})${scoped ? '.filter((d) => !rule.states || rule.states.includes(d.status))' : ''}
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })
@@ -234,6 +238,7 @@ export function reportController(c: EntityContext): string {
   const columns = [
     ...c.fields.map((f) => ({ ...f, on: listed.has(f.name) })),
     ...totals.map((t) => ({ ...t, on: true })),
+    ...c.features.measures.map((m) => ({ ...m, on: true })),
   ].map((f) => {
     const digits = f.type === 'money' ? ', digits: 2' : ['decimal', 'int'].includes(f.type) ? ', digits: 0' : ''
     const text = ['text', 'code', 'textarea', 'number'].includes(f.type) || totals.some((t) => t.name === f.name) || ('required' in f && f.required && ['money', 'decimal'].includes(f.type)) ? (['int', 'bool', 'select', 'relation', 'date'].includes(f.type) ? value(f) : `d.${f.name}`) : value(f)

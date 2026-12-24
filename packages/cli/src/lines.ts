@@ -11,7 +11,7 @@ import {
   buildFields,
   checkLabel,
   FieldSpecError,
-  isNumeric,
+  isNumeric, rejectRecordOnly,
   parseFields,
   type Field,
   type FieldInput,
@@ -52,6 +52,7 @@ export const NOT_IN_LINES: readonly string[] = ['code', 'number']
 export function buildLines(input: LinesInput, parent: string, header: readonly Field[]): Lines {
   checkLabel('satır bölümü', input.label)
   const fields = buildFields(input.fields, { record: true })
+  rejectRecordOnly(fields)
   const reserved = ['sequence', `${parent}Id`, ...(input.amount ? [AMOUNT] : [])]
   for (const f of fields) {
     if (NOT_IN_LINES.includes(f.type))

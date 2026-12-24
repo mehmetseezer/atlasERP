@@ -1,0 +1,439 @@
+/**
+ * Kaydın kendi yetenekleri: olay yayımlama, bildirim, hatırlatma, geçmiş, "kendi kayıtları" kuralı, pano,
+ * takvim, bağlı kayda göre zorunlu alan, hesaplanan ölçü ve özel alanlar.
+ *
+ * Her bölüm isteğe bağlıdır; verilmeyen bölüm üretilen dosyaları değiştirmez. Tetikleyiciler (`on`):
+ *
+ *   create            kayıt açılınca
+ *   <düğme>           düğme çalışınca (onaya giden düğmede onaydan sonra)
+ *   change:<alan>     alanın değeri değişince (form, pano, düğme ya da olay)
+ */
+import { checkLabel, FieldSpecError, isNumeric, isTextual, isUser, type Field, type FieldType } from './fields.ts'
+import type { Lines } from './lines.ts'
+import type { Machine } from './machine.ts'
+import { CAMEL, camel, column, KEBAB, pascal } from './naming.ts'
+import type { Relation } from './relations.ts'
+import type { Leaf } from './contracts.ts'
+
+// --- Tanım biçimi -----------------------------------------------------------------------------
+
+export interface PublishInput {
+  /** kebab: opportunity-won → crm.opportunity-won.v1 */
+  readonly event: string
+  readonly on: string
+  /** Kaydın kimliğine eklenen alanlar */
+  readonly fields?: readonly string[]
+}
+export interface NotifyInput {
+  readonly id: string
+  readonly on: string
+  /** Kullanıcı bağlantısı alanları; `on: change:<alan>` aynı alansa eski ve yeni kullanıcı bilgilendirilir */
+  readonly to: readonly string[]
+  readonly title: string
+}
+/** Her gün çalışan iş: tarihi `days` gün sonra olan kayıtları hatırlatır (0 aynı gün, 1 bir gün önce, -1 ertesi gün). */
+export interface ReminderInput {
+  readonly id: string
+  readonly date: string
+  readonly to: readonly string[]
+  readonly title: string
+  readonly days?: number
+  /** Yalnızca bu durumlardaki kayıtlar; verilmezse hepsi */
+  readonly states?: readonly string[]
+}
+export interface BoardInput {
+  /** `status` ya da bu modüldeki bir kayda bağlantı alanı */
+  readonly by: string
+  /** Bağlantılı panoda sütunların sırası: bağlı kaydın alanı */
+  readonly order?: string
+  /** Sütun toplamı ve karttaki tutar */
+  readonly amount?: string
+  /** Kartta görünen alanlar */
+  readonly fields?: readonly string[]
+  /** Panoda görünen durumlar; verilmezse hepsi */
+  readonly states?: readonly string[]
+  /** Menüdeki adı */
+  readonly label?: string
+}
+/** Bağlı kayıttaki evet/hayır alanı açıksa bu kaydın alanı zorunlu olur: { requiresRevenue: 'expectedRevenue' } */
+export interface RequiredByInput {
+  readonly field: string
+  readonly rules: Readonly<Record<string, string>>
+}
+export interface MeasureInput {
+  readonly name: string
+  readonly label?: string
+  readonly left: string
+  readonly right: string
+  /** Sağdaki alan yüzdedir: sonuç yüze bölünür */
+  readonly percent?: boolean
+}
+export interface FeaturesInput {
+  readonly publishes?: readonly PublishInput[]
+  readonly notifies?: readonly NotifyInput[]
+  readonly reminders?: readonly ReminderInput[]
+  readonly timeline?: boolean
+  readonly ownership?: { readonly field: string }
+  readonly board?: BoardInput
+  readonly requiredBy?: RequiredByInput
+  readonly measures?: readonly MeasureInput[]
+  readonly calendar?: { readonly date: string; readonly label?: string }
+  readonly customFields?: boolean
+}
+
+// --- Çözülmüş biçim ---------------------------------------------------------------------------
+
+export type Trigger =
+  | { readonly kind: 'create' }
+  | { readonly kind: 'transition'; readonly id: string }
+  | { readonly kind: 'change'; readonly field: Field }
+
+export interface Publish {
+  readonly id: string
+  readonly event: string
+  /** OpportunityWonV1 */
+  readonly const: string
+  readonly trigger: Trigger
+  readonly on: string
+  /** Olay yükü: kayıt kimliği, değişimde from/to ve seçilen alanlar */
+  readonly payload: readonly Field[]
+  readonly fields: readonly string[]
+}
+export interface Notify {
+  readonly id: string
+  readonly trigger: Trigger
+  readonly on: string
+  readonly to: readonly Field[]
+  readonly title: string
+}
+export interface Reminder {
+  readonly id: string
+  readonly date: Field
+  readonly to: readonly Field[]
+  readonly title: string
+  readonly days: number
+  readonly states: readonly string[]
+}
+export interface Measure {
+  readonly name: string
+  readonly label: string
+  readonly type: FieldType
+  readonly left: Amount
+  readonly right: Amount
+  readonly percent: boolean
+}
+export interface Amount {
+  readonly name: string
+  readonly label: string
+  readonly type: FieldType
+}
+export interface Board {
+  readonly label: string
+  /** Verilmezse sütunlar durumlardır */
+  readonly link?: Field
+  readonly order?: string
+  readonly amount?: Amount
+  readonly fields: readonly Field[]
+  readonly states: readonly string[]
+}
+/** Bağlı kayıttan okunan değerler: kopyalanan alanlar ve zorunluluk işaretleri */
+export interface Link {
+  readonly field: Field
+  readonly relation: Relation
+  readonly reads: readonly Leaf[]
+  readonly copies: ReadonlyArray<{ readonly field: Field; readonly source: Leaf }>
+  readonly rules: ReadonlyArray<{ readonly flag: Leaf; readonly field: Field }>
+}
+export interface Features {
+  readonly publishes: readonly Publish[]
+  readonly notifies: readonly Notify[]
+  readonly reminders: readonly Reminder[]
+  readonly timeline: boolean
+  readonly owner?: Field
+  readonly board?: Board
+  readonly links: readonly Link[]
+  readonly measures: readonly Measure[]
+  readonly calendar?: { readonly field: Field; readonly label: string }
+  readonly customFields: boolean
+}
+export const NO_FEATURES: Features = { publishes: [], notifies: [], reminders: [], timeline: false, links: [], measures: [], customFields: false }
+
+export interface FeatureTarget {
+  readonly moduleId: string
+  readonly name: string
+  readonly pluralLabel: string
+  readonly fields: readonly Field[]
+  readonly relations: Readonly<Record<string, Relation>>
+  readonly machine?: Machine | undefined
+  readonly lines?: Lines | undefined
+}
+
+
+/** Düğme ve izin adıyla çakışan rotalar */
+const TAKEN = { board: ['board', 'move'], calendar: ['calendar'] } as const
+
+function unique(what: string, names: readonly string[]): void {
+  const twice = names.find((n, i) => names.indexOf(n) !== i)
+  if (twice) throw new FieldSpecError(`${what}: "${twice}" iki kez tanımlanmış`)
+}
+
+/** Kaydın sayı alanları, belge toplamları ve hesaplanan ölçüleri */
+export function amountsOf(t: Pick<FeatureTarget, 'fields' | 'lines'>, measures: readonly Measure[] = []): Amount[] {
+  const pick = ({ name, label, type }: Amount) => ({ name, label, type })
+  return [...(t.lines?.totals ?? []).map(pick), ...t.fields.filter(isNumeric).map(pick), ...measures.map(pick)]
+}
+
+/** Ölçüler raporlardan önce çözülür: rapor toplamında kullanılır. */
+export function resolveMeasures(input: FeaturesInput, t: FeatureTarget): Measure[] {
+  const amounts = amountsOf(t)
+  const out = (input.measures ?? []).map((m): Measure => {
+    const at = `"${m.name}" ölçüsü`
+    if (!CAMEL.test(m.name)) throw new FieldSpecError(`${at}: ad camelCase olmalı (örnek: weightedRevenue)`)
+    if ([...t.fields, ...amounts].some((f) => f.name === m.name) || ['id', 'status', 'version', 'createdAt', 'updatedAt', 'companyId', 'month'].includes(m.name))
+      throw new FieldSpecError(`${at}: bu ad kayıtta zaten var`)
+    checkLabel(at, m.label)
+    const pick = (name: string) => {
+      const found = amounts.find((a) => a.name === name)
+      if (!found) throw new FieldSpecError(`${at}: "${name}" sayı alanı ya da belge toplamı değil`)
+      return found
+    }
+    const [left, right] = [pick(m.left), pick(m.right)]
+    if (left.name === right.name) throw new FieldSpecError(`${at}: iki farklı alan seçin`)
+    return {
+      name: m.name,
+      label: m.label?.trim() || m.name,
+      type: left.type === 'money' || right.type === 'money' ? 'money' : 'decimal',
+      left,
+      right,
+      percent: m.percent === true,
+    }
+  })
+  unique('ölçü', out.map((m) => m.name))
+  return out
+}
+
+export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures: readonly Measure[]): Features {
+  const steps = t.machine?.transitions ?? []
+  const states = t.machine?.states.map((s) => s.id) ?? []
+  const fieldOf = (at: string, name: string) => {
+    const f = t.fields.find((x) => x.name === name)
+    if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
+    return f
+  }
+  const trigger = (at: string, on: string): Trigger => {
+    if (on === 'create') return { kind: 'create' }
+    if (on.startsWith('change:')) {
+      const field = fieldOf(at, on.slice(7))
+      if (field.type === 'number') throw new FieldSpecError(`${at}: "${field.name}" sonradan değişmez`)
+      return { kind: 'change', field }
+    }
+    if (!steps.some((s) => s.id === on)) throw new FieldSpecError(`${at}: "${on}" düğmesi yok (create, change:<alan> ya da düğme kodu verin)`)
+    return { kind: 'transition', id: on }
+  }
+  const users = (at: string, names: readonly string[]) => {
+    if (!names.length) throw new FieldSpecError(`${at}: en az bir alıcı alanı gerekli`)
+    unique(`${at} alıcısı`, names)
+    return names.map((name) => {
+      const f = fieldOf(at, name)
+      if (!isUser(f)) throw new FieldSpecError(`${at}: "${name}" kullanıcı bağlantısı (base.user) olmalı`)
+      return f
+    })
+  }
+  const kebab = (at: string, id: string) => {
+    if (!KEBAB.test(id) || id.length > 40) throw new FieldSpecError(`${at}: kod küçük harf ve tire olmalı (örnek: owner-changed)`)
+  }
+  const title = (at: string, value: string) => {
+    if (!value.trim()) throw new FieldSpecError(`${at}: bildirim başlığı gerekli`)
+    checkLabel(at, value)
+    return value.trim()
+  }
+  const inStates = (at: string, names: readonly string[] | undefined) => {
+    const bad = names?.find((s) => !states.includes(s))
+    if (bad) throw new FieldSpecError(`${at}: "${bad}" durumu yok`)
+    unique(`${at} durumu`, names ?? [])
+    return names ?? []
+  }
+
+  // --- Olaylar ve bildirimler
+
+  const publishes = (input.publishes ?? []).map((p): Publish => {
+    const at = `"${p.event}" olayı`
+    kebab(at, p.event)
+    const on = trigger(at, p.on)
+    const names = p.fields ?? []
+    unique(`${at} alanı`, names)
+    const id = `${camel(t.name)}Id`
+    const totals = t.lines?.totals ?? []
+    const base = (name: string, type: FieldType, label: string): Field => ({ name, column: column(name), type, required: true, label })
+    const change = on.kind === 'change' ? (['from', 'to'] as const).map((name): Field => ({ ...on.field, name, required: on.field.type === 'bool' })) : []
+    const payload = [
+      base(id, 'text', 'Kayıt'),
+      ...change,
+      ...names.map((name): Field => {
+        const total = totals.find((x) => x.name === name)
+        if (total) return base(name, total.type, total.label)
+        const f = fieldOf(at, name)
+        // Boş metin olayda yer almaz.
+        return { ...f, required: f.type === 'bool' || f.required }
+      }),
+    ]
+    unique(`${at} alanı`, payload.map((f) => f.name))
+    return { id: p.event, event: `${t.moduleId}.${p.event}.v1`, const: `${pascal(p.event)}V1`, trigger: on, on: p.on, payload, fields: names }
+  })
+  unique('olay', publishes.map((p) => p.id))
+
+  const notifies = (input.notifies ?? []).map((n): Notify => {
+    const at = `"${n.id}" bildirimi`
+    kebab(at, n.id)
+    return { id: n.id, trigger: trigger(at, n.on), on: n.on, to: users(at, n.to), title: title(at, n.title) }
+  })
+  const reminders = (input.reminders ?? []).map((r): Reminder => {
+    const at = `"${r.id}" hatırlatması`
+    kebab(at, r.id)
+    const date = fieldOf(at, r.date)
+    if (date.type !== 'date') throw new FieldSpecError(`${at}: "${r.date}" tarih alanı olmalı`)
+    const days = r.days ?? 0
+    if (!Number.isInteger(days) || Math.abs(days) > 365) throw new FieldSpecError(`${at}: gün sayısı -365 ile 365 arasında tam sayı olmalı`)
+    return { id: r.id, date, to: users(at, r.to), title: title(at, r.title), days, states: inStates(at, r.states) }
+  })
+  unique('bildirim', [...notifies, ...reminders].map((n) => n.id))
+
+  // --- Sahiplik, pano, takvim
+
+  let owner: Field | undefined
+  if (input.ownership) {
+    owner = fieldOf('kendi kayıtları', input.ownership.field)
+    if (!isUser(owner)) throw new FieldSpecError(`kendi kayıtları: "${owner.name}" kullanıcı bağlantısı (base.user) olmalı`)
+    if (steps.some((s) => s.id === 'read-all')) throw new FieldSpecError('"read-all": kendi kayıtları kuralının izni bu adı kullanır; düğmenin kodunu değiştirin')
+  }
+  const reserved = (part: keyof typeof TAKEN) => {
+    const taken = steps.find((s) => (TAKEN[part] as readonly string[]).includes(s.id))
+    if (taken) throw new FieldSpecError(`"${taken.id}": ekran adresi bu adı kullanır; düğmenin kodunu değiştirin`)
+  }
+
+  let board: Board | undefined
+  if (input.board) {
+    const b = input.board
+    const at = 'pano'
+    reserved('board')
+    checkLabel(at, b.label)
+    const byStatus = b.by === 'status'
+    let link: Field | undefined
+    if (byStatus) {
+      if (!t.machine) throw new FieldSpecError(`${at}: durumlara göre pano için kaydın durumları olmalı`)
+      if (b.order) throw new FieldSpecError(`${at}: sütun sırası yalnızca bağlantılı panoda verilir`)
+    } else {
+      link = fieldOf(at, b.by)
+      const relation = t.relations[link.name]
+      if (!relation || relation.module) throw new FieldSpecError(`${at}: "${b.by}" bu modüldeki bir kayda bağlantı olmalı (ya da status)`)
+      if (relation.key === t.name) throw new FieldSpecError(`${at}: sütunlar kaydın kendisi olamaz`)
+      if (b.order && !relation.readable.some((l) => l.path === b.order)) throw new FieldSpecError(`${at}: ${relation.key} kaydında "${b.order}" alanı yok`)
+    }
+    const amount = b.amount ? amountsOf(t, measures).find((a) => a.name === b.amount) : undefined
+    if (b.amount && !amount) throw new FieldSpecError(`${at}: "${b.amount}" sayı alanı, belge toplamı ya da ölçü değil`)
+    const shown = (b.fields ?? []).map((name) => {
+      const f = fieldOf(at, name)
+      if (f.type === 'textarea') throw new FieldSpecError(`${at}: "${name}" uzun metin; kartta gösterilmez`)
+      return f
+    })
+    unique('panodaki alan', shown.map((f) => f.name))
+    board = { label: b.label?.trim() || `${t.pluralLabel} panosu`, ...(link ? { link } : {}), ...(b.order ? { order: b.order } : {}), ...(amount ? { amount } : {}), fields: shown, states: inStates(at, b.states) }
+  }
+  let calendar: Features['calendar']
+  if (input.calendar) {
+    reserved('calendar')
+    checkLabel('takvim', input.calendar.label)
+    const field = fieldOf('takvim', input.calendar.date)
+    if (field.type !== 'date') throw new FieldSpecError(`takvim: "${field.name}" tarih alanı olmalı`)
+    calendar = { field, label: input.calendar.label?.trim() || `${t.pluralLabel} takvimi` }
+  }
+
+  // --- Bağlı kayıttan okunan değerler
+
+  const links = new Map<string, { field: Field; relation: Relation; copies: Array<Link['copies'][number]>; rules: Array<Link['rules'][number]> }>()
+  const linkOf = (at: string, name: string) => {
+    const field = fieldOf(at, name)
+    const relation = t.relations[name]
+    if (!relation) throw new FieldSpecError(`${at}: "${name}" kayıt bağlantısı değil`)
+    if (relation.key === t.name) throw new FieldSpecError(`${at}: kaydın kendisine bağlantı kullanılamaz`)
+    if (!links.has(name)) links.set(name, { field, relation, copies: [], rules: [] })
+    return links.get(name)!
+  }
+  const leafOf = (at: string, relation: Relation, path: string) => {
+    const leaf = relation.readable.find((l) => l.path === path)
+    if (!leaf || leaf.path.includes('.')) throw new FieldSpecError(`${at}: ${relation.key} kaydında okunabilen "${path}" alanı yok`)
+    return leaf
+  }
+  for (const f of t.fields) {
+    if (!f.copyFrom) continue
+    const at = `"${f.name}" alanına kopyalama`
+    const [name = '', path = ''] = f.copyFrom.split(/\.(.*)/s, 2)
+    const link = linkOf(at, name)
+    if (link.field === f) throw new FieldSpecError(`${at}: alan kendisine kopyalanamaz`)
+    if (f.required || !['text', 'textarea', 'int', 'decimal', 'money', 'date', 'relation'].includes(f.type))
+      throw new FieldSpecError(`${at}: isteğe bağlı metin, sayı, tarih ya da kayıt bağlantısı alanında kullanılır`)
+    const source = leafOf(at, link.relation, path)
+    const wanted = f.type === 'int' ? 'number' : 'string'
+    if (source.shape.kind !== wanted && !(isTextual(f) && source.shape.kind === 'enum')) throw new FieldSpecError(`${at}: "${path}" türü uymuyor`)
+    link.copies.push({ field: f, source })
+  }
+  if (input.requiredBy) {
+    const at = 'bağlı kayda göre zorunlu alan'
+    const link = linkOf(at, input.requiredBy.field)
+    const rules = Object.entries(input.requiredBy.rules)
+    if (!rules.length) throw new FieldSpecError(`${at}: en az bir kural gerekli`)
+    for (const [path, name] of rules) {
+      const flag = leafOf(at, link.relation, path)
+      if (flag.shape.kind !== 'boolean') throw new FieldSpecError(`${at}: ${link.relation.key} kaydındaki "${path}" evet/hayır alanı olmalı`)
+      const field = fieldOf(at, name)
+      if (field.required || field.type === 'bool' || field.type === 'number') throw new FieldSpecError(`${at}: "${name}" isteğe bağlı bir alan olmalı`)
+      link.rules.push({ flag, field })
+    }
+  }
+
+  return {
+    publishes,
+    notifies,
+    reminders,
+    timeline: input.timeline === true,
+    ...(owner ? { owner } : {}),
+    ...(board ? { board } : {}),
+    links: [...links.values()].map((l) => ({
+      ...l,
+      reads: [...new Map([...l.copies.map((x) => x.source), ...l.rules.map((x) => x.flag)].map((leaf) => [leaf.path, leaf])).values()],
+    })),
+    measures,
+    ...(calendar ? { calendar } : {}),
+    customFields: input.customFields === true,
+  }
+}
+
+/** Yalnızca verilen bölümleri taşıyan tanım parçası. */
+export const featuresInput = (d: FeaturesInput): FeaturesInput => ({
+  ...(d.publishes?.length ? { publishes: d.publishes } : {}),
+  ...(d.notifies?.length ? { notifies: d.notifies } : {}),
+  ...(d.reminders?.length ? { reminders: d.reminders } : {}),
+  ...(d.timeline ? { timeline: true } : {}),
+  ...(d.ownership ? { ownership: d.ownership } : {}),
+  ...(d.board ? { board: d.board } : {}),
+  ...(d.requiredBy ? { requiredBy: d.requiredBy } : {}),
+  ...(d.measures?.length ? { measures: d.measures } : {}),
+  ...(d.calendar ? { calendar: d.calendar } : {}),
+  ...(d.customFields ? { customFields: true } : {}),
+})
+
+/** Başka modüllerin, rollerin ya da kayıtlı verinin kullandığı bölümler sonradan kaldırılamaz. */
+export function checkFeaturesChange(before: Features, after: Features): void {
+  for (const old of before.publishes) {
+    const now = after.publishes.find((p) => p.id === old.id)
+    if (!now) throw new FieldSpecError(`"${old.event}": yayımlanan olay sonradan kaldırılamaz (başka modüller dinliyor olabilir)`)
+    for (const f of old.payload)
+      if (!now.payload.some((x) => x.name === f.name)) throw new FieldSpecError(`"${old.event}": "${f.name}" alanı olaydan çıkarılamaz (başka modüller okuyor olabilir)`)
+    const added = now.payload.find((f) => f.required && !old.payload.some((x) => x.name === f.name))
+    // Yolda olan eski olaylar yeni alanı taşımaz.
+    if (added) throw new FieldSpecError(`"${old.event}": sonradan eklenen "${added.name}" alanı isteğe bağlı olmalı; yeni bir olay tanımlayın`)
+  }
+  if (before.owner && before.owner.name !== after.owner?.name)
+    throw new FieldSpecError('kendi kayıtları kuralı sonradan kaldırılamaz ya da alanı değiştirilemez (gizli kayıtlar herkese açılır). Görmesi gereken rollere "tümünü görme" iznini verin')
+  if (before.customFields && !after.customFields) throw new FieldSpecError('özel alanlar sonradan kapatılamaz (şirketler alan tanımlamış olabilir)')
+}
