@@ -12,7 +12,7 @@
 
 <section class="{{ classes }}" x-data="{ open: {{ open ? 'true' : 'false' }} }">
   <button type="button" class="ax-section__head" :aria-expanded="open.toString()" aria-expanded="{{ open ? 'true' : 'false' }}" @click="open = !open">
-    <i class="ti ti-chevron-right ax-section__chev" aria-hidden="true"></i>
+    <span class="ax-section__chev" aria-hidden="true"><i class="ti ti-chevron-right"></i></span>
     @if(icon)
       <i class="{{ icon }} ax-section__icon" aria-hidden="true"></i>
     @end

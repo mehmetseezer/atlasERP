@@ -77,6 +77,32 @@ kullanılanlara eklenir.
 Örnekler: `addons/base/resources/views/finance/{taxes,currencies,payment-terms}/form.edge`,
 tasarım önizlemesi `addons/example/resources/views/demo/order.edge`.
 
+## Fluent 2 eşlemesi
+
+Bileşenlerin durum davranışı (üzerine gelme, basılı, seçili, odak, pasif) [fluent-css](https://github.com/aipx-proto/fluent-css)
+örnek alınarak kendi `ax-*` sınıflarımızla yazıldı. Paket bağımlılık olarak eklenmedi: `button`, `input`, `table` gibi
+yalın etiketleri doğrudan biçimlendirdiği için modül görünümleriyle çakışır. Lisansı `package.json` dosyasında ISC
+olarak yazılıdır, ayrı bir LICENSE dosyası yoktur. Depodaki Aptos fontu ve ikonları alınmadı.
+
+| fluent-css | Atlas | Not |
+|---|---|---|
+| `button`, `.btn`, `.type-*`, `.selected` | `button` | `selected` → `aria-pressed` |
+| `.btn-group` | `button_group` | bölünmüş düğme, alan + düğme; `tabs` `variant: 'pill'` aynı görünümdedir |
+| `.input`, `select`, `textarea` | `input`, `select`, `textarea`, `datepicker`, `quick_filter` | ortadan açılan odak çizgisi, alan yüksekliği değişmez |
+| `checkbox`, `radio`, `.switch`, `range` | `checkbox`, `radio`, `switch`, `slider` | |
+| `.tabs`, `.type-subtle`, `.vertical` | `tabs` (`variant: 'subtle'`, `vertical`), `action_pane` sekmeleri, `.ax-toc` | |
+| action bar | `command_bar`, `action_pane` | D365 grup başlıkları ve mavi komut simgeleri korunur |
+| `dialog`, `[popover]`, `.menu`, tooltip | `modal`, `popover`, `.ax-menu`, `tooltip` | |
+| `details` | `accordion` | |
+| `progress`, `.spinner`, `meter` | `progress_bar`, `spinner`, `meter` | |
+| `table` | `table`, `data_table` | satır yüksekliği ERP yoğunluğunda (36 px) kalır |
+| `.intent-*` | `alert`, `badge` | renkler Atlas durum paletinden |
+| `templates/mainline-overview` kabuğu | `layout`, `topbar`, `sidebar` | üst çubuk ve kenar menü beyaz `--ax-page` zemininde (örnekteki gri yerine); içerik `--ax-canvas` panelinde, sol üst köşesi yuvarlak |
+| `.tabs.vertical.type-subtle` (yan menü) | `.ax-nav-item`, `.ax-nav-section` | 32 px satır, saydam gri seçim, solda marka çizgisi |
+| `bg-card border rounded-lg` | `card`, `accordion`, `stat_card`, `table`, `record_header`, `factbox_pane` | gölge yerine çerçeve: `--ax-card-ring` |
+
+Marka rengi, durum renkleri ve satır yoğunluğu Atlas'ındır; `css/atlas/tokens.css` tek kaynaktır.
+
 ## Kitchen sink
 
 ```sh

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -30,6 +30,11 @@ describe('component registry', () => {
     const registered = new Set(entries.map(([, entry]) => entry.file))
     const files = [...edgeFiles(join(pkgRoot, 'views/components')), ...edgeFiles(join(pkgRoot, 'views/partials'))]
     expect(files.filter((file) => !registered.has(file))).toEqual([])
+  })
+
+  it('shows every entry on the kitchen sink page', () => {
+    const page = readFileSync(join(pkgRoot, 'views/kitchen_sink/index.edge'), 'utf8')
+    expect(entries.map(([key]) => key).filter((key) => !page.includes(`'${key}'`))).toEqual([])
   })
 
   it('resolves the PDF block names through aliases', () => {

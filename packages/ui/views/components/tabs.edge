@@ -1,7 +1,7 @@
 {{--
-  Atlas ERP — Official Microsoft Fluent 2 Pivot Tabs / SAP Fiori IconTabBar Component
-  - Signature 2.5px Fluent Blue (#0F6CBD / dark #479EF5) bottom indicator
-  - Full Dark Mode + WCAG 2.1 AA (role="tablist" / role="tab" / aria-selected)
+  Atlas v4 — Sekmeler (Fluent 2 TabList)
+  - variant 'underline' (varsayılan): 3px alt çizgi; 'subtle': dolgulu sekme; 'pill': bitişik düğme grubu
+  - vertical: sekmeler alt alta, seçili çizgi solda (yan gezinme; pill dışında)
   - Supports both server-routed `href` tabs and Alpine client-side `model` tabs
   - `model` verilmezse sekme durumu bileşenin kendi kapsamında tutulur (activeTab)
 --}}
@@ -16,12 +16,16 @@
     (active !== undefined && active !== null && active !== '' && active === t.id),
 ))
 
-@let(listClass = variant === 'pill' ? 'ax-seg' : 'ax-tabs')
+@let(vertical = Boolean($props.get('vertical')) && variant !== 'pill')
+@let(listClass = variant === 'pill' ? 'ax-seg' : ['ax-tabs', variant === 'subtle' ? 'ax-tabs--subtle' : '', vertical ? 'ax-tabs--vertical' : ''].filter(Boolean).join(' '))
 @let(itemClass = variant === 'pill' ? 'ax-seg__item' : 'ax-tab')
 
 @let(initialTab = (tabs.find((t) => t.active === true) || tabs.find((t) => t.id === active) || tabs[0] || {}).id || '')
 @let(ownScope = !$props.get('model') && tabs.some((t) => !t.href))
 <div class="{{ listClass }} {{ customClass }}" role="tablist"
+  @if(vertical)
+    aria-orientation="vertical"
+  @end
   @if(ownScope)
     x-data="{ {{ model }}: '{{ initialTab }}' }"
   @end
