@@ -16,7 +16,7 @@
   height: 100vh;
   height: calc(100dvh / var(--ax-zoom, 1));
   overflow: hidden;
-  background: var(--ax-page);
+  background: var(--ax-canvas);
 }
 .ax-body {
   flex: 1;
@@ -31,14 +31,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--ax-canvas);
-}
-/* Sayfa paneli: kabuk zemininin üstünde, sol üst köşesi yuvarlak ve gölgeli durur. */
-@media (min-width: 1024px) {
-  .ax-main {
-    border-top-left-radius: var(--ax-r-lg);
-    box-shadow: var(--ax-shadow16);
-  }
 }
 .ax-content {
   flex: 1;
@@ -81,7 +73,17 @@
   white-space: nowrap;
 }
 .ax-header__brand:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-hdr-hover);
+}
+/* Logo, lacivert zeminde açık tonlarıyla çizilir. */
+.ax-header__brand .atlas-logo-primary {
+  fill: var(--ax-brand-100);
+}
+.ax-header__brand .atlas-logo-accent {
+  fill: var(--ax-brand-140);
+}
+.ax-header__brand .atlas-logo-deep {
+  fill: var(--ax-brand-90);
 }
 .ax-header__brand b {
   font: 700 15px/1 var(--ax-font);
@@ -112,7 +114,7 @@
   white-space: nowrap;
 }
 .ax-header__ctx:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-hdr-hover);
 }
 .ax-header__ctx b {
   color: var(--ax-hdr-fg);
@@ -153,12 +155,18 @@
   text-decoration: none;
 }
 .ax-header__btn:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-hdr-hover);
   color: var(--ax-hdr-fg);
 }
 .ax-header__btn.is-on {
-  background: var(--ax-selected);
-  color: var(--ax-brand-fg);
+  background: var(--ax-hdr-on);
+  color: var(--ax-hdr-fg);
+}
+/* Odak halkası lacivert zeminde görünsün */
+.ax-header__brand:focus-visible,
+.ax-header__btn:focus-visible,
+.ax-header__me:focus-visible {
+  box-shadow: 0 0 0 2px var(--ax-hdr-fg);
 }
 .ax-header__btn .ti {
   font-size: 18px;
@@ -271,6 +279,8 @@
   flex: none;
   display: flex;
   flex-direction: column;
+  background: var(--ax-surface);
+  border-right: 1px solid var(--ax-border);
   position: relative;
   z-index: 30;
   transition: width var(--ax-dur-normal) var(--ax-ease);
@@ -628,7 +638,6 @@ html.sidebar-collapsed .ax-side .ax-nav-item {
     bottom: 0;
     left: 0;
     width: min(320px, 86vw);
-    background: var(--ax-page);
     transform: translateX(-100%);
     transition: transform var(--ax-dur-normal) var(--ax-decel);
     box-shadow: var(--ax-shadow28);
