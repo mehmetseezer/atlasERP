@@ -5,13 +5,14 @@
  * Fatura notuna yazılan işaret bir senaryoyu çalıştırır:
  * `[test:gecici-hata]`, `[test:kalici-hata]`, `[test:red]` (alıcı ticari faturayı reddeder).
  */
-import { ProviderError, type EDocumentProvider } from '../../application/ports/provider.ts'
+import { ProviderError, type EDocumentProvider } from '../../contracts/index.ts'
 
 export const testProvider: EDocumentProvider = {
   code: 'test',
   name: 'Test entegratörü',
   description: 'Belge GİB’e iletilmez. VKN’li alıcılar e-Fatura kullanıcısı, TCKN’li alıcılar değil sayılır.',
-  supportsLive: false,
+  environments: ['test'],
+  fields: [],
   async send(document) {
     if (document.xml.includes('[test:gecici-hata]'))
       throw new ProviderError('Test entegratörü yanıt vermiyor.', { transient: true, code: 'TEST-503' })
@@ -39,6 +40,7 @@ export const testProvider: EDocumentProvider = {
     }
   },
   async cancel() {},
+  async testConnection() {},
   async queryTaxpayer(vkn) {
     const registered = vkn.length === 10
     return {

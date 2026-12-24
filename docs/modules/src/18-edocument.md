@@ -140,5 +140,20 @@ Yoktur. Belge içeriği kaynak belgeden gelir.
 - **XML modül tablosundadır** (`edocument_contents`), `xml_file_id` ile dosya deposunda değil: modüllerin Core dosya deposuna erişimi yoktur.
 - **Gönderim** Core outbox yerine iş kuyruğuyla yapılır; bekleme süreleri modülündür (30 saniyeden 4 saate).
 - **e-Arşiv iptal süresi** `edocument.earsiv-cancel-days` parametresidir (varsayılan 8 gün) ve düzenleme tarihinden sayılır.
-- **Entegratör** olarak yalnızca `test` vardır; belge GİB'e iletilmez. Gerçek entegratör `infrastructure/providers/` altına `EDocumentProvider` adaptörü olarak eklenir. Kimlik bilgisi kasada `edocument.<entegratör kodu>` adıyla aranır.
+- **Entegratör** olarak yalnızca `test` vardır; belge GİB'e iletilmez. Gerçek entegratör ayrı modüldür (aşağıda).
 - **Sonraya kalanlar:** PDF ve önizleme, görsel şablon, e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, gelen kutusu, e-İrsaliye, `IssueRetailEArchive`.
+
+### Entegratör eklemek ve değiştirmek
+
+Entegratör, `edocument` koduna dokunmadan eklenen ayrı bir modüldür:
+
+1. `npm run atlas -- module:new <id> --name "..."` ile modül açılır; `module.json` ve `package.json` bağımlılıklarına `edocument` eklenir.
+2. `EDocumentProvider` uygulanır (`@atlas/addon-edocument/contracts`): gönderim, durum, iptal, mükellef sorgusu ve bağlantı sınaması. İstenen bağlantı bilgileri `fields` ile bildirilir (metin, adres, şifre, seçim); ekran bunlardan kurulur.
+3. `register` içinde katkı yapılır: `ctx.extensions.provide(EDocumentIntegrators, () => [provider])`.
+
+Örnek: `apps/server/tests/fixtures/addons/demointegrator`. Kurallar:
+
+- Ayarlar entegratör ve ortam (test, canlı) başına ayrı saklanır; başka entegratöre geçip geri dönünce yeniden girilmez. Yeni belgeler etkin bağlantıdan gider.
+- Şifre alanları kasada `edocument.<entegratör>.<ortam>.<alan>` adıyla durur; ekranda ve denetim kaydında görünmez, boş bırakılırsa değişmez.
+- Gönderilmiş belgenin durumu ve iptali, onu gönderen bağlantıdan sorulur; bu yüzden eski entegratörün modülü belgeleri sonuçlanana kadar kaldırılmaz. Kendiliğinden yenilenen deneme de aynı entegratöre gider, elle yeniden gönderim etkin olana.
+- Etkin bağlantı değişince mükellef önbelleği geçersiz sayılır ve bütün cariler yeniden sorulur; sorgu bitene kadar fatura kesinleşmez.

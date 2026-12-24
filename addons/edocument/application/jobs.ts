@@ -1,8 +1,9 @@
 /**
  * Arka plan işleri: bütün ağ çağrıları buradadır ve transaction dışında çalışır. Sonuçlar komutlarla yazılır.
  */
-import { defineQuery, type JobContext, type JobRegistration, type QueryHandlerRegistration, type ScheduleRegistration } from '@atlas/sdk'
-import { RECORD, type EDocumentDeps } from './deps.ts'
+import type { JobContext, JobRegistration, ScheduleRegistration } from '@atlas/sdk'
+import { ProviderError, type EDocumentProvider, type ProviderContext } from '../contracts/index.ts'
+import type { EDocumentDeps } from './deps.ts'
 import {
   BeginSend,
   GetCancelRequest,
@@ -10,6 +11,7 @@ import {
   RecordCancel,
   RecordSend,
   RecordStatus,
+  type PolledDocument,
   type SendRequest,
   type SendResult,
 } from './documents.ts'
@@ -19,36 +21,22 @@ import {
   PollDocumentsJob,
   RefreshTaxpayersJob,
   SendDocumentJob,
+  TestConnectionJob,
 } from './job-definitions.ts'
-import { providerFailure, type EDocumentProvider, type ProviderContext } from './ports/provider.ts'
-import { activeProvider } from './settings.ts'
-import { ListStaleTaxpayers, RecordTaxpayer } from './taxpayers.ts'
+import { GetConnection, RecordConnectionTest, providerContext, providerFailure, type ProviderKey } from './providers.ts'
+import { ListStaleTaxpayers, REFRESH_LIMIT, RecordTaxpayer } from './taxpayers.ts'
 
-type Connection = { code: string; environment: 'test' | 'live'; senderAlias: string; credentialsRef: string }
-/** İşler tabloya doğrudan erişmez; etkin entegratörü bu sorgudan öğrenir. */
-const GetConnection = defineQuery<Record<string, never>, Connection>('edocument.get-connection.v1')
+/** İşler tabloya doğrudan erişmez; bağlantıyı sorgudan, şifreleri kasadan alır. `via` verilmezse etkin entegratör. */
+async function connect(ctx: JobContext, via?: ProviderKey): Promise<{ provider: EDocumentProvider; context: ProviderContext }> {
+  const c = await ctx.queries.ask(GetConnection, via ?? {})
+  if (!c.provider)
+    throw new ProviderError(`"${c.providerCode}" entegratörünün modülü kurulu değil; Kurulum · Entegratör ekranından başka bir entegratör seçin.`, {
+      transient: false,
+    })
+  return { provider: c.provider, context: await providerContext(c, ctx.secrets) }
+}
 
 export function jobHandlers(deps: EDocumentDeps) {
-  const connection: QueryHandlerRegistration<Record<string, never>, Connection> = {
-    query: GetConnection,
-    access: RECORD,
-    async handle() {
-      const { provider, context, credentialsRef } = await activeProvider(deps)
-      return { code: provider.code, ...context, credentialsRef }
-    },
-  }
-  async function connect(ctx: JobContext): Promise<{ provider: EDocumentProvider; context: ProviderContext }> {
-    const c = await ctx.queries.ask(GetConnection, {})
-    return {
-      provider: deps.providers.find((p) => p.code === c.code)!,
-      context: {
-        environment: c.environment,
-        senderAlias: c.senderAlias,
-        credentials: c.credentialsRef ? await ctx.secrets.get(c.credentialsRef) : undefined,
-      },
-    }
-  }
-
   async function deliver(request: SendRequest, ctx: JobContext): Promise<SendResult> {
     try {
       // İş kuralı 6: şemaya uymayan belge entegratöre hiç gitmez.
@@ -60,7 +48,7 @@ export function jobHandlers(deps: EDocumentDeps) {
           code: 'XSD',
           message: `Belge UBL-TR şemasına uymuyor: ${errors.slice(0, 3).join(' ')}`,
         }
-      const { provider, context } = await connect(ctx)
+      const { provider, context } = await connect(ctx, request.via)
       let document = request.document
       if (request.recheckTaxpayer) {
         const info = await provider.queryTaxpayer(document.receiverVkn, context)
@@ -96,7 +84,7 @@ export function jobHandlers(deps: EDocumentDeps) {
       if (!request) return
       let error: ReturnType<typeof providerFailure> | undefined
       try {
-        const { provider, context } = await connect(ctx)
+        const { provider, context } = await connect(ctx, request.via)
         await provider.cancel(request.ref, context)
       } catch (e) {
         error = providerFailure(e)
@@ -104,22 +92,37 @@ export function jobHandlers(deps: EDocumentDeps) {
       await ctx.commands.dispatch(RecordCancel, { id, ...(error ? { error } : {}) })
     },
   }
+  async function pollGroup(documents: readonly PolledDocument[], ctx: JobContext): Promise<void> {
+    const { provider, context } = await connect(ctx, documents[0]!.via)
+    for (const d of documents) {
+      try {
+        const status = await provider.getStatus(d.ref, context)
+        await ctx.commands.dispatch(RecordStatus, { id: d.id, status })
+      } catch (error) {
+        // Entegratöre ulaşılamıyorsa kalanlar da sorulmaz; sonraki taramada yeniden denenir.
+        if (providerFailure(error).transient) throw error
+      }
+    }
+  }
   const poll: JobRegistration<void> = {
     job: PollDocumentsJob,
     maxAttempts: 1,
     async handle(_payload, ctx) {
       const { documents } = await ctx.commands.dispatch(PlanPolling, {})
-      if (!documents.length) return
-      const { provider, context } = await connect(ctx)
+      const byProvider = new Map<string, PolledDocument[]>()
       for (const d of documents) {
-        try {
-          const status = await provider.getStatus(d.ref, context)
-          await ctx.commands.dispatch(RecordStatus, { id: d.id, status })
-        } catch (error) {
-          // Entegratöre ulaşılamıyorsa kalanlar da sorulmaz; sonraki taramada yeniden denenir.
-          if (providerFailure(error).transient) throw error
-        }
+        const key = `${d.via.providerCode}/${d.via.environment}`
+        byProvider.set(key, [...(byProvider.get(key) ?? []), d])
       }
+      let unreachable: unknown
+      for (const group of byProvider.values())
+        try {
+          await pollGroup(group, ctx)
+        } catch (error) {
+          // Bir entegratöre ulaşılamaması diğerlerinin belgelerini bekletmez; modülü kaldırılan entegratör atlanır.
+          if (providerFailure(error).transient) unreachable = error
+        }
+      if (unreachable) throw unreachable
     },
   }
   const check: JobRegistration<{ vkn: string }> = {
@@ -138,11 +141,27 @@ export function jobHandlers(deps: EDocumentDeps) {
       const { provider, context } = await connect(ctx)
       for (const vkn of stale)
         await ctx.commands.dispatch(RecordTaxpayer, { vkn, info: await provider.queryTaxpayer(vkn, context) })
+      // Entegratör değişince önbelleğin tamamı eskir; kalanlar sonraki saati beklemez.
+      if (stale.length === REFRESH_LIMIT) await ctx.jobs.enqueue(RefreshTaxpayersJob, undefined)
+    },
+  }
+  const testConnection: JobRegistration<ProviderKey> = {
+    job: TestConnectionJob,
+    maxAttempts: 1,
+    async handle(via, ctx) {
+      let error = ''
+      try {
+        const { provider, context } = await connect(ctx, via)
+        await provider.testConnection(context)
+      } catch (e) {
+        error = providerFailure(e).message || 'Bağlantı kurulamadı.'
+      }
+      await ctx.commands.dispatch(RecordConnectionTest, { ...via, error })
     },
   }
   const schedules = (cron: { poll: string; refresh: string }): ScheduleRegistration[] => [
     { name: 'edocument.poll-documents', job: PollDocumentsJob, cron: cron.poll },
     { name: 'edocument.refresh-taxpayers', job: RefreshTaxpayersJob, cron: cron.refresh },
   ]
-  return { jobs: [send, cancel, poll, check, refresh] as unknown[], schedules, queries: [connection] }
+  return { jobs: [send, cancel, poll, check, refresh, testConnection] as unknown[], schedules }
 }

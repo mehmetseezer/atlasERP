@@ -327,7 +327,7 @@
       "7": {
         "tests": [
           "core/security/tests/protection.test.ts::şirket sırrı platform sırrının önüne geçer; değer şifreli saklanır; audit yalnızca adı yazar",
-          "apps/server/tests/edocument.e2e.test.ts::entegratör ayarı kimlik bilgisini değil, kasadaki adını saklar (kabul 7)"
+          "apps/server/tests/edocument.e2e.test.ts::şifre kasada durur; dökümde, denetim kaydında ve ekranda görünmez (kabul 7)"
         ]
       }
     }

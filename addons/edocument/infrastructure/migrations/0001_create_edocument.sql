@@ -26,7 +26,9 @@ CREATE TABLE edocument_documents (
   total TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('queued','sending','sent','delivered','accepted','rejected','failed','error','cancel_requested','cancelled')),
   status_detail TEXT NOT NULL DEFAULT '',
+  -- Belgeyi gönderen entegratör; durum ve iptal ona sorulur
   provider_code TEXT NOT NULL DEFAULT '',
+  provider_environment TEXT NOT NULL DEFAULT 'test' CHECK (provider_environment IN ('test','live')),
   provider_ref TEXT NOT NULL DEFAULT '',
   delivery_method TEXT NOT NULL DEFAULT 'electronic' CHECK (delivery_method IN ('electronic','paper')),
   sent_at TEXT NOT NULL DEFAULT '',
@@ -102,19 +104,27 @@ CREATE TABLE edocument_taxpayers (
 );
 CREATE UNIQUE INDEX edocument_taxpayers_uq ON edocument_taxpayers (company_id, vkn);
 
--- Kimlik bilgileri burada tutulmaz; gizli değer kasasındaki adı credentials_ref ile gösterilir (iş kuralı 14)
+-- Entegratör ve ortam başına bir satır; yeni belgeler etkin olandan gider, diğerlerinin ayarı saklanır.
+-- Şifreler burada tutulmaz; gizli değer kasasındaki ad öneki credentials_ref ile gösterilir (iş kuralı 14)
 CREATE TABLE edocument_providers (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,
   provider_code TEXT NOT NULL,
   environment TEXT NOT NULL DEFAULT 'test' CHECK (environment IN ('test','live')),
+  -- Entegratörün istediği, gizli olmayan alanlar (JSON nesne)
+  settings TEXT NOT NULL DEFAULT '{}',
   credentials_ref TEXT NOT NULL DEFAULT '',
   sender_alias TEXT NOT NULL DEFAULT '',
-  is_active INTEGER NOT NULL DEFAULT 1,
+  is_active INTEGER NOT NULL DEFAULT 0,
+  -- Son bağlantı sınaması
+  test_status TEXT NOT NULL DEFAULT '' CHECK (test_status IN ('','running','ok','failed')),
+  test_message TEXT NOT NULL DEFAULT '',
+  tested_at TEXT NOT NULL DEFAULT '',
   version INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL
 );
-CREATE UNIQUE INDEX edocument_providers_uq ON edocument_providers (company_id);
+CREATE UNIQUE INDEX edocument_providers_uq ON edocument_providers (company_id, provider_code, environment);
+CREATE UNIQUE INDEX edocument_providers_active_uq ON edocument_providers (company_id) WHERE is_active = 1;
 
 -- Şirket başına tek satır; satır yoksa e-Belge kapalıdır
 CREATE TABLE edocument_settings (

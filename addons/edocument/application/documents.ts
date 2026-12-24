@@ -36,6 +36,8 @@ import {
   type EDocumentEventV1Payload,
   type EDocumentFilter,
   type InvoicePlanDto,
+  type OutgoingDocument,
+  type ProviderStatus,
 } from '../contracts/index.ts'
 import {
   MAX_ATTEMPTS,
@@ -63,10 +65,10 @@ import {
 } from './deps.ts'
 import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
 import { documentContent, planInvoice } from './plan.ts'
-import type { OutgoingDocument, ProviderStatus } from './ports/provider.ts'
 import type { DocumentRow } from './rows.ts'
 import { nextNumber } from './series.ts'
-import { activeProvider, loadSettings } from './settings.ts'
+import { activeProvider, type ProviderKey } from './providers.ts'
+import { loadSettings } from './settings.ts'
 
 const READ = { permission: 'edocument.document.read' } as const
 /** Kaynak: finans faturası */
@@ -91,6 +93,7 @@ export const CloseCancelledInvoice = defineCommand<{ invoiceId: string; reason: 
 )
 
 export interface SendRequest {
+  readonly via: ProviderKey
   readonly document: OutgoingDocument
   readonly issueDate: string
   /** Mükellef bilgisi eskidi: göndermeden önce yeniden sorulur (iş kuralı 1) */
@@ -105,16 +108,22 @@ export const RecordStatus = defineCommand<{ id: string; status: ProviderStatus }
 export const RecordCancel = defineCommand<{ id: string; error?: { transient: boolean; code: string; message: string } }, void>(
   'edocument.record-cancel.v1'
 )
+export interface PolledDocument {
+  readonly id: string
+  readonly ref: string
+  readonly via: ProviderKey
+}
 /** Durumu sorulacak belgeler; yarıda kalmış gönderimleri de yeniden kuyruğa alır. */
-export const PlanPolling = defineCommand<Record<string, never>, { documents: Array<{ id: string; ref: string }> }>(
+export const PlanPolling = defineCommand<Record<string, never>, { documents: PolledDocument[] }>(
   'edocument.plan-polling.v1'
 )
-export const GetCancelRequest = defineQuery<{ id: string }, { ref: string } | null>('edocument.get-cancel-request.v1')
+export const GetCancelRequest = defineQuery<{ id: string }, { ref: string; via: ProviderKey } | null>('edocument.get-cancel-request.v1')
 
 // --- Yardımcılar --------------------------------------------------------------------------------
 
 type Doc = DocumentRow
 type Change = Partial<Doc> & { status: Status }
+const viaOf = (d: Doc): ProviderKey => ({ providerCode: d.provider_code, environment: d.provider_environment })
 
 export function documentHandlers(deps: EDocumentDeps) {
   const { documents, contents, log } = deps.t
@@ -281,6 +290,7 @@ export function documentHandlers(deps: EDocumentDeps) {
         status: 'queued',
         status_detail: '',
         provider_code: '',
+        provider_environment: 'test',
         provider_ref: '',
         delivery_method: plan.deliveryMethod,
         sent_at: '',
@@ -341,16 +351,20 @@ export function documentHandlers(deps: EDocumentDeps) {
         await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'Fatura iptal edildi; belge gönderilmedi.')
         return null
       }
-      const { provider } = await activeProvider(deps)
+      // Kendiliğinden yenilenen deneme aynı entegratöre gider: ilk deneme ulaşmış olabilir, başkasına gönderilirse
+      // fatura iki kez kesilir. Elle yeniden gönderim etkin entegratörü seçer.
+      const via = d.provider_code ? viaOf(d) : await activeProvider(deps)
       const s = await loadSettings(deps)
       const taxpayer = await deps.t.taxpayers.findOne({ vkn: d.receiver_vkn })
       const checkedAt = taxpayer?.checked_at ? Date.parse(taxpayer.checked_at) : 0
       await documents.updateVersioned({ id }, d.version, {
         status: 'sending',
-        provider_code: provider.code,
+        provider_code: via.providerCode,
+        provider_environment: via.environment,
         updated_at: ctx.now().toISOString(),
       })
       return {
+        via,
         document: {
           kind: d.kind,
           documentNo: d.document_no,
@@ -415,7 +429,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     const queued = await change(
       ctx,
       await load(d.id),
-      { status: 'queued', status_detail: '', retry_count: 0 },
+      { status: 'queued', status_detail: '', retry_count: 0, provider_code: '' },
       'Belge yeniden kuyruğa alındı.'
     )
     await enqueue(ctx, queued.id)
@@ -453,7 +467,7 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   // --- Durum izleme -----------------------------------------------------------------------------
 
-  const planPolling: CommandHandlerRegistration<Record<string, never>, { documents: Array<{ id: string; ref: string }> }> = {
+  const planPolling: CommandHandlerRegistration<Record<string, never>, { documents: PolledDocument[] }> = {
     command: PlanPolling,
     access: RECORD,
     async handle(_input, ctx) {
@@ -464,16 +478,15 @@ export function documentHandlers(deps: EDocumentDeps) {
           await change(ctx, d, { status: 'queued', status_detail: message }, message)
           await enqueue(ctx, d.id)
         }
-      const provider_code = (await activeProvider(deps)).provider.code
       const orderBy = [['updated_at', 'asc'] as ['updated_at', 'asc']]
       const waiting = [
-        ...(await documents.find({ status: 'sent', provider_code }, { orderBy, limit: POLL_LIMIT })),
-        ...(await documents.find({ status: 'delivered', profile: 'TICARIFATURA', provider_code }, { orderBy, limit: POLL_LIMIT })),
+        ...(await documents.find({ status: 'sent' }, { orderBy, limit: POLL_LIMIT })),
+        ...(await documents.find({ status: 'delivered', profile: 'TICARIFATURA' }, { orderBy, limit: POLL_LIMIT })),
       ]
       // Sorulan belge sıranın sonuna geçer; belge sayısı sınırı aşsa da her biri sırayla sorulur.
       const updated_at = ctx.now().toISOString()
       for (const d of waiting) await documents.update({ id: d.id }, { updated_at })
-      return { documents: waiting.map((d) => ({ id: d.id, ref: d.provider_ref })) }
+      return { documents: waiting.map((d) => ({ id: d.id, ref: d.provider_ref, via: viaOf(d) })) }
     },
   }
   const recordStatus: CommandHandlerRegistration<{ id: string; status: ProviderStatus }, void> = {
@@ -562,12 +575,12 @@ export function documentHandlers(deps: EDocumentDeps) {
       )
     },
   }
-  const cancelRequest: QueryHandlerRegistration<{ id: string }, { ref: string } | null> = {
+  const cancelRequest: QueryHandlerRegistration<{ id: string }, { ref: string; via: ProviderKey } | null> = {
     query: GetCancelRequest,
     access: RECORD,
     async handle({ id }) {
       const d = await documents.findOne({ id })
-      return d?.status === 'cancel_requested' && d.kind === 'earsiv' ? { ref: d.provider_ref } : null
+      return d?.status === 'cancel_requested' && d.kind === 'earsiv' ? { ref: d.provider_ref, via: viaOf(d) } : null
     },
   }
   const recordCancel: CommandHandlerRegistration<

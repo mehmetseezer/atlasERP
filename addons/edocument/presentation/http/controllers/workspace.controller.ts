@@ -48,6 +48,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Seriler', href: ctx.url('series.index') })
   }
   if (canProvider) links.push({ label: 'Entegratör', href: ctx.url('provider.show') })
+  // atlas:tiles
   return respond.view('edocument::workspace', {
     started,
     tiles,

@@ -2,6 +2,7 @@
  * edocument modülü, birinci dilim (Modül Kitapçığı edocument, "Kabul kriterleri" 1–5): belge türü seçimi,
  * numaralandırma, UBL-TR, gönderim kuyruğu, durum izleme, iptal ve ekranlar. Gönderim test entegratörüyledir.
  */
+import { randomBytes } from 'node:crypto'
 import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { localDate } from '@atlas/sdk'
@@ -133,9 +134,14 @@ describe('e-Belge · giden faturalar', () => {
 
   beforeAll(async () => {
     harness = await startHttpApp({
-      installModules: ['base', 'contacts', 'product', 'finance', 'edocument'],
+      installModules: ['base', 'contacts', 'product', 'finance', 'edocument', 'demointegrator'],
       // İşler testte elle çalıştırılır; kuyruktaki belge böylece gözlenebilir.
-      env: { ATLAS_EMBEDDED_WORKER: 'false' },
+      env: {
+        ATLAS_EMBEDDED_WORKER: 'false',
+        // Ayrı entegratör modülü ve şifre kasasının anahtarı
+        ATLAS_ADDONS_PATH: 'addons,apps/server/tests/fixtures/addons',
+        ATLAS_FIELD_KEYS: `k1:${randomBytes(32).toString('base64')}`,
+      },
     })
     const setup = await harness.dispatch<{ companyId: string }>('base.setup-installation.v1', {
       company: { code: 'ACME', legalName: 'Acme Ticaret A.Ş.' },
@@ -474,17 +480,7 @@ describe('e-Belge · giden faturalar', () => {
     expect((await web.post(`/edocument/series/${s.find((x) => x.prefix === 'XYZ')!.id}/delete`)).status).toBe(303)
     const live = await web.post('/edocument/provider', { providerCode: 'test', environment: 'live', senderAlias: '', version: '0' })
     expect(live.status).toBe(422)
-    expect(live.text).toContain('yalnızca test ortamında')
     await settle()
-  })
-
-  it('entegratör ayarı kimlik bilgisini değil, kasadaki adını saklar (kabul 7)', async () => {
-    await run('update-provider-settings', { providerCode: 'test', environment: 'test', senderAlias: 'urn:mail:defaultgb@acme.test', version: 0 })
-    const db = new Database(harness.dbFile, { readonly: true })
-    const row = db.prepare('SELECT * FROM edocument_providers').get() as Record<string, unknown>
-    db.close()
-    expect(row).toMatchObject({ provider_code: 'test', credentials_ref: 'edocument.test' })
-    expect(Object.keys(row).filter((k) => /password|secret|token|user/.test(k))).toEqual([])
   })
 
   it('izinler: yalnızca okuyabilen kullanıcı yeniden gönderemez ve ayarı göremez', async () => {
@@ -502,5 +498,149 @@ describe('e-Belge · giden faturalar', () => {
     await expect(run('resend-document', { id: d.id, version: d.version }, user.id)).rejects.toThrow()
     await expect(q('get-settings', {}, user.id)).rejects.toThrow()
     expect(await q<Doc[]>('list-documents', {}, user.id)).not.toHaveLength(0)
+  })
+
+  describe('entegratör ayrı modülden gelir ve ekrandan değiştirilir', () => {
+    interface Connection {
+      providerCode: string
+      environment: string
+      isActive: boolean
+      version: number
+      fields: Array<{ key: string; value: string; isSet: boolean }>
+      test: { status: string; message: string }
+    }
+    const connection = async (providerCode: string, environment: string) =>
+      (await q<{ connections: Connection[] }>('get-provider-settings', {})).connections.find(
+        (c) => c.providerCode === providerCode && c.environment === environment
+      )!
+    const demo = { providerCode: 'demo', environment: 'live' }
+    const form = { ...demo, senderAlias: 'urn:mail:defaultgb@acme.test', 'settings.package': 'b' }
+    const row = () => {
+      const db = new Database(harness.dbFile, { readonly: true })
+      try {
+        return {
+          provider: db.prepare("SELECT * FROM edocument_providers WHERE provider_code = 'demo'").get() as Record<string, unknown>,
+          dump: JSON.stringify([
+            db.prepare('SELECT * FROM edocument_providers').all(),
+            db.prepare('SELECT * FROM core_secrets').all(),
+            db.prepare("SELECT * FROM core_audit_log WHERE resource_type IN ('edocument.provider', 'core.secret')").all(),
+          ]),
+        }
+      } finally {
+        db.close()
+      }
+    }
+
+    it('alanları entegratör belirler; eksik ve hatalı değer kaydedilmez', async () => {
+      const page = await web.get('/edocument/provider?provider=demo&environment=live')
+      expect(page.text).toContain('name="settings.service-url"')
+      expect(page.text).toContain('value="https://demo.invalid"')
+      expect((await connection('demo', 'test')).fields[0]!.value).toBe('https://test.demo.invalid')
+      const bad = await web.post('/edocument/provider', {
+        ...form,
+        'settings.service-url': 'http://demo.invalid',
+        'settings.username': 'acme',
+        'settings.password': '',
+        version: '0',
+      })
+      expect(bad.status).toBe(422)
+      expect(bad.text).toContain('https:// ile başlamalı')
+      expect(bad.text).toContain('zorunlu')
+      expect((await connection('demo', 'live')).version).toBe(0)
+    })
+
+    it('şifre kasada durur; dökümde, denetim kaydında ve ekranda görünmez (kabul 7)', async () => {
+      const saved = await web.post('/edocument/provider', {
+        ...form,
+        'settings.service-url': 'https://demo.invalid/v2',
+        'settings.username': 'acme',
+        'settings.password': 'yanlis-parola',
+        version: '0',
+      })
+      expect(saved.status).toBe(303)
+      const { provider, dump } = row()
+      expect(provider).toMatchObject({ credentials_ref: 'edocument.demo.live', is_active: 0 })
+      expect(JSON.parse(String(provider.settings))).toEqual({ 'service-url': 'https://demo.invalid/v2', username: 'acme', package: 'b' })
+      expect(dump).toContain('edocument.demo.live.password')
+      expect(dump).not.toContain('yanlis-parola')
+      expect((await web.get('/edocument/provider?provider=demo&environment=live')).text).not.toContain('yanlis-parola')
+      expect((await connection('demo', 'live')).fields.find((f) => f.key === 'password')).toMatchObject({ value: '', isSet: true })
+      // Kaydetmek etkinleştirmez.
+      expect((await connection('test', 'test')).isActive).toBe(true)
+    })
+
+    it('bağlantı sınanır; boş bırakılan şifre değişmez', async () => {
+      const check = async () => {
+        expect((await web.post('/edocument/provider/test', demo)).status).toBe(303)
+        expect((await connection('demo', 'live')).test.status).toBe('running')
+        await settle()
+        return (await connection('demo', 'live')).test
+      }
+      expect(await check()).toMatchObject({ status: 'failed', message: 'acme oturum açamadı.' })
+      await run('update-provider-settings', { ...demo, settings: { password: 'dogru-parola' }, version: 1 })
+      expect((await connection('demo', 'live')).test.status).toBe('')
+      await run('update-provider-settings', { ...demo, settings: { password: '', username: 'acme2' }, version: 2 })
+      expect(await check()).toMatchObject({ status: 'ok', message: '' })
+      await expect(run('test-provider-connection', { providerCode: 'demo', environment: 'test' })).rejects.toThrow('Önce')
+    })
+
+    it('entegratör değişince yeni belge yenisinden gider, eski belge gönderenden izlenir; geri dönülebilir', async () => {
+      const old = await post(await draft(bora))
+      await settle()
+      expect((await docOf(old.id)).status).toBe('sent')
+
+      await run('update-provider-settings', { ...demo, activate: true, version: 3 })
+      expect((await connection('test', 'test')).isActive).toBe(false)
+      // Test entegratörünün mükellef bilgisi geçersiz sayılır ve yeniden sorulur.
+      await expect(post(await draft(bora))).rejects.toThrow('henüz sorgulanmadı')
+      await settle()
+      const fresh = await post(await draft(bora))
+      await settle()
+      const refs = () => {
+        const db = new Database(harness.dbFile, { readonly: true })
+        try {
+          return db
+            .prepare('SELECT provider_code, provider_environment, provider_ref FROM edocument_documents WHERE source_id IN (?, ?) ORDER BY document_no')
+            .all(old.id, fresh.id) as Array<Record<string, string>>
+        } finally {
+          db.close()
+        }
+      }
+      expect(refs()).toEqual([
+        expect.objectContaining({ provider_code: 'test', provider_environment: 'test' }),
+        expect.objectContaining({
+          provider_code: 'demo',
+          provider_environment: 'live',
+          provider_ref: expect.stringContaining('demo:live:https://demo.invalid/v2:'),
+        }),
+      ])
+      await harness.runSchedule('edocument.poll-documents')
+      await settle()
+      expect((await docOf(old.id)).history[0]!.message).toBe('Belge alıcıya ulaştı.')
+      expect((await docOf(fresh.id)).history[0]!.message).toBe('Demo: live')
+
+      // Geçici hatada bekleyen belge, entegratör değişse de ilk gönderildiği yere gider.
+      await run('update-provider-settings', { providerCode: 'test', environment: 'test', activate: true, version: (await connection('test', 'test')).version })
+      await settle()
+      const waiting = await post(await draft(bora, {}, { notes: '[test:gecici-hata]' }))
+      await harness.drainOutbox()
+      await harness.drainJobs()
+      expect((await docOf(waiting.id)).retryCount).toBe(1)
+      const back = await connection('demo', 'live')
+      expect(back.fields.find((f) => f.key === 'username')!.value).toBe('acme2')
+      await run('update-provider-settings', { ...demo, activate: true, version: back.version })
+      await harness.drainJobs(true)
+      expect(await docOf(waiting.id)).toMatchObject({ status: 'queued', retryCount: 2 })
+    })
+
+    it('etkin entegratörün modülü kaldırıldıysa belge gerekçesiyle hatalı olur, ekran uyarır', async () => {
+      const db = new Database(harness.dbFile)
+      db.prepare("UPDATE edocument_providers SET provider_code = 'kaldirilan' WHERE is_active = 1").run()
+      db.close()
+      const posted = await post(await draft(bora))
+      await settle()
+      expect(await docOf(posted.id)).toMatchObject({ status: 'error', statusDetail: expect.stringContaining('modülü kurulu değil') })
+      expect((await web.get('/edocument/provider')).text).toContain('Etkin entegratör kurulu değil')
+    })
   })
 })

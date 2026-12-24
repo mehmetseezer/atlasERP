@@ -1,6 +1,7 @@
 /** e-Belge ayarları, seriler, entegratör ve mükellef sorgusu sözleşmeleri. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { DocumentKindDto, InvoiceProfileDto } from './documents.ts'
+import type { ProviderEnvironment, ProviderField } from './integrator.ts'
 
 export interface EDocumentSettingsDto {
   /** e-Fatura kullanımına başlama tarihi; boşsa kapalı */
@@ -55,27 +56,66 @@ export const SetDefaultSeries = defineCommand<{ readonly id: string }, SeriesDto
 /** Yalnızca hiç kullanılmamış seri silinir. */
 export const DeleteSeries = defineCommand<{ readonly id: string }, void>('edocument.delete-series.v1')
 
-export interface ProviderSettingsDto {
+export interface ProviderFieldDto {
+  readonly key: string
+  readonly label: string
+  readonly type: ProviderField['type']
+  readonly required: boolean
+  readonly hint: string
+  readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>
+  /** Şifrede her zaman boş */
+  readonly value: string
+  /** Kayıtlı değer var */
+  readonly isSet: boolean
+}
+/** Bir entegratörün bir ortamdaki bağlantısı */
+export interface ProviderConnectionDto {
   readonly providerCode: string
-  readonly environment: 'test' | 'live'
+  readonly environment: ProviderEnvironment
+  readonly name: string
+  readonly description: string
+  /** Yeni belgeler bu bağlantıdan gider */
+  readonly isActive: boolean
   /** Şirketin gönderici birim etiketi (GB) */
   readonly senderAlias: string
+  readonly fields: readonly ProviderFieldDto[]
+  /** Son bağlantı sınaması; boşsa ayar kaydedildiğinden beri sınanmadı */
+  readonly test: {
+    readonly status: '' | 'running' | 'ok' | 'failed'
+    readonly message: string
+    readonly at: string
+  }
+  /** Hiç kaydedilmediyse 0 */
   readonly version: number
-  readonly available: ReadonlyArray<{ readonly code: string; readonly name: string; readonly description: string }>
+}
+export interface ProviderSettingsDto {
+  /** Modülü kaldırılmış entegratör etkin kalmış olabilir; o zaman `connections` içinde yoktur. */
+  readonly active: { readonly providerCode: string; readonly environment: ProviderEnvironment }
+  readonly connections: readonly ProviderConnectionDto[]
 }
 /** İzin: edocument.provider.manage */
 export const GetProviderSettings = defineQuery<Record<string, never>, ProviderSettingsDto>(
   'edocument.get-provider-settings.v1'
 )
+/** Verilmeyen alan ve boş bırakılan şifre değişmez. */
 export const UpdateProviderSettings = defineCommand<
   {
     readonly providerCode: string
-    readonly environment: 'test' | 'live'
+    readonly environment: ProviderEnvironment
     readonly senderAlias?: string
+    /** Alan adı → değer; alanları entegratör belirler (`EDocumentProvider.fields`) */
+    readonly settings?: Readonly<Record<string, string>>
+    /** Yeni belgeler bundan sonra bu bağlantıdan gider */
+    readonly activate?: boolean
     readonly version: number
   },
   ProviderSettingsDto
 >('edocument.update-provider-settings.v1')
+/** Kuyruğa alınır; sonuç birkaç saniye içinde bağlantının `test` alanına yazılır. */
+export const TestProviderConnection = defineCommand<
+  { readonly providerCode: string; readonly environment: ProviderEnvironment },
+  void
+>('edocument.test-provider-connection.v1')
 
 export interface TaxpayerDto {
   readonly vkn: string

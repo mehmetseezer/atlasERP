@@ -11,8 +11,9 @@ import {
 } from './infrastructure/adapters/finance.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
-import { PROVIDERS } from './infrastructure/providers/registry.ts'
+import { testProvider } from './infrastructure/providers/test-provider.ts'
 import { validateUblInvoice } from './infrastructure/ubl-tr/validator.ts'
+import { EDocumentIntegrators } from './contracts/index.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { documentPanel } from './presentation/panels.ts'
@@ -21,6 +22,7 @@ import { CANCEL_DAYS_PARAMETER, type EDocumentDeps } from './application/deps.ts
 import { documentHandlers } from './application/documents.ts'
 import { jobHandlers } from './application/jobs.ts'
 import { seriesHandlers } from './application/series.ts'
+import { providerHandlers } from './application/providers.ts'
 import { settingsHandlers } from './application/settings.ts'
 import { taxpayerHandlers } from './application/taxpayers.ts'
 // atlas:imports
@@ -43,7 +45,6 @@ export default defineModule({
       invoices: financeInvoices(bus),
       receivers: contactsReceivers(bus),
       refs: baseReferences(bus),
-      providers: PROVIDERS,
       validateXml: validateUblInvoice,
     }
     registerPermissions(ctx.permissions)
@@ -53,6 +54,8 @@ export default defineModule({
       label: 'e-Arşiv fatura iptal süresi (düzenleme tarihinden itibaren gün)',
       defaults: [{ from: '2020-01-01', value: 8 }],
     })
+    ctx.extensions.declare(EDocumentIntegrators)
+    ctx.extensions.provide(EDocumentIntegrators, () => [testProvider])
     registerInvoiceNumbering(ctx.extensions, commandsBus)
     registerCancelCheck(ctx.extensions)
     registerInvoicePanel(ctx.extensions, documentPanel)
@@ -61,6 +64,7 @@ export default defineModule({
     const documents = documentHandlers(deps)
     const series = seriesHandlers(deps)
     const settings = settingsHandlers(deps)
+    const providers = providerHandlers(deps)
     const taxpayers = taxpayerHandlers(deps)
     const background = jobHandlers(deps)
     for (const job of background.jobs) ctx.jobs.register(job as never)
@@ -73,6 +77,7 @@ export default defineModule({
       ...documents.commands,
       ...series.commands,
       ...settings.commands,
+      ...providers.commands,
       ...taxpayers.commands,
       // atlas:commands
     ]
@@ -80,8 +85,8 @@ export default defineModule({
       ...documents.queries,
       ...series.queries,
       ...settings.queries,
+      ...providers.queries,
       ...taxpayers.queries,
-      ...background.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

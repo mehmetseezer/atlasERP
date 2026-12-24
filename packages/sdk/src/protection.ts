@@ -5,6 +5,8 @@
 export interface SecretAccess {
   /** Aktif şirketin sırrı, yoksa platform geneli sır; ikisi de yoksa undefined. */
   get(name: string): Promise<string | undefined>
+  /** Aktif şirketin sırrını yazar (yalnızca command'da; query'de hata verir). Denetim kaydına değer yazılmaz. */
+  set(name: string, value: string): Promise<void>
 }
 
 export interface FieldCrypto {

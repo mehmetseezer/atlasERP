@@ -1,7 +1,6 @@
 /** Uygulama katmanının bağımlılıkları, kaynak adları ve ortak girdi okuyucuları. */
 import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
-import type { EDocumentProvider } from './ports/provider.ts'
 import type { Invoices, Receivers, References } from './ports/sources.ts'
 import type { ValidateXml } from './ports/validator.ts'
 import type { EDocumentTables } from './tables.ts'
@@ -11,7 +10,6 @@ export interface EDocumentDeps {
   readonly invoices: Invoices
   readonly receivers: Receivers
   readonly refs: References
-  readonly providers: readonly EDocumentProvider[]
   readonly validateXml: ValidateXml
 }
 

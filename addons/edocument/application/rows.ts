@@ -24,7 +24,9 @@ export interface DocumentRow extends TableRow {
   total: string
   status: Status
   status_detail: string
+  /** Gönderimde yazılır; durum ve iptal, belgeyi gönderen entegratörden sorulur */
   provider_code: string
+  provider_environment: 'test' | 'live'
   provider_ref: string
   delivery_method: 'electronic' | 'paper'
   sent_at: string
@@ -82,9 +84,13 @@ export interface ProviderRow extends TableRow {
   company_id: string
   provider_code: string
   environment: 'test' | 'live'
+  settings: string
   credentials_ref: string
   sender_alias: string
   is_active: number
+  test_status: '' | 'running' | 'ok' | 'failed'
+  test_message: string
+  tested_at: string
   version: number
   updated_at: string
 }

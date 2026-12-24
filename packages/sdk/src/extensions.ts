@@ -8,7 +8,8 @@ export * from './extension-access.ts'
  * tanımlar ve register'da bildirir; başka modüller sahibin kodunu değiştirmeden katkı yapar.
  *
  * - Karar noktası (`<modül>.can-…`): katkıların hepsi izin vermelidir; biri "hayır" ve gerekçe dönerse işlem durur.
- * - Sağlayıcı noktası (ör. `finance.invoice-numbering`): önceliği en yüksek ve değer dönen ilk katkı geçerlidir.
+ * - Sağlayıcı noktası (ör. `finance.invoice-numbering`): önceliği en yüksek ve değer dönen ilk katkı geçerlidir;
+ *   sahip modül isterse katkıların hepsini `collect` ile okur (ör. `edocument.integrators`).
  * - Panel yuvası (`<modül>.…-panel`): kayıt ekranında başka modüllerin paneli; izni olmayan kullanıcı görmez.
  */
 /** Katkı işleyicilerine verilen bağlam: çağıran işlemin şirketi ve transaction'ı içinde çalışır. */

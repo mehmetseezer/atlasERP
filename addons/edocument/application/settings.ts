@@ -3,20 +3,15 @@ import { ConflictError } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputIssue, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetEDocumentSettings,
-  GetProviderSettings,
   UpdateEDocumentSettings,
-  UpdateProviderSettings,
   type EDocumentSettingsDto,
-  type ProviderSettingsDto,
 } from '../contracts/index.ts'
 import { partyIssues, type UblParty } from '../domain/ubl.ts'
-import { DATE, PROVIDER_RESOURCE, SETTINGS_RESOURCE, failOn, validator, type EDocumentDeps } from './deps.ts'
+import { DATE, SETTINGS_RESOURCE, failOn, validator, type EDocumentDeps } from './deps.ts'
 import { RefreshTaxpayersJob } from './job-definitions.ts'
-import type { EDocumentProvider, ProviderContext } from './ports/provider.ts'
 import type { SettingsRow } from './rows.ts'
 
 const SETTINGS = { permission: 'edocument.settings.manage' } as const
-const PROVIDER = { permission: 'edocument.provider.manage' } as const
 
 export async function loadSettings(deps: EDocumentDeps): Promise<EDocumentSettingsDto> {
   const s = await deps.t.settings.findOne({})
@@ -56,22 +51,7 @@ export const senderIssues = (p: UblParty) => [
   ...(p.taxOffice ? [] : ['Şirket kartı: vergi dairesi gerekli.']),
 ]
 
-/** Etkin entegratör; kayıt yoksa test entegratörü */
-export async function activeProvider(
-  deps: EDocumentDeps
-): Promise<{ provider: EDocumentProvider; context: Omit<ProviderContext, 'credentials'>; credentialsRef: string }> {
-  const row = await deps.t.providers.findOne({ is_active: 1 })
-  const provider = deps.providers.find((p) => p.code === (row?.provider_code ?? 'test'))
-  if (!provider) throw new ConflictError(`"${row?.provider_code}" entegratörü bu kurulumda yok; Kurulum · Entegratör ekranından seçin.`)
-  return {
-    provider,
-    context: { environment: row?.environment ?? 'test', senderAlias: row?.sender_alias ?? '' },
-    credentialsRef: row?.credentials_ref ?? '',
-  }
-}
-
 type SettingsInput = Partial<Omit<EDocumentSettingsDto, 'version'>> & { version: number }
-type ProviderInput = { providerCode: string; environment: 'test' | 'live'; senderAlias?: string; version: number }
 
 export function settingsHandlers(deps: EDocumentDeps) {
   const get: QueryHandlerRegistration<Record<string, never>, EDocumentSettingsDto> = {
@@ -142,67 +122,5 @@ export function settingsHandlers(deps: EDocumentDeps) {
       return saved
     },
   }
-
-  const providerDto = async (): Promise<ProviderSettingsDto> => {
-    const row = await deps.t.providers.findOne({ is_active: 1 })
-    return {
-      providerCode: row?.provider_code ?? 'test',
-      environment: row?.environment ?? 'test',
-      senderAlias: row?.sender_alias ?? '',
-      version: row?.version ?? 0,
-      available: deps.providers.map(({ code, name, description }) => ({ code, name, description })),
-    }
-  }
-  const getProvider: QueryHandlerRegistration<Record<string, never>, ProviderSettingsDto> = {
-    query: GetProviderSettings,
-    access: PROVIDER,
-    handle: providerDto,
-  }
-  const updateProvider: CommandHandlerRegistration<ProviderInput, ProviderSettingsDto> = {
-    command: UpdateProviderSettings,
-    access: PROVIDER,
-    validate: validator((r) => {
-      const environment = r.text('environment', { required: true }) ?? ''
-      if (environment && environment !== 'test' && environment !== 'live')
-        r.issues.push({ path: 'environment', message: 'geçersiz ortam' })
-      const senderAlias = r.text('senderAlias', { max: 200 })
-      return {
-        providerCode: r.text('providerCode', { required: true, max: 40 }) ?? '',
-        environment: environment as 'test' | 'live',
-        version: r.int('version', { required: true, min: 0 }) ?? 0,
-        ...(senderAlias === undefined ? {} : { senderAlias }),
-      }
-    }),
-    async handle(input, ctx) {
-      const before = await providerDto()
-      if (before.version !== input.version)
-        throw new ConflictError('Entegratör ayarı siz düzenlerken değişti; sayfayı yenileyin.')
-      const provider = deps.providers.find((p) => p.code === input.providerCode)
-      if (!provider) failOn([{ path: 'providerCode', message: 'entegratör bulunamadı' }])
-      if (input.environment === 'live' && !provider!.supportsLive)
-        failOn([{ path: 'environment', message: 'bu entegratör yalnızca test ortamında çalışır' }])
-      // Gönderilmiş belgenin durumu ve iptali yalnızca onu gönderen entegratörden sorulabilir.
-      if (input.providerCode !== before.providerCode && (await deps.t.documents.count({ status: 'sending' })))
-        throw new ConflictError('Gönderilmekte olan belge var; birkaç dakika sonra yeniden deneyin.')
-      const patch = {
-        provider_code: input.providerCode,
-        environment: input.environment,
-        credentials_ref: `edocument.${input.providerCode}`,
-        sender_alias: input.senderAlias ?? before.senderAlias,
-        updated_at: ctx.now().toISOString(),
-      }
-      const row = await deps.t.providers.findOne({ is_active: 1 })
-      if (row) await deps.t.providers.updateVersioned({ id: row.id }, input.version, patch)
-      else
-        await deps.t.providers.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, is_active: 1, version: 1 })
-      const after = await providerDto()
-      ctx.audit.resource(PROVIDER_RESOURCE, ctx.companyId!, {
-        providerCode: { before: before.providerCode, after: after.providerCode },
-        environment: { before: before.environment, after: after.environment },
-        senderAlias: { before: before.senderAlias, after: after.senderAlias },
-      })
-      return after
-    },
-  }
-  return { queries: [get, getProvider], commands: [update, updateProvider] }
+  return { queries: [get], commands: [update] }
 }

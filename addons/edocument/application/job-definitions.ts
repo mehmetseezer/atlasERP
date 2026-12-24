@@ -6,4 +6,8 @@ export const SendDocumentJob = defineJob<{ documentId: string }>('edocument.send
 export const CancelDocumentJob = defineJob<{ documentId: string }>('edocument.cancel-document')
 export const CheckTaxpayerJob = defineJob<{ vkn: string }>('edocument.check-taxpayer')
 export const RefreshTaxpayersJob = defineJob<void>('edocument.refresh-taxpayers')
+/** Entegratör ekranındaki "Bağlantıyı sına" */
+export const TestConnectionJob = defineJob<{ providerCode: string; environment: 'test' | 'live' }>(
+  'edocument.test-connection'
+)
 export const PollDocumentsJob = defineJob<void>('edocument.poll-documents')

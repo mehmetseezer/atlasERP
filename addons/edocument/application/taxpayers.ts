@@ -14,17 +14,17 @@ import {
   RequestTaxpayerCheck,
   SetTaxpayerProfile,
   type TaxpayerDto,
+  type TaxpayerInfo,
 } from '../contracts/index.ts'
 import type { InvoiceProfile } from '../domain/document.ts'
 import { RECORD, TAXPAYER_RESOURCE, readVkn, validator, type EDocumentDeps } from './deps.ts'
 import { CheckTaxpayerJob } from './job-definitions.ts'
-import type { TaxpayerInfo } from './ports/provider.ts'
 import type { TaxpayerRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 
 const QUERY = { permission: 'edocument.taxpayer.query' } as const
 /** Bir taramada sorgulanan en çok mükellef; kalanlar sonraki saatte */
-const REFRESH_LIMIT = 200
+export const REFRESH_LIMIT = 200
 
 export const RecordTaxpayer = defineCommand<{ vkn: string; info: TaxpayerInfo }, void>('edocument.record-taxpayer.v1')
 /** Yeni ya da değişen carinin durumunu, hiç sorgulanmadıysa kuyruğa alır. */
