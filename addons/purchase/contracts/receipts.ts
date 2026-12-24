@@ -58,6 +58,20 @@ export interface PurchaseReturnDetailDto extends PurchaseReturnDto {
   readonly lines: readonly PurchaseReturnLineDto[]
 }
 
+/** Onaylı iadenin iade faturaları (finance kuruluysa). */
+export interface PurchaseReturnBillingDto {
+  /** Yeni taslak açılabilir: izin var, faturası kesinleşmiş iade miktarı var, açık taslak yok */
+  readonly canInvoice: boolean
+  /** Bu iadeden açılmış iade faturaları (iptal dahil) */
+  readonly invoices: ReadonlyArray<{
+    readonly id: string
+    /** Taslakta boş */
+    readonly number: string
+    readonly status: 'draft' | 'pending_approval' | 'posted' | 'cancelled'
+    readonly invoiceDate: string
+  }>
+}
+
 export interface PurchaseReturnInput {
   readonly orderId: string
   readonly returnDate?: string
@@ -95,4 +109,16 @@ export const CancelPurchaseReturn = defineCommand<
   PurchaseReturnDetailDto
 >('purchase.cancel-return.v1')
 /** İzin: purchase.return.create. Taslak veya iptal edilmiş iade silinir. */
+/** İzin: purchase.return.read. "İade faturası aç" düğmesinin durumu ve açılmış iade faturaları. */
+export const GetPurchaseReturnBilling = defineQuery<{ readonly id: string }, PurchaseReturnBillingDto>(
+  'purchase.get-return-billing.v1'
+)
+/**
+ * Onaylı iadeden alış iade faturası taslağı (iş kuralı 8); sipariş birden çok faturaya bölünmüşse
+ * fatura başına bir taslak. İzin: purchase.return.read ve finance.vendor-bill.read, finance.vendor-bill.create
+ */
+export const BillPurchaseReturn = defineCommand<
+  { readonly id: string },
+  { readonly invoiceIds: readonly string[]; readonly created: boolean }
+>('purchase.bill-return.v1')
 export const DeletePurchaseReturn = defineCommand<{ readonly id: string }, void>('purchase.delete-return.v1')

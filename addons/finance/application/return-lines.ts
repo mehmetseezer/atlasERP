@@ -5,8 +5,8 @@
  */
 import { DomainError, ValidationError, type Quantity } from '@atlas/kernel'
 import { InputReader, type InputIssue } from '@atlas/sdk'
-import type { ReturnLineInput } from '../contracts/index.ts'
-import { qty, qtyText } from '../domain/invoice.ts'
+import type { ReturnLineInput, SourceReturnInput } from '../contracts/index.ts'
+import { qty, qtyText, type InvoiceType } from '../domain/invoice.ts'
 import type { FinanceDeps } from './deps.ts'
 import { QTY, lineInput, type BuildLineInput } from './lines.ts'
 import type { InvoiceLineRow, InvoiceRow } from './rows.ts'
@@ -110,4 +110,114 @@ export async function buildReturnLines(
   if (out.length) return out
   if (input) throw new ValidationError('En az bir satırda iade miktarı girin.', [{ path: 'lines', message: 'boş' }])
   throw new DomainError('Faturanın tamamı için iade faturası açılmış; önce taslak iadeyi silin veya iadeyi iptal edin.')
+}
+
+/** Kaynak iade belgesinin dağıtımı: asıl fatura başına iade edilecek satırlar. */
+export interface SourceReturnPlan {
+  /** İade belgesinden açılmış iade faturaları (iptal dahil) */
+  readonly invoices: readonly InvoiceRow[]
+  readonly parts: ReadonlyArray<{ readonly origin: ReturnOrigin; readonly lines: readonly ReturnLineInput[] }>
+  /** İade miktarının faturası açılmamış kısmı var mı */
+  readonly pending: boolean
+}
+
+const minQty = (a: Quantity, b: Quantity) => (a.compare(b) <= 0 ? a : b)
+
+/**
+ * İade belgesinin miktarını siparişin kesinleşmiş faturalarına en eskisinden başlayarak dağıtır.
+ * Doğrudan faturadan (iade belgesiz) açılmış iadeler de siparişin iadelerinden düşülür; böylece aynı
+ * iade iki kez faturalanmaz. `lock`: asıl faturalar kilitlenip miktarlar kilit altında okunur.
+ */
+export async function planSourceReturn(
+  deps: FinanceDeps,
+  types: { readonly type: InvoiceType; readonly returnType: InvoiceType },
+  input: SourceReturnInput,
+  lock = false
+): Promise<SourceReturnPlan> {
+  const bySource = { source_module: input.order.module, source_type: input.order.type, source_id: input.order.id }
+  const load = async (type: InvoiceType) => {
+    const ids = new Set((await deps.t.invoiceLines.find(bySource)).map((l) => l.invoice_id))
+    const rows = await Promise.all([...ids].map((id) => deps.t.invoices.findOne({ id })))
+    return rows
+      .filter((r): r is InvoiceRow => r?.type === type)
+      .sort((a, b) => `${a.invoice_date} ${a.created_at} ${a.id}`.localeCompare(`${b.invoice_date} ${b.created_at} ${b.id}`))
+  }
+  const origins: ReturnOrigin[] = []
+  for (const r of await load(types.type)) {
+    const origin = await loadOrigin(deps, r.id, lock)
+    if (origin.invoice.status === 'posted') origins.push(origin)
+  }
+  const invoices = (
+    await deps.t.invoices.find(
+      { source_module: input.source.module, source_type: input.source.type, source_id: input.source.id },
+      { orderBy: [['created_at', 'asc']] }
+    )
+  ).filter((r) => r.type === types.returnType)
+
+  const own = new Map<string, Quantity>()
+  const all = new Map<string, Quantity>()
+  const add = (m: Map<string, Quantity>, l: InvoiceLineRow) =>
+    m.set(l.source_line_id, (m.get(l.source_line_id) ?? qty('0')).add(qty(l.qty)))
+  const ownIds = new Set(invoices.map((r) => r.id))
+  for (const r of await load(types.returnType)) {
+    if (r.status === 'cancelled') continue
+    for (const l of await deps.t.invoiceLines.find({ ...bySource, invoice_id: r.id })) {
+      add(all, l)
+      if (ownIds.has(r.id)) add(own, l)
+    }
+  }
+
+  const need = new Map<string, Quantity>()
+  for (const l of input.lines) {
+    const left = minQty(
+      qty(l.qty).subtract(own.get(l.lineId) ?? qty('0')),
+      qty(l.returnedQty).subtract(all.get(l.lineId) ?? qty('0'))
+    )
+    if (!left.isNegative() && !left.isZero()) need.set(l.lineId, left)
+  }
+  const pending = need.size > 0
+  const uom = new Map(input.lines.map((l) => [l.lineId, l.uomCode ?? '']))
+  const parts: Array<{ origin: ReturnOrigin; lines: ReturnLineInput[] }> = []
+  for (const origin of origins) {
+    const left = await returnableQty(deps, origin)
+    const lines: ReturnLineInput[] = []
+    for (const l of origin.lines) {
+      if (l.source_type !== input.order.type || l.source_id !== input.order.id) continue
+      const wanted = need.get(l.source_line_id)
+      const unit = uom.get(l.source_line_id)
+      if (!wanted || (unit && unit !== l.uom_code)) continue
+      const take = minQty(wanted, left.get(l.id)!)
+      if (take.isNegative() || take.isZero()) continue
+      lines.push({ lineId: l.id, qty: qtyText(take) })
+      need.set(l.source_line_id, wanted.subtract(take))
+    }
+    if (lines.length) parts.push({ origin, lines })
+  }
+  return { invoices, parts, pending }
+}
+
+/** `[{ lineId, qty, returnedQty, uomCode }]`: kaynak iade belgesinin satırları. */
+export function readSourceReturnLines(r: InputReader, raw: unknown): SourceReturnInput['lines'] {
+  if (!Array.isArray(raw) || !raw.length) {
+    r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
+    return []
+  }
+  const seen = new Set<string>()
+  return raw.map((item, i) => {
+    const l = new InputReader(item)
+    const amount = (key: string) =>
+      l.text(key, { required: true, pattern: QTY, patternMessage: 'en çok 3 ondalıklı sayı' }) ?? ''
+    const lineId = l.text('lineId', { required: true, max: 64 }) ?? ''
+    const uomCode = l.text('uomCode', { max: 10 })
+    const line = {
+      lineId,
+      qty: amount('qty').replace(',', '.'),
+      returnedQty: amount('returnedQty').replace(',', '.'),
+      ...(uomCode ? { uomCode } : {}),
+    }
+    if (seen.has(lineId)) l.issues.push({ path: 'lineId', message: 'satır iki kez verildi' })
+    seen.add(lineId)
+    r.absorb(`lines.${i}`, l)
+    return line
+  })
 }

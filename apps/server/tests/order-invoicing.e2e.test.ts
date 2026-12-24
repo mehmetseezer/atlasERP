@@ -2,7 +2,8 @@
  * Siparişten fatura (Modül Kitapçığı sales iş kuralı 8, 9 ve kabul 5; purchase iş kuralı 6): sevk
  * edilen ya da kabul edilen miktardan taslak, açık taslak varken ikinci taslak açılmaması, kısmi
  * faturalama, fatura iptalinden sonra yeniden faturalama, izinler, ekran düğmeleri ve finance ya da
- * stock kurulu değilken davranış.
+ * stock kurulu değilken davranış. Onaylı satış ve satın alma iadesinden iade faturası (sales iş
+ * kuralı 10, purchase iş kuralı 8).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
@@ -327,6 +328,191 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
       expect(after.text).toContain(location)
     }
   })
+
+  // --- İadeden iade faturası (sales iş kuralı 10, purchase iş kuralı 8) ---
+
+  type Return = { id: string; number: string; status: string; version: number }
+  type ReturnInvoicing = { canInvoice: boolean; invoices: Array<{ id: string; status: string }> }
+  type OpenedReturn = { invoiceIds: string[]; created: boolean }
+
+  /** Verilen miktarları ayrı ayrı sevk edip faturalar ve faturaları kesinleştirir. */
+  const soldAndInvoiced = async (...parts: string[]) => {
+    const o = await app.sale()
+    const invoices: string[] = []
+    for (const part of parts) {
+      await move('sales.order', o.id, part)
+      const { invoiceId } = await app.invoiceSale(o.id)
+      await app.post(invoiceId)
+      await app.drain()
+      invoices.push(invoiceId)
+    }
+    return { o, invoices }
+  }
+  const returnSale = async (o: Order, qty: string, over: Record<string, unknown> = {}) => {
+    const r = await app.run<Return>('sales.create-return.v1', {
+      orderId: o.id,
+      lines: [{ orderLineId: o.lines[0]!.id, qty }],
+      ...over,
+    })
+    return app.run<Return>('sales.confirm-return.v1', { id: r.id, version: r.version })
+  }
+  const invoiceReturn = (id: string, as?: string) => app.run<OpenedReturn>('sales.invoice-return.v1', { id }, as)
+  const returnInvoicing = (id: string, as?: string) =>
+    app.q<ReturnInvoicing>('sales.get-return-invoicing.v1', { id }, as)
+  type Linked = Invoice & { type: string; returnOfInvoiceId: string; source: { type: string; id: string } }
+
+  it('satış iadesi: 6 ve 4 olarak faturalanmış siparişten 8 iade iki faturaya dağıtılır; ikinci taslak açılmaz', async () => {
+    const { o, invoices } = await soldAndInvoiced('6', '4')
+    const r = await returnSale(o, '8')
+    expect(await returnInvoicing(r.id)).toEqual({ canInvoice: true, invoices: [] })
+    const opened = await invoiceReturn(r.id)
+    expect(opened.created).toBe(true)
+    const drafts = (await Promise.all(opened.invoiceIds.map(app.getInvoice))) as Linked[]
+    expect(drafts.map((d) => [d.type, d.returnOfInvoiceId, d.lines[0]!.qty])).toEqual([
+      ['sale_return', invoices[0], '6'],
+      ['sale_return', invoices[1], '2'],
+    ])
+    expect(drafts[0]).toMatchObject({
+      status: 'draft',
+      notes: `İade: ${r.number}, sipariş: ${o.number}`,
+      source: { type: 'sales.return', id: r.id },
+      totals: { subtotal: '600.00', tax: '120.00', total: '720.00' },
+    })
+    expect(await invoiceReturn(r.id)).toEqual({ invoiceIds: opened.invoiceIds, created: false })
+    expect((await returnInvoicing(r.id)).canInvoice).toBe(false)
+
+    // Silinen taslağın miktarı, kalan taslak kesinleşince yeniden faturalanabilir.
+    await app.run('finance.delete-invoice.v1', { id: opened.invoiceIds[1] })
+    const u = await app.run<Invoice>('finance.update-invoice.v1', {
+      id: drafts[0]!.id,
+      version: drafts[0]!.version,
+      partnerId: app.customer,
+      supplierInvoiceNo: 'DLT2026000000101',
+    })
+    await app.post(u.id)
+    await app.drain()
+    const again = await invoiceReturn(r.id)
+    expect(again.invoiceIds).toHaveLength(1)
+    expect((await app.getInvoice(again.invoiceIds[0]!)).lines[0]!.qty).toBe('2')
+
+    // Siparişin ikinci iadesi yalnızca kendi miktarını alır; faturalanan miktar değişmez.
+    const second = await returnSale(o, '1')
+    const other = await invoiceReturn(second.id)
+    expect((await app.getInvoice(other.invoiceIds[0]!)).lines[0]!.qty).toBe('1')
+    expect((await app.getSale(o.id)).lines[0]!.qtyInvoiced).toBe('10')
+  })
+
+  it('satış iadesi: faturalanmamış sevkin iadesi beklenir; faturadan elle açılmış iade ikinci kez faturalanmaz', async () => {
+    const o = await app.sale()
+    await move('sales.order', o.id, '5')
+    const r = await returnSale(o, '3')
+    expect(await returnInvoicing(r.id)).toEqual({ canInvoice: false, invoices: [] })
+    await expect(invoiceReturn(r.id)).rejects.toThrow(/kesinleşmiş fatura yok/)
+    const { invoiceId } = await app.invoiceSale(o.id)
+    await expect(invoiceReturn(r.id)).rejects.toThrow(/kesinleşmiş fatura yok/)
+    const posted = await app.post(invoiceId)
+    await app.drain()
+    expect((await returnInvoicing(r.id)).canInvoice).toBe(true)
+    const line = (posted.lines[0] as unknown as { id: string }).id
+    const manual = await app.run<Invoice>('finance.create-return-invoice.v1', {
+      invoiceId,
+      lines: [{ lineId: line, qty: '3' }],
+    })
+    expect((await returnInvoicing(r.id)).canInvoice).toBe(false)
+    await expect(invoiceReturn(r.id)).rejects.toThrow(/zaten açılmış/)
+    await app.run('finance.delete-invoice.v1', { id: manual.id })
+    expect((await invoiceReturn(r.id)).created).toBe(true)
+  })
+
+  it('satış iadesi: taslak iade ve yerine ürün gönderimi faturalanmaz; finans izni olmayan açamaz', async () => {
+    const { o } = await soldAndInvoiced('5')
+    const draft = await app.run<Return>('sales.create-return.v1', {
+      orderId: o.id,
+      lines: [{ orderLineId: o.lines[0]!.id, qty: '1' }],
+    })
+    await expect(invoiceReturn(draft.id)).rejects.toThrow(/Yalnızca onaylı iadeden/)
+    const swap = await returnSale(o, '1', { refundMethod: 'replacement' })
+    expect((await returnInvoicing(swap.id)).canInvoice).toBe(false)
+    await expect(invoiceReturn(swap.id)).rejects.toThrow(/Yerine ürün gönderimi/)
+
+    const r = await returnSale(o, '1')
+    const role = await app.run<{ id: string }>('base.create-role.v1', {
+      name: 'İade görevlisi',
+      permissions: ['sales.return.read', 'sales.order.read', 'sales.order.read-all', 'contacts.partner.read', 'product.product.read'],
+    })
+    const user = await app.run<{ id: string }>('base.create-user.v1', {
+      name: 'İade görevlisi',
+      email: 'iade@acme.test',
+      password: 'Katalog-Sifre-26X',
+      roleIds: [role.id],
+    })
+    expect(await returnInvoicing(r.id, user.id)).toEqual({ canInvoice: false, invoices: [] })
+    await expect(invoiceReturn(r.id, user.id)).rejects.toThrow(/finance\.invoice\.create/)
+  })
+
+  const returnedPurchase = async (parts: ReadonlyArray<readonly [string, string]>, qty: string) => {
+    const o = await purchase()
+    const bills: string[] = []
+    for (const [part, no] of parts) {
+      await move('purchase.order', o.id, part)
+      const { invoiceId } = await billPurchase(o.id)
+      await postBill(invoiceId, no)
+      bills.push(invoiceId)
+    }
+    const d = await app.run<Return>('purchase.create-return.v1', {
+      orderId: o.id,
+      lines: [{ orderLineId: o.lines[0]!.id, qty }],
+    })
+    return { o, bills, r: await app.run<Return>('purchase.confirm-return.v1', { id: d.id, version: d.version }) }
+  }
+
+  it('satın alma iadesi: 60 ve 40 olarak faturalanmış siparişten 70 iade iki alış iade taslağı açar', async () => {
+    const { bills, r } = await returnedPurchase([['60', 'TDR2026000000011'], ['40', 'TDR2026000000012']], '70')
+    const opened = await app.run<OpenedReturn>('purchase.bill-return.v1', { id: r.id })
+    const drafts = (await Promise.all(opened.invoiceIds.map(getBill))) as Linked[]
+    expect(drafts.map((d) => [d.type, d.returnOfInvoiceId, d.lines[0]!.qty, d.lines[0]!.netAmount])).toEqual([
+      ['purchase_return', bills[0], '60', '1080.00'],
+      ['purchase_return', bills[1], '10', '180.00'],
+    ])
+    expect(await app.run('purchase.bill-return.v1', { id: r.id })).toEqual({ ...opened, created: false })
+    for (const d of drafts) await app.run('finance.post-vendor-bill.v1', { id: d.id, version: d.version })
+    await app.drain()
+    await expect(app.run('purchase.bill-return.v1', { id: r.id })).rejects.toThrow(/zaten açılmış/)
+  })
+
+  it('iade ekranları: düğme taslağa götürür; birden çok taslak iade ekranında listelenir', async () => {
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const one = await soldAndInvoiced('5')
+    const sr = await returnSale(one.o, '2')
+    const pr = (await returnedPurchase([['30', 'TDR2026000000021']], '5')).r
+    for (const [path, target] of [
+      [`/sales/returns/${sr.id}`, '/finance/invoices/'],
+      [`/purchase/returns/${pr.id}`, '/finance/bills/'],
+    ] as const) {
+      const page = await client.request('GET', path)
+      expect(page.text).toContain('act-invoice')
+      expect(page.text).toContain('İade faturası aç')
+      const res = await client.request('POST', `${path}/actions/invoice`, { form: { _csrf: client.csrfToken } })
+      expect(res.status).toBe(303)
+      const location = res.headers.get('location')!
+      expect(location).toContain(target)
+      expect((await client.request('GET', location)).status).toBe(200)
+      const after = await client.request('GET', path)
+      expect(after.text).not.toContain('act-invoice')
+      expect(after.text).toContain('Taslak iade faturasını aç')
+      expect(after.text).toContain(location)
+    }
+    const split = await soldAndInvoiced('6', '4')
+    const r = await returnSale(split.o, '10')
+    const res = await client.request('POST', `/sales/returns/${r.id}/actions/invoice`, {
+      form: { _csrf: client.csrfToken },
+    })
+    expect(res.headers.get('location')).toBe(`/sales/returns/${r.id}?saved=invoice`)
+    const page = await client.request('GET', `/sales/returns/${r.id}?saved=invoice`)
+    for (const i of (await returnInvoicing(r.id)).invoices) expect(page.text).toContain(`/finance/invoices/${i.id}`)
+    expect(page.text).toContain('her fatura için ayrı')
+  })
 })
 
 describe('Siparişten fatura · opsiyonel modüller eksik', () => {
@@ -368,6 +554,26 @@ describe('Siparişten fatura · opsiyonel modüller eksik', () => {
       const client = app.harness.client()
       await client.login(ADMIN.email, ADMIN.password)
       expect((await client.request('GET', `/sales/orders/${o.id}`)).text).not.toContain('Faturala<')
+
+      // Onaylı iade de finance olmadan açılır; yalnızca iade faturası düğmesi yoktur.
+      const supply = await app.run<Order>('purchase.create-order.v1', {
+        supplierId: app.supplier,
+        lines: [{ variantId: app.variantId, qty: '20', unitPrice: '20' }],
+      })
+      await app.run('purchase.confirm-order.v1', { id: supply.id, version: supply.version })
+      for (const [type, id] of [['purchase.order', supply.id], ['sales.order', o.id]]) {
+        const [t] = await app.q<Transfer[]>('stock.list-transfers-by-source.v1', { type, id })
+        await app.run('stock.validate-transfer.v1', { id: t!.id, lines: [{ lineId: t!.lines[0]!.id, qtyDone: '10' }] })
+        await app.drain()
+      }
+      const d = await app.run<{ id: string; version: number }>('sales.create-return.v1', {
+        orderId: o.id,
+        lines: [{ orderLineId: o.lines[0]!.id, qty: '2' }],
+      })
+      await app.run('sales.confirm-return.v1', { id: d.id, version: d.version })
+      expect(await app.q('sales.get-return-invoicing.v1', { id: d.id })).toEqual({ canInvoice: false, invoices: [] })
+      await expect(app.run('sales.invoice-return.v1', { id: d.id })).rejects.toThrow(/Finans modülü kurulu değil/)
+      expect((await client.request('GET', `/sales/returns/${d.id}`)).text).not.toContain('act-invoice')
     } finally {
       await app.harness.close()
     }

@@ -2,7 +2,7 @@
  * Satış iadesi (Modül Kitapçığı sales, iş kuralı 10): iade yalnızca sevk edilmiş miktar kadar
  * yapılabilir. Onaylanınca sipariş satırlarının iade miktarı yazılır ve
  * `sales.return-confirmed.v1` yayımlanır; stock iade girişini (sağlam → stok, hasarlı →
- * karantina), finance iade faturasını bu olaydan açar.
+ * karantina) açar. İade faturası taslağı kullanıcı isteğiyle açılır (`return-invoicing.ts`).
  */
 import { NotFoundError, ValidationError } from '@atlas/kernel'
 import {
@@ -39,7 +39,7 @@ import type { OrderLineRow, ReturnLineRow, ReturnReasonRow, ReturnRow } from './
 type Ctx = Omit<HandlerContext, 'publish'>
 
 const p = (permission: string) => ({ permission }) as const
-const R_READ = p('sales.return.read')
+export const R_READ = p('sales.return.read')
 const R_CREATE = p('sales.return.create')
 const R_CONFIRM = p('sales.return.confirm')
 export const RETURN_RESOURCE = 'sales.return'
@@ -55,7 +55,7 @@ const notFound = () => new NotFoundError('İade bulunamadı.')
 /** İade edilebilir: sevk edilen − onaylı iadeler (taslak iadeler sayılmaz). */
 const returnable = (l: OrderLineRow) => qty(l.qty_delivered).subtract(qty(l.qty_returned))
 
-async function loadReturn(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<ReturnRow> {
+export async function loadReturn(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<ReturnRow> {
   const row = lock ? await deps.t.returns.lockForUpdate({ id }) : await deps.t.returns.findOne({ id })
   if (!row) throw notFound()
   return assertVisible(ctx, row, 'iade')

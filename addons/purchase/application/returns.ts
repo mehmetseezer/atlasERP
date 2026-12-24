@@ -38,7 +38,7 @@ export const RETURN_SEQUENCE = {
   label: 'Satın alma iadesi',
 } as const
 export const RETURN_RESOURCE = 'purchase.return'
-const R_READ = { permission: 'purchase.return.read' } as const
+export const R_READ = { permission: 'purchase.return.read' } as const
 const R_CREATE = { permission: 'purchase.return.create' } as const
 const QTY = /^\d{1,12}(?:[.,]\d{1,3})?$/
 
@@ -163,7 +163,7 @@ async function writeLines(
     await deps.t.returnLines.insert({ ...l, id: ctx.newId(), company_id: ctx.companyId!, return_id: returnId })
 }
 
-async function lockReturn(deps: PurchaseDeps, ctx: Ctx, id: string): Promise<ReturnRow> {
+export async function lockReturn(deps: PurchaseDeps, ctx: Ctx, id: string): Promise<ReturnRow> {
   const r = await deps.t.returns.lockForUpdate({ id })
   if (!r) throw new NotFoundError('Satın alma iadesi bulunamadı.')
   await loadOrder(deps, ctx, r.order_id) // kayıt kuralı siparişten gelir

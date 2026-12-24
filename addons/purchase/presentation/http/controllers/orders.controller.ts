@@ -42,7 +42,7 @@ const SOURCE_TYPE: Record<string, string> = {
   'purchase.non-stock': 'Stoksuz satır',
   'finance.invoice': 'Satıcı faturası',
 }
-const billUrl = (id: string) => `/finance/bills/${id}`
+export const billUrl = (id: string) => `/finance/bills/${id}`
 const PRICE_SOURCE: Record<string, string> = {
   manual: 'Elle girildi',
   supplier_price: 'Tedarikçi fiyatı',

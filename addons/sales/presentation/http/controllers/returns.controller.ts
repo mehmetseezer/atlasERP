@@ -11,6 +11,8 @@ import {
   DeleteSalesReturn,
   GetSalesOrder,
   GetSalesReturn,
+  GetSalesReturnInvoicing,
+  InvoiceSalesReturn,
   ListReturnReasons,
   ListReturnableLines,
   ListSalesReturns,
@@ -19,11 +21,17 @@ import {
   type SalesReturnInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
-import { dmy, trQty } from './documents.controller.ts'
+import { dmy, invoiceUrl, trQty } from './documents.controller.ts'
 
 export const RETURN_STATUS: Record<string, { text: string; variant: string }> = {
   draft: { text: 'Taslak', variant: 'neutral' },
   confirmed: { text: 'Onaylı', variant: 'success' },
+  cancelled: { text: 'İptal', variant: 'neutral' },
+}
+const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
+  draft: { text: 'Taslak', variant: 'neutral' },
+  pending_approval: { text: 'Onayda', variant: 'warning' },
+  posted: { text: 'Kesinleşti', variant: 'info' },
   cancelled: { text: 'İptal', variant: 'neutral' },
 }
 const REFUND = { credit_note: 'İade faturası (alacak dekontu)', replacement: 'Yerine ürün gönderimi' } as const
@@ -34,6 +42,7 @@ const SAVED: Record<string, string> = {
   saved: 'İade kaydedildi.',
   confirm: 'İade onaylandı; sipariş satırlarının iade miktarı güncellendi.',
   cancel: 'İade iptal edildi.',
+  invoice: 'Sipariş birden çok faturaya bölündüğü için her fatura için ayrı bir iade faturası taslağı açıldı.',
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -123,12 +132,13 @@ async function form(
   extra: { failure?: FormFailure; saved?: string },
   status?: number
 ): Promise<HttpResponse> {
-  const [order, returnable, reasons, canCreate, canConfirm] = await Promise.all([
+  const [order, returnable, reasons, canCreate, canConfirm, invoicing] = await Promise.all([
     ctx.queries.ask(GetSalesOrder, { id: orderId }),
     ctx.queries.ask(ListReturnableLines, { orderId }),
     ctx.queries.ask(ListReturnReasons, {}),
     ctx.can('sales.return.create'),
     ctx.can('sales.return.confirm'),
+    doc ? ctx.queries.ask(GetSalesReturnInvoicing, { id: doc.id }) : undefined,
   ])
   const draft = !doc || doc.status === 'draft'
   const editable = draft && canCreate
@@ -138,6 +148,16 @@ async function form(
       actions.push({ text: 'Onayla', icon: 'ti ti-circle-check', form: 'act-confirm', variant: 'primary' })
     if (canCreate) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
   }
+  // İade faturası: finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
+  const openInvoices = (invoicing?.invoices ?? []).filter((i) => i.status === 'draft' || i.status === 'pending_approval')
+  if (openInvoices.length)
+    actions.push({
+      text: 'Taslak iade faturasını aç',
+      icon: 'ti ti-file-invoice',
+      href: openInvoices.length === 1 ? invoiceUrl(openInvoices[0]!.id) : '#invoices',
+    })
+  else if (invoicing?.canInvoice)
+    actions.push({ text: 'İade faturası aç', icon: 'ti ti-file-invoice', form: 'act-invoice' })
   const deletable = !!doc && canCreate && doc.status !== 'confirmed'
   const badge = doc ? (RETURN_STATUS[doc.status] ?? { text: doc.status, variant: 'neutral' }) : null
   // Onaylı ya da iptal iadede satırlar iadenin kendi kaydından okunur.
@@ -178,6 +198,12 @@ async function form(
       badge,
       lines,
       fixed,
+      invoices: (invoicing?.invoices ?? []).map((i) => ({
+        number: i.number || 'Taslak',
+        date: dmy(i.invoiceDate),
+        href: invoiceUrl(i.id),
+        badge: INVOICE_STATUS[i.status] ?? { text: i.status, variant: 'neutral' },
+      })),
       ...extra,
       text: {
         date: doc ? dmy(doc.returnDate) : '',
@@ -272,7 +298,10 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   try {
     if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesReturn, ref)
     else if (action === 'cancel') await ctx.commands.dispatch(CancelSalesReturn, ref)
-    else return respond.redirect(ctx.url('returns.show', { id: doc.id }))
+    else if (action === 'invoice') {
+      const { invoiceIds } = await ctx.commands.dispatch(InvoiceSalesReturn, { id: doc.id })
+      if (invoiceIds.length === 1) return respond.redirect(invoiceUrl(invoiceIds[0]!))
+    } else return respond.redirect(ctx.url('returns.show', { id: doc.id }))
     return respond.redirect(`${ctx.url('returns.show', { id: doc.id })}?saved=${action}`)
   } catch (error) {
     return form(ctx, doc.orderId, doc, valuesOf(doc), { failure: formFailure(error) }, 422)

@@ -99,7 +99,7 @@ function orderBanner(o: SalesOrderDetailDto): { variant: string; message: string
   return null
 }
 
-const invoiceUrl = (id: string) => `/finance/invoices/${id}`
+export const invoiceUrl = (id: string) => `/finance/invoices/${id}`
 
 const statusOf = (kind: Kind) => (kind === 'quotation' ? QUOTATION_STATUS : ORDER_STATUS)
 

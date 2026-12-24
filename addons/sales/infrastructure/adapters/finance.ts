@@ -6,8 +6,15 @@
  */
 import { AuthorizationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
-import { CreateInvoiceDraft, GetInvoice, GetPartnerExposure, ListInvoicesBySource } from '@atlas/addon-finance/contracts'
-import type { Finance, Modules } from '../../application/ports/catalog.ts'
+import {
+  CreateInvoiceDraft,
+  CreateSourceReturnInvoices,
+  GetInvoice,
+  GetPartnerExposure,
+  GetSourceReturn,
+  ListInvoicesBySource,
+} from '@atlas/addon-finance/contracts'
+import type { Finance, Modules, ReturnInvoiceRequest } from '../../application/ports/catalog.ts'
 
 const SOURCE = { module: 'sales', type: 'sales.order' } as const
 
@@ -15,6 +22,21 @@ const explain = (error: unknown) => {
   if (error instanceof AuthorizationError)
     return new AuthorizationError(
       'Siparişi faturalamak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.',
+      { cause: error }
+    )
+  return error
+}
+
+const returnInput = (r: ReturnInvoiceRequest) => ({
+  source: { module: SOURCE.module, type: 'sales.return', id: r.returnId },
+  order: { ...SOURCE, id: r.orderId },
+  lines: r.lines.map(({ uomCode, ...l }) => ({ ...l, ...(uomCode ? { uomCode } : {}) })),
+})
+
+const explainReturn = (error: unknown) => {
+  if (error instanceof AuthorizationError)
+    return new AuthorizationError(
+      'İade faturası açmak için rolünüzde "Satış faturalarını görüntüle" (finance.invoice.read) ve "Satış faturası taslağı aç" (finance.invoice.create) izinleri de olmalı.',
       { cause: error }
     )
   return error
@@ -82,6 +104,24 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
         return { id: r.id }
       } catch (error) {
         throw explain(error)
+      }
+    },
+    async returnInvoices(input) {
+      try {
+        const r = await bus().ask(GetSourceReturn, returnInput(input))
+        return {
+          canCreate: r.canCreate,
+          invoices: r.invoices.map((i) => ({ id: i.id, number: i.number, status: i.status, invoiceDate: i.invoiceDate })),
+        }
+      } catch (error) {
+        throw explainReturn(error)
+      }
+    },
+    async draftReturnInvoices(input) {
+      try {
+        return await commands().dispatch(CreateSourceReturnInvoices, { ...returnInput(input), notes: input.notes })
+      } catch (error) {
+        throw explainReturn(error)
       }
     },
   }
