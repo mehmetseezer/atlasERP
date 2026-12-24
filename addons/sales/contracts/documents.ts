@@ -235,6 +235,13 @@ export interface CustomerDefaultsDto {
   readonly riskStatus: string
 }
 
+export interface OrderInvoicingDto {
+  /** Yeni taslak açılabilir: finance kurulu, izin var, faturalanabilir miktar var, açık taslak yok */
+  readonly canInvoice: boolean
+  /** Siparişin kesinleşmemiş faturası */
+  readonly openInvoiceId: string | null
+}
+
 export interface ListFilter {
   readonly status?: string
   readonly customerId?: string
@@ -246,6 +253,8 @@ export const ListQuotations = defineQuery<ListFilter, QuotationDto[]>('sales.lis
 export const GetQuotation = defineQuery<{ readonly id: string }, QuotationDetailDto>('sales.get-quotation.v1')
 export const ListSalesOrders = defineQuery<ListFilter, SalesOrderDto[]>('sales.list-orders.v1')
 export const GetSalesOrder = defineQuery<{ readonly id: string }, SalesOrderDetailDto>('sales.get-order.v1')
+/** İzin: sales.order.read. "Faturala" düğmesinin durumu (iş kuralı 8). */
+export const GetOrderInvoicing = defineQuery<{ readonly id: string }, OrderInvoicingDto>('sales.get-order-invoicing.v1')
 export const ListOpenOrdersByCustomer = defineQuery<{ readonly customerId: string }, SalesOrderDto[]>(
   'sales.list-open-orders-by-customer.v1'
 )
@@ -316,6 +325,15 @@ export const CloseSalesOrder = defineCommand<{ readonly id: string; readonly ver
   'sales.close-order.v1'
 )
 export const DeleteSalesOrder = defineCommand<{ readonly id: string }, void>('sales.delete-order.v1')
+/**
+ * Faturalanabilir miktardan finance'ta taslak satış faturası açar (iş kuralı 8). Siparişin açık
+ * taslağı varsa yenisi açılmaz, o taslak döner. finance'ın finance.invoice.read ve
+ * finance.invoice.create izinleri gerekir.
+ */
+export const InvoiceSalesOrder = defineCommand<
+  { readonly id: string; readonly version: number },
+  { readonly invoiceId: string; readonly created: boolean }
+>('sales.invoice-order.v1')
 /** Kredi blokesini kaldırır (on_hold → confirmed). İzin: sales.order.release-hold */
 export const ReleaseSalesOrderHold = defineCommand<
   { readonly id: string; readonly version: number; readonly note: string },

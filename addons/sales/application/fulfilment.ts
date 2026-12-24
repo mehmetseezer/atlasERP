@@ -378,7 +378,10 @@ async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<vo
   const updated: OrderLineRow[] = []
   for (const l of lines) {
     if (l.type !== 'product') continue
-    const delivered = sumMoves(moves, l.id, 'delivery')
+    // Stok kurulu değilken onayda sevk edilmiş sayılan satırın sevk hareketi yoktur: miktar korunur.
+    const delivered = moves.some((m) => m.order_line_id === l.id && m.kind === 'delivery')
+      ? sumMoves(moves, l.id, 'delivery')
+      : l.qty_delivered
     const invoiced = sumMoves(moves, l.id, 'invoice')
     const over = deliveryOverrun(l.qty, delivered, tolerance)
     if (!over.allowed)

@@ -99,6 +99,45 @@ export interface Warehouses {
   }): Promise<{ adjusted: number; inventoryValue: string; varianceValue: string } | undefined>
 }
 
+/** Kaynak siparişten açılmış fatura (finance). */
+export interface SourceInvoiceRef {
+  readonly id: string
+  /** Taslakta boş */
+  readonly number: string
+  readonly status: 'draft' | 'pending_approval' | 'posted' | 'cancelled'
+}
+
+export interface BillDraftRequest {
+  readonly orderId: string
+  readonly partnerId: string
+  readonly currencyCode: string
+  readonly paymentTermId: string | null
+  readonly notes: string
+  readonly idempotencyKey: string
+  readonly lines: ReadonlyArray<{
+    readonly lineId: string
+    readonly variantId: string
+    readonly description: string
+    readonly qty: string
+    readonly uomCode: string
+    readonly unitPrice: string
+    /** Yüzde metni: "14.5" */
+    readonly discount: string
+    readonly taxIds: readonly string[]
+    readonly withholdingCode: string
+  }>
+}
+
+/** finance (opsiyonel): siparişten açılan alış faturaları (15.3). Yalnızca finance kuruluyken çağrılır. */
+export interface Bills {
+  /** Bu siparişten açılmış faturalar (taslak ve iptal dahil). */
+  billsOf(orderId: string): Promise<readonly SourceInvoiceRef[]>
+  /** Faturanın bu siparişe bağlı satırları (sipariş satırı × miktar). */
+  billQtys(invoiceId: string, orderId: string): Promise<ReadonlyArray<{ lineId: string; qty: string }>>
+  /** Taslak açar; komut çağıranın transaction'ına katılır. */
+  draftBill(input: BillDraftRequest): Promise<{ id: string }>
+}
+
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */
 export interface Modules {
   has(id: 'stock' | 'finance'): boolean

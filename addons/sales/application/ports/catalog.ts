@@ -90,10 +90,48 @@ export interface Approvals {
   }): Promise<{ id: string; no: string } | undefined>
 }
 
-/** finance (opsiyonel): carinin açık bakiyesi ve risk sayılan çekleri, yerel para biriminde. */
+/** Kaynak siparişten açılmış fatura (finance). */
+export interface SourceInvoiceRef {
+  readonly id: string
+  /** Taslakta boş */
+  readonly number: string
+  readonly status: 'draft' | 'pending_approval' | 'posted' | 'cancelled'
+}
+
+export interface InvoiceDraftRequest {
+  readonly orderId: string
+  readonly partnerId: string
+  readonly currencyCode: string
+  readonly paymentTermId: string | null
+  readonly notes: string
+  readonly dispatchRefs: ReadonlyArray<{ readonly no: string; readonly date: string }>
+  readonly idempotencyKey: string
+  readonly lines: ReadonlyArray<{
+    readonly lineId: string
+    readonly variantId: string
+    readonly description: string
+    readonly qty: string
+    readonly uomCode: string
+    readonly unitPrice: string
+    /** Yüzde metni: "14.5" */
+    readonly discount: string
+    readonly taxIds: readonly string[]
+    readonly withholdingCode: string
+    readonly exemptionCode: string
+  }>
+}
+
+/** finance (opsiyonel): cari bakiyesi ve siparişten açılan satış faturaları. */
 export interface Finance {
   /** finance kurulu değilse `null`: kredi kontrolü yalnızca açık siparişlerle yapılır. */
   partnerBalance(customerId: string): Promise<string | null>
+  // Aşağıdakiler yalnızca `modules.has('finance')` iken çağrılır.
+  /** Bu siparişten açılmış faturalar (taslak ve iptal dahil). */
+  invoicesOf(orderId: string): Promise<readonly SourceInvoiceRef[]>
+  /** Faturanın bu siparişe bağlı satırları (sipariş satırı × miktar). */
+  invoiceQtys(invoiceId: string, orderId: string): Promise<ReadonlyArray<{ lineId: string; qty: string }>>
+  /** Taslak açar; komut çağıranın transaction'ına katılır. */
+  draftInvoice(input: InvoiceDraftRequest): Promise<{ id: string }>
 }
 
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */

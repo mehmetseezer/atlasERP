@@ -33,6 +33,7 @@ import {
   type SalesOrderExportDto,
   type SalesOrderInput,
 } from '../contracts/index.ts'
+import { effectiveInvoicePolicy } from '../domain/fulfilment.ts'
 import { ORDER_ACTIONS } from '../domain/sales.ts'
 import { cancelBlockers, confirmOrder, openOrderExposure, toMoveDto } from './fulfilment.ts'
 import {
@@ -62,6 +63,7 @@ import {
   O_UPDATE,
   type SalesDeps,
 } from './deps.ts'
+import { assertNoOpenInvoice } from './invoicing.ts'
 import { buildLines, readLines, type BuiltLine } from './lines.ts'
 import { lineInput } from './quotations.ts'
 import type { OrderRow } from './rows.ts'
@@ -129,7 +131,7 @@ export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promis
   ])
   return {
     ...toOrder(o, names),
-    lines: lines.map((l) => toOrderLineDto(l, codes, o.invoice_policy)),
+    lines: lines.map((l) => toOrderLineDto(l, codes, effectiveInvoicePolicy(o.status, o.invoice_policy))),
     moves: moves.map(toMoveDto),
   }
 }
@@ -448,6 +450,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
       const lines = await deps.t.orderLines.find({ document_id: o.id })
       const blocker = await cancelBlockers(deps, o.id)
       if (blocker) throw new ValidationError(blocker, [])
+      await assertNoOpenInvoice(deps, ctx, o)
       if (lines.some((l) => Number(l.qty_delivered) > 0))
         throw new ValidationError('Sevk edilmiş sayılan sipariş iptal edilemez; kapatın.', [])
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {

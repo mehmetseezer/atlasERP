@@ -14,10 +14,12 @@ import {
   DeleteQuotation,
   DeleteSalesOrder,
   GetCustomerDefaults,
+  GetOrderInvoicing,
   GetQuotation,
   GetSalesLookups,
   GetSalesOrder,
   GetSalesSettings,
+  InvoiceSalesOrder,
   IssueProforma,
   ListQuotations,
   ListSalesOrders,
@@ -96,6 +98,8 @@ function orderBanner(o: SalesOrderDetailDto): { variant: string; message: string
     }
   return null
 }
+
+const invoiceUrl = (id: string) => `/finance/invoices/${id}`
 
 const statusOf = (kind: Kind) => (kind === 'quotation' ? QUOTATION_STATUS : ORDER_STATUS)
 
@@ -305,6 +309,16 @@ async function form(
       actions.push({ text: 'Kapat', icon: 'ti ti-lock', form: 'act-close' })
     if (['draft', 'on_hold', 'confirmed', 'pending_approval'].includes(s) && can['sales.order.cancel'])
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
+    // Faturala (iş kuralı 8): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
+    const invoicing = await ctx.queries.ask(GetOrderInvoicing, { id: doc.id })
+    if (invoicing.openInvoiceId)
+      actions.push({
+        text: 'Taslak faturayı aç',
+        icon: 'ti ti-file-invoice',
+        href: invoiceUrl(invoicing.openInvoiceId),
+      })
+    else if (invoicing.canInvoice)
+      actions.push({ text: 'Faturala', icon: 'ti ti-file-invoice', form: 'act-invoice' })
     const returnable = (doc.lines as readonly OrderLineDto[]).some(
       (l) => l.type === 'product' && Number(l.qtyDelivered) > Number(l.qtyReturned)
     )
@@ -623,6 +637,8 @@ export function act(kind: Kind) {
       } else {
         if (action === 'confirm') await ctx.commands.dispatch(ConfirmSalesOrder, ref)
         else if (action === 'close') await ctx.commands.dispatch(CloseSalesOrder, ref)
+        else if (action === 'invoice')
+          return respond.redirect(invoiceUrl((await ctx.commands.dispatch(InvoiceSalesOrder, ref)).invoiceId))
         else if (action === 'release')
           await ctx.commands.dispatch(ReleaseSalesOrderHold, { ...ref, note: str(ctx.body.note) })
         else if (action === 'cancel')

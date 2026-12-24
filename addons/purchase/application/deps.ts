@@ -1,5 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
-import type { Approvals, Modules, Partners, Products, References, Warehouses } from './ports/catalog.ts'
+import type { Approvals, Bills, Modules, Partners, Products, References, Warehouses } from './ports/catalog.ts'
 import type { PurchaseTables } from './tables.ts'
 
 export interface PurchaseDeps {
@@ -11,6 +11,8 @@ export interface PurchaseDeps {
   readonly modules: Modules
   /** Yalnızca `modules.has('stock')` iken çağrılır */
   readonly warehouses: Warehouses
+  /** Yalnızca `modules.has('finance')` iken çağrılır */
+  readonly bills: Bills
 }
 
 const p = (permission: string) => ({ permission }) as const

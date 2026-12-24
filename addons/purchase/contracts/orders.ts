@@ -111,6 +111,13 @@ export interface PurchaseOrderInput {
   readonly lines?: readonly PurchaseOrderLineInput[]
 }
 
+export interface PurchaseOrderBillingDto {
+  /** Yeni taslak açılabilir: finance kurulu, izin var, faturalanabilir miktar var, açık taslak yok */
+  readonly canBill: boolean
+  /** Siparişin kesinleşmemiş alış faturası */
+  readonly openBillId: string | null
+}
+
 export interface PurchaseOrderFilter {
   readonly supplierId?: string
   readonly status?: string
@@ -122,6 +129,10 @@ type Ref = { readonly id: string; readonly version: number }
 export const ListPurchaseOrders = defineQuery<PurchaseOrderFilter, PurchaseOrderDto[]>('purchase.list-orders.v1')
 /** İzin: purchase.order.read */
 export const GetPurchaseOrder = defineQuery<{ readonly id: string }, PurchaseOrderDetailDto>('purchase.get-order.v1')
+/** İzin: purchase.order.read. "Alış faturası aç" düğmesinin durumu. */
+export const GetPurchaseOrderBilling = defineQuery<{ readonly id: string }, PurchaseOrderBillingDto>(
+  'purchase.get-order-billing.v1'
+)
 /**
  * İzin: purchase.order.read. Onaylı siparişlerde henüz kabul edilmemiş miktar (sipariş birimi).
  * stock ikmal hesabı bunu kullanmaz (bağımlılık yönü); bilgi ve raporlama içindir.
@@ -152,6 +163,14 @@ export const ConfirmPurchaseOrder = defineCommand<Ref, PurchaseOrderDetailDto>('
 /** İzin: purchase.order.cancel. Kabul veya fatura yoksa. */
 export const CancelPurchaseOrder = defineCommand<Ref & { readonly reason?: string }, PurchaseOrderDetailDto>(
   'purchase.cancel-order.v1'
+)
+/**
+ * Faturalanabilir miktardan finance'ta alış faturası taslağı açar (iş kuralı 6). Siparişin açık
+ * taslağı varsa yenisi açılmaz, o taslak döner. finance'ın finance.vendor-bill.read ve
+ * finance.vendor-bill.create izinleri gerekir.
+ */
+export const BillPurchaseOrder = defineCommand<Ref, { readonly invoiceId: string; readonly created: boolean }>(
+  'purchase.bill-order.v1'
 )
 /** İzin: purchase.order.close */
 export const ClosePurchaseOrder = defineCommand<Ref, PurchaseOrderDetailDto>('purchase.close-order.v1')
