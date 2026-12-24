@@ -16,6 +16,7 @@ import {
 import type { CostSet } from '../domain/chart.ts'
 import { monthsOf, periodName, periodStart } from '../domain/periods.ts'
 import { loadChart } from './accounts.ts'
+import { loadDefaultRules } from './mapping.ts'
 import {
   DATE,
   FISCAL_YEAR_RESOURCE,
@@ -63,6 +64,19 @@ export async function checkPeriod(
   if (module && modulesOf(period).includes(module))
     return { open: false, status: 'open', reason: `${name} dönemi bu modülün kayıtlarına kapalı` }
   return { open: true, status: 'open', reason: '' }
+}
+
+/**
+ * Kaynak belgenin olayı bu döneme yazılabilir mi (iş kuralı 7, ikinci savunma hattı); yazılamazsa gerekçesi.
+ * Yumuşak kilit engel değildir: belgeyi kaynak modülde kesinleştiren kullanıcının izni orada denetlenmiştir ya
+ * da belge kilitten önce kesinleşmiştir.
+ */
+export function eventPeriodIssue(date: string, period: PeriodRow | undefined, module: string): string | undefined {
+  if (!period) return `${date.slice(0, 4)} mali yılı açılmamış`
+  const name = periodName(date)
+  if (period.status === 'locked') return `${name} muhasebe dönemi kilitli`
+  if (modulesOf(period).includes(module)) return `${name} dönemi finans kayıtlarına kapalı`
+  return undefined
 }
 
 async function toYear(deps: AccountingDeps, y: FiscalYearRow): Promise<FiscalYearDto> {
@@ -141,6 +155,7 @@ export function periodHandlers(deps: AccountingDeps) {
       if (years.length && !years.includes(input.year - 1) && !years.includes(input.year + 1))
         failOn([{ path: 'year', message: 'mali yıllar arasında boşluk olamaz' }])
       await loadChart(deps, ctx)
+      if (!(await deps.t.rules.count({}))) await loadDefaultRules(deps, ctx)
       const now = ctx.now().toISOString()
       const stamp = { company_id: ctx.companyId!, version: 1, created_at: now, updated_at: now }
       const year: FiscalYearRow = {

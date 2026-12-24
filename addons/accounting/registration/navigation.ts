@@ -52,6 +52,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'reversals.index',
             permission: 'accounting.entry.read',
           },
+          {
+            id: 'accounting.posting-events',
+            label: 'Eşlenemeyen olaylar',
+            icon: 'ti ti-alert-triangle',
+            route: 'postings.index',
+            permission: 'accounting.entry.read',
+          },
           // atlas:navigation
         ],
       },
@@ -82,6 +89,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-list-details',
             route: 'accounts.index',
             permission: 'accounting.account.read',
+          },
+          {
+            id: 'accounting.mapping-rules',
+            label: 'Hesap belirleme kuralları',
+            icon: 'ti ti-adjustments',
+            route: 'mapping.index',
+            permission: 'accounting.mapping.manage',
           },
         ],
       },

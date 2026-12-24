@@ -1,0 +1,47 @@
+{{-- Genel muhasebe · Olay kaydı: fişin neden oluşmadığı, yeniden işleme ve kapsam dışı bırakma --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Olay', active: true }],
+    groups: [
+      ...(canReprocess ? [{ caption: 'İşlem', items: [{ text: 'Yeniden işle', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'reprocess-form' }, ...(canSkip ? [{ text: 'Kapsam dışı bırak', icon: 'ti ti-ban', href: '#skip' }] : [])] }] : []),
+      ...(links.rules ? [{ caption: 'Kurulum', items: [{ text: 'Hesap belirleme kuralları', icon: 'ti ti-adjustments', href: links.rules }] }] : [])
+    ]
+  })
+  @if(canReprocess)
+    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', { number: doc.source.no, title: text.event, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-refresh', text: doc.attempts + ' kez işlendi' }], figs: [] })
+  @include('accounting::partials/_messages')
+  @component('ui::components/accordion', { title: doc.status === 'posted' ? 'Fiş' : 'Gerekçe', open: true })
+    @if(links.entry)
+      <p style="margin: 0"><a href="{{ links.entry }}">Oluşan fişi aç</a></p>
+    @else
+      <p style="margin: 0">{{ doc.error }}</p>
+      @if(doc.status === 'failed')
+        <p class="ax-muted" style="margin: 8px 0 0">Nedeni giderdikten sonra (kural ekleme, mali yıl ya da dönem açma) olayı yeniden işleyin.</p>
+      @end
+    @end
+  @end
+  @if(canSkip)
+    <section id="skip">
+      @component('ui::components/accordion', { title: 'Kapsam dışı bırak', open: !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Fiş oluşmaz ve olay listeden çıkar. Belgeyi elle fişle işlediyseniz ya da muhasebeye başlamadan önceki bir belgeyse kullanın.</p>
+        <form method="POST" action="{{ links.skip }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Gerekçe' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: 'Kapsam dışı bırak', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+@end

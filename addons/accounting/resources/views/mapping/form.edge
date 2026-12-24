@@ -1,0 +1,46 @@
+{{-- Genel muhasebe · Hesap belirleme kuralı --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Kural' : 'Yeni kural', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'rule-form' }, doc ? { text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'rule-delete' } : { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: doc ? doc.roleLabel : 'Yeni hesap belirleme kuralı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Hesap belirleme kuralları', url: links.index }, { label: doc ? doc.accountCode : 'Yeni' }] })
+  @include('accounting::partials/_messages')
+  @if(doc && doc.accountProblem)
+    @!component('ui::components/alert', { variant: 'warning', message: doc.accountCode + ' hesabı kullanılamıyor: ' + doc.accountProblem, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(doc)
+    <form id="rule-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Kural silinir; oluşmuş fişler değişmez." data-confirm-title="Kuralı sil">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="rule-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Eşleme' })
+          @!component('ui::components/select', { name: 'accountRole', label: 'Hesap rolü', value: v.accountRole, options: options.roles, searchable: true, placeholder: 'Rol seçin', required: true, error: err('accountRole'), hint: 'Fiş satırının belgedeki karşılığı.' })
+          @!component('ui::components/select', { name: 'accountCode', label: 'Hesap', value: v.accountCode, options: options.accounts, searchable: true, placeholder: 'Hesap seçin', required: true, error: err('accountCode') })
+          @!component('ui::components/checkbox', { name: 'isActive', value: 'true', checked: v.isActive, label: 'Etkin' })
+        @end
+        @component('ui::components/field_group', { title: 'Koşullar' })
+          @!component('ui::components/select', { name: 'partnerGroupId', label: 'Cari grubu', value: v.partnerGroupId, options: options.partnerGroups, searchable: true, placeholder: 'Bütün cariler', error: err('partnerGroupId'), hint: 'Alt gruplar da girer.' })
+          @!component('ui::components/select', { name: 'productCategoryId', label: 'Ürün kategorisi', value: v.productCategoryId, options: options.categories, searchable: true, placeholder: 'Bütün ürünler', error: err('productCategoryId'), hint: 'Yalnızca satış, alış ve iade rollerinde. Alt kategoriler de girer.' })
+          @!component('ui::components/select', { name: 'taxId', label: 'Vergi', value: v.taxId, options: options.taxes, searchable: true, placeholder: 'Bütün vergiler', error: err('taxId'), hint: 'Yalnızca vergi rollerinde.' })
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: true, placeholder: 'Bütün para birimleri', error: err('currencyCode') })
+        @end
+        @component('ui::components/field_group', { title: 'Geçerlilik' })
+          @!component('ui::components/select', { name: 'eventType', label: 'Olay', value: v.eventType, options: options.events, placeholder: 'Rolün geçtiği bütün olaylar', error: err('eventType') })
+          @!component('ui::components/input', { name: 'priority', label: 'Öncelik', value: v.priority, error: err('priority'), hint: 'Büyük olan önce. Eşitse koşulu çok olan kural geçerlidir.', attributes: { inputmode: 'numeric' } })
+        @end
+      </div>
+    @end
+  </form>
+@end

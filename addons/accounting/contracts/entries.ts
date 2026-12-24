@@ -90,6 +90,16 @@ export const ListJournalEntries = defineQuery<
 export const GetJournalEntry = defineQuery<{ readonly id: string }, JournalEntryDetailDto>(
   'accounting.get-journal-entry.v1'
 )
+/** Kaynak belge: `finance` için `invoice` (alış ve iade faturaları dahil), `payment`, `cash_entry` */
+export interface SourceRefDto {
+  readonly module: string
+  readonly type: string
+  readonly id: string
+}
+/** Kaynak belgeden üretilen fişler, eskiden yeniye (iptalde ters fişi de) */
+export const GetEntriesBySource = defineQuery<SourceRefDto, JournalEntryDetailDto[]>(
+  'accounting.get-entries-by-source.v1'
+)
 /** Fiş ekranının seçim listeleri */
 export const GetEntryLookups = defineQuery<
   Record<string, never>,

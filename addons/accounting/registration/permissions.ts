@@ -12,5 +12,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('accounting.period.lock', { label: 'Dönemi kilitle ve yumuşak kilitli döneme kayıt yap' })
   permissions.define('accounting.period.reopen', { label: 'Kilitli dönemi yeniden aç' })
   permissions.define('accounting.settings.manage', { label: 'Mali yıl aç ve maliyet hesapları seçeneğini belirle' })
+  permissions.define('accounting.entry.record', { label: 'Kaynak modül olayından fiş üret (yalnızca sistem)' })
+  permissions.define('accounting.mapping.manage', { label: 'Hesap belirleme kuralları ve eşlenemeyen olaylar' })
   // atlas:permissions
 }

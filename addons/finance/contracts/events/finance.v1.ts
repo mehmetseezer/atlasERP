@@ -72,6 +72,8 @@ export interface InvoiceCancelledV1Payload {
   readonly type: string
   readonly partnerId: string
   readonly reason: string
+  /** Ters kaydın tarihi; alan eklenmeden önce yayımlanmış olayda boş */
+  readonly date?: string
   readonly source: { readonly module: string; readonly type: string; readonly id: string } | null
 }
 
@@ -180,6 +182,7 @@ export function parseInvoiceCancelledV1(payload: unknown): InvoiceCancelledV1Pay
     type: text(v, 'type'),
     partnerId: text(v, 'partnerId'),
     reason: any(v, 'reason'),
+    date: any(v, 'date'),
     source: source(v.source),
   }
 }

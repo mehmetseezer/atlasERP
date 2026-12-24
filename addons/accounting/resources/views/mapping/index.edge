@@ -1,0 +1,50 @@
+{{-- Genel muhasebe · Kurulum · Hesap belirleme kuralları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Hesap belirleme kuralları', active: true }],
+    groups: started ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kural', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }, { caption: 'İşlem', items: [{ text: 'Eksik varsayılanları ekle', icon: 'ti ti-refresh', type: 'submit', form: 'defaults-form' }] }] : []
+  })
+  @if(started)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  @!component('ui::components/page_header', { title: 'Hesap belirleme kuralları', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Hesap belirleme kuralları' }], meta: [{ text: rows.length + ' kural' }] })
+  @include('accounting::partials/_messages')
+  @if(!started)
+    @!component('ui::components/empty_state', { icon: 'ti ti-adjustments', title: 'Hesap planı yok', description: 'İlk mali yıl açılınca hesap planı ve varsayılan kurallar yüklenir.' })
+    <div style="margin-top: 12px">
+      @!component('ui::components/button', { text: 'Mali yıllar ve dönemler', icon: 'ti ti-calendar', href: links.periods })
+    </div>
+  @else
+    @if(missing.length)
+      @!component('ui::components/alert', { variant: 'info', message: 'Koşulsuz kuralı olmayan roller: ' + missing.join(', ') + '. Bu satırları içeren belgelerin fişi, uygun bir kural eklenene kadar oluşmaz.' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Hesap rolü</th>
+        <th scope="col">Koşul</th>
+        <th scope="col">Hesap</th>
+        <th scope="col">Maliyet seçeneği</th>
+        <th scope="col" class="ax-num">Öncelik</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.role }}</a></td>
+          <td>{{ r.condition }}</td>
+          <td><span class="ax-mono">{{ r.account }}</span> {{ r.name }}</td>
+          <td>{{ r.costSet }}</td>
+          <td class="ax-num">{{ r.priority }}</td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+            @if(r.problem)
+              <span title="{{ r.problem }}">
+                @!component('ui::components/badge', { text: 'Hesap kullanılamıyor', variant: 'danger' })
+              </span>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+@end

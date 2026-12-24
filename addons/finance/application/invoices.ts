@@ -1427,6 +1427,7 @@ function sideCommands(
         type: r.type,
         partnerId: r.partner_id,
         reason: input.reason,
+        date,
         source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
       })
       ctx.audit.resource(INVOICE_RESOURCE, r.id, {

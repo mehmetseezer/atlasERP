@@ -3,6 +3,8 @@ import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
 import * as entries from './controllers/entries.controller.ts'
+import * as mapping from './controllers/mapping.controller.ts'
+import * as postings from './controllers/postings.controller.ts'
 // atlas:imports
 
 /** Genel muhasebe ekranları: /accounting/... (Modül Kitapçığı accounting, "Ekranlar ve menü"). */
@@ -32,6 +34,18 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/entries/:id', 'entries.update', p('entry.create'), entries.update],
     // Kesinleştir, ters kaydet ve taslak sil; asıl yetki komutta denetlenir.
     ['POST', '/entries/:id/actions/:action', 'entries.act', p('entry.read'), entries.act],
+    ['GET', '/mapping-rules', 'mapping.index', p('mapping.manage'), mapping.index],
+    ['GET', '/mapping-rules/new', 'mapping.new', p('mapping.manage'), mapping.create],
+    ['POST', '/mapping-rules', 'mapping.store', p('mapping.manage'), mapping.store],
+    ['POST', '/mapping-rules/defaults', 'mapping.defaults', p('mapping.manage'), mapping.defaults],
+    ['GET', '/mapping-rules/:id', 'mapping.show', p('mapping.manage'), mapping.show],
+    ['POST', '/mapping-rules/:id', 'mapping.update', p('mapping.manage'), mapping.update],
+    ['POST', '/mapping-rules/:id/delete', 'mapping.destroy', p('mapping.manage'), mapping.destroy],
+    ['GET', '/posting-events', 'postings.index', p('entry.read'), postings.index],
+    ['POST', '/posting-events/reprocess', 'postings.reprocess-all', p('mapping.manage'), postings.reprocessAll],
+    ['GET', '/posting-events/:id', 'postings.show', p('entry.read'), postings.show],
+    ['POST', '/posting-events/:id/reprocess', 'postings.reprocess', p('mapping.manage'), postings.reprocess],
+    ['POST', '/posting-events/:id/skip', 'postings.skip', p('mapping.manage'), postings.skip],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })

@@ -1,0 +1,440 @@
+/**
+ * Kaynak olaydan fiş (Modül Kitapçığı accounting, iş kuralları 4–7). Her olay bir kez kaydedilir: fişi oluşan
+ * `posted`, oluşamayan gerekçesiyle `failed`, fiş gerektirmeyen ya da kullanıcının kapsam dışı bıraktığı
+ * `skipped`. Hesaplar ve dönem yazmadan önce denetlenir; fiş ya bütünüyle oluşur ya hiç oluşmaz.
+ */
+import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
+import {
+  ID,
+  defineCommand,
+  localDate,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  GetPostingEvent,
+  ListPostingEvents,
+  ReprocessPostingEvents,
+  SkipPostingEvent,
+  type PostingEventDto,
+  type PostingStatusDto,
+  type ReprocessResultDto,
+} from '../contracts/index.ts'
+import { LOCAL_CURRENCY } from '../domain/entry.ts'
+import { roleInfo, selectRule, withAncestors, type AccountRole } from '../domain/mapping.ts'
+import { toLocal, type DraftLine } from '../domain/posting.ts'
+import { accountIssue } from './accounts.ts'
+import {
+  ENTRY_RESOURCE,
+  ENTRY_SEQUENCE,
+  POSTING_RESOURCE,
+  readId,
+  readRef,
+  validator,
+  type AccountingDeps,
+  type Ref,
+} from './deps.ts'
+import { publishPosted, sums, writeLines, writeReversal, type NewLine } from './entries.ts'
+import { loadDefaultRules, toRule } from './mapping.ts'
+import { eventPeriodIssue, findPeriod } from './periods.ts'
+import type { PartnerRef, ProductRef } from './ports/catalog.ts'
+import type { FinanceDocument, ReadFinanceEvent } from './ports/finance-events.ts'
+import type { AccountRow, EntryRow, PeriodRow, PostingLogRow } from './rows.ts'
+import { draftOf, type EntryDraft } from './source-events.ts'
+
+const MODULE = 'finance'
+const READ = { permission: 'accounting.entry.read' } as const
+const MANAGE = { permission: 'accounting.mapping.manage' } as const
+
+/** Yalnızca olay tüketicisi (sistem) çağırır; sözleşmede yer almaz. */
+export const RecordSourceEvent = defineCommand<
+  { eventId: string; eventType: string; occurredAt: string; actorId: string | null; payload: unknown },
+  void
+>('accounting.record-source-event.v1')
+
+type Outcome =
+  | { readonly status: 'posted'; readonly entryId: string }
+  | { readonly status: 'failed' | 'skipped'; readonly error: string }
+
+type SourceEvent = Pick<PostingLogRow, 'event_type' | 'occurred_at' | 'actor_id'> & { readonly doc: FinanceDocument }
+
+const toEvent = (r: PostingLogRow): PostingEventDto => ({
+  id: r.id,
+  eventId: r.event_id,
+  eventType: r.event_type,
+  occurredAt: r.occurred_at,
+  source: { module: r.source_module, type: r.source_type, id: r.source_id, no: r.source_no },
+  date: r.document_date,
+  status: r.status,
+  error: r.error,
+  entryId: r.entry_id,
+  attempts: r.attempts,
+  version: r.version,
+})
+
+// --- Fiş oluşturma ------------------------------------------------------------------------------
+
+/** Satırların hesaplarını kurallardan bulur; bulunamayan her rol için bir sorun döner. */
+async function resolveAccounts(
+  deps: AccountingDeps,
+  event: SourceEvent,
+  draft: EntryDraft,
+  partner: PartnerRef | undefined,
+  products: ReadonlyMap<string, ProductRef>,
+  period: PeriodRow
+): Promise<{ accounts: AccountRow[]; problems: string[] }> {
+  const costSet = (await deps.t.years.findOne({ id: period.fiscal_year_id }))!.cost_set
+  const byId = new Map((await deps.t.accounts.find({})).map((a) => [a.id, a]))
+  const rules = (await deps.t.rules.find({ is_active: 1 })).map((r) => ({
+    ...toRule(r, byId.get(r.account_id)!.code),
+    account: byId.get(r.account_id)!,
+  }))
+  const partnerGroups = partner?.groupId ? withAncestors(partner.groupId, await deps.partners.groups()) : []
+  const tree = draft.lines.some((l) => l.variantId) ? await deps.products.categories() : []
+
+  const accounts: AccountRow[] = []
+  const problems = new Set<string>()
+  for (const l of draft.lines) {
+    const path = l.variantId ? withAncestors(products.get(l.variantId)?.categoryId ?? null, tree) : []
+    const rule = selectRule(rules, {
+      eventType: event.event_type,
+      role: l.role,
+      costSet,
+      currencyCode: draft.currencyCode,
+      partnerGroups,
+      categories: path,
+      taxId: l.taxId ?? null,
+    })
+    const { label } = roleInfo(l.role)
+    if (!rule) {
+      const category = tree.find((c) => c.id === path[0])?.name
+      problems.add(`"${label}" için hesap belirleme kuralı yok${category ? ` (ürün kategorisi: ${category})` : ''}`)
+      continue
+    }
+    const a = rule.account
+    const issue =
+      accountIssue(a, costSet) ??
+      (a.currency_code && a.currency_code !== draft.currencyCode
+        ? `hesap yalnızca ${a.currency_code} kayıt alır`
+        : a.requires_partner && !partner
+          ? 'hesap cari ister'
+          : undefined)
+    if (issue) problems.add(`"${label}" kuralındaki ${a.code} hesabı kullanılamıyor: ${issue}`)
+    accounts.push(a)
+  }
+  return { accounts, problems: [...problems] }
+}
+
+const PARTNER_ROLES: readonly AccountRole[] = ['customer', 'supplier']
+
+/** Aynı hesaba aynı tarafta giden satırları birleştirir, yerel tutarları verir ve fişi dengeler. */
+function buildLines(
+  draft: EntryDraft,
+  accounts: readonly AccountRow[],
+  partner: PartnerRef | undefined,
+  documentDate: string
+): NewLine[] {
+  const merged = new Map<string, { line: DraftLine; account: AccountRow }>()
+  for (const [i, line] of draft.lines.entries()) {
+    const account = accounts[i]!
+    const key = [account.id, line.side, line.role, line.taxId, line.cashboxId, line.bankAccountId].join('|')
+    const same = merged.get(key)
+    merged.set(key, same ? { account, line: { ...same.line, amount: same.line.amount.add(line.amount) } } : { account, line })
+  }
+  // Defter düzeni: önce borçlar.
+  const items = [...merged.values()].sort((a, b) => Number(a.line.side === 'credit') - Number(b.line.side === 'credit'))
+  const local = toLocal(
+    items.map((x) => x.line),
+    draft.rate
+  )
+  const zero = Money.zero(LOCAL_CURRENCY).toDecimalString()
+  return items.flatMap(({ line, account }, i) => {
+    const amount = local[i]!
+    if (amount.isZero()) return []
+    const owner = PARTNER_ROLES.includes(line.role) || account.requires_partner ? partner : undefined
+    const text = amount.toDecimalString()
+    return [
+      {
+        account_id: account.id,
+        debit: line.side === 'debit' ? text : zero,
+        credit: line.side === 'credit' ? text : zero,
+        currency_code: draft.currencyCode,
+        amount_currency: line.amount.toDecimalString(),
+        rate: draft.currencyCode === LOCAL_CURRENCY ? '1' : draft.rate,
+        partner_id: owner?.id ?? null,
+        partner_code: owner?.code ?? '',
+        partner_name: owner?.name ?? '',
+        description: roleInfo(line.role).label,
+        document_type: draft.documentType,
+        document_no: draft.documentNo,
+        document_date: documentDate,
+        cashbox_id: line.cashboxId ?? null,
+        bank_account_id: line.bankAccountId ?? null,
+      },
+    ]
+  })
+}
+
+async function postDocument(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  event: SourceEvent,
+  doc: Exclude<FinanceDocument, { kind: 'cancelled' }>
+): Promise<Outcome> {
+  const { source } = doc
+  const partnerId = doc.kind === 'cash_entry' ? undefined : doc.payload.partnerId
+  const partner = partnerId ? await deps.partners.get(partnerId) : undefined
+  if (partnerId && !partner) return { status: 'failed', error: 'belgenin carisi bulunamadı' }
+  const products = new Map<string, ProductRef>()
+  if (doc.kind === 'invoice')
+    for (const { variantId } of doc.payload.lines) {
+      const product = variantId && !products.has(variantId) ? await deps.products.find(variantId) : undefined
+      if (product) products.set(variantId!, product)
+    }
+  const draft = draftOf(doc, partner, products)
+  if (!draft.lines.length) return { status: 'skipped', error: 'belgenin tutarı sıfır; fiş gerekmez' }
+  const period = await findPeriod(deps, source.date)
+  const closed = eventPeriodIssue(source.date, period, MODULE)
+  if (closed) return { status: 'failed', error: closed }
+  // İlk dilimden kalan şirkette mali yıl, kurallar gelmeden açılmıştır.
+  if (!(await deps.t.rules.count({}))) await loadDefaultRules(deps, ctx)
+  const { accounts, problems } = await resolveAccounts(deps, event, draft, partner, products, period!)
+  if (problems.length) return { status: 'failed', error: problems.join('; ') }
+  const lines = buildLines(draft, accounts, partner, source.date)
+
+  const now = ctx.now().toISOString()
+  const entry: EntryRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: source.date }),
+    journal_no: null,
+    date: source.date,
+    period_id: period!.id,
+    type: draft.type,
+    description: partner ? `${draft.title} · ${partner.name}` : draft.title,
+    status: 'posted',
+    source_module: MODULE,
+    source_event: event.event_type,
+    source_type: source.type,
+    source_id: source.id,
+    source_no: source.no,
+    ...sums(lines),
+    reversal_of_id: null,
+    reversal_reason: '',
+    posted_at: now,
+    posted_by: event.actor_id,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.entries.insert(entry)
+  await writeLines(deps, ctx, { id: entry.id, period_id: period!.id, posted: true }, lines)
+  publishPosted(ctx, entry)
+  ctx.audit.resource(ENTRY_RESOURCE, entry.id, { number: { after: entry.number }, source: { after: source.no } })
+  return { status: 'posted', entryId: entry.id }
+}
+
+/** İş kuralı 6: iptal, belgenin fişinin ters fişini üretir; asıl fiş silinmez. */
+async function reverseDocument(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  event: SourceEvent,
+  doc: Extract<FinanceDocument, { kind: 'cancelled' }>
+): Promise<Outcome> {
+  const { type, id, date: given } = doc.source
+  const ref = { source_module: MODULE, source_type: type, source_id: id }
+  const entries = (await deps.t.entries.find(ref)).filter((e) => !e.reversal_of_id)
+  const original = entries.find((e) => e.status === 'posted')
+  if (!original) {
+    if (entries.length) return { status: 'skipped', error: 'belgenin fişi zaten ters kaydedilmiş' }
+    const log = (await deps.t.postingLog.find(ref)).find((r) => r.event_type !== event.event_type)
+    return log?.status === 'skipped'
+      ? { status: 'skipped', error: 'asıl belge kapsam dışı; ters kayıt gerekmez' }
+      : { status: 'failed', error: 'asıl belgenin fişi yok; önce o olayı işleyin ya da kapsam dışı bırakın' }
+  }
+  const wanted = given || localDate(new Date(event.occurred_at))
+  const date = wanted > original.date ? wanted : original.date
+  const period = await findPeriod(deps, date)
+  const closed = eventPeriodIssue(date, period, MODULE)
+  if (closed) return { status: 'failed', error: closed }
+  const reversal = await writeReversal(deps, ctx, original, {
+    version: original.version,
+    date,
+    period: period!,
+    reason: doc.reason || 'Belge iptal edildi',
+    event: event.event_type,
+    postedBy: event.actor_id,
+  })
+  return { status: 'posted', entryId: reversal.id }
+}
+
+/** İş hatası (tutarsız belge vb.) olayı `failed` yapar; beklenmeyen hata yeniden denenmek üzere yayılır. */
+async function processEvent(deps: AccountingDeps, ctx: HandlerContext, event: SourceEvent): Promise<Outcome> {
+  const { doc } = event
+  try {
+    return doc.kind === 'cancelled'
+      ? await reverseDocument(deps, ctx, event, doc)
+      : await postDocument(deps, ctx, event, doc)
+  } catch (error) {
+    if (error instanceof DomainError) return { status: 'failed', error: error.message }
+    throw error
+  }
+}
+
+const patchOf = (o: Outcome) => ({
+  status: o.status,
+  error: o.status === 'posted' ? '' : o.error,
+  entry_id: o.status === 'posted' ? o.entryId : null,
+})
+
+// --- İşleyiciler --------------------------------------------------------------------------------
+
+export function postingHandlers(deps: AccountingDeps, readEvent: ReadFinanceEvent) {
+  const load = async (id: string) => {
+    const row = await deps.t.postingLog.lockForUpdate({ id })
+    if (!row) throw new NotFoundError('Olay kaydı bulunamadı.')
+    return row
+  }
+
+  const record: CommandHandlerRegistration<
+    { eventId: string; eventType: string; occurredAt: string; actorId: string | null; payload: unknown },
+    void
+  > = {
+    command: RecordSourceEvent,
+    access: { permission: 'accounting.entry.record' },
+    async handle(input, ctx) {
+      if (await deps.t.postingLog.count({ event_id: input.eventId })) return
+      const doc = readEvent(input.eventType, input.payload)
+      const event = { event_type: input.eventType, occurred_at: input.occurredAt, actor_id: input.actorId }
+      const outcome = await processEvent(deps, ctx, { ...event, doc })
+      const now = ctx.now().toISOString()
+      await deps.t.postingLog.insert({
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        event_id: input.eventId,
+        ...event,
+        source_module: MODULE,
+        source_type: doc.source.type,
+        source_id: doc.source.id,
+        source_no: doc.source.no,
+        document_date: doc.source.date || localDate(new Date(input.occurredAt)),
+        payload: JSON.stringify(input.payload),
+        ...patchOf(outcome),
+        attempts: 1,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      })
+    },
+  }
+
+  type Filter = { status?: PostingStatusDto; source?: { module: string; type: string; id: string } }
+  const list: QueryHandlerRegistration<Filter, PostingEventDto[]> = {
+    query: ListPostingEvents,
+    access: READ,
+    validate: validator((r, input) => {
+      const status = (r.text('status') || undefined) as PostingStatusDto | undefined
+      if (status && !['posted', 'failed', 'skipped'].includes(status))
+        r.issues.push({ path: 'status', message: 'geçersiz' })
+      const out: Filter = status ? { status } : {}
+      if ((input as Filter | null)?.source) {
+        const s = r.nested('source')
+        out.source = {
+          module: s.text('module', { required: true }) ?? '',
+          type: s.text('type', { required: true }) ?? '',
+          id: s.text('id', { required: true, pattern: ID }) ?? '',
+        }
+        r.absorb('source', s)
+      }
+      return out
+    }),
+    async handle({ status, source }) {
+      const rows = await deps.t.postingLog.find(
+        {
+          ...(status ? { status } : {}),
+          ...(source ? { source_module: source.module, source_type: source.type, source_id: source.id } : {}),
+        },
+        {
+          orderBy: [
+            ['occurred_at', 'desc'],
+            ['event_id', 'desc'],
+          ],
+        }
+      )
+      return rows.map(toEvent)
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, PostingEventDto> = {
+    query: GetPostingEvent,
+    access: READ,
+    validate: validator(readId),
+    async handle({ id }) {
+      const row = await deps.t.postingLog.findOne({ id })
+      if (!row) throw new NotFoundError('Olay kaydı bulunamadı.')
+      return toEvent(row)
+    },
+  }
+
+  const reprocess: CommandHandlerRegistration<{ ids?: readonly string[] }, ReprocessResultDto> = {
+    command: ReprocessPostingEvents,
+    access: MANAGE,
+    validate: validator((r, input) =>
+      (input as { ids?: unknown } | null)?.ids === undefined ? {} : { ids: r.list('ids', { pattern: ID }) }
+    ),
+    async handle(input, ctx) {
+      const rows = input.ids
+        ? await Promise.all(input.ids.map(load))
+        : await deps.t.postingLog.find({ status: 'failed' })
+      if (rows.some((r) => r.status === 'posted')) throw new ConflictError('Bu olayın fişi zaten oluşmuş.')
+      // Belge, iptalinden önce işlensin.
+      const order = (r: PostingLogRow) => `${r.occurred_at}|${r.event_id}`
+      rows.sort((a, b) => (order(a) < order(b) ? -1 : 1))
+      const result = { posted: 0, failed: 0, skipped: 0 }
+      for (const row of rows) {
+        let outcome: Outcome
+        try {
+          const doc = readEvent(row.event_type, JSON.parse(row.payload))
+          outcome = await processEvent(deps, ctx, { ...row, doc })
+        } catch (error) {
+          if (error instanceof AuthorizationError)
+            throw new AuthorizationError(
+              'Olayları yeniden işlemek için rolünüzde carileri ve ürünleri görüntüleme izinleri de olmalı.',
+              { cause: error }
+            )
+          throw error
+        }
+        result[outcome.status]++
+        await deps.t.postingLog.updateVersioned({ id: row.id }, row.version, {
+          ...patchOf(outcome),
+          attempts: row.attempts + 1,
+          updated_at: ctx.now().toISOString(),
+        })
+      }
+      if (rows.length)
+        ctx.audit.resource(POSTING_RESOURCE, rows.length === 1 ? rows[0]!.id : 'toplu', {
+          posted: { after: result.posted },
+          failed: { after: result.failed },
+          skipped: { after: result.skipped },
+        })
+      return result
+    },
+  }
+  const skip: CommandHandlerRegistration<Ref & { reason: string }, PostingEventDto> = {
+    command: SkipPostingEvent,
+    access: MANAGE,
+    validate: validator((r) => ({ ...readRef(r), reason: r.text('reason', { required: true, max: 500 }) ?? '' })),
+    async handle(input, ctx) {
+      const row = await load(input.id)
+      if (row.status !== 'failed') throw new ConflictError('Yalnızca eşlenemeyen olay kapsam dışı bırakılabilir.')
+      const patch = { status: 'skipped' as const, error: input.reason, updated_at: ctx.now().toISOString() }
+      const version = await deps.t.postingLog.updateVersioned({ id: row.id }, input.version, patch)
+      ctx.audit.resource(POSTING_RESOURCE, row.id, {
+        status: { before: 'failed', after: 'skipped' },
+        reason: { after: input.reason },
+      })
+      return toEvent({ ...row, ...patch, version })
+    },
+  }
+  return { queries: [list, get], commands: [record, reprocess, skip] }
+}

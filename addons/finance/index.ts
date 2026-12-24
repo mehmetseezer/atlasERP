@@ -31,6 +31,7 @@ import {
   CanPostInvoice,
   CanPostOnDate,
   InvoiceNumbering,
+  InvoicePanel,
   UninvoicedDispatches,
 } from './contracts/index.ts'
 // atlas:imports
@@ -58,7 +59,7 @@ export default defineModule({
       modules: { has: (id) => available?.(id) ?? false },
     }
     registerPermissions(ctx.permissions)
-    for (const point of [CanPostOnDate, CanPostInvoice, CanCancelInvoice, InvoiceNumbering, UninvoicedDispatches])
+    for (const point of [CanPostOnDate, CanPostInvoice, CanCancelInvoice, InvoiceNumbering, InvoicePanel, UninvoicedDispatches])
       ctx.extensions.declare(point)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)

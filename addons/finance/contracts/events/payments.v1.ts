@@ -43,6 +43,9 @@ export interface CashEntryPostedV1Payload {
   readonly bankAccountId: string | null
   readonly targetCashboxId: string | null
   readonly targetBankAccountId: string | null
+  /** Banka hesabının türü (`current`, `pos`, `credit_card`, `loan`); kasada ve eski olayda boş */
+  readonly bankAccountType?: string
+  readonly targetBankAccountType?: string
   readonly currencyCode: string
   readonly rate: string
   readonly amount: string
@@ -141,6 +144,8 @@ export function parseCashEntryPostedV1(payload: unknown): CashEntryPostedV1Paylo
     bankAccountId: any(v, 'bankAccountId') || null,
     targetCashboxId: any(v, 'targetCashboxId') || null,
     targetBankAccountId: any(v, 'targetBankAccountId') || null,
+    bankAccountType: any(v, 'bankAccountType'),
+    targetBankAccountType: any(v, 'targetBankAccountType'),
     currencyCode: text(v, 'currencyCode'),
     rate: text(v, 'rate'),
     amount: text(v, 'amount'),

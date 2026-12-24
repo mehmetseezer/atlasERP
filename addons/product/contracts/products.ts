@@ -187,6 +187,7 @@ export interface ProductUnitDto {
 export interface ProductInfoDto {
   readonly variantId: string
   readonly templateId: string
+  readonly categoryId: string | null
   readonly code: string
   readonly name: string
   readonly type: ProductTypeDto
