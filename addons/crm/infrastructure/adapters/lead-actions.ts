@@ -1,0 +1,23 @@
+/**
+ * Adaylar: düğmelerin başka modüllerdeki işi (üreten: atlas make:entity). Komutlar çağıranın
+ * transaction'ına katılır: biri hata verirse durum da değişmez.
+ */
+import { withInputLabels, type CommandBus } from '@atlas/sdk'
+import { CreatePartner as ContactsCreatePartner } from '@atlas/addon-contacts/contracts'
+import { CreateOpportunity } from '../../contracts/index.ts'
+import type { LeadActions } from '../../application/lead.ts'
+
+export const leadActions = (commands: () => CommandBus): LeadActions => ({
+  async run(id, record) {
+    switch (id) {
+      case 'qualify':
+        // Alan doluysa var olan kayıt kullanılır.
+        if (record.partnerId) return undefined
+        return (await withInputLabels({ 'taxNumber': 'Vergi no', 'taxOfficeId': 'Vergi dairesi', 'name': 'Şirket', 'phone': 'Telefon', 'email': 'E-posta' }, () => commands().dispatch(ContactsCreatePartner, { kind: 'company' as const, name: record.companyName, countryCode: 'TR', ...(record.taxNumber ? { taxNumber: record.taxNumber } : {}), ...(record.taxOfficeId ? { taxOfficeId: record.taxOfficeId } : {}), roles: ['prospect' as const, 'customer' as const], ...(record.email ? { email: record.email } : {}), ...(record.phone ? { phone: record.phone } : {}) }))).id
+      case 'convert':
+        return (await withInputLabels({ 'name': 'Konu', 'partnerId': 'Cari', 'stageId': 'Fırsat aşaması' }, () => commands().dispatch(CreateOpportunity, { name: record.title, partnerId: record.partnerId!, stageId: record.stageId!, lines: [] }))).id
+      default:
+        return undefined
+    }
+  },
+})

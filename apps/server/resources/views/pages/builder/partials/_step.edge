@@ -42,12 +42,14 @@
     <template x-for="leaf in mappedInputs(t)" :key="leaf.path">
       <div class="ax-builder__pair">
         <span class="ax-mono" x-text="leafLabel(leaf)"></span>
-        @each(m in [{ value: 't.call.values[leaf.path]', sources: 'callSources(leaf)', options: 'leaf.values || []', id: 't.key + leaf.path' }])
+        @each(m in [{ value: 't.call.values[leaf.path]', sources: 'callSources(leaf)', options: 'leafOptions(leaf)', id: 't.key + leaf.path' }])
           @include('pages/builder/partials/_value')
         @end
+        <span class="ax-muted" style="grid-column: 2; order: 1" x-show="leaf.path.endsWith('[]') && t.call.values[leaf.path].source === 'const'" x-text="'Virgülle ayrılır' + (leaf.values ? ': ' + leaf.values.join(', ') : '')"></span>
         @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'removeInput(t, leaf.path)', 'x-show': '!leaf.required', 'aria-label': 'Girdiyi kaldır', 'title': 'Girdiyi kaldır' } })
       </div>
     </template>
+    <p class="ax-muted" x-show="sendsEmptyLines(t)">Bu kayıtta satır yok; açılan belgenin satırları boş gelir ve orada doldurulur.</p>
     <div class="ax-builder__pair" x-show="freeInputs(t).length">
       <span class="ax-muted">İsteğe bağlı girdi</span>
       <div>
@@ -66,7 +68,21 @@
             <option :value="f.key" x-text="f.label || f.name" :selected="f.key === t.call.result"></option>
           </template>
         @end
+        <label class="ax-check" x-show="t.call.result" title="Örnek: carisi zaten seçilmiş aday için yeni cari açılmaz."><input type="checkbox" x-model="t.call.once" /><span class="ax-check__text"><span>Alan doluysa yeni kayıt açma</span></span></label>
       </div>
     </div>
   </div>
 </template>
+<div class="ax-builder__detail" x-show="requirable.length" role="group" aria-label="Dolu olması gereken alanlar">
+  <label class="ax-check" title="Seçilen alanlar boşsa düğme çalışmaz ve hangilerinin eksik olduğunu söyler.">
+    <input type="checkbox" x-model="t.requiring" data-testid="step-requires" />
+    <span class="ax-check__text"><span>Önce dolması gereken alan var</span></span>
+  </label>
+  <template x-if="t.requiring">
+    <div class="ax-builder__detail" style="padding: 0; flex-basis: 100%">
+      <template x-for="f in requirable" :key="f.key">
+        <label class="ax-check"><input type="checkbox" :value="f.key" x-model="t.requires" /><span class="ax-check__text"><span x-text="f.label || f.name"></span></span></label>
+      </template>
+    </div>
+  </template>
+</div>

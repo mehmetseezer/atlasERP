@@ -207,3 +207,57 @@ describe('module builder düzenleyicisi · raporlar', () => {
     expect(open(DEFINITION).canRemoveReport()).toBe(false)
   })
 })
+
+describe('module builder düzenleyicisi · durum kuralları', () => {
+  const leaf = (path: string, required = false) => ({ path, required, kind: 'string' })
+  const DEFINITION = {
+    name: 'lead',
+    label: 'Aday',
+    pluralLabel: 'Adaylar',
+    fields: [
+      { name: 'name', type: 'text', required: true, label: 'Ad' },
+      { name: 'reason', type: 'textarea', label: 'Neden' },
+      { name: 'orderId', type: 'text', label: 'Belge' },
+    ],
+    states: [{ id: 'new', label: 'Yeni' }, { id: 'open', label: 'Açık', editable: true }, { id: 'closed', label: 'Kapalı' }],
+    transitions: [
+      { id: 'start', label: 'Başlat', from: ['new'], to: 'open', call: { command: 'sales.create.v1', input: { 'title': '$name', 'roles[]': 'customer' }, result: 'orderId', once: true } },
+      { id: 'close', label: 'Kapat', from: ['open'], to: 'closed', requireFields: ['reason'] },
+    ],
+  }
+  const contracts = {
+    commands: [{ name: 'sales.create.v1', returnsId: true, inputs: [leaf('title', true), leaf('roles[]', true), leaf('lines[].item', true)] }],
+    events: [],
+    slots: [],
+  }
+  function open() {
+    let factory: (() => any) | undefined
+    registerModuleBuilder({ data: (_name: string, f: () => any) => (factory = f) })
+    const e = factory!()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', module: 'crm', definition: DEFINITION, contracts }) } }
+    e.init()
+    return e
+  }
+
+  it('düzenlenebilir durum, zorunlu alan ve "doluysa açma" değişmeden döner', () => {
+    expect(open().payload()).toMatchObject({ states: DEFINITION.states, transitions: DEFINITION.transitions })
+    expect(open().payload().states[0]).not.toHaveProperty('editable')
+    expect(open().payload().transitions[0]).not.toHaveProperty('requireFields')
+  })
+
+  it('alan adı değişince zorunluluk da değişir; silinen alan zorunlu kalmaz', () => {
+    const e = open()
+    e.fields[1].name = 'why'
+    expect(e.payload().transitions[1].requireFields).toEqual(['why'])
+    e.fields.splice(1, 1)
+    expect(e.payload().transitions[1]).not.toHaveProperty('requireFields')
+  })
+
+  it('satırsız kayıtta hedefin satır girdileri sorulmaz; boş gideceği söylenir', () => {
+    const e = open()
+    const [start] = e.transitions
+    e.commandChanged(start)
+    expect(Object.keys(start.call.values)).toEqual(['title', 'roles[]'])
+    expect(e.sendsEmptyLines(start)).toBe(true)
+  })
+})

@@ -1,0 +1,33 @@
+{{-- Müşteri ilişkileri · Aşamalar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Aşamalar', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aşama', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])] }] : []
+  })
+  @if(loadable)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: 'Aşamalar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Aşamalar' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col" class="ax-num">Sıra</th>
+        <th scope="col" class="ax-num">Olasılık (%)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td class="ax-num">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni aşama" düğmesiyle açın.' })
+  @end
+@end

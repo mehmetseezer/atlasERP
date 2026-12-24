@@ -34,10 +34,15 @@ export const accessMethods = {
     return this.contracts[kind].find((x) => x.name === name)
   },
   inputsOf(kind, name) {
-    return this.contract(kind, name)?.inputs || []
+    // Satırsız kayıtta satır listesinin kaynağı yoktur; liste boş gönderilir.
+    return (this.contract(kind, name)?.inputs || []).filter((leaf) => this.hasLines || !leaf.path.includes('[].'))
   },
   contractLabel(x) {
     return x.blocked ? `${x.name} (kullanılamaz)` : x.name
+  },
+  /** Tek değerli liste birden çok değer alır; seçim kutusu yerine metin girilir. */
+  leafOptions(leaf) {
+    return leaf.path.endsWith('[]') ? [] : leaf.values || []
   },
   leafLabel(leaf) {
     return leaf.path + (leaf.required ? ' *' : '')
@@ -109,6 +114,7 @@ export const accessMethods = {
         command: t.call?.command || '',
         values: Object.fromEntries(Object.entries(t.call?.input || {}).map(([path, raw]) => [path, this.valueFrom(raw)])),
         result: this.fieldKey(t.call?.result),
+        once: Boolean(t.call?.once),
       },
     }
   },
@@ -141,6 +147,10 @@ export const accessMethods = {
     const field = (inList ? this.lineFields : this.fields).find((f) => f.name === name && fits(kindOf(f.type), leaf.kind))
     return field ? { source: `${inList ? 'line' : 'field'}:${field.key}`, text: '' } : emptyValue()
   },
+  /** Satırsız kayıt, satırlı belge açan komutu çağırıyor */
+  sendsEmptyLines(t) {
+    return !this.hasLines && (this.contract('commands', t.call.command)?.inputs || []).some((leaf) => leaf.required && leaf.path.includes('[].'))
+  },
   mappedInputs(t) {
     return this.inputsOf('commands', t.call.command).filter((leaf) => leaf.path in t.call.values)
   },
@@ -161,11 +171,11 @@ export const accessMethods = {
     const { approval, call } = t
     const total = approval.amount.startsWith('total:')
     const amount = total ? this.totalName(approval.amount.slice(6)) : this.fieldName(approval.amount)
-    const input = Object.entries(call.values).map(([path, v]) => [path, this.valueText(v)])
+    const input = Object.entries(call.values).filter(([path]) => this.hasLines || !path.includes('[].')).map(([path, v]) => [path, this.valueText(v)])
     return {
       ...(approval.on ? { approval: { ...(amount ? { amount, currency: approval.currency.trim().toUpperCase() } : {}) } } : {}),
       ...(call.on
-        ? { call: { command: call.command, input: Object.fromEntries(input.filter(([, v]) => v !== '')), ...(call.result ? { result: this.fieldName(call.result) } : {}) } }
+        ? { call: { command: call.command, input: Object.fromEntries(input.filter(([, v]) => v !== '')), ...(call.result ? { result: this.fieldName(call.result), ...(call.once ? { once: true } : {}) } : {}) } }
         : {}),
     }
   },

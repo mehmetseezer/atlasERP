@@ -2,7 +2,7 @@
  * Module builder · sayfa tasarımı: üretilen sayfa kendi modülünün ve carinin kayıtlarını izinlere göre gösterir,
  * tasarım tuvali aynı görünümü çizer. Modüller var/ altındaki geçici köke kopyalanır ve gerçek uygulamada çalışır.
  */
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -59,10 +59,11 @@ describe('module builder · sayfa tasarımı', () => {
     return atlas(command, module, '--from', path, ...more)
   }
   const file = (path: string) => join(tmp, 'addons/servis', path)
-  const node = (...args: string[]) => {
-    const r = spawnSync(process.execPath, args, { cwd: tmp, encoding: 'utf8' })
-    return { ok: r.status === 0, output: r.stdout + r.stderr }
-  }
+  // Eşzamansız: test süreci bekletilirse açık HTTP bağlantısı bu arada kapanır ve sıradaki istek düşer.
+  const node = (...args: string[]) =>
+    new Promise<{ ok: boolean; output: string }>((done) => {
+      execFile(process.execPath, args, { cwd: tmp }, (error, stdout, stderr) => done({ ok: !error, output: stdout + stderr }))
+    })
   const post = (path: string, fields: Record<string, string>) => client.post(`/_dev/builder/${path}`, fields)
   const canvas = (page: unknown) => post('modules/servis/canvas', { payload: JSON.stringify(page) })
 
@@ -98,11 +99,11 @@ describe('module builder · sayfa tasarımı', () => {
     if (tmp) rmSync(tmp, { recursive: true, force: true })
   })
 
-  it('üretilen kod tip denetiminden, birim testlerinden ve modül denetiminden geçer', () => {
+  it('üretilen kod tip denetiminden, birim testlerinden ve modül denetiminden geçer', async () => {
     writeFileSync(join(tmp, 'typecheck.json'), JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), include: ['addons/servis/**/*.ts'], compilerOptions: { noEmit: true } }))
-    expect(node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json')).output).toBe('')
+    expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
     writeFileSync(join(tmp, 'vitest.config.mjs'), 'export default {}\n')
-    const vitest = node(join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--root', tmp, 'addons/servis')
+    const vitest = await node(join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--root', tmp, 'addons/servis')
     expect(vitest.ok, vitest.output).toBe(true)
     expect(atlas('module:validate', 'servis', '--strict'), out.join('\n')).toBe(0)
     // Başka modülün sözleşmesi yalnızca bağdaştırıcıdan okunur; bağımlılık bildirilir.
@@ -184,6 +185,6 @@ describe('module builder · sayfa tasarımı', () => {
     expect(from('make:page', 'servis', { version: 1, id: 'notes', title: 'Notlar', blocks: [] }), out.at(-1)).toBe(0)
     expect(existsSync(file('builder/pages/notes.json'))).toBe(true)
     expect(from('make:page', 'servis', { version: 1, id: 'yeni', title: 'Yok', blocks: [] }, '--update')).toBe(2)
-    expect(node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json')).output).toBe('')
+    expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
   }, 60_000)
 })

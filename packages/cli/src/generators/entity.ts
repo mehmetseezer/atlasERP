@@ -793,7 +793,7 @@ export function contractChoices(o: { readonly root: string; readonly module: str
     const mark = <T extends { readonly blocked?: string }>(list: readonly T[]) => (blocked ? list.map((x) => ({ ...x, blocked })) : list)
     out.commands.push(...mark(c.commands))
     out.events.push(...c.events)
-    if (module !== o.module) out.slots.push(...mark(c.slots))
+    out.slots.push(...mark(c.slots))
   }
   return out
 }

@@ -179,6 +179,32 @@ describe('updateSettingsFrom', () => {
   })
 })
 
+describe('durum kuralları', () => {
+  const fields: EntityDefinition['fields'] = [...TOPIC.fields, { name: 'reason', type: 'textarea', label: 'Neden' }, { name: 'open', type: 'bool' }]
+  const states = [{ id: 'new', label: 'Yeni' }, { id: 'active', label: 'Etkin' }, { id: 'closed', label: 'Kapalı' }]
+  const step = (requireFields?: string[]) => [
+    { id: 'start', from: ['new'], to: 'active' },
+    { id: 'close', from: ['active'], to: 'closed', ...(requireFields ? { requireFields } : {}) },
+  ]
+
+  it('kullanılmayınca üretilen koda girmez; sonradan eklenince yalnız uygulama ve sözleşme değişir', () => {
+    const w = workspace({ ...TOPIC, fields, states, transitions: step() })
+    const before = w.read('application/topic.ts')
+    expect(before).not.toMatch(/REQUIRED|editable|assertDeletable/)
+    const plan = w.update({ states: states.with(1, { ...states[1]!, editable: true } as (typeof states)[number]), transitions: step(['reason']) })
+    plan.apply()
+    const after = w.read('application/topic.ts')
+    expect(after).toContain("'close': [['reason', 'Neden']]")
+    expect(after).toContain('assertDeletable(row)')
+    expect(w.read('contracts/topic.ts')).toContain("editable: ['new', 'active']")
+  })
+
+  it('evet/hayır alanı ve olmayan alan zorunlu tutulamaz', () => {
+    for (const name of ['open', 'yok'])
+      expect(() => workspace({ ...TOPIC, fields, states, transitions: step([name]) })).toThrow(/zorunlu tutulabilen bir alan değil/)
+  })
+})
+
 describe('diffLines', () => {
   it('değişikliği çevresiyle gösterir, uzağı atlar', () => {
     const before = Array.from({ length: 20 }, (_, i) => `s${i}`)

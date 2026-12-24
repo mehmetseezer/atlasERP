@@ -99,6 +99,10 @@ olarak hesaplar ve kuruşa yuvarlar. `--line-totals` verilen alanları toplar; t
 görünür. Bölümün adı `--lines-label` ile değişir. Geçişin sonundaki `!` düğmeyi yalnızca belge tamken çalıştırır (en az bir
 satır); durumu olmayan belgede aynı denetim kaydederken yapılır. Bir belgede en çok 500 satır olur.
 
+**Durum kuralları.** Tanım dosyasında ve arayüzde: durumda `"editable": true` kaydın o durumda da düzenlenmesini sağlar
+(silme yalnızca ilk durumdadır); düğmede `"requireFields": ["lostReasonId"]` alanlar boşken düğmeyi çalıştırmaz. Olayla
+gelen geçişte alan boşsa durum değişmez, etkinliğe not düşülür.
+
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.
 
@@ -127,11 +131,13 @@ npm run atlas -- make:entity service order --label "Servis fişi" --plural-label
 | `--lookups` | Bağlı kaydın alanları kayıt ekranında; görme izni olmayan kullanıcıda gizlenir |
 | `--calls` | Düğme başka modülün komutunu aynı işlemde çalıştırır: komut hata verirse durum da değişmez |
 | `--listens` | Olay gelince kaydı günceller (`update`) ya da yeni kayıt açar (`create`); aynı olay bir kez işlenir |
-| `--panels` | Kayıtlar başka modülün ekranında liste olarak görünür |
+| `--panels` | Kayıtlar başka kaydın ekranında (bu modülde ya da başka modülde) liste olarak görünür |
 | `--panel-slot` | Kaydın ekranı başka modüllerin panellerine açılır; sonradan kapatılamaz |
 | `--approval` | Düğme önce Sistem yönetimi › Onay kuralları'na sorulur (belge türü `<modül>.<kayıt>-<düğme>`). Eşleşen kural varsa kayıt "Onay bekliyor" olur; onaylanınca ilerler, reddedilince eski durumuna nedeniyle döner |
 
-Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir. Bağımlılık kuralları (Modül Kitapçığı Bölüm 1) aynen
+Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir; `roles[]` gibi tek değerli listede sabitler virgülle ayrılır.
+Çağrıya `"once":true` eklenirse sonuç alanı dolu kayıtta komut çalışmaz. Satırsız kayıttan açılan belgenin satırları boş gelir.
+Hedef komutun alan hataları, değerin geldiği alanın adıyla gösterilir. Bağımlılık kuralları (Modül Kitapçığı Bölüm 1) aynen
 geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
 `contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
 
@@ -335,7 +341,7 @@ packages/
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
   testing/         test harness: otomatik tenancy testi (@atlas/testing)
-addons/            iş modülleri
+addons/            iş modülleri (crm tümüyle builder ile üretildi: docs/builder-eksikleri.md)
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
 var/               çalışma verisi (git dışı)

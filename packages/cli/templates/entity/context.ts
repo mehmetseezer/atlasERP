@@ -82,3 +82,30 @@ export function foreignImports(relations: readonly Relation[], nameOf: (r: Relat
   return [...byModule].map(([m, names]) => `import { ${names.sort().join(', ')} } from ${q(contractsPackage(m))}`)
 }
 export const machineName = (c: EntityContext) => `${c.pascal}Machine`
+
+/** İlk durum dışında düzenlenen durumlar */
+export const editableStates = (c: EntityContext) => (c.machine?.states ?? []).flatMap((s) => (s.editable ? [s.id] : []))
+export const hasRequired = (c: EntityContext) => !!c.machine?.transitions.some((t) => t.requireFields?.length)
+
+export const missingName = (c: EntityContext) => `missing${c.pascal}Fields`
+
+/** application/<kayıt>.ts: düğmeden önce dolu olması gereken alanlar. */
+export const requiredFields = (c: EntityContext): string =>
+  hasRequired(c)
+    ? `/** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
+const REQUIRED: Partial<Record<(typeof ${machineName(c)}.transitions)[number]['id'], ReadonlyArray<readonly [keyof ${c.pascal}Row, string]>>> = {
+${c
+  .machine!.transitions.filter((t) => t.requireFields?.length)
+  .map((t) => `  ${q(t.id)}: [${t.requireFields!.map((name) => c.fields.find((f) => f.name === name)!).map((f) => `[${q(f.column)}, ${q(f.label)}]`).join(', ')}],`)
+  .join('\n')}
+}
+/** Düğme için doldurulması gereken alanların adları */
+export const ${missingName(c)} = (row: ${c.pascal}Row, id: keyof typeof REQUIRED): string[] =>
+  (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
+function assertFilled(row: ${c.pascal}Row, id: keyof typeof REQUIRED) {
+  const missing = ${missingName(c)}(row, id)
+  if (missing.length) throw new ValidationError(\`Önce şu alanları doldurup kaydedin: \${missing.join(', ')}.\`, [])
+}
+
+`
+    : ''

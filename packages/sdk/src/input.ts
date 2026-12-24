@@ -106,3 +106,20 @@ export class InputReader {
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const ID = /^[0-9A-Za-z_-]{1,64}$/
+
+/**
+ * Başka modülün komutunu çağıranın diliyle çalıştırır: komutun alan hataları, değerin geldiği alanın adıyla
+ * tek cümlede söylenir (`{ taxNumber: 'Vergi no' }` → "Vergi no: zorunlu"). Liste yolları `lines[].qty` yazılır.
+ */
+export async function withInputLabels<T>(labels: Readonly<Record<string, string>>, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!(error instanceof ValidationError) || !error.issues.length) throw error
+    const texts = error.issues.map(({ path, message }) => {
+      const key = path.replace(/\[\d+\]|\.\d+(?=\.|$)/g, '[]')
+      return `${labels[key] ?? path}: ${message}`
+    })
+    throw new ValidationError(`${[...new Set(texts)].join('; ')}.`, [], { cause: error })
+  }
+}

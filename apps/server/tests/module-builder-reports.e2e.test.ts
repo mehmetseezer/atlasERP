@@ -2,7 +2,7 @@
  * Module builder · rapor ve CSV: üretilen kaydın raporu süzer, gruplar, toplar ve aynı veriyi dışa aktarır.
  * Modüller var/ altındaki geçici köke kopyalanır; kayıt orada üretilir ve gerçek uygulamada çalışır.
  */
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -57,10 +57,11 @@ describe('module builder · rapor ve CSV', () => {
     return atlas('make:entity', 'servis', '--from', path, ...more)
   }
   const read = (path: string) => readFileSync(join(tmp, 'addons/servis', path), 'utf8')
-  const node = (...args: string[]) => {
-    const r = spawnSync(process.execPath, args, { cwd: tmp, encoding: 'utf8' })
-    return { ok: r.status === 0, output: r.stdout + r.stderr }
-  }
+  // Eşzamansız: test süreci bekletilirse açık HTTP bağlantısı bu arada kapanır ve sıradaki istek düşer.
+  const node = (...args: string[]) =>
+    new Promise<{ ok: boolean; output: string }>((done) => {
+      execFile(process.execPath, args, { cwd: tmp }, (error, stdout, stderr) => done({ ok: !error, output: stdout + stderr }))
+    })
   const visit = (subject: string, more: object, price: string) =>
     harness.dispatch<{ id: string; version: number }>(
       'servis.create-visit.v1',
@@ -115,14 +116,14 @@ describe('module builder · rapor ve CSV', () => {
     if (tmp) rmSync(tmp, { recursive: true, force: true })
   })
 
-  it('üretilen kod tip denetiminden, birim testlerinden ve modül denetiminden geçer', () => {
+  it('üretilen kod tip denetiminden, birim testlerinden ve modül denetiminden geçer', async () => {
     writeFileSync(
       join(tmp, 'typecheck.json'),
       JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), include: ['addons/servis/**/*.ts'], compilerOptions: { noEmit: true } })
     )
-    expect(node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json')).output).toBe('')
+    expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
     writeFileSync(join(tmp, 'vitest.config.mjs'), 'export default {}\n')
-    const vitest = node(join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--root', tmp, 'addons/servis')
+    const vitest = await node(join(ROOT, 'node_modules/vitest/vitest.mjs'), 'run', '--root', tmp, 'addons/servis')
     expect(vitest.ok, vitest.output).toBe(true)
     expect(atlas('module:validate', 'servis', '--strict'), out.join('\n')).toBe(0)
   }, 120_000)
@@ -175,7 +176,7 @@ describe('module builder · rapor ve CSV', () => {
     await expect(harness.query('servis.export-visit-report.v1', { report: 'plain' }, companyId, user.id)).rejects.toThrow()
   })
 
-  it('güncelleme: rapor eklenir ve çıkarılır, bölümün tamamı kaldırılamaz', () => {
+  it('güncelleme: rapor eklenir ve çıkarılır, bölümün tamamı kaldırılamaz', async () => {
     const saved = JSON.parse(read('builder/tool.json')) as Record<string, unknown>
     expect(saved).toMatchObject({ export: true })
     expect(generated({ ...saved, reports: [{ id: 'all' }, { id: 'other' }] }, '--update'), out.at(-1)).toBe(0)
@@ -190,6 +191,6 @@ describe('module builder · rapor ve CSV', () => {
     // Raporsuz üretilmiş kayda rapor eklemek yalnızca kod ekler; tablo değişmez.
     expect(generated({ ...saved, reports: [{ id: 'all', groups: ['yok'] }] }, '--update')).toBe(2)
     expect(out.at(-1)).toContain('gruplama olamaz')
-    expect(node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json')).output).toBe('')
+    expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
   }, 60_000)
 })

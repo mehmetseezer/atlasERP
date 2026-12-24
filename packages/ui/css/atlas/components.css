@@ -584,7 +584,8 @@
   border-bottom: 1px solid var(--ax-border);
   border-radius: 0;
 }
-.ax-section + .ax-section {
+.ax-section + .ax-section,
+form:has(> .ax-section:last-child) + .ax-section {
   margin-top: 10px;
 }
 .ax-section--plain + .ax-section--plain {

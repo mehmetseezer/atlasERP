@@ -1,0 +1,34 @@
+{{-- Müşteri ilişkileri · Kampanyalar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kampanyalar', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kampanya', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Kampanyalar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kampanyalar' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ad</th>
+        <th scope="col">Kanal</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col">Bitiş</th>
+        <th scope="col" class="ax-num">Bütçe</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[5], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-rocket', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kampanya" düğmesiyle açın.' })
+  @end
+@end

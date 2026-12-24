@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "name": "opportunity",
+  "plural": "opportunities",
+  "label": "Fırsat",
+  "pluralLabel": "Fırsatlar",
+  "icon": "ti ti-target-arrow",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Fırsat no",
+      "pattern": "FR-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "required": true,
+      "label": "Cari",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "stageId",
+      "type": "relation",
+      "required": true,
+      "label": "Aşama",
+      "target": "stage"
+    },
+    {
+      "name": "expectedRevenue",
+      "type": "money",
+      "label": "Beklenen gelir"
+    },
+    {
+      "name": "expectedClose",
+      "type": "date",
+      "label": "Beklenen kapanış"
+    },
+    {
+      "name": "probability",
+      "type": "int",
+      "label": "Olasılık (%)"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "label": "Sahip",
+      "target": "base.user"
+    },
+    {
+      "name": "campaignId",
+      "type": "relation",
+      "label": "Kampanya",
+      "target": "campaign"
+    },
+    {
+      "name": "quotationId",
+      "type": "relation",
+      "label": "Teklif",
+      "target": "sales.quotation"
+    },
+    {
+      "name": "lostReasonId",
+      "type": "relation",
+      "label": "Kayıp nedeni",
+      "target": "lost-reason"
+    },
+    {
+      "name": "lostNote",
+      "type": "textarea",
+      "label": "Kayıp notu"
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Açık"
+    },
+    {
+      "id": "quoted",
+      "label": "Teklif verildi",
+      "editable": true
+    },
+    {
+      "id": "won",
+      "label": "Kazanıldı"
+    },
+    {
+      "id": "lost",
+      "label": "Kaybedildi"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "quote",
+      "label": "Teklif hazırla",
+      "from": [
+        "open"
+      ],
+      "to": "quoted",
+      "requireLines": true,
+      "call": {
+        "command": "sales.create-quotation.v1",
+        "result": "quotationId",
+        "input": {
+          "customerId": "$partnerId",
+          "source": "$id",
+          "lines[].variantId": "$line.variantId",
+          "lines[].qty": "$line.qty",
+          "lines[].unitPrice": "$line.unitPrice"
+        }
+      }
+    },
+    {
+      "id": "win",
+      "label": "Kazanıldı",
+      "from": [
+        "open",
+        "quoted"
+      ],
+      "to": "won"
+    },
+    {
+      "id": "lose",
+      "label": "Kaybedildi",
+      "from": [
+        "open",
+        "quoted"
+      ],
+      "to": "lost",
+      "requireFields": [
+        "lostReasonId"
+      ]
+    },
+    {
+      "id": "reopen",
+      "label": "Yeniden aç",
+      "from": [
+        "quoted",
+        "won",
+        "lost"
+      ],
+      "to": "open"
+    }
+  ],
+  "lines": {
+    "label": "İlgilenilen ürünler",
+    "fields": [
+      {
+        "name": "variantId",
+        "type": "relation",
+        "required": true,
+        "label": "Ürün",
+        "target": "product.variant"
+      },
+      {
+        "name": "qty",
+        "type": "decimal",
+        "required": true,
+        "label": "Miktar",
+        "default": "1"
+      },
+      {
+        "name": "unitPrice",
+        "type": "money",
+        "required": true,
+        "label": "Tahmini fiyat"
+      }
+    ],
+    "amount": {
+      "quantity": "qty",
+      "price": "unitPrice",
+      "label": "Tutar"
+    },
+    "totals": [
+      {
+        "field": "amount",
+        "label": "Ürün toplamı"
+      }
+    ]
+  },
+  "lookups": [
+    {
+      "field": "partnerId",
+      "source": "phone",
+      "label": "Telefon"
+    }
+  ],
+  "listens": [
+    {
+      "id": "quotation-won",
+      "event": "sales.quotation-won.v1",
+      "action": "update",
+      "match": {
+        "path": "quotationId",
+        "field": "quotationId"
+      },
+      "transition": "win"
+    },
+    {
+      "id": "quotation-lost",
+      "event": "sales.quotation-lost.v1",
+      "action": "update",
+      "match": {
+        "path": "quotationId",
+        "field": "quotationId"
+      },
+      "transition": "lose"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "partnerId",
+      "title": "Fırsatlar"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "pipeline",
+      "label": "Huni raporu",
+      "date": "expectedClose",
+      "filters": [
+        "status",
+        "partnerId",
+        "stageId",
+        "ownerId",
+        "campaignId",
+        "quotationId",
+        "lostReasonId"
+      ],
+      "groups": [
+        "stageId",
+        "ownerId",
+        "month"
+      ],
+      "totals": [
+        "expectedRevenue"
+      ]
+    },
+    {
+      "id": "lost",
+      "label": "Kayıp analizi",
+      "date": "expectedClose",
+      "filters": [
+        "status",
+        "lostReasonId",
+        "ownerId"
+      ],
+      "groups": [
+        "lostReasonId",
+        "campaignId"
+      ],
+      "totals": [
+        "expectedRevenue"
+      ]
+    }
+  ]
+}

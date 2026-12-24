@@ -16,6 +16,8 @@ export const APPROVAL_PENDING = 'pending_approval'
 export interface MachineState {
   readonly id: string
   readonly label: string
+  /** Kayıt bu durumdayken de düzenlenir; ilk durum her zaman düzenlenir. */
+  readonly editable?: boolean
 }
 
 /** Tutar kuralı için kaydın alanı ya da toplamı */
@@ -32,6 +34,8 @@ export interface CallInput {
   readonly input: Readonly<Record<string, string>>
   /** Oluşan kaydın kimliğinin yazılacağı alan */
   readonly result?: string
+  /** Sonuç alanı doluysa komut çalışmaz: var olan kayıt kullanılır */
+  readonly once?: boolean
 }
 
 export interface MachineTransition {
@@ -44,6 +48,8 @@ export interface MachineTransition {
   readonly group?: string
   /** Satırlı belge: geçişten önce domain/<kayıt>.ts denetimi çalışır (en az bir satır) */
   readonly requireLines?: boolean
+  /** Düğme çalışmadan önce dolu olması gereken alanlar */
+  readonly requireFields?: readonly string[]
   /** Eşleşen onay kuralı varsa kayıt önce onaya gider (base onay motoru) */
   readonly approval?: ApprovalInput
   /** Düğme başka modülün komutunu da çalıştırır (access.ts) */
@@ -69,16 +75,17 @@ const items = (spec: string) =>
 
 /** Tanımı denetler; komut satırı ve tanım dosyası aynı kurallardan geçer. */
 export function buildMachine(
-  states: ReadonlyArray<{ readonly id: string; readonly label?: string }>,
+  states: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean }>,
   transitions: ReadonlyArray<Omit<MachineTransition, 'label'> & { readonly label?: string }>
 ): Machine {
   const st: MachineState[] = []
-  for (const { id, label } of states) {
+  for (const { id, label, editable } of states) {
     if (!STATE.test(id)) throw new FieldSpecError(`"${id}": durum adı küçük harf, rakam ve _ olmalı (örnek: draft)`)
     if (st.some((s) => s.id === id)) throw new FieldSpecError(`"${id}": durum iki kez tanımlanmış`)
     if (id.length > 30) throw new FieldSpecError(`"${id}": durum adı en çok 30 karakter`)
     checkLabel(`"${id}"`, label)
-    st.push({ id, label: label || id })
+    // İlk durumda işaret gereksizdir.
+    st.push({ id, label: label || id, ...(editable && st.length ? { editable } : {}) })
   }
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
   const first = transitions.find((t) => t.approval)
@@ -87,9 +94,10 @@ export function buildMachine(
     if (at >= 0) st.splice(at + 1, 0, { id: APPROVAL_PENDING, label: 'Onay bekliyor' })
   }
   if (first && st[0]!.id === APPROVAL_PENDING) throw new FieldSpecError('onay bekleme durumu ilk durum olamaz')
+  if (st.some((s) => s.id === APPROVAL_PENDING && s.editable)) throw new FieldSpecError('onay bekleyen kayıt düzenlenemez')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const { id, label, from, to, group, requireLines, approval, call } of transitions) {
+  for (const { id, label, from, to, group, requireLines, requireFields, approval, call } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
@@ -108,6 +116,7 @@ export function buildMachine(
       to,
       ...(group ? { group } : {}),
       ...(requireLines ? { requireLines } : {}),
+      ...(requireFields?.length ? { requireFields: [...new Set(requireFields)] } : {}),
       ...(approval ? { approval } : {}),
       ...(call ? { call } : {}),
     })

@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "id": "overview",
+  "title": "CRM panosu",
+  "icon": "ti ti-layout-dashboard",
+  "blocks": [
+    {
+      "type": "section",
+      "columns": 4,
+      "blocks": [
+        {
+          "type": "form-field",
+          "source": "opportunity",
+          "field": "ownerId",
+          "label": "Fırsat sahibi"
+        },
+        {
+          "type": "form-field",
+          "span": 2,
+          "source": "opportunity",
+          "field": "expectedClose"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 4,
+      "blocks": [
+        {
+          "type": "stat-card",
+          "source": "opportunity",
+          "title": "Açık fırsat",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "open",
+                "quoted"
+              ]
+            }
+          ],
+          "icon": "ti ti-target-arrow"
+        },
+        {
+          "type": "stat-card",
+          "source": "opportunity",
+          "title": "Beklenen gelir",
+          "measure": "expectedRevenue",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "open",
+                "quoted"
+              ]
+            }
+          ],
+          "color": "emerald"
+        },
+        {
+          "type": "stat-card",
+          "source": "opportunity",
+          "title": "Kapanışı geçmiş",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "open",
+                "quoted"
+              ]
+            },
+            {
+              "field": "expectedClose",
+              "is": "past"
+            }
+          ],
+          "color": "rose"
+        },
+        {
+          "type": "stat-card",
+          "source": "activity",
+          "title": "Geciken aktivite",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "planned"
+              ]
+            },
+            {
+              "field": "dueOn",
+              "is": "past"
+            }
+          ],
+          "color": "amber"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "chart",
+          "source": "opportunity",
+          "title": "Aşamaya göre beklenen gelir",
+          "group": "stageId",
+          "measure": "expectedRevenue",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "open",
+                "quoted"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "chart",
+          "source": "lead",
+          "title": "Kaynağa göre aday",
+          "group": "sourceId"
+        },
+        {
+          "type": "data-table",
+          "source": "opportunity",
+          "title": "Kapanması yaklaşan fırsatlar",
+          "columns": [
+            "name",
+            "partnerId",
+            "expectedClose",
+            "expectedRevenue"
+          ],
+          "sort": "expectedClose",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "open",
+                "quoted"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "data-table",
+          "source": "activity",
+          "title": "Bekleyen aktiviteler",
+          "columns": [
+            "subject",
+            "kind",
+            "dueOn",
+            "ownerId"
+          ],
+          "sort": "dueOn",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "planned"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

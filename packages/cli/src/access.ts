@@ -77,6 +77,10 @@ export interface Call {
   readonly expression: string
   readonly usesToday: boolean
   readonly result?: Field
+  /** Sonuç alanı doluysa çalışmaz */
+  readonly once: boolean
+  /** Komut girdisi → değerin geldiği alanın ekrandaki adı */
+  readonly labels: ReadonlyArray<readonly [string, string]>
 }
 export interface Listener {
   readonly id: string
@@ -208,6 +212,8 @@ function buildInput(o: {
       if (!under(path)) {
         if (m.optional) return []
         if (m.nullable) return [`${m.name}: null`]
+        // Satırsız kayıttan açılan satırlı belge boş satırla başlar; satır isteyen komut bunu kendisi reddeder.
+        if (m.shape.kind === 'array' && m.shape.item.kind === 'object' && !o.line) return [`${m.name}: []`]
         throw missing(m.shape.kind === 'object' ? `${path}.…` : m.shape.kind === 'array' ? `${path}[]` : path, m.shape)
       }
       if (m.shape.kind === 'object') return [`${m.name}: ${object(m.shape.members, path, inList)}`]
@@ -219,6 +225,16 @@ function buildInput(o: {
     return `{ ${parts.join(', ')} }`
   }
   const list = (item: Shape, path: string, inList: boolean): string => {
+    const raw = o.input[path]
+    // Tek değerli liste: sabitler virgülle ayrılır, kaydın alanı tek öğe olur (roles[]: "prospect").
+    if (raw !== undefined && !raw.startsWith('$line.') && item.kind !== 'object' && item.kind !== 'array') {
+      if (raw.startsWith('$')) return `[${leaf(path, item, true, inList).code}]`
+      used.add(path)
+      const values = raw.split(',').map((v) => v.trim()).filter(Boolean).map((v) => constant(item, v))
+      const bad = values.find((v) => 'problem' in v)
+      if (bad) throw new FieldSpecError(`${o.at}: "${path}" için "${raw}" uygun değil (${bad.problem})`)
+      return `[${values.map((v) => ('code' in v ? v.code : '')).join(', ')}]`
+    }
     if (!o.line) throw new FieldSpecError(`${o.at}: "${path}" listesi yalnızca satırlı belgenin satırlarından doldurulur`)
     if (inList || item.kind === 'array') throw new FieldSpecError(`${o.at}: "${path}" iç içe liste; builder dolduramaz`)
     const body = item.kind === 'object' ? `(${object(item.members, path, true)})` : leaf(path, item, true, true).code
@@ -334,7 +350,13 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     const { module, contracts } = contractsOf(at, s.call.command)
     const command = contracts.commands.find((c) => c.name === s.call!.command)
     if (!command) throw new FieldSpecError(`${at}: ${module} modülünün contracts klasöründe "${s.call.command}" komutu yok`)
-    const { code, usesToday } = buildInput({ at, shape: command.input, input: s.call.input, record, line })
+    // Düğmenin dolu olmasını istediği alan komuta zorunlu değer olarak verilebilir.
+    const filled = new Map(record)
+    for (const name of s.requireFields ?? []) {
+      const source = record.get(name)
+      if (source?.optional) filled.set(name, { ...source, code: `${source.code}!`, optional: false })
+    }
+    const { code, usesToday } = buildInput({ at, shape: command.input, input: s.call.input, record: filled, line })
     let result: Field | undefined
     if (s.call.result) {
       result = fieldOf(at, s.call.result)
@@ -344,7 +366,13 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
       if (id?.shape.kind !== 'string' || id.optional || id.nullable)
         throw new FieldSpecError(`${at}: ${command.const} komutu oluşan kaydın kimliğini (id) döndürmüyor`)
     }
-    return [{ transition: s.id, module, const: command.const, command: command.name, expression: code, usesToday, ...(result ? { result } : {}) }]
+    if (s.call.once && !result) throw new FieldSpecError(`${at}: "doluysa çalışma" için sonucun yazılacağı alan seçilmeli`)
+    const labels = Object.entries(s.call.input).flatMap(([path, raw]): Array<readonly [string, string]> => {
+      const [fields, name] = raw.startsWith('$line.') ? [t.lines?.fields, raw.slice(6)] : [t.fields, raw.slice(1)]
+      const f = raw.startsWith('$') ? fields?.find((x) => x.name === name) : undefined
+      return f ? [[path, raw.startsWith('$line.') ? `Satır: ${f.label}` : f.label]] : []
+    })
+    return [{ transition: s.id, once: s.call.once === true, labels, module, const: command.const, command: command.name, expression: code, usesToday, ...(result ? { result } : {}) }]
   })
 
   const listeners = (input.listens ?? []).map((l): Listener => {
@@ -438,7 +466,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     const at = `panel "${p.slot}"`
     checkLabel(at, p.title)
     const { module, contracts } = contractsOf(at, p.slot)
-    if (module === t.moduleId) throw new FieldSpecError(`${at}: panel yalnızca başka modülün ekranına eklenir`)
+    if (p.slot === `${t.moduleId}.${t.name}-panel`) throw new FieldSpecError(`${at}: kayıt kendi ekranına panel eklemez`)
     const slot = contracts.slots.find((s) => s.name === p.slot)
     if (!slot) throw new FieldSpecError(`${at}: ${module} modülünde bu panel yuvası yok`)
     const value = leavesOf(slot.input, { arrays: false }).find((x) => x.path === p.input)

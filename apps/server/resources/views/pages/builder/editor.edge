@@ -58,7 +58,7 @@
           <input type="checkbox" role="switch" x-model="hasMachine" @change="machineToggled()" :disabled="machineExisting" data-testid="builder-machine" />
           <span class="ax-check__text">
             <span>Kayıt durumlardan geçer</span>
-            <span class="ax-check__desc">Süreç adımları, düğmeler ve izinleri üretilir. Kayıt yalnızca ilk durumdayken düzenlenir.</span>
+            <span class="ax-check__desc">Süreç adımları, düğmeler ve izinleri üretilir. Kayıt ilk durumda ve düzenlenebilir işaretli durumlarda değiştirilir.</span>
           </span>
         </label>
         <div x-show="hasMachine" x-cloak>
@@ -75,7 +75,10 @@
                     <td>
                       @!component('ui::components/input', { size: 'sm', attributes: cell('s.id', 'Durum kodu', { ':id': 's.key + "-id"', ':readonly': 's.existing', 'x-on:input': 's.auto = false' }) })
                     </td>
-                    <td><span class="ax-muted" x-show="i === 0">Başlangıç</span></td>
+                    <td>
+                      <span class="ax-muted" x-show="i === 0">Başlangıç</span>
+                      <label class="ax-check" x-show="i > 0 && s.id !== 'pending_approval'" title="İşaretliyse kayıt bu durumdayken de düzenlenir. Silme yalnızca başlangıç durumundadır."><input type="checkbox" x-model="s.editable" /><span class="ax-check__text"><span>Düzenlenebilir</span></span></label>
+                    </td>
                     <td class="ax-builder__moves">
                       @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(states, i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', 'title': 'Yukarı taşı' } })
                       @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'move(states, i, 1)', ':disabled': 'i === states.length - 1', 'aria-label': 'Aşağı taşı', 'title': 'Aşağı taşı' } })

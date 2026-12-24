@@ -16,6 +16,7 @@
     "@adonisjs/transmit": "^3.0.3",
     "@adonisjs/vite": "^6.0.5",
     "@atlas/addon-accounting": "*",
+    "@atlas/addon-crm": "*",
     "@atlas/addon-finance": "*",
     "@atlas/addon-purchase": "*",
     "@atlas/addon-stock": "*",

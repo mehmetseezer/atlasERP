@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "name": "activity",
+  "plural": "activities",
+  "label": "Aktivite",
+  "pluralLabel": "Aktiviteler",
+  "icon": "ti ti-calendar-event",
+  "fields": [
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "options": [
+        {
+          "value": "call",
+          "label": "Arama"
+        },
+        {
+          "value": "meeting",
+          "label": "Toplantı"
+        },
+        {
+          "value": "email",
+          "label": "E-posta"
+        },
+        {
+          "value": "task",
+          "label": "Görev"
+        }
+      ]
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "label": "Sahip",
+      "target": "base.user"
+    },
+    {
+      "name": "opportunityId",
+      "type": "relation",
+      "label": "Fırsat",
+      "target": "opportunity"
+    },
+    {
+      "name": "leadId",
+      "type": "relation",
+      "label": "Aday",
+      "target": "lead"
+    },
+    {
+      "name": "durationMin",
+      "type": "int",
+      "label": "Süre (dk)"
+    },
+    {
+      "name": "outcome",
+      "type": "textarea",
+      "label": "Sonuç"
+    }
+  ],
+  "states": [
+    {
+      "id": "planned",
+      "label": "Planlandı"
+    },
+    {
+      "id": "done",
+      "label": "Yapıldı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "complete",
+      "label": "Yapıldı",
+      "from": [
+        "planned"
+      ],
+      "to": "done",
+      "requireFields": [
+        "outcome"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "crm.opportunity-panel",
+      "input": "opportunityId",
+      "field": "opportunityId",
+      "title": "Aktiviteler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Aktivite raporu",
+      "date": "dueOn",
+      "filters": [
+        "status",
+        "kind",
+        "ownerId",
+        "opportunityId",
+        "leadId"
+      ],
+      "groups": [
+        "ownerId",
+        "kind",
+        "month"
+      ],
+      "totals": [
+        "durationMin"
+      ]
+    }
+  ]
+}

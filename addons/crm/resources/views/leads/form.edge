@@ -1,0 +1,53 @@
+{{-- Müşteri ilişkileri · Aday kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Aday' : 'Yeni aday', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Adaylar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('crm::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Aday' })
+          @!component('ui::components/input', { name: 'number', label: 'Aday no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'title', label: 'Konu', value: values.title, error: err('title'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'companyName', label: 'Şirket', value: values.companyName, error: err('companyName'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'contactName', label: 'Kişi', value: values.contactName, error: err('contactName'), readonly: !editable })
+          @!component('ui::components/input', { name: 'email', label: 'E-posta', value: values.email, error: err('email'), readonly: !editable })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), readonly: !editable })
+          @!component('ui::components/input', { name: 'taxNumber', label: 'Vergi no', value: values.taxNumber, error: err('taxNumber'), readonly: !editable })
+          @!component('ui::components/select', { name: 'taxOfficeId', label: 'Vergi dairesi', value: values.taxOfficeId, error: err('taxOfficeId'), options: options.taxOfficeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'sourceId', label: 'Kaynak', value: values.sourceId, error: err('sourceId'), options: options.sourceId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: options.campaignId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'score', label: 'Puan', value: values.score, error: err('score'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'consentMarketing', value: 'true', checked: values.consentMarketing === 'true', label: 'Pazarlama rızası', disabled: !editable })
+          @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, error: err('partnerId'), options: options.partnerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'opportunityId', label: 'Fırsat', value: values.opportunityId, error: err('opportunityId'), options: options.opportunityId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'stageId', label: 'Fırsat aşaması', value: values.stageId, error: err('stageId'), options: options.stageId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'disqualifyReason', label: 'Eleme nedeni', value: values.disqualifyReason, error: err('disqualifyReason'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

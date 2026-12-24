@@ -1,0 +1,83 @@
+/** Aktiviteler sözleşmeleri (üreten: atlas make:entity). */
+import { defineCommand, defineQuery } from '@atlas/sdk'
+
+/** Tür seçenekleri */
+export const ActivityKindOptions = [
+  { value: 'call', label: 'Arama' },
+  { value: 'meeting', label: 'Toplantı' },
+  { value: 'email', label: 'E-posta' },
+  { value: 'task', label: 'Görev' },
+] as const
+export type ActivityKind = (typeof ActivityKindOptions)[number]['value']
+
+export interface ActivityDto {
+  readonly id: string
+  readonly kind: ActivityKind
+  readonly subject: string
+  readonly dueOn: string
+  readonly ownerId: string | null
+  readonly opportunityId: string | null
+  readonly leadId: string | null
+  readonly durationMin: number | null
+  readonly outcome: string
+  readonly status: ActivityStatus
+  readonly version: number
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface ActivityInput {
+  readonly kind: ActivityKind
+  readonly subject: string
+  readonly dueOn: string
+  readonly ownerId?: string
+  readonly opportunityId?: string
+  readonly leadId?: string
+  readonly durationMin?: number
+  readonly outcome?: string
+}
+
+/** İzin: crm.activity.read */
+export const ListActivities = defineQuery<Record<string, never>, ActivityDto[]>('crm.list-activities.v1')
+/** İzin: crm.activity.read */
+export const GetActivity = defineQuery<{ readonly id: string }, ActivityDto>('crm.get-activity.v1')
+/** İzin: crm.activity.create */
+export const CreateActivity = defineCommand<ActivityInput, ActivityDto>('crm.create-activity.v1')
+/** İzin: crm.activity.update. Eşzamanlı düzenlemeye karşı version zorunludur. */
+export const UpdateActivity = defineCommand<
+  ActivityInput & { readonly id: string; readonly version: number },
+  ActivityDto
+>('crm.update-activity.v1')
+/** İzin: crm.activity.delete */
+export const DeleteActivity = defineCommand<{ readonly id: string }, void>('crm.delete-activity.v1')
+
+export type ActivityStatus = 'planned' | 'done'
+
+/**
+ * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
+ * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
+ */
+export const ActivityMachine = {
+  initial: 'planned',
+  states: [
+    { id: 'planned', label: 'Planlandı' },
+    { id: 'done', label: 'Yapıldı' },
+  ],
+  transitions: [
+    { id: 'complete', label: 'Yapıldı', from: ['planned'], to: 'done', group: 'Süreç' },
+  ],
+} as const satisfies {
+  initial: ActivityStatus
+  states: ReadonlyArray<{ id: ActivityStatus; label: string }>
+  transitions: ReadonlyArray<{ id: string; label: string; from: readonly ActivityStatus[]; to: ActivityStatus; group: string }>
+}
+
+/** İzin: crm.activity.complete. Yapıldı: planned → done */
+export const CompleteActivity = defineCommand<{ readonly id: string; readonly version: number }, ActivityDto>(
+  'crm.complete-activity.v1'
+)
+/** İzin: crm.activity.read. Başka modüldeki bağlı kayıtların seçim listesi. */
+export const ListActivityLinkChoices = defineQuery<
+  { readonly source: 'baseUser' },
+  Array<{ readonly value: string; readonly label: string }>
+>('crm.list-activity-link-choices.v1')
