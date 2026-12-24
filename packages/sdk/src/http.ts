@@ -108,7 +108,7 @@ export interface NavigationItem {
   /** Modül içinde benzersiz kimlik; tam kimlik '<modül>.<id>' olur. */
   readonly id: string
   readonly label: string
-  /** Tabler ikon sınıfı (örn. 'ti ti-notes'). */
+  /** İkon sınıfı (örn. 'ti ti-notes') ya da modülün kökündeki icon.svg için 'svg:<modül>'. */
   readonly icon?: string
   /** Bağlanan route adı (modülün kendi route'larından). */
   readonly route: string

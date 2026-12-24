@@ -5,7 +5,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
   navigation.add({
     id: 'accounting',
     label: 'Genel muhasebe',
-    icon: 'ti ti-report-analytics',
+    icon: 'svg:accounting',
     route: 'workspace.index',
     order: 150,
     permission: 'accounting.workspace.read',

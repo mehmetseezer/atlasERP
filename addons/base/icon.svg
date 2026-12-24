@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Sistem yönetimi: dişli -->
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9fb3c8"/><stop offset="1" stop-color="#4c6580"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4cc2ff"/><stop offset="1" stop-color="#0f6cbd"/></linearGradient>
+  </defs>
+  <path d="M19.9 9.1L20.6 4.3L27.4 4.3L28.1 9.1L31.6 10.5L35.5 7.7L40.3 12.5L37.5 16.4L38.9 19.9L43.7 20.6L43.7 27.4L38.9 28.1L37.5 31.6L40.3 35.5L35.5 40.3L31.6 37.5L28.1 38.9L27.4 43.7L20.6 43.7L19.9 38.9L16.4 37.5L12.5 40.3L7.7 35.5L10.5 31.6L9.1 28.1L4.3 27.4L4.3 20.6L9.1 19.9L10.5 16.4L7.7 12.5L12.5 7.7L16.4 10.5z" fill="url(#a)" stroke="url(#a)" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="24" cy="24" r="10.5" fill="#1f3347"/>
+  <circle cx="24" cy="24" r="6.5" fill="url(#b)"/>
+</svg>

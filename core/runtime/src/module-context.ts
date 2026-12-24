@@ -76,6 +76,7 @@ export function createRegisterContext(
 ): RegisterContext {
   const owner = manifest.id
   deps.presentation.registerViews(manifest, moduleDir)
+  deps.presentation.registerIcon(manifest, moduleDir)
   const declaredPermissions = new Set(manifest.permissions)
   const assertPermission = (permission: string, where: string) => {
     if (!declaredPermissions.has(permission)) {

@@ -16,8 +16,8 @@
         <div class="ax-home__grid" data-testid="module-shortcuts">
           @each(menu in sidebarMenus)
             <a href="{{ menu.route }}" class="ax-card ax-card--interactive ax-home__tile">
-              <span class="ax-modsw__icon" aria-hidden="true">
-                @!component('ui::components/icon', { icon: menu.icon, size: 'md' })
+              <span class="ax-modicon ax-modicon--lg" aria-hidden="true">
+                @!component('ui::components/icon', { icon: menu.icon, size: 'xl' })
               </span>
               <span style="min-width: 0">
                 <b>{{ menu.name }}</b>
