@@ -241,6 +241,7 @@ export function toInvoice(r: InvoiceRow, names: Names): InvoiceDto {
     source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
     approvalRequestId: r.approval_request_id,
     cancelReason: r.cancel_reason,
+    edocumentPolicy: r.edocument_policy,
     notes: r.notes,
     postedAt: r.posted_at,
     version: r.version,

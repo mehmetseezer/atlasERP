@@ -1,0 +1,37 @@
+/** Fatura ekranındaki "e-Belge" panelinin verisi. */
+import type { EDocumentDto, InvoicePlanDto } from '../contracts/index.ts'
+import { DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from './http/labels.ts'
+
+/** Panel bağlamında adres üretici yoktur; yollar modülün kendi rotalarıdır. */
+export function documentPanel(doc: EDocumentDto | null, plan: InvoicePlanDto): Readonly<Record<string, unknown>> | undefined {
+  if (doc)
+    return {
+      doc: {
+        no: doc.documentNo,
+        uuid: doc.uuid,
+        kind: KIND[doc.kind],
+        profile: PROFILE[doc.profile],
+        type: INVOICE_TYPE[doc.invoiceType],
+        badge: DOCUMENT_STATUS[doc.status],
+        detail: doc.statusDetail || doc.responseReason,
+        href: `/edocument/${doc.kind}/${doc.id}`,
+      },
+      plan: null,
+    }
+  if (plan.outcome === 'none') return undefined
+  return {
+    doc: null,
+    plan: {
+      outcome: plan.outcome,
+      text:
+        plan.outcome === 'document'
+          ? `Kesinleşince ${KIND[plan.kind]} oluşur: ${PROFILE[plan.profile]}, ${INVOICE_TYPE[plan.invoiceType]}.`
+          : plan.outcome === 'unsupported'
+            ? `${plan.reason} Fatura, finans serisinden numara alır; e-belgesini GİB portalından düzenleyin.`
+            : '',
+      issues: plan.outcome === 'blocked' ? plan.issues : [],
+      taxpayerHref:
+        plan.outcome === 'blocked' && plan.taxpayerToCheck ? `/edocument/taxpayers?vkn=${plan.taxpayerToCheck}` : '',
+    },
+  }
+}

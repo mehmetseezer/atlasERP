@@ -1,0 +1,28 @@
+{{-- e-Belge · Çalışma alanı (Modül Kitapçığı edocument, "Ekranlar ve menü") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'e-Belge', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'e-Belge', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @end
+        @if(!started)
+          @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'e-Belge henüz açılmadı', description: 'Seri tanımlayıp e-Fatura ve e-Arşiv için başlangıç tarihi girin. O tarihten sonraki satış faturaları kesinleşince e-belgeye dönüşür.' })
+          <div style="margin-top: 12px">
+            @!component('ui::components/button', { text: 'e-Belge ayarları', icon: 'ti ti-settings', href: setupUrl })
+          </div>
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

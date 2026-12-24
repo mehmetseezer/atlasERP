@@ -147,6 +147,15 @@ export class ExtensionRegistry {
         }
         return undefined
       }) as ExtensionAccess['provide'],
+      collect: (async (point: ProviderPoint<unknown, unknown>, input: unknown) => {
+        own(point.name)
+        const values: unknown[] = []
+        for (const c of this.#contributions.get(point.name) ?? []) {
+          const value = await c.handler(input, ctx())
+          if (value !== undefined) values.push(value)
+        }
+        return values
+      }) as ExtensionAccess['collect'],
     }
   }
 

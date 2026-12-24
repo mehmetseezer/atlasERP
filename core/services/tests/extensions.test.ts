@@ -51,6 +51,9 @@ describe('ExtensionRegistry', () => {
     reg.contribute('a', Numbering, () => 'A-1')
     reg.contribute('edocument', Numbering, () => undefined, { priority: 5 })
     expect(await run(() => access.provide(Numbering, { date: '2026-06-01' }))).toBe('A-1')
+    reg.contribute('b', Numbering, () => 'B-1', { priority: 1 })
+    expect(await run(() => access.collect(Numbering, { date: '2026-06-01' }))).toEqual(['B-1', 'A-1'])
+    await expect(run(() => reg.accessFor('a', queries).collect(Numbering, { date: '2026-06-01' }))).rejects.toThrow(/kendi/)
   })
 
   it('yalnızca sahip çalıştırır ve bildirir; tür uyuşmazlığı reddedilir', async () => {

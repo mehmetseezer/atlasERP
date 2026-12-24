@@ -1,0 +1,61 @@
+{{-- e-Belge · Kurulum · Seriler --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Seriler', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Seri ekle', icon: 'ti ti-plus', variant: 'primary', type: 'submit', form: 'series-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Seriler', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'Seriler' }], meta: [{ text: rows.length + ' seri' }] })
+  @include('edocument::partials/_messages')
+  <form id="series-form" method="POST" action="{{ links.store }}" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Yeni seri', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Seri' })
+          @!component('ui::components/select', { name: 'kind', label: 'Belge türü', value: v.kind, options: kinds, required: true, error: err('kind') })
+          @!component('ui::components/input', { name: 'prefix', label: 'Önek', value: v.prefix, required: true, error: err('prefix'), hint: '3 büyük harf ya da rakam. Numara: önek, yıl ve 9 haneli sıra.', attributes: { maxlength: 3 } })
+        @end
+        @component('ui::components/field_group', { title: 'Başlangıç' })
+          @!component('ui::components/input', { name: 'year', label: 'Yıl', value: v.year, required: true, error: err('year'), hint: 'Sonraki yıllar 1’den kendiliğinden açılır.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'nextNo', label: 'Sıradaki numara', value: v.nextNo, required: true, error: err('nextNo'), hint: 'Aynı öneki başka bir sistemde kullandıysanız son numaranın bir fazlası.', attributes: { inputmode: 'numeric' } })
+        @end
+      </div>
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Belge türü</th>
+        <th scope="col">Önek</th>
+        <th scope="col">Yıl</th>
+        <th scope="col">Sıradaki numara</th>
+        <th scope="col">Varsayılan</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.kind }}</td>
+          <td>{{ r.prefix }}</td>
+          <td>{{ r.year }}</td>
+          <td>{{ r.next }}</td>
+          <td>
+            @if(r.isDefault)
+              @!component('ui::components/badge', { text: 'Varsayılan', variant: 'success' })
+            @else
+              <form method="POST" action="{{ r.makeDefault }}" data-turbo="false">
+                {{ csrfField() }}
+                @!component('ui::components/button', { text: 'Varsayılan yap', type: 'submit', size: 'sm' })
+              </form>
+            @end
+          </td>
+          <td>
+            @if(r.canDelete)
+              <form method="POST" action="{{ r.remove }}" data-turbo="false" data-confirm="Seri silinir; hiç kullanılmadığı için numaralar etkilenmez." data-confirm-title="Seriyi sil">
+                {{ csrfField() }}
+                @!component('ui::components/button', { text: 'Sil', type: 'submit', size: 'sm' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+@end

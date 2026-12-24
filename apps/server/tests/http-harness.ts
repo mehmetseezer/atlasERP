@@ -32,6 +32,10 @@ export interface HttpHarness {
   ): Promise<number>
   /** Bekleyen outbox olaylarını teslim eder. */
   drainOutbox(): Promise<{ delivered: number; retried: number; dead: number }>
+  /** Zamanı gelmiş arka plan işlerini çalıştırır; `skipDelay` ertelenmiş denemeleri de öne alır. */
+  drainJobs(skipDelay?: boolean): Promise<{ claimed: number; done: number; retried: number; dead: number }>
+  /** Zamanlanmış işi saatini beklemeden kuyruğa alır; eklenen iş sayısını döner. */
+  runSchedule(name: string): Promise<number>
   /** Yazılmamış bir modülün olayını tüketicilere teslim eder (her tüketicinin sonucu döner). */
   deliverEvent(name: string, payload: unknown, companyId: string, eventId: string): Promise<string[]>
   close(): Promise<void>
@@ -86,6 +90,8 @@ export async function startHttpApp(options: {
       call<T>('query', query, input, companyId, asUserId),
     notify: (userIds, input, companyId, asUserId) => call('notify', userIds, input, companyId, asUserId),
     drainOutbox: () => call('drainOutbox'),
+    drainJobs: (skipDelay) => call('drainJobs', skipDelay),
+    runSchedule: (name) => call('runSchedule', name),
     deliverEvent: (name, payload, companyId, eventId) => call('deliverEvent', name, payload, companyId, eventId),
     close: async () => {
       await call('close')

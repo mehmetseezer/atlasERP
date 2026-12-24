@@ -103,6 +103,7 @@ describe('SecretStore', () => {
     await inCompany('c1', () => secrets.set('edocument.api-key', 'x'))
     const p = protectionFor('mail', secrets, cipher)
     await expect(inCompany('c1', () => p.secrets.get('edocument.api-key'))).rejects.toThrow(/kendi sırlarını/)
+    await expect(inCompany('c1', () => p.secrets.set('edocument.api-key', 'x'))).rejects.toThrow(/kendi sırlarını/)
     const enc = p.crypto.encrypt('12345678901', 'hr.employee.tckn:e1')
     expect(protectionFor('mail', secrets, cipher).crypto.decrypt(enc, 'hr.employee.tckn:e1')).toBe('12345678901')
     expect(() => protectionFor('hr', secrets, cipher).crypto.decrypt(enc, 'hr.employee.tckn:e1')).toThrow(/çözülemedi/)

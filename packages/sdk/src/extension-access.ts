@@ -49,4 +49,6 @@ export interface ExtensionAccess {
   require<I>(point: DecisionPoint<I>, input: I): Promise<void>
   /** Sağlayıcı katkılarından ilk değeri döner; yoksa undefined. */
   provide<I, O>(point: ProviderPoint<I, O>, input: I): Promise<O | undefined>
+  /** Bütün sağlayıcı katkılarının değerlerini öncelik sırasıyla döner (ör. seçilebilir entegratörler). */
+  collect<I, O>(point: ProviderPoint<I, O>, input: I): Promise<O[]>
 }

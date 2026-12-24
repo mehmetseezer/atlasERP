@@ -1,0 +1,19 @@
+{
+  "name": "@atlas/addon-edocument",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "e-Belge: e-Fatura ve e-Arşiv numaralandırma, UBL-TR üretimi, özel entegratörle gönderim ve durum izleme, mükellef sorgusu.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-finance": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*",
+    "xmllint-wasm": "^5.3.0"
+  }
+}

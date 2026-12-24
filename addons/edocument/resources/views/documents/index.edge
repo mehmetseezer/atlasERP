@@ -1,0 +1,48 @@
+{{-- e-Belge · Giden: e-Faturalar ve e-Arşiv faturalar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: canResend ? [{ caption: 'İşlem', items: [{ text: 'Hatalıları yeniden gönder', icon: 'ti ti-refresh', type: 'submit', form: 'resend-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: title }], meta: [{ text: rows.length + ' belge' }], view: { label: active, items: views } })
+  @include('edocument::partials/_messages')
+  @if(canResend)
+    <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden data-confirm="Hatalı ve gönderilemeyen bütün e-Fatura ve e-Arşiv faturalar, güncel cari ve şirket bilgileriyle yeniden kuyruğa alınır." data-confirm-title="Hatalı belgeleri yeniden gönder">
+      {{ csrfField() }}
+      <input type="hidden" name="kind" value="{{ kind }}" />
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Belge no</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Alıcı</th>
+        <th scope="col">VKN / TCKN</th>
+        <th scope="col">Senaryo</th>
+        <th scope="col">Tip</th>
+        <th scope="col" class="ax-num">Ödenecek</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.no }}</a></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.receiver }}</td>
+          <td style="white-space: nowrap">{{ r.vkn }}</td>
+          <td style="white-space: nowrap">{{ r.profile }}</td>
+          <td style="white-space: nowrap">{{ r.type }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+            @if(r.detail)
+              <span class="ax-muted">{{ r.detail }}</span>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Belge yok', description: kind === 'efatura' ? 'Alıcısı e-Fatura kullanıcısı olan satış faturaları kesinleşince burada görünür.' : 'Alıcısı e-Fatura kullanıcısı olmayan satış faturaları kesinleşince burada görünür.' })
+  @end
+@end

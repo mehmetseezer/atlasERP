@@ -1,0 +1,88 @@
+{{-- e-Belge · Kurulum · Entegratör --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(s = selected)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Entegratör', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'provider-form' }] }, { caption: 'Bağlantı', items: [{ text: 'Bağlantıyı sına', icon: 'ti ti-refresh', type: 'submit', form: 'test-form', disabled: !s.canTest, title: s.canTest ? 'Kayıtlı bilgilerle bağlanmayı dener' : 'Önce ayarı kaydedin' }] }] })
+  @!component('ui::components/page_header', { title: 'Entegratör', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'Entegratör' }] })
+  @include('edocument::partials/_messages')
+  @if(missing)
+    @!component('ui::components/alert', { variant: 'danger', title: 'Etkin entegratör kurulu değil', message: 'Belgeler gönderilemiyor. Entegratörün modülünü yeniden kurun ya da başka bir entegratör seçin.' })
+    <div style="height: 12px"></div>
+  @elseif(isTest)
+    @!component('ui::components/alert', { variant: 'warning', title: 'Test entegratörü etkin', message: 'Belgeler GİB’e ve alıcıya iletilmez; hukuki geçerlilikleri yoktur.' })
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Entegratör</th>
+      <th scope="col">Ortam</th>
+      <th scope="col">Bağlantı</th>
+      <th scope="col">Kullanım</th>
+    @end
+    @each(r in rows)
+      <tr>
+        <td><a href="{{ r.href }}" {{ r.isSelected ? html.attrs({ 'aria-current': 'true' }) : '' }}>{{ r.name }}</a></td>
+        <td>{{ r.environment }}</td>
+        <td>
+          @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+        </td>
+        <td>
+          @if(r.isActive)
+            @!component('ui::components/badge', { text: 'Etkin', variant: 'success' })
+          @end
+        </td>
+      </tr>
+    @end
+  @end
+  <div style="height: 12px"></div>
+  <form id="test-form" method="POST" action="{{ links.test }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="providerCode" value="{{ s.providerCode }}" />
+    <input type="hidden" name="environment" value="{{ s.environment }}" />
+  </form>
+  <form id="provider-form" method="POST" action="{{ links.action }}" data-turbo="false" autocomplete="off">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ s.version }}" />
+    <input type="hidden" name="providerCode" value="{{ s.providerCode }}" />
+    <input type="hidden" name="environment" value="{{ s.environment }}" />
+    @component('ui::components/accordion', { title: s.title, open: true })
+      <p class="ax-muted" style="margin: 0 0 12px">{{ s.description }}</p>
+      <div class="ax-form-grid">
+        @if(s.fields.length)
+          @component('ui::components/field_group', { title: 'Bağlantı bilgileri' })
+            @each(f in s.fields)
+              @if(f.type === 'select')
+                @!component('ui::components/select', { name: f.name, label: f.label, value: f.value, options: f.options, required: f.required, error: err(f.name), hint: f.hint })
+              @else
+                @!component('ui::components/input', { name: f.name, label: f.label, type: f.type === 'password' ? 'password' : 'text', value: f.value, required: f.required && !(f.type === 'password' && f.isSet), error: err(f.name), hint: f.hint, autocomplete: f.type === 'password' ? 'new-password' : 'off', inputmode: f.type === 'url' ? 'url' : undefined })
+              @end
+            @end
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Gönderici' })
+          @!component('ui::components/input', { name: 'senderAlias', label: 'Gönderici birim etiketi (GB)', value: s.senderAlias, error: err('senderAlias'), hint: 'Ör. urn:mail:defaultgb@firma.com.tr' })
+        @end
+        @component('ui::components/field_group', { title: 'Kullanım' })
+          @if(s.isActive)
+            <p style="margin: 0">
+              @!component('ui::components/badge', { text: 'Etkin', variant: 'success' })
+              Yeni belgeler bu bağlantıdan gider.
+            </p>
+          @else
+            @!component('ui::components/checkbox', { name: 'activate', value: 'true', label: 'Bu bağlantıyı kullan', description: 'Yeni belgeler buradan gider. Gönderilmiş belgeler eski entegratörden izlenir.' })
+          @end
+          <p style="margin: 0">
+            @!component('ui::components/badge', { text: s.badge.text, variant: s.badge.variant })
+            {{ s.test.at }}
+            @if(s.test.running)
+              <a href="{{ s.refresh }}">Sonucu yenile</a>
+            @end
+          </p>
+          @if(s.test.message)
+            <p style="margin: 0">{{ s.test.message }}</p>
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end

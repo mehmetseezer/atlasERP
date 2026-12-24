@@ -12,7 +12,7 @@ import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
-const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting']
+const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument']
 
 describe('module builder · bütün iş modülleri', () => {
   let harness: HttpHarness

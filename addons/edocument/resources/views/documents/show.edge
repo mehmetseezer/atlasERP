@@ -1,0 +1,65 @@
+{{-- e-Belge · Belge kaydı: durum geçmişi, XML ve işlemler --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: kindLabel, active: true }],
+    groups: [
+      ...(canSend || canResend || canPortal ? [{ caption: 'İşlem', items: [
+        ...(canSend ? [{ text: 'Gönder', icon: 'ti ti-send', variant: 'primary', type: 'submit', form: 'send-form' }] : []),
+        ...(canResend ? [{ text: resendText, icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'resend-form' }] : []),
+        ...(canPortal ? [{ text: 'Portal iptalini bildir', icon: 'ti ti-ban', href: '#portal' }] : [])
+      ] }] : []),
+      { caption: 'Belge', items: [{ text: 'Fatura', icon: 'ti ti-file-invoice', href: links.invoice }, ...(links.xml ? [{ text: 'XML indir', icon: 'ti ti-download', href: links.xml }] : [])] }
+    ]
+  })
+  @if(canSend)
+    <form id="send-form" method="POST" action="{{ links.send }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
+  @end
+  @if(canResend)
+    <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
+  @end
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, { icon: 'ti ti-coins', text: total }], figs: [] })
+  @include('edocument::partials/_messages')
+  @if(problem)
+    @component('ui::components/accordion', { title: 'Açıklama', open: true })
+      <p style="margin: 0">{{ problem }}</p>
+      @if(doc.status === 'error')
+        <p class="ax-muted" style="margin: 8px 0 0">Eksik ya da yanlış bilgiyi cari kartında veya şirket kartında düzeltip belgeyi yeniden gönderin. Numara ve ETTN değişmez.</p>
+      @end
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Genel', open: true })
+    <div class="ax-form-grid">
+      @component('ui::components/field_group', { title: 'Belge' })
+        @!component('ui::components/kv_list', { items: info })
+      @end
+      @component('ui::components/field_group', { title: 'Alıcı ve gönderim' })
+        @!component('ui::components/kv_list', { items: receiver })
+      @end
+    </div>
+  @end
+  @component('ui::components/accordion', { title: 'Durum geçmişi', open: true })
+    @!component('ui::components/timeline', { items: history })
+  @end
+  @if(canPortal)
+    <section id="portal">
+      @component('ui::components/accordion', { title: 'Portal iptalini bildir', open: !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Gönderilmiş e-Fatura buradan iptal edilmez. Faturayı alıcının onayıyla GİB portalında iptal ettiyseniz bildirin; ardından faturayı finansta iptal edebilirsiniz.</p>
+        <form method="POST" action="{{ links.portal }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Gerekçe' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: 'Portalda iptal edildi', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+@end

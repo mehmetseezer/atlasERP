@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
 import { RuntimeTokens } from '@atlas/core-runtime'
 import { ServicesTokens } from '@atlas/core-services'
+import { DataTokens } from '@atlas/core-data'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { SYSTEM_PRINCIPAL, userPrincipal } from '@atlas/kernel'
 import { defineCommand, defineQuery } from '@atlas/sdk'
@@ -128,6 +129,20 @@ export async function bootHttpApp(options: {
       const result = await atlasApplication().dispatcher().drain()
       return { delivered: result.delivered, retried: result.retried, dead: result.dead }
     },
+    /** Zamanı gelmiş arka plan işlerini çalıştırır; `skipDelay` ertelenmiş denemeleri de öne alır. */
+    drainJobs: async (skipDelay = false) => {
+      const { container } = atlasApplication()
+      if (skipDelay)
+        await container
+          .resolve(DataTokens.Transactions)
+          .transaction((uow) =>
+            uow.connection.run("UPDATE core_jobs SET available_at = ? WHERE status = 'pending'", [new Date().toISOString()])
+          )
+      return container.resolve(ServicesTokens.JobWorker).drain()
+    },
+    /** Zamanlanmış işi saatini beklemeden kuyruğa alır. */
+    runSchedule: (name: string) =>
+      atlasApplication().container.resolve(ServicesTokens.Scheduler).runDue({ force: name }),
     /**
      * Henüz yazılmamış bir modülün olayını (stock, finance) tüketicilere doğrudan teslim eder:
      * gerçek inbox ve transaction yolu kullanılır; aynı `eventId` ikinci kez işlenmez.
