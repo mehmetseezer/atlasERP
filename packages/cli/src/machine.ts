@@ -41,10 +41,13 @@ const items = (spec: string) =>
     .map((s) => s.trim())
     .filter(Boolean)
 
-export function parseMachine(states: string, transitions: string): Machine {
+/** Tanımı denetler; komut satırı ve tanım dosyası aynı kurallardan geçer. */
+export function buildMachine(
+  states: ReadonlyArray<{ readonly id: string; readonly label?: string }>,
+  transitions: ReadonlyArray<Omit<MachineTransition, 'label'> & { readonly label?: string }>
+): Machine {
   const st: MachineState[] = []
-  for (const raw of items(states)) {
-    const [id = '', label] = raw.split('=', 2).map((s) => s.trim())
+  for (const { id, label } of states) {
     if (!STATE.test(id)) throw new FieldSpecError(`"${id}": durum adı küçük harf, rakam ve _ olmalı (örnek: draft)`)
     if (st.some((s) => s.id === id)) throw new FieldSpecError(`"${id}": durum iki kez tanımlanmış`)
     if (id.length > 30) throw new FieldSpecError(`"${id}": durum adı en çok 30 karakter`)
@@ -53,20 +56,14 @@ export function parseMachine(states: string, transitions: string): Machine {
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const raw of items(transitions)) {
-    const m = /^([^=:]+)(?:=([^:]+))?:([^>]+)>(.+)$/.exec(raw)
-    if (!m) throw new FieldSpecError(`"${raw}": ad[=Etiket[@Grup]]:kaynak|kaynak>hedef biçiminde olmalı`)
-    const id = m[1]!.trim()
-    const [text = '', group] = (m[2] ?? '').split('@', 2).map((s) => s.trim())
-    const label = text || id
-    const from = m[3]!.split('|').map((s) => s.trim())
-    const to = m[4]!.trim()
+  for (const { id, label, from, to, group } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
-    for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${raw}": bilinmeyen durum "${s}"`)
-    if (from.includes(to)) throw new FieldSpecError(`"${raw}": geçiş aynı duruma dönemez`)
-    tr.push({ id, label, from, to, ...(group ? { group } : {}) })
+    if (!from.length) throw new FieldSpecError(`"${id}": en az bir kaynak durum gerekli`)
+    for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${id}": bilinmeyen durum "${s}"`)
+    if (from.includes(to)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez`)
+    tr.push({ id, label: label || id, from, to, ...(group ? { group } : {}) })
   }
   if (!tr.length) throw new FieldSpecError('en az bir geçiş gerekli (--transitions "done=Tamamla:draft>done")')
   const reachable = new Set([st[0]!.id])
@@ -81,4 +78,25 @@ export function parseMachine(states: string, transitions: string): Machine {
   const orphan = st.find((s) => !reachable.has(s.id))
   if (orphan) throw new FieldSpecError(`"${orphan.id}" durumuna başlangıçtan hiçbir geçiş ulaşmıyor`)
   return { initial: st[0]!.id, states: st, transitions: tr }
+}
+
+export function parseMachine(states: string, transitions: string): Machine {
+  return buildMachine(
+    items(states).map((raw) => {
+      const [id = '', label] = raw.split('=', 2).map((part) => part.trim())
+      return { id, ...(label ? { label } : {}) }
+    }),
+    items(transitions).map((raw) => {
+      const m = /^([^=:]+)(?:=([^:]+))?:([^>]+)>(.+)$/.exec(raw)
+      if (!m) throw new FieldSpecError(`"${raw}": ad[=Etiket[@Grup]]:kaynak|kaynak>hedef biçiminde olmalı`)
+      const [label = '', group] = (m[2] ?? '').split('@', 2).map((part) => part.trim())
+      return {
+        id: m[1]!.trim(),
+        ...(label ? { label } : {}),
+        from: m[3]!.split('|').map((part) => part.trim()),
+        to: m[4]!.trim(),
+        ...(group ? { group } : {}),
+      }
+    })
+  )
 }

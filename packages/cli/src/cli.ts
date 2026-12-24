@@ -3,10 +3,14 @@
  * manifestler okunur/yazılır. Çıkış kodları 9.6: 0 başarı, 1 genel hata, 2 doğrulama hatası.
  * Runtime komutları (modules:install, upgrade, outbox, ...) apps/server/bin/console.ts'tedir.
  */
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { readDefinition, readSeeds } from './definition.ts'
 import { FieldSpecError } from './fields.ts'
-import { makeEntity } from './generators/entity.ts'
+import { makeEntity, makeEntityFrom } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
 import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
+import { makeSettings } from './generators/settings.ts'
 import { PlanError, type Plan } from './plan.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
@@ -25,6 +29,11 @@ Kullanım:
                     [--states "draft=Taslak,active=Etkin" --transitions "activate=Etkinleştir:draft>active"]
                     Durum makinesi: süreç adımları, "Süreç" düğmeleri, geçiş komutları ve izinleri.
                     Etiketten sonra @Grup düğmeyi başka gruba alır: "approve=Onayla@Onay:draft>approved"
+                    [--seeds '[{"code":"KG","name":"Kilogram"}]']   "Hazır kayıtları ekle" düğmesi
+  atlas make:entity <modül> --from <tanım.json>
+                    Her üretim tanımı addons/<modül>/builder/<kayıt>.json dosyasına yazar; --from aynı biçimi okur.
+  atlas make:settings <modül> --fields "<alanlar>" [--label "Depo ayarları"]
+                    Şirket bazında tek kayıtlık ayarlar: tablo, sorgu, komut, ekran, izin ve menü.
 
   atlas make:command <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
   atlas make:query   <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
@@ -34,9 +43,11 @@ Kullanım:
   atlas make:migration <modül> <ad> [--label "..."]
   atlas make:permission <modül> <kaynak>.<eylem> --label "..."
 
-Alanlar: ad:tür[!][=Etiket], virgülle ayrılır. "!" zorunlu demektir.
+Alanlar: ad:tür[!][~varsayılan][=Etiket], virgülle ayrılır. "!" zorunlu demektir.
   Türler: text, code, textarea, int, decimal, money, date, bool,
-          select(değer=Etiket|değer=Etiket), relation(<kayıt> | <modül>.<kayıt>)
+          select(değer=Etiket|değer=Etiket), relation(<kayıt> | <modül>.<kayıt>),
+          number(TL-{YYYY}-{SEQ:5}): belge numarası, kaydedince seriden verilir
+  Varsayılan yeni kayıt formunu doldurur: active:bool~true=Etkin, openedOn:date~today=Tarih
   Örnek:  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
           --fields "kind:select(standard=Standart|cold=Soğuk hava)!=Tür,partnerId:relation(contacts.partner)=Cari"
 
@@ -80,6 +91,16 @@ const defined = <T extends object>(o: T) =>
     [K in keyof T]?: Exclude<T[K], undefined>
   }
 
+function parseSeeds(json: string) {
+  try {
+    return readSeeds(JSON.parse(json))
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new PlanError('--seeds geçerli JSON olmalı (örnek: [{"code":"KG","name":"Kilogram"}])')
+    throw error
+  }
+}
+
 export function run(argv: readonly string[], io: CliIo): number {
   const { command, args, flags } = parseArgs(argv)
   const json = flags.json === true
@@ -110,6 +131,20 @@ export function run(argv: readonly string[], io: CliIo): number {
         break
       }
       case 'make:entity': {
+        const from = text(flags.from)
+        if (args[0] && from) {
+          if (args[1] || flags.fields) throw new PlanError('--from verilince kayıt adı ve alanlar dosyadan okunur')
+          const path = resolve(io.cwd, from)
+          if (!existsSync(path)) throw new PlanError(`${from} bulunamadı.`)
+          const definition = readDefinition(readFileSync(path, 'utf8'))
+          plan = makeEntityFrom({
+            root: io.cwd,
+            module: args[0],
+            definition,
+            ...defined({ addons: text(flags.addons) }),
+          })
+          break
+        }
         if (!args[0] || !args[1]) throw new PlanError('kullanım: atlas make:entity <modül> <kayıt> --fields "..."')
         const fields = text(flags.fields)
         if (!fields) throw new PlanError('--fields gerekli (örnek: --fields "code:code!=Kod,name:text!=Ad")')
@@ -126,7 +161,20 @@ export function run(argv: readonly string[], io: CliIo): number {
             addons: text(flags.addons),
             states: text(flags.states),
             transitions: text(flags.transitions),
+            seeds: text(flags.seeds) === undefined ? undefined : parseSeeds(text(flags.seeds)!),
           }),
+        })
+        break
+      }
+      case 'make:settings': {
+        if (!args[0]) throw new PlanError('kullanım: atlas make:settings <modül> --fields "..."')
+        const fields = text(flags.fields)
+        if (!fields) throw new PlanError('--fields gerekli (örnek: --fields "approvalLimit:money=Onay eşiği")')
+        plan = makeSettings({
+          root: io.cwd,
+          module: args[0],
+          fields,
+          ...defined({ label: text(flags.label), addons: text(flags.addons) }),
         })
         break
       }

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { parseFields, run } from '../src/index.ts'
+import { checkDefinition, parseFields, readDefinition, run } from '../src/index.ts'
 import { column, pascal, plural } from '../src/naming.ts'
 import { moduleLayout } from '../src/generators/entity.ts'
 import { insertAt } from '../src/plan.ts'
@@ -24,6 +24,56 @@ describe('alan tanımı', () => {
     expect(() => parseFields('a:text,a:int')).toThrow(/iki kez/)
     expect(() => parseFields('a:code,b:code')).toThrow(/en çok bir code/)
     expect(() => parseFields('')).toThrow(/en az bir alan/)
+  })
+})
+
+describe('kayıt alanları: numara, varsayılan, kolon adı', () => {
+  const record = (spec: string) => parseFields(spec, { record: true })
+
+  it('numara biçimini ve varsayılan değeri okur', () => {
+    expect(record('no:number(TL-{YYYY}-{SEQ:5})=No,active:bool~true=Etkin,on:date~today')).toMatchObject([
+      { name: 'no', type: 'number', required: true, pattern: 'TL-{YYYY}-{SEQ:5}' },
+      { name: 'active', default: 'true', label: 'Etkin' },
+      { name: 'on', default: 'today' },
+    ])
+  })
+
+  it('komut girdisinde numara ve varsayılan kabul etmez', () => {
+    expect(() => parseFields('no:number({SEQ:5}),a:text')).toThrow(/yalnızca kayıt türü/)
+    expect(() => parseFields('a:text~x')).toThrow(/yalnızca kayıt türü/)
+  })
+
+  it('SQL sözcüğüyle çakışan alanın kolonunu değiştirir, çakışan kolonu reddeder', () => {
+    expect(record('limit:money=Sınır,order:int=Sıra').map((f) => f.column)).toEqual(['limit_value', 'order_value'])
+    expect(() => record('limit:money,limitValue:money')).toThrow(/kolon adı/)
+  })
+})
+
+describe('tanım dosyası', () => {
+  const base = {
+    version: 1,
+    name: 'unit',
+    fields: [
+      { name: 'code', type: 'code', required: true },
+      { name: 'days', type: 'int' },
+    ],
+  }
+  const check = (extra: object) => checkDefinition(readDefinition(JSON.stringify({ ...base, ...extra })))
+
+  it('hazır kayıtları alan kurallarıyla denetler', () => {
+    expect(check({ seeds: [{ code: 'KG', days: '2' }] }).seeds).toEqual([{ code: 'KG', days: '2' }])
+    expect(() => check({ seeds: [{ code: 'KG' }, { code: 'KG' }] })).toThrow(/iki kez/)
+    expect(() => check({ seeds: [{ days: '2' }] })).toThrow(/"code" alanı eksik/)
+    expect(() => check({ seeds: [{ code: 'KG', days: 'iki' }] })).toThrow(/uygun değil/)
+    expect(() => check({ seeds: [{ code: 'KG', renk: 'x' }] })).toThrow(/"renk" alanı yok/)
+    expect(() => check({ fields: [{ name: 'a', type: 'text' }], seeds: [{ a: 'x' }] })).toThrow(/zorunlu bir code/)
+  })
+
+  it('biçim hatasının yerini söyler', () => {
+    expect(() => readDefinition('{')).toThrow(/geçerli JSON değil/)
+    expect(() => check({ version: 2 })).toThrow(/sürümü 2/)
+    expect(() => check({ fields: [{ name: 'a', type: 'text', required: 'evet' }] })).toThrow(/fields\[0\]\.required/)
+    expect(() => check({ states: [{ id: 'a' }, { id: 'b' }] })).toThrow(/birlikte/)
   })
 })
 
