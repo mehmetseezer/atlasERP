@@ -39,6 +39,19 @@ export interface LedgerEntryDto {
   readonly balance: string
 }
 
+/** Kapatma bağı: borç ve alacak hareketi */
+export interface SettlementDto {
+  readonly id: string
+  readonly date: string
+  readonly auto: boolean
+  readonly currencyCode: string
+  readonly amount: string
+  /** Yerel kur farkı; yalnızca hesaplanır, cariye yazılmaz (kur farkı faturası v1.1) */
+  readonly fxDiff: string
+  readonly debit: { readonly docType: string; readonly docId: string; readonly docNo: string }
+  readonly credit: { readonly docType: string; readonly docId: string; readonly docNo: string }
+}
+
 export interface PartnerStatementDto {
   readonly partnerId: string
   readonly partnerCode: string

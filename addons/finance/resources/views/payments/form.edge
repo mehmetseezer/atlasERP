@@ -1,0 +1,147 @@
+{{-- Finans · Tahsilat / ödeme kaydı (kimlik bandı, Genel, fatura dağıtımı, kapatmalar, iptal) --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@let(undoUrl = canUndo ? links.undo : null)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? k.single : 'Yeni ' + k.single.toLocaleLowerCase('tr'), active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
+      ...(canPost || canCancel ? [{ caption: 'Süreç', items: [...(canPost ? [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] : []), ...(canCancel ? [{ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' }] : [])] }] : [])
+    ]
+  })
+  @if(doc)
+    @each(action in ['post', 'delete'])
+      <form id="act-{{ action }}" method="POST" action="{{ links.act(action) }}" data-turbo="false" hidden
+        @if(action === 'delete')
+          data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil"
+        @end
+      >
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', {
+      number: doc.number || 'Taslak',
+      title: doc.partnerName,
+      variant: doc.status === 'posted' ? 'primary' : 'neutral',
+      badge: badge,
+      meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-wallet', text: doc.accountName }, ...(doc.isAdvance ? [{ icon: 'ti ti-clock', text: 'Avans' }] : []), ...(doc.reference ? [{ icon: 'ti ti-tag', text: doc.reference }] : [])],
+      figs: [{ label: 'Tutar', value: text.amount, sub: text.local || (text.residual ? 'Dağıtılmamış ' + text.residual : '') }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('finance::partials/_messages')
+  @if(doc && doc.status === 'cancelled')
+    @!component('ui::components/alert', { variant: 'neutral', message: 'Kayıt iptal edildi. Gerekçe: ' + doc.cancelReason, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea__main">
+  <form id="header-form" class="ax-workarea__main" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Cari' })
+          @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: v.partnerId, options: options.partners, searchable: true, placeholder: 'Cari seçin', required: true, disabled: !editable, error: err('partnerId') })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: v.date, disabled: !editable, error: err('date'), hint: doc ? '' : 'Boş bırakılırsa bugün.' })
+        @end
+        @component('ui::components/field_group', { title: 'Para' })
+          @!component('ui::components/select', { name: 'account', label: 'Kasa / banka hesabı', value: v.account, options: options.accounts, searchable: true, placeholder: 'Hesap seçin', required: true, disabled: !editable, error: err('account') || err('method'), hint: options.accounts.length ? 'Para birimi ve ödeme yöntemi hesaptan gelir.' : 'Önce Kasa ve banka menüsünden kasa ya da banka hesabı tanımlayın.' })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar', value: v.amount, required: true, readonly: !editable, error: err('amount'), attributes: { inputmode: 'decimal' } })
+          @if(editable)
+            @!component('ui::components/checkbox', { name: 'isAdvance', value: 'true', checked: v.isAdvance === 'true', label: 'Avans', description: 'Faturalara otomatik dağıtılmaz.' })
+            @if(err('isAdvance'))
+              <p class="ax-field__error">{{ err('isAdvance') }}</p>
+            @end
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Açıklama' })
+          @!component('ui::components/input', { name: 'reference', label: 'Referans', value: v.reference, readonly: !editable, error: err('reference'), hint: 'Dekont veya makbuz no' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: v.notes, rows: 2, readonly: !editable, error: err('notes') })
+        @end
+      </div>
+    @end
+    @if(editable && !doc)
+      {{-- Faturadan gelen dağıtım (tek fatura) --}}
+      @each(key in Object.keys(v).filter((x) => x.startsWith('alloc_')))
+        @if(err(key))
+          @!component('ui::components/alert', { variant: 'danger', message: 'Fatura dağıtımı: ' + err(key), layout: 'singleline' })
+        @end
+        <div style="max-width: 320px; margin-top: 12px">
+          @!component('ui::components/input', { name: key, label: 'Bu faturaya dağıtılacak tutar', value: v[key], attributes: { inputmode: 'decimal' } })
+        </div>
+      @end
+    @end
+    @if(editable && doc)
+      @component('ui::components/accordion', { title: 'Fatura dağıtımı', open: true, summary: [{ label: 'Açık kalem', value: String(candidates.length) }] })
+        @if(candidates.length)
+          <p class="ax-muted" style="margin: 0 0 12px">Boş bırakırsanız kesinleştirirken en eski vadeden başlanarak otomatik kapatılır (Finans ayarları). Tutar girerseniz yalnızca girdikleriniz kapanır, artan avans kalır.</p>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Fatura</th>
+              <th scope="col">Tarih</th>
+              <th scope="col">Vade</th>
+              <th scope="col" class="ax-num">Açık tutar ({{ doc.currencyCode }})</th>
+              <th scope="col">Dağıtılacak</th>
+            @end
+            @each(c in candidates)
+              <tr>
+                <td><a href="{{ c.href }}">{{ c.no }}</a></td>
+                <td style="white-space: nowrap">{{ c.date }}</td>
+                <td style="white-space: nowrap">{{ c.due }}</td>
+                <td class="ax-num">{{ c.residual }}</td>
+                <td style="min-width: 140px">
+                  @!component('ui::components/input', { name: c.key, value: v[c.key] || '', error: err(c.key), size: 'sm', attributes: { inputmode: 'decimal', 'aria-label': c.no + ' için dağıtılacak tutar' } })
+                </td>
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Carinin bu para biriminde açık faturası yok; tutar avans olarak kalır.</p>
+        @end
+      @end
+    @end
+  </form>
+  @if(doc && doc.status !== 'draft')
+    <section id="settlements">
+      @component('ui::components/accordion', { title: 'Kapatılan faturalar', open: true, summary: [{ label: 'Kapatma', value: String(settlements.length) }, ...(text.residual ? [{ label: 'Dağıtılmamış', value: text.residual }] : [])] })
+        @if(settlements.length)
+          @include('finance::partials/_settlements')
+        @else
+          <p class="ax-muted" style="margin: 0">Kapatılan fatura yok.</p>
+        @end
+        @if(text.residual)
+          <div style="margin-top: 12px">
+            @!component('ui::components/button', { text: 'Cari hesapta kapat', icon: 'ti ti-link', variant: 'secondary', size: 'sm', href: text.partnerHref + '#open-items' })
+          </div>
+        @end
+      @end
+    </section>
+  @end
+  @if(canCancel)
+    <section id="cancel">
+      @component('ui::components/accordion', { title: 'Kaydı iptal et', open: !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Kapatmalar geri alınır, faturalar yeniden açılır; cari hesaba ve kasa/bankaya ters kayıt yazılır.</p>
+        <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'İptal' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: k.single + ' kaydını iptal et', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+  </div>
+@end

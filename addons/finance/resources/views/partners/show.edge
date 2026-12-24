@@ -1,3 +1,5 @@
+@let(err = (key) => failure && failure.fields[key])
+@let(undoUrl = canSettle ? links.undo : null)
 {{-- Finans · Cari ekstre (açılış, hareketler, yürüyen bakiye, kapanış) --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Cari ekstre', active: true }], groups: [] })
@@ -6,6 +8,7 @@
     breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar', url: links.index }, { label: 'Cari ekstre' }],
     meta: [{ text: s.partnerCode }, { text: text.period }, { text: 'TRY' }]
   })
+  @include('finance::partials/_messages')
   <form method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
     @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
     @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
@@ -46,4 +49,55 @@
   @else
     <p class="ax-muted">Bu dönemde hareket yok.</p>
   @end
+  <div class="ax-workarea__main" style="margin-top: 16px">
+  <section id="open-items">
+    @component('ui::components/accordion', { title: 'Açık kalemler', open: true, summary: [{ label: 'Kalem', value: String(openItems.length) }] })
+      @if(openItems.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Belge</th>
+            <th scope="col">Vade</th>
+            <th scope="col" class="ax-num">Açık borç</th>
+            <th scope="col" class="ax-num">Açık alacak</th>
+          @end
+          @each(i in openItems)
+            <tr>
+              <td>{{ i.docText }} <span class="ax-mono">{{ i.no }}</span></td>
+              <td style="white-space: nowrap">{{ i.due }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ i.debit }}</td>
+              <td class="ax-num" style="white-space: nowrap">{{ i.credit }}</td>
+            </tr>
+          @end
+        @end
+        @if(canSettle && debitOptions.length && creditOptions.length)
+          <form method="POST" action="{{ links.settle }}" data-turbo="false" style="margin: 12px 0 16px">
+            {{ csrfField() }}
+            @!component('ui::components/button', { text: 'Otomatik kapat', icon: 'ti ti-link', variant: 'secondary', type: 'submit' })
+            <span class="ax-muted" style="margin-left: 8px">Açık tahsilat ve ödemeleri en eski vadeli faturadan başlayarak dağıtır.</span>
+          </form>
+          <form method="POST" action="{{ links.match }}" data-turbo="false">
+            {{ csrfField() }}
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Elle kapat' })
+                @!component('ui::components/select', { name: 'debitEntryId', label: 'Borç hareketi', value: values.debitEntryId, options: debitOptions, searchable: true, required: true, error: err('debitEntryId') })
+                @!component('ui::components/select', { name: 'creditEntryId', label: 'Alacak hareketi', value: values.creditEntryId, options: creditOptions, searchable: true, required: true, error: err('creditEntryId') })
+                @!component('ui::components/input', { name: 'amount', label: 'Tutar', value: values.amount, error: err('amount'), hint: 'Boşsa kapanabilecek en yüksek tutar.', attributes: { inputmode: 'decimal' } })
+                <div>
+                  @!component('ui::components/button', { text: 'Kapat', icon: 'ti ti-check', variant: 'secondary', type: 'submit' })
+                </div>
+              @end
+            </div>
+          </form>
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Açık kalem yok.</p>
+      @end
+    @end
+  </section>
+  @if(settlements.length)
+    @component('ui::components/accordion', { title: 'Kapatmalar', open: false, summary: [{ label: 'Kapatma', value: String(settlements.length) }] })
+      @include('finance::partials/_settlements')
+    @end
+  @end
+  </div>
 @end

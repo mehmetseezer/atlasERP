@@ -1,12 +1,28 @@
 import type { PublisherRegistry } from '@atlas/sdk'
 import {
+  BankTransferCancelledV1,
+  BankTransferPostedV1,
+  CashEntryCancelledV1,
+  CashEntryPostedV1,
   InvoiceCancelledV1,
   InvoicePostedV1,
+  PaymentCancelledV1,
+  PaymentPostedV1,
+  parseCashEntryCancelledV1,
+  parseCashEntryPostedV1,
   parseInvoiceCancelledV1,
   parseInvoicePostedV1,
+  parsePaymentCancelledV1,
+  parsePaymentPostedV1,
 } from '../../contracts/index.ts'
 
 export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: InvoicePostedV1, validate: parseInvoicePostedV1 })
   publish.register({ event: InvoiceCancelledV1, validate: parseInvoiceCancelledV1 })
+  publish.register({ event: PaymentPostedV1, validate: parsePaymentPostedV1 })
+  publish.register({ event: PaymentCancelledV1, validate: parsePaymentCancelledV1 })
+  publish.register({ event: CashEntryPostedV1, validate: parseCashEntryPostedV1 })
+  publish.register({ event: CashEntryCancelledV1, validate: parseCashEntryCancelledV1 })
+  publish.register({ event: BankTransferPostedV1, validate: parseCashEntryPostedV1 })
+  publish.register({ event: BankTransferCancelledV1, validate: parseCashEntryCancelledV1 })
 }

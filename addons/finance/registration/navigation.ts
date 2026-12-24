@@ -58,6 +58,73 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           },
         ],
       },
+      {
+        id: 'finance.payments',
+        label: 'Tahsilat ve ödeme',
+        icon: 'ti ti-cash',
+        route: 'receipts.index',
+        permission: 'finance.payment.read',
+        children: [
+          {
+            id: 'finance.receipt-list',
+            label: 'Tahsilatlar',
+            icon: 'ti ti-arrow-down',
+            route: 'receipts.index',
+            permission: 'finance.payment.read',
+          },
+          {
+            id: 'finance.payment-list',
+            label: 'Ödemeler',
+            icon: 'ti ti-arrow-up',
+            route: 'payments.index',
+            permission: 'finance.payment.read',
+          },
+        ],
+      },
+      {
+        id: 'finance.treasury',
+        label: 'Kasa ve banka',
+        icon: 'ti ti-building-bank',
+        route: 'cash-entries.index',
+        children: [
+          {
+            id: 'finance.cashboxes',
+            label: 'Kasalar',
+            icon: 'ti ti-wallet',
+            route: 'cashboxes.index',
+            permission: 'finance.cash.read',
+          },
+          {
+            id: 'finance.bank-accounts',
+            label: 'Banka hesapları',
+            icon: 'ti ti-building-bank',
+            route: 'bank-accounts.index',
+            permission: 'finance.bank.read',
+          },
+          {
+            id: 'finance.cash-entries',
+            label: 'Fişler ve virman',
+            icon: 'ti ti-receipt',
+            route: 'cash-entries.index',
+          },
+        ],
+      },
+      {
+        id: 'finance.setup',
+        label: 'Kurulum',
+        icon: 'ti ti-settings',
+        route: 'settings.show',
+        permission: 'finance.settings.manage',
+        children: [
+          {
+            id: 'finance.settings',
+            label: 'Finans ayarları',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'finance.settings.manage',
+          },
+        ],
+      },
     ],
   })
 }

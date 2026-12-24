@@ -1,6 +1,6 @@
 /** Finans · Çalışma alanı: onay bekleyen ve taslak faturalar, vadesi geçen alacak ve borçlar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListInvoices, ListPartnerBalances, ListVendorBills } from '../../../contracts/index.ts'
+import { ListInvoices, ListPartnerBalances, ListPayments, ListVendorBills } from '../../../contracts/index.ts'
 import { trMoney } from '../form-errors.ts'
 
 interface Tile {
@@ -11,10 +11,13 @@ interface Tile {
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [canInvoices, canBills, canLedger] = await Promise.all([
+  const [canInvoices, canBills, canLedger, canPayments, canCash, canBank] = await Promise.all([
     ctx.can('finance.invoice.read'),
     ctx.can('finance.vendor-bill.read'),
     ctx.can('finance.ledger.read'),
+    ctx.can('finance.payment.read'),
+    ctx.can('finance.cash.read'),
+    ctx.can('finance.bank.read'),
   ])
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
@@ -68,6 +71,30 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     })
     links.push({ label: 'Cari hesaplar', href: ctx.url('partners.index') })
   }
+  if (canPayments) {
+    for (const [direction, route, title] of [
+      ['in', 'receipts', 'tahsilat'],
+      ['out', 'payments', 'ödeme'],
+    ] as const) {
+      const docs = await ctx.queries.ask(ListPayments, { direction })
+      const href = ctx.url(`${route}.index`)
+      tiles.push({
+        title: `Taslak ${title}`,
+        value: String(docs.filter((d) => d.status === 'draft').length),
+        icon: 'ti ti-cash',
+        href: `${href}?status=draft`,
+      })
+      tiles.push({
+        title: `Dağıtılmamış ${title}`,
+        value: String(docs.filter((d) => Number(d.residual) > 0).length),
+        icon: 'ti ti-link',
+        href: `${href}?open=1`,
+      })
+      links.push({ label: direction === 'in' ? 'Tahsilatlar' : 'Ödemeler', href })
+    }
+  }
+  if (canCash) links.push({ label: 'Kasalar', href: ctx.url('cashboxes.index') })
+  if (canBank) links.push({ label: 'Banka hesapları', href: ctx.url('bank-accounts.index') })
   return respond.view('finance::workspace', {
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],

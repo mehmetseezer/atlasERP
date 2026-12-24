@@ -1,0 +1,88 @@
+{{-- Finans · Kasa / banka hesabı kartı ve hareketleri --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? k.single : 'Yeni ' + k.single.toLocaleLowerCase('tr'), active: true }],
+    groups: locked ? [] : [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'account-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] },
+      ...(doc && doc.isActive ? [{ caption: 'İşlem', items: [{ text: 'Yeni fiş', icon: 'ti ti-receipt', href: links.entry }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: doc ? doc.name : 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: balance ? [{ text: 'Bakiye ' + balance }] : [] })
+  @include('finance::partials/_messages')
+  <div class="ax-workarea__main">
+  <form id="account-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: v.code, required: true, readonly: locked, error: err('code') })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: v.name, required: true, readonly: locked, error: err('name') })
+          @!component('ui::components/checkbox', { name: 'isActive', value: 'true', checked: v.isActive === 'true', disabled: locked, label: 'Etkin' })
+        @end
+        @if(k.kind === 'bank')
+          @component('ui::components/field_group', { title: 'Hesap' })
+            @!component('ui::components/select', { name: 'type', label: 'Hesap türü', value: v.type, options: options.types, disabled: locked, error: err('type'), hint: 'POS hesabı tahsilat, kredi kartı ödeme alır.' })
+            @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: options.currencies.length > 8, disabled: locked, error: err('currencyCode') })
+            @!component('ui::components/input', { name: 'iban', label: 'IBAN', value: v.iban, readonly: locked, error: err('iban') })
+          @end
+          @component('ui::components/field_group', { title: 'Banka' })
+            @!component('ui::components/select', { name: 'bankId', label: 'Banka', value: v.bankId, options: options.banks, searchable: true, disabled: locked, error: err('bankId') })
+            @!component('ui::components/input', { name: 'branch', label: 'Şube', value: v.branch, readonly: locked, error: err('branch') })
+            @!component('ui::components/input', { name: 'accountNo', label: 'Hesap no', value: v.accountNo, readonly: locked, error: err('accountNo') })
+          @end
+        @else
+          @component('ui::components/field_group', { title: 'Kasa' })
+            @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: options.currencies.length > 8, disabled: locked, error: err('currencyCode') })
+            @!component('ui::components/select', { name: 'responsibleUserId', label: 'Kasa sorumlusu', value: v.responsibleUserId, options: options.users, searchable: true, placeholder: 'Atanmamış', disabled: locked, error: err('responsibleUserId'), hint: 'Atanırsa kasayı yalnızca sorumlusu ve bütün kasaları görme izni olanlar görür.' })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+  @if(doc)
+    @component('ui::components/accordion', { title: 'Hareketler', open: true })
+      @if(movements)
+        <form method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+          @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', variant: 'secondary', type: 'submit' })
+        </form>
+        @!component('ui::components/kv_list', { items: [{ label: 'Açılış', value: movements.opening }, { label: 'Giriş', value: movements.totalIn }, { label: 'Çıkış', value: movements.totalOut }, { label: 'Kapanış', value: movements.closing }] })
+        <div style="height: 12px"></div>
+        @if(movements.rows.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Tarih</th>
+              <th scope="col">Belge</th>
+              <th scope="col">Açıklama</th>
+              <th scope="col" class="ax-num">Giriş</th>
+              <th scope="col" class="ax-num">Çıkış</th>
+              <th scope="col" class="ax-num">Bakiye</th>
+            @end
+            @each(m in movements.rows)
+              <tr>
+                <td style="white-space: nowrap">{{ m.date }}</td>
+                <td class="ax-mono" style="white-space: nowrap">{{ m.no }}</td>
+                <td>{{ m.description }}</td>
+                <td class="ax-num">{{ m.in }}</td>
+                <td class="ax-num">{{ m.out }}</td>
+                <td class="ax-num">{{ m.balance }}</td>
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Bu dönemde hareket yok.</p>
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Banka bakiyesi ve hareketlerini görme izniniz yok.</p>
+      @end
+    @end
+  @end
+  </div>
+@end

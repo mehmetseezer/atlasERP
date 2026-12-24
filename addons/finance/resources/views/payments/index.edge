@@ -1,0 +1,51 @@
+{{-- Finans · Tahsilatlar / ödemeler listesi (avans süzgeciyle) --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.payment-posted.v1', 'finance.payment-cancelled.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: k.plural, active: true }],
+    groups: [
+      { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni ' + k.single.toLocaleLowerCase('tr'), icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Görünüm', items: filtered ? [{ text: 'Süzgeci kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] },
+      { caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: k.plural,
+    breadcrumbs: [{ label: 'Finans' }, { label: k.plural }],
+    meta: [{ text: rows.length + ' kayıt' }, ...(filtered ? [{ text: active }] : [])],
+    view: { label: active, items: views }
+  })
+  @include('finance::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Kasa / banka</th>
+        <th scope="col" class="ax-num">Tutar</th>
+        <th scope="col" class="ax-num">Dağıtılmamış</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.partner }} <span class="ax-muted" style="white-space: nowrap">{{ r.partnerCode }}</span></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.account }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.amount }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.residual }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-cash',
+      title: filtered ? 'Bu görünümde kayıt yok' : 'Henüz kayıt yok',
+      description: k.direction === 'in' ? 'Müşteriden gelen parayı kaydedin; açık faturaları en eski vadeden başlayarak kapatır.' : 'Tedarikçiye yapılan ödemeyi kaydedin; açık faturaları en eski vadeden başlayarak kapatır.'
+    })
+  @end
+@end

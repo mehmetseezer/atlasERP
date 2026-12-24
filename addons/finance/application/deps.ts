@@ -1,4 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
+import type { HandlerContext } from '@atlas/sdk'
 import type { InvoiceType } from '../domain/invoice.ts'
 import type { Approvals, Modules, Partners, Products, References } from './ports/catalog.ts'
 import type { FinanceTables } from './tables.ts'
@@ -42,3 +43,22 @@ export const SEQUENCES: Record<InvoiceType, { code: string; pattern: string; res
     label: 'Alış iade faturası',
   },
 }
+
+export const PAYMENT_RESOURCE = 'finance.payment'
+export const CASH_ENTRY_RESOURCE = 'finance.cash-entry'
+export const PAYMENT_SEQUENCES = {
+  in: { code: 'finance.receipt', pattern: 'TH-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Tahsilat' },
+  out: { code: 'finance.payment', pattern: 'OD-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Ödeme' },
+} as const
+/** Kasa fişi, banka hareketi ve virman aynı seriyi kullanır. */
+export const CASH_ENTRY_SEQUENCE = {
+  code: 'finance.cash-entry',
+  pattern: 'KF-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Kasa ve banka fişi',
+} as const
+
+type Caller = Pick<HandlerContext, 'principal' | 'can'>
+/** Handler içi ek izin (sistem işlemleri serbest). */
+export const allowed = async (ctx: Caller, permission: string) =>
+  ctx.principal?.kind === 'system' || (await ctx.can(permission))

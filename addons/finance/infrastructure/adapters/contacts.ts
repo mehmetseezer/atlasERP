@@ -62,13 +62,21 @@ export function contactsPartners(bus: () => QueryBus): Partners {
  */
 export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceTables): void {
   extensions.decide(PartnerDeleteCheck, async ({ partnerId }) => {
-    const used = (await t.invoices.count({ partner_id: partnerId })) + (await t.ledger.count({ partner_id: partnerId }))
-    return used > 0 ? deny('Carinin faturaları veya cari hareketleri var; silmek yerine pasife alın.') : allow
+    const used =
+      (await t.invoices.count({ partner_id: partnerId })) +
+      (await t.ledger.count({ partner_id: partnerId })) +
+      (await t.payments.count({ partner_id: partnerId }))
+    return used > 0
+      ? deny('Carinin faturaları, tahsilat/ödeme kayıtları veya cari hareketleri var; silmek yerine pasife alın.')
+      : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
     const open = (await t.invoices.find({ partner_id: partnerId })).filter(
       (i) => i.status === 'draft' || i.status === 'pending_approval'
     )
+    const payments = await t.payments.count({ partner_id: partnerId, status: 'draft' })
+    if (payments)
+      return deny(`Birleşecek carinin taslak tahsilat/ödeme kaydı var (${payments}). Önce kesinleştirin veya silin.`)
     return open.length
       ? deny(`Birleşecek carinin taslak faturaları var (${open.length}). Önce kesinleştirin veya silin.`)
       : allow

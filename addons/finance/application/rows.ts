@@ -1,4 +1,11 @@
 /** Finans tablolarının satır biçimleri (infrastructure/migrations ile aynı). */
+import type {
+  BankAccountType,
+  DocumentStatus,
+  EntryType,
+  PaymentDirection,
+  PaymentMethod,
+} from '../domain/settlement.ts'
 import type { Direction, InvoiceStatus, InvoiceType } from '../domain/invoice.ts'
 
 export type InvoiceRow = {
@@ -115,4 +122,142 @@ export type LedgerRow = {
   residual: string
   is_opening: number
   created_at: string
+}
+
+export type CashboxRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  currency_code: string
+  responsible_user_id: string | null
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type BankAccountRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  bank_id: string | null
+  branch: string
+  iban: string
+  account_no: string
+  currency_code: string
+  type: BankAccountType
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type CashEntryRow = {
+  id: string
+  company_id: string
+  number: string | null
+  date: string
+  type: EntryType
+  status: DocumentStatus
+  cashbox_id: string | null
+  bank_account_id: string | null
+  target_cashbox_id: string | null
+  target_bank_account_id: string | null
+  currency_code: string
+  rate: string
+  amount: string
+  amount_local: string
+  description: string
+  cancel_reason: string
+  posted_at: string
+  posted_by: string | null
+  cancelled_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PaymentRow = {
+  id: string
+  company_id: string
+  number: string | null
+  direction: PaymentDirection
+  status: DocumentStatus
+  partner_id: string
+  date: string
+  method: PaymentMethod
+  cashbox_id: string | null
+  bank_account_id: string | null
+  currency_code: string
+  rate: string
+  amount: string
+  amount_local: string
+  residual: string
+  is_advance: number
+  reference: string
+  notes: string
+  source_module: string
+  source_type: string
+  source_id: string
+  idempotency_key: string | null
+  cancel_reason: string
+  posted_at: string
+  posted_by: string | null
+  cancelled_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type AllocationRow = {
+  id: string
+  company_id: string
+  payment_id: string
+  invoice_id: string
+  installment_id: string | null
+  amount: string
+}
+
+export type ReconciliationRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  debit_entry_id: string
+  debit_installment_id: string | null
+  credit_entry_id: string
+  credit_installment_id: string | null
+  currency_code: string
+  amount: string
+  amount_currency: string
+  fx_diff: string
+  date: string
+  auto: number
+  created_at: string
+}
+
+export type MoneyMoveRow = {
+  id: string
+  company_id: string
+  account_type: 'cashbox' | 'bank'
+  account_id: string
+  date: string
+  doc_type: 'payment' | 'payment_cancel' | 'entry' | 'entry_cancel'
+  doc_id: string
+  doc_no: string
+  description: string
+  currency_code: string
+  amount_in: string
+  amount_out: string
+  created_at: string
+}
+
+export type SettingsRow = {
+  id: string
+  company_id: string
+  auto_reconcile: number
+  allow_negative_cash: number
+  version: number
+  updated_at: string
 }

@@ -217,10 +217,13 @@
         "note": "Komut ConflictError (HTTP 409) döner; ekranda kesinleşmiş fatura salt okunurdur."
       },
       "4": {
-        "pending": "Tahsilat ve FIFO kapatma ikinci dilimde."
+        "tests": [
+          "apps/server/tests/finance-payments.e2e.test.ts::3 açık faturalı cariye gelen tahsilat FIFO ile en eski faturadan başlayarak kapatır; artan tutar avans kalır (kabul 4)",
+          "addons/finance/tests/unit/settlement.test.ts::vadesi en eski faturadan başlar; artan tutar avans kalır"
+        ]
       },
       "5": {
-        "pending": "Döviz kapatma ve kur farkı v1.1 diliminde."
+        "pending": "Kur farkı kapatmada hesaplanıp saklanır (finance-payments.e2e.test.ts); kur farkı faturası taslağı v1.1 diliminde."
       },
       "6": {
         "tests": [

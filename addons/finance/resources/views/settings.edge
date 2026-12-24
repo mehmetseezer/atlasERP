@@ -1,0 +1,20 @@
+{{-- Finans · Kurulum · Finans ayarları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Finans ayarları', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }] })
+  @!component('ui::components/page_header', { title: 'Finans ayarları', breadcrumbs: [{ label: 'Finans' }, { label: 'Kurulum' }, { label: 'Finans ayarları' }] })
+  @include('finance::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ settings.version }}" />
+    @component('ui::components/accordion', { title: 'Tahsilat, ödeme ve kasa', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kapatma' })
+          @!component('ui::components/checkbox', { name: 'autoReconcile', value: 'true', checked: settings.autoReconcile, label: 'Otomatik kapatma', description: 'Dağıtımı girilmeyen tahsilat ve ödeme, kesinleşince açık faturaları en eski vadeden başlayarak kapatır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Kasa' })
+          @!component('ui::components/checkbox', { name: 'allowNegativeCash', value: 'true', checked: settings.allowNegativeCash, label: 'Kasa eksi bakiyeye düşebilsin', description: 'Kapalıyken kasada olmayan para çıkışı engellenir.' })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -1,0 +1,76 @@
+{{-- Finans · Kasa / banka fişi ve virman --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Fiş' : 'Yeni fiş', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entry-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
+      ...((editable && doc) || canCancel ? [{ caption: 'Süreç', items: canCancel ? [{ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' }] : [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] }] : [])
+    ]
+  })
+  @if(doc)
+    @each(action in ['post', 'delete'])
+      <form id="act-{{ action }}" method="POST" action="{{ links.act(action) }}" data-turbo="false" hidden
+        @if(action === 'delete')
+          data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil"
+        @end
+      >
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', { number: doc.number || 'Taslak', title: text.type, variant: doc.status === 'posted' ? 'primary' : 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-wallet', text: doc.targetName ? doc.accountName + ' → ' + doc.targetName : doc.accountName }], figs: [{ label: 'Tutar', value: text.amount }] })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni kasa / banka fişi', breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka fişleri', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('finance::partials/_messages')
+  @if(doc && doc.status === 'cancelled')
+    @!component('ui::components/alert', { variant: 'neutral', message: 'Fiş iptal edildi. Gerekçe: ' + doc.cancelReason, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea__main">
+  <form id="entry-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İşlem' })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: v.type, options: options.types, required: true, disabled: !editable, error: err('type') })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: v.date, disabled: !editable, error: err('date'), hint: doc ? '' : 'Boş bırakılırsa bugün.' })
+        @end
+        @component('ui::components/field_group', { title: 'Hesap' })
+          @!component('ui::components/select', { name: 'account', label: 'Kasa / banka hesabı', value: v.account, options: options.accounts, searchable: true, required: true, disabled: !editable, error: err('account'), hint: 'Virmanda paranın çıktığı hesap.' })
+          @!component('ui::components/select', { name: 'target', label: 'Hedef hesap', value: v.target, options: options.accounts, searchable: true, placeholder: 'Yalnızca virmanda', disabled: !editable, error: err('target') })
+        @end
+        @component('ui::components/field_group', { title: 'Tutar' })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar', value: v.amount, required: true, readonly: !editable, error: err('amount'), attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: v.description, readonly: !editable, error: err('description') })
+        @end
+      </div>
+    @end
+  </form>
+  @if(canCancel)
+    <section id="cancel">
+      @component('ui::components/accordion', { title: 'Fişi iptal et', open: !!err('reason') })
+        <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'İptal' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2, required: true, error: err('reason'), hint: 'Hesaba ters kayıt yazılır.' })
+              <div>
+                @!component('ui::components/button', { text: 'Fişi iptal et', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+  </div>
+@end

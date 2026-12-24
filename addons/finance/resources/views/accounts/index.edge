@@ -1,0 +1,38 @@
+{{-- Finans · Kasalar / banka hesapları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: k.plural, active: true }],
+    groups: [{ caption: 'Kayıt', items: canManage ? [{ text: 'Yeni ' + k.single.toLocaleLowerCase('tr'), icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+  })
+  @!component('ui::components/page_header', { title: k.plural, breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: k.plural }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        @if(k.kind === 'bank')
+          <th scope="col">Tür</th>
+        @end
+        <th scope="col">{{ k.kind === 'bank' ? 'IBAN / hesap no' : 'Sorumlu' }}</th>
+        <th scope="col" class="ax-num">Bakiye</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td class="ax-mono">{{ r.code }}</td>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          @if(k.kind === 'bank')
+            <td>{{ r.type }}</td>
+          @end
+          <td style="white-space: nowrap">{{ r.info }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.balance }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.isActive ? 'Etkin' : 'Pasif', variant: r.isActive ? 'success' : 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: k.icon, title: 'Henüz ' + k.single.toLocaleLowerCase('tr') + ' yok', description: 'Tahsilat ve ödeme girebilmek için en az bir kasa ya da banka hesabı tanımlayın.' })
+  @end
+@end

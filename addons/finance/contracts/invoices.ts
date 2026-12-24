@@ -6,6 +6,7 @@
  * Tutarlar belge para biriminde ondalık metindir ("1250.00"); birim fiyat ölçek 4, miktar ölçek 3.
  */
 import { defineCommand, defineQuery } from '@atlas/sdk'
+import type { SettlementDto } from './ledger.ts'
 
 export type InvoiceTypeDto = 'sale' | 'purchase' | 'sale_return' | 'purchase_return'
 export type InvoiceDirectionDto = 'out' | 'in'
@@ -158,6 +159,8 @@ export interface InvoiceDetailDto extends InvoiceDto {
   readonly lines: readonly InvoiceLineDto[]
   readonly taxes: readonly InvoiceTaxDto[]
   readonly installments: readonly InstallmentDto[]
+  /** Bu faturayı kapatan tahsilat, ödeme veya iade */
+  readonly settlements: readonly SettlementDto[]
 }
 
 export interface InvoiceFilter {

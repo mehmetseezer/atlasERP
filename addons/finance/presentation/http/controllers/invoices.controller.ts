@@ -31,6 +31,7 @@ import {
   type InvoiceLineInput,
   type PartnerBalanceDto,
 } from '../../../contracts/index.ts'
+import { settlementRows } from '../settlements.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
 export const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
@@ -241,7 +242,7 @@ export function invoiceController(direction: 'out' | 'in') {
     extra: FormExtra,
     status?: number
   ): Promise<HttpResponse> {
-    const [lookups, canCreate, canUpdate, canDelete, canPost, canCancel, canLedger] = await Promise.all([
+    const [lookups, canCreate, canUpdate, canDelete, canPost, canCancel, canLedger, canPay] = await Promise.all([
       ctx.queries.ask(GetInvoiceLookups, { direction }),
       ctx.can(k.perm.create),
       ctx.can(k.perm.update),
@@ -249,6 +250,7 @@ export function invoiceController(direction: 'out' | 'in') {
       ctx.can(k.perm.post),
       ctx.can(k.perm.cancel),
       ctx.can('finance.ledger.read'),
+      ctx.can('finance.payment.create'),
     ])
     let balance: PartnerBalanceDto | undefined
     if (doc && canLedger) balance = await ctx.queries.ask(GetPartnerBalance, { partnerId: doc.partnerId })
@@ -258,6 +260,12 @@ export function invoiceController(direction: 'out' | 'in') {
     if (doc) {
       if (s === 'draft' && canPost && doc.lines.length)
         actions.push({ text: 'Kesinleştir', icon: 'ti ti-circle-check', form: 'act-post' })
+      if (s === 'posted' && canPay && Number(doc.residual) > 0)
+        actions.push({
+          text: direction === 'out' ? 'Tahsil et' : 'Öde',
+          icon: 'ti ti-cash',
+          href: `${ctx.url(direction === 'out' ? 'receipts.new' : 'payments.new')}?invoice=${doc.id}`,
+        })
       if (s === 'posted' && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
     }
     const taxName = new Map(lookups.taxes.map((t) => [t.id, t.name]))
@@ -327,6 +335,7 @@ export function invoiceController(direction: 'out' | 'in') {
           amount: trMoney(i.amount),
           residual: trMoney(i.residual),
         })),
+        settlements: settlementRows(doc?.settlements ?? [], doc?.id),
         totals: doc
           ? {
               rows: [

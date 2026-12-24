@@ -54,6 +54,9 @@ export interface References {
   /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
   rate(currencyCode: string, date: string): Promise<string | undefined>
   currencies(): Promise<string[]>
+  banks(): Promise<Array<{ id: string; name: string }>>
+  /** Şirketin etkin kullanıcıları (kasa sorumlusu seçimi) */
+  users(): Promise<Array<{ id: string; name: string }>>
   paymentTerms(): Promise<Array<{ id: string; name: string }>>
   /** Tutarı ödeme koşuluna göre vadelere böler; toplam tutara eşittir. */
   schedule(
