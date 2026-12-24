@@ -3,7 +3,7 @@
  * denetimi, kur, kayıt kuralı "kendi kayıtları" ve DTO dönüşümleri.
  */
 import { AuthorizationError, DomainError, Money, ValidationError, convertMoney } from '@atlas/kernel'
-import { ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
+import { localDate, ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { DocumentHeaderInput, DocumentTotalsDto, OrderLineDto, SalesLineDto } from '../contracts/index.ts'
 import { chainDiscount, parsePercent, percentText, type DocumentTotals } from '../domain/sales.ts'
 import { invoiceableQty, qtyText } from '../domain/fulfilment.ts'
@@ -12,7 +12,7 @@ import type { CustomerRef } from './ports/catalog.ts'
 import type { HeaderRow, LineRow, OrderLineRow } from './rows.ts'
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
-export const today = (ctx: Pick<HandlerContext, 'now'>) => ctx.now().toISOString().slice(0, 10)
+export const today = (ctx: Pick<HandlerContext, 'now'>) => localDate(ctx.now())
 
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`)
@@ -218,7 +218,12 @@ export const toOrderLineDto = (
   qtyReturned: l.qty_returned,
   qtyToInvoice:
     l.type === 'product' && !l.is_optional
-      ? qtyText(invoiceableQty({ qty: l.qty, qtyDelivered: l.qty_delivered, qtyInvoiced: l.qty_invoiced }, policy))
+      ? qtyText(
+          invoiceableQty(
+            { qty: l.qty, qtyDelivered: l.qty_delivered, qtyInvoiced: l.qty_invoiced, qtyWaived: l.qty_waived },
+            policy
+          )
+        )
       : '0',
 })
 

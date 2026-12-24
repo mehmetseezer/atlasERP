@@ -62,6 +62,8 @@ export interface Approvals {
     currency: string
     link: string
   }): Promise<{ id: string; no: string } | undefined>
+  /** İptal edilen belgenin açık talebini kapatır. */
+  cancel(input: { requestId: string; documentId: string; comment: string }): Promise<void>
 }
 
 /** stock (opsiyonel): depolar, mal kabul ve tedarikçiye iade emirleri (Modül Kitapçığı 15.3). */
@@ -95,6 +97,9 @@ export interface Warehouses {
     orderId: string
     lineId: string
     unitCost: string
+    /** Faturanın kapsadığı miktar ve ondan önce faturalanmış miktar (sipariş biriminde) */
+    qty: string
+    skipQty: string
     reason: string
   }): Promise<{ adjusted: number; inventoryValue: string; varianceValue: string } | undefined>
 }

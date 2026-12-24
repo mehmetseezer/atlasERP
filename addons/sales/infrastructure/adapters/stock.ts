@@ -1,7 +1,12 @@
 /** stock komutları (Bölüm 4.4: yalnızca adapters/ içinden). Komut, çağıranın transaction'ına katılır. */
 import { AuthorizationError } from '@atlas/kernel'
-import type { CommandBus } from '@atlas/sdk'
-import { CancelTransferBySource, CreateDeliveryOrder, CreateReceiptOrder } from '@atlas/addon-stock/contracts'
+import type { CommandBus, QueryBus } from '@atlas/sdk'
+import {
+  CancelTransferBySource,
+  CreateDeliveryOrder,
+  CreateReceiptOrder,
+  ListTransfersBySource,
+} from '@atlas/addon-stock/contracts'
 import type { StockOrders } from '../../application/ports/catalog.ts'
 
 const explain = (error: unknown) => {
@@ -13,7 +18,7 @@ const explain = (error: unknown) => {
   return error
 }
 
-export function stockOrders(bus: () => CommandBus): StockOrders {
+export function stockOrders(bus: () => CommandBus, queries: () => QueryBus): StockOrders {
   return {
     async deliver(input) {
       try {
@@ -21,16 +26,32 @@ export function stockOrders(bus: () => CommandBus): StockOrders {
           source: { type: 'sales.order', id: input.orderId, no: input.orderNo },
           partnerId: input.customerId,
           date: input.date,
-          lines: input.lines.map((l) => ({ sourceLineId: l.lineId, variantId: l.variantId, qty: l.qty, ...(l.uomCode ? { uomCode: l.uomCode } : {}) })),
+          ...(input.remainder ? { remainder: true } : {}),
+          lines: input.lines.map((l) => ({
+            sourceLineId: l.lineId,
+            variantId: l.variantId,
+            qty: l.qty,
+            ...(l.uomCode ? { uomCode: l.uomCode } : {}),
+          })),
         })
-        return { transferNo: r.transfer?.number ?? null, skippedLineIds: r.skippedLineIds }
+        return { transferNo: r.transfer?.number ?? null, skippedLineIds: r.skippedLineIds, existing: r.existing }
       } catch (error) {
         throw explain(error)
       }
     },
+    async hasOpenDelivery(orderId) {
+      try {
+        const rows = await queries().ask(ListTransfersBySource, { type: 'sales.order', id: orderId })
+        return rows.some((t) => t.type === 'delivery' && t.status !== 'done' && t.status !== 'cancelled')
+      } catch (error) {
+        if (error instanceof AuthorizationError) return undefined
+        throw error
+      }
+    },
     async cancel(orderId) {
       try {
-        return (await bus().dispatch(CancelTransferBySource, { source: { type: 'sales.order', id: orderId } })).cancelled
+        return (await bus().dispatch(CancelTransferBySource, { source: { type: 'sales.order', id: orderId } }))
+          .cancelled
       } catch (error) {
         throw explain(error)
       }

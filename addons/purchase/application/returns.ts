@@ -5,6 +5,8 @@
  */
 import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
+  draftNumber,
+  issueNumber,
   ID,
   InputReader,
   type CommandHandlerRegistration,
@@ -227,11 +229,12 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
       const o = await loadOrder(deps, ctx, input.orderId)
       assertStatus(['confirmed', 'done'], o.status, 'Yalnızca onaylı veya tamamlanmış siparişten iade açılır.')
       const lines = await buildLines(deps, o.id, input.lines)
+      const id = ctx.newId()
       const now = ctx.now().toISOString()
       const row: ReturnRow = {
-        id: ctx.newId(),
+        id,
         company_id: ctx.companyId!,
-        number: await ctx.sequences.next(RETURN_SEQUENCE.code),
+        number: draftNumber(id),
         order_id: o.id,
         supplier_id: o.supplier_id,
         buyer_user_id: o.buyer_user_id,
@@ -285,8 +288,9 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
     access: R_CREATE,
     validate: ref,
     async handle(input, ctx) {
-      const r = await lockReturn(deps, ctx, input.id)
-      assertStatus(['draft'], r.status, 'Yalnızca taslak iade onaylanabilir.')
+      const draft = await lockReturn(deps, ctx, input.id)
+      assertStatus(['draft'], draft.status, 'Yalnızca taslak iade onaylanabilir.')
+      const r = { ...draft, number: await issueNumber(draft.number, () => ctx.sequences.next(RETURN_SEQUENCE.code)) }
       const lines = await deps.t.returnLines.find({ return_id: r.id }, { orderBy: [['sequence', 'asc']] })
       // Onay anında yeniden denetlenir: taslaktan sonra başka iade onaylanmış olabilir.
       await buildLines(
@@ -297,6 +301,7 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
       )
       const now = ctx.now().toISOString()
       await deps.t.returns.updateVersioned({ id: r.id }, input.version, {
+        number: r.number,
         status: 'confirmed',
         confirmed_at: now,
         updated_at: now,

@@ -214,7 +214,7 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     const first = await app.invoiceSale(o.id)
     expect((await app.getInvoice(first.invoiceId)).lines[0]!.qty).toBe('10')
     const cancel = async () =>
-      app.run('sales.cancel-order.v1', { id: o.id, version: (await app.getSale(o.id)).version })
+      app.run('sales.cancel-order.v1', { id: o.id, version: (await app.getSale(o.id)).version, reason: 'Vazgeçildi' })
     await expect(cancel()).rejects.toThrow(/kesinleşmemiş satış faturası/)
     await app.run('finance.delete-invoice.v1', { id: first.invoiceId })
     const second = await app.invoiceSale(o.id)
@@ -276,7 +276,11 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     const o = await purchase({ billPolicy: 'ordered' })
     const r = await billPurchase(o.id)
     const cancel = async () =>
-      app.run('purchase.cancel-order.v1', { id: o.id, version: (await getPurchase(o.id)).version })
+      app.run('purchase.cancel-order.v1', {
+        id: o.id,
+        version: (await getPurchase(o.id)).version,
+        reason: 'Vazgeçildi',
+      })
     await expect(cancel()).rejects.toThrow(/kesinleşmemiş alış faturası/)
     await app.run('finance.delete-vendor-bill.v1', { id: r.invoiceId })
     await cancel()
@@ -413,16 +417,18 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     expect((await app.getSale(o.id)).lines[0]!.qtyInvoiced).toBe('10')
   })
 
-  it('satış iadesi: faturalanmamış sevkin iadesi beklenir; faturadan elle açılmış iade ikinci kez faturalanmaz', async () => {
+  it('satış iadesi: faturalanmadan dönen mal faturalanmaz; faturadan elle açılmış iade ikinci kez faturalanmaz', async () => {
     const o = await app.sale()
     await move('sales.order', o.id, '5')
-    const r = await returnSale(o, '3')
-    expect(await returnInvoicing(r.id)).toEqual({ canInvoice: false, invoices: [] })
-    await expect(invoiceReturn(r.id)).rejects.toThrow(/kesinleşmiş fatura yok/)
+    const early = await returnSale(o, '2')
+    expect(await returnInvoicing(early.id)).toEqual({ canInvoice: false, invoices: [] })
+    await expect(invoiceReturn(early.id)).rejects.toThrow(/iade faturası gerekmez/)
     const { invoiceId } = await app.invoiceSale(o.id)
-    await expect(invoiceReturn(r.id)).rejects.toThrow(/kesinleşmiş fatura yok/)
+    expect((await app.getInvoice(invoiceId)).lines[0]!.qty).toBe('3')
     const posted = await app.post(invoiceId)
     await app.drain()
+    expect((await returnInvoicing(early.id)).canInvoice).toBe(false)
+    const r = await returnSale(o, '3')
     expect((await returnInvoicing(r.id)).canInvoice).toBe(true)
     const line = (posted.lines[0] as unknown as { id: string }).id
     const manual = await app.run<Invoice>('finance.create-return-invoice.v1', {
@@ -482,6 +488,20 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     })
     return { o, bills, r: await app.run<Return>('purchase.confirm-return.v1', { id: d.id, version: d.version }) }
   }
+
+  it('satın alma: faturası gelmeden iade edilen mal faturalanacak miktardan düşer', async () => {
+    const o = await purchase()
+    await move('purchase.order', o.id, '100')
+    const d = await app.run<Return>('purchase.create-return.v1', {
+      orderId: o.id,
+      lines: [{ orderLineId: o.lines[0]!.id, qty: '30' }],
+    })
+    const r = await app.run<Return>('purchase.confirm-return.v1', { id: d.id, version: d.version })
+    await expect(app.run('purchase.bill-return.v1', { id: r.id })).rejects.toThrow(/iade faturası gerekmez/)
+    const { invoiceId } = await billPurchase(o.id)
+    const bill = await app.q<Invoice>('finance.get-vendor-bill.v1', { id: invoiceId })
+    expect(bill.lines[0]!.qty).toBe('70')
+  })
 
   it('satın alma iadesi: 60 ve 40 olarak faturalanmış siparişten 70 iade iki alış iade taslağı açar', async () => {
     const { bills, r } = await returnedPurchase(
@@ -599,6 +619,8 @@ describe('Siparişten fatura · opsiyonel modüller eksik', () => {
         await app.run('stock.validate-transfer.v1', { id: t!.id, lines: [{ lineId: t!.lines[0]!.id, qtyDone: '10' }] })
         await app.drain()
       }
+      // finance yokken fatura beklenmez: tamamı sevk edilen sipariş tamamlanır.
+      expect((await app.getSale(o.id)).status).toBe('done')
       const d = await app.run<{ id: string; version: number }>('sales.create-return.v1', {
         orderId: o.id,
         lines: [{ orderLineId: o.lines[0]!.id, qty: '2' }],

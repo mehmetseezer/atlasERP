@@ -1,5 +1,5 @@
 /** Cari hesaplar (Modül Kitapçığı finance, "Ekranlar ve menü · Cari"): bakiye listesi, cari ekstre ve yaşlandırma. */
-import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAgingReport,
   GetOpenItems,
@@ -23,7 +23,9 @@ const DOC: Record<string, string> = {
   opening: 'Açılış',
 }
 const docText = (i: OpenItemDto) =>
-  i.invoiceType === 'sale_return' || i.invoiceType === 'purchase_return' ? 'İade faturası' : (DOC[i.docType] ?? i.docType)
+  i.invoiceType === 'sale_return' || i.invoiceType === 'purchase_return'
+    ? 'İade faturası'
+    : (DOC[i.docType] ?? i.docType)
 const side = (v: string) => (Number(v) > 0 ? 'B' : Number(v) < 0 ? 'A' : '')
 const abs = (v: string) => (v.startsWith('-') ? v.slice(1) : v)
 
@@ -45,7 +47,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 const csv = (name: string, header: string[], rows: string[][]): HttpResponse => ({
   kind: 'download',
-  filename: `${name}-${new Date().toISOString().slice(0, 10)}.csv`,
+  filename: `${name}-${localDate(new Date())}.csv`,
   contentType: 'text/csv; charset=utf-8',
   body: toCsv(header, rows),
 })

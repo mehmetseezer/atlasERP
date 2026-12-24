@@ -3,7 +3,7 @@
  * kayıt). Kayıt ekranı: taslakta başlık ve satırlar düzenlenir; hazırda yapılan miktar ve
  * lot/seri girilip doğrulanır.
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
   CheckTransferAvailability,
@@ -250,7 +250,7 @@ export function create(kind: Kind) {
       ...header,
       type: KINDS[kind].types[0],
       warehouseId: warehouses.length === 1 ? warehouses[0]!.id : '',
-      scheduledDate: new Date().toISOString().slice(0, 10),
+      scheduledDate: localDate(new Date()),
     }, {})
   }
 }

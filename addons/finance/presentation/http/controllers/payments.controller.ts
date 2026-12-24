@@ -3,7 +3,7 @@
  * liste (avans süzgeciyle), kayıt (kimlik bandı, Genel, fatura dağıtımı, kapatmalar) ve süreç
  * düğmeleri. İki yön aynı denetleyiciyi paylaşır.
  */
-import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelPayment,
   CreatePayment,
@@ -156,7 +156,7 @@ export function paymentController(direction: 'in' | 'out') {
     const data = await ctx.queries.ask(ExportPayments, filterOf(ctx))
     return {
       kind: 'download',
-      filename: `${k.file}-${new Date().toISOString().slice(0, 10)}.csv`,
+      filename: `${k.file}-${localDate(new Date())}.csv`,
       contentType: 'text/csv; charset=utf-8',
       body: toCsv(
         data.columns.map((c) => c.label),

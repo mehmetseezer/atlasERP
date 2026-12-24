@@ -8,6 +8,7 @@ import {
   ListIncoterms,
   ListPaymentTerms,
   ListWithholdingTypes,
+  CancelApproval,
   RequestApproval,
   ResolveTaxes,
 } from '@atlas/addon-base/contracts'
@@ -51,6 +52,18 @@ export function baseApprovals(bus: () => CommandBus): Approvals {
         if (error instanceof AuthorizationError)
           throw new AuthorizationError(
             'Siparişi onaylamak veya talebi onaya göndermek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; onay kuralları bu izinle denetlenir.',
+            { cause: error }
+          )
+        throw error
+      }
+    },
+    async cancel(input) {
+      try {
+        await bus().dispatch(CancelApproval, input)
+      } catch (error) {
+        if (error instanceof AuthorizationError)
+          throw new AuthorizationError(
+            'Onaydaki belgeyi iptal etmek için rolünüzde "Onay taleplerini görüntüle" (base.approval.read) izni de olmalı; açık onay talebi belgeyle birlikte kapanır.',
             { cause: error }
           )
         throw error

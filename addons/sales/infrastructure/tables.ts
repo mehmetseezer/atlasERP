@@ -1,5 +1,6 @@
 import type { RegisterContext } from '@atlas/sdk'
 import type {
+  CreditRow,
   CustomerTermsRow,
   LineRow,
   LostReasonRow,
@@ -16,6 +17,7 @@ import type {
 
 export function salesTables(data: RegisterContext['data']): SalesTables {
   return {
+    credits: data.table<CreditRow>('sales_order_credits'),
     quotations: data.table<QuotationRow>('sales_quotations'),
     quotationLines: data.table<LineRow>('sales_quotation_lines'),
     orders: data.table<OrderRow>('sales_orders'),

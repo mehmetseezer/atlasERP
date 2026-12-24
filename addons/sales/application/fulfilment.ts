@@ -8,8 +8,22 @@
  * kaynak belge × satır tek kayıttır, aynı belge yeniden gelirse miktar üzerine yazılır.
  */
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded } from '@atlas/kernel'
-import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
-import { OrderConfirmedV1, OrderDoneV1, ReleaseSalesOrderHold, type SalesOrderDetailDto } from '../contracts/index.ts'
+import {
+  ID,
+  InputReader,
+  defineCommand,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  OrderConfirmedV1,
+  OrderDoneV1,
+  ReleaseSalesOrderHold,
+  RequestOrderDelivery,
+  CanRequestOrderDelivery,
+  type SalesOrderDetailDto,
+} from '../contracts/index.ts'
 import {
   belowListLimit,
   creditDecision,
@@ -23,11 +37,12 @@ import {
   qty,
   qtyText,
   uninvoicedShare,
+  waivedQty,
   type FulfilmentLine,
 } from '../domain/fulfilment.ts'
 import { parsePercent, percentText } from '../domain/sales.ts'
-import { assertStatus, assertVisible } from './documents.ts'
-import { LOCAL_CURRENCY, O_FULFIL, O_RELEASE, ORDER_RESOURCE, type SalesDeps } from './deps.ts'
+import { assertStatus, assertVisible, today } from './documents.ts'
+import { LOCAL_CURRENCY, O_CONFIRM, O_FULFIL, O_READ, O_RELEASE, ORDER_RESOURCE, type SalesDeps } from './deps.ts'
 import type { InboundDelivery, InboundInvoice, InboundInvoiceCancel } from './ports/inbound.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { customerTermsRow, loadSettings } from './setup.ts'
@@ -52,6 +67,7 @@ const asFulfilment = (l: OrderLineRow): FulfilmentLine => ({
   qty: l.qty,
   qtyDelivered: l.qty_delivered,
   qtyInvoiced: l.qty_invoiced,
+  qtyWaived: l.qty_waived,
 })
 
 async function lockOrder(deps: SalesDeps, id: string): Promise<OrderRow> {
@@ -59,6 +75,15 @@ async function lockOrder(deps: SalesDeps, id: string): Promise<OrderRow> {
   if (!o) throw new NotFoundError('Sipariş bulunamadı.')
   return o
 }
+
+/** Sevk edilmemiş miktarı olan ürün satırları. */
+const undelivered = (lines: readonly OrderLineRow[]) =>
+  productLines(lines).flatMap((l) => {
+    const rest = qty(l.qty).subtract(qty(l.qty_delivered))
+    return rest.isNegative() || rest.isZero()
+      ? []
+      : [{ lineId: l.id, variantId: l.variant_id!, qty: qtyText(rest), uomCode: l.uom_code ?? '' }]
+  })
 
 /** Kilitli satırın sürümünü artırır: açık formdaki eski sürümle yapılan kayıt reddedilir. */
 const touch = (deps: SalesDeps, ctx: Ctx, o: OrderRow) =>
@@ -342,7 +367,7 @@ async function requestDelivery(deps: SalesDeps, ctx: Ctx, o: OrderRow, products:
     orderId: o.id,
     orderNo: o.number,
     customerId: o.customer_id,
-    date: o.requested_date || ctx.now().toISOString().slice(0, 10),
+    date: o.requested_date || today(ctx),
     lines: products.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '' })),
   })
   if (r.transferNo) await ctx.activity.note(ORDER_RESOURCE, o.id, `Sevk emri ${r.transferNo} açıldı.`)
@@ -415,11 +440,48 @@ async function upsertMove(
     })
 }
 
+/** Satır başına bedeli iade edilecek onaylı iadeler; yerine ürün gönderilenler faturayı değiştirmez. */
+export async function creditReturns(deps: SalesDeps, orderId: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  for (const r of await deps.t.returns.find({ order_id: orderId, status: 'confirmed' })) {
+    if (r.refund_method !== 'credit_note') continue
+    for (const l of await deps.t.returnLines.find({ return_id: r.id }))
+      out.set(l.order_line_id, qtyText(qty(out.get(l.order_line_id) ?? '0').add(qty(l.qty))))
+  }
+  return out
+}
+
 /** Belgede aynı sipariş satırı birden çok kez geçebilir (bölünmüş satır): miktarlar toplanır. */
 function sumByLine(lines: ReadonlyArray<{ readonly lineId: string; readonly qty: string }>) {
   const sums = new Map<string, string>()
   for (const l of lines) sums.set(l.lineId, qtyText(qty(sums.get(l.lineId) ?? '0').add(qty(l.qty))))
   return [...sums].map(([lineId, total]) => ({ lineId, qty: total }))
+}
+
+async function upsertCredit(
+  deps: SalesDeps,
+  ctx: Ctx,
+  orderId: string,
+  lineId: string,
+  source: { readonly documentId: string; readonly documentNo: string },
+  amount: string
+) {
+  const now = ctx.now().toISOString()
+  const existing = await deps.t.credits.findOne({ source_id: source.documentId, order_line_id: lineId })
+  if (existing) await deps.t.credits.update({ id: existing.id }, { qty: amount, updated_at: now })
+  else
+    await deps.t.credits.insert({
+      id: ctx.newId(),
+      company_id: ctx.companyId!,
+      order_id: orderId,
+      order_line_id: lineId,
+      source_id: source.documentId,
+      source_no: source.documentNo,
+      qty: amount,
+      is_cancelled: 0,
+      created_at: now,
+      updated_at: now,
+    })
 }
 
 const sumMoves = (moves: readonly MoveRow[], lineId: string, kind: MoveRow['kind']) =>
@@ -433,11 +495,13 @@ const sumMoves = (moves: readonly MoveRow[], lineId: string, kind: MoveRow['kind
  * Sipariş satırlarının sevk ve fatura miktarlarını hareketlerden yeniden hesaplar, durumları
  * günceller; teslim ve fatura tamamsa sipariş tamamlanır (`done`), fatura iptaliyle geri açılır.
  */
-async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<void> {
+export async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<void> {
   const o = await lockOrder(deps, orderId)
-  const [lines, moves, settings] = await Promise.all([
+  const [lines, moves, credits, returned, settings] = await Promise.all([
     orderLines(deps, orderId),
     deps.t.moves.find({ order_id: orderId }),
+    deps.t.credits.find({ order_id: orderId, is_cancelled: 0 }),
+    creditReturns(deps, orderId),
     loadSettings(deps),
   ])
   await touch(deps, ctx, o)
@@ -450,6 +514,8 @@ async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<vo
       ? sumMoves(moves, l.id, 'delivery')
       : l.qty_delivered
     const invoiced = sumMoves(moves, l.id, 'invoice')
+    const credited = credits.filter((c) => c.order_line_id === l.id).reduce((s, c) => s.add(qty(c.qty)), qty('0'))
+    const waived = waivedQty(returned.get(l.id) ?? '0', qtyText(credited))
     const over = deliveryOverrun(l.qty, delivered, tolerance)
     if (!over.allowed)
       throw new DomainError(
@@ -469,15 +535,20 @@ async function recompute(deps: SalesDeps, ctx: Ctx, orderId: string): Promise<vo
         o.id,
         `Satır ${l.sequence}: sipariş miktarından ${over.over} fazla sevk edildi (tolerans %${settings.delivery_tolerance}).`
       )
-    if (delivered !== l.qty_delivered || invoiced !== l.qty_invoiced)
-      await deps.t.orderLines.update({ id: l.id }, { qty_delivered: delivered, qty_invoiced: invoiced })
-    updated.push({ ...l, qty_delivered: delivered, qty_invoiced: invoiced })
+    if (delivered !== l.qty_delivered || invoiced !== l.qty_invoiced || waived !== l.qty_waived)
+      await deps.t.orderLines.update(
+        { id: l.id },
+        { qty_delivered: delivered, qty_invoiced: invoiced, qty_waived: waived }
+      )
+    updated.push({ ...l, qty_delivered: delivered, qty_invoiced: invoiced, qty_waived: waived })
   }
   const active = productLines(updated).map(asFulfilment)
   const delivery = deliveryStatusOf(active)
   const invoice = invoiceStatusOf(active, o.invoice_policy)
   let status = o.status
-  if (o.status === 'confirmed' && delivery === 'full' && invoice === 'full') status = 'done'
+  // finance kurulu değilse fatura beklenmez (kitapçık "Bağımlılıklar").
+  const billed = invoice === 'full' || !deps.modules.has('finance')
+  if (o.status === 'confirmed' && delivery === 'full' && billed) status = 'done'
   else if (o.status === 'done' && invoice !== 'full' && o.invoice_status === 'full') status = 'confirmed'
   await deps.t.orders.update(
     { id: o.id },
@@ -633,6 +704,10 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
         for (const l of sumByLine(lines.filter((x) => x.orderId === orderId))) {
           if (!lineIds.has(l.lineId))
             throw new DomainError(`${input.documentNo}: ${o.number} siparişinde olmayan satır.`)
+          if (input.isReturn) {
+            await upsertCredit(deps, ctx, o.id, l.lineId, input, l.qty)
+            continue
+          }
           await upsertMove(deps, ctx, {
             order_id: o.id,
             order_line_id: l.lineId,
@@ -655,14 +730,64 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
       const moves = await deps.t.moves.find({ kind: 'invoice', source_id: input.documentId })
       const now = ctx.now().toISOString()
       for (const m of moves) await deps.t.moves.update({ id: m.id }, { is_cancelled: 1, updated_at: now })
-      for (const orderId of new Set(moves.map((m) => m.order_id))) {
+      const credits = await deps.t.credits.find({ source_id: input.documentId })
+      for (const c of credits) await deps.t.credits.update({ id: c.id }, { is_cancelled: 1, updated_at: now })
+      for (const orderId of new Set([...moves, ...credits].map((m) => m.order_id))) {
         await recompute(deps, ctx, orderId)
         await ctx.activity.note(ORDER_RESOURCE, orderId, `${input.documentNo} faturası iptal edildi.`)
       }
     },
   }
 
-  return [release, approval, delivery, invoice, cancelInvoice]
+  const deliver: CommandHandlerRegistration<{ id: string; version: number }, SalesOrderDetailDto> = {
+    command: RequestOrderDelivery,
+    access: O_CONFIRM,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      r.done()
+      return { id, version }
+    },
+    async handle(input, ctx) {
+      const o = await assertVisible(ctx, await lockOrder(deps, input.id), 'sipariş')
+      assertStatus(['confirmed'], o.status, 'Yalnızca onaylı sipariş için sevk emri açılır.')
+      if (!deps.modules.has('stock')) throw new DomainError('Stok modülü kurulu değil; sevk emri açılamaz.')
+      const rest = undelivered(await orderLines(deps, o.id))
+      if (!rest.length) throw new DomainError('Sevk edilecek miktar kalmadı.')
+      await deps.t.orders.updateVersioned({ id: o.id }, input.version, { updated_at: ctx.now().toISOString() })
+      const r = await deps.stock.deliver({
+        orderId: o.id,
+        orderNo: o.number,
+        customerId: o.customer_id,
+        date: o.requested_date > today(ctx) ? o.requested_date : today(ctx),
+        remainder: true,
+        lines: rest,
+      })
+      if (r.existing) throw new DomainError(`Siparişin açık sevk emri var (${r.transferNo}).`)
+      if (r.transferNo)
+        await ctx.activity.note(ORDER_RESOURCE, o.id, `Kalan miktar için sevk emri ${r.transferNo} açıldı.`)
+      return detail(deps, ctx, o.id)
+    },
+  }
+
+  return [release, approval, deliver, delivery, invoice, cancelInvoice]
+}
+
+export function fulfilmentQueryHandlers(deps: SalesDeps) {
+  const canDeliver: QueryHandlerRegistration<{ id: string }, boolean> = {
+    query: CanRequestOrderDelivery,
+    access: O_READ,
+    async handle(input, ctx) {
+      const row = await deps.t.orders.findOne({ id: input.id })
+      if (!row) throw new NotFoundError('Sipariş bulunamadı.')
+      const o = await assertVisible(ctx, row, 'sipariş')
+      if (o.status !== 'confirmed' || !deps.modules.has('stock')) return false
+      if (!undelivered(await orderLines(deps, o.id)).length) return false
+      return (await deps.stock.hasOpenDelivery(o.id)) === false
+    },
+  }
+  return [canDeliver]
 }
 
 export const toMoveDto = (m: MoveRow) => ({

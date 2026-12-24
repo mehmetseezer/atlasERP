@@ -1,5 +1,5 @@
 /** Stok yönetimi · Depo çalışma alanı. Sevk/kabul kutucukları transfer dilimiyle gelir. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetExpiryReport, ListCounts, ListLocations, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
 // atlas:imports
 
@@ -27,7 +27,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     )
   }
   if (await ctx.can('stock.transfer.read')) {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localDate(new Date())
     const open = (await ctx.queries.ask(ListTransfers, {})).filter((t) => t.status === 'ready' || t.status === 'waiting' || t.status === 'draft')
     const count = (f: (t: (typeof open)[number]) => boolean) => String(open.filter(f).length)
     tiles.unshift(

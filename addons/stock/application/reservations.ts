@@ -3,7 +3,7 @@
  * tutulur; kullanılabilir = eldeki − rezerve − karantina/bloke. FEFO açıksa rezervasyon en yakın
  * son kullanma tarihli lottan başlar ve SKT'si geçmiş lot rezerve edilmez.
  */
-import type { HandlerContext } from '@atlas/sdk'
+import { localDate, type HandlerContext } from '@atlas/sdk'
 import { QTY, format, min, parse } from '../domain/decimal.ts'
 import type { StockDeps } from './deps.ts'
 import type { LocationRow, LotRow, QuantRow, ReservationRow } from './rows.ts'
@@ -45,7 +45,7 @@ export const expired = (lot: LotRow | undefined, today: string) => !!lot?.expiry
 export async function reserve(deps: StockDeps, ctx: Ctx, s: StockSettings, all: Map<string, LocationRow>, req: ReserveRequest): Promise<bigint> {
   if (req.qty <= 0n) return 0n
   const lots = new Map((await deps.t.lots.find({ variant_id: req.variantId })).map((l) => [l.id, l]))
-  const today = ctx.now().toISOString().slice(0, 10)
+  const today = localDate(ctx.now())
   const quants = sortForPicking(await pickable(deps, all, req.variantId, req.from), lots, all).filter(
     (q) => free(q) > 0n && !(s.fefo === 1 && q.lot_id && expired(lots.get(q.lot_id), today))
   )

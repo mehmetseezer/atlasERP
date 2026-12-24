@@ -196,7 +196,7 @@ describe('Satış · teklif ve sipariş', () => {
       { variantId, qty: '5' },
       { variantId, qty: '15' },
     ])
-    expect(own.number).toMatch(/^TK-\d{4}-00001$/)
+    expect(own.number).toMatch(/^Taslak /)
     expect(own.lines.map((l) => l.unitPrice)).toEqual(['80.0000', '70.0000'])
     const other = await quotation(plain, [{ variantId, qty: '5' }])
     expect(other.lines[0]).toMatchObject({ unitPrice: '100.0000', listPrice: '100.0000' })
@@ -253,7 +253,7 @@ describe('Satış · teklif ve sipariş', () => {
       version: sent.version,
       optionalLineIds: [chosen.id],
     })
-    expect(result.orderNumber).toMatch(/^SS-\d{4}-\d{5}$/)
+    expect(result.orderNumber).toMatch(/^Taslak /)
     const order = await q<Doc>('sales.get-order.v1', { id: result.orderId })
     expect(order).toMatchObject({ status: 'draft', quotationId: doc.id })
     expect(order.lines).toHaveLength(3)
@@ -302,7 +302,11 @@ describe('Satış · teklif ve sipariş', () => {
     await run('contacts.set-partner-risk-status.v1', { id: special, status: 'blocked', reason: 'Ödeme yok' })
     const blocked = await run<Doc>('sales.create-order.v1', { customerId: special, lines: [{ variantId, qty: '1' }] })
     await expect(run('sales.confirm-order.v1', { id: blocked.id, version: blocked.version })).rejects.toThrow(/Bloke/)
-    const cancelled = await run<Doc>('sales.cancel-order.v1', { id: blocked.id, version: blocked.version })
+    const cancelled = await run<Doc>('sales.cancel-order.v1', {
+      id: blocked.id,
+      version: blocked.version,
+      reason: 'Müşteri bloke',
+    })
     expect(cancelled.status).toBe('cancelled')
     await run('sales.delete-order.v1', { id: blocked.id })
     await expect(q('sales.get-order.v1', { id: blocked.id })).rejects.toThrow(/bulunamadı/)

@@ -2,7 +2,7 @@
  * Ürün çalışma alanı (Modül Kitapçığı product, "Ekranlar"): taslak ürünler, eksik bilgili
  * ürünler, fiyatı olmayan satılabilir ürünler ve son eklenenler.
  */
-import type { QueryHandlerRegistration } from '@atlas/sdk'
+import { localDate, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetProductWorkspace, type ProductWorkspaceDto, type WorkspaceProductDto } from '../contracts/index.ts'
 import { READ, type ProductDeps } from './deps.ts'
 import { inRange } from './pricing.ts'
@@ -33,7 +33,7 @@ export function workspaceQueryHandlers(deps: ProductDeps) {
         deps.t.items.find({}),
       ])
       const now = ctx.now()
-      const today = now.toISOString().slice(0, 10)
+      const today = localDate(now)
       const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
 
       const variantTemplate = new Map(variants.map((v) => [v.id, v.template_id]))

@@ -3,7 +3,7 @@
  * (her sabah, zamanlanmış iş), stoğu tükenen ürün (sevk doğrulanınca) ve eşik üstü sayım farkı
  * (sayım onaylanınca). Alıcılar stok ayarlarındaki "depo sorumluları"dır.
  */
-import { defineJob, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
+import { localDate, defineJob, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
 import { LowStockV1, SendStockAlerts, type StockAlertsResult } from '../contracts/index.ts'
 import { QTY, VALUE, format, parse } from '../domain/decimal.ts'
 import { COUNT_RESOURCE, SETTINGS, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
@@ -81,7 +81,7 @@ export function alertCommandHandlers(deps: StockDeps) {
     validate: () => ({}),
     async handle(_input, ctx) {
       const s = await loadSettings(deps)
-      const today = ctx.now().toISOString().slice(0, 10)
+      const today = localDate(ctx.now())
       const limit = new Date(Date.parse(today) + s.expiry_alert_days * DAY).toISOString().slice(0, 10)
       const all = await locationMap(deps)
       const lots = new Map((await deps.t.lots.find()).filter((l) => l.expiry_date && l.expiry_date <= limit).map((l) => [l.id, l]))

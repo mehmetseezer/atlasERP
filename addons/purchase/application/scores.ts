@@ -10,6 +10,7 @@
  */
 import { divideRounded, ValidationError } from '@atlas/kernel'
 import {
+  localDate,
   defineCommand,
   ID,
   InputReader,
@@ -97,7 +98,7 @@ export async function refreshSupplierScore(
         const expected = l.expected_date || o.expected_date
         if (expected) {
           receiptsMeasured++
-          if (m.created_at.slice(0, 10) <= expected) receiptsOnTime++
+          if (localDate(new Date(m.created_at)) <= expected) receiptsOnTime++
         }
       } else if (m.unit_price) {
         const ordered = priceUnits(netUnitPrice(l.line_subtotal, l.qty_ordered))

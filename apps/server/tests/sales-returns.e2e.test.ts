@@ -122,7 +122,7 @@ describe('Satış · iade, proforma, raporlar ve çalışma alanı', () => {
       lines: [{ orderLineId: order.lines[0]!.id, qty: '4', condition: 'damaged' }],
     })
     expect(draft.status).toBe('draft')
-    expect(draft.number).toMatch(/^IA-\d{4}-00001$/)
+    expect(draft.number).toMatch(/^Taslak /)
     // Taslak iade iade edilebilir miktarı düşürmez
     expect((await getOrder(order.id)).lines[0]!.qtyReturned).toBe('0')
 

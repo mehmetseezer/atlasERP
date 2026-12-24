@@ -1,5 +1,5 @@
 /** Satın alma · Ana veriler · Tedarikçi fiyatları: liste, kayıt ve silme ekranları. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSupplierPrice,
   DeleteSupplierPrice,
@@ -33,7 +33,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx.queries.ask(ListSupplierPrices, supplierId ? { supplierId } : {}),
     ctx.can('purchase.supplier-price.manage'),
   ])
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate(new Date())
   return respond.view('purchase::supplier-prices/index', {
     canManage,
     rows: rows.map((d) => ({

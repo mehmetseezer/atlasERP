@@ -200,6 +200,8 @@ export interface ReceivableLine {
   readonly qtyOrdered: string
   readonly qtyReceived: string
   readonly qtyBilled: string
+  /** İade edilip iade faturası kesilmemiş miktar: faturası beklenmez */
+  readonly qtyWaived?: string
 }
 
 export function receiptStatusOf(lines: readonly ReceivableLine[]): ReceiptStatus {
@@ -212,8 +214,12 @@ export function receiptStatusOf(lines: readonly ReceivableLine[]): ReceiptStatus
 export function billStatusOf(lines: readonly ReceivableLine[], policy: BillPolicy): ReceiptStatus {
   const billed = lines.filter((l) => !qty(l.qtyBilled).isZero())
   if (billed.length === 0) return 'none'
-  return lines.every((l) => qty(l.qtyBilled).compare(qty(policy === 'ordered' ? l.qtyOrdered : l.qtyReceived)) >= 0) &&
-    receiptStatusOf(lines) !== 'partial'
+  return lines.every(
+    (l) =>
+      qty(l.qtyBilled)
+        .add(qty(l.qtyWaived ?? '0'))
+        .compare(qty(policy === 'ordered' ? l.qtyOrdered : l.qtyReceived)) >= 0
+  ) && receiptStatusOf(lines) !== 'partial'
     ? 'full'
     : 'partial'
 }
@@ -275,8 +281,27 @@ export const billLimit = (policy: BillPolicy, l: { qtyOrdered: string; qtyReceiv
  * iptal edildiğinden sipariş politikasında da yalnızca kabul edilen faturalanır.
  */
 export function billableQty(status: string, policy: BillPolicy, l: ReceivableLine): string {
-  const rest = qty(billLimit(status === 'done' ? 'received' : policy, l)).subtract(qty(l.qtyBilled))
+  const rest = qty(billLimit(status === 'done' ? 'received' : policy, l))
+    .subtract(qty(l.qtyBilled))
+    .subtract(qty(l.qtyWaived ?? '0'))
   return rest.isNegative() ? '0' : qtyText(rest)
+}
+
+/** İade edilen miktarın iade faturası kesilmemiş kısmı. */
+export function waivedQty(returned: string, credited: string): string {
+  const rest = qty(returned).subtract(qty(credited))
+  return rest.isNegative() ? '0' : qtyText(rest)
+}
+
+/**
+ * İade faturası gereken toplam miktar: faturalanan, iadeden sonra faturalanması gerekeni aşıyorsa
+ * aşan kısım. Faturası gelmeden iade edilen mal için iade faturası kesilmez.
+ */
+export function creditableQty(status: string, policy: BillPolicy, l: ReceivableLine, returned: string): string {
+  const due = qty(billLimit(status === 'done' ? 'received' : policy, l)).subtract(qty(returned))
+  const over = qty(l.qtyBilled).subtract(due.isNegative() ? qty('0') : due)
+  if (over.isNegative()) return '0'
+  return qtyText(over.compare(qty(returned)) > 0 ? qty(returned) : over)
 }
 
 /** Birim fiyatı yerel paraya çevirir: kur "1 birimin TL karşılığı" (6 ondalık). */

@@ -214,8 +214,12 @@ describe('Satın alma · tedarikçi fiyatı ve sipariş', () => {
       reason: 'Tedarikçi teslim edemiyor',
     })
     expect(cancelled.status).toBe('cancelled')
-    await run('purchase.delete-order.v1', { id: cancelled.id })
-    await expect(get(cancelled.id)).rejects.toThrow(/bulunamadı/)
+    // Onaylanmış siparişin izi silinmez; onaylanmadan iptal edilen silinir.
+    await expect(run('purchase.delete-order.v1', { id: cancelled.id })).rejects.toThrow(/silinemez/)
+    const never = await order(other, [{ variantId, qty: '1', unitPrice: '5' }])
+    await run('purchase.cancel-order.v1', { id: never.id, version: never.version, reason: 'Vazgeçildi' })
+    await run('purchase.delete-order.v1', { id: never.id })
+    await expect(get(never.id)).rejects.toThrow(/bulunamadı/)
 
     const toClose = await confirm(await order(other, [{ variantId, qty: '1', unitPrice: '5' }]))
     const closed = await run<Order>('purchase.close-order.v1', { id: toClose.id, version: toClose.version })

@@ -225,7 +225,7 @@ export async function buildLines(
         discount1: dot(input.discount1 ?? '0') || '0',
         discount2: dot(input.discount2 ?? '0') || '0',
         discount3: dot(input.discount3 ?? '0') || '0',
-        tax_ids: foreign ? '' : taxes.map((t) => t.id).join(','),
+        tax_ids: taxes.map((t) => t.id).join(','),
         tax_rate: rateText(vat),
         exemption_code: foreign ? EXPORT_EXEMPTION : '',
         withholding_code: withholdingCode,

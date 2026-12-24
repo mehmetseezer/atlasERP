@@ -1276,6 +1276,8 @@ function sideCommands(
       )
       await deps.t.invoices.updateVersioned({ id: before.id }, input.version, {
         ...header,
+        // Formda sevk bilgisi yoktur: gönderilmeyen alan silinmez.
+        ...(input.dispatchRefs ? {} : { dispatch_refs: before.dispatch_refs }),
         due_date: await dueOf(deps, header, built, explicitDue),
         ...totalsPatch(built, header.currency_code, header.rate),
         updated_at: ctx.now().toISOString(),

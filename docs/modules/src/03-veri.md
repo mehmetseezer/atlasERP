@@ -46,7 +46,7 @@ Ortak durum kodları:
 
 ## Numara serileri
 
-- Belge numarası `core_sequences` ile **onay anında** verilir; taslak belgede numara yoktur, "Taslak" yazar. Böylece iptal edilen taslaklar numarada boşluk bırakmaz.
+- Belge numarası `core_sequences` ile **onay anında** verilir; taslak belgede numara yoktur, "Taslak" ve belgeyi ayırt eden kısa kod yazar. Teklifte numara taslaktan çıkarken (gönderme, kazanma, siparişe çevirme) verilir. Böylece iptal edilen taslaklar numarada boşluk bırakmaz.
 - Seri, şirket + belge türü (+ isteğe bağlı şube/depo) bazındadır. Biçim şablonla tanımlanır: `{önek}-{yyyy}-{sıra:6}`. Yıllık sıfırlama varsayılandır.
 - Numara transaction içinde artırılır; transaction geri alınırsa numara da geri alınır.
 - e-Fatura ve e-Arşiv numaraları ayrı bir kurala tabidir (GİB biçimi: 3 karakter seri + yıl + 9 hane sıra, toplam 16 karakter). Bunları `edocument` modülü verir (Bölüm 18).

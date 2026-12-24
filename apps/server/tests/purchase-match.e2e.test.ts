@@ -146,10 +146,11 @@ describe('Satın alma · üçlü eşleştirme (stock kurulu)', () => {
     await expect(run('purchase.resolve-match-exception.v1', { id: ex!.id, version: ex!.version, decision: 'reject' })).rejects.toThrow(/Geçersiz girdi/)
     const resolved = await run<Exception>('purchase.resolve-match-exception.v1', { id: ex!.id, version: ex!.version, decision: 'accept', note: 'Hammadde zammı' })
     expect(resolved.status).toBe('accepted')
+    // Fatura 100 kabulün son 50'sini kapsar: fark yalnızca bu 50 için yazılır, ortalama 10,20 olur.
     expect((await harness.drainOutbox()).dead).toBe(0)
-    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.4000')
+    expect((await q<{ unitCost: string }>('stock.get-unit-cost.v1', { variantId: v })).unitCost).toBe('10.2000')
     const valuations = await q<{ totals: Array<{ accountRole: string; value: string }> }>('stock.list-valuations.v1', {})
-    expect(valuations.totals.find((t) => t.accountRole === 'variance')?.value).toBe('16.00')
+    expect(valuations.totals.find((t) => t.accountRole === 'variance')?.value).toBe('8.00')
     await expect(run('purchase.resolve-match-exception.v1', { id: ex!.id, version: resolved.version, decision: 'reject', note: 'x' })).rejects.toThrow(/açık/)
     // Kabul ve fatura tamam: sipariş tamamlandı (finance kurulu değil, kabul tamamı yeter).
     expect((await get(o.id)).status).toBe('done')

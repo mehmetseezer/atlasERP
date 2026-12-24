@@ -615,6 +615,12 @@ export function requisitionCommandHandlers(deps: PurchaseDeps) {
         approval_request_id: null,
         updated_at: ctx.now().toISOString(),
       })
+      if (r.status === 'submitted' && r.approval_request_id)
+        await deps.approvals.cancel({
+          requestId: r.approval_request_id,
+          documentId: r.id,
+          comment: 'Talep iptal edildi.',
+        })
       ctx.audit.resource(REQUISITION_RESOURCE, r.id, { status: { before: r.status, after: 'cancelled' } })
       return detail(deps, ctx, r.id)
     },

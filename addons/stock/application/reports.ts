@@ -3,7 +3,7 @@
  * SKT raporu ve sayım farkları. Envanter quants'tan değil hareketlerden hesaplanır; böylece geçmiş
  * bir tarih için de aynı sonucu verir.
  */
-import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
+import { localDate, ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetCountDifferences,
   GetExpiryReport,
@@ -40,7 +40,7 @@ export function reportQueryHandlers(deps: StockDeps) {
       return { ...(asOf ? { asOf } : {}), ...(warehouseId ? { warehouseId } : {}) }
     },
     async handle(input, ctx) {
-      const asOf = input.asOf ?? ctx.now().toISOString().slice(0, 10)
+      const asOf = input.asOf ?? localDate(ctx.now())
       const all = await locationMap(deps)
       const warehouses = new Map((await deps.t.warehouses.find()).map((w) => [w.id, w]))
       // Anahtar: ürün|depo. Depo içi hareketler iki tarafta da aynı depoda olduğundan net sıfırdır.
@@ -102,7 +102,7 @@ export function reportQueryHandlers(deps: StockDeps) {
       return { ...(withinDays !== undefined ? { withinDays } : {}), ...(warehouseId ? { warehouseId } : {}) }
     },
     async handle(input, ctx) {
-      const today = ctx.now().toISOString().slice(0, 10)
+      const today = localDate(ctx.now())
       const limit = new Date(Date.parse(today) + (input.withinDays ?? 30) * DAY).toISOString().slice(0, 10)
       const all = await locationMap(deps)
       const lots = new Map((await deps.t.lots.find()).filter((l) => l.expiry_date && l.expiry_date <= limit).map((l) => [l.id, l]))

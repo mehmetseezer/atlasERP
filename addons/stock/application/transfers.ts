@@ -4,7 +4,7 @@
  * yetmiyorsa `waiting`), doğrulanınca hareketler oluşur; kısmi doğrulamada kalan için backorder.
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
-import {
+import { localDate,
   ID,
   InputReader,
   type CommandHandlerRegistration,
@@ -55,7 +55,7 @@ type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const STATUSES: readonly TransferStatus[] = ['draft', 'waiting', 'ready', 'done', 'cancelled']
 const invalid = (issues: Array<{ path: string; message: string }>) => new ValidationError('Geçersiz girdi', issues)
-const today = (ctx: Pick<Ctx, 'now'>) => ctx.now().toISOString().slice(0, 10)
+const today = (ctx: Pick<Ctx, 'now'>) => localDate(ctx.now())
 
 // ---------------------------------------------------------------------------------------------
 // Girdi
@@ -695,7 +695,10 @@ export async function validateTransfer(
       currencyCode: await deps.catalog.currencyCode(),
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),
     })
-  if (posted.some((p) => isStock(all.get(p.move.to_location_id)!))) await promoteWaiting(deps, ctx, s, t.warehouse_id)
+  // Depolar arası transferde mal hedef depoya girer: bekleyen emirler orada hazır olur.
+  const arrived = posted.map((p) => all.get(p.move.to_location_id)!).filter(isStock)
+  for (const warehouseId of new Set(arrived.map((l) => l.warehouse_id ?? t.warehouse_id)))
+    await promoteWaiting(deps, ctx, s, warehouseId)
   const out = posted.filter((p) => isStock(all.get(p.move.from_location_id)!)).map((p) => p.move.variant_id)
   if (out.length) await lowStockCheck(deps, ctx, t, out)
   return { transfer: done, backorder }

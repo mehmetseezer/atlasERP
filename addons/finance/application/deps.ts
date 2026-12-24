@@ -1,5 +1,5 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
-import type { HandlerContext } from '@atlas/sdk'
+import { localDate, type HandlerContext } from '@atlas/sdk'
 import type { InvoiceType } from '../domain/invoice.ts'
 import type { Approvals, Modules, Partners, Products, References } from './ports/catalog.ts'
 import type { FinanceTables } from './tables.ts'
@@ -16,7 +16,7 @@ export interface FinanceDeps {
 
 export const LOCAL_CURRENCY = 'TRY'
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
-export const today = (ctx: { now(): Date }) => ctx.now().toISOString().slice(0, 10)
+export const today = (ctx: { now(): Date }) => localDate(ctx.now())
 
 export const INVOICE_RESOURCE = 'finance.invoice'
 /** Onay motorunda belge türleri. */

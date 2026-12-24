@@ -4,9 +4,12 @@ export interface InboundDelivery {
   readonly orderId: string
   readonly documentId: string
   readonly documentNo: string
+  readonly date: string
   readonly lines: ReadonlyArray<{ readonly lineId: string; readonly qty: string }>
 }
 export interface InboundInvoice {
+  /** İade faturası: faturalanan değil, iade faturası kesilen miktardır */
+  readonly isReturn?: boolean
   readonly documentId: string
   readonly documentNo: string
   readonly lines: ReadonlyArray<{

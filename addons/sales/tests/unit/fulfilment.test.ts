@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   belowListLimit,
   creditDecision,
+  creditableQty,
   deliveryOverrun,
   deliveryStatusOf,
   exceedsMaxDiscount,
@@ -15,6 +16,7 @@ import {
   qtyText,
   uninvoicedDeliveries,
   uninvoicedShare,
+  waivedQty,
 } from '../../domain/fulfilment.ts'
 import { convertUnitPrice, parsePercent } from '../../domain/sales.ts'
 
@@ -145,5 +147,17 @@ describe('liste fiyatı, kalan risk ve fatura sınırı', () => {
     expect(qtyText(invoiceLimit(line('10', '6'), 'delivered'))).toBe('6')
     expect(qtyText(invoiceLimit(line('10', '6'), 'ordered'))).toBe('10')
     expect(qtyText(invoiceLimit(line('10', '10.5'), 'ordered'))).toBe('10.5')
+  })
+
+  it('faturalanmadan dönen mal faturalanmaz; faturalanan fazlası için iade faturası gerekir', () => {
+    // 10 sevk, 6 fatura, 3 iade: net 7 faturalanmalı, 1 kaldı; iade faturası gerekmez.
+    expect(creditableQty(line('10', '10', '6'), '3', 'delivered')).toBe('0')
+    expect(qtyText(invoiceableQty({ ...line('10', '10', '6'), qtyWaived: waivedQty('3', '0') }, 'delivered'))).toBe('1')
+    // Tamamı faturalı: 3 iade faturası gerekir; kesilince kalan sevk yine faturalanabilir.
+    expect(creditableQty(line('10', '10', '10'), '3', 'delivered')).toBe('3')
+    expect(creditableQty(line('10', '6', '6'), '3', 'delivered')).toBe('3')
+    expect(waivedQty('3', '3')).toBe('0')
+    expect(qtyText(invoiceableQty({ ...line('10', '10', '6'), qtyWaived: '0' }, 'delivered'))).toBe('4')
+    expect(invoiceStatusOf([{ ...line('10', '10', '7'), qtyWaived: '3' }], 'delivered')).toBe('full')
   })
 })

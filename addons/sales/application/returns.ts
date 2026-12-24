@@ -4,10 +4,13 @@
  * `sales.return-confirmed.v1` yayımlanır; stock iade girişini (sağlam → stok, hasarlı →
  * karantina) açar. İade faturası taslağı kullanıcı isteğiyle açılır (`return-invoicing.ts`).
  */
-import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { DomainError, NotFoundError, ValidationError, type Quantity } from '@atlas/kernel'
 import {
+  draftNumber,
+  issueNumber,
   ID,
   InputReader,
+  defineCommand,
   type CommandHandlerRegistration,
   type HandlerContext,
   type QueryHandlerRegistration,
@@ -33,7 +36,9 @@ import {
 } from '../contracts/index.ts'
 import { qty, qtyText } from '../domain/fulfilment.ts'
 import { DATE, assertStatus, assertVisible, customerNames, documentScope, today, variantCodes } from './documents.ts'
-import { SETTINGS, type SalesDeps } from './deps.ts'
+import { O_FULFIL, SETTINGS, type SalesDeps } from './deps.ts'
+import { recompute } from './fulfilment.ts'
+import type { InboundDelivery } from './ports/inbound.ts'
 import type { OrderLineRow, ReturnLineRow, ReturnReasonRow, ReturnRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
@@ -212,6 +217,9 @@ function idVersion(input: unknown) {
   return { r, id, version }
 }
 
+/** İç komut: stokta sevk belgesinden alınan müşteri iadesini siparişe işler (olay tüketicisi çağırır). */
+export const RecordStockReturn = defineCommand<InboundDelivery, void>('sales.record-stock-return.v1')
+
 export function returnQueryHandlers(deps: SalesDeps) {
   const list: QueryHandlerRegistration<{ orderId?: string; status?: ReturnStatusDto }, SalesReturnDto[]> = {
     query: ListSalesReturns,
@@ -291,11 +299,12 @@ export function returnCommandHandlers(deps: SalesDeps) {
         throw new ValidationError('Yalnızca onaylı ya da tamamlanmış siparişten iade açılabilir.', [])
       await assertReason(deps, input.reasonId)
       const lines = await buildReturnLines(deps, order.id, input)
+      const id = ctx.newId()
       const now = ctx.now().toISOString()
       const row: ReturnRow = {
-        id: ctx.newId(),
+        id,
         company_id: ctx.companyId!,
-        number: await ctx.sequences.next(RETURN_SEQUENCE.code),
+        number: draftNumber(id),
         order_id: order.id,
         customer_id: order.customer_id,
         sales_rep_user_id: order.sales_rep_user_id,
@@ -351,8 +360,9 @@ export function returnCommandHandlers(deps: SalesDeps) {
       return { id, version }
     },
     async handle(input, ctx) {
-      const row = await loadReturn(deps, ctx, input.id, true)
-      assertStatus(['draft'], row.status, 'Yalnızca taslak iade onaylanabilir.')
+      const draft = await loadReturn(deps, ctx, input.id, true)
+      assertStatus(['draft'], draft.status, 'Yalnızca taslak iade onaylanabilir.')
+      const row = { ...draft, number: await issueNumber(draft.number, () => ctx.sequences.next(RETURN_SEQUENCE.code)) }
       await deps.t.orders.lockForUpdate({ id: row.order_id })
       const lines = await deps.t.returnLines.find({ return_id: row.id }, { orderBy: [['sequence', 'asc']] })
       // Onay anında yeniden denetlenir: aynı satır için başka iade araya girmiş olabilir.
@@ -366,10 +376,13 @@ export function returnCommandHandlers(deps: SalesDeps) {
       }
       const now = ctx.now().toISOString()
       await deps.t.returns.updateVersioned({ id: row.id }, input.version, {
+        number: row.number,
         status: 'confirmed',
         confirmed_at: now,
         updated_at: now,
       })
+      // İade faturalanacak miktarı ve sipariş durumunu değiştirir (iş kuralı 8).
+      await recompute(deps, ctx, row.order_id)
       const order = (await deps.t.orders.findOne({ id: row.order_id }))!
       ctx.publish(ReturnConfirmedV1, {
         returnId: row.id,
@@ -392,13 +405,82 @@ export function returnCommandHandlers(deps: SalesDeps) {
           returnId: row.id,
           returnNo: row.number,
           customerId: row.customer_id,
-          date: now.slice(0, 10),
-          lines: lines.map((l) => ({ lineId: l.id, variantId: l.variant_id!, qty: l.qty, uomCode: l.uom_code ?? '', damaged: l.condition === 'damaged' })),
+          date: today(ctx),
+          lines: lines.map((l) => ({
+            lineId: l.id,
+            variantId: l.variant_id!,
+            qty: l.qty,
+            uomCode: l.uom_code ?? '',
+            damaged: l.condition === 'damaged',
+          })),
         })
-        if (receipt) await ctx.activity.note('sales.order', order.id, `${row.number} iadesi için stok girişi ${receipt} açıldı.`)
+        if (receipt)
+          await ctx.activity.note('sales.order', order.id, `${row.number} iadesi için stok girişi ${receipt} açıldı.`)
       }
       ctx.audit.resource(RETURN_RESOURCE, row.id, { status: { before: row.status, after: 'confirmed' } })
       return returnDetail(deps, ctx, row.id)
+    },
+  }
+
+  const stockReturn: CommandHandlerRegistration<InboundDelivery, void> = {
+    command: RecordStockReturn,
+    access: O_FULFIL,
+    async handle(input, ctx) {
+      // Satıştan açılan iadenin girişi `sales.return` kaynağıyla gelir ve zaten işlenmiştir.
+      if (input.sourceType !== 'sales.order') return
+      const order = await deps.t.orders.lockForUpdate({ id: input.orderId })
+      if (!order) throw new NotFoundError(`${input.documentNo}: iadenin siparişi bulunamadı.`)
+      const orderLines = new Map((await deps.t.orderLines.find({ document_id: order.id })).map((l) => [l.id, l]))
+      const totals = new Map<string, Quantity>()
+      for (const l of input.lines) totals.set(l.lineId, (totals.get(l.lineId) ?? qty('0')).add(qty(l.qty)))
+      const lines: Array<Omit<ReturnLineRow, 'id' | 'company_id' | 'return_id'>> = []
+      const over: string[] = []
+      for (const [lineId, total] of totals) {
+        const ol = orderLines.get(lineId)
+        if (!ol) throw new DomainError(`${input.documentNo}: ${order.number} siparişinde olmayan satır.`)
+        // Aynı mal satıştan da iade edilmişse kalan kadarı işlenir.
+        const max = returnable(ol)
+        const take = total.compare(max) > 0 ? max : total
+        if (total.compare(max) > 0)
+          over.push(`satır ${ol.sequence}: ${qtyText(total)} geldi, ${qtyText(max)} iade edilebilirdi`)
+        if (take.isZero() || take.isNegative()) continue
+        lines.push({
+          order_line_id: ol.id,
+          variant_id: ol.variant_id,
+          description: ol.description,
+          qty: qtyText(take),
+          uom_code: ol.uom_code,
+          condition: 'resellable',
+          sequence: ol.sequence,
+        })
+        await deps.t.orderLines.update({ id: ol.id }, { qty_returned: qtyText(qty(ol.qty_returned).add(take)) })
+      }
+      if (over.length)
+        await ctx.activity.note('sales.order', order.id, `Uyarı: ${input.documentNo} stok iadesi, ${over.join('; ')}.`)
+      if (!lines.length) return
+      const now = ctx.now().toISOString()
+      const row: ReturnRow = {
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        number: await ctx.sequences.next(RETURN_SEQUENCE.code),
+        order_id: order.id,
+        customer_id: order.customer_id,
+        sales_rep_user_id: order.sales_rep_user_id,
+        reason_id: null,
+        return_date: input.date,
+        refund_method: 'credit_note',
+        status: 'confirmed',
+        notes: `Stoktan alınan iade: ${input.documentNo}`,
+        confirmed_at: now,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.returns.insert(row)
+      await writeLines(deps, ctx, row.id, lines)
+      await recompute(deps, ctx, order.id)
+      await ctx.activity.note('sales.order', order.id, `${input.documentNo} stok iadesi ${row.number} olarak işlendi.`)
+      ctx.audit.resource(RETURN_RESOURCE, row.id)
     },
   }
 
@@ -500,5 +582,5 @@ export function returnCommandHandlers(deps: SalesDeps) {
     },
   }
 
-  return [create, update, confirm, cancel, remove, saveReason]
+  return [create, update, confirm, stockReturn, cancel, remove, saveReason]
 }

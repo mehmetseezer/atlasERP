@@ -44,15 +44,15 @@ function text(v: Record<string, unknown>, key: string): string {
 const optional = (v: Record<string, unknown>, key: string) => (typeof v[key] === 'string' ? (v[key] as string) : '')
 
 /**
- * Yalnızca satın alma siparişine bağlı satırlar alınır; satış faturası satırları ve iade faturaları
- * (faturalanan miktarı değiştirmez) atlanır.
+ * Yalnızca satın alma siparişine bağlı satırlar alınır; satış faturası satırları atlanır. İade faturası
+ * faturalanan miktarı değiştirmez, iade faturası kesilen miktar olarak izlenir.
  */
 export function toInboundBill(payload: unknown): InboundBill {
   const v = obj(payload, 'payload')
   if (!Array.isArray(v.lines)) throw new Error('lines dizi olmalı')
   const lines = v.lines
     .map((l, i) => obj(l, `lines[${i}]`))
-    .filter((l) => l.sourceType === 'purchase.order' && v.type !== 'purchase_return')
+    .filter((l) => l.sourceType === 'purchase.order')
     .map((l) => {
       const qty = text(l, 'qty')
       if (!QTY.test(qty)) throw new Error('qty en çok 3 ondalıklı pozitif miktar olmalı')
@@ -66,7 +66,12 @@ export function toInboundBill(payload: unknown): InboundBill {
         lineRef: optional(l, 'lineRef'),
       }
     })
-  return { documentId: text(v, 'invoiceId'), documentNo: text(v, 'invoiceNo'), lines }
+  return {
+    documentId: text(v, 'invoiceId'),
+    documentNo: text(v, 'invoiceNo'),
+    isReturn: v.type === 'purchase_return',
+    lines,
+  }
 }
 
 export function toInboundBillCancel(payload: unknown): InboundBillCancel {
