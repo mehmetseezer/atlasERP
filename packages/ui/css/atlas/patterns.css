@@ -8,11 +8,27 @@
 /* ── İşlem bölmesi: sekme satırı + başlıklı komut grupları ─── */
 .ax-apane {
   position: sticky;
-  top: -16px;
+  top: -8px;
   z-index: 20;
-  margin: -16px -20px 0;
+  margin-top: -8px;
+}
+/* D365: işlem bölmesi zeminin üstünde yüzen beyaz karttır. ::before kaydırılan içeriği kartın
+   üstünde ve köşelerinde örter, ::after kartın kendisidir. */
+.ax-apane::before,
+.ax-apane::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.ax-apane::before {
+  inset: -8px -20px 50%;
+  background: var(--ax-canvas);
+}
+.ax-apane::after {
+  inset: 0;
   background: var(--ax-surface);
-  border-bottom: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-apane__bar {
   display: flex;
@@ -209,8 +225,11 @@ a.ax-apane__tab:hover::after {
 }
 @media (max-width: 639px) {
   .ax-apane {
-    margin: -12px -12px 0;
-    top: -12px;
+    top: -4px;
+    margin-top: -4px;
+  }
+  .ax-apane::before {
+    inset-inline: -12px;
   }
   .ax-apane__tabs,
   .ax-apane__cmds {
@@ -380,7 +399,7 @@ html.dark .ax-chip__remove:hover {
   width: 312px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   position: sticky;
   top: 112px;
 }
@@ -590,7 +609,7 @@ html.dark .ax-chip__remove:hover {
   padding: 12px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   font: var(--ax-body1);
 }
 .ax-links h4 {
@@ -725,7 +744,7 @@ html.dark .ax-chip__remove:hover {
 .ax-factbox {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   overflow: hidden;
 }
 .ax-factbox__head {
@@ -850,7 +869,7 @@ html.dark .ax-chip__remove:hover {
   gap: 0;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-ring);
+  box-shadow: var(--ax-card-shadow);
   min-height: 360px;
 }
 .ax-toc__nav {
