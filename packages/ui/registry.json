@@ -1926,7 +1926,7 @@
       "category": "layout",
       "builder": true,
       "slots": [],
-      "description": "Sayfa sekmeleri + düz işlem çubuğu (D365 action pane); içeriğin üstüne yapışır",
+      "description": "Sekme satırı + başlıklı düğme grupları (D365 işlem çubuğu); içeriğin üstüne yapışır",
       "props": {
         "backUrl": {
           "type": "string"
@@ -1946,6 +1946,9 @@
           "type": "array"
         },
         "end": {
+          "type": "array"
+        },
+        "more": {
           "type": "array"
         }
       }

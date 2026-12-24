@@ -5,7 +5,7 @@
  * Kaynak: docs/design/kurumsal-v4.
  */
 
-/* ── İşlem bölmesi: komut satırı + (gerekirse) sekme satırı ─── */
+/* ── İşlem bölmesi: sekme satırı + başlıklı komut grupları ─── */
 .ax-apane {
   position: sticky;
   top: -16px;
@@ -18,30 +18,42 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 8px;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-apane__bar:last-child {
+  border-bottom: 0;
+}
+.ax-apane__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: transparent;
+  color: var(--ax-fg-2);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ax-apane__icon .ti,
+.ax-apane__links .ti {
+  font-size: 16px;
+}
+.ax-apane__icon:hover,
+.ax-apane__links a:hover,
+.ax-apane__links button:hover {
+  background: var(--ax-hover);
 }
 .ax-apane__tabs {
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 36px;
-  padding: 0 8px;
-  border-top: 1px solid var(--ax-border);
-}
-.ax-apane__back {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 30px;
-  border-radius: var(--ax-r-md);
-  color: var(--ax-fg-2);
-  text-decoration: none;
-}
-.ax-apane__back:hover,
-.ax-apane__end a:hover,
-.ax-apane__end button:hover {
-  background: var(--ax-hover);
+  min-width: 0;
+  margin-left: 4px;
 }
 .ax-apane__tab {
   position: relative;
@@ -52,8 +64,9 @@
   font: var(--ax-body1);
   color: var(--ax-fg-2);
   text-decoration: none;
+  white-space: nowrap;
 }
-.ax-apane__tab:hover {
+a.ax-apane__tab:hover {
   color: var(--ax-fg);
 }
 .ax-apane__tab[aria-current='page'] {
@@ -70,13 +83,14 @@
   border-radius: 1px;
   background: var(--ax-primary);
 }
-.ax-apane__end {
-  margin-left: auto;
+.ax-apane__links {
   display: flex;
+  flex: none;
   gap: 2px;
+  margin-left: auto;
 }
-.ax-apane__end a,
-.ax-apane__end button {
+.ax-apane__links a,
+.ax-apane__links button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -90,37 +104,94 @@
   text-decoration: none;
   cursor: pointer;
 }
-.ax-apane__cmds,
+.ax-apane__cmds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  row-gap: 4px;
+  padding: 6px 8px 4px;
+}
 .ax-apane__group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+.ax-apane__group:first-child {
+  padding-left: 0;
+}
+.ax-apane__group + .ax-apane__group:not(.ax-apane__group--end) {
+  border-left: 1px solid var(--ax-border);
+}
+.ax-apane__group--end {
+  margin-left: auto;
+  padding-right: 0;
+}
+.ax-apane__buttons {
   display: flex;
   align-items: center;
   gap: 2px;
 }
-.ax-apane__sep {
-  width: 1px;
-  height: 20px;
-  margin: 0 6px;
-  background: var(--ax-border);
+.ax-apane__caption {
+  margin-top: auto;
+  padding: 3px 0 2px;
+  font: var(--ax-caption1);
+  color: var(--ax-fg-3);
+  text-align: center;
 }
 .ax-apane__cmds .ax-btn {
-  height: 28px;
-  padding: 0 8px;
+  height: 30px;
+  padding: 0 10px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.ax-apane__cmds .ax-btn--icon {
+  padding: 0;
+}
+.ax-apane__cmds .ax-btn--primary {
+  font-weight: 600;
+}
+.ax-apane__cmds .ax-btn--danger {
   border-color: transparent;
   background: transparent;
-  font-weight: 400;
   color: var(--ax-fg);
 }
-.ax-apane__cmds .ax-btn .ti {
-  color: var(--ax-brand-fg);
+.ax-apane__cmds .ax-btn--danger:hover {
+  background: var(--ax-hover);
 }
 .ax-apane__cmds .ax-btn--danger .ti {
-  color: var(--ax-danger, #c4314b);
+  color: var(--ax-danger);
 }
-.ax-apane__cmds .ax-btn:hover {
-  background: var(--ax-hover);
+.ax-apane__cmds .ax-btn:disabled,
+.ax-apane__cmds .ax-btn:disabled .ti {
+  color: var(--ax-fg-disabled);
+}
+.ax-apane__split {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.ax-apane__cmds .ax-apane__chev {
+  width: 24px;
+  min-width: 24px;
+  border-left: 1px solid var(--ax-border);
+  border-radius: 0 var(--ax-r-md) var(--ax-r-md) 0;
+}
+.ax-apane__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+}
+.ax-apane__group--end .ax-apane__menu {
+  right: 0;
+  left: auto;
 }
 .ax-apane + .ax-page-header {
   margin-top: 14px;
+}
+/* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
+.ax-apane ~ * section[id] {
+  scroll-margin-top: 112px;
 }
 @media (max-width: 639px) {
   .ax-apane {
@@ -131,8 +202,22 @@
   .ax-apane__cmds {
     overflow-x: auto;
   }
-  .ax-apane__end span {
+  .ax-apane__cmds {
+    flex-wrap: nowrap;
+  }
+  .ax-apane__caption,
+  .ax-apane__links span {
     display: none;
+  }
+  /* Kaydırılan satır menüyü kırpmasın. */
+  .ax-apane__menu,
+  .ax-apane__group--end .ax-apane__menu {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    left: auto;
+    align-self: flex-start;
+    margin-top: 34px;
   }
 }
 

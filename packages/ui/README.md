@@ -56,8 +56,9 @@ kullanılmaz.
 
 **Kayıt sayfası (D365 F&O "Details" düzeni):**
 
-1. `action_pane`: D365 gibi tek satır. Solda sade standart komutlar (Kaydet, + Yeni, Sil), yanında
-   sekmeler. Vurgulu (mavi) düğme ve grup etiketi kullanılmaz.
+1. `action_pane`: iki satır. Üstte geri, kaydet simgesi, sekmeler, sağda Paylaş ve Yenile (bileşen
+   kendisi ekler); altta başlıklı düğme grupları (Kayıt, Onay, Süreç, Çıktı). Yalnızca sayfanın birincil
+   komutu mavidir. Seyrek komutlar `more` (üç nokta) menüsüne, bir düğmenin seçenekleri `menu`'ye yazılır.
 2. `record_header`: sade başlık. Kod, ad, durum rozeti ve 1–2 satır meta. Büyük değer kutucukları
    (`figs`) kayıt sayfalarında kullanılmaz. Yeni kayıtta `page_header` kullanılır.
 3. `.ax-workarea`: solda `.ax-workarea__main` içinde FastTab'lar (`accordion` + `ax-form-grid`).
