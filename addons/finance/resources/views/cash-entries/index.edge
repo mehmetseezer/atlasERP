@@ -1,0 +1,36 @@
+{{-- Finans · Kasa ve banka fişleri, virmanlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: [{ caption: 'Kayıt', items: canManage ? [{ text: active === 'Virman' ? 'Yeni virman' : 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: title }], meta: [{ text: rows.length + ' fiş' }], view: { label: active, items: views } })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Hesap</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col" class="ax-num">Tutar</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.type }}</td>
+          <td>{{ r.account }}</td>
+          <td>{{ r.description }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.amount }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-receipt', title: 'Henüz fiş yok', description: 'Açılış bakiyesi, masraf ve hesaplar arası para aktarımı buradan girilir. Cariyle olan para hareketi tahsilat veya ödeme olarak kaydedilir.' })
+  @end
+@end

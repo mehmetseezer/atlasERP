@@ -9,9 +9,20 @@ import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
-import { INVOICE_RESOURCE, SEQUENCES, type FinanceDeps } from './application/deps.ts'
+import {
+  CASH_ENTRY_SEQUENCE,
+  INVOICE_RESOURCE,
+  PAYMENT_SEQUENCES,
+  SEQUENCES,
+  type FinanceDeps,
+} from './application/deps.ts'
 import { invoiceCommandHandlers, invoiceQueryHandlers } from './application/invoices.ts'
 import { ledgerQueryHandlers } from './application/ledger.ts'
+import { accountCommandHandlers, accountQueryHandlers } from './application/accounts.ts'
+import { cashEntryCommandHandlers, cashEntryQueryHandlers } from './application/cash-entries.ts'
+import { paymentCommandHandlers, paymentQueryHandlers } from './application/payments.ts'
+import { settlementCommandHandlers, settlementQueryHandlers } from './application/settlement.ts'
+import { settingsHandlers } from './application/settings.ts'
 import { CanCancelInvoice, CanPostOnDate, InvoiceNumbering } from './contracts/index.ts'
 // atlas:imports
 
@@ -43,14 +54,26 @@ export default defineModule({
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: INVOICE_RESOURCE, label: 'Fatura' })
-    for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
+    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE])
+      ctx.sequences.define(s)
+    const settings = settingsHandlers(deps)
     const commandHandlers: unknown[] = [
       ...invoiceCommandHandlers(deps),
+      ...accountCommandHandlers(deps),
+      ...cashEntryCommandHandlers(deps),
+      ...paymentCommandHandlers(deps),
+      ...settlementCommandHandlers(deps),
+      ...settings.commands,
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
       ...invoiceQueryHandlers(deps),
       ...ledgerQueryHandlers(deps),
+      ...accountQueryHandlers(deps),
+      ...cashEntryQueryHandlers(deps),
+      ...paymentQueryHandlers(deps),
+      ...settlementQueryHandlers(deps),
+      ...settings.queries,
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)

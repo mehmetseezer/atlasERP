@@ -89,6 +89,7 @@ import {
 } from './deps.ts'
 import { buildLines, lineInput, readLines, type BuiltLines } from './lines.ts'
 import type { PartnerRef } from './ports/catalog.ts'
+import { settlementsOf } from './settlement.ts'
 import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
@@ -261,18 +262,20 @@ const invoiceLines = (deps: FinanceDeps, invoiceId: string) =>
 
 export async function invoiceDetail(deps: FinanceDeps, side: Side, id: string): Promise<InvoiceDetailDto> {
   const r = await loadInvoice(deps, side, id)
-  const [lines, taxes, installments, partners, variants] = await Promise.all([
+  const [lines, taxes, installments, partners, variants, settlements] = await Promise.all([
     invoiceLines(deps, id),
     deps.t.invoiceTaxes.find({ invoice_id: id }),
     deps.t.installments.find({ invoice_id: id }, { orderBy: [['due_date', 'asc']] }),
     partnerNames(deps),
     variantNames(deps),
+    settlementsOf(deps, 'invoice', id),
   ])
   return {
     ...toInvoice(r, partners),
     lines: lines.map((l) => toLine(l, variants)),
     taxes: taxes.map(toTax),
     installments: installments.map((i) => ({ dueDate: i.due_date, amount: i.amount, residual: i.residual })),
+    settlements,
   }
 }
 
@@ -315,7 +318,7 @@ function readHeader(r: InputReader, input: unknown, withLines: boolean): Invoice
   return value as unknown as InvoiceInput
 }
 
-function readSource(r: InputReader): InvoiceSourceDto {
+export function readSource(r: InputReader): InvoiceSourceDto {
   const s = r.nested('source')
   const out = {
     module: s.text('module', { required: true, pattern: /^[a-z][a-z0-9-]{1,40}$/ }) ?? '',

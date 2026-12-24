@@ -40,6 +40,38 @@
       {
         "name": "finance_partner_ledger",
         "scope": "company"
+      },
+      {
+        "name": "finance_cashboxes",
+        "scope": "company"
+      },
+      {
+        "name": "finance_bank_accounts",
+        "scope": "company"
+      },
+      {
+        "name": "finance_cash_entries",
+        "scope": "company"
+      },
+      {
+        "name": "finance_payments",
+        "scope": "company"
+      },
+      {
+        "name": "finance_payment_allocations",
+        "scope": "company"
+      },
+      {
+        "name": "finance_reconciliations",
+        "scope": "company"
+      },
+      {
+        "name": "finance_money_moves",
+        "scope": "company"
+      },
+      {
+        "name": "finance_settings",
+        "scope": "company"
       }
     ]
   },
@@ -51,6 +83,30 @@
       },
       {
         "name": "finance.invoice-cancelled.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.payment-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.payment-cancelled.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.cash-entry-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.cash-entry-cancelled.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.bank-transfer-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.bank-transfer-cancelled.v1",
         "realtime": true
       }
     ],
@@ -70,6 +126,17 @@
     "finance.vendor-bill.create",
     "finance.vendor-bill.post",
     "finance.vendor-bill.cancel",
-    "finance.ledger.read"
+    "finance.ledger.read",
+    "finance.payment.read",
+    "finance.payment.create",
+    "finance.payment.post",
+    "finance.payment.cancel",
+    "finance.cash.read",
+    "finance.cash.read-all",
+    "finance.cash.manage",
+    "finance.bank.read",
+    "finance.bank.manage",
+    "finance.bank-balance.read",
+    "finance.settings.manage"
   ]
 }

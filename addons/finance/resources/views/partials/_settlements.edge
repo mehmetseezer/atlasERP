@@ -1,0 +1,30 @@
+{{-- Kapatmalar tablosu. settlements: satırlar; undoUrl(id): geri alma adresi (yetki yoksa null) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Belge</th>
+    <th scope="col">Tarih</th>
+    <th scope="col">Yöntem</th>
+    <th scope="col" class="ax-num">Tutar</th>
+    <th scope="col" class="ax-num">Kur farkı</th>
+    @if(undoUrl)
+      <th scope="col" aria-label="İşlem"></th>
+    @end
+  @end
+  @each(s in settlements)
+    <tr>
+      <td class="ax-mono">{{ s.docs }}</td>
+      <td style="white-space: nowrap">{{ s.date }}</td>
+      <td>{{ s.how }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ s.amount }}</td>
+      <td class="ax-num" style="white-space: nowrap">{{ s.fx || '–' }}</td>
+      @if(undoUrl)
+        <td style="text-align: right">
+          <form method="POST" action="{{ undoUrl(s.id) }}" data-turbo="false" style="display: inline">
+            {{ csrfField() }}
+            @!component('ui::components/button', { text: 'Geri al', icon: 'ti ti-arrow-back-up', variant: 'subtle', size: 'sm', type: 'submit' })
+          </form>
+        </td>
+      @end
+    </tr>
+  @end
+@end

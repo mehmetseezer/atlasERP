@@ -218,6 +218,14 @@
             @end
           </section>
         @end
+        @if(settlements.length)
+          <section id="settlements">
+            @component('ui::components/accordion', { title: 'Tahsilat ve ödemeler', open: true, summary: [{ label: 'Kapatma', value: String(settlements.length) }, ...(text.residual ? [{ label: 'Kalan', value: text.residual }] : [])] })
+              @let(undoUrl = null)
+              @include('finance::partials/_settlements')
+            @end
+          </section>
+        @end
         @if(actions.some((a) => a.href === '#cancel'))
           <section id="cancel">
             @component('ui::components/accordion', { title: 'Faturayı iptal et', open: false })

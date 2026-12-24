@@ -2,5 +2,8 @@
 export * from './invoices.ts'
 export * from './ledger.ts'
 export * from './extensions.ts'
+export * from './payments.ts'
+export * from './treasury.ts'
 export * from './events/finance.v1.ts'
+export * from './events/payments.v1.ts'
 // atlas:exports

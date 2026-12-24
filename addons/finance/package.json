@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Finans: satış ve alış faturası, vergi dökümü, cari hareket, bakiye ve risk kullanımı.",
+  "description": "Finans: satış ve alış faturası, vergi dökümü, cari hareket, tahsilat ve ödeme, kapatma, kasa ve banka.",
   "exports": {
     ".": "./index.ts",
     "./contracts": "./contracts/index.ts"

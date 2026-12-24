@@ -1,6 +1,20 @@
 import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
-import type { InstallmentRow, InvoiceLineRow, InvoiceRow, InvoiceTaxRow, LedgerRow } from './rows.ts'
+import type {
+  AllocationRow,
+  BankAccountRow,
+  CashEntryRow,
+  CashboxRow,
+  InstallmentRow,
+  InvoiceLineRow,
+  InvoiceRow,
+  InvoiceTaxRow,
+  LedgerRow,
+  MoneyMoveRow,
+  PaymentRow,
+  ReconciliationRow,
+  SettingsRow,
+} from './rows.ts'
 // atlas:row-imports
 
 export interface FinanceTables {
@@ -9,5 +23,13 @@ export interface FinanceTables {
   invoiceTaxes: ScopedTable<InvoiceTaxRow>
   installments: ScopedTable<InstallmentRow>
   ledger: ScopedTable<LedgerRow>
+  cashboxes: ScopedTable<CashboxRow>
+  bankAccounts: ScopedTable<BankAccountRow>
+  cashEntries: ScopedTable<CashEntryRow>
+  payments: ScopedTable<PaymentRow>
+  allocations: ScopedTable<AllocationRow>
+  reconciliations: ScopedTable<ReconciliationRow>
+  moneyMoves: ScopedTable<MoneyMoveRow>
+  settings: ScopedTable<SettingsRow>
   // atlas:table-types
 }

@@ -2,6 +2,8 @@ import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController } from './controllers/invoices.controller.ts'
+import { paymentController } from './controllers/payments.controller.ts'
+import * as treasury from './controllers/treasury.controller.ts'
 // atlas:imports
 
 /** Finans ekranları: /finance/... (Modül Kitapçığı finance, "Ekranlar ve menü"). */
@@ -28,6 +30,33 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', `/${prefix}/:id/delete`, `${prefix}.delete`, p(perm.delete), c.confirmDelete],
     ['POST', `/${prefix}/:id/delete`, `${prefix}.destroy`, p(perm.delete), c.destroy],
   ]
+  const payments = (
+    prefix: string,
+    c: ReturnType<typeof paymentController>
+  ): Array<[Method, string, string, RouteAccess, Handler]> => [
+    ['GET', `/${prefix}/export`, `${prefix}.export`, p('finance.payment.read'), c.exportList],
+    ['GET', `/${prefix}`, `${prefix}.index`, p('finance.payment.read'), c.index],
+    ['GET', `/${prefix}/new`, `${prefix}.new`, p('finance.payment.create'), c.create],
+    ['POST', `/${prefix}`, `${prefix}.store`, p('finance.payment.create'), c.store],
+    ['GET', `/${prefix}/:id`, `${prefix}.show`, p('finance.payment.read'), c.show],
+    ['POST', `/${prefix}/:id`, `${prefix}.update`, p('finance.payment.create'), c.update],
+    // Kesinleştir, iptal ve taslak silme; asıl yetki komutta denetlenir.
+    ['POST', `/${prefix}/:id/actions/:action`, `${prefix}.act`, p('finance.payment.read'), c.act],
+    ['POST', `/${prefix}/:id/settlements/:settlementId/undo`, `${prefix}.undo`, p('finance.payment.post'), c.undo],
+  ]
+  const accounts = (
+    prefix: string,
+    c: ReturnType<typeof treasury.accountController>,
+    perm: 'cash' | 'bank'
+  ): Array<[Method, string, string, RouteAccess, Handler]> => [
+    ['GET', `/${prefix}`, `${prefix}.index`, p(`finance.${perm}.read`), c.index],
+    ['GET', `/${prefix}/new`, `${prefix}.new`, p(`finance.${perm}.manage`), c.create],
+    ['POST', `/${prefix}`, `${prefix}.store`, p(`finance.${perm}.manage`), c.store],
+    ['GET', `/${prefix}/:id`, `${prefix}.show`, p(`finance.${perm}.read`), c.show],
+    ['POST', `/${prefix}/:id`, `${prefix}.update`, p(`finance.${perm}.manage`), c.update],
+  ]
+  // Fişin yetkisi dokunduğu hesaba göredir (kasa ya da banka); komut ve sorgu denetler.
+  const entry = p('finance.workspace.read')
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('finance.workspace.read'), workspace.index],
     ...documents('invoices', invoiceController('out'), {
@@ -46,6 +75,21 @@ export function registerRoutes(http: HttpRegistry): void {
     }),
     ['GET', '/partners', 'partners.index', p('finance.ledger.read'), ledger.index],
     ['GET', '/partners/:id', 'partners.show', p('finance.ledger.read'), ledger.show],
+    ['POST', '/partners/:id/settle', 'partners.settle', p('finance.payment.post'), ledger.settle],
+    ['POST', '/partners/:id/match', 'partners.match', p('finance.payment.post'), ledger.match],
+    ['POST', '/partners/:id/settlements/:settlementId/undo', 'partners.undo', p('finance.payment.post'), ledger.undo],
+    ...payments('receipts', paymentController('in')),
+    ...payments('payments', paymentController('out')),
+    ...accounts('cashboxes', treasury.accountController('cashbox'), 'cash'),
+    ...accounts('bank-accounts', treasury.accountController('bank'), 'bank'),
+    ['GET', '/cash-entries', 'cash-entries.index', entry, treasury.entries],
+    ['GET', '/cash-entries/new', 'cash-entries.new', entry, treasury.entryNew],
+    ['POST', '/cash-entries', 'cash-entries.store', entry, treasury.entryStore],
+    ['GET', '/cash-entries/:id', 'cash-entries.show', entry, treasury.entryShow],
+    ['POST', '/cash-entries/:id', 'cash-entries.update', entry, treasury.entryUpdate],
+    ['POST', '/cash-entries/:id/actions/:action', 'cash-entries.act', entry, treasury.entryAct],
+    ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
+    ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })

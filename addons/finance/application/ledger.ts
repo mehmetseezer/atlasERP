@@ -17,7 +17,7 @@ import {
 } from '../contracts/index.ts'
 import { DATE, LEDGER_READ, LOCAL_CURRENCY, today, type FinanceDeps } from './deps.ts'
 import { partnerNames } from './invoices.ts'
-import type { LedgerRow } from './rows.ts'
+import type { InstallmentRow, LedgerRow } from './rows.ts'
 
 const money = (text: string) => Money.parse(text || '0', LOCAL_CURRENCY)
 const zero = () => Money.zero(LOCAL_CURRENCY)
@@ -27,18 +27,37 @@ const signed = (e: Pick<LedgerRow, 'debit' | 'credit'>) => money(e.debit).subtra
 
 /**
  * Vadesi geçmiş açık tutar: vadesi tarihten önce olan hareketlerin kalan tutarı, hareketin
- * yönüyle (yerel paraya hareketin kuruyla çevrilir).
+ * yönüyle (yerel paraya hareketin kuruyla çevrilir). Faturada vade taksit bazındadır. Dağıtılmamış
+ * tahsilat/ödemenin vadesi yoktur; avans, karşı yönde gecikmiş borç sayılmaz.
  */
-function overdueOf(entries: readonly LedgerRow[], date: string): Money {
+function overdueOf(entries: readonly LedgerRow[], installments: Installments, date: string): Money {
   let sum = zero()
   for (const e of entries) {
-    if (e.due_date >= date || Number(e.residual) === 0) continue
+    if (e.doc_type === 'payment' || Number(e.residual) === 0) continue
     const amount = Money.parse(e.amount_currency, e.currency_code)
     if (amount.isZero()) continue
-    const residual = Money.parse(e.residual, e.currency_code)
+    const parts = (e.doc_type === 'invoice' && installments.get(e.doc_id)) || [e]
+    const residual = parts
+      .filter((p) => p.due_date < date)
+      .reduce((s, p) => s.add(Money.parse(p.residual, e.currency_code)), Money.zero(e.currency_code))
     sum = sum.add(signed(e).multiply(ratio(residual.amount, amount.amount)))
   }
   return sum
+}
+
+type Installments = ReadonlyMap<string, readonly InstallmentRow[]>
+
+/** Açık faturaların taksitleri (fatura kimliğine göre). */
+async function openInstallments(deps: FinanceDeps, entries: readonly LedgerRow[]): Promise<Installments> {
+  const open = new Set(entries.filter((e) => e.doc_type === 'invoice' && Number(e.residual) > 0).map((e) => e.doc_id))
+  const out = new Map<string, InstallmentRow[]>()
+  // Az sayıda faturada tek tek, bakiye listesinde topluca okunur.
+  const rows =
+    open.size > 20
+      ? await deps.t.installments.find({})
+      : (await Promise.all([...open].map((id) => deps.t.installments.find({ invoice_id: id })))).flat()
+  for (const i of rows) if (open.has(i.invoice_id)) out.set(i.invoice_id, [...(out.get(i.invoice_id) ?? []), i])
+  return out
 }
 
 export async function partnerBalance(deps: FinanceDeps, partnerId: string, date: string): Promise<PartnerBalanceDto> {
@@ -55,7 +74,7 @@ export async function partnerBalance(deps: FinanceDeps, partnerId: string, date:
     partnerId,
     date,
     balance: balance.toDecimalString(),
-    overdue: overdueOf(entries, date).toDecimalString(),
+    overdue: overdueOf(entries, await openInstallments(deps, entries), date).toDecimalString(),
     currencies: [...byCurrency.entries()]
       .filter(([, v]) => !v.isZero())
       .map(([currencyCode, v]) => ({ currencyCode, balance: v.toDecimalString() })),
@@ -105,6 +124,7 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     async handle(_input, ctx) {
       const [entries, names] = await Promise.all([deps.t.ledger.find({}), partnerNames(deps)])
       const date = today(ctx)
+      const installments = await openInstallments(deps, entries)
       const groups = new Map<string, LedgerRow[]>()
       for (const e of entries) groups.set(e.partner_id, [...(groups.get(e.partner_id) ?? []), e])
       return [...groups.entries()]
@@ -118,7 +138,7 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
             debit: debit.toDecimalString(),
             credit: credit.toDecimalString(),
             balance: debit.subtract(credit).toDecimalString(),
-            overdue: overdueOf(rows, date).toDecimalString(),
+            overdue: overdueOf(rows, installments, date).toDecimalString(),
             lastDate: rows.reduce((m, e) => (e.date > m ? e.date : m), ''),
           }
         })
