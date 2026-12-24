@@ -460,10 +460,10 @@ export function extrasApplication(c: EntityContext): string {
     [msg(c, 'create'), 'Kayıt açıldı', 'ti ti-plus'],
     [`${c.module.id}.load-default-${c.plural}.v1`, 'Hazır kayıt olarak eklendi', 'ti ti-download'],
     [msg(c, 'update'), 'Düzenlendi', 'ti ti-pencil'],
-    ...(board?.link ? [[msg(c, 'move'), `${board.link.label} değişti`, 'ti ti-arrows-move'] as const] : []),
+    ...(board?.link ? [[msg(c, 'move'), `${board.link.label} değişti`, 'ti ti-arrows-exchange'] as const] : []),
     ...(c.machine?.transitions ?? []).map((t) => [`${c.module.id}.${t.id}-${c.name}.v1`, t.label, 'ti ti-arrow-right'] as const),
-    ...(hasEventCommands(c) ? [[`${c.module.id}.apply-${c.name}-event.v1`, 'Olayla güncellendi', 'ti ti-bolt'] as const] : []),
-    ...(hasApproval(c) ? [[`${c.module.id}.apply-${c.name}-approval.v1`, 'Onay sonucu işlendi', 'ti ti-checks'] as const] : []),
+    ...(hasEventCommands(c) ? [[`${c.module.id}.apply-${c.name}-event.v1`, 'Olayla güncellendi', 'ti ti-activity'] as const] : []),
+    ...(hasApproval(c) ? [[`${c.module.id}.apply-${c.name}-approval.v1`, 'Onay sonucu işlendi', 'ti ti-circle-check'] as const] : []),
   ]
   const actions = known.filter(([name]) => c.seeds || !name.includes('.load-default-'))
   const labels = [...c.fields.filter((f) => f.type !== 'number'), ...totalsOf(c)].map((f) => `${f.name}: ${q(f.label)}`)
@@ -487,7 +487,7 @@ const LABELS: Readonly<Record<string, string>> = { ${labels.join(', ')} }
     : ''
 }
 export function ${c.camel}ExtraQueryHandlers(table: ScopedTable<${c.pascal}Row>) {
-  async function assertReadable(id: string, ${owner ? 'ctx' : '_ctx'}: HandlerContext) {
+  async function assertReadable(id: string, ${owner ? 'ctx' : '_ctx'}: ${owner ? `Parameters<typeof ${visibleName(c)}>[0]` : 'unknown'}) {
     const row = await table.findOne({ id })
     if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
   }

@@ -12,7 +12,7 @@ import {
   type OpportunityReportId,
   type OpportunityReportInput,
 } from '../contracts/index.ts'
-import { toOpportunity, type OpportunityRow } from './opportunity.ts'
+import { toOpportunity, visibleOpportunity, type OpportunityRow } from './opportunity.ts'
 import { withOpportunityTotals, type OpportunityLineRow } from './opportunity-line.ts'
 
 const EXPORT = { permission: 'crm.opportunity.export' } as const
@@ -25,6 +25,8 @@ interface Rule {
   readonly filters: Readonly<Record<string, (value: string) => TableWhere<OpportunityRow>>>
   readonly groups: Readonly<Record<string, (d: OpportunityDto) => string>>
   readonly totals: Readonly<Record<string, (d: OpportunityDto) => ReportValue>>
+  /** Rapora giren durumlar; verilmezse hepsi */
+  readonly states?: readonly string[]
 }
 const RULES: Readonly<Record<OpportunityReportId, Rule>> = {
   'pipeline': {
@@ -45,7 +47,9 @@ const RULES: Readonly<Record<OpportunityReportId, Rule>> = {
     },
     totals: {
       expectedRevenue: (d) => d.expectedRevenue,
+      weightedRevenue: (d) => d.weightedRevenue,
     },
+    states: ['open', 'quoted'],
   },
   'lost': {
     date: (d) => d.expectedClose ?? '',
@@ -61,6 +65,7 @@ const RULES: Readonly<Record<OpportunityReportId, Rule>> = {
     totals: {
       expectedRevenue: (d) => d.expectedRevenue,
     },
+    states: ['lost'],
   },
 }
 
@@ -89,15 +94,15 @@ export function opportunityReportQueryHandlers(table: ScopedTable<OpportunityRow
   const all: QueryHandlerRegistration<Record<string, never>, OpportunityDto[]> = {
     query: ExportOpportunities,
     access: EXPORT,
-    async handle() {
-      return (await withOpportunityTotals(lines, await table.find({}, { orderBy: [['created_at', 'desc']] }))).map(toOpportunity)
+    async handle(_input, ctx) {
+      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity)
     },
   }
-  async function run(input: OpportunityReportInput): Promise<OpportunityReportDto> {
+  async function run(input: OpportunityReportInput, ctx: Parameters<typeof visibleOpportunity>[0]): Promise<OpportunityReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<OpportunityRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (await withOpportunityTotals(lines, await table.find(where, { orderBy: [['created_at', 'desc']] }))).map(toOpportunity)
+    const found = (await withOpportunityTotals(lines, (await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity).filter((d) => !rule.states || rule.states.includes(d.status))
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

@@ -84,5 +84,6 @@
       ],
       "to": "done"
     }
-  ]
+  ],
+  "customFields": true
 }

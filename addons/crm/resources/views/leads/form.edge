@@ -19,6 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('crm::partials/_messages')
+  @include('crm::leads/duplicates')
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     @if(record)
@@ -49,5 +50,15 @@
         @end
       </div>
     @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
   </form>
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
 @end

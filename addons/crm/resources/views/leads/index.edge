@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Adaylar', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aday', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aday', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
   @!component('ui::components/page_header', { title: 'Adaylar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Adaylar' }], meta: [{ text: rows.length + ' kayıt' }] })
   @if(rows.length)

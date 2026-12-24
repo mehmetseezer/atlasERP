@@ -10,6 +10,7 @@ export interface CustomerRef {
   readonly code: string
   readonly name: string
   readonly isActive: boolean
+  /** Müşteri ya da potansiyel müşteri */
   readonly isCustomer: boolean
   readonly countryCode: string
   readonly currencyCode: string | null

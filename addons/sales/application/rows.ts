@@ -40,6 +40,8 @@ export type QuotationRow = HeaderRow & {
   lost_note: string
   order_id: string | null
   proforma_no: string
+  /** Teklifi açan kayıt (CRM fırsatı); boşsa satıştan açılmıştır */
+  source: string
 }
 
 export type OrderRow = HeaderRow & {

@@ -35,5 +35,10 @@
         @end
       </div>
     @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
   </form>
 @end

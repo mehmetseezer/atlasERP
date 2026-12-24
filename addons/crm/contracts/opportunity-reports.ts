@@ -25,7 +25,7 @@ export const OpportunityReports: ReadonlyArray<{
     date: 'Beklenen kapanış',
     filters: [{ name: 'status', label: 'Durum' }, { name: 'partnerId', label: 'Cari' }, { name: 'stageId', label: 'Aşama' }, { name: 'ownerId', label: 'Sahip' }, { name: 'campaignId', label: 'Kampanya' }, { name: 'quotationId', label: 'Teklif' }, { name: 'lostReasonId', label: 'Kayıp nedeni' }],
     groups: [{ name: 'stageId', label: 'Aşama' }, { name: 'ownerId', label: 'Sahip' }, { name: 'month', label: 'Ay' }],
-    totals: [{ name: 'expectedRevenue', label: 'Beklenen gelir' }],
+    totals: [{ name: 'expectedRevenue', label: 'Beklenen gelir' }, { name: 'weightedRevenue', label: 'Ağırlıklı gelir' }],
   },
   {
     id: 'lost',

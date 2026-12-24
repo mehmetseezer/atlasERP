@@ -7,6 +7,7 @@ import {
   ID,
   InputReader,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -23,6 +24,7 @@ import {
   type ActivityDto,
   type ActivityInput,
 } from '../contracts/index.ts'
+import { signalActivity } from './activity-signals.ts'
 
 export type ActivityRow = {
   id: string
@@ -99,6 +101,15 @@ const columnsOf = (input: ActivityInput) => ({
     outcome: input.outcome ?? '',
 })
 
+/** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
+function withCustom<T extends ActivityInput>(value: T, input: unknown): T {
+  const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
+  if (custom === undefined) return value
+  if (!custom || typeof custom !== 'object' || Array.isArray(custom))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+  return { ...value, custom: custom as Record<string, unknown> }
+}
+
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/activity-refs.ts). */
 export interface ActivityRefs {
   ownerId(id: string): Promise<unknown>
@@ -106,10 +117,10 @@ export interface ActivityRefs {
   leadId(id: string): Promise<unknown>
 }
 
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
-async function assertRefs(refs: ActivityRefs, input: ActivityInput, before?: ActivityRow) {
+/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir. */
+async function assertRefs(refs: ActivityRefs, input: ActivityInput, before?: ActivityRow, me?: string | null) {
   const links = [
-    { path: 'ownerId', value: input.ownerId, old: before?.owner_id, find: refs.ownerId },
+    { path: 'ownerId', value: input.ownerId, old: before?.owner_id, find: (id: string) => (id === me ? Promise.resolve(true) : refs.ownerId(id)) },
     { path: 'opportunityId', value: input.opportunityId, old: before?.opportunity_id, find: refs.opportunityId },
     { path: 'leadId', value: input.leadId, old: before?.lead_id, find: refs.leadId },
   ]
@@ -123,6 +134,26 @@ async function assertRefs(refs: ActivityRefs, input: ActivityInput, before?: Act
     if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
   }
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+}
+
+const READ_ALL = 'crm.activity.read-all'
+
+/**
+ * Kayıt kuralı "kendi kayıtları": crm.activity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
+ * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ */
+export async function visibleActivity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<ActivityRow, 'owner_id'>) => boolean> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
+  const me = ctx.principal?.userId ?? null
+  return (row) => row.owner_id === null || row.owner_id === me
+}
+
+/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
+async function assignOwner<T extends Pick<ActivityInput, 'ownerId'>>(ctx: HandlerContext, input: T, before?: ActivityRow): Promise<T> {
+  const me = ctx.principal?.userId
+  if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
+  if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
+  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
 }
 
 const statusLabel = (id: string) => ActivityMachine.states.find((st) => st.id === id)?.label ?? id
@@ -167,14 +198,16 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!before || !(await visibleActivity(ctx))(before)) throw new NotFoundError('Aktivite bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       assertFilled(before, id)
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
-      ctx.audit.resource(RESOURCE, before.id)
-      return toActivity({ ...before, ...patch, version })
+      const after: ActivityRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id)
+      await signalActivity(ctx, id, toActivity(after), toActivity(before))
+      return toActivity(after)
     },
   }
 }
@@ -183,8 +216,8 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
   const list: QueryHandlerRegistration<Record<string, never>, ActivityDto[]> = {
     query: ListActivities,
     access: READ,
-    async handle() {
-      return (await table.find({}, { orderBy: [['subject', 'asc']] })).map(toActivity)
+    async handle(_input, ctx) {
+      return (await table.find({}, { orderBy: [['subject', 'asc']] })).filter(await visibleActivity(ctx)).map(toActivity)
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, ActivityDto> = {
@@ -196,9 +229,9 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
       r.done()
       return { id }
     },
-    async handle(input) {
+    async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx))(row)) throw new NotFoundError('Aktivite bulunamadı.')
       return toActivity(row)
     },
   }
@@ -211,12 +244,13 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
     access: CREATE,
     validate(input) {
       const r = new InputReader(input)
-      const value = readActivityInput(r)
+      const value = withCustom(readActivityInput(r), input)
       r.done()
       return value
     },
-    async handle(input, ctx) {
-      await assertRefs(refs, input)
+    async handle(given, ctx) {
+      const input = await assignOwner(ctx, given)
+      await assertRefs(refs, input, undefined, ctx.principal?.userId)
       const now = ctx.now().toISOString()
       const row: ActivityRow = {
         id: ctx.newId(),
@@ -228,7 +262,9 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
         updated_at: now,
       }
       await table.insert(row)
+      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
+      await signalActivity(ctx, 'create', toActivity(row))
       return toActivity(row)
     },
   }
@@ -240,19 +276,23 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const value = readActivityInput(r)
+      const value = withCustom(readActivityInput(r), input)
       r.done()
       return { ...value, id, version }
     },
-    async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Aktivite bulunamadı.')
+    async handle(given, ctx) {
+      const before = await table.lockForUpdate({ id: given.id })
+      if (!before || !(await visibleActivity(ctx))(before)) throw new NotFoundError('Aktivite bulunamadı.')
       assertEditable(before)
-      await assertRefs(refs, input, before)
+      const input = await assignOwner(ctx, given, before)
+      await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
-      ctx.audit.resource(RESOURCE, before.id)
-      return toActivity({ ...before, ...patch, version })
+      if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
+      const after: ActivityRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id)
+      await signalActivity(ctx, 'update', toActivity(after), toActivity(before))
+      return toActivity(after)
     },
   }
 
@@ -267,7 +307,7 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx))(row)) throw new NotFoundError('Aktivite bulunamadı.')
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
@@ -277,6 +317,7 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await ctx.customFields.remove(RESOURCE, row.id)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

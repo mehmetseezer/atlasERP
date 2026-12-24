@@ -30,6 +30,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('crm.opportunity.reopen', { label: 'Fırsat: Yeniden aç' })
   permissions.define('crm.opportunity.export', { label: 'Fırsatlar kayıtlarını dışa aktar (CSV)' })
   permissions.define('crm.opportunity.report', { label: 'Fırsatlar raporlarını görüntüle' })
+  permissions.define('crm.opportunity.read-all', { label: 'Fırsatlar: başkalarının kayıtlarını da gör' })
   permissions.define('crm.lead.read', { label: 'Adaylar kayıtlarını görüntüle' })
   permissions.define('crm.lead.create', { label: 'Yeni aday kaydı aç' })
   permissions.define('crm.lead.update', { label: 'Aday kaydını düzenle' })
@@ -40,6 +41,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('crm.lead.disqualify', { label: 'Aday: Ele' })
   permissions.define('crm.lead.export', { label: 'Adaylar kayıtlarını dışa aktar (CSV)' })
   permissions.define('crm.lead.report', { label: 'Adaylar raporlarını görüntüle' })
+  permissions.define('crm.lead.read-all', { label: 'Adaylar: başkalarının kayıtlarını da gör' })
   permissions.define('crm.activity.read', { label: 'Aktiviteler kayıtlarını görüntüle' })
   permissions.define('crm.activity.create', { label: 'Yeni aktivite kaydı aç' })
   permissions.define('crm.activity.update', { label: 'Aktivite kaydını düzenle' })
@@ -47,6 +49,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('crm.activity.complete', { label: 'Aktivite: Yapıldı' })
   permissions.define('crm.activity.export', { label: 'Aktiviteler kayıtlarını dışa aktar (CSV)' })
   permissions.define('crm.activity.report', { label: 'Aktiviteler raporlarını görüntüle' })
+  permissions.define('crm.activity.read-all', { label: 'Aktiviteler: başkalarının kayıtlarını da gör' })
   permissions.define('crm.overview-page.read', { label: 'CRM panosu sayfasını görüntüle' })
   // atlas:permissions
 }

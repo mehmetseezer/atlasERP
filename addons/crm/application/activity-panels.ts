@@ -4,7 +4,7 @@
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ActivityMachine, ActivityKindOptions } from '../contracts/index.ts'
-import { toActivity, type ActivityRow } from './activity.ts'
+import { toActivity, visibleActivity, type ActivityRow } from './activity.ts'
 
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { opportunityId: 'opportunity_id' } as const
@@ -33,8 +33,8 @@ export function activityPanelQueryHandlers(table: ScopedTable<ActivityRow>) {
       r.done()
       return { field: field as PanelField, value }
     },
-    async handle(input) {
-      const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
+    async handle(input, ctx) {
+      const found = ((await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx))).slice(0, LIMIT)
       return (found).map(toActivity).map((d) => ({
         id: d.id,
         cells: [ActivityKindOptions.find((o) => o.value === d.kind)?.label ?? '', d.subject, dmy(d.dueOn), String(d.durationMin ?? ''), ActivityMachine.states.find((s) => s.id === d.status)?.label ?? d.status],

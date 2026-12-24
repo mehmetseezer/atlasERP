@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readStageInput } from '../../application/stage.ts'
 import { DefaultStages } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek ad', sequence: 3, probability: 3 }
+const VALID = { code: 'A-01', name: 'Örnek ad', sequence: 3, probability: 3, requiresRevenue: true, requiresClose: true }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)

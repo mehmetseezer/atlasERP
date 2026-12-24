@@ -86,6 +86,7 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Kayıp nedeni', listed: false, text: (d) => labelOf(o.lostReasonId, d.lostReasonId) },
   { label: 'Kayıp notu', listed: false, text: (d) => d.lostNote },
   { label: 'Ürün toplamı', listed: true, digits: 2, text: (d) => d.amountTotal },
+  { label: 'Ağırlıklı gelir', listed: true, digits: 2, text: (d) => d.weightedRevenue ?? '' },
   { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 
@@ -110,7 +111,7 @@ export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> 
 
 const num = (v: string, digits: number) =>
   v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
-const TOTAL_DIGITS: Readonly<Record<string, number>> = { expectedRevenue: 2 }
+const TOTAL_DIGITS: Readonly<Record<string, number>> = { expectedRevenue: 2, weightedRevenue: 2 }
 const reportOf = (id: OpportunityReportId) => OpportunityReports.find((r) => r.id === id)!
 
 /** Adres satırındaki ölçütler; bilinmeyen değer yok sayılır. */

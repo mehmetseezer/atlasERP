@@ -29,6 +29,16 @@
       "type": "int",
       "required": true,
       "label": "Olasılık (%)"
+    },
+    {
+      "name": "requiresRevenue",
+      "type": "bool",
+      "label": "Beklenen gelir zorunlu"
+    },
+    {
+      "name": "requiresClose",
+      "type": "bool",
+      "label": "Beklenen kapanış zorunlu"
     }
   ],
   "seeds": [
@@ -48,13 +58,17 @@
       "code": "30",
       "name": "Teklif verildi",
       "sequence": "30",
-      "probability": "60"
+      "probability": "60",
+      "requiresRevenue": "true",
+      "requiresClose": "true"
     },
     {
       "code": "40",
       "name": "Pazarlık",
       "sequence": "40",
-      "probability": "80"
+      "probability": "80",
+      "requiresRevenue": "true",
+      "requiresClose": "true"
     }
   ]
 }

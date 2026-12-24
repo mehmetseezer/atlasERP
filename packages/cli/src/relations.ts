@@ -174,6 +174,8 @@ export interface RelationChoice {
   readonly blocked?: string
   /** Bağlı kayıttan okunabilen alanlar (lookups): taxNumber */
   readonly fields: readonly string[]
+  /** Bunların evet/hayır olanları (requiredBy) */
+  readonly flags: readonly string[]
 }
 
 /** Kayıt bağlantısı kurulabilecek kayıt türleri: liste sorgusu, başka modülde ayrıca { id } sorgusu olanlar. */
@@ -195,12 +197,15 @@ export function listRelationTargets(o: { readonly addonsDir: string; readonly mo
     for (const entity of [...entities].sort()) {
       const list = KEBAB.test(entity) ? findList(contracts, entity) : undefined
       const get = findGet(contracts, entity)
-      if (list && get && labelFields(listedText(list)).length)
+      if (list && get && labelFields(listedText(list)).length) {
+        const readable = readableOf(get.query)
         out.push({
           target: module === o.moduleId ? entity : `${module}.${entity}`,
           module,
-          fields: readableOf(get.query).map((l) => l.path),
+          fields: readable.map((l) => l.path),
+          flags: readable.filter((l) => l.shape.kind === 'boolean').map((l) => l.path),
         })
+      }
     }
   }
   return out

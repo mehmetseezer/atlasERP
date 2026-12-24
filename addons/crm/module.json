@@ -22,7 +22,8 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "crm_",
@@ -62,10 +63,32 @@
     ]
   },
   "events": {
-    "publishes": [],
+    "publishes": [
+      {
+        "name": "crm.opportunity-stage-changed.v1",
+        "realtime": false
+      },
+      {
+        "name": "crm.opportunity-won.v1",
+        "realtime": false
+      },
+      {
+        "name": "crm.opportunity-lost.v1",
+        "realtime": false
+      },
+      {
+        "name": "crm.lead-created.v1",
+        "realtime": false
+      },
+      {
+        "name": "crm.lead-converted.v1",
+        "realtime": false
+      }
+    ],
     "subscribes": [
       "sales.quotation-won.v1",
-      "sales.quotation-lost.v1"
+      "sales.quotation-lost.v1",
+      "sales.order-confirmed.v1"
     ]
   },
   "permissions": [
@@ -115,6 +138,9 @@
     "crm.activity.complete",
     "crm.activity.export",
     "crm.activity.report",
-    "crm.overview-page.read"
+    "crm.overview-page.read",
+    "crm.opportunity.read-all",
+    "crm.lead.read-all",
+    "crm.activity.read-all"
   ]
 }

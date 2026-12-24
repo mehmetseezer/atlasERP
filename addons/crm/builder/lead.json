@@ -66,6 +66,7 @@
       "name": "ownerId",
       "type": "relation",
       "label": "Sahip",
+      "default": "me",
       "target": "base.user"
     },
     {
@@ -150,7 +151,7 @@
           "taxNumber": "$taxNumber",
           "taxOfficeId": "$taxOfficeId",
           "kind": "company",
-          "roles[]": "prospect, customer",
+          "roles[]": "prospect",
           "name": "$companyName",
           "countryCode": "TR",
           "phone": "$phone",
@@ -175,7 +176,9 @@
         "input": {
           "name": "$title",
           "partnerId": "$partnerId",
-          "stageId": "$stageId"
+          "stageId": "$stageId",
+          "ownerId": "$ownerId",
+          "campaignId": "$campaignId"
         }
       }
     },
@@ -218,5 +221,49 @@
       ],
       "totals": []
     }
-  ]
+  ],
+  "publishes": [
+    {
+      "event": "lead-created",
+      "on": "create",
+      "fields": [
+        "title",
+        "companyName",
+        "email",
+        "phone",
+        "sourceId"
+      ]
+    },
+    {
+      "event": "lead-converted",
+      "on": "convert",
+      "fields": [
+        "partnerId",
+        "opportunityId"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Size yeni aday atandı"
+    },
+    {
+      "id": "owner-changed",
+      "on": "change:ownerId",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Adayın sahibi değişti"
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "ownerId"
+  },
+  "customFields": true
 }

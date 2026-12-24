@@ -10,6 +10,7 @@ import {
   isNumeric,
   isTextual,
   keyField,
+  isUser,
   ME,
   resetOf,
   rowType,
@@ -345,6 +346,9 @@ export function inputHelpers(fields: readonly Field[]): string[] {
   ]
 }
 
+/** Kullanıcının kendini seçebildiği alan: kaydın sahibi ya da varsayılanı oturumdaki kullanıcı olan bağlantı */
+const ownFieldOf = (c: EntityContext) => (f: Field) => isUser(f) && (f === c.features.owner || f.default === ME)
+
 export function application(c: EntityContext): string {
   const code = c.fields.find((f) => f.type === 'code')
   const key = keyField(c.fields)
@@ -382,6 +386,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
   const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields
   const given = givenName(c)
+  const mine = refs.filter(ownFieldOf(c))
   const machineImports = m
     ? [...m.transitions.map((t) => transitionCommand(c, t.id)), machineName(c), `type ${statusType(c)}`]
     : []
@@ -449,10 +454,10 @@ export interface ${c.pascal}Refs {
 ${refs.map((f) => `  ${f.name}(id: string): Promise<unknown>`).join('\n')}${linkMembers(c)}
 }
 
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
-async function assertRefs(refs: ${c.pascal}Refs, input: ${c.pascal}Input, before?: ${c.pascal}Row) {
+/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir.${mine.length ? ' Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir.' : ''} */
+async function assertRefs(refs: ${c.pascal}Refs, input: ${c.pascal}Input, before?: ${c.pascal}Row${mine.length ? ', me?: string | null' : ''}) {
   const links = [
-${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before?.${f.column}, find: refs.${f.name} },`).join('\n')}
+${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before?.${f.column}, find: ${mine.includes(f) ? `(id: string) => (id === me ? Promise.resolve(true) : refs.${f.name}(id))` : `refs.${f.name}`} },`).join('\n')}
   ]
   const issues: Array<{ path: string; message: string }> = []
   for (const { path, value, old, find } of links) {
@@ -649,7 +654,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       r.done()
       return value
     },
-    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input)' : ''}${assertLines('')}
+    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
@@ -677,7 +682,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
     async handle(${given}, ctx) {
       const before = await table.lockForUpdate({ id: ${given}.id })
-      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before)' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
+      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
       const patch = { ...columnsOf(input),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
         hasAfter(c)
@@ -799,7 +804,9 @@ function displayValue(c: EntityContext, f: Field, v: string): string {
   return v
 }
 
+
 export function controller(c: EntityContext): string {
+  const selfPick = ownFieldOf(c)
   const key = keyField(c.fields)
   const title = titleField(c.fields)
   const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
@@ -868,7 +875,15 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-`,
+${
+  c.fields.some(selfPick)
+    ? `
+/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
+const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
+  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
+`
+    : ''
+}`,
           ...targets.map(optionsOf),
         ]
       : []),
@@ -1032,7 +1047,7 @@ async function form(
                 f.type === 'select'
                   ? [`        ${f.name}: ${selectOptions(c, f)},`]
                   : f.type === 'relation'
-                    ? [`        ${f.name}: withCurrent(${relationVar(c.relations[f.name]!)}, values.${f.name}),`]
+                    ? [`        ${f.name}: withCurrent(${selfPick(f) ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, values.${f.name}),`]
                     : []
               )
               .join('\n')}\n      },`

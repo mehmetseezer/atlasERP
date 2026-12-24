@@ -1557,7 +1557,8 @@
             "totalLabel": "string",
             "metaLabel": "string",
             "addHref": "url",
-            "isCurrency": "boolean"
+            "isCurrency": "boolean",
+            "digits": "number"
           }
         },
         "moveUrlTemplate": {
@@ -1585,6 +1586,34 @@
         }
       },
       "js": ["window.initAtlasKanbanDnd", "window.atlasExportKanbanCsv", "SortableJS"]
+    },
+    "calendar": {
+      "partial": "ui::components/calendar",
+      "file": "views/components/calendar.edge",
+      "label": "Calendar",
+      "icon": "ti ti-calendar",
+      "category": "data",
+      "builder": false,
+      "slots": [],
+      "description": "Ay takvimi",
+      "props": {
+        "month": { "type": "string", "description": "YYYY-AA" },
+        "days": { "type": "array", "description": "Görünen günler, tam haftalar (YYYY-AA-GG)" },
+        "today": { "type": "string" },
+        "items": {
+          "type": "array",
+          "shape": {
+            "date": "string",
+            "title": "string",
+            "href": "url",
+            "tag": "string",
+            "done": "boolean"
+          }
+        },
+        "previous": { "type": "string" },
+        "next": { "type": "string" },
+        "todayHref": { "type": "string" }
+      }
     },
     "gantt-timeline": {
       "partial": "ui::components/gantt_timeline",

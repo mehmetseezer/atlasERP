@@ -17,6 +17,8 @@
         <th scope="col">Ad</th>
         <th scope="col" class="ax-num">Sıra</th>
         <th scope="col" class="ax-num">Olasılık (%)</th>
+        <th scope="col">Beklenen gelir zorunlu</th>
+        <th scope="col">Beklenen kapanış zorunlu</th>
       @end
       @each(r in rows)
         <tr>
@@ -24,6 +26,8 @@
           <td>{{ r.cells[1] }}</td>
           <td class="ax-num">{{ r.cells[2] }}</td>
           <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
         </tr>
       @end
     @end

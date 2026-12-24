@@ -20,6 +20,7 @@
 @import './atlas/components.css';
 @import './atlas/patterns.css';
 @import './components/boards.css';
+@import './components/calendar.css';
 @import './components/module_builder.css';
 @import './components/page.css';
 

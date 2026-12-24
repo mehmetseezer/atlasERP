@@ -47,6 +47,7 @@
       "name": "ownerId",
       "type": "relation",
       "label": "Sahip",
+      "default": "me",
       "target": "base.user"
     },
     {
@@ -125,5 +126,36 @@
         "durationMin"
       ]
     }
-  ]
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Size yeni aktivite atandı"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "due",
+      "date": "dueOn",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Bugünkü aktiviteniz",
+      "states": [
+        "planned"
+      ]
+    }
+  ],
+  "ownership": {
+    "field": "ownerId"
+  },
+  "calendar": {
+    "date": "dueOn",
+    "label": "Takvim"
+  },
+  "customFields": true
 }

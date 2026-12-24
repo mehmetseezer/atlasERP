@@ -1,0 +1,13 @@
+{{-- Müşteri ilişkileri · Fırsatlar panosu (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Huni', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fırsat', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Huni', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Fırsatlar' }, { label: 'Huni' }], meta: [{ text: count + ' kayıt' }] })
+  @if(columns.length)
+    @!component('ui::components/kanban_board', { id: 'opportunities-board', columns: columns, moveUrlTemplate: links.move, moveField: 'stageId' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Pano için sütun yok', description: 'Önce aşama kaydı ekleyin.' })
+  @end
+@end

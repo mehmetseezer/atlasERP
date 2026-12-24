@@ -11,7 +11,7 @@ import {
   type StageDto,
   type StageInput,
 } from '../../../contracts/index.ts'
-import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const PREFIX = 'stages'
 const can = (ctx: HttpRequestContext) =>
@@ -29,7 +29,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     loadable: canCreate && DefaultStages.some((s) => !rows.some((d) => d.code === s.code)),
     rows: rows.map((d) => ({
       id: d.id,
-      cells: [d.code, d.name, d.sequence === null ? '' : String(d.sequence), d.probability === null ? '' : String(d.probability)],
+      cells: [d.code, d.name, d.sequence === null ? '' : String(d.sequence), d.probability === null ? '' : String(d.probability), d.requiresRevenue ? 'Evet' : 'Hayır', d.requiresClose ? 'Evet' : 'Hayır'],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -40,6 +40,8 @@ interface Values {
   name: string
   sequence: string
   probability: string
+  requiresRevenue: string
+  requiresClose: string
 }
 
 async function form(
@@ -75,6 +77,8 @@ const valuesOf = (d: StageDto): Values => ({
   name: d.name,
   sequence: d.sequence === null ? '' : String(d.sequence),
   probability: d.probability === null ? '' : String(d.probability),
+  requiresRevenue: d.requiresRevenue ? 'true' : '',
+  requiresClose: d.requiresClose ? 'true' : '',
 })
 
 const read = (ctx: HttpRequestContext): Values => ({
@@ -82,6 +86,8 @@ const read = (ctx: HttpRequestContext): Values => ({
   name: str(ctx.body.name),
   sequence: str(ctx.body.sequence),
   probability: str(ctx.body.probability),
+  requiresRevenue: flag(ctx.body.requiresRevenue) ? 'true' : '',
+  requiresClose: flag(ctx.body.requiresClose) ? 'true' : '',
 })
 
 /**
@@ -94,6 +100,8 @@ const inputOf = (v: Values) =>
     name: v.name,
     ...(v.sequence ? { sequence: Number(v.sequence) } : {}),
     ...(v.probability ? { probability: Number(v.probability) } : {}),
+    requiresRevenue: v.requiresRevenue === 'true',
+    requiresClose: v.requiresClose === 'true',
   }) as StageInput
 
 export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})

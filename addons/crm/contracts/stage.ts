@@ -7,6 +7,8 @@ export interface StageDto {
   readonly name: string
   readonly sequence: number
   readonly probability: number
+  readonly requiresRevenue: boolean
+  readonly requiresClose: boolean
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
@@ -17,6 +19,8 @@ export interface StageInput {
   readonly name: string
   readonly sequence: number
   readonly probability: number
+  readonly requiresRevenue?: boolean
+  readonly requiresClose?: boolean
 }
 
 /** İzin: crm.stage.read */
@@ -37,8 +41,8 @@ export const DeleteStage = defineCommand<{ readonly id: string }, void>('crm.del
 export const DefaultStages: readonly StageInput[] = [
   { code: '10', name: 'İlk görüşme', sequence: 10, probability: 10 },
   { code: '20', name: 'İhtiyaç analizi', sequence: 20, probability: 30 },
-  { code: '30', name: 'Teklif verildi', sequence: 30, probability: 60 },
-  { code: '40', name: 'Pazarlık', sequence: 40, probability: 80 },
+  { code: '30', name: 'Teklif verildi', sequence: 30, probability: 60, requiresRevenue: true, requiresClose: true },
+  { code: '40', name: 'Pazarlık', sequence: 40, probability: 80, requiresRevenue: true, requiresClose: true },
 ]
 /** İzin: crm.stage.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultStages = defineCommand<Record<string, never>, { readonly added: number }>('crm.load-default-stages.v1')

@@ -16,7 +16,7 @@
     </thead>
     <template x-for="(f, i) in {{ table.rows }}" :key="f.key">
       <tbody>
-        <tr :class="{ 'has-detail': hasDetail(f) }">
+        <tr :class="{ 'has-detail': hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }} }">
           <td>
             @!component('ui::components/input', { size: 'sm', attributes: cell('f.label', 'Etiket', { ':id': 'f.key + "-label"', 'x-on:input': 'fieldLabelChanged(f)' }) })
           </td>
@@ -54,7 +54,7 @@
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(' + table.rows + ', i)', 'x-show': '!f.existing', 'aria-label': 'Alanı sil', 'title': 'Alanı sil' } })
           </td>
         </tr>
-        <tr x-show="hasDetail(f)">
+        <tr x-show="hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }}">
           <td colspan="{{ update ? 7 : 6 }}">
             <div class="ax-builder__detail">
               <template x-if="f.type === 'select'">
@@ -90,6 +90,24 @@
                   <span class="ax-muted">Örnek: <span class="ax-mono" x-text="sample(f.pattern)"></span>. {YYYY}, {YY}, {MM} ve {SEQ:5} kullanılır; kaydedince verilir.</span>
                 </div>
               </template>
+              @if(table.rows === 'fields')
+                <template x-if="canCopy(f) && copyFields(f).length">
+                  <div class="ax-builder__row">
+                    <label class="ax-check"><input type="checkbox" x-model="f.copy.on" /><span class="ax-check__text"><span>Bağlı kayıttan gelir</span></span></label>
+                    <div style="width: 180px" x-show="f.copy.on">
+                      @component('ui::components/select', { size: 'sm', placeholder: 'Bağlantı', attributes: cell('f.copy.field', 'Kaynak bağlantı', { ':id': 'f.key + "-copy-field"', 'x-on:change': 'f.copy.source = ""' }) })
+                        <template x-for="x in copyFields(f)" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === f.copy.field"></option></template>
+                      @end
+                    </div>
+                    <div style="width: 180px" x-show="f.copy.on">
+                      @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('f.copy.source', 'Kaynak alan', { ':id': 'f.key + "-copy-source"' }) })
+                        <template x-for="name in readable(f.copy.field)" :key="name"><option :value="name" x-text="name" :selected="name === f.copy.source"></option></template>
+                      @end
+                    </div>
+                    <span class="ax-muted" x-show="f.copy.on">Boşsa ve bağlantı değişince dolar; elle değiştirilebilir.</span>
+                  </div>
+                </template>
+              @end
             </div>
           </td>
         </tr>

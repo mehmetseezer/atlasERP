@@ -31,18 +31,26 @@
           @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
           @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, error: err('partnerId'), required: true, options: options.partnerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'stageId', label: 'Aşama', value: values.stageId, error: err('stageId'), required: true, options: options.stageId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'expectedRevenue', label: 'Beklenen gelir', value: values.expectedRevenue, error: err('expectedRevenue'), inputmode: 'decimal', readonly: !editable })
-          @!component('ui::components/datepicker', { name: 'expectedClose', label: 'Beklenen kapanış', value: values.expectedClose, error: err('expectedClose'), disabled: !editable })
-          @!component('ui::components/input', { name: 'probability', label: 'Olasılık (%)', value: values.probability, error: err('probability'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'expectedRevenue', label: 'Beklenen gelir', value: values.expectedRevenue, error: err('expectedRevenue'), hint: 'Bazı aşama seçimlerinde zorunlu', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'expectedClose', label: 'Beklenen kapanış', value: values.expectedClose, error: err('expectedClose'), hint: 'Bazı aşama seçimlerinde zorunlu', disabled: !editable })
+          @!component('ui::components/input', { name: 'probability', label: 'Olasılık (%)', value: values.probability, error: err('probability'), hint: 'Boş bırakılırsa aşama kaydından gelir', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: options.campaignId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'quotationId', label: 'Teklif', value: values.quotationId, error: err('quotationId'), options: options.quotationId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'lostReasonId', label: 'Kayıp nedeni', value: values.lostReasonId, error: err('lostReasonId'), options: options.lostReasonId, searchable: true, disabled: !editable })
+          @each(m in measures)
+            @!component('ui::components/input', { name: '', label: m.label, value: m.value, readonly: true, hint: 'Hesaplanır' })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'lostNote', label: 'Kayıp notu', value: values.lostNote, error: err('lostNote'), rows: 3, readonly: !editable })
         @end
       </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
     @end
     @if(linked.length)
       @component('ui::components/accordion', { title: 'Bağlı kayıt bilgileri', open: true })
@@ -54,6 +62,11 @@
   @each(p in panels)
     @component('ui::components/accordion', { title: p.title, open: true })
       <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
     @end
   @end
 @end

@@ -108,14 +108,14 @@
                       <div class="ax-builder__froms">
                         <template x-for="s in states" :key="s.key">
                           <label class="ax-check">
-                            <input type="checkbox" :value="s.key" x-model="t.from" :disabled="t.to === s.key" />
+                            <input type="checkbox" :value="s.key" x-model="t.from" :disabled="t.to === s.key && !sameState(t)" :title="t.to === s.key && !sameState(t) ? 'Kayıt aynı durumda kalacaksa düğme başka modülün komutunu çalıştırmalı' : ''" />
                             <span class="ax-check__text"><span x-text="s.label || s.id"></span></span>
                           </label>
                         </template>
                       </div>
                     </td>
                     <td>
-                      @component('ui::components/select', { size: 'sm', attributes: cell('t.to', 'Geçeceği durum', { ':id': 't.key + "-to"', 'x-on:change': 't.from = t.from.filter((k) => k !== t.to)' }) })
+                      @component('ui::components/select', { size: 'sm', attributes: cell('t.to', 'Geçeceği durum', { ':id': 't.key + "-to"', 'x-on:change': 't.from = t.from.filter((k) => k !== t.to || sameState(t))' }) })
                         <template x-for="s in states" :key="s.key">
                           <option :value="s.key" x-text="s.label || s.id" :selected="s.key === t.to"></option>
                         </template>
@@ -150,6 +150,11 @@
       <div style="height: 12px"></div>
       @component('ui::components/accordion', { title: 'Diğer modüller', open: true })
         @include('pages/builder/partials/_access')
+      @end
+
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Görünüm ve otomasyon', open: true })
+        @include('pages/builder/partials/_features')
       @end
 
       <div style="height: 12px"></div>

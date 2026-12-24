@@ -65,7 +65,7 @@
               </div>
               @if(col.totalLabel || col.metaLabel)
                 <div class="mt-1.5 flex items-center justify-between text-[11.5px] text-[var(--ax-fg-2)] tabular-nums">
-                  <span class="font-semibold text-[var(--ax-fg)]" data-col-total data-currency="{{ col.isCurrency ? 'true' : 'false' }}">
+                  <span class="font-semibold text-[var(--ax-fg)]" data-col-total data-currency="{{ col.isCurrency ? 'true' : 'false' }}" data-digits="{{ col.digits ?? '' }}">
                     {{ col.totalLabel || '' }}
                   </span>
                   <span>{{ col.metaLabel || '' }}</span>
@@ -131,6 +131,7 @@
                     </div>
                   @end
 
+                  @if(!item.hideFooter)
                   <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ax-fg-3)]">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span
@@ -149,6 +150,7 @@
                       </span>
                     @end
                   </div>
+                  @end
                 </article>
               @end
             </div>

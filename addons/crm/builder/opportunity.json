@@ -45,12 +45,14 @@
     {
       "name": "probability",
       "type": "int",
-      "label": "Olasılık (%)"
+      "label": "Olasılık (%)",
+      "copyFrom": "stageId.probability"
     },
     {
       "name": "ownerId",
       "type": "relation",
       "label": "Sahip",
+      "default": "me",
       "target": "base.user"
     },
     {
@@ -101,7 +103,8 @@
       "id": "quote",
       "label": "Teklif hazırla",
       "from": [
-        "open"
+        "open",
+        "quoted"
       ],
       "to": "quoted",
       "requireLines": true,
@@ -198,20 +201,10 @@
       "event": "sales.quotation-won.v1",
       "action": "update",
       "match": {
-        "path": "quotationId",
-        "field": "quotationId"
+        "path": "opportunityRef",
+        "field": "id"
       },
       "transition": "win"
-    },
-    {
-      "id": "quotation-lost",
-      "event": "sales.quotation-lost.v1",
-      "action": "update",
-      "match": {
-        "path": "quotationId",
-        "field": "quotationId"
-      },
-      "transition": "lose"
     }
   ],
   "panelSlot": true,
@@ -244,7 +237,12 @@
         "month"
       ],
       "totals": [
-        "expectedRevenue"
+        "expectedRevenue",
+        "weightedRevenue"
+      ],
+      "states": [
+        "open",
+        "quoted"
       ]
     },
     {
@@ -262,7 +260,102 @@
       ],
       "totals": [
         "expectedRevenue"
+      ],
+      "states": [
+        "lost"
       ]
     }
-  ]
+  ],
+  "publishes": [
+    {
+      "event": "opportunity-stage-changed",
+      "on": "change:stageId"
+    },
+    {
+      "event": "opportunity-won",
+      "on": "win",
+      "fields": [
+        "partnerId",
+        "expectedRevenue"
+      ]
+    },
+    {
+      "event": "opportunity-lost",
+      "on": "lose",
+      "fields": [
+        "partnerId",
+        "expectedRevenue",
+        "lostReasonId"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Size yeni fırsat atandı"
+    },
+    {
+      "id": "owner-changed",
+      "on": "change:ownerId",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Fırsatın sahibi değişti"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "overdue",
+      "date": "expectedClose",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Fırsatın kapanış tarihi geçti",
+      "days": -1,
+      "states": [
+        "open",
+        "quoted"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "ownerId"
+  },
+  "board": {
+    "by": "stageId",
+    "order": "sequence",
+    "amount": "expectedRevenue",
+    "fields": [
+      "partnerId",
+      "expectedClose",
+      "ownerId"
+    ],
+    "states": [
+      "open",
+      "quoted"
+    ],
+    "label": "Huni"
+  },
+  "requiredBy": {
+    "field": "stageId",
+    "rules": {
+      "requiresRevenue": "expectedRevenue",
+      "requiresClose": "expectedClose"
+    }
+  },
+  "measures": [
+    {
+      "name": "weightedRevenue",
+      "label": "Ağırlıklı gelir",
+      "left": "expectedRevenue",
+      "right": "probability",
+      "percent": true
+    }
+  ],
+  "customFields": true
 }

@@ -6,10 +6,13 @@ import * as stage from './controllers/stage.controller.ts'
 import * as campaign from './controllers/campaign.controller.ts'
 import * as opportunity from './controllers/opportunity.controller.ts'
 import * as opportunityReports from './controllers/opportunity-reports.controller.ts'
+import * as opportunityBoard from './controllers/opportunity-board.controller.ts'
 import * as lead from './controllers/lead.controller.ts'
+import * as leadDuplicates from './controllers/lead-duplicates.controller.ts'
 import * as leadReports from './controllers/lead-reports.controller.ts'
 import * as activity from './controllers/activity.controller.ts'
 import * as activityReports from './controllers/activity-reports.controller.ts'
+import * as activityCalendar from './controllers/activity-calendar.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
 // atlas:imports
 
@@ -60,6 +63,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/opportunities/reports/pipeline/export', 'opportunities.report-pipeline-export', p('crm.opportunity.export'), opportunityReports.exportReport('pipeline')],
     ['GET', '/opportunities/reports/lost', 'opportunities.report-lost', p('crm.opportunity.report'), opportunityReports.report('lost')],
     ['GET', '/opportunities/reports/lost/export', 'opportunities.report-lost-export', p('crm.opportunity.export'), opportunityReports.exportReport('lost')],
+    ['GET', '/opportunities/board', 'opportunities.board', p('crm.opportunity.read'), opportunityBoard.board],
     ['POST', '/opportunities', 'opportunities.store', p('crm.opportunity.create'), opportunity.store],
     ['GET', '/opportunities/:id', 'opportunities.show', p('crm.opportunity.read'), opportunity.show],
     ['POST', '/opportunities/:id', 'opportunities.update', p('crm.opportunity.update'), opportunity.update],
@@ -69,6 +73,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/opportunities/:id/win', 'opportunities.win', p('crm.opportunity.win'), opportunity.act('win')],
     ['POST', '/opportunities/:id/lose', 'opportunities.lose', p('crm.opportunity.lose'), opportunity.act('lose')],
     ['POST', '/opportunities/:id/reopen', 'opportunities.reopen', p('crm.opportunity.reopen'), opportunity.act('reopen')],
+    ['POST', '/opportunities/:id/move', 'opportunities.move', p('crm.opportunity.update'), opportunityBoard.move],
     ['GET', '/leads', 'leads.index', p('crm.lead.read'), lead.index],
     ['GET', '/leads/new', 'leads.new', p('crm.lead.create'), lead.create],
     ['GET', '/leads/export', 'leads.export', p('crm.lead.export'), leadReports.exportAll],
@@ -79,6 +84,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/leads/:id', 'leads.update', p('crm.lead.update'), lead.update],
     ['GET', '/leads/:id/delete', 'leads.delete', p('crm.lead.delete'), lead.confirmDelete],
     ['POST', '/leads/:id/delete', 'leads.destroy', p('crm.lead.delete'), lead.destroy],
+    ['POST', '/leads/:id/link-partner', 'leads.link-partner', p('crm.lead.update'), leadDuplicates.linkPartner],
     ['POST', '/leads/:id/contact', 'leads.contact', p('crm.lead.contact'), lead.act('contact')],
     ['POST', '/leads/:id/qualify', 'leads.qualify', p('crm.lead.qualify'), lead.act('qualify')],
     ['POST', '/leads/:id/convert', 'leads.convert', p('crm.lead.convert'), lead.act('convert')],
@@ -88,6 +94,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/activities/export', 'activities.export', p('crm.activity.export'), activityReports.exportAll],
     ['GET', '/activities/reports/summary', 'activities.report-summary', p('crm.activity.report'), activityReports.report('summary')],
     ['GET', '/activities/reports/summary/export', 'activities.report-summary-export', p('crm.activity.export'), activityReports.exportReport('summary')],
+    ['GET', '/activities/calendar', 'activities.calendar', p('crm.activity.read'), activityCalendar.calendar],
     ['POST', '/activities', 'activities.store', p('crm.activity.create'), activity.store],
     ['GET', '/activities/:id', 'activities.show', p('crm.activity.read'), activity.show],
     ['POST', '/activities/:id', 'activities.update', p('crm.activity.update'), activity.update],

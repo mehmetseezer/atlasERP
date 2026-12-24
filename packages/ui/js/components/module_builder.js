@@ -4,6 +4,7 @@
  * tanımı komut satırıyla aynı kurallardan geçirir ve değişecek dosyaları döner.
  */
 import { accessMethods, accessState } from './module_builder_access.js'
+import { featureMethods, featureState } from './module_builder_features.js'
 import { reportMethods, reportState } from './module_builder_reports.js'
 import { withSaving } from './module_builder_save.js'
 
@@ -45,6 +46,8 @@ function fieldFrom(input, existing = false) {
     options: (input.options || []).map((o) => ({ key: key(), existing, value: o.value, label: o.label || o.value, auto: false })),
     target: input.target || '',
     pattern: input.pattern || '',
+    /** Bağlı kayıttan gelen değer: bağlantı alanının anahtarı ve oradaki alan */
+    copy: { on: false, field: '', source: '' },
     backfill: '',
   }
 }
@@ -58,6 +61,8 @@ export function registerModuleBuilder(Alpine) {
     ...accessMethods,
     ...reportState(),
     ...reportMethods,
+    ...featureState(),
+    ...featureMethods,
     kind: 'entity',
     mode: 'create',
     module: '',
@@ -123,6 +128,7 @@ export function registerModuleBuilder(Alpine) {
       this.hasMachine = this.machineExisting = this.states.length > 0
       if (this.kind === 'entity') {
         this.loadAccess(d)
+        this.loadFeatures(d)
         this.loadReports(d)
       }
       this.seeds = (d.seeds || []).map((seed) => ({
@@ -167,6 +173,8 @@ export function registerModuleBuilder(Alpine) {
       if (r.auto) r.id = words(r.label).join('-')
     },
 
+    nameFrom: camelName,
+
     // --- Satırlar ---
     addField(list) {
       list.push(fieldFrom({}))
@@ -177,6 +185,7 @@ export function registerModuleBuilder(Alpine) {
     typeChanged(f) {
       f.default = ''
       f.backfill = ''
+      f.copy = { on: false, field: '', source: '' }
       if (f.type === 'select' && !f.options.length) {
         this.addOption(f)
         this.addOption(f)
@@ -186,6 +195,10 @@ export function registerModuleBuilder(Alpine) {
         if (!f.pattern) f.pattern = `${words(this.head.label).join('').slice(0, 3).toUpperCase() || 'NO'}-{YYYY}-{SEQ:5}`
       }
       this.numericLinesChanged()
+    },
+    /** Kendisine dönen düğme yalnızca başka modülün komutunu çalıştırır. */
+    sameState(t) {
+      return t.call.on && !t.approval.on
     },
     move(list, index, step) {
       const to = index + step
@@ -298,10 +311,11 @@ export function registerModuleBuilder(Alpine) {
         type: f.type,
         required: f.required && f.type !== 'number',
         label: f.label.trim(),
-        default: ['relation', 'number'].includes(f.type) ? '' : this.value(f, f.default),
+        default: f.type === 'number' || (f.type === 'relation' && !this.isUser(f)) ? '' : this.value(f, f.default),
         options: f.type === 'select' ? f.options.map((o) => compact({ value: o.value.trim(), label: o.label.trim() })).map((o) => ({ value: '', ...o })) : undefined,
         target: f.type === 'relation' ? f.target : undefined,
         pattern: f.type === 'number' ? f.pattern.trim() : undefined,
+        copyFrom: this.copyText(f),
       })
     },
     linesPayload() {
@@ -346,6 +360,7 @@ export function registerModuleBuilder(Alpine) {
             }
           : {}),
         ...this.accessPayload(),
+        ...this.featuresPayload(),
         ...this.reportsPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }

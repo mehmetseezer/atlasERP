@@ -1,5 +1,5 @@
 /** Adaylar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
 
 export interface LeadDto {
   readonly id: string
@@ -43,6 +43,8 @@ export interface LeadInput {
   readonly partnerId?: string
   readonly opportunityId?: string
   readonly stageId?: string
+  /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
+  readonly custom?: Readonly<Record<string, unknown>>
 }
 
 /** İzin: crm.lead.read */
@@ -113,3 +115,17 @@ export const ListLeadLinkChoices = defineQuery<
   { readonly source: 'baseTaxOffice' | 'baseUser' | 'contactsPartner' },
   Array<{ readonly value: string; readonly label: string }>
 >('crm.list-lead-link-choices.v1')
+export interface LeadTimelineItem {
+  readonly icon: string
+  readonly title: string
+  readonly text: string
+  /** İşlemi yapan; sistem işlemlerinde null */
+  readonly by: string | null
+  readonly at: string
+}
+/** İzin: crm.lead.read. Kaydın geçmişi, en yeni önce. */
+export const GetLeadTimeline = defineQuery<{ readonly id: string }, LeadTimelineItem[]>('crm.get-lead-timeline.v1')
+/** İzin: crm.lead.read. Şirketin özel alan tanımları ve kaydın değerleri. */
+export const GetLeadCustomFields = defineQuery<{ readonly id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }>(
+  'crm.get-lead-custom-fields.v1'
+)
