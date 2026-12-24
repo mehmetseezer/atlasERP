@@ -38,7 +38,10 @@ export function salesFinance(bus: () => QueryBus, commands: () => CommandBus, mo
     async invoicesOf(orderId) {
       try {
         const rows = await bus().ask(ListInvoicesBySource, { ...SOURCE, id: orderId })
-        return rows.map((r) => ({ id: r.id, number: r.number, status: r.status }))
+        // İade faturası da siparişin kaynak bağını taşır ama faturalanan miktarı değiştirmez.
+        return rows
+          .filter((r) => r.type === 'sale')
+          .map((r) => ({ id: r.id, number: r.number, status: r.status }))
       } catch (error) {
         throw explain(error)
       }

@@ -23,7 +23,10 @@ export function financeBills(bus: () => QueryBus, commands: () => CommandBus): B
     async billsOf(orderId) {
       try {
         const rows = await bus().ask(ListVendorBillsBySource, { ...SOURCE, id: orderId })
-        return rows.map((r) => ({ id: r.id, number: r.number, status: r.status }))
+        // İade faturası da siparişin kaynak bağını taşır ama faturalanan miktarı değiştirmez.
+        return rows
+          .filter((r) => r.type === 'purchase')
+          .map((r) => ({ id: r.id, number: r.number, status: r.status }))
       } catch (error) {
         throw explain(error)
       }

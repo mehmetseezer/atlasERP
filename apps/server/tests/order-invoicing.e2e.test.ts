@@ -271,6 +271,37 @@ describe('Siparişten fatura · stock ve finance kurulu', () => {
     expect((await getPurchase(o.id)).status).toBe('cancelled')
   })
 
+  it('iade faturası (taslak ya da kesinleşmiş) kalan miktarın faturalanmasını engellemez', async () => {
+    const o = await app.sale()
+    await move('sales.order', o.id, '6')
+    const first = await app.invoiceSale(o.id)
+    await app.post(first.invoiceId)
+    await app.drain()
+    const ret = await app.run<Invoice>('finance.create-return-invoice.v1', { invoiceId: first.invoiceId })
+    await move('sales.order', o.id, '4')
+    const rest = await app.invoiceSale(o.id)
+    expect(rest.created).toBe(true)
+    await app.run('finance.delete-invoice.v1', { id: rest.invoiceId })
+    // Kesinleşmesi için müşterinin iade fatura numarası gerekir.
+    await app.run('finance.update-invoice.v1', {
+      id: ret.id,
+      version: ret.version,
+      partnerId: app.customer,
+      supplierInvoiceNo: 'DLT2026000000001',
+    })
+    await app.post(ret.id)
+    await app.drain()
+    expect((await app.invoiceSale(o.id)).created).toBe(true)
+
+    const po = await purchase()
+    await move('purchase.order', po.id, '60')
+    const bill = await billPurchase(po.id)
+    await postBill(bill.invoiceId, 'TDR2026000000003')
+    await app.run('finance.create-vendor-return-invoice.v1', { invoiceId: bill.invoiceId })
+    await move('purchase.order', po.id, '40')
+    expect((await billPurchase(po.id)).created).toBe(true)
+  })
+
   it('ekranlar: düğme taslağa götürür, sonra yerini taslak bağlantısı alır', async () => {
     const client = harness.client()
     await client.login(ADMIN.email, ADMIN.password)
