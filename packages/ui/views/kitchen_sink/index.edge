@@ -42,6 +42,14 @@
     @!component('ui::components/button', { icon: 'ti ti-plus', shape: 'circular', size: 'sm' })
     @!component('ui::components/button', { text: 'Bağlantı', href: '#ks-link', variant: 'ghost', iconRight: 'ti ti-arrow-right' })
   @end
+  @component('ui::kitchen_sink/block', { key: 'button-group' })
+    @!component('ui::components/button_group', { label: 'Görünüm', items: [{ text: 'Liste', icon: 'ti ti-list', selected: true }, { text: 'Kanban', selected: false }, { text: 'Takvim', selected: false }] })
+    @!component('ui::components/button_group', { label: 'Kaydet', items: [{ text: 'Kaydet', variant: 'primary' }, { icon: 'ti ti-chevron-down', title: 'Kaydet seçenekleri', variant: 'primary' }] })
+    @component('ui::components/button_group', { label: 'E-posta gönder' })
+      <span class="ax-input"><input class="ax-input__control" type="email" placeholder="ornek@firma.com" aria-label="E-posta" /></span>
+      <button type="button" class="ax-btn">Gönder</button>
+    @end
+  @end
   @component('ui::kitchen_sink/block', { key: 'link' })
     @!component('ui::components/link', { href: '#ks-button', text: 'Butonlara git', class: 'text-[#0f6cbd] underline text-sm' })
   @end
@@ -118,6 +126,8 @@
   @component('ui::kitchen_sink/block', { key: 'tabs', stack: true })
     @!component('ui::components/tabs', { tabs: fixtures.tabs, model: 'activeTab' })
     @!component('ui::components/tabs', { tabs: fixtures.tabs, variant: 'pill', active: 'lines' })
+    @!component('ui::components/tabs', { tabs: fixtures.tabs, variant: 'subtle' })
+    @!component('ui::components/tabs', { tabs: fixtures.tabs, vertical: true, class: 'w-56' })
     <p class="text-xs text-[#616161]">Aktif sekme: <span x-text="activeTab"></span></p>
   @end
   @component('ui::kitchen_sink/block', { key: 'bpf-bar', stack: true })
@@ -147,6 +157,13 @@
     @component('ui::components/context_panel', { tabs: [{ id: 'info', label: 'Bilgi', icon: 'ti ti-info-circle' }, { id: 'files', label: 'Ekler', count: 2 }] })
       @slot('info')
         <section class="ax-ctxp__sec"><h3 class="ax-ctxp__head">Müşteri <a href="#">Kartı aç</a></h3>Ege Tekstil Ltd.</section>
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'factbox-pane' })
+    @component('ui::components/factbox_pane', { boxes: [{ id: 'customer', title: 'Müşteri', count: 1 }, { id: 'notes', title: 'Notlar', open: false }] })
+      @slot('customer')
+        <div class="ax-factbox__text">Ege Tekstil Ltd.</div>
       @end
     @end
   @end
@@ -282,6 +299,14 @@
     @!component('ui::components/switch', { name: 'auto', label: 'Otomatik onay', description: 'Limit altı siparişler', labelPosition: 'before' })
     @!component('ui::components/switch', { name: 'off', label: 'Pasif', disabled: true })
   @end
+  @component('ui::kitchen_sink/block', { key: 'slider', stack: true })
+    @!component('ui::components/slider', { name: 'ks_discount', label: 'İskonto', value: 35, suffix: '%' })
+    @!component('ui::components/slider', { name: 'ks_threshold', label: 'Uyarı eşiği', value: 4, max: 10, size: 'sm', hint: 'Stok bu gün sayısının altına inince uyarılır.' })
+    @!component('ui::components/slider', { name: 'ks_locked', label: 'Pasif', value: 50, disabled: true })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'custom-fields', stack: true })
+    @!component('ui::components/custom_fields', { definitions: fixtures.customFields, values: { segment: 'a' } })
+  @end
   @component('ui::kitchen_sink/block', { key: 'form-group', stack: true })
     @component('ui::components/form_group', { label: 'Referans', name: 'ref', required: true, hint: 'Müşteri sipariş numarası' })
       <input id="ref" name="ref" class="w-full border rounded px-2 py-1 text-sm" />
@@ -329,6 +354,24 @@
         </tr>
       @end
     @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'list-factbox', stack: true })
+    @component('ui::components/list_factbox', {})
+      @component('ui::components/data_table', { columns: fixtures.tableHeaders, columnFilters: false })
+        @each(row in fixtures.tableRows)
+          <tr>
+            <td>{{ row.code }}</td>
+            <td>{{ row.customer }}</td>
+            <td>{{ row.status }}</td>
+            <td class="text-right">{{ row.amount }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+  @component('ui::kitchen_sink/block', { key: 'realtime' })
+    @!component('ui::components/realtime', { module: 'sales', events: ['sales.order-confirmed.v1'] })
+    <p class="text-xs">Görünür çıktısı yoktur; sayfayı modül olaylarında yeniler.</p>
   @end
   @component('ui::kitchen_sink/block', { key: 'kanban-board', stack: true })
     @!component('ui::components/kanban_board', { id: 'ks-kanban', columns: fixtures.kanbanColumns, exportable: true, moveUrlTemplate: '' })

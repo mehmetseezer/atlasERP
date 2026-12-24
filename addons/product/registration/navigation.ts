@@ -69,6 +69,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'settings.show',
             permission: 'product.settings.manage',
           },
+          // atlas:navigation
         ],
       },
     ],

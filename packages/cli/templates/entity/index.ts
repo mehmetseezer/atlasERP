@@ -5,10 +5,12 @@
  */
 import {
   dtoType,
+  inputFields,
   inputType,
   isNumeric,
   isTextual,
   keyField,
+  resetOf,
   rowType,
   sqlColumn,
   titleField,
@@ -38,7 +40,14 @@ export interface EntityContext {
   readonly machine?: Machine
   /** Alan adına göre çözülmüş kayıt bağlantıları (relation alanları) */
   readonly relations: Readonly<Record<string, Relation>>
+  /** Modülle gelen hazır kayıtlar: alan adı → değer; koda göre bir kez eklenir */
+  readonly seeds?: ReadonlyArray<Readonly<Record<string, string>>>
 }
+
+const numberField = (c: EntityContext) => c.fields.find((f) => f.type === 'number')
+/** Numara serisinin TS adı: TicketSequence */
+export const sequenceName = (c: EntityContext) => `${c.pascal}Sequence`
+const seedsName = (c: EntityContext) => `Default${c.pluralPascal}`
 
 const selects = (c: EntityContext) => c.fields.filter((f) => f.type === 'select')
 const relationFields = (c: EntityContext) => c.fields.filter((f) => f.type === 'relation')
@@ -88,8 +97,11 @@ export function migration(c: EntityContext): string {
     'updated_at TEXT NOT NULL',
   ]
   const code = c.fields.find((f) => f.type === 'code')
-  const index = code
-    ? `CREATE UNIQUE INDEX ${c.table}_${code.column}_uq ON ${c.table} (company_id, ${code.column});`
+  const unique = [code, numberField(c)].flatMap((f) => f ?? [])
+  const index = unique.length
+    ? unique
+        .map((f) => `CREATE UNIQUE INDEX ${c.table}_${f.column}_uq ON ${c.table} (company_id, ${f.column});`)
+        .join('\n')
     : `CREATE INDEX ${c.table}_company_ix ON ${c.table} (company_id);`
   return `-- ${c.module.id} · ${c.pluralLabel} (üreten: atlas make:entity)
 CREATE TABLE ${c.table} (
@@ -105,7 +117,7 @@ ${index}${c.machine ? `\nCREATE INDEX ${c.table}_status_ix ON ${c.table} (compan
 
 export function contracts(c: EntityContext): string {
   const dto = c.fields.map((f) => `  readonly ${f.name}: ${dtoType(f, selectType(c, f))}`).join('\n')
-  const input = c.fields
+  const input = inputFields(c.fields)
     .map((f) => `  readonly ${f.name}${f.required ? '' : '?'}: ${inputType(f, selectType(c, f))}`)
     .join('\n')
   const m = c.machine
@@ -152,6 +164,23 @@ export type ${selectType(c, f)} = (typeof ${selectOptions(c, f)})[number]['value
 `
     )
     .join('')
+  const seeds = c.seeds?.length
+    ? `
+/** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
+export const ${seedsName(c)}: readonly ${c.pascal}Input[] = [
+${c.seeds
+  .map(
+    (seed) =>
+      `  { ${inputFields(c.fields)
+        .flatMap((f) => (seed[f.name] === undefined ? [] : [`${f.name}: ${literal(f, seed[f.name]!)}`]))
+        .join(', ')} },`
+  )
+  .join('\n')}
+]
+/** İzin: ${perm(c, 'create')}. Kodu kayıtlı olanlara dokunmaz. */
+export const Load${seedsName(c)} = defineCommand<Record<string, never>, { readonly added: number }>(${q(msgs(c, 'load-default'))})
+`
+    : ''
   return `/** ${c.pluralLabel} sözleşmeleri (üreten: atlas make:entity). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
@@ -180,8 +209,11 @@ export const Update${c.pascal} = defineCommand<
 >(${q(msg(c, 'update'))})
 /** İzin: ${perm(c, 'delete')} */
 export const Delete${c.pascal} = defineCommand<{ readonly id: string }, void>(${q(msg(c, 'delete'))})
-${machine}`
+${seeds}${machine}`
 }
+
+/** Denetlenmiş metin değerin TS karşılığı. */
+export const literal = (f: Field, value: string): string => (f.type === 'bool' || f.type === 'int' ? value : q(value))
 
 // --- Uygulama katmanı -------------------------------------------------------------------------
 
@@ -218,7 +250,7 @@ export function inputEntry(f: Field, type = inputType(f)): string {
   return `...(${f.name} !== undefined ? { ${f.name} } : {})`
 }
 
-function columnValue(f: Field): string {
+export function columnValue(f: Field): string {
   if (isTextual(f)) return `input.${f.name}${f.required ? '' : " ?? ''"}`
   if (f.type === 'bool') return `input.${f.name} ? 1 : 0`
   return f.required ? `input.${f.name}` : `input.${f.name} ?? null`
@@ -245,7 +277,9 @@ export function application(c: EntityContext): string {
   const key = keyField(c.fields)
   const helpers = inputHelpers(c.fields)
   const rowFields = c.fields.map((f) => `  ${f.column}: ${rowType(f)}`).join('\n')
-  const columns = c.fields.map((f) => `    ${f.column}: ${columnValue(f)},`).join('\n')
+  const columns = inputFields(c.fields)
+    .map((f) => `    ${f.column}: ${columnValue(f)},`)
+    .join('\n')
   const unique = code
     ? `
 /** ${code.label} şirket içinde benzersizdir. */
@@ -256,7 +290,8 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
 }
 `
     : ''
-  const order = key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
+  const number = numberField(c)
+  const order = number ? `[['created_at', 'desc']]` : key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
   const m = c.machine
   const refs = relationFields(c)
   const needsValidation = !!code || !!m || refs.length > 0
@@ -271,6 +306,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
     `Update${c.pascal}`,
     ...machineImports,
     ...selects(c).map((f) => `type ${selectType(c, f)}`),
+    ...(c.seeds?.length ? [seedsName(c), `Load${seedsName(c)}`] : []),
     `type ${c.pascal}Dto`,
     `type ${c.pascal}Input`,
   ]
@@ -380,7 +416,18 @@ const READ = { permission: ${q(perm(c, 'read'))} } as const
 const CREATE = { permission: ${q(perm(c, 'create'))} } as const
 const UPDATE = { permission: ${q(perm(c, 'update'))} } as const
 const DELETE = { permission: ${q(perm(c, 'delete'))} } as const
-const RESOURCE = ${q(`${c.module.id}.${c.name}`)}
+const RESOURCE = ${q(`${c.module.id}.${c.name}`)}${
+    number
+      ? `
+/** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
+export const ${sequenceName(c)} = {
+  code: RESOURCE,
+  pattern: ${q(number.pattern!)},
+  reset: ${q(resetOf(number.pattern!))},
+  label: ${q(c.label)},
+} as const`
+      : ''
+  }
 ${helpers.join('\n')}
 
 export function to${c.pascal}(r: ${c.pascal}Row): ${c.pascal}Dto {
@@ -395,9 +442,11 @@ ${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n 
 
 /** Girdiyi doğrular ve temizler; hatalar \`r.issues\` içinde toplanır. */
 export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
-  ${c.fields.map(readLine).join('\n  ')}
+  ${inputFields(c.fields).map(readLine).join('\n  ')}
   return {
-    ${c.fields.map((f) => inputEntry(f, inputType(f, selectType(c, f)))).join(',\n    ')},
+    ${inputFields(c.fields)
+      .map((f) => inputEntry(f, inputType(f, selectType(c, f))))
+      .join(',\n    ')},
   }
 }
 
@@ -445,7 +494,7 @@ export function ${c.camel}CommandHandlers(table: ScopedTable<${c.pascal}Row>${re
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
-        company_id: ctx.companyId!,
+        company_id: ctx.companyId!,${number ? `\n        ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
         ...columnsOf(input),${m ? `\n        status: ${machineName(c)}.initial,` : ''}
         version: 1,
         created_at: now,
@@ -502,7 +551,35 @@ export function ${c.camel}CommandHandlers(table: ScopedTable<${c.pascal}Row>${re
     },
   }
 
-  return [create, update, remove${m ? m.transitions.map((t) => `, transition(table, ${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+${
+  c.seeds?.length
+    ? `  const loadDefaults: CommandHandlerRegistration<Record<string, never>, { added: number }> = {
+    command: Load${seedsName(c)},
+    access: CREATE,
+    async handle(_input, ctx) {
+      let added = 0
+      for (const seed of ${seedsName(c)}) {
+        if (await table.findOne({ ${code!.column}: seed.${code!.name} })) continue
+        const now = ctx.now().toISOString()
+        const id = ctx.newId()
+        await table.insert({
+          id,
+          company_id: ctx.companyId!,${number ? `\n          ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
+          ...columnsOf(seed),${m ? `\n          status: ${machineName(c)}.initial,` : ''}
+          version: 1,
+          created_at: now,
+          updated_at: now,
+        })
+        ctx.audit.resource(RESOURCE, id)
+        added++
+      }
+      return { added }
+    },
+  }
+
+`
+    : ''
+}  return [create, update, remove${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
 }
 `
 }
@@ -626,6 +703,10 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
         ]
       : []),
   ]
+  const inputs = inputFields(c.fields)
+  const defaults = inputs.filter((f) => f.default !== undefined && f.default !== '')
+  const today = defaults.some((f) => f.default === 'today')
+  const seeds = c.seeds?.length ? seedsName(c) : undefined
   const inputValue = (f: Field) => {
     if (f.type === 'bool') return `${f.name}: v.${f.name} === 'true'`
     if (isTextual(f)) return `${f.name}: v.${f.name}`
@@ -633,7 +714,7 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
     return `...(v.${f.name} ? { ${f.name}: v.${f.name} } : {})`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 ${foreignImports(targets, (r) => r.listQuery)
   .map((l) => `${l}\n`)
   .join('')}import {
@@ -643,6 +724,7 @@ ${foreignImports(targets, (r) => r.listQuery)
     `Get${c.pascal}`,
     `List${c.pluralPascal}`,
     `Update${c.pascal}`,
+    ...(seeds ? [seeds, `Load${seeds}`] : []),
     ...(m ? [...m.transitions.map((t) => transitionCommand(c, t.id)), M] : []),
     ...selects(c).map((f) => selectOptions(c, f)),
     ...[...ownImports].filter((n) => n !== `List${c.pluralPascal}`),
@@ -650,7 +732,7 @@ ${foreignImports(targets, (r) => r.listQuery)
     `type ${c.pascal}Input`,
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'
-import { ${[...(c.fields.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(c.fields.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
+import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
 
 const PREFIX = ${q(c.plural)}
 const can = (ctx: HttpRequestContext) =>
@@ -698,17 +780,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     can(ctx),${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
   ])
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,
+    canCreate,${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
     rows: rows.map((d) => ({
       id: d.id,
       cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],
     })),
-    links: { create: ctx.url(\`\${PREFIX}.new\`), show: (id: string) => ctx.url(\`\${PREFIX}.show\`, { id }) },
+    links: { create: ctx.url(\`\${PREFIX}.new\`),${seeds ? ' defaults: ctx.url(`${PREFIX}.defaults`),' : ''} show: (id: string) => ctx.url(\`\${PREFIX}.show\`, { id }) },
   })
 }
 
 interface Values {
-  ${c.fields.map((f) => `${f.name}: string`).join('\n  ')}
+  ${inputs.map((f) => `${f.name}: string`).join('\n  ')}
 }
 
 async function form(
@@ -764,11 +846,11 @@ async function form(
 }
 
 const valuesOf = (d: ${c.pascal}Dto): Values => ({
-  ${c.fields.map(formValue).join(',\n  ')},
+  ${inputs.map(formValue).join(',\n  ')},
 })
 
 const read = (ctx: HttpRequestContext): Values => ({
-  ${c.fields.map((f) => (f.type === 'bool' ? `${f.name}: flag(ctx.body.${f.name}) ? 'true' : ''` : `${f.name}: str(ctx.body.${f.name})`)).join(',\n  ')},
+  ${inputs.map((f) => (f.type === 'bool' ? `${f.name}: flag(ctx.body.${f.name}) ? 'true' : ''` : `${f.name}: str(ctx.body.${f.name})`)).join(',\n  ')},
 })
 
 /**
@@ -777,11 +859,29 @@ const read = (ctx: HttpRequestContext): Values => ({
  */
 const inputOf = (v: Values) =>
   ({
-    ${c.fields.map(inputValue).join(',\n    ')},
+    ${inputs.map(inputValue).join(',\n    ')},
   }) as ${c.pascal}Input
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+${
+  defaults.length
+    ? `/** Yeni kayıt formunda dolu gelen değerler */
+const defaults = (): Partial<Values> => ({
+  ${defaults.map((f) => `${f.name}: ${f.type === 'date' && f.default === 'today' ? 'localDate(new Date())' : q(f.type === 'bool' && f.default === 'false' ? '' : f.default!)}`).join(',\n  ')},
+})
 
+`
+    : ''
+}export const create = (ctx: HttpRequestContext) => form(ctx, undefined, ${defaults.length ? 'defaults()' : '{}'}, {})
+${
+  seeds
+    ? `
+export async function loadDefaults(ctx: HttpRequestContext): Promise<HttpResponse> {
+  await ctx.commands.dispatch(Load${seeds}, {})
+  return respond.redirect(ctx.url(\`\${PREFIX}.index\`))
+}
+`
+    : ''
+}
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)
   try {
@@ -868,7 +968,7 @@ export function listView(c: EntityContext): string {
     .map((f, i) => {
       const cls = isNumeric(f)
         ? ' class="ax-num"'
-        : f.type === 'code' || f.type === 'date'
+        : f.type === 'code' || f.type === 'date' || f.type === 'number'
           ? ' style="white-space: nowrap"'
           : ''
       const value = i === 0 ? `<a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a>` : `{{ r.cells[${i}] }}`
@@ -884,8 +984,17 @@ export function listView(c: EntityContext): string {
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: ${q(c.pluralLabel)}, active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
-  })
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []
+  })${
+    c.seeds?.length
+      ? `
+  @if(loadable)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end`
+      : ''
+  }
   @!component('ui::components/page_header', { title: ${q(c.pluralLabel)}, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }], meta: [{ text: rows.length + ' kayıt' }] })
   @if(rows.length)
     @component('ui::components/data_table', {})
@@ -905,7 +1014,10 @@ ${cells}
 `
 }
 
-function formControl(f: Field): string {
+export function formControl(f: Field): string {
+  // Numara kayıt açılınca verilir; `number` controller'dan gelir.
+  if (f.type === 'number')
+    return `@!component('ui::components/input', { name: ${q(f.name)}, label: ${q(f.label)}, value: number, placeholder: 'Kaydedince verilir', readonly: true })`
   const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}`
   switch (f.type) {
     case 'textarea':
@@ -986,7 +1098,7 @@ ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
 
 export function deleteView(c: EntityContext): string {
   const summary = c.fields
-    .filter((f) => isTextual(f) && f.type !== 'textarea')
+    .filter((f) => (isTextual(f) && f.type !== 'textarea') || f.type === 'number')
     .slice(0, 3)
     .map((f) => `{ label: ${q(f.label)}, value: record.${f.name} || '–' }`)
   return `{{-- ${c.module.name} · ${c.label} silme onayı (üreten: atlas make:entity) --}}
@@ -1009,7 +1121,7 @@ export function deleteView(c: EntityContext): string {
 // --- Test -------------------------------------------------------------------------------------
 
 /** Doğrulama için geçerli örnek değer. */
-function sample(f: Field): string {
+export function sample(f: Field): string {
   switch (f.type) {
     case 'code':
       return q('A-01')
@@ -1032,15 +1144,18 @@ function sample(f: Field): string {
 }
 
 export function unitTest(c: EntityContext): string {
-  const required = c.fields.filter((f) => f.required)
+  const required = inputFields(c.fields).filter((f) => f.required)
+  const seeds = c.seeds?.length ? seedsName(c) : undefined
   const code = c.fields.find((f) => f.type === 'code')
   const decimal = c.fields.find((f) => f.type === 'decimal' || f.type === 'money')
   const select = c.fields.find((f) => f.type === 'select')
-  const valid = c.fields.map((f) => `${f.name}: ${sample(f)}`).join(', ')
+  const valid = inputFields(c.fields)
+    .map((f) => `${f.name}: ${sample(f)}`)
+    .join(', ')
   return `/** ${c.pluralLabel} girdi doğrulaması (üreten: atlas make:entity). */
 import { describe, expect, it } from 'vitest'
 import { InputReader } from '@atlas/sdk'
-import { read${c.pascal}Input } from '../../application/${c.name}.ts'${c.machine ? `\nimport { ${machineName(c)} } from '../../contracts/index.ts'` : ''}
+import { read${c.pascal}Input } from '../../application/${c.name}.ts'${c.machine || seeds ? `\nimport { ${[...(seeds ? [seeds] : []), ...(c.machine ? [machineName(c)] : [])].join(', ')} } from '../../contracts/index.ts'` : ''}
 
 const VALID = { ${valid} }
 
@@ -1068,6 +1183,15 @@ ${
 `
     : ''
 }${
+    seeds
+      ? `
+  it('hazır kayıtlar doğrulamadan geçer, kodları tekrar etmez', () => {
+    for (const seed of ${seeds}) expect(read(seed).issues).toEqual([])
+    expect(new Set(${seeds}.map((s) => s.${code!.name})).size).toBe(${seeds}.length)
+  })
+`
+      : ''
+  }${
     code
       ? `
   it('kodu büyük harfe çevirir ve geçersiz karakteri reddeder', () => {

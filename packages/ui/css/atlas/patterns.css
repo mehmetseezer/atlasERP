@@ -11,19 +11,14 @@
   top: -16px;
   z-index: 20;
   margin: -16px -20px 0;
-  background: var(--ax-surface);
-  border-bottom: 1px solid var(--ax-border);
+  padding: 0 20px 2px;
+  background: var(--ax-canvas);
 }
 .ax-apane__bar {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 36px;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--ax-border);
-}
-.ax-apane__bar:last-child {
-  border-bottom: 0;
+  min-height: 40px;
 }
 .ax-apane__icon {
   display: grid;
@@ -55,33 +50,48 @@
   min-width: 0;
   margin-left: 4px;
 }
+/* Satırın ilk öğesi, yazısı ya da simgesiyle altındaki kartın kenarına hizalanır. */
+.ax-apane__tabs:first-child {
+  margin-left: -10px;
+}
+.ax-apane__icon:first-child {
+  margin-left: -8px;
+}
 .ax-apane__tab {
   position: relative;
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 10px;
   font: var(--ax-body1);
   color: var(--ax-fg-2);
   text-decoration: none;
   white-space: nowrap;
 }
+/* Sekme çizgisi ui::components/tabs ile aynıdır (Fluent TabList). */
+.ax-apane__tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ax-border-strong);
+  opacity: 0;
+  transition: opacity var(--ax-dur-faster) linear;
+}
 a.ax-apane__tab:hover {
   color: var(--ax-fg);
+}
+a.ax-apane__tab:hover::after {
+  opacity: 1;
 }
 .ax-apane__tab[aria-current='page'] {
   font-weight: 600;
   color: var(--ax-fg);
 }
 .ax-apane__tab[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 1px;
   background: var(--ax-primary);
+  opacity: 1;
 }
 .ax-apane__links {
   display: flex;
@@ -109,10 +119,15 @@ a.ax-apane__tab:hover {
   flex-wrap: wrap;
   align-items: stretch;
   row-gap: 4px;
-  padding: 6px 8px 4px;
+  margin-top: 4px;
+  padding: 4px 4px 2px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-ring);
 }
 .ax-apane__group {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   padding: 0 8px;
 }
@@ -128,6 +143,7 @@ a.ax-apane__tab:hover {
 }
 .ax-apane__buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -147,6 +163,10 @@ a.ax-apane__tab:hover {
 .ax-apane__cmds .ax-btn--icon {
   padding: 0;
 }
+/* D365 işlem çubuğunda komut simgeleri her zaman marka rengindedir. */
+.ax-apane__cmds .ax-btn--subtle .ti {
+  color: var(--ax-brand-fg);
+}
 .ax-apane__cmds .ax-btn--primary {
   font-weight: 600;
 }
@@ -161,9 +181,8 @@ a.ax-apane__tab:hover {
 .ax-apane__cmds .ax-btn--danger .ti {
   color: var(--ax-danger);
 }
-.ax-apane__cmds .ax-btn:disabled,
 .ax-apane__cmds .ax-btn:disabled .ti {
-  color: var(--ax-fg-disabled);
+  color: inherit;
 }
 .ax-apane__split {
   position: relative;
@@ -186,23 +205,26 @@ a.ax-apane__tab:hover {
   right: 0;
   left: auto;
 }
-.ax-apane + .ax-page-header {
-  margin-top: 14px;
+/* `~`: araya gizli form giren sayfalarda da boşluk kalır. */
+.ax-apane ~ .ax-page-header {
+  margin-top: 12px;
 }
 /* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
 .ax-apane ~ * section[id] {
-  scroll-margin-top: 112px;
+  scroll-margin-top: 124px;
 }
 @media (max-width: 639px) {
   .ax-apane {
     margin: -12px -12px 0;
+    padding: 0 12px 2px;
     top: -12px;
   }
   .ax-apane__tabs,
   .ax-apane__cmds {
     overflow-x: auto;
   }
-  .ax-apane__cmds {
+  .ax-apane__cmds,
+  .ax-apane__buttons {
     flex-wrap: nowrap;
   }
   .ax-apane__caption,
@@ -346,12 +368,14 @@ html.dark .ax-chip__remove:hover {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 @media (max-width: 1279px) {
   .ax-workarea {
     flex-direction: column;
   }
+  .ax-workarea > .ax-workarea__main,
   .ax-workarea > .ax-ctxp {
     width: 100%;
   }
@@ -363,9 +387,9 @@ html.dark .ax-chip__remove:hover {
   width: 312px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   position: sticky;
-  top: 112px;
+  top: 108px;
 }
 .ax-ctxp__tabs {
   display: flex;
@@ -573,7 +597,7 @@ html.dark .ax-chip__remove:hover {
   padding: 12px 14px;
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   font: var(--ax-body1);
 }
 .ax-links h4 {
@@ -662,7 +686,7 @@ html.dark .ax-chip__remove:hover {
   flex: none;
   width: 320px;
   position: sticky;
-  top: 112px;
+  top: 108px;
   display: grid;
   gap: 8px;
   align-content: start;
@@ -708,7 +732,7 @@ html.dark .ax-chip__remove:hover {
 .ax-factbox {
   background: var(--ax-surface);
   border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-shadow4);
+  box-shadow: var(--ax-card-ring);
   overflow: hidden;
 }
 .ax-factbox__head {
@@ -832,14 +856,15 @@ html.dark .ax-chip__remove:hover {
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 0;
   background: var(--ax-surface);
-  border: 1px solid var(--ax-border);
   border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-ring);
   min-height: 360px;
 }
 .ax-toc__nav {
   display: flex;
   flex-direction: column;
-  padding: 8px 0;
+  gap: 2px;
+  padding: 8px;
   border-right: 1px solid var(--ax-border);
 }
 .ax-toc__item {
@@ -847,8 +872,10 @@ html.dark .ax-chip__remove:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
+  border-radius: var(--ax-r-md);
   background: transparent;
   font: var(--ax-body1);
   color: var(--ax-fg);
@@ -857,21 +884,21 @@ html.dark .ax-chip__remove:hover {
   position: relative;
 }
 .ax-toc__item:hover {
-  background: var(--ax-hover);
+  background: var(--ax-fill-hover);
 }
 .ax-toc__item[aria-current='true'] {
-  background: var(--ax-selected);
+  background: var(--ax-fill-selected);
   font-weight: 600;
 }
 .ax-toc__item[aria-current='true']::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 6px;
-  bottom: 6px;
+  top: 8px;
+  bottom: 8px;
   width: 3px;
-  border-radius: 2px;
-  background: var(--ax-brand-80);
+  border-radius: 999px;
+  background: var(--ax-primary);
 }
 .ax-toc__count {
   color: var(--ax-fg-3);

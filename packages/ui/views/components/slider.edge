@@ -1,0 +1,47 @@
+{{--
+  Atlas v4 — Kaydırıcı (Fluent 2 Slider; yerel range input)
+  Kesin değer girilmesi gereken alanlarda (tutar, miktar) input kullanılır.
+  Props: name, id, value, min (0), max (100), step (1), label, hint, suffix, showValue (varsayılan true),
+         size ('sm'|'md'), disabled, attributes, class
+--}}
+@let(name = $props.get('name') || '')
+@let(id = $props.get('id') || name || 'sld_' + Math.random().toString(36).substring(2, 8))
+@let(num = (v, fallback) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? fallback : Number(v)))
+@let(min = num($props.get('min'), 0))
+@let(max = num($props.get('max'), 100))
+@let(value = Math.min(max, Math.max(min, num($props.get('value'), min))))
+@let(label = $props.get('label'))
+@let(hint = $props.get('hint'))
+@let(suffix = $props.get('suffix') || '')
+@let(fill = max > min ? ((value - min) / (max - min)) * 100 : 0)
+@let(inputAttrs = {
+  type: 'range',
+  id,
+  name,
+  min: String(min),
+  max: String(max),
+  step: String(num($props.get('step'), 1)),
+  value: String(value),
+  disabled: Boolean($props.get('disabled')),
+  style: `--ax-slider-fill: ${fill}%`,
+  'x-on:input': 'sync($el)',
+  'aria-label': label ? undefined : name || 'Değer',
+  'aria-describedby': hint ? `${id}-hint` : undefined,
+  ...($props.get('attributes') || {}),
+})
+
+<div class="ax-field {{ $props.get('class') || '' }}"
+  x-data="{ value: '{{ String(value) }}', sync(el) { this.value = el.value; el.style.setProperty('--ax-slider-fill', ((el.value - el.min) / (el.max - el.min || 1)) * 100 + '%') } }">
+  @if(label)
+    <label for="{{ id }}" class="ax-field__label">{{ label }}</label>
+  @end
+  <div class="ax-slider{{ $props.get('size') === 'sm' ? ' ax-slider--sm' : '' }}">
+    <input {{ html.attrs(inputAttrs) }} />
+    @if($props.get('showValue') !== false)
+      <output for="{{ id }}" class="ax-slider__value"><span x-text="value">{{ String(value) }}</span>{{ suffix }}</output>
+    @end
+  </div>
+  @if(hint)
+    <p id="{{ id }}-hint" class="ax-field__hint">{{ hint }}</p>
+  @end
+</div>

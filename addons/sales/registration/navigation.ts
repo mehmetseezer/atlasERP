@@ -88,6 +88,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'sales.customers', label: 'Müşteriler', icon: 'ti ti-user-check', route: 'go.customers' },
           { id: 'sales.terms', label: 'Müşteri ticari ayarları', icon: 'ti ti-users', route: 'terms.index' },
           { id: 'sales.pricelists', label: 'Fiyat listeleri', icon: 'ti ti-tag', route: 'go.pricelists' },
+          // atlas:navigation
         ],
       },
       {

@@ -17,4 +17,5 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('contacts.partner.merge', { label: 'Mükerrer carileri birleştir' })
   permissions.define('contacts.partner.anonymize', { label: 'Gerçek kişi carisini anonimleştir (KVKK)' })
   permissions.define('contacts.settings.manage', { label: 'Cari gruplarını ve cari ayarlarını yönet' })
+  // atlas:permissions
 }

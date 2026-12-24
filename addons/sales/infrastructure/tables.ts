@@ -14,6 +14,7 @@ import type {
   SalesTables,
   SettingsRow,
 } from '../application/rows.ts'
+// atlas:row-imports
 
 export function salesTables(data: RegisterContext['data']): SalesTables {
   return {
@@ -29,5 +30,6 @@ export function salesTables(data: RegisterContext['data']): SalesTables {
     returnReasons: data.table<ReturnReasonRow>('sales_return_reasons'),
     returns: data.table<ReturnRow>('sales_returns'),
     returnLines: data.table<ReturnLineRow>('sales_return_lines'),
+    // atlas:tables
   }
 }

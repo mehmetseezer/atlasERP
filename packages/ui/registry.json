@@ -77,6 +77,47 @@
         "class": {
           "type": "string",
           "description": "Ek Tailwind sınıfları"
+        },
+        "selected": {
+          "type": "boolean",
+          "description": "Basılı durum (aç/kapa düğmesi)"
+        }
+      }
+    },
+    "button-group": {
+      "partial": "ui::components/button_group",
+      "file": "views/components/button_group.edge",
+      "label": "Button group",
+      "icon": "ti ti-list",
+      "category": "actions",
+      "builder": true,
+      "slots": ["main"],
+      "props": {
+        "label": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "text": "string",
+            "icon": "icon",
+            "href": "url",
+            "variant": "string",
+            "selected": "boolean",
+            "title": "string",
+            "type": "string",
+            "disabled": "boolean",
+            "attributes": "object"
+          }
+        },
+        "size": {
+          "type": "enum",
+          "values": ["sm", "md", "lg"],
+          "default": "md"
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
         }
       }
     },
@@ -680,8 +721,12 @@
         },
         "variant": {
           "type": "enum",
-          "values": ["underline", "pill"],
+          "values": ["underline", "subtle", "pill"],
           "default": "underline"
+        },
+        "vertical": {
+          "type": "boolean",
+          "default": false
         },
         "class": {
           "type": "string",
@@ -1274,6 +1319,68 @@
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "class": {
+          "type": "string",
+          "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "slider": {
+      "partial": "ui::components/slider",
+      "file": "views/components/slider.edge",
+      "label": "Slider",
+      "icon": "ti ti-adjustments-horizontal",
+      "category": "forms",
+      "fluent": "Slider",
+      "builder": true,
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "step": {
+          "type": "number",
+          "default": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "showValue": {
+          "type": "boolean",
+          "default": true
+        },
+        "size": {
+          "type": "enum",
+          "values": ["sm", "md"],
+          "default": "md"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "attributes": {
+          "type": "object"
         },
         "class": {
           "type": "string",

@@ -6,14 +6,19 @@ referans modüllerin (contacts, product, sales) kalıbını üretir.
 
 - `module/` — module.json, composition root, tablolar, izin, menü, rotalar, çalışma alanı.
 - `entity/` — migration, sözleşmeler, işleyiciler, controller, liste/kayıt/silme ekranları, test.
+- `settings/`: şirket başına tek kayıtlık modül ayarları (`make:settings`).
+
+Tanımın biçimi ve denetimi `src/definition.ts`, alan ve durum kuralları `src/fields.ts` ile `src/machine.ts`
+içindedir; komut satırı da tanım dosyası da oradan geçer.
 
 `make:entity` var olan dosyalara `// atlas:` işaretçilerinin önüne ekler. Tablo tipleri
 `application/tables.ts` içinde ya da (stock gibi) `// atlas:table-types` işaretçisini taşıyan başka bir
 `application/*.ts` dosyasında olabilir; işaretçi orada `interface ...Tables` gövdesinin sonunda durur.
 İşleyicilere verilen tablo ifadesi index.ts'teki `xTables(ctx.data)` çağrısından çıkarılır:
 `const t = xTables(ctx.data)` için `t`, `const deps = { t: xTables(ctx.data), ... }` için `deps.t`.
+`make:command` ve `make:query` de aynı yerleşimi kullanır.
 
 Kayıt bağlantısı (`relation`) alanı olan kayıtta `infrastructure/adapters/<kayıt>-refs.ts` de üretilir;
 hedefin sorguları ve etiket alanları `src/relations.ts` ile contracts dosyalarından okunur.
 
-Sonraki dilimde: görsel düzenleyici (SortableJS + Turbo Frames, 14.4).
+Sonraki dilimde: builder'ın tarayıcı arayüzü; tanım dosyasını yazar ve aynı üreticileri çağırır.

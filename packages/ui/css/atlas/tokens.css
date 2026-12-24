@@ -32,21 +32,28 @@
   --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
 
   /* Nötrler */
-  --ax-canvas: #f4f5f7;
+  --ax-page: #ffffff; /* kabuk zemini: üst çubuk ve kenar menü */
+  --ax-canvas: #f4f5f7; /* sayfa paneli: kartların altındaki zemin */
   --ax-surface: #ffffff;
   --ax-surface-2: #f8f9fa;
   --ax-subtle: #eceef1;
   --ax-hover: #f0f2f5;
   --ax-pressed: #e6e9ee;
   --ax-selected: #ebf3fc;
+  /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
+  --ax-fill-selected: rgba(0, 0, 0, 0.05);
+  --ax-fill-hover: rgba(0, 0, 0, 0.065);
+  --ax-fill-active: rgba(0, 0, 0, 0.12);
   --ax-border: #e1e4e8;
   --ax-border-strong: #d1d5db;
+  --ax-card-line: #d9dde2;
   --ax-stroke-accessible: #6b7380;
   --ax-fg: #1b1f24;
   --ax-fg-2: #48505c;
   --ax-fg-3: #636b77;
   --ax-fg-disabled: #a3a9b2;
   --ax-bg-disabled: #f2f3f5;
+  --ax-opacity-disabled: 0.6;
 
   /* Durum */
   --ax-success: #237a45;
@@ -64,10 +71,10 @@
   --ax-neutral-bg: #eceef1;
 
   /* Üst çubuk */
-  --ax-hdr-bg: #ffffff;
+  --ax-hdr-bg: transparent;
   --ax-hdr-fg: var(--ax-fg);
   --ax-hdr-fg-2: var(--ax-fg-2);
-  --ax-hdr-line: var(--ax-border);
+  --ax-hdr-line: var(--ax-border-strong);
 
   /* Odak (Fluent çift halka) */
   --ax-focus-outer: #1b1f24;
@@ -95,6 +102,7 @@
   /* Yükselti (Fluent: ortam + anahtar gölge) */
   --ax-amb: rgba(0, 0, 0, 0.12);
   --ax-key: rgba(0, 0, 0, 0.14);
+  --ax-card-ring: 0 0 0 1px var(--ax-card-line); /* kartlar gölgeyle değil çerçeveyle ayrılır */
   --ax-shadow2: 0 0 2px var(--ax-amb), 0 1px 2px var(--ax-key);
   --ax-shadow4: 0 0 2px var(--ax-amb), 0 2px 4px var(--ax-key);
   --ax-shadow8: 0 0 2px var(--ax-amb), 0 4px 8px var(--ax-key);
@@ -136,6 +144,7 @@
   --ax-brand-stroke-subtle: #1b4a75;
   --ax-accent: #d98a52;
 
+  --ax-page: #171b21;
   --ax-canvas: #101317;
   --ax-surface: #171b21;
   --ax-surface-2: #1c2129;
@@ -143,8 +152,12 @@
   --ax-hover: #222a35;
   --ax-pressed: #2a3340;
   --ax-selected: #0c2a45;
+  --ax-fill-selected: rgba(255, 255, 255, 0.075);
+  --ax-fill-hover: rgba(255, 255, 255, 0.125);
+  --ax-fill-active: rgba(0, 0, 0, 0.3);
   --ax-border: #2b323d;
   --ax-border-strong: #3c4553;
+  --ax-card-line: var(--ax-border);
   --ax-stroke-accessible: #8b94a1;
   --ax-fg: #e7eaee;
   --ax-fg-2: #aab2bd;
@@ -166,7 +179,6 @@
   --ax-info-stroke: #1b4a75;
   --ax-neutral-bg: #262d38;
 
-  --ax-hdr-bg: #171b21;
   --ax-focus-outer: #ffffff;
   --ax-focus-inner: #000000;
   --ax-amb: rgba(0, 0, 0, 0.24);

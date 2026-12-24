@@ -43,8 +43,10 @@ npm install
 node apps/server/bin/console.ts modules:install stock --enable
 ```
 
-Alan biçimi `ad:tür[!][=Etiket]`; `!` zorunlu demektir. Türler: `text`, `code` (büyük harf, şirket
-içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`, `select(...)`, `relation(...)`. `make:entity` bir kayıt
+Alan biçimi `ad:tür[!][~varsayılan][=Etiket]`; `!` zorunlu demektir, varsayılan yeni kayıt formunu doldurur
+(`active:bool~true=Etkin`, `openedOn:date~today=Tarih`). Türler: `text`, `code` (büyük harf, şirket
+içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`, `select(...)`, `relation(...)`,
+`number(...)`. SQL sözcüğüyle çakışan alanın kolonu `_value` ile biter (`limit` alanı, `limit_value` kolonu). `make:entity` bir kayıt
 türü için migration, sözleşmeler, oluştur/güncelle/sil komutları, liste ve kayıt sorguları, liste,
 kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kayıt dosyalarına
 `// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
@@ -77,6 +79,26 @@ npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:co
   --transitions "approve=Onayla:draft>approved,cancel=İptal et:draft|approved>cancelled"
 ```
 
+**Belge numarası.** `no:number(TL-{YYYY}-{SEQ:5})=Talep no` alanı kaydedince numara serisinden verilir
+(`TL-2026-00001`), formda elle girilmez ve değişmez. Biçimde `{YYYY}`, `{MM}` ve `{SEQ:n}` kullanılır; yıl ya da
+ay geçiyorsa seri o dönemde baştan başlar. Seri modülün `index.ts` dosyasında `ctx.sequences.define` ile tanımlanır.
+
+**Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
+düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
+
+**Tanım dosyası.** `make:entity` her üretimde kaydın tanımını `addons/<modül>/builder/<kayıt>.json` dosyasına yazar;
+dosya commit edilir. `make:entity <modül> --from tanım.json` aynı biçimden üretir ve komut satırıyla aynı
+denetimlerden geçer. Üretilmiş kaydın tanımını değiştirmek kodu değiştirmez.
+
+**Modül ayarları.** `make:settings` şirket başına tek kayıtlık ayar ekranı üretir (tablo, sorgu, komut, izin, menü,
+test). Kaydedilene kadar varsayılanlar geçerlidir, bu yüzden zorunlu ayarın varsayılanı olmalıdır. İş kuralları
+ayarı `application/settings.ts` içindeki `loadSettings` ile okur.
+
+```
+npm run atlas -- make:settings stock --label "Stok ayarları" \
+  --fields "allowNegative:bool=Eksi stoğa izin ver,approvalLimit:money!~1000=Onay eşiği"
+```
+
 **Tek parça üreticiler.** Builder ile üretilmiş modüle parça ekler:
 
 | Komut | Üretir |
@@ -89,6 +111,11 @@ npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:co
 
 Builder iş kuralı üretmez: `make:command` ve `make:query` işleyicisinde `IS_KURALI_YAZILMADI`
 yer tutucusu bilerek derlenmez. Kuralı yazıp satırı silene kadar `npm run typecheck` hata verir.
+
+**İş modülleri builder kalıbında kalır.** contacts, product, sales, stock, purchase, finance ve accounting
+`// atlas:` işaretçilerini taşır; `make:*` komutları hepsinde çalışır. Rotalarda `p()` izin adını tam alır
+(`p('sales.order.read')`), çalışma alanı `workspace.controller.ts` içindedir. Yeni iş modülünü
+`packages/cli/tests/builder-ready.test.ts` ve `apps/server/tests/module-builder-modules.e2e.test.ts` listelerine ekleyin.
 
 **Doğrulama.** `npm run atlas -- module:validate [modül] [--strict] [--json]` Mimari Kitapçık 5.7
 kontrol listesini çalıştırır: manifest şeması, entry, tablo öneki, ad alanları, contracts dışı ve

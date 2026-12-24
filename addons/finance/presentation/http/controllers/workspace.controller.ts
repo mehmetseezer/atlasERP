@@ -8,6 +8,7 @@ import {
   ListVendorBills,
 } from '../../../contracts/index.ts'
 import { trMoney } from '../form-errors.ts'
+// atlas:imports
 
 interface Tile {
   title: string
@@ -113,6 +114,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   if (canCash) links.push({ label: 'Kasalar', href: ctx.url('cashboxes.index') })
   if (canBank) links.push({ label: 'Banka hesapları', href: ctx.url('bank-accounts.index') })
+  // atlas:tiles
   return respond.view('finance::workspace', {
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],

@@ -22,15 +22,16 @@ import { settingsCommandHandlers, settingsQueryHandlers } from './application/se
 import { workspaceQueryHandlers } from './application/workspace.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
 import { ProductDeleteCheck, ProductTypeChangeCheck } from './contracts/index.ts'
+// atlas:imports
 
-let queries: QueryBus | undefined
+let queryBus: QueryBus | undefined
 
 export default defineModule({
   register(ctx) {
     // base birimleri ve vergileri base sorgularıyla okunur; sorgu yolu boot'ta bağlanır.
     const bus = () => {
-      if (!queries) throw new Error('product modülü henüz hazır değil')
-      return queries
+      if (!queryBus) throw new Error('product modülü henüz hazır değil')
+      return queryBus
     }
     const deps: ProductDeps = { t: productTables(ctx.data), units: baseUnits(bus), refs: baseReferences(bus) }
     registerPermissions(ctx.permissions)
@@ -40,30 +41,32 @@ export default defineModule({
     ctx.customFields.target({ type: VARIANT_RESOURCE, label: 'Ürün varyantı' })
     ctx.customFields.target({ type: CATEGORY_RESOURCE, label: 'Ürün kategorisi' })
     registerPublishers(ctx.events.publish)
-    for (const handler of [
+    const commands: unknown[] = [
       ...productCommandHandlers(deps),
       ...setupCommandHandlers(deps),
       ...pricingCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       ...transferCommandHandlers(deps),
-    ])
-      ctx.commands.register(handler as never)
-    for (const handler of [
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
       ...productQueryHandlers(deps),
       ...setupQueryHandlers(deps),
       ...pricingQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       ...workspaceQueryHandlers(deps),
       ...transferQueryHandlers(deps),
-    ])
-      ctx.queries.register(handler as never)
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
     ctx.sequences.define(PRODUCT_SEQUENCE)
     ctx.sequences.define(INTERNAL_BARCODE_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },
   boot(ctx) {
-    queries = ctx.queries
+    queryBus = ctx.queries
     ctx.logger.info('product modülü hazır')
   },
 })

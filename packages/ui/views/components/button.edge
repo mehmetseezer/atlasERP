@@ -1,7 +1,8 @@
 {{--
   Atlas v4 — Button (Fluent 2 düğme anatomisi, ax-btn sınıfları)
   Props: variant/appearance ('primary'|'secondary'|'outline'|'subtle'|'ghost'|'transparent'|'danger'|'danger-solid'),
-         size ('xs'|'sm'|'md'|'lg'), shape ('rounded'|'circular'|'square'), href, icon, iconRight, text, loading, disabled, type, class
+         size ('xs'|'sm'|'md'|'lg'), shape ('rounded'|'circular'|'square'), href, icon, iconRight, text, loading, disabled,
+         selected (basılı durum: aria-pressed), type, class
 --}}
 @let(variant = $props.get('variant') || $props.get('appearance') || 'primary')
 @let(size = $props.get('size') || 'md')
@@ -12,7 +13,8 @@
 @let(type = $props.get('type') || 'button')
 @let(loading = Boolean($props.get('loading')))
 @let(disabled = Boolean($props.get('disabled')) || loading)
-@let(extraAttrs = $props.get('attributes') || {})
+@let(selected = $props.get('selected'))
+@let(extraAttrs = Object.assign(selected === undefined || href ? {} : { 'aria-pressed': selected ? 'true' : 'false' }, $props.get('attributes') || {}))
 @let(needsAlpineScope = Boolean(extraAttrs['@click'] || extraAttrs['x-on:click'] || $props.get('@click') || $props.get('x-on:click')))
 @let(slotContent = await $slots.main())
 @let(content = slotContent ? slotContent.trim() : $props.get('text') || '')
@@ -28,7 +30,7 @@
 @let(sizeClass = { xs: 'ax-btn--sm', sm: 'ax-btn--sm', md: '', lg: 'ax-btn--lg' }[size] ?? '')
 @let(shapeClass = shape === 'circular' ? 'ax-btn--circular' : (shape === 'square' ? 'ax-btn--square' : ''))
 @let(iconOnlyClass = !content && (icon || loading) && !iconRight ? 'ax-btn--icon' : '')
-@let(mergedClass = ['ax-btn', variantClass, sizeClass, shapeClass, iconOnlyClass, $props.get('class') || ''].filter(Boolean).join(' '))
+@let(mergedClass = ['ax-btn', variantClass, sizeClass, shapeClass, iconOnlyClass, selected && href ? 'is-selected' : '', $props.get('class') || ''].filter(Boolean).join(' '))
 
 @if(href)
   <a
@@ -38,7 +40,7 @@
     @end
     {{
       $props
-        .except(['variant', 'appearance', 'size', 'shape', 'href', 'icon', 'iconRight', 'text', 'loading', 'class', 'attributes'])
+        .except(['variant', 'appearance', 'size', 'shape', 'href', 'icon', 'iconRight', 'text', 'loading', 'selected', 'class', 'attributes'])
         .merge(extraAttrs)
         .merge({ class: mergedClass })
         .toAttrs()
@@ -78,6 +80,7 @@
           'type',
           'loading',
           'disabled',
+          'selected',
           'class',
           'attributes',
         ])
