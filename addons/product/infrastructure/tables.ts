@@ -14,6 +14,7 @@ import type {
   TemplateRow,
   VariantRow,
 } from '../application/rows.ts'
+// atlas:row-imports
 
 export function productTables(data: RegisterContext['data']): ProductTables {
   return {
@@ -29,5 +30,6 @@ export function productTables(data: RegisterContext['data']): ProductTables {
     pricelists: data.table<PricelistRow>('product_pricelists'),
     items: data.table<PricelistItemRow>('product_pricelist_items'),
     settings: data.table<SettingsRow>('product_settings'),
+    // atlas:tables
   }
 }

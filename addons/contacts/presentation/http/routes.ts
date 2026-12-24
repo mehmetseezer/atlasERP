@@ -7,19 +7,21 @@ import * as transfer from './controllers/transfer.controller.ts'
 import * as lifecycle from './controllers/lifecycle.controller.ts'
 import { workspace } from './controllers/workspace.controller.ts'
 import * as settingsPage from './controllers/settings.controller.ts'
+// atlas:imports
 
 /** Cariler ekranları: /contacts/... (Modül Kitapçığı contacts, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
-  const read = { permission: 'contacts.partner.read' }
-  const create = { permission: 'contacts.partner.create' }
-  const update = { permission: 'contacts.partner.update' }
-  const settings = { permission: 'contacts.settings.manage' }
-  const risk = { permission: 'contacts.partner.risk' }
-  const remove = { permission: 'contacts.partner.delete' }
-  const exporting = { permission: 'contacts.partner.export' }
-  const importing = { permission: 'contacts.partner.import' }
-  const merging = { permission: 'contacts.partner.merge' }
-  const anonymizing = { permission: 'contacts.partner.anonymize' }
+  const p = (permission: string): RouteAccess => ({ permission })
+  const read = p('contacts.partner.read')
+  const create = p('contacts.partner.create')
+  const update = p('contacts.partner.update')
+  const settings = p('contacts.settings.manage')
+  const risk = p('contacts.partner.risk')
+  const remove = p('contacts.partner.delete')
+  const exporting = p('contacts.partner.export')
+  const importing = p('contacts.partner.import')
+  const merging = p('contacts.partner.merge')
+  const anonymizing = p('contacts.partner.anonymize')
   type Method = 'GET' | 'POST'
   const routes: Array<[Method, string, string, RouteAccess, (typeof partners)['index']]> = [
     ['GET', '/workspace', 'workspace.index', read, workspace],
@@ -42,6 +44,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/partners/:id/anonymize', 'partners.anonymize.store', anonymizing, lifecycle.anonymizeStore],
     ['POST', '/partners/:id/credit', 'partners.credit', risk, credit.credit],
     ['POST', '/partners/:id/risk', 'partners.risk', risk, credit.risk],
+    // atlas:routes
   ]
   for (const kind of ['addresses', 'people', 'bank-accounts'] as const) {
     const c = children.controllers(kind)

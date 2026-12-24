@@ -8,18 +8,20 @@ import * as pricelists from './controllers/pricelists.controller.ts'
 import * as settingsPage from './controllers/settings.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as transfer from './controllers/transfer.controller.ts'
+// atlas:imports
 
 /** Ürün bilgileri ekranları: /product/... (Modül Kitapçığı product, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
-  const read = { permission: 'product.product.read' }
-  const create = { permission: 'product.product.create' }
-  const update = { permission: 'product.product.update' }
-  const settings = { permission: 'product.settings.manage' }
-  const remove = { permission: 'product.product.delete' }
-  const priceRead = { permission: 'product.pricelist.read' }
-  const priceManage = { permission: 'product.pricelist.manage' }
-  const exporting = { permission: 'product.product.export' }
-  const importing = { permission: 'product.product.import' }
+  const p = (permission: string): RouteAccess => ({ permission })
+  const read = p('product.product.read')
+  const create = p('product.product.create')
+  const update = p('product.product.update')
+  const settings = p('product.settings.manage')
+  const remove = p('product.product.delete')
+  const priceRead = p('product.pricelist.read')
+  const priceManage = p('product.pricelist.manage')
+  const exporting = p('product.product.export')
+  const importing = p('product.product.import')
   type Method = 'GET' | 'POST'
   const routes: Array<[Method, string, string, RouteAccess, (typeof products)['index']]> = [
     ['GET', '/workspace', 'workspace.index', read, workspace.workspace],
@@ -77,6 +79,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/pricelists/:id/items/:childId/delete', 'pricelists.items.remove', priceManage, pricelists.removeItem],
     ['GET', '/settings', 'settings.show', read, settingsPage.show],
     ['POST', '/settings', 'settings.update', settings, settingsPage.update],
+    // atlas:routes
   ]
   // /products/:id kalıbından önce bağlanmalı ("import" bir ürün kimliği sanılmasın).
   http.route({

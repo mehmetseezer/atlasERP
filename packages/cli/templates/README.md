@@ -12,6 +12,7 @@ referans modüllerin (contacts, product, sales) kalıbını üretir.
 `application/*.ts` dosyasında olabilir; işaretçi orada `interface ...Tables` gövdesinin sonunda durur.
 İşleyicilere verilen tablo ifadesi index.ts'teki `xTables(ctx.data)` çağrısından çıkarılır:
 `const t = xTables(ctx.data)` için `t`, `const deps = { t: xTables(ctx.data), ... }` için `deps.t`.
+`make:command` ve `make:query` de aynı yerleşimi kullanır.
 
 Kayıt bağlantısı (`relation`) alanı olan kayıtta `infrastructure/adapters/<kayıt>-refs.ts` de üretilir;
 hedefin sorguları ve etiket alanları `src/relations.ts` ile contracts dosyalarından okunur.

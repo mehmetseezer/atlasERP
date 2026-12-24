@@ -22,21 +22,22 @@ import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './a
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
 import { outputCommandHandlers } from './application/output.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
+// atlas:imports
 
-let queries: QueryBus | undefined
-let commands: CommandBus | undefined
+let queryBus: QueryBus | undefined
+let commandBus: CommandBus | undefined
 let available: ((id: string) => boolean) | undefined
 
 export default defineModule({
   register(ctx) {
     // Cari, ürün ve base bilgisi sorgu yoluyla okunur; sorgu yolu boot'ta bağlanır.
     const bus = () => {
-      if (!queries) throw new Error('sales modülü henüz hazır değil')
-      return queries
+      if (!queryBus) throw new Error('sales modülü henüz hazır değil')
+      return queryBus
     }
-    const commandBus = () => {
-      if (!commands) throw new Error('sales modülü henüz hazır değil')
-      return commands
+    const commandsBus = () => {
+      if (!commandBus) throw new Error('sales modülü henüz hazır değil')
+      return commandBus
     }
     const modules = { has: (id: 'stock' | 'finance') => available?.(id) ?? false }
     const deps: SalesDeps = {
@@ -44,17 +45,17 @@ export default defineModule({
       partners: contactsPartners(bus),
       products: productCatalog(bus),
       refs: baseReferences(bus),
-      approvals: baseApprovals(commandBus),
-      finance: salesFinance(bus, commandBus, modules),
+      approvals: baseApprovals(commandsBus),
+      finance: salesFinance(bus, commandsBus, modules),
       modules,
-      stock: stockOrders(commandBus, bus),
+      stock: stockOrders(commandsBus, bus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
     registerInvoiceChecks(ctx.extensions, deps.t)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
-    for (const handler of [
+    const commands: unknown[] = [
       ...quotationCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...fulfilmentCommandHandlers(deps, orderDetail),
@@ -64,9 +65,9 @@ export default defineModule({
       ...proformaCommandHandlers(deps),
       ...outputCommandHandlers(deps),
       ...setupCommandHandlers(deps),
-    ])
-      ctx.commands.register(handler as never)
-    for (const handler of [
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
       ...quotationQueryHandlers(deps),
       ...orderQueryHandlers(deps),
       ...fulfilmentQueryHandlers(deps),
@@ -75,8 +76,10 @@ export default defineModule({
       ...setupQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...reportQueryHandlers(deps),
-    ])
-      ctx.queries.register(handler as never)
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
     ctx.sequences.define(QUOTATION_SEQUENCE)
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
@@ -85,8 +88,8 @@ export default defineModule({
     registerNavigation(ctx.navigation)
   },
   boot(ctx) {
-    queries = ctx.queries
-    commands = ctx.commands
+    queryBus = ctx.queries
+    commandBus = ctx.commands
     available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('sales modülü hazır')
   },

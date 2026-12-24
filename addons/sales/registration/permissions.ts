@@ -28,4 +28,5 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('sales.order.override-price', { label: 'Liste fiyatının altına birim fiyatla in' })
   permissions.define('sales.discount-agreement.manage', { label: 'Müşteri ticari ayarlarını yönet' })
   permissions.define('sales.settings.manage', { label: 'Satış ayarlarını ve kayıp nedenlerini yönet' })
+  // atlas:permissions
 }

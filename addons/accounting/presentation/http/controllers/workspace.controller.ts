@@ -3,6 +3,7 @@ import { localDate, respond, type HttpRequestContext, type HttpResponse } from '
 import { GetTrialBalance, ListFiscalYears, ListJournalEntries, ListPostingEvents, ListVatOffsets } from '../../../contracts/index.ts'
 import { trMoney } from '../form-errors.ts'
 import { PERIOD_STATUS, VAT_OFFSET_STATUS } from '../labels.ts'
+// atlas:imports
 
 interface Tile {
   title: string
@@ -105,6 +106,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (canAccounts) links.push({ label: 'Hesap planı', href: ctx.url('accounts.index') })
   if (canAccounts) links.push({ label: 'Masraf merkezleri', href: ctx.url('cost-centers.index') })
   if (canMapping) links.push({ label: 'Hesap belirleme kuralları', href: ctx.url('mapping.index') })
+  // atlas:tiles
   return respond.view('accounting::workspace', {
     started: years.length > 0,
     tiles,

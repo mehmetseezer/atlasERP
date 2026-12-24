@@ -216,15 +216,7 @@ export function makeEntity(o: EntityOptions): Plan {
       `  tiles.push({ title: ${q(c.pluralLabel)}, value: String(count), icon: ${q(c.icon)}, href })`,
       `  links.push({ label: ${q(c.pluralLabel)}, href })`,
       `}`,
-    ])(
-      text.includes("from '../../../contracts/index.ts'")
-        ? text.replace(
-            /import \{ ([^}]*) \} from '\.\.\/\.\.\/\.\.\/contracts\/index\.ts'/,
-            (_m, names: string) =>
-              `import { ${[...names.split(',').map((n) => n.trim()), `List${c.pluralPascal}`].sort().join(', ')} } from '../../../contracts/index.ts'`
-          )
-        : insertAt('imports', `import { List${c.pluralPascal} } from '../../../contracts/index.ts'`)(text)
-    )
+    ])(addContractImport(text, `List${c.pluralPascal}`))
   )
   return plan
 }
@@ -334,6 +326,16 @@ export default defineModule({
 `
   )
   return replace(out, /^ {2}boot\(ctx\) \{\n/m, '  boot(ctx) {\n    queryBus = ctx.queries\n')
+}
+
+/** Çalışma alanının contracts import'una ad ekler; import tek ya da çok satırlı olabilir, yoksa yenisi yazılır. */
+function addContractImport(text: string, name: string): string {
+  const re = /import \{([^}]*)\} from '\.\.\/\.\.\/\.\.\/contracts\/index\.ts'/
+  const m = re.exec(text)
+  if (!m) return insertAt('imports', `import { ${name} } from '../../../contracts/index.ts'`)(text)
+  const names = [...m[1]!.split(',').map((n) => n.trim()), name].filter(Boolean).sort()
+  const list = m[1]!.includes('\n') ? `\n${names.map((n) => `  ${n},\n`).join('')}` : ` ${names.join(', ')} `
+  return text.replace(re, () => `import {${list}} from '../../../contracts/index.ts'`)
 }
 
 /** İşaretçi varsa önüne, yoksa dosyadaki son import satırının arkasına ekler. */

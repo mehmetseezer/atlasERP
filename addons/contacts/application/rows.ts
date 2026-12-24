@@ -137,4 +137,5 @@ export interface ContactsTables {
   groups: ScopedTable<GroupRow>
   settings: ScopedTable<SettingsRow>
   mergeLog: ScopedTable<MergeLogRow>
+  // atlas:table-types
 }

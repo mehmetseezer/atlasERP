@@ -181,4 +181,5 @@ export interface ProductTables {
   readonly pricelists: ScopedTable<PricelistRow>
   readonly items: ScopedTable<PricelistItemRow>
   readonly settings: ScopedTable<SettingsRow>
+  // atlas:table-types
 }

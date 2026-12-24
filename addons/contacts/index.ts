@@ -18,46 +18,47 @@ import { workspaceQueryHandlers } from './application/workspace.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { lifecycleCommandHandlers } from './application/lifecycle.ts'
 import { PartnerDeleteCheck, PartnerMergeCheck } from './contracts/index.ts'
+// atlas:imports
 
-let queries: QueryBus | undefined
+let queryBus: QueryBus | undefined
 
 export default defineModule({
   register(ctx) {
-    const deps: ContactsDeps = {
-      t: contactsTables(ctx.data),
-      // base ana verisi base sorgularıyla okunur; sorgu yolu boot'ta bağlanır.
-      refs: baseReferences(() => {
-        if (!queries) throw new Error('contacts modülü henüz hazır değil')
-        return queries
-      }),
+    // base ana verisi base sorgularıyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queryBus) throw new Error('contacts modülü henüz hazır değil')
+      return queryBus
     }
+    const deps: ContactsDeps = { t: contactsTables(ctx.data), refs: baseReferences(bus) }
     registerPermissions(ctx.permissions)
     ctx.extensions.declare(PartnerDeleteCheck)
     ctx.extensions.declare(PartnerMergeCheck)
     ctx.customFields.target({ type: 'contacts.partner', label: 'Cari' })
     registerPublishers(ctx.events.publish)
-    for (const handler of [
+    const commands: unknown[] = [
       ...contactsCommandHandlers(deps),
       ...creditCommandHandlers(deps),
       ...transferCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       ...lifecycleCommandHandlers(deps),
-    ])
-      ctx.commands.register(handler as never)
-    for (const handler of [
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
       ...contactsQueryHandlers(deps),
       ...creditQueryHandlers(deps),
       ...workspaceQueryHandlers(deps),
       ...transferQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
-    ])
-      ctx.queries.register(handler as never)
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
     ctx.sequences.define(PARTNER_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },
   boot(ctx) {
-    queries = ctx.queries
+    queryBus = ctx.queries
     ctx.logger.info('contacts modülü hazır')
   },
 })

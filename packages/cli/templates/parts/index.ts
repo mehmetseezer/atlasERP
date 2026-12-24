@@ -23,8 +23,9 @@ export interface MessageContext {
   /** null: açıkça public */
   readonly permission: string | null
   readonly fields: readonly Field[]
-  /** application/tables.ts arayüzü: DepoTables */
+  /** Tablo arayüzü (DepoTables) ve application/ altındaki dosyası (tables.ts ya da rows.ts) */
   readonly tablesType: string
+  readonly tablesFile: string
 }
 
 const inputTypeName = (c: MessageContext) => `${c.pascal}Input`
@@ -67,7 +68,7 @@ export function messageHandler(c: MessageContext): string {
  */
 import { ${c.fields.some((f) => f.type === 'relation') ? 'ID, ' : ''}InputReader, type ${Reg} } from '@atlas/sdk'
 import { ${c.pascal}, type ${inputTypeName(c)}, type ${resultTypeName(c)} } from '../../contracts/index.ts'
-import type { ${c.tablesType} } from '../tables.ts'
+import type { ${c.tablesType} } from '../${c.tablesFile}'
 ${helpers.length ? `\n${helpers.join('\n')}\n` : ''}
 export function ${c.camel}Handler(t: ${c.tablesType}): ${Reg}<${inputTypeName(c)}, ${resultTypeName(c)}> {
   return {

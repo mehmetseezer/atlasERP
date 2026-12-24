@@ -3,6 +3,8 @@ import * as docs from './controllers/documents.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
 import * as setup from './controllers/setup.controller.ts'
+import * as workspace from './controllers/workspace.controller.ts'
+// atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
 export const SHORTCUTS = [
@@ -14,12 +16,13 @@ export const SHORTCUTS = [
 
 /** Satış ekranları: /sales/... (Modül Kitapçığı sales, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
-  const p = (permission: string) => ({ permission })
+  const p = (permission: string): RouteAccess => ({ permission })
   type Method = 'GET' | 'POST'
   type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     // /orders/:id'den önce: sabit yol parametreli yola takılmasın.
     ['GET', '/orders/export', 'orders.export', p('sales.order.export'), reports.exportOrders],
+    // atlas:routes
   ]
   for (const kind of ['quotation', 'order'] as const) {
     const prefix = kind === 'quotation' ? 'quotations' : 'orders'
@@ -41,7 +44,7 @@ export function registerRoutes(http: HttpRegistry): void {
     )
   }
   routes.push(
-    ['GET', '/workspace', 'workspace', p('sales.order.read'), reports.workspace],
+    ['GET', '/workspace', 'workspace', p('sales.order.read'), workspace.index],
     ['GET', '/returns', 'returns.index', p('sales.return.read'), returns.index],
     ['GET', '/returns/new', 'returns.new', p('sales.return.create'), returns.create],
     ['POST', '/returns', 'returns.store', p('sales.return.create'), returns.store],

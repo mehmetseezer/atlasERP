@@ -90,6 +90,11 @@ npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:co
 Builder iş kuralı üretmez: `make:command` ve `make:query` işleyicisinde `IS_KURALI_YAZILMADI`
 yer tutucusu bilerek derlenmez. Kuralı yazıp satırı silene kadar `npm run typecheck` hata verir.
 
+**İş modülleri builder kalıbında kalır.** contacts, product, sales, stock, purchase, finance ve accounting
+`// atlas:` işaretçilerini taşır; `make:*` komutları hepsinde çalışır. Rotalarda `p()` izin adını tam alır
+(`p('sales.order.read')`), çalışma alanı `workspace.controller.ts` içindedir. Yeni iş modülünü
+`packages/cli/tests/builder-ready.test.ts` ve `apps/server/tests/module-builder-modules.e2e.test.ts` listelerine ekleyin.
+
 **Doğrulama.** `npm run atlas -- module:validate [modül] [--strict] [--json]` Mimari Kitapçık 5.7
 kontrol listesini çalıştırır: manifest şeması, entry, tablo öneki, ad alanları, contracts dışı ve
 bildirilmemiş import, işleyici izinleri, şirket kapsamlı tablolarda `company_id` ve indeks. CI'da
