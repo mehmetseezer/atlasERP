@@ -17,6 +17,7 @@ import {
   FieldSpecError,
   makeEntityFrom,
   makeSettingsFrom,
+  NOT_IN_LINES,
   moduleLayout,
   moduleNew,
   PlanError,
@@ -62,6 +63,8 @@ const TYPE_LABELS: Record<(typeof FIELD_TYPES)[number], string> = {
   number: 'Belge numarası',
 }
 const NOT_IN_SETTINGS = ['code', 'relation', 'number']
+const typeChoices = (without: readonly string[]) =>
+  FIELD_TYPES.filter((t) => !without.includes(t)).map((value) => ({ value, label: TYPE_LABELS[value] }))
 
 interface Location {
   readonly root: string
@@ -179,7 +182,11 @@ async function modulePage(ctx: HttpContext, error?: string) {
   const settings = existsSync(join(l.root, l.addons, id, SETTINGS_FILE))
   const settingsTable = `${manifest.data.tablePrefix}settings`
   const tableOf = (d: EntityDefinition) => `${manifest.data.tablePrefix}${(d.plural ?? d.name).replace(/-/g, '_')}`
-  const generated = new Set([...definitions.map(tableOf), ...(settings ? [settingsTable] : [])])
+  const lineTableOf = (d: EntityDefinition) => `${manifest.data.tablePrefix}${d.name.replace(/-/g, '_')}_lines`
+  const generated = new Set([
+    ...definitions.flatMap((d) => [tableOf(d), ...(d.lines ? [lineTableOf(d)] : [])]),
+    ...(settings ? [settingsTable] : []),
+  ])
   const live = app.modules().isAvailable(id)
   const database = await app
     .modules()
@@ -198,6 +205,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       label: d.label ?? d.name,
       table: tableOf(d),
       fields: d.fields.length,
+      lines: d.lines?.fields.length ?? 0,
       states: d.states?.length ?? 0,
       seeds: d.seeds?.length ?? 0,
       href: `${base}/entities/${d.name}`,
@@ -237,10 +245,8 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       module: id,
       mode: definition ? 'update' : 'create',
       definition,
-      types: FIELD_TYPES.filter((t) => kind === 'entity' || !NOT_IN_SETTINGS.includes(t)).map((value) => ({
-        value,
-        label: TYPE_LABELS[value],
-      })),
+      types: typeChoices(kind === 'entity' ? [] : NOT_IN_SETTINGS),
+      lineTypes: kind === 'entity' ? typeChoices(NOT_IN_LINES) : [],
       relations: kind === 'entity' ? relationChoices({ ...l, module: id }) : [],
     },
   })

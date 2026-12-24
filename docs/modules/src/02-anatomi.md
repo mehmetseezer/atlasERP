@@ -122,6 +122,7 @@ Module builder, referans modüllerden (contacts, product, sales) çıkarılan ka
 - Oluştur/güncelle/sil/onayla komutları, liste ve kayıt sorguları, doğrulayıcılar.
 - Liste, kayıt ve yeni kayıt sayfaları (Bölüm 3.4'teki kalıplarla), alan tipinden bileşen eşlemesi.
 - Durum makinesi tanımından süreç adımları ve işlem bölmesi düğmeleri.
+- Satırlı belge: başlık, satırlar, satır tutarı ve belge toplamları. Vergi, maliyet ve denge kuralı `domain/` içine elle yazılır.
 - Test iskeletleri (yukarıdaki beş katman).
 
 Builder'ın görsel düzenleyicisi Mimari Kitapçık 14.4'teki SortableJS + Turbo Frames yaklaşımıyla yapılır. Builder üretmediği iş kuralını (vergi hesabı, maliyetlendirme) üretmiş gibi göstermez; bu kısımlar `TODO` değil, derlenmeyen bir yer tutucu olarak bırakılır ki unutulmasın.

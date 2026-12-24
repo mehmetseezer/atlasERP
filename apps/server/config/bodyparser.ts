@@ -9,6 +9,8 @@ const bodyParserConfig = defineConfig({
     convertEmptyStringsToNull: true,
     trimWhitespaces: true,
     limit: '1mb',
+    // Varsayılan 1000 alan sınırı aşılınca fazlası sessizce düşer; satırlı belgede satır kaybolur.
+    queryString: { parameterLimit: 20_000 },
     types: ['application/x-www-form-urlencoded'],
   },
   json: {

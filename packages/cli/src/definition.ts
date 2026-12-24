@@ -5,7 +5,8 @@
  */
 import { buildFields, checkLabel, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
 import { buildMachine, type Machine } from './machine.ts'
-import { ICON } from './naming.ts'
+import { buildLines, type Lines, type LinesInput } from './lines.ts'
+import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
 
 export const DEFINITION_VERSION = 1
@@ -36,7 +37,10 @@ export interface EntityDefinition {
     readonly from: readonly string[]
     readonly to: string
     readonly group?: string
+    readonly requireLines?: boolean
   }>
+  /** Satırlı belge: satır tablosu, satır tutarı ve belge toplamları */
+  readonly lines?: LinesInput
   /** Modülle gelen hazır kayıtlar: alan adı → metin değer */
   readonly seeds?: readonly Seed[]
 }
@@ -46,7 +50,7 @@ export interface EntityDefinition {
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** Nesnenin anahtarlarını ve türlerini denetler; `?` isteğe bağlı demektir. */
-function shape(at: string, value: unknown, keys: Record<string, 'string' | 'boolean' | 'array' | 'number'>) {
+function shape(at: string, value: unknown, keys: Record<string, 'string' | 'boolean' | 'array' | 'number' | 'object'>) {
   if (!isObject(value)) throw new PlanError(`${at}: nesne olmalı`)
   const known = new Map(
     Object.entries(keys).map(([k, t]) => [k.replace('?', ''), { type: t, optional: k.endsWith('?') }])
@@ -55,9 +59,9 @@ function shape(at: string, value: unknown, keys: Record<string, 'string' | 'bool
   for (const [k, { type, optional }] of known) {
     const v = value[k]
     if (v === undefined && optional) continue
-    if (type === 'array' ? !Array.isArray(v) : typeof v !== type)
+    if (type === 'array' ? !Array.isArray(v) : type === 'object' ? !isObject(v) : typeof v !== type)
       throw new PlanError(
-        `${at}.${k}: ${{ string: 'metin', boolean: 'true/false', array: 'liste', number: 'sayı' }[type]} olmalı`
+        `${at}.${k}: ${{ string: 'metin', boolean: 'true/false', array: 'liste', number: 'sayı', object: 'nesne' }[type]} olmalı`
       )
   }
   return value
@@ -70,9 +74,9 @@ function checkVersion(d: Record<string, unknown>) {
     throw new PlanError(`tanım sürümü ${String(d.version)} desteklenmiyor (beklenen: ${DEFINITION_VERSION})`)
 }
 
-function checkFieldShapes(fields: unknown) {
+function checkFieldShapes(fields: unknown, at = 'fields') {
   list(fields).forEach((f, i) => {
-    const field = shape(`fields[${i}]`, f, {
+    const field = shape(`${at}[${i}]`, f, {
       'name': 'string',
       'type': 'string',
       'required?': 'boolean',
@@ -83,7 +87,7 @@ function checkFieldShapes(fields: unknown) {
       'pattern?': 'string',
     })
     list(field.options).forEach((o, j) =>
-      shape(`fields[${i}].options[${j}]`, o, { 'value': 'string', 'label?': 'string' })
+      shape(`${at}[${i}].options[${j}]`, o, { 'value': 'string', 'label?': 'string' })
     )
   })
 }
@@ -117,6 +121,7 @@ export function readDefinition(text: string): EntityDefinition {
     'states?': 'array',
     'transitions?': 'array',
     'seeds?': 'array',
+    'lines?': 'object',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -128,10 +133,17 @@ export function readDefinition(text: string): EntityDefinition {
       'from': 'array',
       'to': 'string',
       'group?': 'string',
+      'requireLines?': 'boolean',
     })
     if (!list(step.from).every((x) => typeof x === 'string'))
       throw new PlanError(`transitions[${i}].from: metin listesi olmalı`)
   })
+  if (d.lines) {
+    const lines = shape('lines', d.lines, { 'label?': 'string', 'fields': 'array', 'amount?': 'object', 'totals?': 'array' })
+    checkFieldShapes(lines.fields, 'lines.fields')
+    if (lines.amount) shape('lines.amount', lines.amount, { 'label?': 'string', 'quantity': 'string', 'price': 'string' })
+    list(lines.totals).forEach((t, i) => shape(`lines.totals[${i}]`, t, { 'field': 'string', 'label?': 'string' }))
+  }
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -150,6 +162,7 @@ export interface CheckedDefinition {
   readonly fields: Field[]
   readonly machine?: Machine
   readonly seeds?: readonly Seed[]
+  readonly lines?: Lines
 }
 
 export function checkDefinition(d: EntityDefinition): CheckedDefinition {
@@ -163,7 +176,15 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   if (machine && fields.some((f) => f.name === 'status'))
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
-  return { fields, ...(machine ? { machine } : {}), ...(d.seeds?.length ? { seeds: d.seeds } : {}) }
+  const lines = d.lines ? buildLines(d.lines, camel(d.name), fields) : undefined
+  if (!lines && machine?.transitions.some((t) => t.requireLines))
+    throw new FieldSpecError('satır isteyen düğme yalnızca satırlı belgede kullanılır (--lines)')
+  return {
+    fields,
+    ...(machine ? { machine } : {}),
+    ...(d.seeds?.length ? { seeds: d.seeds } : {}),
+    ...(lines ? { lines } : {}),
+  }
 }
 
 function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
@@ -200,6 +221,14 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.options ? { options: f.options } : {}),
   ...(f.target ? { target: [f.target.module, f.target.entity].filter(Boolean).join('.') } : {}),
   ...(f.pattern ? { pattern: f.pattern } : {}),
+})
+
+/** Denetlenmiş satır tanımını dosyadaki biçimine çevirir. */
+export const linesInput = (l: Lines): LinesInput => ({
+  label: l.label,
+  fields: l.fields.map(fieldInput),
+  ...(l.amount ? { amount: l.amount } : {}),
+  ...(l.totals.length ? { totals: l.totals.map(({ field, label }) => ({ field, label })) } : {}),
 })
 
 export const definitionText = (d: EntityDefinition | SettingsDefinition) => `${JSON.stringify(d, null, 2)}\n`

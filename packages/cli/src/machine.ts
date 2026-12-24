@@ -5,6 +5,7 @@
  *   --states      "draft=Taslak,active=Etkin,closed=Kapalı"            ilk durum başlangıçtır
  *   --transitions "activate=Etkinleştir:draft>active,close=Kapat:draft|active>closed"
  *
+ * Satırlı belgede sondaki `!`, geçiş için belgenin tam olmasını ister (en az bir satır): "post=İşle:draft>posted!".
  * Etiketten sonra `@Grup` düğmeyi işlem bölmesinde başka başlığa taşır: "approve=Onayla@Onay:draft>approved".
  */
 import { checkLabel, FieldSpecError } from './fields.ts'
@@ -22,6 +23,8 @@ export interface MachineTransition {
   readonly to: string
   /** İşlem bölmesi grubu; verilmezse "Süreç" */
   readonly group?: string
+  /** Satırlı belge: geçişten önce domain/<kayıt>.ts denetimi çalışır (en az bir satır) */
+  readonly requireLines?: boolean
 }
 
 export interface Machine {
@@ -57,7 +60,7 @@ export function buildMachine(
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const { id, label, from, to, group } of transitions) {
+  for (const { id, label, from, to, group, requireLines } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
@@ -66,7 +69,7 @@ export function buildMachine(
     if (from.includes(to)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez`)
     checkLabel(`"${id}"`, label)
     checkLabel(`"${id}" grubu`, group)
-    tr.push({ id, label: label || id, from, to, ...(group ? { group } : {}) })
+    tr.push({ id, label: label || id, from, to, ...(group ? { group } : {}), ...(requireLines ? { requireLines } : {}) })
   }
   if (!tr.length) throw new FieldSpecError('en az bir geçiş gerekli (--transitions "done=Tamamla:draft>done")')
   const reachable = new Set([st[0]!.id])
@@ -97,7 +100,8 @@ export function parseMachine(states: string, transitions: string): Machine {
         id: m[1]!.trim(),
         ...(label ? { label } : {}),
         from: m[3]!.split('|').map((part) => part.trim()),
-        to: m[4]!.trim(),
+        to: m[4]!.trim().replace(/!$/, ''),
+        ...(m[4]!.trim().endsWith('!') ? { requireLines: true } : {}),
         ...(group ? { group } : {}),
       }
     })

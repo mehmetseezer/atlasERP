@@ -5,17 +5,20 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as tpl from '../../templates/entity/index.ts'
+import * as lineTpl from '../../templates/entity/lines.ts'
 import {
   checkDefinition,
   definitionText,
   DEFINITION_VERSION,
   fieldInput,
+  linesInput,
   readDefinition,
   type EntityDefinition,
   type Seed,
 } from '../definition.ts'
 import { addedFields, alterColumns, checkMachineChange, type Backfill } from '../evolve.ts'
-import { FieldSpecError, parseFields } from '../fields.ts'
+import { FieldSpecError, parseFields, type Field } from '../fields.ts'
+import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
 import { parseMachine } from '../machine.ts'
 import { replaceBlock } from '../merge.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
@@ -38,6 +41,11 @@ export interface EntityOptions {
   readonly transitions?: string
   /** Hazır kayıtlar: [{ code: 'KG', name: 'Kilogram' }] */
   readonly seeds?: readonly Seed[]
+  /** Satırlı belge: satır alanları, "qty*unitPrice=Tutar" ve "amount=Genel toplam,qty" */
+  readonly lines?: string
+  readonly linesLabel?: string
+  readonly lineAmount?: string
+  readonly lineTotals?: string
 }
 
 interface Manifest {
@@ -53,6 +61,19 @@ interface Manifest {
 export function makeEntity(o: EntityOptions): Plan {
   if (!!o.states !== !!o.transitions) throw new FieldSpecError('--states ve --transitions birlikte verilmeli')
   const machine = o.states && o.transitions ? parseMachine(o.states, o.transitions) : undefined
+  if (!o.lines && (o.lineAmount || o.lineTotals || o.linesLabel))
+    throw new FieldSpecError('satır tutarı ve toplam için satır alanları gerekli (--lines)')
+  const lines = o.lines
+    ? parseLines(
+        {
+          fields: o.lines,
+          ...(o.linesLabel ? { label: o.linesLabel } : {}),
+          ...(o.lineAmount ? { amount: o.lineAmount } : {}),
+          ...(o.lineTotals ? { totals: o.lineTotals } : {}),
+        },
+        fieldInput
+      )
+    : undefined
   const text = (key: 'label' | 'pluralLabel' | 'plural' | 'icon') => (o[key]?.trim() ? { [key]: o[key].trim() } : {})
   return makeEntityFrom({
     root: o.root,
@@ -68,6 +89,7 @@ export function makeEntity(o: EntityOptions): Plan {
       fields: parseFields(o.fields, { record: true }).map(fieldInput),
       ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
       ...(o.seeds?.length ? { seeds: o.seeds } : {}),
+      ...(lines ? { lines } : {}),
     },
   })
 }
@@ -113,24 +135,42 @@ function describe(o: Target): Entity {
   if (!KEBAB.test(plural)) throw new PlanError(`"${plural}": çoğul ad küçük harf ve tire olmalı`)
   if (plural === d.name) throw new PlanError('çoğul ad tekil addan farklı olmalı (--plural)')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest
-  const { fields, machine, seeds } = checkDefinition(d)
+  const { fields, machine, seeds, lines } = checkDefinition(d)
   const table = `${manifest.data.tablePrefix}${snake(plural)}`
-  // Seçim listesi türleri (<Kayıt><Alan>) sözleşmedeki öbür adlarla çakışmasın.
-  const taken = fields.find((f) => f.type === 'select' && ['dto', 'input', 'row', 'refs', 'machine'].includes(f.name))
-  if (taken) throw new FieldSpecError(`"${taken.name}": seçim listesi alanı için bu ad ayrılmış`)
   const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
-  const relations: Record<string, Relation> = {}
-  for (const f of fields)
-    if (f.target)
-      relations[f.name] = resolveRelation({
-        target: f.target,
-        moduleId: manifest.id,
-        addonsDir,
-        tableTypes: lay.tableTypes,
-        self: { name: d.name, listQuery: `List${pascal(plural)}`, tableProp: camel(plural), table, fields },
-      })
-  const linked = Object.values(relations)
+  const relationsOf = (list: readonly Field[]) => {
+    // Seçim listesi türleri (<Kayıt><Alan>) sözleşmedeki öbür adlarla çakışmasın.
+    const taken = list.find((f) => f.type === 'select' && ['dto', 'input', 'row', 'refs', 'machine'].includes(f.name))
+    if (taken) throw new FieldSpecError(`"${taken.name}": seçim listesi alanı için bu ad ayrılmış`)
+    const out: Record<string, Relation> = {}
+    for (const f of list)
+      if (f.target)
+        out[f.name] = resolveRelation({
+          target: f.target,
+          moduleId: manifest.id,
+          addonsDir,
+          tableTypes: lay.tableTypes,
+          self: { name: d.name, listQuery: `List${pascal(plural)}`, tableProp: camel(plural), table, fields },
+        })
+    return out
+  }
+  const relations = relationsOf(fields)
   const label = d.label?.trim() || upperFirst(d.name.replace(/-/g, ' '))
+  const lineEntity = (l: Lines): tpl.EntityContext => ({
+    module: { id: manifest.id, name: manifest.name },
+    name: `${d.name}-line`,
+    pascal: pascal(`${d.name}-line`),
+    camel: camel(`${d.name}-line`),
+    plural: `${d.name}-lines`,
+    pluralPascal: pascal(`${d.name}-lines`),
+    pluralCamel: camel(`${d.name}-lines`),
+    label: `${label} satırı`,
+    pluralLabel: `${label} satırları`,
+    table: `${manifest.data.tablePrefix}${snake(`${d.name}-lines`)}`,
+    icon: 'ti ti-list',
+    fields: l.fields,
+    relations: relationsOf(l.fields),
+  })
   const c: tpl.EntityContext = {
     module: { id: manifest.id, name: manifest.name },
     name: d.name,
@@ -147,7 +187,10 @@ function describe(o: Target): Entity {
     relations,
     ...(machine ? { machine } : {}),
     ...(seeds ? { seeds } : {}),
+    ...(lines ? { lines: { ...lines, entity: lineEntity(lines) } } : {}),
   }
+  const L = c.lines?.entity
+  const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
   const perm = (action: string) => `${c.module.id}.${c.name}.${action}`
   const permissions = [
     { name: perm('read'), label: `${c.pluralLabel} kayıtlarını görüntüle` },
@@ -172,6 +215,7 @@ function describe(o: Target): Entity {
         fields: fields.map(fieldInput),
         ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
         ...(seeds ? { seeds } : {}),
+        ...(lines ? { lines: linesInput(lines) } : {}),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],
@@ -182,11 +226,23 @@ function describe(o: Target): Entity {
     [`resources/views/${c.plural}/delete.edge`, tpl.deleteView(c)],
     [`tests/unit/${c.name}.test.ts`, tpl.unitTest(c)],
   ])
-  if (linked.length)
+  if (L) {
+    files.set(`contracts/${L.name}.ts`, lineTpl.lineContracts(c))
+    files.set(`domain/${c.name}.ts`, lineTpl.domain(c))
+    files.set(`application/${L.name}.ts`, lineTpl.lineApplication(c))
+    files.set(`presentation/http/controllers/${L.name}.ts`, lineTpl.lineController(c))
+    files.set(`resources/views/${c.plural}/_lines.edge`, lineTpl.linesView(c))
+    files.set(`resources/views/${c.plural}/_line.edge`, lineTpl.lineView(c))
+    files.set(`tests/unit/${L.name}.test.ts`, lineTpl.lineTest(c))
+  }
+  /** Bağlantısı olan tablolar: başlık, satır */
+  const withRefs = [c, ...(L ? [L] : [])].filter((x) => Object.keys(x.relations).length)
+  for (const x of withRefs)
     files.set(
-      `infrastructure/adapters/${c.name}-refs.ts`,
-      tpl.refsAdapter(c, { type: lay.tablesType, file: basename(lay.tableTypes) })
+      `infrastructure/adapters/${x.name}-refs.ts`,
+      tpl.refsAdapter(x, { type: lay.tablesType, file: basename(lay.tableTypes) })
     )
+  const tables = [`${lay.tables}.${c.pluralCamel}`, ...(L ? [`${lay.tables}.${L.pluralCamel}`] : [])]
 
   const r = (method: string, path: string, name: string, action: string, handler: string) =>
     `['${method}', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(perm(action))}), ${c.camel}.${handler}],`
@@ -196,17 +252,17 @@ function describe(o: Target): Entity {
       marker: 'imports',
       lines: [
         `import { ${number ? `${tpl.sequenceName(c)}, ` : ''}${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
-        ...(linked.length ? [`import { ${c.camel}Refs } from './infrastructure/adapters/${c.name}-refs.ts'`] : []),
+        ...withRefs.map((x) => `import { ${x.camel}Refs } from './infrastructure/adapters/${x.name}-refs.ts'`),
       ],
     },
     {
       path: 'index.ts',
       marker: 'commands',
       lines: [
-        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}${linked.length ? `, ${tpl.refsCall(c, lay.tables)}` : ''}),`,
+        `...${c.camel}CommandHandlers(${[...tables, ...withRefs.map((x) => tpl.refsCall(x, lay.tables))].join(', ')}),`,
       ],
     },
-    { path: 'index.ts', marker: 'queries', lines: [`...${c.camel}QueryHandlers(${lay.tables}.${c.pluralCamel}),`] },
+    { path: 'index.ts', marker: 'queries', lines: [`...${c.camel}QueryHandlers(${tables.join(', ')}),`] },
     {
       path: 'registration/permissions.ts',
       marker: 'permissions',
@@ -277,7 +333,7 @@ const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'num
 export const definitionPath = (entity: string) => `builder/${entity}.json`
 
 /** Başka modüle bağlantı: package.json, module.json ve sorgu yolu. İzinler ve tablo da manifestte bildirilir. */
-function declare(plan: Plan, e: Entity, newTable: boolean): void {
+function declare(plan: Plan, e: Entity, newTables: readonly string[]): void {
   const at = (path: string) => join(e.dir, path)
   const missing = e.foreign.filter((id) => !e.manifest.dependencies?.required?.[id])
   for (const id of missing) assertDependable(e.addonsDir, e.manifest, id)
@@ -289,10 +345,10 @@ function declare(plan: Plan, e: Entity, newTable: boolean): void {
       return `${JSON.stringify(p, null, 2)}\n`
     })
   const added = e.permissions.map((p) => p.name).filter((p) => !e.manifest.permissions.includes(p))
-  if (newTable || added.length || missing.length)
+  if (newTables.length || added.length || missing.length)
     plan.edit(e.manifestPath, (text) => {
       const m = JSON.parse(text) as Manifest
-      if (newTable) m.data.tables.push({ name: e.c.table, scope: 'company' })
+      m.data.tables.push(...newTables.map((name) => ({ name, scope: 'company' })))
       m.permissions.push(...added)
       if (missing.length) {
         m.dependencies ??= {}
@@ -306,22 +362,31 @@ function declare(plan: Plan, e: Entity, newTable: boolean): void {
   if (e.foreign.length) plan.edit(at('index.ts'), (text) => ensureBus(text, e.manifest.id))
 }
 
+function assertNewTable(e: Entity, table: string): void {
+  if (e.manifest.data.tables.some((t) => t.name === table)) throw new PlanError(`${table} tablosu modülde zaten var.`)
+}
+
+/** Tablonun sözleşmesini ve tipini modüle bağlar. */
+function bindTable(plan: Plan, e: Entity, x: tpl.EntityContext): void {
+  plan.edit(join(e.dir, 'contracts/index.ts'), insertAt('exports', `export * from './${x.name}.ts'`))
+  addTable(plan, e.dir, e.lay, { prop: x.pluralCamel, row: `${x.pascal}Row`, file: x.name, table: x.table })
+}
+
 /** Tanımdan üretir (tanım dosyası ve arayüz). */
 export function makeEntityFrom(o: Target): Plan {
   const e = describe(o)
   const { c, dir } = e
-  if (e.manifest.data.tables.some((t) => t.name === c.table))
-    throw new PlanError(`${c.table} tablosu modülde zaten var.`)
+  const tables = [c, ...(c.lines ? [c.lines.entity] : [])]
+  for (const x of tables) assertNewTable(e, x.table)
   const plan = new Plan(o.root)
   const at = (path: string) => join(dir, path)
   for (const [path, content] of e.files) plan.create(at(path), content)
   plan.create(
     at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_create_${c.table}.sql`),
-    tpl.migration(c)
+    tpl.migration(c) + (c.lines ? `${lineTpl.linesTable(c).join('\n')}\n` : '')
   )
-  declare(plan, e, true)
-  plan.edit(at('contracts/index.ts'), insertAt('exports', `export * from './${c.name}.ts'`))
-  addTable(plan, dir, e.lay, { prop: c.pluralCamel, row: `${c.pascal}Row`, file: c.name, table: c.table })
+  declare(plan, e, tables.map((x) => x.table))
+  for (const x of tables) bindTable(plan, e, x)
   if (hasNumber(c)) plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
   plan.edit(at(WORKSPACE), (text) => addContractImport(text, `List${c.pluralPascal}`))
   for (const b of e.blocks) plan.edit(at(b.path), insertAt(b.marker, b.lines))
@@ -344,6 +409,7 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   const after = describe({ ...o, definition: { ...o.definition, ...(old.plural ? { plural: old.plural } : {}) } })
   const added = addedFields(before.c.fields, after.c.fields)
   checkMachineChange(before.c.machine, after.c.machine)
+  checkLinesChange(before.c.lines, after.c.lines)
   if (before.c.seeds && !after.c.seeds) throw new PlanError('hazır kayıtların tümü sonradan kaldırılamaz')
   const { c, dir } = after
   const plan = new Plan(o.root)
@@ -356,12 +422,22 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
     else plan.merge(at(file), base, content)
   }
   const newMachine = after.c.machine && !before.c.machine
-  if (added.length || newMachine)
+  const [headerFill, lineFill] = splitBackfill(o.backfill ?? {})
+  const lines = lineChanges(before.c, c, lineFill)
+  if (added.length || newMachine || lines.sql.length)
     plan.create(
       at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_update_${c.table}.sql`),
-      tpl.alterMigration(c, alterColumns(added, o.backfill, (f) => c.relations[f.name]?.table), !!newMachine)
+      tpl.alterMigration(
+        c,
+        alterColumns(added, headerFill, (f) => c.relations[f.name]?.table),
+        !!newMachine,
+        lines.sql
+      )
     )
-  declare(plan, after, false)
+  else alterColumns([], headerFill)
+  if (lines.table) assertNewTable(after, lines.table.table)
+  declare(plan, after, lines.table ? [lines.table.table] : [])
+  if (lines.table) bindTable(plan, after, lines.table)
   if (hasNumber(c) && !hasNumber(before.c))
     plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
   after.blocks.forEach((b, i) => {
@@ -370,6 +446,32 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
       plan.edit(at(b.path), (text) => replaceBlock(text, previous, b.lines, insertAt(b.marker, b.lines)))
   })
   return plan
+}
+
+const LINES_PREFIX = 'lines.'
+/** "lines.qty" anahtarı satır alanına, öbürleri başlığa aittir. */
+function splitBackfill(backfill: Backfill): [Backfill, Backfill] {
+  const all = Object.entries(backfill)
+  return [
+    Object.fromEntries(all.filter(([k]) => !k.startsWith(LINES_PREFIX))),
+    Object.fromEntries(all.flatMap(([k, v]) => (k.startsWith(LINES_PREFIX) ? [[k.slice(LINES_PREFIX.length), v]] : []))),
+  ]
+}
+
+/** Satır tablosundaki değişiklik: yeni tablo ya da eklenen kolonlar, tutar ve toplamlar. */
+function lineChanges(
+  before: tpl.EntityContext,
+  after: tpl.EntityContext,
+  backfill: Backfill
+): { readonly sql: string[]; readonly table?: tpl.EntityContext } {
+  const [old, now] = [before.lines, after.lines]
+  const added = old && now ? addedFields(old.fields, now.fields) : []
+  const columns = alterColumns(added, backfill, (f) => now?.entity.relations[f.name]?.table)
+  if (!now) return { sql: [] }
+  const totals = lineTpl.alterTotals(after, now.totals.filter((t) => !old?.totals.some((x) => x.field === t.field)))
+  return old
+    ? { sql: [...lineTpl.alterLines(after, columns, { amount: !!now.amount && !old.amount }), ...totals] }
+    : { sql: [...totals, ...lineTpl.linesTable(after)], table: now.entity }
 }
 
 const SCOPED_TABLE_IMPORT = /import\s+(?:type\s+)?\{[^}]*\bScopedTable\b[^}]*\}\s+from\s+'@atlas\/sdk'/

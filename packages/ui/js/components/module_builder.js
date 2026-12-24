@@ -24,6 +24,9 @@ export const camelName = (label) =>
     .join('')
 
 const DECIMAL = ['decimal', 'money']
+const NUMERIC = ['int', ...DECIMAL]
+/** Toplam listesinde hesaplanan satır tutarının anahtarı */
+const AMOUNT = 'amount'
 let counter = 0
 const key = () => `k${++counter}`
 
@@ -53,11 +56,20 @@ export function registerModuleBuilder(Alpine) {
     mode: 'create',
     module: '',
     types: [],
+    lineTypes: [],
     relations: [],
     head: { id: '', label: '', pluralLabel: '', name: '', plural: '', icon: '', description: '', order: '' },
     autoName: true,
     autoPlural: true,
     fields: [],
+    hasLines: false,
+    linesExisting: false,
+    linesLabel: '',
+    lineFields: [],
+    /** quantity ve price satır alanının anahtarıdır; alan adı değişince bağ kopmaz. */
+    amount: { on: false, existing: false, label: 'Tutar', quantity: '', price: '' },
+    /** alan anahtarı (ya da AMOUNT) → { label, existing } */
+    totals: {},
     hasMachine: false,
     machineExisting: false,
     states: [],
@@ -77,11 +89,12 @@ export function registerModuleBuilder(Alpine) {
       this.mode = s.mode || 'create'
       this.module = s.module || ''
       this.types = s.types || []
+      this.lineTypes = s.lineTypes || []
       this.relations = s.relations || []
       const d = s.definition
       if (!d) {
         if (this.kind === 'entity') this.fields = [fieldFrom({ label: 'Kod', name: 'code', type: 'code', required: true }), fieldFrom({ label: 'Ad', name: 'name', type: 'text', required: true })]
-        if (this.kind === 'settings') this.addField()
+        if (this.kind === 'settings') this.addField(this.fields)
         return
       }
       this.autoName = this.autoPlural = false
@@ -98,12 +111,23 @@ export function registerModuleBuilder(Alpine) {
         from: t.from.map(stateKey),
         to: stateKey(t.to),
         group: t.group || '',
+        requireLines: Boolean(t.requireLines),
       }))
+      if (d.lines) this.loadLines(d.lines)
       this.hasMachine = this.machineExisting = this.states.length > 0
       this.seeds = (d.seeds || []).map((seed) => ({
         key: key(),
         values: Object.fromEntries(this.fields.map((f) => [f.key, seed[f.name] || ''])),
       }))
+    },
+
+    loadLines(l) {
+      this.hasLines = this.linesExisting = true
+      this.linesLabel = l.label || ''
+      this.lineFields = l.fields.map((f) => fieldFrom(f, true))
+      const keyOf = (name) => this.lineFields.find((f) => f.name === name)?.key || ''
+      if (l.amount) this.amount = { on: true, existing: true, label: l.amount.label || 'Tutar', quantity: keyOf(l.amount.quantity), price: keyOf(l.amount.price) }
+      this.totals = Object.fromEntries((l.totals || []).map((t) => [l.amount && t.field === AMOUNT ? AMOUNT : keyOf(t.field), { label: t.label || '', existing: true }]))
     },
 
     // --- Adlar: etiketten türetilir, elle değiştirilince bırakılır ---
@@ -130,8 +154,8 @@ export function registerModuleBuilder(Alpine) {
     },
 
     // --- Satırlar ---
-    addField() {
-      this.fields.push(fieldFrom({}))
+    addField(list) {
+      list.push(fieldFrom({}))
     },
     addOption(f) {
       f.options.push({ key: key(), existing: false, auto: true, value: '', label: '' })
@@ -147,6 +171,7 @@ export function registerModuleBuilder(Alpine) {
         f.required = true
         if (!f.pattern) f.pattern = `${words(this.head.label).join('').slice(0, 3).toUpperCase() || 'NO'}-{YYYY}-{SEQ:5}`
       }
+      this.numericLinesChanged()
     },
     move(list, index, step) {
       const to = index + step
@@ -155,8 +180,58 @@ export function registerModuleBuilder(Alpine) {
     },
     remove(list, index) {
       list.splice(index, 1)
+      if (list === this.lineFields) this.numericLinesChanged()
     },
     hasDetail: (f) => ['select', 'relation', 'number'].includes(f.type),
+    linesToggled() {
+      if (!this.hasLines) {
+        for (const t of this.transitions) t.requireLines = false
+        return
+      }
+      if (this.lineFields.length) return
+      this.lineFields = [
+        fieldFrom({ label: 'Açıklama', name: 'description', type: 'text', required: true }),
+        fieldFrom({ label: 'Miktar', name: 'qty', type: 'decimal', required: true, default: '1' }),
+        fieldFrom({ label: 'Birim fiyat', name: 'unitPrice', type: 'money', required: true }),
+      ]
+      this.amount.on = true
+      this.amountToggled()
+      this.totals = { [AMOUNT]: { label: 'Genel toplam', existing: false } }
+      if (this.transitions.length) this.transitions[0].requireLines = true
+    },
+    get numericLines() {
+      return this.lineFields.filter((f) => NUMERIC.includes(f.type))
+    },
+    amountToggled() {
+      if (!this.amount.on) {
+        delete this.totals[AMOUNT]
+        return
+      }
+      const pick = (money, other) => {
+        const free = this.numericLines.filter((f) => f.key !== other)
+        return (free.find((f) => (f.type === 'money') === money) || free[0])?.key || ''
+      }
+      this.amount.quantity ||= pick(false, this.amount.price)
+      this.amount.price ||= pick(true, this.amount.quantity)
+    },
+    /** Silinen ya da türü değişen alan tutar hesabında ve toplamlarda kalmaz. */
+    numericLinesChanged() {
+      const numeric = new Set(this.numericLines.map((f) => f.key))
+      for (const k of Object.keys(this.totals)) if (k !== AMOUNT && !numeric.has(k)) delete this.totals[k]
+      for (const side of ['quantity', 'price']) if (!numeric.has(this.amount[side])) this.amount[side] = ''
+      if (numeric.size < 2) this.amount.on = false
+      this.amountToggled()
+    },
+    get totalChoices() {
+      return [
+        ...this.numericLines.map((f) => ({ key: f.key, label: f.label || f.name, suggested: `Toplam ${(f.label || f.name).toLocaleLowerCase('tr-TR')}` })),
+        ...(this.amount.on ? [{ key: AMOUNT, label: this.amount.label || 'Tutar', suggested: 'Genel toplam' }] : []),
+      ]
+    },
+    totalToggled(choice, on) {
+      if (on) this.totals[choice.key] = { label: choice.suggested, existing: false }
+      else delete this.totals[choice.key]
+    },
     machineToggled() {
       if (!this.hasMachine || this.states.length) return
       this.states = [
@@ -164,7 +239,7 @@ export function registerModuleBuilder(Alpine) {
         { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı' },
       ]
       this.transitions = [
-        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '' },
+        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines },
       ]
     },
     addState() {
@@ -178,7 +253,7 @@ export function registerModuleBuilder(Alpine) {
       }
     },
     addTransition() {
-      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '' })
+      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false })
     },
     get seedFields() {
       return this.fields.filter((f) => !['relation', 'number'].includes(f.type))
@@ -215,6 +290,20 @@ export function registerModuleBuilder(Alpine) {
         pattern: f.type === 'number' ? f.pattern.trim() : undefined,
       })
     },
+    linesPayload() {
+      const nameOf = (k) => this.lineFields.find((f) => f.key === k)?.name.trim() || ''
+      const totals = this.totalChoices
+        .filter((c) => this.totals[c.key])
+        .map((c) => ({ field: c.key === AMOUNT ? AMOUNT : nameOf(c.key), ...compact({ label: this.totals[c.key].label.trim() }) }))
+      return {
+        ...compact({ label: this.linesLabel.trim() }),
+        fields: this.lineFields.map((f) => ({ name: '', ...this.fieldInput(f) })),
+        ...(this.amount.on
+          ? { amount: { ...compact({ label: this.amount.label.trim() }), quantity: nameOf(this.amount.quantity), price: nameOf(this.amount.price) } }
+          : {}),
+        ...(totals.length ? { totals } : {}),
+      }
+    },
     payload() {
       const h = this.head
       if (this.kind === 'module')
@@ -228,12 +317,13 @@ export function registerModuleBuilder(Alpine) {
         name: h.name.trim(),
         ...compact({ plural: h.plural.trim(), label: h.label.trim(), pluralLabel: h.pluralLabel.trim(), icon: h.icon.trim() }),
         fields,
+        ...(this.hasLines ? { lines: this.linesPayload() } : {}),
         ...(this.hasMachine
           ? {
               states: this.states.map((s) => ({ id: s.id.trim(), ...compact({ label: s.label.trim() }) })),
               transitions: this.transitions.map((t) => ({
                 id: t.id.trim(),
-                ...compact({ label: t.label.trim(), group: t.group.trim() }),
+                ...compact({ label: t.label.trim(), group: t.group.trim(), requireLines: this.hasLines && t.requireLines }),
                 from: t.from.map(idOf),
                 to: idOf(t.to),
               })),
@@ -245,9 +335,8 @@ export function registerModuleBuilder(Alpine) {
       }
     },
     backfill() {
-      return compact(
-        Object.fromEntries(this.fields.filter((f) => !f.existing).map((f) => [f.name.trim(), this.value(f, f.backfill)]))
-      )
+      const added = (list, prefix) => list.filter((f) => !f.existing).map((f) => [prefix + f.name.trim(), this.value(f, f.backfill)])
+      return compact(Object.fromEntries([...added(this.fields, ''), ...(this.linesExisting ? added(this.lineFields, 'lines.') : [])]))
     },
 
     // --- Önizleme ve kaydetme ---

@@ -1,0 +1,65 @@
+{{-- Satırlı belge: satır alanları, satır tutarı ve belge toplamları --}}
+<label class="ax-switch">
+  <input type="checkbox" role="switch" x-model="hasLines" @change="linesToggled()" :disabled="linesExisting" data-testid="builder-lines" />
+  <span class="ax-check__text">
+    <span>Kaydın satırları var</span>
+    <span class="ax-check__desc">Teklif, sipariş, fatura ya da fiş gibi belge. Satırlar kayıtla birlikte düzenlenir ve kaydedilir.</span>
+  </span>
+</label>
+<div x-show="hasLines" x-cloak>
+  <div style="display: grid; gap: 16px; margin-top: 12px">
+    <div style="max-width: 320px">
+      @!component('ui::components/input', { id: 'e-lines-label', label: 'Bölüm adı', placeholder: 'Satırlar', attributes: { 'x-model': 'linesLabel' } })
+    </div>
+    <div>
+      @each(table in [{ rows: 'lineFields', testid: 'builder-line-fields' }])
+        @include('pages/builder/partials/_fields')
+      @end
+    </div>
+    <div>
+      <label class="ax-switch">
+        <input type="checkbox" role="switch" x-model="amount.on" @change="amountToggled()" :disabled="amount.existing || numericLines.length < 2" data-testid="builder-amount" />
+        <span class="ax-check__text">
+          <span>Satır tutarı hesaplanır</span>
+          <span class="ax-check__desc">Miktar × fiyat, kuruşa yuvarlanır. İskonto ve vergi kuralı üretilen domain dosyasına yazılır. En az iki sayı alanı gerekir.</span>
+        </span>
+      </label>
+      <div class="ax-builder__detail" x-show="amount.on" x-cloak style="padding: 8px 0 0">
+        <div style="width: 180px">
+          @!component('ui::components/input', { id: 'e-amount-label', size: 'sm', attributes: cell('amount.label', 'Tutar etiketi') })
+        </div>
+        <span class="ax-muted">=</span>
+        @each(side in [{ model: 'amount.quantity', label: 'Miktar alanı' }, { model: 'amount.price', label: 'Fiyat alanı' }])
+          @if(side.model === 'amount.price')
+            <span class="ax-muted">×</span>
+          @end
+          <div style="width: 200px">
+            @component('ui::components/select', { size: 'sm', placeholder: side.label, attributes: cell(side.model, side.label, { ':disabled': 'amount.existing' }) })
+              <template x-for="f in numericLines" :key="f.key">
+                <option :value="f.key" x-text="f.label || f.name" :selected="f.key === {{ side.model }}"></option>
+              </template>
+            @end
+          </div>
+        @end
+      </div>
+    </div>
+    <div x-show="totalChoices.length">
+      <p class="ax-muted" style="margin: 0 0 8px">Belge toplamları: işaretlenen alan toplanır, belgede saklanır, kayıtta ve listede görünür.</p>
+      <div style="display: grid; gap: 4px" data-testid="builder-totals">
+        <template x-for="c in totalChoices" :key="c.key">
+          <div style="display: grid; grid-template-columns: 200px 240px; gap: 8px; align-items: center; min-height: 32px">
+            <label class="ax-check">
+              <input type="checkbox" :checked="Boolean(totals[c.key])" @change="totalToggled(c, $event.target.checked)" :disabled="Boolean(totals[c.key]?.existing)" />
+              <span class="ax-check__text"><span x-text="c.label"></span></span>
+            </label>
+            <template x-if="totals[c.key]">
+              <div>
+                @!component('ui::components/input', { size: 'sm', attributes: cell('totals[c.key].label', 'Toplam etiketi', { ':id': 'c.key + "-total"' }) })
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+</div>
