@@ -58,7 +58,7 @@ export function registerModuleBuilder(Alpine) {
     types: [],
     lineTypes: [],
     relations: [],
-    head: { id: '', label: '', pluralLabel: '', name: '', plural: '', icon: '', description: '', order: '' },
+    head: { id: '', label: '', pluralLabel: '', name: '', plural: '', icon: '', description: '', order: '', iconShape: '', iconColor: '' },
     autoName: true,
     autoPlural: true,
     fields: [],
@@ -91,6 +91,8 @@ export function registerModuleBuilder(Alpine) {
       this.types = s.types || []
       this.lineTypes = s.lineTypes || []
       this.relations = s.relations || []
+      this.head.iconShape = s.iconShape || ''
+      this.head.iconColor = s.iconColor || ''
       const d = s.definition
       if (!d) {
         if (this.kind === 'entity') this.fields = [fieldFrom({ label: 'Kod', name: 'code', type: 'code', required: true }), fieldFrom({ label: 'Ad', name: 'name', type: 'text', required: true })]
@@ -307,7 +309,7 @@ export function registerModuleBuilder(Alpine) {
     payload() {
       const h = this.head
       if (this.kind === 'module')
-        return compact({ id: h.id.trim(), name: h.label.trim(), description: h.description.trim(), icon: h.icon.trim(), order: String(h.order).trim() })
+        return compact({ id: h.id.trim(), name: h.label.trim(), description: h.description.trim(), iconShape: h.iconShape, iconColor: h.iconColor, order: String(h.order).trim() })
       // Ad boşsa da gönderilir: eksik anahtar yerine anlaşılır ad hatası dönsün.
       const fields = this.fields.map((f) => ({ name: '', ...this.fieldInput(f) }))
       if (this.kind === 'settings') return { version: 1, ...compact({ label: h.label.trim() }), fields }

@@ -23,7 +23,11 @@ export interface CliIo {
 const HELP = `atlas — Atlas ERP geliştirici aracı (statik mod)
 
 Kullanım:
-  atlas module:new <id> [--name "Stok"] [--description "..."] [--icon "ti ti-box"] [--order 300]
+  atlas module:new <id> [--name "Stok"] [--description "..."] [--order 300]
+                    [--icon-shape leaves|fan|prism|ring|steps|chevrons|arches|knot]
+                    [--icon-color blue|teal|orange|purple|green|pink|cyan|red|yellow|slate]
+                    Modüle soyut bir icon.svg çizer; seçilmezse biçim ve renk koddan belirlenir.
+                    [--icon "ti ti-box"] verilirse SVG yerine simge setindeki simge kullanılır.
   atlas make:entity <modül> <kayıt> --fields "<alanlar>" [--label "Depo"] [--plural-label "Depolar"]
                     [--plural <kebab-çoğul>] [--icon "ti ti-building-warehouse"]
                     [--states "draft=Taslak,active=Etkin" --transitions "activate=Etkinleştir:draft>active"]
@@ -148,6 +152,8 @@ export function run(argv: readonly string[], io: CliIo): number {
             name: text(flags.name),
             description: text(flags.description),
             icon: text(flags.icon),
+            iconShape: text(flags['icon-shape']),
+            iconColor: text(flags['icon-color']),
             order: order && /^\d+$/.test(order) ? Number(order) : undefined,
             addons: text(flags.addons),
           }),

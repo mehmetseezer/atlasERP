@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as tpl from '../../templates/module/index.ts'
+import { defaultIcon, ICON_COLORS, ICON_SHAPES, isIconColor, isIconShape, moduleIcon } from '../../templates/module/icon.ts'
 import { ICON, labelProblem } from '../naming.ts'
 import { Plan, PlanError } from '../plan.ts'
 
@@ -10,7 +11,11 @@ export interface ModuleOptions {
   readonly id: string
   readonly name?: string
   readonly description?: string
+  /** Verilirse icon.svg üretilmez, menüde bu simge sınıfı kullanılır (örn. 'ti ti-box'). */
   readonly icon?: string
+  /** icon.svg biçimi ve rengi (templates/module/icon.ts); verilmezse kimlikten belirlenir. */
+  readonly iconShape?: string
+  readonly iconColor?: string
   readonly order?: number
   /** addons klasörü (kökten göreli, varsayılan addons) */
   readonly addons?: string
@@ -28,18 +33,24 @@ export function moduleNew(o: ModuleOptions): Plan {
     id: o.id,
     name: o.name?.trim() || o.id,
     description: o.description?.trim() || `${o.name?.trim() || o.id} modülü.`,
-    icon: o.icon || 'ti ti-apps',
+    icon: o.icon || `svg:${o.id}`,
     order: o.order ?? 500,
   }
   for (const [at, text] of [['modül adı', c.name], ['açıklama', c.description]] as const) {
     const problem = labelProblem(text)
     if (problem) throw new PlanError(`${at} uygun değil (${problem})`)
   }
-  if (!ICON.test(c.icon)) throw new PlanError(`"${c.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
+  if (o.icon && !ICON.test(o.icon)) throw new PlanError(`"${o.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
+  const auto = defaultIcon(o.id)
+  const shape = o.iconShape || auto.shape
+  const color = o.iconColor || auto.color
+  if (!isIconShape(shape)) throw new PlanError(`"${shape}": ikon biçimi şunlardan biri olmalı: ${Object.keys(ICON_SHAPES).join(', ')}`)
+  if (!isIconColor(color)) throw new PlanError(`"${color}": ikon rengi şunlardan biri olmalı: ${Object.keys(ICON_COLORS).join(', ')}`)
   const plan = new Plan(o.root)
   const file = (path: string, content: string) => plan.create(join(dir, path), content)
   file('module.json', tpl.manifest(c))
   file('package.json', tpl.packageJson(c))
+  if (!o.icon) file('icon.svg', moduleIcon(shape, color))
   file('index.ts', tpl.entry(c))
   file('contracts/index.ts', tpl.contractsIndex(c))
   file('application/tables.ts', tpl.applicationTables(c))

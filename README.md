@@ -36,7 +36,7 @@ Referans modüllerin (contacts, product, sales) kalıbıyla yeni modül ve kayı
 repoya commit edilen kaynak koddur; iş kuralları sonra elle eklenir.
 
 ```
-npm run atlas -- module:new stock --name "Stok" --icon "ti ti-box"
+npm run atlas -- module:new stock --name "Stok" --icon-shape steps --icon-color orange
 npm run atlas -- make:entity stock warehouse --label "Depo" --plural-label "Depolar" \
   --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
 npm install
@@ -52,6 +52,10 @@ kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kay
 `// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
 `--json` betikler için çıktı verir. Kurulu bir modüle kayıt türü eklendiyse
 `modules:upgrade <id>` yeni migration'ı uygular.
+
+**Modül ikonu.** `module:new` modülün klasörüne soyut bir `icon.svg` çizer. Biçim (`--icon-shape`) ve renk
+(`--icon-color`) seçilmezse modül kodundan belirlenir; seçenekler `npm run atlas` yardımında ve tarayıcıdaki formda
+görülür. Dosya sonradan elle değiştirilebilir (`addons/README.md`, "Modül ikonu").
 
 **Seçim listesi ve kayıt bağlantısı.** Seçenekler ve hedef kayıt parantez içinde verilir:
 

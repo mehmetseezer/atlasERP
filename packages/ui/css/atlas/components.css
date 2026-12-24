@@ -2828,3 +2828,56 @@ textarea.ax-control {
   font: var(--ax-body1);
   color: var(--ax-fg-3);
 }
+
+/* Module builder · ikon seçimi */
+.ax-iconpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.ax-iconpick__preview {
+  width: 96px;
+  height: 96px;
+}
+.ax-iconpick fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.ax-iconpick legend {
+  padding: 0 0 4px;
+  font: var(--ax-body1-strong);
+}
+.ax-iconpick label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--ax-r-md);
+  cursor: pointer;
+}
+.ax-iconpick label:hover {
+  background: var(--ax-hover);
+}
+.ax-iconpick label:has(:checked) {
+  border-color: var(--ax-primary);
+  background: var(--ax-selected);
+}
+.ax-iconpick label:has(:focus-visible) {
+  outline: 2px solid var(--ax-primary);
+  outline-offset: 1px;
+}
+.ax-iconpick label input {
+  position: absolute;
+  opacity: 0;
+}
+.ax-iconpick label img {
+  width: 32px;
+  height: 32px;
+}
