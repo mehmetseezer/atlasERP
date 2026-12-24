@@ -44,17 +44,32 @@ node apps/server/bin/console.ts modules:install stock --enable
 ```
 
 Alan biçimi `ad:tür[!][=Etiket]`; `!` zorunlu demektir. Türler: `text`, `code` (büyük harf, şirket
-içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`. `make:entity` bir kayıt
+içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`, `select(...)`, `relation(...)`. `make:entity` bir kayıt
 türü için migration, sözleşmeler, oluştur/güncelle/sil komutları, liste ve kayıt sorguları, liste,
 kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kayıt dosyalarına
 `// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
 `--json` betikler için çıktı verir. Kurulu bir modüle kayıt türü eklendiyse
 `modules:upgrade <id>` yeni migration'ı uygular.
 
+**Seçim listesi ve kayıt bağlantısı.** Seçenekler ve hedef kayıt parantez içinde verilir:
+
+```
+npm run atlas -- make:entity stock shipment --label "Sevkiyat" --fields "title:text!=Başlık,\
+priority:select(low=Düşük|high=Yüksek)!=Öncelik,warehouseId:relation(warehouse)!=Depo,\
+partnerId:relation(contacts.partner)=Cari"
+```
+
+`relation(warehouse)` aynı modülün, `relation(contacts.partner)` başka modülün kaydına bağlanır; formda
+aramalı seçim, listede kaydın kodu ve adı görünür. Kaydederken bağlı kaydın varlığı denetlenir. Aynı
+modülde bağlı kayıt silinemez (foreign key). Başka modül yalnızca `contracts` sorgularıyla okunur
+(`List...` ve `{ id }` alan `Get...` gerekir), modül `module.json` ve `package.json` bağımlılıklarına
+eklenir (sonra `npm install`) ve foreign key kurulmaz. "Pasif kayıt seçilemez" gibi kurallar elle eklenir.
+
 **Durum makinesi.** `--states` ve `--transitions` verilirse kayda `status` kolonu, her geçiş için bir
 komut (`stock.approve-transfer.v1`) ve izin (`stock.transfer.approve`), kimlik bandında süreç adımları
 ve işlem bölmesinde "Süreç" düğmeleri üretilir. Duruma uymayan düğme pasif görünür ve nedenini
-yazar; kayıt yalnızca ilk durumdayken düzenlenir ve silinir.
+yazar; kayıt yalnızca ilk durumdayken düzenlenir ve silinir. Etiketten sonra `@Grup` yazılırsa düğme
+işlem bölmesinde o başlığa girer (`approve=Onayla@Onay:draft>approved`).
 
 ```
 npm run atlas -- make:entity stock transfer --label "Transfer" --fields "code:code!=Kod" \

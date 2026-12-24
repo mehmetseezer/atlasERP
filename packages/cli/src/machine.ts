@@ -4,6 +4,8 @@
  *
  *   --states      "draft=Taslak,active=Etkin,closed=Kapalı"            ilk durum başlangıçtır
  *   --transitions "activate=Etkinleştir:draft>active,close=Kapat:draft|active>closed"
+ *
+ * Etiketten sonra `@Grup` düğmeyi işlem bölmesinde başka başlığa taşır: "approve=Onayla@Onay:draft>approved".
  */
 import { FieldSpecError } from './fields.ts'
 
@@ -18,6 +20,8 @@ export interface MachineTransition {
   readonly label: string
   readonly from: readonly string[]
   readonly to: string
+  /** İşlem bölmesi grubu; verilmezse "Süreç" */
+  readonly group?: string
 }
 
 export interface Machine {
@@ -51,9 +55,10 @@ export function parseMachine(states: string, transitions: string): Machine {
   const tr: MachineTransition[] = []
   for (const raw of items(transitions)) {
     const m = /^([^=:]+)(?:=([^:]+))?:([^>]+)>(.+)$/.exec(raw)
-    if (!m) throw new FieldSpecError(`"${raw}": ad[=Etiket]:kaynak|kaynak>hedef biçiminde olmalı`)
+    if (!m) throw new FieldSpecError(`"${raw}": ad[=Etiket[@Grup]]:kaynak|kaynak>hedef biçiminde olmalı`)
     const id = m[1]!.trim()
-    const label = m[2]?.trim() || id
+    const [text = '', group] = (m[2] ?? '').split('@', 2).map((s) => s.trim())
+    const label = text || id
     const from = m[3]!.split('|').map((s) => s.trim())
     const to = m[4]!.trim()
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
@@ -61,7 +66,7 @@ export function parseMachine(states: string, transitions: string): Machine {
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
     for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${raw}": bilinmeyen durum "${s}"`)
     if (from.includes(to)) throw new FieldSpecError(`"${raw}": geçiş aynı duruma dönemez`)
-    tr.push({ id, label, from, to })
+    tr.push({ id, label, from, to, ...(group ? { group } : {}) })
   }
   if (!tr.length) throw new FieldSpecError('en az bir geçiş gerekli (--transitions "done=Tamamla:draft>done")')
   const reachable = new Set([st[0]!.id])

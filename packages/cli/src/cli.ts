@@ -24,6 +24,7 @@ Kullanım:
                     [--plural <kebab-çoğul>] [--icon "ti ti-building-warehouse"]
                     [--states "draft=Taslak,active=Etkin" --transitions "activate=Etkinleştir:draft>active"]
                     Durum makinesi: süreç adımları, "Süreç" düğmeleri, geçiş komutları ve izinleri.
+                    Etiketten sonra @Grup düğmeyi başka gruba alır: "approve=Onayla@Onay:draft>approved"
 
   atlas make:command <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
   atlas make:query   <modül> <ad> [--fields "<alanlar>"] [--permission <kaynak>.<eylem> | --public] [--label "..."]
@@ -34,8 +35,10 @@ Kullanım:
   atlas make:permission <modül> <kaynak>.<eylem> --label "..."
 
 Alanlar: ad:tür[!][=Etiket], virgülle ayrılır. "!" zorunlu demektir.
-  Türler: text, code, textarea, int, decimal, money, date, bool
+  Türler: text, code, textarea, int, decimal, money, date, bool,
+          select(değer=Etiket|değer=Etiket), relation(<kayıt> | <modül>.<kayıt>)
   Örnek:  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"
+          --fields "kind:select(standard=Standart|cold=Soğuk hava)!=Tür,partnerId:relation(contacts.partner)=Cari"
 
   atlas module:validate [<modül>...] [--strict]
                     Mimari Kitapçık 5.7 kontrol listesi; modül verilmezse hepsi denetlenir.

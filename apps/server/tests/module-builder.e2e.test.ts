@@ -4,7 +4,7 @@
  * ekranları açılır. Modül, depoyu kirletmemek için var/ altında geçici bir addons köküne üretilir.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { run } from '@atlas/cli'
@@ -27,6 +27,15 @@ interface Transfer {
   id: string
   code: string
   status: string
+  version: number
+}
+
+interface Shipment {
+  id: string
+  priority: string
+  mode: string | null
+  warehouseId: string
+  customerId: string | null
   version: number
 }
 
@@ -72,14 +81,33 @@ describe('Module builder · module:new ve make:entity', () => {
         '--states',
         'draft=Taslak,approved=Onaylandı,done=Tamamlandı,cancelled=İptal',
         '--transitions',
-        'approve=Onayla:draft>approved,complete=Tamamla:approved>done,cancel=İptal et:draft|approved>cancelled'
+        'approve=Onayla@Onay:draft>approved,complete=Tamamla:approved>done,cancel=İptal et:draft|approved>cancelled'
       )
     ).toBe(0)
+    // Kayıt bağlantısı: aynı modül (depo), kendisi (üst sevkiyat) ve başka modül (cari.customer)
+    expect(atlas('module:new', 'cari', '--name', 'Cari')).toBe(0)
+    expect(
+      atlas('make:entity', 'cari', 'customer', '--label', 'Müşteri', '--fields', 'code:code!=Kod,name:text!=Ad')
+    ).toBe(0)
+    expect(
+      atlas(
+        'make:entity',
+        'depo',
+        'shipment',
+        '--label',
+        'Sevkiyat',
+        '--fields',
+        'title:text!=Başlık,priority:select(low=Düşük|high=Yüksek (acil, aynı gün))!=Öncelik,mode:select(road=Kara|air=Hava)=Taşıma,warehouseId:relation(warehouse)!=Çıkış deposu,returnWarehouseId:relation(warehouse)=İade deposu,parentId:relation(shipment)=Üst sevkiyat,customerId:relation(cari.customer)=Müşteri'
+      )
+    ).toBe(0)
+    // npm install'ın kuracağı çalışma alanı bağlantısı
+    mkdirSync(join(tmp, 'node_modules/@atlas'), { recursive: true })
+    symlinkSync(join(tmp, 'addons/cari'), join(tmp, 'node_modules/@atlas/addon-cari'), 'junction')
     expect(atlas('make:event', 'depo', 'transfer-done', '--fields', 'transferId:text!=Transfer,qty:int=Miktar')).toBe(0)
     expect(atlas('make:permission', 'depo', 'report.read', '--label', 'Depo raporlarını görüntüle')).toBe(0)
     expect(atlas('make:migration', 'depo', 'add-transfer-zone')).toBe(0)
     harness = await startHttpApp({
-      installModules: ['base', 'depo'],
+      installModules: ['base', 'cari', 'depo'],
       env: { ATLAS_ADDONS_PATH: `${join(ROOT, 'addons')},${join(tmp, 'addons')}` },
     })
     const setup = await harness.dispatch<{ companyId: string }>('base.setup-installation.v1', {
@@ -116,7 +144,9 @@ describe('Module builder · module:new ve make:entity', () => {
     expect(atlas('module:new', 'depo')).toBe(2)
     expect(atlas('make:entity', 'depo', 'warehouse', '--fields', 'name:text')).toBe(2)
     expect(atlas('make:entity', 'depo', 'shelf', '--fields', 'name:string')).toBe(2)
-    expect(out.join('\n')).toContain('tür text, code, textarea, int, decimal, money, date, bool olmalı')
+    expect(out.join('\n')).toContain(
+      'tür text, code, textarea, int, decimal, money, date, bool, select, relation olmalı'
+    )
   })
 
   it('komutlar: oluştur, kod tekilliği, doğrulama, güncelle, sil', async () => {
@@ -215,6 +245,7 @@ describe('Module builder · module:new ve make:entity', () => {
     const url = created.headers.get('location')!.split('?')[0]!
     const draft = await client.get(url)
     expect(draft.text).toContain('Süreç')
+    expect(draft.text).toMatch(/Onayla[\s\S]*Onay[\s\S]*Tamamla[\s\S]*Süreç/)
     expect(draft.text).toContain('ax-step--current')
     expect(draft.text).toMatch(/form="act-complete"[^>]*disabled|disabled[^>]*form="act-complete"/)
     expect(draft.text).toContain('Bu durumda yapılamaz (şu an: Taslak)')
@@ -228,5 +259,89 @@ describe('Module builder · module:new ve make:entity', () => {
     const again = await client.post(`${url}/approve`, { version: '2' })
     expect(again.status).toBe(422)
     expect(again.text).toContain('"Onayla" bu durumda yapılamaz (şu an: Onaylandı)')
+  })
+
+  it('seçim listesi ve kayıt bağlantısı: doğrulama, varlık denetimi, bağlı kaydın silinmesi', async () => {
+    const wh = await cmd<Warehouse>('depo.create-warehouse.v1', { code: 'SVK', name: 'Sevk deposu' })
+    const customer = await cmd<{ id: string }>('cari.create-customer.v1', { code: 'C-1', name: 'Örnek müşteri' })
+    const base = { title: 'S1', priority: 'high', warehouseId: wh.id }
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    /** Formda hata gösterilen alanlar */
+    const issuesOf = async (values: Record<string, string>, path = '') => {
+      const page = await client.post(`/depo/shipments${path}`, values)
+      expect(page.status).toBe(422)
+      return [...page.text.matchAll(/<p id="(\w+)-error"/g)].map((m) => m[1])
+    }
+    expect(await issuesOf({ title: 'S1' })).toEqual(['priority', 'warehouseId'])
+    expect(await issuesOf({ ...base, priority: 'urgent', mode: 'sea' })).toEqual(['priority', 'mode'])
+    expect(await issuesOf({ ...base, warehouseId: 'yok', customerId: 'yok' })).toEqual(['warehouseId', 'customerId'])
+
+    const s = await cmd<Shipment>('depo.create-shipment.v1', { ...base, customerId: customer.id })
+    expect(s).toMatchObject({ priority: 'high', mode: null, warehouseId: wh.id, customerId: customer.id })
+    expect(await issuesOf({ ...base, version: '1', parentId: s.id }, `/${s.id}`)).toEqual(['parentId'])
+
+    await expect(cmd('depo.delete-warehouse.v1', { id: wh.id })).rejects.toThrow(/başka kayıtlarda kullanılıyor/)
+    // Başka modülün kaydına foreign key kurulmaz: silinen müşteri, değişmeyen bağlantıyı bozmaz.
+    await cmd('cari.delete-customer.v1', { id: customer.id })
+    const kept = await cmd<Shipment>('depo.update-shipment.v1', {
+      ...base,
+      id: s.id,
+      version: 1,
+      title: 'S1b',
+      customerId: customer.id,
+    })
+    expect(kept.customerId).toBe(customer.id)
+    await cmd('depo.delete-shipment.v1', { id: s.id })
+    await cmd('depo.delete-warehouse.v1', { id: wh.id })
+  })
+
+  it('seçim listesi ve kayıt bağlantısı ekranları: seçenekler, etiketler, hata', async () => {
+    const wh = await cmd<Warehouse>('depo.create-warehouse.v1', { code: 'IZM', name: 'İzmir depo' })
+    const customer = await cmd<{ id: string }>('cari.create-customer.v1', { code: 'C-2', name: 'Ege Ticaret' })
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const blank = await client.get('/depo/shipments/new')
+    expect(blank.status).toBe(200)
+    for (const text of ['Yüksek (acil, aynı gün)', 'IZM · İzmir depo', 'C-2 · Ege Ticaret'])
+      expect(blank.text).toContain(text)
+    const bad = await client.post('/depo/shipments', { title: 'Sevk', priority: '', warehouseId: 'yok' })
+    expect(bad.status).toBe(422)
+    const ok = await client.post('/depo/shipments', {
+      title: 'Sevk',
+      priority: 'low',
+      mode: '',
+      warehouseId: wh.id,
+      customerId: customer.id,
+    })
+    expect(ok.status).toBe(303)
+    const list = await client.get('/depo/shipments')
+    expect(list.text).toContain('Düşük')
+    expect(list.text).toContain('IZM · İzmir depo')
+    const url = ok.headers.get('location')!.split('?')[0]!
+    expect((await client.get(url)).text).toMatch(/<option value="low" selected/)
+    await cmd('cari.delete-customer.v1', { id: customer.id })
+    expect((await client.get(url)).text).toContain('Listede olmayan kayıt')
+
+    // Bağlı kayıtları görme izni olmayan kullanıcı ekranı açar ve bağlantıya dokunmadan kaydeder.
+    const role = await cmd<{ id: string }>('base.create-role.v1', {
+      name: 'Sevkiyatçı',
+      permissions: ['depo.shipment.read', 'depo.shipment.update'],
+    })
+    const password = 'Kapali-Kutu-2026'
+    await cmd('base.create-user.v1', { name: 'Sevkiyatçı', email: 'sevk@acme.test', password, roleIds: [role.id] })
+    const limited = harness.client()
+    await limited.login('sevk@acme.test', password)
+    const page = await limited.get(url)
+    expect(page.status).toBe(200)
+    expect(page.text).not.toContain('İzmir depo')
+    const saved = await limited.post(url, {
+      title: 'Sevk 2',
+      priority: 'low',
+      warehouseId: wh.id,
+      customerId: customer.id,
+      version: '1',
+    })
+    expect(saved.status).toBe(303)
   })
 })

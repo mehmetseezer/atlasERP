@@ -3,12 +3,13 @@
  * kayıt dosyalarına (`// atlas:` işaretçileri) bağlar.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import * as tpl from '../../templates/entity/index.ts'
 import { FieldSpecError, parseFields } from '../fields.ts'
 import { parseMachine } from '../machine.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
+import { resolveRelation, type Relation } from '../relations.ts'
 
 export interface EntityOptions {
   readonly root: string
@@ -31,6 +32,8 @@ interface Manifest {
   name: string
   data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
   permissions: string[]
+  version?: string
+  dependencies?: { required?: Record<string, string>; optional?: Record<string, string> }
 }
 
 export function makeEntity(o: EntityOptions): Plan {
@@ -49,6 +52,22 @@ export function makeEntity(o: EntityOptions): Plan {
   if (fields.some((f) => f.name === 'status') && o.states)
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
   const machine = o.states && o.transitions ? parseMachine(o.states, o.transitions) : undefined
+  // Seçim listesi türleri (<Kayıt><Alan>) sözleşmedeki öbür adlarla çakışmasın.
+  const taken = fields.find((f) => f.type === 'select' && ['dto', 'input', 'row', 'refs', 'machine'].includes(f.name))
+  if (taken) throw new FieldSpecError(`"${taken.name}": seçim listesi alanı için bu ad ayrılmış`)
+  const addonsDir = join(o.root, o.addons ?? 'addons')
+  const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
+  const relations: Record<string, Relation> = {}
+  for (const f of fields)
+    if (f.target)
+      relations[f.name] = resolveRelation({
+        target: f.target,
+        moduleId: manifest.id,
+        addonsDir,
+        tableTypes: lay.tableTypes,
+        self: { name: o.name, listQuery: `List${pascal(plural)}`, tableProp: camel(plural), table, fields },
+      })
+  const linked = Object.values(relations)
   const label = o.label?.trim() || upperFirst(o.name.replace(/-/g, ' '))
   const c: tpl.EntityContext = {
     module: { id: manifest.id, name: manifest.name },
@@ -63,11 +82,11 @@ export function makeEntity(o: EntityOptions): Plan {
     table,
     icon: o.icon || 'ti ti-list',
     fields,
+    relations,
     ...(machine ? { machine } : {}),
   }
   const plan = new Plan(o.root)
   const at = (path: string) => join(dir, path)
-  const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
   const actions = ['read', 'create', 'update', 'delete', ...(machine?.transitions.map((t) => t.id) ?? [])]
   const perms = actions.map((a) => `${c.module.id}.${c.name}.${a}`)
   const PERM_LABEL: Record<string, string> = {
@@ -91,16 +110,42 @@ export function makeEntity(o: EntityOptions): Plan {
   plan.create(at(`resources/views/${c.plural}/delete.edge`), tpl.deleteView(c))
   plan.create(at(`tests/unit/${c.name}.test.ts`), tpl.unitTest(c))
 
+  if (linked.length)
+    plan.create(
+      at(`infrastructure/adapters/${c.name}-refs.ts`),
+      tpl.refsAdapter(c, { type: lay.tablesType, file: basename(lay.tableTypes) })
+    )
+
   // Kayıt dosyaları
+  const foreign = [...new Set(linked.flatMap((r) => r.module ?? []))]
+  const missing = foreign.filter((id) => !manifest.dependencies?.required?.[id])
+  for (const id of missing) assertDependable(addonsDir, manifest, id)
+  if (missing.length)
+    plan.edit(at('package.json'), (text) => {
+      const p = JSON.parse(text) as { dependencies?: Record<string, string> }
+      const deps = { ...p.dependencies, ...Object.fromEntries(missing.map((id) => [`@atlas/addon-${id}`, '*'])) }
+      p.dependencies = Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)))
+      return `${JSON.stringify(p, null, 2)}\n`
+    })
   plan.edit(manifestPath, (text) => {
     const m = JSON.parse(text) as Manifest
     m.data.tables.push({ name: table, scope: 'company' })
     m.permissions.push(...perms.filter((p) => !m.permissions.includes(p)))
+    if (missing.length) {
+      m.dependencies ??= {}
+      m.dependencies.required = {
+        ...m.dependencies.required,
+        ...Object.fromEntries(missing.map((id) => [id, versionRange(addonsDir, id)])),
+      }
+    }
     return `${JSON.stringify(m, null, 2)}\n`
   })
   plan.edit(at('contracts/index.ts'), insertAt('exports', `export * from './${c.name}.ts'`))
   plan.edit(at(lay.tableTypes), (text) =>
-    insertAt('table-types', `${c.pluralCamel}: ScopedTable<${c.pascal}Row>`)(
+    insertAt(
+      'table-types',
+      `${c.pluralCamel}: ScopedTable<${c.pascal}Row>`
+    )(
       addImport(
         'row-imports',
         `import type { ${c.pascal}Row } from './${c.name}.ts'`
@@ -113,22 +158,23 @@ export function makeEntity(o: EntityOptions): Plan {
       `${c.pluralCamel}: data.table<${c.pascal}Row>(${q(table)}),`
     )(insertAt('row-imports', `import type { ${c.pascal}Row } from '../application/${c.name}.ts'`)(text))
   )
-  plan.edit(at('index.ts'), (text) =>
-    insertAt(
+  plan.edit(at('index.ts'), (source) => {
+    const text = foreign.length ? ensureBus(source, manifest.id) : source
+    return insertAt(
       'queries',
       `...${c.camel}QueryHandlers(${lay.tables}.${c.pluralCamel}),`
     )(
       insertAt(
         'commands',
-        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}),`
+        `...${c.camel}CommandHandlers(${lay.tables}.${c.pluralCamel}${linked.length ? `, ${tpl.refsCall(c, lay.tables)}` : ''}),`
       )(
-        insertAt(
-          'imports',
-          `import { ${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`
-        )(text)
+        insertAt('imports', [
+          `import { ${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
+          ...(linked.length ? [`import { ${c.camel}Refs } from './infrastructure/adapters/${c.name}-refs.ts'`] : []),
+        ])(text)
       )
     )
-  )
+  })
   plan.edit(
     at('registration/permissions.ts'),
     insertAt(
@@ -193,7 +239,7 @@ const SCOPED_TABLE_IMPORT = /import\s+(?:type\s+)?\{[^}]*\bScopedTable\b[^}]*\}\
  * Tablo tipleri dosyası `// atlas:table-types` işaretçisiyle bulunur; tablolara erişim ifadesi
  * index.ts'teki `xTables(ctx.data)` çağrısından çıkarılır.
  */
-export function moduleLayout(dir: string, label: string): { tableTypes: string; tables: string } {
+export function moduleLayout(dir: string, label: string): { tableTypes: string; tablesType: string; tables: string } {
   const appDir = join(dir, 'application')
   let tableTypes = 'application/tables.ts'
   if (!existsSync(join(dir, tableTypes))) {
@@ -222,7 +268,72 @@ export function moduleLayout(dir: string, label: string): { tableTypes: string; 
       `${label}/index.ts içinde tabloların bağlandığı satır bulunamadı. ` +
         `"const t = xTables(ctx.data)" ya da "const deps = { t: xTables(ctx.data), ... }" biçiminde olmalı.`
     )
-  return { tableTypes, tables }
+  // İşaretçiyi taşıyan arayüz: ondan önceki son "interface ...Tables"
+  const types = existsSync(join(dir, tableTypes)) ? readFileSync(join(dir, tableTypes), 'utf8') : ''
+  const before = types.slice(0, Math.max(0, types.search(/^[ \t]*\/\/ atlas:table-types\b/m)))
+  const tablesType = [...before.matchAll(/\binterface\s+(\w+)/g)].at(-1)?.[1] ?? `${pascal(basename(dir))}Tables`
+  return { tableTypes, tablesType, tables }
+}
+
+const readManifest = (addonsDir: string, id: string) =>
+  JSON.parse(readFileSync(join(addonsDir, id, 'module.json'), 'utf8')) as Manifest
+
+/** Hedef modülün sürümünden aralık: 1.2.0 → ^1.0.0, 0.7.0 → ^0.7.0 */
+function versionRange(addonsDir: string, id: string): string {
+  const [major = '0', minor = '0'] = (readManifest(addonsDir, id).version ?? '0.1.0').split('.')
+  return major === '0' ? `^0.${minor}.0` : `^${major}.0.0`
+}
+
+/** Bağlantı zorunlu bağımlılık ister: isteğe bağlı ya da döngü kuran modüle bağlanılmaz. */
+function assertDependable(addonsDir: string, manifest: Manifest, id: string): void {
+  if (manifest.dependencies?.optional?.[id])
+    throw new PlanError(
+      `"${id}" bu modülde isteğe bağlı bağımlılık; kayıt bağlantısı için module.json içinde zorunlu (required) yapın.`
+    )
+  const seen = new Set<string>()
+  const visit = (current: string): boolean => {
+    if (current === manifest.id) return true
+    if (seen.has(current) || !existsSync(join(addonsDir, current, 'module.json'))) return false
+    seen.add(current)
+    const d = readManifest(addonsDir, current).dependencies
+    return Object.keys({ ...d?.required, ...d?.optional }).some(visit)
+  }
+  if (visit(id)) throw new PlanError(`"${id}" modülü zaten "${manifest.id}" modülüne bağımlı; bağlantı döngü kurar.`)
+}
+
+/**
+ * Başka modülün kaydı sorgu yoluyla okunur; sorgu yolu boot'ta bağlanır (sales, purchase, stock kalıbı).
+ * index.ts'te `bus` yoksa eklenir, varsa dokunulmaz.
+ */
+function ensureBus(text: string, moduleId: string): string {
+  if (/\bconst bus = \(\)/.test(text)) return text
+  const replace = (source: string, pattern: RegExp, value: string) => {
+    if (!pattern.test(source))
+      throw new PlanError(
+        `sorgu yolu (bus) eklenemedi: ${pattern.source} kalıbı bulunamadı; bus tanımını elle ekleyin.`
+      )
+    return source.replace(pattern, () => value)
+  }
+  let out = replace(
+    text,
+    /import \{ defineModule \} from '@atlas\/sdk'/,
+    "import { defineModule, type QueryBus } from '@atlas/sdk'"
+  )
+  out = replace(
+    out,
+    /^export default defineModule\(\{\n {2}register\(ctx\) \{\n/m,
+    `let queryBus: QueryBus | undefined
+
+export default defineModule({
+  register(ctx) {
+    // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queryBus) throw new Error(${q(`${moduleId} modülü henüz hazır değil`)})
+      return queryBus
+    }
+`
+  )
+  return replace(out, /^ {2}boot\(ctx\) \{\n/m, '  boot(ctx) {\n    queryBus = ctx.queries\n')
 }
 
 /** İşaretçi varsa önüne, yoksa dosyadaki son import satırının arkasına ekler. */

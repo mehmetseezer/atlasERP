@@ -58,12 +58,14 @@ export function messageHandler(c: MessageContext): string {
   const Reg = c.kind === 'command' ? 'CommandHandlerRegistration' : 'QueryHandlerRegistration'
   const access = c.permission ? `{ permission: ${q(c.permission)} }` : '{ public: true }'
   const reads = c.fields.map(readLine).join('\n      ')
-  const value = c.fields.length ? `{\n        ${c.fields.map(inputEntry).join(',\n        ')},\n      }` : '{}'
+  const value = c.fields.length
+    ? `{\n        ${c.fields.map((f) => inputEntry(f)).join(',\n        ')},\n      }`
+    : '{}'
   const helpers = inputHelpers(c.fields)
   return `/**
  * ${c.message} işleyicisi (üreten: atlas make:${c.kind}). Doğrulama hazırdır; iş kuralını siz yazarsınız.
  */
-import { InputReader, type ${Reg} } from '@atlas/sdk'
+import { ${c.fields.some((f) => f.type === 'relation') ? 'ID, ' : ''}InputReader, type ${Reg} } from '@atlas/sdk'
 import { ${c.pascal}, type ${inputTypeName(c)}, type ${resultTypeName(c)} } from '../../contracts/index.ts'
 import type { ${c.tablesType} } from '../tables.ts'
 ${helpers.length ? `\n${helpers.join('\n')}\n` : ''}
@@ -99,6 +101,10 @@ function sample(f: Field): string {
     case 'decimal':
     case 'money':
       return q('12.5')
+    case 'select':
+      return q(f.options![0]!.value)
+    case 'relation':
+      return q('kayit-1')
     default:
       return q(`Örnek ${f.label}`)
   }
@@ -150,7 +156,11 @@ export interface EventContext {
 
 function payloadCheck(f: Field): string {
   const t = f.type === 'bool' ? 'boolean' : f.type === 'int' ? 'number' : 'string'
-  const nonEmpty = f.required && isTextual(f) ? ` || v.${f.name}.length === 0` : ''
+  if (f.type === 'select') {
+    const known = `[${f.options!.map((o) => q(o.value)).join(', ')}].includes(v.${f.name} as string)`
+    return `  if (${f.required ? '' : `v.${f.name} !== undefined && `}!${known}) throw new Error(${q(`${f.name} listedeki değerlerden biri olmalı`)})`
+  }
+  const nonEmpty = f.required && (isTextual(f) || f.type === 'relation') ? ` || v.${f.name}.length === 0` : ''
   const message = `${f.name} ${t === 'string' ? (nonEmpty ? 'boş olmayan metin' : 'metin') : t === 'number' ? 'sayı' : 'mantıksal değer'} olmalı`
   return f.required
     ? `  if (typeof v.${f.name} !== '${t}'${nonEmpty}) throw new Error(${q(message)})`

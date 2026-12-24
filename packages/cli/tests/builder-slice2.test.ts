@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { FieldSpecError } from '../src/fields.ts'
+import { FieldSpecError, parseFields } from '../src/fields.ts'
 import { run, validateModule } from '../src/index.ts'
 import { parseMachine } from '../src/machine.ts'
 
@@ -201,6 +201,11 @@ describe('durum makinesi tanımı', () => {
     ])
   })
 
+  it('@Grup düğmenin işlem bölmesi başlığını belirler', () => {
+    const [t] = parseMachine('draft,done', 'finish=Bitir@Onay:draft>done').transitions
+    expect(t).toMatchObject({ label: 'Bitir', group: 'Onay' })
+  })
+
   it('hatalı tanımları açıklamayla reddeder', () => {
     const bad = (s: string, t: string) => () => parseMachine(s, t)
     expect(bad('draft', 'x:draft>draft')).toThrow(FieldSpecError)
@@ -209,5 +214,54 @@ describe('durum makinesi tanımı', () => {
     expect(bad('draft,done,lost', 'go:draft>done')).toThrow(/"lost" durumuna başlangıçtan/)
     expect(bad('draft,done', 'go:draft>done,go:done>draft')).toThrow(/iki kez/)
     expect(bad('draft,done', 'go:draft')).toThrow(/biçiminde/)
+  })
+})
+
+describe('seçim listesi ve kayıt bağlantısı alanları', () => {
+  it('seçenekleri ve hedefi parantezden okur; etiketteki virgül ve parantez alanı bölmez', () => {
+    const [kind, partner, size] = parseFields(
+      'kind:select(std=Standart|cold=Soğuk (0-4, nemli)|x)!=Tür (depo),partnerId:relation(contacts.partner)=Cari,size:decimal=Boy (en, m)'
+    )
+    expect(kind).toMatchObject({
+      type: 'select',
+      required: true,
+      label: 'Tür (depo)',
+      options: [
+        { value: 'std', label: 'Standart' },
+        { value: 'cold', label: 'Soğuk (0-4, nemli)' },
+        { value: 'x', label: 'x' },
+      ],
+    })
+    expect(partner).toMatchObject({ required: false, label: 'Cari', target: { module: 'contacts', entity: 'partner' } })
+    expect(size!.label).toBe('Boy (en, m)')
+  })
+
+  it('hatalı tanımı açıklamayla reddeder', () => {
+    const bad = (spec: string) => () => parseFields(spec)
+    expect(bad('k:select')).toThrow(/en az iki seçenek/)
+    expect(bad('k:select(a|a)')).toThrow(/iki kez/)
+    expect(bad('k:select(a b|c)')).toThrow(/seçenek değeri/)
+    expect(bad('k:relation')).toThrow(/hedef kayıt gerekli/)
+    expect(bad('k:text(a)')).toThrow(/parantez almaz/)
+    expect(bad('k:select(a|b')).toThrow(/parantez kapanmamış/)
+  })
+
+  it('hedefi depodaki modüllerin sözleşmesinden çözer; çözülemeyeni ve döngüyü reddeder', () => {
+    const lines: string[] = []
+    const plan = (module: string, target: string) => {
+      lines.length = 0
+      const io = { cwd: ROOT, out: (l: string) => lines.push(l), err: (l: string) => lines.push(l) }
+      const code = run(
+        ['make:entity', module, 'relation-probe', '--fields', `name:text!=Ad,refId:relation(${target})`, '--dry-run'],
+        io
+      )
+      return { code, text: lines.join('\n') }
+    }
+    expect(plan('purchase', 'contacts.partner')).toMatchObject({ code: 0 })
+    expect(plan('purchase', 'stock.warehouse').text).toContain('isteğe bağlı bağımlılık')
+    expect(plan('stock', 'warehouse')).toMatchObject({ code: 0 })
+    expect(plan('purchase', 'shelf').text).toContain('liste sorgusu bulunamadı')
+    expect(plan('purchase', 'contacts.partner-group').text).toContain('GetPartnerGroup sorgusu yok')
+    expect(plan('stock', 'purchase.agreement').text).toContain('döngü kurar')
   })
 })
