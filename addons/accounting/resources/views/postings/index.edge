@@ -1,0 +1,41 @@
+{{-- Genel muhasebe · Fişler · Eşlenemeyen olaylar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Eşlenemeyen olaylar', active: true }],
+    groups: [
+      ...(canReprocess ? [{ caption: 'İşlem', items: [{ text: 'Tümünü yeniden işle', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'reprocess-form' }] }] : []),
+      ...(canRules ? [{ caption: 'Kurulum', items: [{ text: 'Hesap belirleme kuralları', icon: 'ti ti-adjustments', href: links.rules }] }] : [])
+    ]
+  })
+  @if(canReprocess)
+    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  @!component('ui::components/page_header', { title: 'Eşlenemeyen olaylar', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: 'Eşlenemeyen olaylar' }], meta: [{ text: rows.length + ' olay' }], view: { label: active, items: views } })
+  @include('accounting::partials/_messages')
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Belge</th>
+        <th scope="col">Olay</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">{{ status === 'posted' ? 'Fiş' : 'Gerekçe' }}</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.document }}</a></td>
+          <td>{{ r.event }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>
+            @if(r.entry)
+              <a href="{{ r.entry }}">Fişi aç</a>
+            @else
+              {{ r.error }}
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: status === 'failed' ? 'Eşlenemeyen olay yok' : 'Kayıt yok', description: status === 'failed' ? 'Finansta kesinleşen her belgenin fişi oluştu.' : 'Bu durumda olay bulunmuyor.' })
+  @end
+@end

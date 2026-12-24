@@ -36,6 +36,21 @@ export const DOCUMENT_TYPE: Record<string, string> = {
   shipment: 'İrsaliye',
   other: 'Diğer',
 }
+export const POSTING_STATUS: Record<string, Badge> = {
+  failed: { text: 'Eşlenemedi', variant: 'danger' },
+  skipped: { text: 'Kapsam dışı', variant: 'neutral' },
+  posted: { text: 'Fişi oluştu', variant: 'success' },
+}
+export const EVENT_TYPE: Record<string, string> = {
+  'finance.invoice-posted.v1': 'Fatura kesinleşti',
+  'finance.invoice-cancelled.v1': 'Fatura iptal edildi',
+  'finance.payment-posted.v1': 'Tahsilat/ödeme kesinleşti',
+  'finance.payment-cancelled.v1': 'Tahsilat/ödeme iptal edildi',
+  'finance.cash-entry-posted.v1': 'Kasa/banka fişi kesinleşti',
+  'finance.cash-entry-cancelled.v1': 'Kasa/banka fişi iptal edildi',
+  'finance.bank-transfer-posted.v1': 'Virman kesinleşti',
+  'finance.bank-transfer-cancelled.v1': 'Virman iptal edildi',
+}
 export const COST_SET: Record<string, string> = { '7A': '7/A', '7B': '7/B' }
 export const toOptions = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }))

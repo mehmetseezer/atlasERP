@@ -254,19 +254,26 @@
         ]
       },
       "2": {
-        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+        "tests": [
+          "apps/server/tests/accounting-posting.e2e.test.ts::satış faturası 120/600/391 fişini üretir; aynı olay ikinci kez gelirse yeni fiş oluşmaz (kabul 2)"
+        ]
       },
       "3": {
-        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+        "tests": [
+          "apps/server/tests/accounting-posting.e2e.test.ts::kuralı olmayan ürün kategorisinin faturası eşlenemez; kural eklenip yeniden işlenince fişi oluşur (kabul 3)"
+        ]
       },
       "4": {
-        "pending": "İkinci dilimde: hesap belirleme kuralları ve finans olaylarından fiş."
+        "tests": [
+          "apps/server/tests/accounting-posting.e2e.test.ts::fatura iptali asıl fişin ters fişini oluşturur; hesap bakiyeleri iptal öncesine döner (kabul 4)"
+        ],
+        "note": "Bakiye fiş satırlarından denetlenir; mizan ekranı üçüncü dilimde."
       },
       "5": {
         "tests": [
-          "apps/server/tests/accounting.e2e.test.ts::kilitli döneme tarihli finans belgesi kesinleştirilemez ve iptal edilemez; açılınca kesinleşir (kabul 5)"
-        ],
-        "note": "Doğrudan gönderilen olayın failed olması ikinci dilimde, olay tüketicileriyle gelir."
+          "apps/server/tests/accounting.e2e.test.ts::kilitli döneme tarihli finans belgesi kesinleştirilemez ve iptal edilemez; açılınca kesinleşir (kabul 5)",
+          "apps/server/tests/accounting-posting.e2e.test.ts::kilitli döneme doğrudan gönderilen olay eşlenemez; yumuşak kilitte kaynakta kesinleşmiş belge işlenir (kabul 5)"
+        ]
       },
       "6": {
         "pending": "Üçüncü dilimde: mizan, defterler ve KDV mahsubu."

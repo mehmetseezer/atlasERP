@@ -1,0 +1,34 @@
+{{-- Fatura ekranında "Muhasebe kaydı" paneli (genişleme noktası finance.invoice-panel) --}}
+@each(p in problems)
+  <p style="margin: 0 0 12px">
+    @!component('ui::components/badge', { text: p.badge.text, variant: p.badge.variant })
+    <a href="{{ p.href }}">{{ p.event }}</a>: {{ p.error }}
+  </p>
+@end
+@if(!entries.length && !problems.length)
+  <p class="ax-muted" style="margin: 0">Bu faturanın muhasebe fişi yok. Yeni kesinleşen faturanın fişi birkaç saniye içinde oluşur.</p>
+@end
+@each(e in entries)
+  <p style="margin: 0 0 8px">
+    <a href="{{ e.href }}">{{ e.number }}</a>
+    <span class="ax-muted">{{ e.date }} · {{ e.description }}</span>
+    @!component('ui::components/badge', { text: e.badge.text, variant: e.badge.variant })
+  </p>
+  @component('ui::components/data_table', { columnFilters: false })
+    @slot('header')
+      <th scope="col">Hesap</th>
+      <th scope="col">Cari</th>
+      <th scope="col" class="ax-num">Borç</th>
+      <th scope="col" class="ax-num">Alacak</th>
+    @end
+    @each(l in e.lines)
+      <tr>
+        <td><span class="ax-mono">{{ l.account }}</span> {{ l.name }}</td>
+        <td>{{ l.partner }}</td>
+        <td class="ax-num" style="white-space: nowrap">{{ l.debit }}</td>
+        <td class="ax-num" style="white-space: nowrap">{{ l.credit }}</td>
+      </tr>
+    @end
+  @end
+  <div style="height: 12px"></div>
+@end

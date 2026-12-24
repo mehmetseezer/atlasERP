@@ -14,7 +14,9 @@
       "contacts": "^1.0.0",
       "finance": ">=0.1.0 <2.0.0"
     },
-    "optional": {}
+    "optional": {
+      "product": "^1.0.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -45,6 +47,14 @@
       {
         "name": "accounting_journal_lines",
         "scope": "company"
+      },
+      {
+        "name": "accounting_mapping_rules",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_posting_log",
+        "scope": "company"
       }
     ]
   },
@@ -63,7 +73,16 @@
         "realtime": true
       }
     ],
-    "subscribes": []
+    "subscribes": [
+      "finance.invoice-posted.v1",
+      "finance.invoice-cancelled.v1",
+      "finance.payment-posted.v1",
+      "finance.payment-cancelled.v1",
+      "finance.cash-entry-posted.v1",
+      "finance.cash-entry-cancelled.v1",
+      "finance.bank-transfer-posted.v1",
+      "finance.bank-transfer-cancelled.v1"
+    ]
   },
   "permissions": [
     "accounting.workspace.read",
@@ -73,6 +92,8 @@
     "accounting.entry.create",
     "accounting.entry.post",
     "accounting.entry.reverse",
+    "accounting.entry.record",
+    "accounting.mapping.manage",
     "accounting.period.lock",
     "accounting.period.reopen",
     "accounting.settings.manage"

@@ -1,6 +1,6 @@
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
 import type { ScopedTable } from '@atlas/sdk'
-import type { AccountRow, EntryRow, FiscalYearRow, LineRow, PeriodRow } from './rows.ts'
+import type { AccountRow, EntryRow, FiscalYearRow, LineRow, MappingRuleRow, PeriodRow, PostingLogRow } from './rows.ts'
 // atlas:row-imports
 
 export interface AccountingTables {
@@ -9,5 +9,7 @@ export interface AccountingTables {
   periods: ScopedTable<PeriodRow>
   entries: ScopedTable<EntryRow>
   lines: ScopedTable<LineRow>
+  rules: ScopedTable<MappingRuleRow>
+  postingLog: ScopedTable<PostingLogRow>
   // atlas:table-types
 }

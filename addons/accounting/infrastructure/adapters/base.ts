@@ -1,7 +1,7 @@
-/** base para birimi ve kur sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
+/** base para birimi, kur ve vergi sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
-import { GetCurrencyRate, ListCurrencies } from '@atlas/addon-base/contracts'
+import { GetCurrencyRate, ListCurrencies, ListTaxes } from '@atlas/addon-base/contracts'
 import type { References } from '../../application/ports/catalog.ts'
 
 export function baseReferences(bus: () => QueryBus): References {
@@ -15,5 +15,6 @@ export function baseReferences(bus: () => QueryBus): References {
       }
     },
     currencies: async () => (await bus().ask(ListCurrencies, {})).map((c) => c.code),
+    taxes: async () => (await bus().ask(ListTaxes, {})).map((t) => ({ id: t.id, name: t.name })),
   }
 }

@@ -209,6 +209,7 @@ export function toInfo(t: TemplateRow, v: VariantRow): ProductInfoDto {
   return {
     variantId: v.id,
     templateId: t.id,
+    categoryId: t.category_id,
     code: v.code,
     name: variantName(t, v),
     type: t.type,

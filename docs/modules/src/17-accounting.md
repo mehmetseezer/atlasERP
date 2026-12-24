@@ -21,7 +21,7 @@ Tek Düzen Muhasebe Sistemi'ne göre çift taraflı kayıt tutar. Kaynak modüll
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`. Finance'a sağladığı genişleme noktası: `finance.can-post-on-date` (dönem kilidi).
+Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`. Finance'a sağladığı genişleme noktası: `finance.can-post-on-date` (dönem kilidi).
 
 ## Varlıklar
 
@@ -51,18 +51,19 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
 1. Her fiş dengeli olmak zorundadır: borç toplamı = alacak toplamı (yerel para biriminde, 0 kuruş fark). Dengesiz fiş kesinleştirilemez.
 2. Yalnızca `is_postable` hesaplara kayıt yapılır. Fiş satırı olan hesaba alt hesap açılamaz (kayıtlar üst hesapta kalmasın). `requires_partner` hesaplarda satır cari ister (120, 320, 136, 336 vb.).
 3. Yevmiye madde numarası mali yıl içinde boşluksuz ve tarih sırasına uygun olmalıdır (VUK defter tutma kuralları); bu yüzden kesin `journal_no` dönem kapanışında veya e-Defter hazırlığında yeniden sıralama ile verilir, fiş numarası (`number`) ise kayıt anında verilir.
-4. Olaydan fiş üretimi idempotenttir: aynı `event_id` ikinci kez işlenmez (Core inbox). Hesap belirleme kuralı bulunamazsa olay `failed` olarak kaydedilir, fiş oluşmaz ve çalışma alanında "eşlenemeyen olaylar" listesine düşer; kural eklendikten sonra yeniden işlenir.
+4. Olaydan fiş üretimi idempotenttir: aynı `event_id` ikinci kez işlenmez (Core inbox). Hesap belirleme kuralı bulunamazsa olay `failed` olarak kaydedilir, fiş oluşmaz ve çalışma alanında "eşlenemeyen olaylar" listesine düşer; kural eklendikten sonra yeniden işlenir. Muhasebeye alınmayacak olay gerekçeyle kapsam dışı (`skipped`) bırakılır. Kural seçimi: önce büyük öncelik, sonra koşulu çok olan, sonra koşulu en yakın üst gruba/kategoriye bağlı olan.
 5. Olay → fiş eşlemesi (varsayılan kurallar):
-   - Satış faturası: 120 (borç, cari) / 600 veya 601 (alacak) / 391 (alacak, KDV). Tevkifatlı satışta tevkif edilen KDV 120 yerine 136 veya ayrı izlenir (ayar).
+   - Satış faturası: 120 (borç, cari) / 600 veya 601 (alacak) / 391 (alacak, KDV). Yurt dışındaki cariye KDV hesaplanmayan satır 601'e yazılır. Tevkifatlı satışta tevkif edilen KDV 120 yerine 136'da izlenir; başka hesap istenirse kuralı değiştirilir.
    - Alış faturası (ticari mal): 153 (borç) / 191 (borç) / 320 (alacak, cari). Hizmet/masraf: 7xx veya 770 (borç). Alıcı olarak tevkifat: 360 (alacak, sorumlu sıfatıyla KDV).
    - Satış iadesi: 610 (borç) / 391 (borç) / 120 (alacak). Alış iadesi: 320 / 153 / 191 ters.
-   - Tahsilat: 100 veya 102 (borç) / 120 (alacak). Ödeme: 320 / 100 veya 102. Çek alındı: 101 / 120; tahsile verildi: alt hesap; tahsil edildi: 102 / 101. Senet: 121.
+   - Tahsilat: 100 veya 102 (borç) / 120 (alacak). Ödeme: 320 / 100 veya 102. Çek alındı: 101 / 120; tahsile verildi: alt hesap; tahsil edildi: 102 / 101. Senet: 121. POS hesabı 108, şirket kredi kartı 309, kredi hesabı 300.
+   - Kasa ve banka fişi: 100 veya 102 / karşı hesap; virman: hedef hesap / kaynak hesap. Karşı hesabın varsayılan kuralı yoktur, şirket tanımlar. Sabit kıymet alış ve satış satırında da varsayılan kural yoktur.
    - Kur farkı: 646 (gelir) veya 656 (gider).
    - Stok değerleme (`stock.valuation-posted`): satış çıkışı 621 / 153; sayım farkı 397 veya 197 ile; üretim 710/720/730 → 151/152 (7/A).
    - Amortisman: 770, 760 veya 730 (borç) / 257 (alacak). Sabit kıymet satışı: 102/120, 257 (borç) / 253–255 (alacak), 679 veya 689.
    - Bordro: 770/760/730 (borç brüt + işveren payı) / 335 (net), 360 (GV, DV), 361 (SGK), 368 (gerekirse).
 6. Olay iptali (`*-cancelled`) orijinal fişin ters fişini üretir; orijinal fiş silinmez. Olaydan üretilen fiş elle ters kaydedilemez, kaynak belge iptal edilir; ters fişin kendisi yeniden ters kaydedilemez.
-7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.
+7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Yumuşak kilit olayı durdurmaz; belgeyi kesinleştirenin izni kaynak modülde denetlenmiştir. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.
 8. KDV mahsubu ay sonunda yapılır: 391 borç / 191 alacak; fark 360 (ödenecek) veya 190 (devreden) olur. Hazırlık tablosu beyanname satırlarını (matrah, oran, vergi, tevkifat kodu bazında) gösterir.
 9. Yıl sonu kapanışı: gelir-gider hesapları 690 Dönem Kârı veya Zararı'na kapatılır, 690 → 590/591 (ayar ile vergi karşılığı 691 ve 370), bilanço hesapları kapanış fişiyle kapatılır ve yeni yılın açılış fişi oluşturulur. Kapanış geri alınabilir (yetkiyle) ama yeni yılda kayıt varsa uyarı verir.
 10. Dövizli hesaplarda dönem sonu değerlemesi finance olayıyla gelir; muhasebe yalnızca fişini üretir.
@@ -76,7 +77,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Menü grubu | Sayfa | Kalıp |
 |---|---|---|
 | — | Muhasebe çalışma alanı (eşlenemeyen olaylar, dengesiz taslak fişler, dönem durumu, KDV hazırlık durumu, mizan özeti) | Çalışma alanı |
-| Fişler | Yevmiye fişleri, Fiş girişi, Ters kayıtlar, Dağıtım şablonları | Liste, Kayıt (satır tablosu hızlı giriş: hesap kodu ile başlayan arama, borç/alacak, cari, masraf merkezi) |
+| Fişler | Yevmiye fişleri, Fiş girişi, Ters kayıtlar, Eşlenemeyen olaylar, Dağıtım şablonları | Liste, Kayıt (satır tablosu hızlı giriş: hesap kodu ile başlayan arama, borç/alacak, cari, masraf merkezi) |
 | Defterler | Yevmiye defteri, Büyük defter, Hesap ekstresi | Rapor |
 | Mali tablolar | Mizan, Bilanço, Gelir tablosu | Rapor (dönem karşılaştırmalı) |
 | Vergi | KDV hazırlık, Ba/Bs hazırlık, Muhtasar (bordro kuruluysa) | Rapor, Kayıt |
@@ -92,6 +93,9 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Sorgu | `IsPeriodOpen(date, module?)` | Dönem açık mı; genişleme noktasının arkasındaki sorgu |
 | Sorgu | `GetAccountBalance(accountCode, from, to, partnerId?)` | Raporlama ve portal dışı kullanım |
 | Sorgu | `GetEntriesBySource(source)` | Kaynak belge ekranında "muhasebe kaydı" paneli için |
+| Komut | `CreateMappingRule`, `UpdateMappingRule`, `DeleteMappingRule`, `LoadDefaultMappingRules` | Hesap belirleme kuralları |
+| Komut | `ReprocessPostingEvents(ids?)`, `SkipPostingEvent(id, reason)` | Eşlenemeyen olayları yeniden işler ya da kapsam dışı bırakır |
+| Sorgu | `ListPostingEvents(status?, source?)` | Olay işleme kaydı |
 | Olay | `accounting.entry-posted.v1` | fiş, kaynak |
 | Olay | `accounting.period-locked.v1`, `accounting.period-reopened.v1` | dönem, modül listesi |
 | Olay | `accounting.fiscal-year-closed.v1` | |

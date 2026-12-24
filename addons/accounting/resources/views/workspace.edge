@@ -12,8 +12,9 @@
               @!component('ui::components/stat_card', t)
             @end
           </div>
-        @else
-          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Muhasebe henüz başlatılmadı', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı yüklenir ve fiş girişi başlar.' })
+        @end
+        @if(!started)
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Muhasebe henüz başlatılmadı', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı ve varsayılan hesap belirleme kuralları yüklenir, fiş girişi başlar.' })
           @if(canSetup)
             <div style="margin-top: 12px">
               @!component('ui::components/button', { text: 'Mali yıl aç', icon: 'ti ti-calendar-event', href: setupUrl })

@@ -10,7 +10,7 @@ import {
   type AccountDto,
   type AccountInput,
 } from '../contracts/index.ts'
-import { ACCOUNT_CODE, chartTemplate, levelOf, parentCodeOf } from '../domain/chart.ts'
+import { ACCOUNT_CODE, chartTemplate, costSetIssue, levelOf, parentCodeOf, type CostSet } from '../domain/chart.ts'
 import { ACCOUNT_RESOURCE, failOn, readId, readRef, validator, type AccountingDeps, type Ctx, type Ref } from './deps.ts'
 import type { AccountRow } from './rows.ts'
 
@@ -60,6 +60,15 @@ export async function loadChart(deps: AccountingDeps, ctx: Ctx): Promise<void> {
       updated_at: now,
     })
   }
+}
+
+/** Hesabın kayıt almasına engel olan sorun. */
+export function accountIssue(a: AccountRow | undefined, costSet: CostSet): string | undefined {
+  if (!a) return 'hesap bulunamadı'
+  if (!a.is_active) return 'pasif hesaba kayıt yapılamaz'
+  if (!a.is_postable)
+    return a.level < 3 ? 'grup hesabına kayıt yapılamaz' : 'alt hesabı olan hesaba kayıt yapılamaz; alt hesabı seçin'
+  return costSetIssue(a.code, costSet)
 }
 
 type Fields = { name: string; requiresPartner?: boolean; currencyCode?: string; isActive?: boolean }
@@ -204,6 +213,8 @@ export function accountHandlers(deps: AccountingDeps) {
         throw new ConflictError('Alt hesabı olan hesap silinemez; önce alt hesapları silin.')
       if (await deps.t.lines.count({ account_id: id }))
         throw new ConflictError('Fişlerde kullanılan hesap silinemez; pasife alın.')
+      if (await deps.t.rules.count({ account_id: id }))
+        throw new ConflictError('Hesap belirleme kuralında kullanılan hesap silinemez; önce kuralı değiştirin.')
       await deps.t.accounts.delete({ id })
       const parent = await load(deps, row.parent_id!)
       if (parent.level >= 3 && !(await deps.t.accounts.count({ parent_id: parent.id })))

@@ -37,6 +37,8 @@ import type { CashEntryRow } from './rows.ts'
 type Ctx = Omit<HandlerContext, 'publish'>
 type Accounts = Pick<CashEntryRow, 'cashbox_id' | 'bank_account_id' | 'target_cashbox_id' | 'target_bank_account_id'>
 
+const bankType = (a: Account | undefined) => (a?.kind === 'bank' ? a.type : '')
+
 const TYPES = ['in', 'out', 'transfer'] as const
 const LABEL: Record<EntryType, string> = { in: 'Giriş', out: 'Çıkış', transfer: 'Virman' }
 /** Handler'a giriş izni; asıl yetki dokunulan hesaplara göre `requireAccounts` ile denetlenir. */
@@ -291,6 +293,8 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         bankAccountId: r.bank_account_id,
         targetCashboxId: r.target_cashbox_id,
         targetBankAccountId: r.target_bank_account_id,
+        bankAccountType: bankType(accounts.from),
+        targetBankAccountType: bankType(accounts.to),
         currencyCode: r.currency_code,
         rate: r.rate,
         amount: r.amount,

@@ -94,4 +94,45 @@ export type LineRow = {
   document_type: DocumentType | ''
   document_no: string
   document_date: string
+  cashbox_id: string | null
+  bank_account_id: string | null
+}
+
+export type MappingRuleRow = {
+  id: string
+  company_id: string
+  event_type: string
+  account_role: string
+  partner_group_id: string | null
+  product_category_id: string | null
+  tax_id: string | null
+  currency_code: string | null
+  account_id: string
+  priority: number
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PostingLogRow = {
+  id: string
+  company_id: string
+  event_id: string
+  event_type: string
+  occurred_at: string
+  source_module: string
+  source_type: string
+  source_id: string
+  source_no: string
+  document_date: string
+  payload: string
+  actor_id: string | null
+  status: 'posted' | 'failed' | 'skipped'
+  error: string
+  entry_id: string | null
+  attempts: number
+  version: number
+  created_at: string
+  updated_at: string
 }

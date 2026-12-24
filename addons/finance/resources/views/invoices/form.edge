@@ -233,6 +233,11 @@
             @end
           </section>
         @end
+        @each(p in panels)
+          @component('ui::components/accordion', { title: p.title, open: true })
+            <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+          @end
+        @end
         @if(actions.some((a) => a.href === '#cancel'))
           <section id="cancel">
             @component('ui::components/accordion', { title: 'Faturayı iptal et', open: !!err('reason') })

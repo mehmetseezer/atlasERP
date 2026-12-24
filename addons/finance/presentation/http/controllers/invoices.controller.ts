@@ -20,6 +20,7 @@ import {
   GetInvoiceLookups,
   GetPartnerBalance,
   GetVendorBill,
+  InvoicePanel,
   ListInvoices,
   ListVendorBills,
   PostInvoice,
@@ -320,6 +321,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
         actions.push({ text: 'İade faturası aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
       if (s === 'posted' && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
     }
+    const panels = doc ? await ctx.panels(InvoicePanel, { invoiceId: doc.id, type: doc.type, status: s }) : []
     const taxName = new Map(lookups.taxes.map((t) => [t.id, t.name]))
     const lines = doc?.lines ?? []
     const cur = doc?.currencyCode ?? ''
@@ -328,6 +330,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
       {
         k: screen,
         doc: doc ?? null,
+        panels,
         values,
         editable,
         locked: !editable,

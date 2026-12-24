@@ -15,6 +15,7 @@ import {
   CreateJournalEntry,
   DeleteJournalEntry,
   EntryPostedV1,
+  GetEntriesBySource,
   GetEntryLookups,
   GetJournalEntry,
   ListJournalEntries,
@@ -25,8 +26,8 @@ import {
   type JournalEntryDto,
   type JournalEntryInput,
   type JournalLineInput,
+  type SourceRefDto,
 } from '../contracts/index.ts'
-import { costSetIssue } from '../domain/chart.ts'
 import { DOCUMENT_TYPES, LOCAL_CURRENCY, balanceIssues, totals, type EntryStatus } from '../domain/entry.ts'
 import {
   DATE,
@@ -41,8 +42,9 @@ import {
   type Ctx,
   type Ref,
 } from './deps.ts'
+import { accountIssue } from './accounts.ts'
 import { checkPeriod, findPeriod } from './periods.ts'
-import type { AccountRow, EntryRow, LineRow, PeriodRow } from './rows.ts'
+import type { EntryRow, LineRow, PeriodRow } from './rows.ts'
 
 const READ = { permission: 'accounting.entry.read' } as const
 const CREATE = { permission: 'accounting.entry.create' } as const
@@ -138,7 +140,7 @@ function toEntry(r: EntryRow, numbers: ReadonlyMap<string, string>): JournalEntr
 const linesOf = (deps: AccountingDeps, entryId: string) =>
   deps.t.lines.find({ entry_id: entryId }, { orderBy: [['sequence', 'asc']] })
 
-async function detail(deps: AccountingDeps, id: string): Promise<JournalEntryDetailDto> {
+export async function entryDetail(deps: AccountingDeps, id: string): Promise<JournalEntryDetailDto> {
   const r = await deps.t.entries.findOne({ id })
   if (!r) throw new NotFoundError('Fiş bulunamadı.')
   const original = r.reversal_of_id ? await deps.t.entries.findOne({ id: r.reversal_of_id }) : undefined
@@ -178,15 +180,7 @@ async function requirePeriod(deps: AccountingDeps, ctx: Ctx, date: string): Prom
   return period!
 }
 
-function accountIssue(a: AccountRow | undefined, costSet: '7A' | '7B'): string | undefined {
-  if (!a) return 'hesap bulunamadı'
-  if (!a.is_active) return 'pasif hesaba kayıt yapılamaz'
-  if (!a.is_postable)
-    return a.level < 3 ? 'grup hesabına kayıt yapılamaz' : 'alt hesabı olan hesaba kayıt yapılamaz; alt hesabı seçin'
-  return costSetIssue(a.code, costSet)
-}
-
-type NewLine = Omit<LineRow, 'id' | 'company_id' | 'entry_id' | 'sequence' | 'period_id' | 'is_posted'>
+export type NewLine = Omit<LineRow, 'id' | 'company_id' | 'entry_id' | 'sequence' | 'period_id' | 'is_posted'>
 
 async function resolveLines(
   deps: AccountingDeps,
@@ -246,13 +240,15 @@ async function resolveLines(
       document_type: l.documentType ?? '',
       document_no: l.documentNo ?? '',
       document_date: l.documentDate ?? '',
+      cashbox_id: null,
+      bank_account_id: null,
     })
   }
   failOn(issues)
   return out
 }
 
-async function writeLines(
+export async function writeLines(
   deps: AccountingDeps,
   ctx: Ctx,
   entry: { id: string; period_id: string; posted: boolean },
@@ -270,7 +266,7 @@ async function writeLines(
     })
 }
 
-const sums = (lines: readonly NewLine[]) => {
+export const sums = (lines: readonly NewLine[]) => {
   const t = totals(lines)
   return { total_debit: t.debit.toDecimalString(), total_credit: t.credit.toDecimalString() }
 }
@@ -281,7 +277,7 @@ async function loadLocked(deps: AccountingDeps, id: string): Promise<EntryRow> {
   return r
 }
 
-function publishPosted(ctx: HandlerContext, r: EntryRow) {
+export function publishPosted(ctx: HandlerContext, r: EntryRow) {
   ctx.publish(EntryPostedV1, {
     entryId: r.id,
     entryNo: r.number!,
@@ -291,6 +287,66 @@ function publishPosted(ctx: HandlerContext, r: EntryRow) {
     reversalOfId: r.reversal_of_id,
     source: r.source_module ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
   })
+}
+
+/**
+ * Ters fişi kesinleşmiş olarak yazar ve asıl fişi "ters kaydedildi" yapar. `event`: ters kaydı doğuran iptal
+ * olayı; elle ters kayıtta verilmez.
+ */
+export async function writeReversal(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  r: EntryRow,
+  input: {
+    readonly version: number
+    readonly date: string
+    readonly period: PeriodRow
+    readonly reason: string
+    readonly event?: string
+    readonly postedBy?: string | null
+  }
+): Promise<EntryRow> {
+  const { date, period, reason } = input
+  const now = ctx.now().toISOString()
+  const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date })
+  const reversal: EntryRow = {
+    ...r,
+    id: ctx.newId(),
+    number,
+    journal_no: null,
+    date,
+    period_id: period.id,
+    description: `${r.number} ters kaydı: ${reason}`,
+    status: 'posted',
+    source_event: input.event ?? r.source_event,
+    total_debit: r.total_credit,
+    total_credit: r.total_debit,
+    reversal_of_id: r.id,
+    reversal_reason: reason,
+    posted_at: now,
+    posted_by: input.postedBy ?? ctx.principal?.userId ?? null,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.entries.updateVersioned({ id: r.id }, input.version, { status: 'reversed', updated_at: now })
+  await deps.t.entries.insert(reversal)
+  for (const l of await linesOf(deps, r.id))
+    await deps.t.lines.insert({
+      ...l,
+      id: ctx.newId(),
+      entry_id: reversal.id,
+      period_id: period.id,
+      debit: l.credit,
+      credit: l.debit,
+    })
+  publishPosted(ctx, reversal)
+  ctx.audit.resource(ENTRY_RESOURCE, r.id, {
+    status: { before: 'posted', after: 'reversed' },
+    reversal: { after: number },
+    reason: { after: reason },
+  })
+  return reversal
 }
 
 // --- İşleyiciler --------------------------------------------------------------------------------
@@ -323,7 +379,28 @@ export function entryHandlers(deps: AccountingDeps) {
     query: GetJournalEntry,
     access: READ,
     validate: validator(readId),
-    handle: ({ id }) => detail(deps, id),
+    handle: ({ id }) => entryDetail(deps, id),
+  }
+  const bySource: QueryHandlerRegistration<SourceRefDto, JournalEntryDetailDto[]> = {
+    query: GetEntriesBySource,
+    access: READ,
+    validate: validator((r) => ({
+      module: r.text('module', { required: true, max: 60 }) ?? '',
+      type: r.text('type', { required: true, max: 60 }) ?? '',
+      id: r.text('id', { required: true, pattern: ID }) ?? '',
+    })),
+    async handle(input) {
+      const rows = await deps.t.entries.find(
+        { source_module: input.module, source_type: input.type, source_id: input.id },
+        {
+          orderBy: [
+            ['created_at', 'asc'],
+            ['number', 'asc'],
+          ],
+        }
+      )
+      return Promise.all(rows.map((row) => entryDetail(deps, row.id)))
+    },
   }
   const lookups: QueryHandlerRegistration<
     Record<string, never>,
@@ -381,7 +458,7 @@ export function entryHandlers(deps: AccountingDeps) {
       })
       await writeLines(deps, ctx, { id, period_id: period.id, posted: false }, lines)
       ctx.audit.resource(ENTRY_RESOURCE, id)
-      return detail(deps, id)
+      return entryDetail(deps, id)
     },
   }
   const update: CommandHandlerRegistration<JournalEntryInput & Ref, JournalEntryDetailDto> = {
@@ -405,7 +482,7 @@ export function entryHandlers(deps: AccountingDeps) {
       await deps.t.lines.delete({ entry_id: r.id })
       await writeLines(deps, ctx, { id: r.id, period_id: period.id, posted: false }, lines)
       ctx.audit.resource(ENTRY_RESOURCE, r.id)
-      return detail(deps, r.id)
+      return entryDetail(deps, r.id)
     },
   }
   const remove: CommandHandlerRegistration<{ id: string }, void> = {
@@ -456,7 +533,7 @@ export function entryHandlers(deps: AccountingDeps) {
         status: { before: 'draft', after: 'posted' },
         number: { after: number },
       })
-      return detail(deps, r.id)
+      return entryDetail(deps, r.id)
     },
   }
   const reverse: CommandHandlerRegistration<Ref & { reason: string; date?: string }, JournalEntryDetailDto> = {
@@ -480,46 +557,9 @@ export function entryHandlers(deps: AccountingDeps) {
       const date = input.date ?? (today(ctx) > r.date ? today(ctx) : r.date)
       if (date < r.date) failOn([{ path: 'date', message: 'ters kayıt asıl fişten önce olamaz' }])
       const period = await requirePeriod(deps, ctx, date)
-      const now = ctx.now().toISOString()
-      const number = await ctx.sequences.next(ENTRY_SEQUENCE.code, { date })
-      const reversal: EntryRow = {
-        ...r,
-        id: ctx.newId(),
-        number,
-        journal_no: null,
-        date,
-        period_id: period.id,
-        description: `${r.number} ters kaydı: ${input.reason}`,
-        status: 'posted',
-        total_debit: r.total_credit,
-        total_credit: r.total_debit,
-        reversal_of_id: r.id,
-        reversal_reason: input.reason,
-        posted_at: now,
-        posted_by: ctx.principal?.userId ?? null,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.entries.updateVersioned({ id: r.id }, input.version, { status: 'reversed', updated_at: now })
-      await deps.t.entries.insert(reversal)
-      for (const l of await linesOf(deps, r.id))
-        await deps.t.lines.insert({
-          ...l,
-          id: ctx.newId(),
-          entry_id: reversal.id,
-          period_id: period.id,
-          debit: l.credit,
-          credit: l.debit,
-        })
-      publishPosted(ctx, reversal)
-      ctx.audit.resource(ENTRY_RESOURCE, r.id, {
-        status: { before: 'posted', after: 'reversed' },
-        reversal: { after: number },
-        reason: { after: input.reason },
-      })
-      return detail(deps, reversal.id)
+      const reversal = await writeReversal(deps, ctx, r, { version: input.version, date, period, reason: input.reason })
+      return entryDetail(deps, reversal.id)
     },
   }
-  return { queries: [list, get, lookups], commands: [create, update, remove, post, reverse] }
+  return { queries: [list, get, bySource, lookups], commands: [create, update, remove, post, reverse] }
 }

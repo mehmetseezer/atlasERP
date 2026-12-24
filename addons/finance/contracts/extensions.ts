@@ -3,7 +3,7 @@
  * Finance katkı yapan modülleri bilmez: accounting dönem kontrolünü, edocument numara biçimini
  * ve iptal onayını bu noktalara katkıyla sağlar.
  */
-import { defineDecisionPoint, defineProviderPoint } from '@atlas/sdk'
+import { defineDecisionPoint, definePanelSlot, defineProviderPoint } from '@atlas/sdk'
 
 /** İş kuralı 14: kapalı muhasebe dönemine tarihli belge kesinleştirilemez. */
 export const CanPostOnDate = defineDecisionPoint<{
@@ -35,6 +35,13 @@ export const CanCancelInvoice = defineDecisionPoint<{
   readonly invoiceNo: string
   readonly type: string
 }>('finance.can-cancel-invoice')
+
+/** Fatura ekranında başka modüllerin paneli (ör. accounting: muhasebe kaydı). */
+export const InvoicePanel = definePanelSlot<{
+  readonly invoiceId: string
+  readonly type: string
+  readonly status: string
+}>('finance.invoice-panel')
 
 /** İş kuralı 1: e-belge kullanan şirkette numara biçimini edocument verir (3 harf + yıl + 9 hane). */
 export const InvoiceNumbering = defineProviderPoint<
