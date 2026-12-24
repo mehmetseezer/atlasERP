@@ -10,6 +10,7 @@ import {
   ListCities,
   ListCountries,
   ListDistricts,
+  GetTaxOffice,
   ListTaxOffices,
   ListUomCategories,
   ListUoms,
@@ -450,6 +451,18 @@ export function masterDataQueryHandlers(deps: MasterDataDeps) {
     },
   }
 
+  const getTaxOffice: QueryHandlerRegistration<{ id: string }, TaxOfficeDto> = {
+    query: GetTaxOffice,
+    access: REFERENCE,
+    requiresCompany: false,
+    async handle(input) {
+      const id = text(input?.id)
+      const row = await deps.m.taxOffices.findOne({ id })
+      if (!row) throw taxOfficeNotFound(id)
+      return toTaxOfficeDto(row, await cityNames(deps))
+    },
+  }
+
   const listBanks: QueryHandlerRegistration<{ includeInactive?: boolean }, BankDto[]> = {
     query: ListBanks,
     access: REFERENCE,
@@ -545,6 +558,7 @@ export function masterDataQueryHandlers(deps: MasterDataDeps) {
     listCities,
     listDistricts,
     listTaxOffices,
+    getTaxOffice,
     listBanks,
     listUomCategories,
     listUoms,

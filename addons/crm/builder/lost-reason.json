@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "name": "lost-reason",
+  "plural": "lost-reasons",
+  "label": "Kayıp nedeni",
+  "pluralLabel": "Kayıp nedenleri",
+  "icon": "ti ti-circle-x",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Kullanımda",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "FIYAT",
+      "name": "Fiyat yüksek",
+      "isActive": "true"
+    },
+    {
+      "code": "RAKIP",
+      "name": "Rakip seçildi",
+      "isActive": "true"
+    },
+    {
+      "code": "ZAMAN",
+      "name": "Zamanlama uymadı",
+      "isActive": "true"
+    },
+    {
+      "code": "VAZGECTI",
+      "name": "Müşteri vazgeçti",
+      "isActive": "true"
+    }
+  ]
+}

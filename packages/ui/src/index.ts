@@ -27,6 +27,8 @@ export interface RegistryEntry {
   fluent?: string
   aliases?: string[]
   builder: boolean
+  /** Sayfa tasarımında kullanılır: düzenlenebilen prop'lar; boş liste veriye bağlı bloktur (kutucuk, tablo, grafik) */
+  page?: string[]
   slots: string[]
   props: Record<string, PropSchema>
   js?: string[]

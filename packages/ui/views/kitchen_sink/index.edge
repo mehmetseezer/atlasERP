@@ -318,6 +318,11 @@
 
   {{-- ─── Data ────────────────────────────────────────────────── --}}
   <h2 class="text-base font-semibold" id="cat-data">{{ registry.categories.data }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'chart', stack: true })
+    @!component('ui::components/chart', { title: 'Tutar, müşteri bazında', items: [{ label: 'Acme Ticaret A.Ş.', value: 48200, text: '48.200,00' }, { label: 'Yıldız Makine', value: 31750, text: '31.750,00' }, { label: 'Deniz Lojistik', value: 9400, text: '9.400,00' }] })
+    @!component('ui::components/chart', { title: 'Servis sayısı, ay bazında', type: 'column', items: [{ label: '01.2026', value: 14, text: '14' }, { label: '02.2026', value: 22, text: '22' }, { label: '03.2026', value: 9, text: '9' }] })
+  @end
+
   @component('ui::kitchen_sink/block', { key: 'stat-card', stack: true })
     <div class="grid sm:grid-cols-3 gap-4">
       @!component('ui::components/stat_card', { title: 'Açık siparişler', value: '134', icon: 'ti ti-shopping-cart', trend: '+12%', trendType: 'up', trendLabel: 'geçen aya göre' })

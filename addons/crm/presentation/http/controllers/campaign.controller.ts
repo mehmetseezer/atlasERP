@@ -1,0 +1,218 @@
+/** Müşteri ilişkileri · Kampanyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  CreateCampaign,
+  DeleteCampaign,
+  GetCampaign,
+  ListCampaigns,
+  UpdateCampaign,
+  StartCampaign,
+  FinishCampaign,
+  CampaignMachine,
+  CampaignChannelOptions,
+  type CampaignDto,
+  type CampaignInput,
+} from '../../../contracts/index.ts'
+import { formFailure, str, type FormFailure } from '../form-errors.ts'
+
+const PREFIX = 'campaigns'
+const can = (ctx: HttpRequestContext) =>
+  Promise.all([ctx.can('crm.campaign.create'), ctx.can('crm.campaign.update'), ctx.can('crm.campaign.delete')])
+const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const money = (v: string | null) =>
+  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+const optionLabel = (options: readonly Option[], value: string | null) =>
+  options.find((o) => o.value === value)?.label ?? ''
+const statusLabel = (id: string) => CampaignMachine.states.find((st) => st.id === id)?.label ?? id
+const TRANSITIONS = {
+  'start': StartCampaign,
+  'finish': FinishCampaign,
+} as const
+type TransitionId = keyof typeof TRANSITIONS
+
+/** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
+async function process(ctx: HttpRequestContext, record: CampaignDto) {
+  const index = CampaignMachine.states.findIndex((st) => st.id === record.status)
+  const allowed = await Promise.all(CampaignMachine.transitions.map((t) => ctx.can(`crm.campaign.${t.id}`)))
+  return {
+    steps: CampaignMachine.states.map((st, i) => ({
+      label: st.label,
+      state: i < index ? 'done' : i === index ? 'current' : 'todo',
+    })),
+    badge: { text: statusLabel(record.status), variant: record.status === CampaignMachine.initial ? 'info' : 'neutral' },
+    actions: CampaignMachine.transitions
+      .filter((_t, i) => allowed[i])
+      .map((t) => {
+        const ready = (t.from as readonly string[]).includes(record.status)
+        return {
+          id: t.id,
+          text: t.label,
+          group: t.group,
+          disabled: !ready,
+          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+        }
+      }),
+  }
+}
+
+
+export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [rows, [canCreate]] = await Promise.all([
+    ctx.queries.ask(ListCampaigns, {}),
+    can(ctx),
+  ])
+  return respond.view('crm::campaigns/index', {
+    canCreate,
+    rows: rows.map((d) => ({
+      id: d.id,
+      cells: [d.name, optionLabel(CampaignChannelOptions, d.channel), dmy(d.startsOn), dmy(d.endsOn), money(d.budget), statusLabel(d.status)],
+    })),
+    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+  })
+}
+
+interface Values {
+  name: string
+  channel: string
+  startsOn: string
+  endsOn: string
+  budget: string
+}
+
+async function form(
+  ctx: HttpRequestContext,
+  record: CampaignDto | undefined,
+  values: Partial<Values>,
+  extra: { failure?: FormFailure; saved?: string },
+  status?: number
+): Promise<HttpResponse> {
+  const [canCreate, canUpdate, canDelete] = await can(ctx)
+  const open = !record || (CampaignMachine.editable as readonly string[]).includes(record.status)
+  const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  return respond.view(
+    'crm::campaigns/form',
+    {
+      record: record ?? null,
+      title: record ? record.name : 'Yeni kampanya',
+      number: record ? record.name : '',
+      values,
+      options: {
+        channel: CampaignChannelOptions,
+      },
+      editable: record ? canUpdate && open : canCreate,
+      deletable: !!record && canDelete && record.status === CampaignMachine.initial,
+      ...flow,
+      ...extra,
+      links: {
+        index: ctx.url(`${PREFIX}.index`),
+        action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
+        remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
+      },
+    },
+    status
+  )
+}
+
+const valuesOf = (d: CampaignDto): Values => ({
+  name: d.name,
+  channel: d.channel ?? '',
+  startsOn: d.startsOn ?? '',
+  endsOn: d.endsOn ?? '',
+  budget: d.budget ?? '',
+})
+
+const read = (ctx: HttpRequestContext): Values => ({
+  name: str(ctx.body.name),
+  channel: str(ctx.body.channel),
+  startsOn: str(ctx.body.startsOn),
+  endsOn: str(ctx.body.endsOn),
+  budget: str(ctx.body.budget),
+})
+
+/**
+ * Form değerlerini komut girdisine çevirir; boş sayı ve tarih alanları gönderilmez. Tür dönüşümü
+ * yalnızca biçimdir: asıl doğrulama komutun validate adımındadır (eksik zorunlu alan 422 döner).
+ */
+const inputOf = (v: Values) =>
+  ({
+    name: v.name,
+    ...(v.channel ? { channel: v.channel } : {}),
+    ...(v.startsOn ? { startsOn: v.startsOn } : {}),
+    ...(v.endsOn ? { endsOn: v.endsOn } : {}),
+    ...(v.budget ? { budget: v.budget } : {}),
+  }) as CampaignInput
+
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+
+export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const v = read(ctx)
+  try {
+    const record = await ctx.commands.dispatch(CreateCampaign, inputOf(v))
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+}
+
+export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
+  const v = read(ctx)
+  try {
+    await ctx.commands.dispatch(UpdateCampaign, {
+      ...inputOf(v),
+      id: record.id,
+      version: Number(ctx.body.version) || record.version,
+    })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
+  return respond.view('crm::campaigns/delete', {
+    record,
+    title: record.name,
+    links: {
+      show: ctx.url(`${PREFIX}.show`, { id: record.id }),
+      destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
+    },
+  })
+}
+
+/** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
+export function act(transition: TransitionId) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
+    try {
+      await ctx.commands.dispatch(TRANSITIONS[transition], {
+        id: record.id,
+        version: Number(ctx.body.version) || record.version,
+      })
+      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    } catch (error) {
+      return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+    }
+  }
+}
+
+export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(DeleteCampaign, { id: ctx.params.id! })
+    return respond.redirect(ctx.url(`${PREFIX}.index`))
+  } catch (error) {
+    const record = await ctx.queries.ask(GetCampaign, { id: ctx.params.id! })
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}

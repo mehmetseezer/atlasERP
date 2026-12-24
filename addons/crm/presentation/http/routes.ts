@@ -1,0 +1,101 @@
+import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import * as workspace from './controllers/workspace.controller.ts'
+import * as source from './controllers/source.controller.ts'
+import * as lostReason from './controllers/lost-reason.controller.ts'
+import * as stage from './controllers/stage.controller.ts'
+import * as campaign from './controllers/campaign.controller.ts'
+import * as opportunity from './controllers/opportunity.controller.ts'
+import * as opportunityReports from './controllers/opportunity-reports.controller.ts'
+import * as lead from './controllers/lead.controller.ts'
+import * as leadReports from './controllers/lead-reports.controller.ts'
+import * as activity from './controllers/activity.controller.ts'
+import * as activityReports from './controllers/activity-reports.controller.ts'
+import * as overviewPage from './pages/overview.page.ts'
+// atlas:imports
+
+/** Müşteri ilişkileri ekranları: /crm/... */
+export function registerRoutes(http: HttpRegistry): void {
+  const p = (permission: string): RouteAccess => ({ permission })
+  type Method = 'GET' | 'POST'
+  type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
+  const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
+    ['GET', '/workspace', 'workspace.index', p('crm.workspace.read'), workspace.index],
+    ['GET', '/sources', 'sources.index', p('crm.source.read'), source.index],
+    ['GET', '/sources/new', 'sources.new', p('crm.source.create'), source.create],
+    ['POST', '/sources', 'sources.store', p('crm.source.create'), source.store],
+    ['POST', '/sources/defaults', 'sources.defaults', p('crm.source.create'), source.loadDefaults],
+    ['GET', '/sources/:id', 'sources.show', p('crm.source.read'), source.show],
+    ['POST', '/sources/:id', 'sources.update', p('crm.source.update'), source.update],
+    ['GET', '/sources/:id/delete', 'sources.delete', p('crm.source.delete'), source.confirmDelete],
+    ['POST', '/sources/:id/delete', 'sources.destroy', p('crm.source.delete'), source.destroy],
+    ['GET', '/lost-reasons', 'lost-reasons.index', p('crm.lost-reason.read'), lostReason.index],
+    ['GET', '/lost-reasons/new', 'lost-reasons.new', p('crm.lost-reason.create'), lostReason.create],
+    ['POST', '/lost-reasons', 'lost-reasons.store', p('crm.lost-reason.create'), lostReason.store],
+    ['POST', '/lost-reasons/defaults', 'lost-reasons.defaults', p('crm.lost-reason.create'), lostReason.loadDefaults],
+    ['GET', '/lost-reasons/:id', 'lost-reasons.show', p('crm.lost-reason.read'), lostReason.show],
+    ['POST', '/lost-reasons/:id', 'lost-reasons.update', p('crm.lost-reason.update'), lostReason.update],
+    ['GET', '/lost-reasons/:id/delete', 'lost-reasons.delete', p('crm.lost-reason.delete'), lostReason.confirmDelete],
+    ['POST', '/lost-reasons/:id/delete', 'lost-reasons.destroy', p('crm.lost-reason.delete'), lostReason.destroy],
+    ['GET', '/stages', 'stages.index', p('crm.stage.read'), stage.index],
+    ['GET', '/stages/new', 'stages.new', p('crm.stage.create'), stage.create],
+    ['POST', '/stages', 'stages.store', p('crm.stage.create'), stage.store],
+    ['POST', '/stages/defaults', 'stages.defaults', p('crm.stage.create'), stage.loadDefaults],
+    ['GET', '/stages/:id', 'stages.show', p('crm.stage.read'), stage.show],
+    ['POST', '/stages/:id', 'stages.update', p('crm.stage.update'), stage.update],
+    ['GET', '/stages/:id/delete', 'stages.delete', p('crm.stage.delete'), stage.confirmDelete],
+    ['POST', '/stages/:id/delete', 'stages.destroy', p('crm.stage.delete'), stage.destroy],
+    ['GET', '/campaigns', 'campaigns.index', p('crm.campaign.read'), campaign.index],
+    ['GET', '/campaigns/new', 'campaigns.new', p('crm.campaign.create'), campaign.create],
+    ['POST', '/campaigns', 'campaigns.store', p('crm.campaign.create'), campaign.store],
+    ['GET', '/campaigns/:id', 'campaigns.show', p('crm.campaign.read'), campaign.show],
+    ['POST', '/campaigns/:id', 'campaigns.update', p('crm.campaign.update'), campaign.update],
+    ['GET', '/campaigns/:id/delete', 'campaigns.delete', p('crm.campaign.delete'), campaign.confirmDelete],
+    ['POST', '/campaigns/:id/delete', 'campaigns.destroy', p('crm.campaign.delete'), campaign.destroy],
+    ['POST', '/campaigns/:id/start', 'campaigns.start', p('crm.campaign.start'), campaign.act('start')],
+    ['POST', '/campaigns/:id/finish', 'campaigns.finish', p('crm.campaign.finish'), campaign.act('finish')],
+    ['GET', '/opportunities', 'opportunities.index', p('crm.opportunity.read'), opportunity.index],
+    ['GET', '/opportunities/new', 'opportunities.new', p('crm.opportunity.create'), opportunity.create],
+    ['GET', '/opportunities/export', 'opportunities.export', p('crm.opportunity.export'), opportunityReports.exportAll],
+    ['GET', '/opportunities/reports/pipeline', 'opportunities.report-pipeline', p('crm.opportunity.report'), opportunityReports.report('pipeline')],
+    ['GET', '/opportunities/reports/pipeline/export', 'opportunities.report-pipeline-export', p('crm.opportunity.export'), opportunityReports.exportReport('pipeline')],
+    ['GET', '/opportunities/reports/lost', 'opportunities.report-lost', p('crm.opportunity.report'), opportunityReports.report('lost')],
+    ['GET', '/opportunities/reports/lost/export', 'opportunities.report-lost-export', p('crm.opportunity.export'), opportunityReports.exportReport('lost')],
+    ['POST', '/opportunities', 'opportunities.store', p('crm.opportunity.create'), opportunity.store],
+    ['GET', '/opportunities/:id', 'opportunities.show', p('crm.opportunity.read'), opportunity.show],
+    ['POST', '/opportunities/:id', 'opportunities.update', p('crm.opportunity.update'), opportunity.update],
+    ['GET', '/opportunities/:id/delete', 'opportunities.delete', p('crm.opportunity.delete'), opportunity.confirmDelete],
+    ['POST', '/opportunities/:id/delete', 'opportunities.destroy', p('crm.opportunity.delete'), opportunity.destroy],
+    ['POST', '/opportunities/:id/quote', 'opportunities.quote', p('crm.opportunity.quote'), opportunity.act('quote')],
+    ['POST', '/opportunities/:id/win', 'opportunities.win', p('crm.opportunity.win'), opportunity.act('win')],
+    ['POST', '/opportunities/:id/lose', 'opportunities.lose', p('crm.opportunity.lose'), opportunity.act('lose')],
+    ['POST', '/opportunities/:id/reopen', 'opportunities.reopen', p('crm.opportunity.reopen'), opportunity.act('reopen')],
+    ['GET', '/leads', 'leads.index', p('crm.lead.read'), lead.index],
+    ['GET', '/leads/new', 'leads.new', p('crm.lead.create'), lead.create],
+    ['GET', '/leads/export', 'leads.export', p('crm.lead.export'), leadReports.exportAll],
+    ['GET', '/leads/reports/sources', 'leads.report-sources', p('crm.lead.report'), leadReports.report('sources')],
+    ['GET', '/leads/reports/sources/export', 'leads.report-sources-export', p('crm.lead.export'), leadReports.exportReport('sources')],
+    ['POST', '/leads', 'leads.store', p('crm.lead.create'), lead.store],
+    ['GET', '/leads/:id', 'leads.show', p('crm.lead.read'), lead.show],
+    ['POST', '/leads/:id', 'leads.update', p('crm.lead.update'), lead.update],
+    ['GET', '/leads/:id/delete', 'leads.delete', p('crm.lead.delete'), lead.confirmDelete],
+    ['POST', '/leads/:id/delete', 'leads.destroy', p('crm.lead.delete'), lead.destroy],
+    ['POST', '/leads/:id/contact', 'leads.contact', p('crm.lead.contact'), lead.act('contact')],
+    ['POST', '/leads/:id/qualify', 'leads.qualify', p('crm.lead.qualify'), lead.act('qualify')],
+    ['POST', '/leads/:id/convert', 'leads.convert', p('crm.lead.convert'), lead.act('convert')],
+    ['POST', '/leads/:id/disqualify', 'leads.disqualify', p('crm.lead.disqualify'), lead.act('disqualify')],
+    ['GET', '/activities', 'activities.index', p('crm.activity.read'), activity.index],
+    ['GET', '/activities/new', 'activities.new', p('crm.activity.create'), activity.create],
+    ['GET', '/activities/export', 'activities.export', p('crm.activity.export'), activityReports.exportAll],
+    ['GET', '/activities/reports/summary', 'activities.report-summary', p('crm.activity.report'), activityReports.report('summary')],
+    ['GET', '/activities/reports/summary/export', 'activities.report-summary-export', p('crm.activity.export'), activityReports.exportReport('summary')],
+    ['POST', '/activities', 'activities.store', p('crm.activity.create'), activity.store],
+    ['GET', '/activities/:id', 'activities.show', p('crm.activity.read'), activity.show],
+    ['POST', '/activities/:id', 'activities.update', p('crm.activity.update'), activity.update],
+    ['GET', '/activities/:id/delete', 'activities.delete', p('crm.activity.delete'), activity.confirmDelete],
+    ['POST', '/activities/:id/delete', 'activities.destroy', p('crm.activity.delete'), activity.destroy],
+    ['POST', '/activities/:id/complete', 'activities.complete', p('crm.activity.complete'), activity.act('complete')],
+    ['GET', '/pages/overview', 'pages.overview', p('crm.overview-page.read'), overviewPage.show],
+    // atlas:routes
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+}

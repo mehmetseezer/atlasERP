@@ -1,0 +1,59 @@
+{{-- Müşteri ilişkileri · Fırsat kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Fırsat' : 'Yeni fırsat', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Fırsatlar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: totals ? [totals.grand || totals.rows[0]] : [] })
+  @end
+  @include('crm::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Fırsat' })
+          @!component('ui::components/input', { name: 'number', label: 'Fırsat no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, error: err('partnerId'), required: true, options: options.partnerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'stageId', label: 'Aşama', value: values.stageId, error: err('stageId'), required: true, options: options.stageId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'expectedRevenue', label: 'Beklenen gelir', value: values.expectedRevenue, error: err('expectedRevenue'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'expectedClose', label: 'Beklenen kapanış', value: values.expectedClose, error: err('expectedClose'), disabled: !editable })
+          @!component('ui::components/input', { name: 'probability', label: 'Olasılık (%)', value: values.probability, error: err('probability'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: options.campaignId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'quotationId', label: 'Teklif', value: values.quotationId, error: err('quotationId'), options: options.quotationId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'lostReasonId', label: 'Kayıp nedeni', value: values.lostReasonId, error: err('lostReasonId'), options: options.lostReasonId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'lostNote', label: 'Kayıp notu', value: values.lostNote, error: err('lostNote'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(linked.length)
+      @component('ui::components/accordion', { title: 'Bağlı kayıt bilgileri', open: true })
+        @!component('ui::components/kv_list', { items: linked.map((l) => ({ label: l.label, value: l.value || '–' })) })
+      @end
+    @end
+    @include('crm::opportunities/_lines')
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

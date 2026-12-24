@@ -1,0 +1,19 @@
+{
+  "name": "@atlas/addon-crm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aday, fırsat, aktivite ve kampanya yönetimi.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-sales": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

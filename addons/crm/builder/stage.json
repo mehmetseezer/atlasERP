@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "stage",
+  "plural": "stages",
+  "label": "Aşama",
+  "pluralLabel": "Aşamalar",
+  "icon": "ti ti-layout-kanban",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "sequence",
+      "type": "int",
+      "required": true,
+      "label": "Sıra"
+    },
+    {
+      "name": "probability",
+      "type": "int",
+      "required": true,
+      "label": "Olasılık (%)"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "10",
+      "name": "İlk görüşme",
+      "sequence": "10",
+      "probability": "10"
+    },
+    {
+      "code": "20",
+      "name": "İhtiyaç analizi",
+      "sequence": "20",
+      "probability": "30"
+    },
+    {
+      "code": "30",
+      "name": "Teklif verildi",
+      "sequence": "30",
+      "probability": "60"
+    },
+    {
+      "code": "40",
+      "name": "Pazarlık",
+      "sequence": "40",
+      "probability": "80"
+    }
+  ]
+}

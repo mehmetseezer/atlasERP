@@ -584,7 +584,8 @@
   border-bottom: 1px solid var(--ax-border);
   border-radius: 0;
 }
-.ax-section + .ax-section {
+.ax-section + .ax-section,
+form:has(> .ax-section:last-child) + .ax-section {
   margin-top: 10px;
 }
 .ax-section--plain + .ax-section--plain {
@@ -2827,4 +2828,102 @@ textarea.ax-control {
   text-align: center;
   font: var(--ax-body1);
   color: var(--ax-fg-3);
+}
+
+/* Grafik: tek seri, tek renk; değerler metin renginde yazılır. */
+.ax-chart {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-chart__title {
+  margin-bottom: 10px;
+  font: var(--ax-body1-strong);
+}
+.ax-chart__items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ax-chart__label {
+  overflow: hidden;
+  color: var(--ax-fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ax-chart__value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.ax-chart__track {
+  position: relative;
+}
+.ax-chart__track i {
+  position: absolute;
+  background: var(--ax-primary);
+}
+.ax-chart__item:hover i {
+  background: var(--ax-primary-hover);
+}
+.ax-chart--bar .ax-chart__items {
+  grid-template-columns: fit-content(220px) minmax(80px, 1fr) max-content;
+  gap: 6px 10px;
+}
+.ax-chart--bar .ax-chart__item {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.ax-chart--bar .ax-chart__track {
+  height: 16px;
+}
+.ax-chart--bar .ax-chart__track i {
+  inset-block: 0;
+  left: var(--start);
+  width: var(--size);
+  border-radius: 0 4px 4px 0;
+}
+.ax-chart--bar .ax-chart__track i.is-negative {
+  border-radius: 4px 0 0 4px;
+}
+.ax-chart--column .ax-chart__items {
+  grid-auto-columns: minmax(44px, 96px);
+  grid-auto-flow: column;
+  gap: 10px;
+  overflow-x: auto;
+}
+.ax-chart--column .ax-chart__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+.ax-chart--column .ax-chart__value {
+  order: -1;
+  font: var(--ax-caption1);
+  text-align: center;
+}
+.ax-chart--column .ax-chart__label {
+  order: 1;
+  font: var(--ax-caption1);
+}
+.ax-chart--column .ax-chart__track {
+  height: 140px;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-chart--column .ax-chart__track i {
+  bottom: var(--start);
+  left: 50%;
+  width: min(32px, 80%);
+  height: var(--size);
+  border-radius: 4px 4px 0 0;
+  transform: translateX(-50%);
+}
+.ax-chart--column .ax-chart__track i.is-negative {
+  border-radius: 0 0 4px 4px;
 }

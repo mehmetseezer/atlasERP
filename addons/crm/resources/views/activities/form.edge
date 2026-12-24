@@ -1,0 +1,44 @@
+{{-- Müşteri ilişkileri · Aktivite kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Aktivite' : 'Yeni aktivite', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Aktiviteler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('crm::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Aktivite' })
+          @!component('ui::components/select', { name: 'kind', label: 'Tür', value: values.kind, error: err('kind'), required: true, options: options.kind, disabled: !editable })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'dueOn', label: 'Tarih', value: values.dueOn, error: err('dueOn'), required: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'opportunityId', label: 'Fırsat', value: values.opportunityId, error: err('opportunityId'), options: options.opportunityId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'leadId', label: 'Aday', value: values.leadId, error: err('leadId'), options: options.leadId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'durationMin', label: 'Süre (dk)', value: values.durationMin, error: err('durationMin'), type: 'number', step: '1', min: '0', readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'outcome', label: 'Sonuç', value: values.outcome, error: err('outcome'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

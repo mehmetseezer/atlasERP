@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "name": "lead",
+  "plural": "leads",
+  "label": "Aday",
+  "pluralLabel": "Adaylar",
+  "icon": "ti ti-user-plus",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Aday no",
+      "pattern": "AD-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "companyName",
+      "type": "text",
+      "required": true,
+      "label": "Şirket"
+    },
+    {
+      "name": "contactName",
+      "type": "text",
+      "label": "Kişi"
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "label": "E-posta"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Telefon"
+    },
+    {
+      "name": "taxNumber",
+      "type": "text",
+      "label": "Vergi no"
+    },
+    {
+      "name": "taxOfficeId",
+      "type": "relation",
+      "label": "Vergi dairesi",
+      "target": "base.tax-office"
+    },
+    {
+      "name": "sourceId",
+      "type": "relation",
+      "label": "Kaynak",
+      "target": "source"
+    },
+    {
+      "name": "campaignId",
+      "type": "relation",
+      "label": "Kampanya",
+      "target": "campaign"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "label": "Sahip",
+      "target": "base.user"
+    },
+    {
+      "name": "score",
+      "type": "int",
+      "label": "Puan"
+    },
+    {
+      "name": "consentMarketing",
+      "type": "bool",
+      "label": "Pazarlama rızası"
+    },
+    {
+      "name": "disqualifyReason",
+      "type": "textarea",
+      "label": "Eleme nedeni"
+    },
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "label": "Cari",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "opportunityId",
+      "type": "relation",
+      "label": "Fırsat",
+      "target": "opportunity"
+    },
+    {
+      "name": "stageId",
+      "type": "relation",
+      "label": "Fırsat aşaması",
+      "target": "stage"
+    }
+  ],
+  "states": [
+    {
+      "id": "new",
+      "label": "Yeni"
+    },
+    {
+      "id": "contacted",
+      "label": "Görüşüldü",
+      "editable": true
+    },
+    {
+      "id": "qualified",
+      "label": "Nitelikli",
+      "editable": true
+    },
+    {
+      "id": "converted",
+      "label": "Dönüştürüldü"
+    },
+    {
+      "id": "disqualified",
+      "label": "Elendi"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "contact",
+      "label": "Görüşüldü",
+      "from": [
+        "new"
+      ],
+      "to": "contacted"
+    },
+    {
+      "id": "qualify",
+      "label": "Cariye dönüştür",
+      "from": [
+        "contacted"
+      ],
+      "to": "qualified",
+      "call": {
+        "command": "contacts.create-partner.v1",
+        "result": "partnerId",
+        "once": true,
+        "input": {
+          "taxNumber": "$taxNumber",
+          "taxOfficeId": "$taxOfficeId",
+          "kind": "company",
+          "roles[]": "prospect, customer",
+          "name": "$companyName",
+          "countryCode": "TR",
+          "phone": "$phone",
+          "email": "$email"
+        }
+      }
+    },
+    {
+      "id": "convert",
+      "label": "Fırsat aç",
+      "from": [
+        "qualified"
+      ],
+      "to": "converted",
+      "requireFields": [
+        "partnerId",
+        "stageId"
+      ],
+      "call": {
+        "command": "crm.create-opportunity.v1",
+        "result": "opportunityId",
+        "input": {
+          "name": "$title",
+          "partnerId": "$partnerId",
+          "stageId": "$stageId"
+        }
+      }
+    },
+    {
+      "id": "disqualify",
+      "label": "Ele",
+      "from": [
+        "new",
+        "contacted",
+        "qualified"
+      ],
+      "to": "disqualified",
+      "requireFields": [
+        "disqualifyReason"
+      ]
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "sources",
+      "label": "Kaynak raporu",
+      "date": "createdAt",
+      "filters": [
+        "status",
+        "taxOfficeId",
+        "sourceId",
+        "campaignId",
+        "ownerId",
+        "consentMarketing",
+        "partnerId",
+        "opportunityId",
+        "stageId"
+      ],
+      "groups": [
+        "sourceId",
+        "campaignId",
+        "status",
+        "month"
+      ],
+      "totals": []
+    }
+  ]
+}

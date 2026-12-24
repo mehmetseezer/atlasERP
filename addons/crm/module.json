@@ -1,0 +1,120 @@
+{
+  "id": "crm",
+  "name": "Müşteri ilişkileri",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "sales": "^1.0.0",
+      "product": "^1.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "crm_",
+    "tables": [
+      {
+        "name": "crm_sources",
+        "scope": "company"
+      },
+      {
+        "name": "crm_lost_reasons",
+        "scope": "company"
+      },
+      {
+        "name": "crm_stages",
+        "scope": "company"
+      },
+      {
+        "name": "crm_campaigns",
+        "scope": "company"
+      },
+      {
+        "name": "crm_opportunities",
+        "scope": "company"
+      },
+      {
+        "name": "crm_opportunity_lines",
+        "scope": "company"
+      },
+      {
+        "name": "crm_leads",
+        "scope": "company"
+      },
+      {
+        "name": "crm_activities",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [],
+    "subscribes": [
+      "sales.quotation-won.v1",
+      "sales.quotation-lost.v1"
+    ]
+  },
+  "permissions": [
+    "crm.workspace.read",
+    "crm.source.read",
+    "crm.source.create",
+    "crm.source.update",
+    "crm.source.delete",
+    "crm.lost-reason.read",
+    "crm.lost-reason.create",
+    "crm.lost-reason.update",
+    "crm.lost-reason.delete",
+    "crm.stage.read",
+    "crm.stage.create",
+    "crm.stage.update",
+    "crm.stage.delete",
+    "crm.campaign.read",
+    "crm.campaign.create",
+    "crm.campaign.update",
+    "crm.campaign.delete",
+    "crm.campaign.start",
+    "crm.campaign.finish",
+    "crm.opportunity.read",
+    "crm.opportunity.create",
+    "crm.opportunity.update",
+    "crm.opportunity.delete",
+    "crm.opportunity.quote",
+    "crm.opportunity.win",
+    "crm.opportunity.lose",
+    "crm.opportunity.reopen",
+    "crm.opportunity.export",
+    "crm.opportunity.report",
+    "crm.lead.read",
+    "crm.lead.create",
+    "crm.lead.update",
+    "crm.lead.delete",
+    "crm.lead.contact",
+    "crm.lead.qualify",
+    "crm.lead.convert",
+    "crm.lead.disqualify",
+    "crm.lead.export",
+    "crm.lead.report",
+    "crm.activity.read",
+    "crm.activity.create",
+    "crm.activity.update",
+    "crm.activity.delete",
+    "crm.activity.complete",
+    "crm.activity.export",
+    "crm.activity.report",
+    "crm.overview-page.read"
+  ]
+}

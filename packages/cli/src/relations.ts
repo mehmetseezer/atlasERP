@@ -8,7 +8,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { leavesOf, readContracts, type Contracts, type Leaf, type MessageContract } from './contracts.ts'
+import { leavesOf, readContracts, type Contracts, type Leaf, type MessageContract, type Shape } from './contracts.ts'
 import { keyField, titleField, type Field, type RelationTarget } from './fields.ts'
 import { camel, KEBAB, kebab, pascal, plural } from './naming.ts'
 import { PlanError } from './plan.ts'
@@ -97,6 +97,13 @@ function foreignLabels(fields: readonly string[]): string[] {
   const labels = labelFields(fields)
   const name = labels.length === 1 && KEYS.includes(labels[0]!) && fields.find((f) => /[a-z]Name$/.test(f))
   return name ? [...labels, name] : labels
+}
+
+/** Kaydın liste sorgusu, döndürdüğü satırın biçimi ve kaydı tanıtan alanlar (tasarlanan sayfaların kaynağı). */
+export function listContract(moduleDir: string, entity: string, foreign: boolean): { readonly const: string; readonly name: string; readonly item: Shape; readonly labels: readonly string[] } {
+  const list = findList(readContracts(moduleDir), entity)
+  if (list?.output.kind !== 'array') throw new PlanError(`"${entity}": contracts içinde liste sorgusu bulunamadı.`)
+  return { const: list.const, name: list.name, item: list.output.item, labels: (foreign ? foreignLabels : labelFields)(listedText(list)) }
 }
 
 export function resolveRelation(o: {

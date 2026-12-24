@@ -11,9 +11,12 @@ import { parseApprovals, parseLookups, parsePanels, type AccessInput, type Liste
 import { contractChoices, makeEntity, makeEntityFrom, updateEntityFrom } from './generators/entity.ts'
 import { moduleNew } from './generators/module.ts'
 import { makeEvent, makeMessage, makeMigration, makePermission } from './generators/parts.ts'
+import { makePageFrom, updatePageFrom } from './generators/page.ts'
 import { makeSettings, makeSettingsFrom, updateSettingsFrom } from './generators/settings.ts'
 import type { CallInput } from './machine.ts'
+import { readPageInput } from './pages.ts'
 import { PlanError, type Plan } from './plan.ts'
+import type { ReportInput } from './reports.ts'
 import { discoverModules, validateModule, type ModuleReport } from './validate.ts'
 
 export interface CliIo {
@@ -44,6 +47,11 @@ Kullanım:
                                   "match":{"path":"invoiceId","field":"invoiceId"},"transition":"close"}]']
                     [--panel-slot]   Kaydın ekranını başka modüllerin panellerine açar
                     [--panels "contacts.partner-panel:partnerId=partnerId=Servis kayıtları"]
+                    [--export]       Listede "Dışa aktar" düğmesi (CSV) ve izni
+                    [--reports '[{"id":"summary","label":"Servis özeti","date":"openedOn",
+                                  "groups":["partnerId","month"],"totals":["amountTotal"]}]']
+                    Ölçütlü rapor: dönem, süzgeç, gruplama, grafik, toplam ve CSV. Verilmeyen liste
+                    ("filters", "groups", "totals") kaydın uygun bütün alanlarından gelir.
   atlas contracts:list <modül>
                     Modülün erişebildiği komutlar, dinleyebildiği olaylar ve panel yuvaları (girdileriyle).
   atlas make:entity <modül> --from <tanım.json>
@@ -52,6 +60,8 @@ Kullanım:
                     Üretilmiş kaydı yeni tanıma taşır: alan, durum, düğme, seçenek ekler; yeni migration yazar.
                     Elle eklenen kod kalır. --backfill mevcut kayıtlara yazılacak değerdir;
                     satır alanı için anahtar "lines.<alan>" olur.
+  atlas make:page <modül> --from <sayfa.json> [--update]
+                    Sayfa tasarımı: bölüm, kutucuk, tablo, grafik, süzgeç; ekranda /_dev/builder üzerinden çizilir
   atlas make:settings <modül> --fields "<alanlar>" [--label "Depo ayarları"]
                     Şirket bazında tek kayıtlık ayarlar: tablo, sorgu, komut, ekran, izin ve menü.
   atlas make:settings <modül> --from <tanım.json> [--update]
@@ -236,6 +246,10 @@ export function run(argv: readonly string[], io: CliIo): number {
             approvals: text(flags.approval) === undefined ? undefined : parseApprovals(text(flags.approval)!),
             calls: parseJson<Record<string, CallInput>>('calls', text(flags.calls)),
             access: accessFlags(flags),
+            output: defined({
+              export: flags.export === true ? true : undefined,
+              reports: parseJson<ReportInput[]>('reports', text(flags.reports)),
+            }),
             lines: text(flags.lines),
             linesLabel: text(flags['lines-label']),
             lineAmount: text(flags['line-amount']),
@@ -243,6 +257,13 @@ export function run(argv: readonly string[], io: CliIo): number {
             seeds: text(flags.seeds) === undefined ? undefined : parseSeeds(text(flags.seeds)!),
           }),
         })
+        break
+      }
+      case 'make:page': {
+        const from = text(flags.from)
+        if (!args[0] || !from) throw new PlanError('kullanım: atlas make:page <modül> --from sayfa.json [--update]')
+        const target = { root: io.cwd, module: args[0], page: readPageInput(readFrom(io, from)), ...defined({ addons: text(flags.addons) }) }
+        plan = flags.update ? updatePageFrom(target) : makePageFrom(target)
         break
       }
       case 'make:settings': {

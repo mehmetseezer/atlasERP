@@ -1,0 +1,73 @@
+{{-- Module builder · sayfa tasarımı: palet, tuval, özellik paneli. Kapsam: axPageBuilder (packages/ui/js) --}}
+@let(update = design.mode === 'update')
+@let(title = update ? design.page.title : 'Yeni sayfa')
+@let(data = [['stat-card', 'ti ti-gauge'], ['data-table', 'ti ti-table'], ['chart', 'ti ti-chart-bar'], ['form-field', 'ti ti-filter']])
+@let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))
+@component('ui::components/layout')
+  <div x-data="axPageBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: title, active: true }],
+      groups: [
+        { caption: 'Sayfa', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] },
+        { caption: 'Düzen', items: [{ text: 'Geri al', icon: 'ti ti-arrow-back-up', attributes: { '@click': 'undo()', ':disabled': '!history.length', 'data-testid': 'page-undo' } }] }
+      ]
+    })
+    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Module builder', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
+    @include('pages/builder/partials/_error')
+    <form x-ref="drawing" method="POST" action="{{ links.canvas }}" data-turbo-frame="page-canvas" data-no-guard hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="payload" />
+    </form>
+
+    <div class="ax-designer">
+      <aside class="ax-designer__panel" aria-label="Bloklar">
+        <h2 class="ax-builder__title">Bloklar</h2>
+        <div class="ax-designer__palette" x-ref="palette" data-testid="page-palette">
+          <button type="button" class="ax-designer__item" data-new="section" @click="add('section')"><i class="ti ti-layout-grid" aria-hidden="true"></i>Bölüm</button>
+          @each(entry in data)
+            <button type="button" class="ax-designer__item" data-new="{{ entry[0] }}" @click="add('{{ entry[0] }}')" {{ design.sources.length ? '' : 'disabled' }}><i class="{{ entry[1] }}" aria-hidden="true"></i>{{ design.palette[entry[0]]?.label || 'Süzgeç alanı' }}</button>
+          @end
+          @each((block, type) in design.palette)
+            @if(block.props.length)
+              <button type="button" class="ax-designer__item" data-new="{{ type }}" @click="add('{{ type }}')"><i class="{{ block.icon }}" aria-hidden="true"></i>{{ block.label }}</button>
+            @end
+          @end
+        </div>
+        @if(!design.sources.length)
+          <p class="ax-muted" style="margin: 0">Veri blokları için önce modüle bir kayıt türü ekleyin.</p>
+        @end
+      </aside>
+
+      <div x-ref="canvas" @click="pick($event)" data-testid="page-canvas" style="min-width: 0">
+        <turbo-frame id="page-canvas"></turbo-frame>
+      </div>
+
+      <aside class="ax-designer__panel" aria-label="Özellikler" data-testid="page-properties">
+        <template x-if="!node">
+          <div style="display: grid; gap: 10px">
+            <h2 class="ax-builder__title">Sayfa</h2>
+            @!component('ui::components/input', { id: 'p-title', label: 'Sayfa adı', required: true, placeholder: 'Genel bakış', attributes: { 'x-model': 'head.title', 'x-on:input': 'titleChanged()' } })
+            @!component('ui::components/input', { id: 'p-id', label: 'Kod', required: true, readonly: update, hint: update ? '' : 'Adres ve izin adı; sonradan değişmez.', attributes: { 'x-model': 'head.id', 'x-on:input': 'autoId = false' } })
+            @!component('ui::components/input', { id: 'p-icon', label: 'Menü simgesi', placeholder: 'ti ti-layout-dashboard', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
+            <p class="ax-muted" style="margin: 0">Blokları tuvale sürükleyin ya da tıklayarak ekleyin. Düzenlemek için bloğu seçin.</p>
+          </div>
+        </template>
+        <template x-if="node">
+          <div style="display: grid; gap: 10px" :key="node.key">
+            <h2 class="ax-builder__title" x-text="nodeLabel(node)"></h2>
+            <div class="ax-builder__row">
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'shift(-1)', 'aria-label': 'Öne al', 'title': 'Öne al' } })
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'shift(1)', 'aria-label': 'Arkaya al', 'title': 'Arkaya al' } })
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-copy', attributes: { '@click': 'duplicate()', 'aria-label': 'Çoğalt', 'title': 'Çoğalt' } })
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'drop()', 'aria-label': 'Bloğu sil', 'title': 'Bloğu sil', 'data-testid': 'page-drop' } })
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'at = ""; mark()', 'aria-label': 'Seçimi bırak', 'title': 'Seçimi bırak' } })
+            </div>
+            @include('pages/builder/partials/_block')
+          </div>
+        </template>
+      </aside>
+    </div>
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

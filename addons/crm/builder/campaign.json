@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "campaign",
+  "plural": "campaigns",
+  "label": "Kampanya",
+  "pluralLabel": "Kampanyalar",
+  "icon": "ti ti-rocket",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "channel",
+      "type": "select",
+      "required": true,
+      "label": "Kanal",
+      "options": [
+        {
+          "value": "email",
+          "label": "E-posta"
+        },
+        {
+          "value": "fair",
+          "label": "Fuar"
+        },
+        {
+          "value": "ads",
+          "label": "Reklam"
+        },
+        {
+          "value": "phone",
+          "label": "Telefon"
+        }
+      ]
+    },
+    {
+      "name": "startsOn",
+      "type": "date",
+      "label": "Başlangıç"
+    },
+    {
+      "name": "endsOn",
+      "type": "date",
+      "label": "Bitiş"
+    },
+    {
+      "name": "budget",
+      "type": "money",
+      "label": "Bütçe"
+    }
+  ],
+  "states": [
+    {
+      "id": "planned",
+      "label": "Planlandı"
+    },
+    {
+      "id": "active",
+      "label": "Yayında",
+      "editable": true
+    },
+    {
+      "id": "done",
+      "label": "Bitti"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "Başlat",
+      "from": [
+        "planned"
+      ],
+      "to": "active"
+    },
+    {
+      "id": "finish",
+      "label": "Bitir",
+      "from": [
+        "active"
+      ],
+      "to": "done"
+    }
+  ]
+}

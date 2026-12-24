@@ -99,6 +99,10 @@ olarak hesaplar ve kuruşa yuvarlar. `--line-totals` verilen alanları toplar; t
 görünür. Bölümün adı `--lines-label` ile değişir. Geçişin sonundaki `!` düğmeyi yalnızca belge tamken çalıştırır (en az bir
 satır); durumu olmayan belgede aynı denetim kaydederken yapılır. Bir belgede en çok 500 satır olur.
 
+**Durum kuralları.** Tanım dosyasında ve arayüzde: durumda `"editable": true` kaydın o durumda da düzenlenmesini sağlar
+(silme yalnızca ilk durumdadır); düğmede `"requireFields": ["lostReasonId"]` alanlar boşken düğmeyi çalıştırmaz. Olayla
+gelen geçişte alan boşsa durum değişmez, etkinliğe not düşülür.
+
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.
 
@@ -127,13 +131,39 @@ npm run atlas -- make:entity service order --label "Servis fişi" --plural-label
 | `--lookups` | Bağlı kaydın alanları kayıt ekranında; görme izni olmayan kullanıcıda gizlenir |
 | `--calls` | Düğme başka modülün komutunu aynı işlemde çalıştırır: komut hata verirse durum da değişmez |
 | `--listens` | Olay gelince kaydı günceller (`update`) ya da yeni kayıt açar (`create`); aynı olay bir kez işlenir |
-| `--panels` | Kayıtlar başka modülün ekranında liste olarak görünür |
+| `--panels` | Kayıtlar başka kaydın ekranında (bu modülde ya da başka modülde) liste olarak görünür |
 | `--panel-slot` | Kaydın ekranı başka modüllerin panellerine açılır; sonradan kapatılamaz |
 | `--approval` | Düğme önce Sistem yönetimi › Onay kuralları'na sorulur (belge türü `<modül>.<kayıt>-<düğme>`). Eşleşen kural varsa kayıt "Onay bekliyor" olur; onaylanınca ilerler, reddedilince eski durumuna nedeniyle döner |
 
-Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir. Bağımlılık kuralları (Modül Kitapçığı Bölüm 1) aynen
+Değerler `$alan`, `$line.alan`, `$today` ya da sabit metindir; `roles[]` gibi tek değerli listede sabitler virgülle ayrılır.
+Çağrıya `"once":true` eklenirse sonuç alanı dolu kayıtta komut çalışmaz. Satırsız kayıttan açılan belgenin satırları boş gelir.
+Hedef komutun alan hataları, değerin geldiği alanın adıyla gösterilir. Bağımlılık kuralları (Modül Kitapçığı Bölüm 1) aynen
 geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
 `contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
+
+**Raporlar ve dışa aktarma.** `--export` listeye "Dışa aktar" (CSV) düğmesini, `--reports` ölçütlü rapor ekranını ekler:
+dönem, süzgeç, gruplama, grafik, toplam ve aynı ölçütlerle CSV.
+
+```
+npm run atlas -- make:entity service order … \
+  --reports '[{"id":"summary","label":"Servis özeti","date":"openedOn","groups":["partnerId","month"],"totals":["amountTotal"]}]'
+```
+
+`filters`, `groups` ve `totals` verilmezse kaydın uygun bütün alanlarından gelir; `date` verilmezse açılış tarihine bakılır.
+Seçenek, bağlantı, evet/hayır ve durum süzülür; bunlar, metin alanları ve ay (`month`) gruplanır; sayılar, tutarlar ve satır
+toplamları toplanır. İzinler ayrıdır (`….report`, `….export`). Kâr ya da yaşlandırma gibi hesaplar iş kuralıdır, üretilen
+`application/<kayıt>-reports.ts` içindeki `RULES` tablosuna elle eklenir. Satır alanına göre gruplama üretilmez. Listeden
+dışa aktarma bütün kayıtları verir, süzülmüş CSV rapordan alınır.
+
+**Sayfa tasarımı.** `/_dev/builder` ekranında modülün "Yeni sayfa" düğmesi sürükle-bırak tasarım ekranını açar: bölüm,
+kutucuk, tablo, grafik, süzgeç alanı ve hazır bloklar (uyarı, düğme gibi). Tuval, sayfanın kendisiyle aynı Edge
+partial'larıyla ve gerçek kayıtlarla çizilir. Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; komut
+satırından `make:page <modül> --from sayfa.json [--update]` aynı işi yapar.
+
+Kaynaklar modülün ve bağımlı olabileceği modüllerin liste sorgularıdır. Sayfanın izni (`<modül>.<sayfa>-page.read`) ve her
+kaynağın kendi izni denetlenir; kaynağı göremeyen kullanıcıda blok gizlenir. Elle yazılmış modüllerin alanları
+sözleşmedeki adlarıyla listelenir, sayı ve tarih alanı addan tanınır. Blok türleri `packages/ui/registry.json` içindeki
+`page` alanından gelir. Sayfaların neden kaynak kodda durduğu ADR-0014'tedir.
 
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
@@ -311,7 +341,7 @@ packages/
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
   testing/         test harness: otomatik tenancy testi (@atlas/testing)
-addons/            iş modülleri
+addons/            iş modülleri (crm tümüyle builder ile üretildi: docs/builder-eksikleri.md)
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
 var/               çalışma verisi (git dışı)

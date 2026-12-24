@@ -1,0 +1,44 @@
+{{-- Dışa aktarma ve raporlar. Kapsam: axModuleBuilder (module_builder_reports.js) --}}
+<label class="ax-switch">
+  <input type="checkbox" role="switch" x-model="hasExport" :disabled="exportExisting || reports.length > 0" data-testid="builder-export" />
+  <span class="ax-check__text">
+    <span>Liste dışa aktarılır (CSV)</span>
+    <span class="ax-check__desc">Listeye "Dışa aktar" düğmesi ve ayrı izni eklenir. Sonradan kapatılamaz.</span>
+  </span>
+</label>
+<div style="display: grid; gap: 12px; margin-top: 12px" data-testid="builder-reports">
+  <template x-for="(r, i) in reports" :key="r.key">
+    <div class="ax-builder__card">
+      <div class="ax-builder__row">
+        <div style="width: 260px">
+          @!component('ui::components/input', { size: 'sm', placeholder: 'Rapor adı', attributes: cell('r.label', 'Rapor adı', { ':id': 'r.key + "-label"', 'x-on:input': 'reportLabelChanged(r)' }) })
+        </div>
+        <div style="width: 180px">
+          @!component('ui::components/input', { size: 'sm', placeholder: 'rapor-kodu', attributes: cell('r.id', 'Rapor kodu', { ':id': 'r.key + "-id"', ':readonly': 'r.existing', 'x-on:input': 'r.auto = false' }) })
+        </div>
+        <span class="ax-muted">Dönem</span>
+        <div style="width: 200px">
+          @component('ui::components/select', { size: 'sm', attributes: cell('r.date', 'Dönem tarihi', { ':id': 'r.key + "-date"' }) })
+            <template x-for="x in reportChoices('date')" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === r.date"></option></template>
+          @end
+        </div>
+        <span style="flex: 1"></span>
+        @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(reports, i)', 'x-show': 'canRemoveReport()', 'aria-label': 'Raporu sil', 'title': 'Raporu sil' } })
+      </div>
+      @each(part in [{ id: 'filters', label: 'Süzgeçler' }, { id: 'groups', label: 'Gruplama' }, { id: 'totals', label: 'Toplamlar' }])
+        <div class="ax-builder__row" role="group" aria-label="{{ part.label }}" x-show="reportChoices('{{ part.id }}').length">
+          <span class="ax-muted ax-builder__lead">{{ part.label }}</span>
+          <template x-for="x in reportChoices('{{ part.id }}')" :key="x.value">
+            <label class="ax-check">
+              <input type="checkbox" :value="x.value" x-model="r.{{ part.id }}" />
+              <span class="ax-check__text"><span x-text="x.label"></span></span>
+            </label>
+          </template>
+        </div>
+      @end
+    </div>
+  </template>
+</div>
+<div class="ax-builder__add">
+  @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Rapor ekle', attributes: { '@click': 'addReport()', 'data-testid': 'builder-report-add' } })
+</div>

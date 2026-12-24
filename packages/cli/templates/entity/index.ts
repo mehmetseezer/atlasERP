@@ -23,7 +23,10 @@ import {
   commandInput,
   detailType,
   foreignImports,
+  editableStates,
+  hasRequired,
   machineName,
+  requiredFields,
   numberField,
   parentColumn,
   queryName,
@@ -145,7 +148,7 @@ export type ${statusType(c)} = ${m.states.map((st) => q(st.id)).join(' | ')}
  * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
  */
 export const ${machineName(c)} = {
-  initial: ${q(m.initial)},
+  initial: ${q(m.initial)},${editableStates(c).length ? `\n  /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */\n  editable: [${[m.initial, ...editableStates(c)].map(q).join(', ')}],` : ''}
   states: [
 ${m.states.map((st) => `    { id: ${q(st.id)}, label: ${q(st.label)} },`).join('\n')}
   ],
@@ -153,7 +156,7 @@ ${m.states.map((st) => `    { id: ${q(st.id)}, label: ${q(st.label)} },`).join('
 ${m.transitions.map((t) => `    { id: ${q(t.id)}, label: ${q(t.label)}, from: [${t.from.map(q).join(', ')}], to: ${q(t.to)}, group: ${q(t.group ?? 'Süreç')}${c.lines ? `, requireLines: ${t.requireLines === true}` : ''} },`).join('\n')}
   ],
 } as const satisfies {
-  initial: ${statusType(c)}
+  initial: ${statusType(c)}${editableStates(c).length ? `\n  editable: readonly ${statusType(c)}[]` : ''}
   states: ReadonlyArray<{ id: ${statusType(c)}; label: string }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ${statusType(c)}[]; to: ${statusType(c)}; group: string${c.lines ? '; requireLines: boolean' : ''} }>
 }
@@ -440,16 +443,29 @@ ${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before
     ? `
 const statusLabel = (id: string) => ${machineName(c)}.states.find((st) => st.id === id)?.label ?? id
 
-/** Kayıt yalnızca başlangıç durumundayken düzenlenir ve silinir. */
+${
+        editableStates(c).length
+          ? `function assertEditable(row: ${c.pascal}Row) {
+  if (!(${machineName(c)}.editable as readonly string[]).includes(row.status))
+    throw new ValidationError(\`"\${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.\`, [])
+}`
+          : `/** Kayıt yalnızca başlangıç durumundayken düzenlenir ve silinir. */
 function assertEditable(row: ${c.pascal}Row) {
   if (row.status !== ${machineName(c)}.initial)
     throw new ValidationError(
       \`Yalnızca "\${statusLabel(${machineName(c)}.initial)}" durumundaki kayıt değiştirilebilir (şu an: \${statusLabel(row.status)}).\`,
       []
     )
+}`
+      }
+
+${editableStates(c).length ? `/** Silme yalnızca başlangıç durumunda. */
+function assertDeletable(row: ${c.pascal}Row) {
+  if (row.status !== ${machineName(c)}.initial)
+    throw new ValidationError(\`Yalnızca "\${statusLabel(${machineName(c)}.initial)}" durumundaki kayıt silinebilir (şu an: \${statusLabel(row.status)}).\`, [])
 }
 
-${step ? `${stepApplication(c).trimStart()}\n` : ''}/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+` : ''}${requiredFields(c)}${step ? `${stepApplication(c).trimStart()}\n` : ''}/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
   table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}${actions ? `\n  actions: ${c.pascal}Actions,` : ''}
   command: CommandHandlerRegistration<{ id: string; version: number }, ${detailType(c)}>['command'],
@@ -476,7 +492,7 @@ function transition(
       const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version })
       ctx.audit.resource(RESOURCE, before.id)
       return ${result('after')}`
-          : `${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
+          : `${hasRequired(c) ? '\n      assertFilled(before, id)' : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
@@ -638,7 +654,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(row)' : ''}
+      if (!row) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? `\n      ${editableStates(c).length ? 'assertDeletable' : 'assertEditable'}(row)` : ''}
       try {${L ? `\n        await lines.delete({ ${parentColumn(c)}: row.id })` : ''}
         await table.delete({ id: row.id })
       } catch (error) {
@@ -895,15 +911,29 @@ const approvalState = (d: ${detailType(c)}) =>
       : null
 `
       : ''
+  }${
+    c.output.export
+      ? `
+/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
+async function outputs(ctx: HttpRequestContext) {
+  const [${c.output.reports.length ? 'canReport, ' : ''}canExport] = await Promise.all([${c.output.reports.length ? `ctx.can(${q(perm(c, 'report'))}), ` : ''}ctx.can(${q(perm(c, 'export'))})])
+  return [
+${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon: 'ti ti-chart-bar', href: ctx.url(\`\${PREFIX}.report-${r.id}\`) }] : []),\n`).join('')}    ...(canExport
+      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(\`\${PREFIX}.export\`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      : []),
+  ]
+}
+`
+      : ''
   }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate]${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
+  const [rows, [canCreate]${c.output.export ? ', reports' : ''}${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
     ctx.queries.ask(List${c.pluralPascal}, {}),
-    can(ctx),${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
+    can(ctx),${c.output.export ? '\n    outputs(ctx),' : ''}${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
   ])
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
+    canCreate,${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
     rows: rows.map((d) => ({
       id: d.id,
       cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],
@@ -930,7 +960,7 @@ async function form(
   }${
     m
       ? `
-  const open = !record || record.status === ${M}.initial
+  const open = !record || ${editableStates(c).length ? `(${M}.editable as readonly string[]).includes(record.status)` : `record.status === ${M}.initial`}
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }`
       : ''
   }${L ? `\n  const editable = ${editable}` : ''}${
@@ -958,7 +988,7 @@ async function form(
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-      deletable: !!record && canDelete${m ? ' && open' : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}
+      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
@@ -1114,7 +1144,7 @@ export function listView(c: EntityContext): string {
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: ${q(c.pluralLabel)}, active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []
+    groups: ${c.output.export ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${c.output.export ? "), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]" : ''}
   })${
     c.seeds?.length
       ? `

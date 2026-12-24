@@ -108,6 +108,8 @@ export const ListTaxOffices = defineQuery<
   { readonly cityCode?: string; readonly includeInactive?: boolean },
   TaxOfficeDto[]
 >('base.list-tax-offices.v1')
+/** Başka modülün kaydına bağlanan vergi dairesi: pasif olan da okunur. */
+export const GetTaxOffice = defineQuery<{ readonly id: string }, TaxOfficeDto>('base.get-tax-office.v1')
 export const ListBanks = defineQuery<{ readonly includeInactive?: boolean }, BankDto[]>('base.list-banks.v1')
 export const ListUomCategories = defineQuery<Record<string, never>, UomCategoryDto[]>('base.list-uom-categories.v1')
 export const ListUoms = defineQuery<{ readonly categoryCode?: string; readonly includeInactive?: boolean }, UomDto[]>(

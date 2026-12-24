@@ -1,0 +1,31 @@
+{{-- Müşteri ilişkileri · Kayıp nedenleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kayıp nedenleri', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kayıp nedeni', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])] }] : []
+  })
+  @if(loadable)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: 'Kayıp nedenleri', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kayıp nedenleri' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Kullanımda</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-x', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kayıp nedeni" düğmesiyle açın.' })
+  @end
+@end

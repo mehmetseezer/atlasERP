@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "name": "source",
+  "plural": "sources",
+  "label": "Kaynak",
+  "pluralLabel": "Kaynaklar",
+  "icon": "ti ti-world",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "options": [
+        {
+          "value": "web",
+          "label": "Web formu"
+        },
+        {
+          "value": "fair",
+          "label": "Fuar"
+        },
+        {
+          "value": "phone",
+          "label": "Telefon"
+        },
+        {
+          "value": "campaign",
+          "label": "Kampanya"
+        },
+        {
+          "value": "referral",
+          "label": "Referans"
+        }
+      ]
+    }
+  ],
+  "seeds": [
+    {
+      "code": "WEB",
+      "name": "Web formu",
+      "kind": "web"
+    },
+    {
+      "code": "FUAR",
+      "name": "Fuar",
+      "kind": "fair"
+    },
+    {
+      "code": "TEL",
+      "name": "Telefon",
+      "kind": "phone"
+    },
+    {
+      "code": "KMP",
+      "name": "Kampanya",
+      "kind": "campaign"
+    },
+    {
+      "code": "REF",
+      "name": "Referans",
+      "kind": "referral"
+    }
+  ]
+}

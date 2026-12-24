@@ -15,6 +15,8 @@ import { APPROVAL_PENDING } from '../../src/machine.ts'
 import {
   contractsPackage,
   detailType,
+  hasRequired,
+  missingName,
   machineName,
   queryName,
   relationName,
@@ -316,7 +318,7 @@ export async function apply${c.pascal}Step(
   id: ${T},
   options: { readonly version?: number${approvals.length ? '; readonly approved?: boolean' : ''} } = {}
 ): Promise<${c.pascal}Row> {
-  const step = ${M}.transitions.find((t) => t.id === id)!${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
+  const step = ${M}.transitions.find((t) => t.id === id)!${hasRequired(c) ? '\n  assertFilled(before, id)' : ''}${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
   const save = async (values: Partial<${c.pascal}Row>): Promise<${c.pascal}Row> => {
     const patch = { ...values, updated_at: ctx.now().toISOString() }
     const version = await s.table.updateVersioned({ id: before.id }, options.version ?? before.version, patch)
@@ -363,7 +365,7 @@ export function actionsAdapter(c: EntityContext): string {
  * ${c.pluralLabel}: düğmelerin başka modüllerdeki işi (üreten: atlas make:entity). Komutlar çağıranın
  * transaction'ına katılır: biri hata verirse durum da değişmez.
  */
-${approvals.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}type CommandBus } from '@atlas/sdk'
+${approvals.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}${calls.length ? 'withInputLabels, ' : ''}type CommandBus } from '@atlas/sdk'
 ${imports.join('\n')}
 import type { ${c.pascal}Actions } from '../../application/${c.name}.ts'
 ${
@@ -420,8 +422,9 @@ ${amounts.map((a) => `      ${q(a.documentType)}: [record.${a.amount}, ${q(a.cur
     switch (id) {
 ${calls
   .map((x) => {
-    const dispatch = `await commands().dispatch(${alias(c, x.module, x.const)}, ${x.expression})`
-    return `      case ${q(x.transition)}:${x.result ? `\n        return (${dispatch}).id` : `\n        ${dispatch}\n        return undefined`}`
+    const labels = `{ ${x.labels.map(([path, label]) => `${q(path)}: ${q(label)}`).join(', ')} }`
+    const dispatch = `await withInputLabels(${labels}, () => commands().dispatch(${alias(c, x.module, x.const)}, ${x.expression}))`
+    return `      case ${q(x.transition)}:${x.once ? `\n        // Alan doluysa var olan kayıt kullanılır.\n        if (record.${x.result!.name}) return undefined` : ''}${x.result ? `\n        return (${dispatch}).id` : `\n        ${dispatch}\n        return undefined`}`
   })
   .join('\n')}
       default:
@@ -444,7 +447,10 @@ export function eventsApplication(c: EntityContext): string {
   const stepped = hasSteppedEvents(c)
   const T = transitionType(c)
   const params = `table: ScopedTable<${c.pascal}Row>${stepped && c.lines ? `, lines: ScopedTable<${lineRow(c)}>` : ''}${stepped && hasActions(c) ? `, actions: ${c.pascal}Actions` : ''}`
-  const applied = [...(stepped ? [`apply${c.pascal}Step`] : []), ...(approval ? [`${c.pascal}Approvals`] : []), ...(stepped && hasActions(c) ? [`type ${c.pascal}Actions`] : []), `type ${c.pascal}Row`, ...(steps ? [`type ${T}`] : [])]
+  // Zorunlu alanı boş kayıtta olay yeniden denenmez; kullanıcı görsün diye etkinliğe yazılır.
+  const checked = stepped && hasRequired(c)
+  const blocked = checked ? "${missing.length ? `yapılamadı; boş alanlar: ${missing.join(', ')}` : 'bu durumda yapılamadı'}." : 'bu durumda yapılamadı.'
+  const applied = [...(stepped ? [`apply${c.pascal}Step`] : []), ...(checked ? [missingName(c)] : []), ...(approval ? [`${c.pascal}Approvals`] : []), ...(stepped && hasActions(c) ? [`type ${c.pascal}Actions`] : []), `type ${c.pascal}Row`, ...(steps ? [`type ${T}`] : [])]
   const deps = `{ table${stepped && c.lines ? ', lines' : ''}${stepped && hasActions(c) ? ', actions' : ''} }`
   return `/**
  * ${c.pluralLabel}: olay tüketicilerinin iç komutları (üreten: atlas make:entity). Yalnızca sistem kimliği
@@ -507,10 +513,11 @@ ${
         if (input.transition) {
           const step = ${M}.transitions.find((t) => t.id === input.transition)!
           // Geç ya da ikinci kez gelen olay: kayıt geçişin kaynağında değilse durum değişmez.
-          if (${approval ? `current.status !== ${q(APPROVAL_PENDING)} && ` : ''}(step.from as readonly string[]).includes(current.status))
+          ${checked ? `const missing = (step.from as readonly string[]).includes(current.status) ? ${missingName(c)}(current, step.id) : []
+          ` : ''}if (${approval ? `current.status !== ${q(APPROVAL_PENDING)} && ` : ''}(step.from as readonly string[]).includes(current.status)${checked ? ' && !missing.length' : ''})
             await apply${c.pascal}Step(${deps}, ctx, current, step.id)
           else if (current.status !== step.to)
-            await ctx.activity.note(RESOURCE, id, \`\${input.event} geldi; "\${step.label}" bu durumda yapılamadı.\`)
+            await ctx.activity.note(RESOURCE, id, \`\${input.event} geldi; "\${step.label}" ${blocked}\`)
         }`
             : ''
         }

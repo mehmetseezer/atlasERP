@@ -1,0 +1,36 @@
+{{-- Müşteri ilişkileri · Aktiviteler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Aktiviteler', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aktivite', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Aktiviteler', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Aktiviteler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Tür</th>
+        <th scope="col">Konu</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Sahip</th>
+        <th scope="col">Fırsat</th>
+        <th scope="col">Aday</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni aktivite" düğmesiyle açın.' })
+  @end
+@end

@@ -1,0 +1,8 @@
+{{-- Sayfa tasarımının tuvali: üretilen sayfayla aynı görünüm (ui::page/nodes), seçilebilir ve sürüklenebilir --}}
+<turbo-frame id="page-canvas">
+  @if(sampled.length)
+    @!component('ui::components/alert', { variant: 'info', message: 'Örnek veri: ' + sampled.join(', ') + '. Modül kurulup sunucu yeniden başlayınca gerçek kayıtlar görünür.', layout: 'singleline' })
+    <div style="height: 8px"></div>
+  @end
+  @!component('ui::page/nodes', { nodes: nodes, path: '', design: true })
+</turbo-frame>

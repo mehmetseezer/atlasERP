@@ -9,6 +9,7 @@ import { buildMachine, type ApprovalInput, type CallInput, type Machine } from '
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
+import type { OutputInput } from './reports.ts'
 
 export const DEFINITION_VERSION = 1
 
@@ -22,7 +23,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition extends AccessInput {
+export interface EntityDefinition extends AccessInput, OutputInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -31,7 +32,7 @@ export interface EntityDefinition extends AccessInput {
   readonly pluralLabel?: string
   readonly icon?: string
   readonly fields: readonly FieldInput[]
-  readonly states?: ReadonlyArray<{ readonly id: string; readonly label?: string }>
+  readonly states?: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean }>
   readonly transitions?: ReadonlyArray<{
     readonly id: string
     readonly label?: string
@@ -39,6 +40,7 @@ export interface EntityDefinition extends AccessInput {
     readonly to: string
     readonly group?: string
     readonly requireLines?: boolean
+    readonly requireFields?: readonly string[]
     readonly approval?: ApprovalInput
     readonly call?: CallInput
   }>
@@ -129,10 +131,12 @@ export function readDefinition(text: string): EntityDefinition {
     'listens?': 'array',
     'panelSlot?': 'boolean',
     'panels?': 'array',
+    'export?': 'boolean',
+    'reports?': 'array',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
-  list(d.states).forEach((s, i) => shape(`states[${i}]`, s, { 'id': 'string', 'label?': 'string' }))
+  list(d.states).forEach((s, i) => shape(`states[${i}]`, s, { 'id': 'string', 'label?': 'string', 'editable?': 'boolean' }))
   list(d.transitions).forEach((t, i) => {
     const step = shape(`transitions[${i}]`, t, {
       'id': 'string',
@@ -141,14 +145,17 @@ export function readDefinition(text: string): EntityDefinition {
       'to': 'string',
       'group?': 'string',
       'requireLines?': 'boolean',
+      'requireFields?': 'array',
       'approval?': 'object',
       'call?': 'object',
     })
     if (step.approval) shape(`transitions[${i}].approval`, step.approval, { 'amount?': 'string', 'currency?': 'string' })
     if (step.call) {
-      const call = shape(`transitions[${i}].call`, step.call, { 'command': 'string', 'input': 'object', 'result?': 'string' })
+      const call = shape(`transitions[${i}].call`, step.call, { 'command': 'string', 'input': 'object', 'result?': 'string', 'once?': 'boolean' })
       checkTexts(`transitions[${i}].call.input`, call.input)
     }
+    if (!list(step.requireFields).every((x) => typeof x === 'string'))
+      throw new PlanError(`transitions[${i}].requireFields: metin listesi olmalı`)
     if (!list(step.from).every((x) => typeof x === 'string'))
       throw new PlanError(`transitions[${i}].from: metin listesi olmalı`)
   })
@@ -163,6 +170,7 @@ export function readDefinition(text: string): EntityDefinition {
     shape(`panels[${i}]`, p, { 'slot': 'string', 'input': 'string', 'field': 'string', 'title?': 'string' })
   )
   checkListens(d.listens)
+  checkReports(d.reports)
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -187,6 +195,15 @@ export function checkListens(listens: unknown): void {
     list(listen.when).forEach((w, j) => shape(`${at}.when[${j}]`, w, { 'path': 'string', 'equals': 'string' }))
     if (listen.match) shape(`${at}.match`, listen.match, { 'path': 'string', 'field': 'string' })
     if (listen.set) checkTexts(`${at}.set`, listen.set)
+  })
+}
+
+function checkReports(reports: unknown): void {
+  list(reports).forEach((r, i) => {
+    const at = `reports[${i}]`
+    const report = shape(at, r, { 'id': 'string', 'label?': 'string', 'date?': 'string', 'filters?': 'array', 'groups?': 'array', 'totals?': 'array' })
+    for (const key of ['filters', 'groups', 'totals'])
+      if (!list(report[key]).every((x) => typeof x === 'string')) throw new PlanError(`${at}.${key}: metin listesi olmalı`)
   })
 }
 
@@ -216,6 +233,11 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   if (!!d.states?.length !== !!d.transitions?.length)
     throw new FieldSpecError('--states ve --transitions birlikte verilmeli')
   const machine = d.states?.length ? buildMachine(d.states, d.transitions!) : undefined
+  for (const t of machine?.transitions ?? [])
+    for (const name of t.requireFields ?? []) {
+      const f = fields.find((x) => x.name === name)
+      if (!f || f.type === 'bool') throw new FieldSpecError(`"${t.id}": "${name}" zorunlu tutulabilen bir alan değil`)
+    }
   if (machine && fields.some((f) => f.name === 'status'))
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
   if (d.seeds?.length) checkSeeds(fields, d.seeds)

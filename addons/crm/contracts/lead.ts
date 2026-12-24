@@ -1,0 +1,115 @@
+/** Adaylar sözleşmeleri (üreten: atlas make:entity). */
+import { defineCommand, defineQuery } from '@atlas/sdk'
+
+export interface LeadDto {
+  readonly id: string
+  readonly number: string
+  readonly title: string
+  readonly companyName: string
+  readonly contactName: string
+  readonly email: string
+  readonly phone: string
+  readonly taxNumber: string
+  readonly taxOfficeId: string | null
+  readonly sourceId: string | null
+  readonly campaignId: string | null
+  readonly ownerId: string | null
+  readonly score: number | null
+  readonly consentMarketing: boolean
+  readonly disqualifyReason: string
+  readonly partnerId: string | null
+  readonly opportunityId: string | null
+  readonly stageId: string | null
+  readonly status: LeadStatus
+  readonly version: number
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface LeadInput {
+  readonly title: string
+  readonly companyName: string
+  readonly contactName?: string
+  readonly email?: string
+  readonly phone?: string
+  readonly taxNumber?: string
+  readonly taxOfficeId?: string
+  readonly sourceId?: string
+  readonly campaignId?: string
+  readonly ownerId?: string
+  readonly score?: number
+  readonly consentMarketing?: boolean
+  readonly disqualifyReason?: string
+  readonly partnerId?: string
+  readonly opportunityId?: string
+  readonly stageId?: string
+}
+
+/** İzin: crm.lead.read */
+export const ListLeads = defineQuery<Record<string, never>, LeadDto[]>('crm.list-leads.v1')
+/** İzin: crm.lead.read */
+export const GetLead = defineQuery<{ readonly id: string }, LeadDto>('crm.get-lead.v1')
+/** İzin: crm.lead.create */
+export const CreateLead = defineCommand<LeadInput, LeadDto>('crm.create-lead.v1')
+/** İzin: crm.lead.update. Eşzamanlı düzenlemeye karşı version zorunludur. */
+export const UpdateLead = defineCommand<
+  LeadInput & { readonly id: string; readonly version: number },
+  LeadDto
+>('crm.update-lead.v1')
+/** İzin: crm.lead.delete */
+export const DeleteLead = defineCommand<{ readonly id: string }, void>('crm.delete-lead.v1')
+
+export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'disqualified'
+
+/**
+ * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
+ * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
+ */
+export const LeadMachine = {
+  initial: 'new',
+  /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
+  editable: ['new', 'contacted', 'qualified'],
+  states: [
+    { id: 'new', label: 'Yeni' },
+    { id: 'contacted', label: 'Görüşüldü' },
+    { id: 'qualified', label: 'Nitelikli' },
+    { id: 'converted', label: 'Dönüştürüldü' },
+    { id: 'disqualified', label: 'Elendi' },
+  ],
+  transitions: [
+    { id: 'contact', label: 'Görüşüldü', from: ['new'], to: 'contacted', group: 'Süreç' },
+    { id: 'qualify', label: 'Cariye dönüştür', from: ['contacted'], to: 'qualified', group: 'Süreç' },
+    { id: 'convert', label: 'Fırsat aç', from: ['qualified'], to: 'converted', group: 'Süreç' },
+    { id: 'disqualify', label: 'Ele', from: ['new', 'contacted', 'qualified'], to: 'disqualified', group: 'Süreç' },
+  ],
+} as const satisfies {
+  initial: LeadStatus
+  editable: readonly LeadStatus[]
+  states: ReadonlyArray<{ id: LeadStatus; label: string }>
+  transitions: ReadonlyArray<{ id: string; label: string; from: readonly LeadStatus[]; to: LeadStatus; group: string }>
+}
+
+/** İzin: crm.lead.contact. Görüşüldü: new → contacted */
+export const ContactLead = defineCommand<{ readonly id: string; readonly version: number }, LeadDto>(
+  'crm.contact-lead.v1'
+)
+
+/** İzin: crm.lead.qualify. Cariye dönüştür: contacted → qualified */
+export const QualifyLead = defineCommand<{ readonly id: string; readonly version: number }, LeadDto>(
+  'crm.qualify-lead.v1'
+)
+
+/** İzin: crm.lead.convert. Fırsat aç: qualified → converted */
+export const ConvertLead = defineCommand<{ readonly id: string; readonly version: number }, LeadDto>(
+  'crm.convert-lead.v1'
+)
+
+/** İzin: crm.lead.disqualify. Ele: new | contacted | qualified → disqualified */
+export const DisqualifyLead = defineCommand<{ readonly id: string; readonly version: number }, LeadDto>(
+  'crm.disqualify-lead.v1'
+)
+/** İzin: crm.lead.read. Başka modüldeki bağlı kayıtların seçim listesi. */
+export const ListLeadLinkChoices = defineQuery<
+  { readonly source: 'baseTaxOffice' | 'baseUser' | 'contactsPartner' },
+  Array<{ readonly value: string; readonly label: string }>
+>('crm.list-lead-link-choices.v1')

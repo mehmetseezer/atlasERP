@@ -1,0 +1,21 @@
+{{-- Müşteri ilişkileri · Fırsatlar: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Fırsat no</th>
+    <th scope="col">Ad</th>
+    <th scope="col" class="ax-num">Beklenen gelir</th>
+    <th scope="col">Beklenen kapanış</th>
+    <th scope="col" class="ax-num">Ürün toplamı</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/crm/opportunities/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td class="ax-num">{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td class="ax-num">{{ r.cells[4] }}</td>
+      <td>{{ r.cells[5] }}</td>
+    </tr>
+  @end
+@end

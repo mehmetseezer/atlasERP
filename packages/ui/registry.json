@@ -28,6 +28,7 @@
       "category": "actions",
       "fluent": "Button",
       "builder": true,
+      "page": ["text", "variant", "icon", "href"],
       "slots": ["main"],
       "props": {
         "text": {
@@ -156,6 +157,7 @@
       "category": "display",
       "fluent": "Badge",
       "builder": true,
+      "page": ["text", "variant", "icon"],
       "slots": ["main"],
       "props": {
         "text": {
@@ -363,6 +365,7 @@
       "category": "layout",
       "fluent": "Divider",
       "builder": true,
+      "page": ["label"],
       "slots": ["main"],
       "props": {
         "label": {
@@ -417,6 +420,37 @@
         }
       }
     },
+    "chart": {
+      "partial": "ui::components/chart",
+      "file": "views/components/chart.edge",
+      "label": "Chart",
+      "icon": "ti ti-chart-bar",
+      "category": "data",
+      "builder": true,
+      "page": [],
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "enum",
+          "values": ["bar", "column"],
+          "default": "bar"
+        },
+        "items": {
+          "type": "array",
+          "default": []
+        },
+        "limit": {
+          "type": "number",
+          "default": 12
+        },
+        "empty": {
+          "type": "string"
+        }
+      }
+    },
     "stat-card": {
       "partial": "ui::components/stat_card",
       "file": "views/components/stat_card.edge",
@@ -425,6 +459,7 @@
       "category": "data",
       "aliases": ["kpi-card"],
       "builder": true,
+      "page": [],
       "slots": [],
       "props": {
         "title": {
@@ -569,6 +604,7 @@
       "category": "feedback",
       "fluent": "MessageBar",
       "builder": true,
+      "page": ["variant", "title", "message", "icon"],
       "slots": ["main", "actions"],
       "props": {
         "variant": {
@@ -603,6 +639,7 @@
       "icon": "ti ti-inbox",
       "category": "feedback",
       "builder": true,
+      "page": ["title", "description", "icon", "actionText", "actionHref"],
       "slots": [],
       "props": {
         "title": {
@@ -1470,6 +1507,7 @@
       "category": "data",
       "fluent": "DataGrid",
       "builder": true,
+      "page": [],
       "slots": ["main", "header", "toolbar", "footer"],
       "props": {
         "headers": {

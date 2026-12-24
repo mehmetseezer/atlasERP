@@ -1,0 +1,322 @@
+/** Müşteri ilişkileri · Adaylar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { AuthorizationError } from '@atlas/kernel'
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  CreateLead,
+  DeleteLead,
+  GetLead,
+  ListLeads,
+  UpdateLead,
+  ContactLead,
+  QualifyLead,
+  ConvertLead,
+  DisqualifyLead,
+  LeadMachine,
+  ListSources,
+  ListCampaigns,
+  ListOpportunities,
+  ListStages,
+  ListLeadLinkChoices,
+  type LeadDto,
+  type LeadInput,
+} from '../../../contracts/index.ts'
+import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+
+const PREFIX = 'leads'
+const can = (ctx: HttpRequestContext) =>
+  Promise.all([ctx.can('crm.lead.create'), ctx.can('crm.lead.update'), ctx.can('crm.lead.delete')])
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
+async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
+/** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
+const withCurrent = (options: Option[], value: string | undefined): Option[] =>
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+
+const baseTaxOfficeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListLeadLinkChoices, { source: 'baseTaxOffice' }))
+const sourceOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListSources, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
+  )
+const campaignOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListCampaigns, {})).map((d) => ({ value: d.id, label: d.name || d.id }))
+  )
+const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListLeadLinkChoices, { source: 'baseUser' }))
+const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListLeadLinkChoices, { source: 'contactsPartner' }))
+const opportunityOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListOpportunities, {})).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
+  )
+const stageOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(async () =>
+    (await ctx.queries.ask(ListStages, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
+  )
+const statusLabel = (id: string) => LeadMachine.states.find((st) => st.id === id)?.label ?? id
+const TRANSITIONS = {
+  'contact': ContactLead,
+  'qualify': QualifyLead,
+  'convert': ConvertLead,
+  'disqualify': DisqualifyLead,
+} as const
+type TransitionId = keyof typeof TRANSITIONS
+
+/** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
+async function process(ctx: HttpRequestContext, record: LeadDto) {
+  const index = LeadMachine.states.findIndex((st) => st.id === record.status)
+  const allowed = await Promise.all(LeadMachine.transitions.map((t) => ctx.can(`crm.lead.${t.id}`)))
+  return {
+    steps: LeadMachine.states.map((st, i) => ({
+      label: st.label,
+      state: i < index ? 'done' : i === index ? 'current' : 'todo',
+    })),
+    badge: { text: statusLabel(record.status), variant: record.status === LeadMachine.initial ? 'info' : 'neutral' },
+    actions: LeadMachine.transitions
+      .filter((_t, i) => allowed[i])
+      .map((t) => {
+        const ready = (t.from as readonly string[]).includes(record.status)
+        return {
+          id: t.id,
+          text: t.label,
+          group: t.group,
+          disabled: !ready,
+          title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
+        }
+      }),
+  }
+}
+
+/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
+async function outputs(ctx: HttpRequestContext) {
+  const [canReport, canExport] = await Promise.all([ctx.can('crm.lead.report'), ctx.can('crm.lead.export')])
+  return [
+    ...(canReport ? [{ text: 'Kaynak raporu', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-sources`) }] : []),
+    ...(canExport
+      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
+      : []),
+  ]
+}
+
+
+export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [rows, [canCreate], reports] = await Promise.all([
+    ctx.queries.ask(ListLeads, {}),
+    can(ctx),
+    outputs(ctx),
+  ])
+  return respond.view('crm::leads/index', {
+    canCreate,
+    reports,
+    rows: rows.map((d) => ({
+      id: d.id,
+      cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
+    })),
+    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+  })
+}
+
+interface Values {
+  title: string
+  companyName: string
+  contactName: string
+  email: string
+  phone: string
+  taxNumber: string
+  taxOfficeId: string
+  sourceId: string
+  campaignId: string
+  ownerId: string
+  score: string
+  consentMarketing: string
+  disqualifyReason: string
+  partnerId: string
+  opportunityId: string
+  stageId: string
+}
+
+async function form(
+  ctx: HttpRequestContext,
+  record: LeadDto | undefined,
+  values: Partial<Values>,
+  extra: { failure?: FormFailure; saved?: string },
+  status?: number
+): Promise<HttpResponse> {
+  const [canCreate, canUpdate, canDelete] = await can(ctx)
+  const [baseTaxOfficeChoices, sourceChoices, campaignChoices, baseUserChoices, contactsPartnerChoices, opportunityChoices, stageChoices] = await Promise.all([baseTaxOfficeOptions(ctx), sourceOptions(ctx), campaignOptions(ctx), baseUserOptions(ctx), contactsPartnerOptions(ctx), opportunityOptions(ctx), stageOptions(ctx)])
+  const open = !record || (LeadMachine.editable as readonly string[]).includes(record.status)
+  const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  return respond.view(
+    'crm::leads/form',
+    {
+      record: record ?? null,
+      title: record ? record.title : 'Yeni aday',
+      number: record ? record.number : '',
+      values,
+      options: {
+        taxOfficeId: withCurrent(baseTaxOfficeChoices, values.taxOfficeId),
+        sourceId: withCurrent(sourceChoices, values.sourceId),
+        campaignId: withCurrent(campaignChoices, values.campaignId),
+        ownerId: withCurrent(baseUserChoices, values.ownerId),
+        partnerId: withCurrent(contactsPartnerChoices, values.partnerId),
+        opportunityId: withCurrent(opportunityChoices, values.opportunityId),
+        stageId: withCurrent(stageChoices, values.stageId),
+      },
+      editable: record ? canUpdate && open : canCreate,
+      deletable: !!record && canDelete && record.status === LeadMachine.initial,
+      ...flow,
+      ...extra,
+      links: {
+        index: ctx.url(`${PREFIX}.index`),
+        action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
+        remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
+      },
+    },
+    status
+  )
+}
+
+const valuesOf = (d: LeadDto): Values => ({
+  title: d.title,
+  companyName: d.companyName,
+  contactName: d.contactName,
+  email: d.email,
+  phone: d.phone,
+  taxNumber: d.taxNumber,
+  taxOfficeId: d.taxOfficeId ?? '',
+  sourceId: d.sourceId ?? '',
+  campaignId: d.campaignId ?? '',
+  ownerId: d.ownerId ?? '',
+  score: d.score === null ? '' : String(d.score),
+  consentMarketing: d.consentMarketing ? 'true' : '',
+  disqualifyReason: d.disqualifyReason,
+  partnerId: d.partnerId ?? '',
+  opportunityId: d.opportunityId ?? '',
+  stageId: d.stageId ?? '',
+})
+
+const read = (ctx: HttpRequestContext): Values => ({
+  title: str(ctx.body.title),
+  companyName: str(ctx.body.companyName),
+  contactName: str(ctx.body.contactName),
+  email: str(ctx.body.email),
+  phone: str(ctx.body.phone),
+  taxNumber: str(ctx.body.taxNumber),
+  taxOfficeId: str(ctx.body.taxOfficeId),
+  sourceId: str(ctx.body.sourceId),
+  campaignId: str(ctx.body.campaignId),
+  ownerId: str(ctx.body.ownerId),
+  score: str(ctx.body.score),
+  consentMarketing: flag(ctx.body.consentMarketing) ? 'true' : '',
+  disqualifyReason: str(ctx.body.disqualifyReason),
+  partnerId: str(ctx.body.partnerId),
+  opportunityId: str(ctx.body.opportunityId),
+  stageId: str(ctx.body.stageId),
+})
+
+/**
+ * Form değerlerini komut girdisine çevirir; boş sayı ve tarih alanları gönderilmez. Tür dönüşümü
+ * yalnızca biçimdir: asıl doğrulama komutun validate adımındadır (eksik zorunlu alan 422 döner).
+ */
+const inputOf = (v: Values) =>
+  ({
+    title: v.title,
+    companyName: v.companyName,
+    contactName: v.contactName,
+    email: v.email,
+    phone: v.phone,
+    taxNumber: v.taxNumber,
+    ...(v.taxOfficeId ? { taxOfficeId: v.taxOfficeId } : {}),
+    ...(v.sourceId ? { sourceId: v.sourceId } : {}),
+    ...(v.campaignId ? { campaignId: v.campaignId } : {}),
+    ...(v.ownerId ? { ownerId: v.ownerId } : {}),
+    ...(v.score ? { score: Number(v.score) } : {}),
+    consentMarketing: v.consentMarketing === 'true',
+    disqualifyReason: v.disqualifyReason,
+    ...(v.partnerId ? { partnerId: v.partnerId } : {}),
+    ...(v.opportunityId ? { opportunityId: v.opportunityId } : {}),
+    ...(v.stageId ? { stageId: v.stageId } : {}),
+  }) as LeadInput
+
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
+
+export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const v = read(ctx)
+  try {
+    const record = await ctx.commands.dispatch(CreateLead, inputOf(v))
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
+  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+}
+
+export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
+  const v = read(ctx)
+  try {
+    await ctx.commands.dispatch(UpdateLead, {
+      ...inputOf(v),
+      id: record.id,
+      version: Number(ctx.body.version) || record.version,
+    })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+  } catch (error) {
+    return form(ctx, record, v, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
+  return respond.view('crm::leads/delete', {
+    record,
+    title: record.title,
+    links: {
+      show: ctx.url(`${PREFIX}.show`, { id: record.id }),
+      destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
+    },
+  })
+}
+
+/** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
+export function act(transition: TransitionId) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
+    try {
+      await ctx.commands.dispatch(TRANSITIONS[transition], {
+        id: record.id,
+        version: Number(ctx.body.version) || record.version,
+      })
+      return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    } catch (error) {
+      return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+    }
+  }
+}
+
+export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(DeleteLead, { id: ctx.params.id! })
+    return respond.redirect(ctx.url(`${PREFIX}.index`))
+  } catch (error) {
+    const record = await ctx.queries.ask(GetLead, { id: ctx.params.id! })
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}

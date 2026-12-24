@@ -6,7 +6,7 @@
     backUrl: links.back,
     tabs: [{ label: manifest.name, active: true }],
     groups: [
-      ...(unsupported ? [] : [{ caption: 'Üret', items: [{ text: 'Yeni kayıt türü', icon: 'ti ti-plus', variant: 'primary', href: links.entity }, ...(settings.handwritten ? [] : [{ text: settings.generated ? 'Ayarları düzenle' : 'Ayar ekranı ekle', icon: 'ti ti-adjustments', href: links.settings }])] }]),
+      ...(unsupported ? [] : [{ caption: 'Üret', items: [{ text: 'Yeni kayıt türü', icon: 'ti ti-plus', variant: 'primary', href: links.entity }, { text: 'Yeni sayfa', icon: 'ti ti-layout-dashboard', href: links.page }, ...(settings.handwritten ? [] : [{ text: settings.generated ? 'Ayarları düzenle' : 'Ayar ekranı ekle', icon: 'ti ti-adjustments', href: links.settings }])] }]),
       ...(needsDatabase ? [{ caption: 'Veritabanı', items: [{ text: installed ? 'Veritabanını güncelle' : 'Kur ve etkinleştir', icon: 'ti ti-database', type: 'submit', form: 'database-form' }] }] : [])
     ]
   })
@@ -88,5 +88,26 @@
     @end
   @else
     @!component('ui::components/empty_state', { icon: 'ti ti-list', title: 'Henüz kayıt türü yok', description: 'İlkini "Yeni kayıt türü" düğmesiyle tasarlayın.' })
+  @end
+  @if(pages.length)
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { title: 'Sayfalar', columnFilters: false })
+      @slot('header')
+        <th scope="col">Sayfa</th>
+        <th scope="col">Ekran</th>
+      @end
+      @each(p in pages)
+        <tr>
+          <td><a href="{{ p.href }}">{{ p.title }}</a></td>
+          <td>
+            @if(p.live)
+              <a href="{{ p.live }}">Sayfayı aç</a>
+            @else
+              –
+            @end
+          </td>
+        </tr>
+      @end
+    @end
   @end
 @end

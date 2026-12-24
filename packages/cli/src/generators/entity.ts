@@ -7,6 +7,7 @@ import { basename, join } from 'node:path'
 import * as tpl from '../../templates/entity/index.ts'
 import * as lineTpl from '../../templates/entity/lines.ts'
 import * as accessTpl from '../../templates/entity/access.ts'
+import * as reportTpl from '../../templates/entity/reports.ts'
 import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
   checkDefinition,
@@ -26,6 +27,7 @@ import { replaceBlock } from '../merge.ts'
 import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
 import { listRelationTargets, resolveRelation, type Relation, type RelationChoice } from '../relations.ts'
+import { checkOutputChange, NO_OUTPUT, outputInput, resolveOutput, type OutputInput } from '../reports.ts'
 
 export interface EntityOptions {
   readonly root: string
@@ -54,9 +56,11 @@ export interface EntityOptions {
   readonly calls?: Readonly<Record<string, CallInput>>
   /** Bağlı bilgiler, olay dinleyicileri ve paneller */
   readonly access?: AccessInput
+  /** CSV dışa aktarma ve raporlar */
+  readonly output?: OutputInput
 }
 
-interface Manifest {
+export interface Manifest {
   id: string
   name: string
   data: { tablePrefix: string; tables: Array<{ name: string; scope: string }> }
@@ -110,6 +114,7 @@ export function makeEntity(o: EntityOptions): Plan {
       ...(o.seeds?.length ? { seeds: o.seeds } : {}),
       ...(lines ? { lines } : {}),
       ...accessInput(o.access ?? {}),
+      ...o.output,
     }
   // Çağrı ve dinleyiciler JSON olarak gelir; tanım dosyasıyla aynı biçim denetiminden geçer.
   return makeEntityFrom({
@@ -128,13 +133,16 @@ interface Target {
 }
 
 /** `// atlas:` işaretçisine bağlanan üretilmiş blok; güncellemede eskisi yenisiyle değişir. */
-interface Block {
+export interface Block {
   readonly path: string
   readonly marker: string
   readonly lines: readonly string[]
   /** İşaretçi yerine rotalardan önce eklenir (index.ts) */
   readonly beforeRoutes?: boolean
 }
+
+/** Manifest, paket ve yolların bildirimi için gerekenler (kayıt ve sayfa) */
+export type Declared = Pick<Entity, 'dir' | 'addonsDir' | 'manifest' | 'manifestPath' | 'permissions' | 'foreign' | 'heard' | 'subscribes' | 'buses'>
 
 interface Entity {
   readonly dir: string
@@ -203,6 +211,7 @@ function describe(o: Target): Entity {
     fields: l.fields,
     relations: relationsOf(l.fields),
     access: NO_ACCESS,
+    output: NO_OUTPUT,
   })
   const pluralLabel = d.pluralLabel?.trim() || label
   const access = resolveAccess(d, {
@@ -234,6 +243,7 @@ function describe(o: Target): Entity {
     ...(seeds ? { seeds } : {}),
     ...(lines ? { lines: { ...lines, entity: lineEntity(lines) } } : {}),
     access,
+    output: resolveOutput(d, { label, fields, machine, lines }),
   }
   const L = c.lines?.entity
   const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
@@ -244,6 +254,8 @@ function describe(o: Target): Entity {
     { name: perm('update'), label: `${c.label} kaydını düzenle` },
     { name: perm('delete'), label: `${c.label} kaydını sil` },
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
+    ...(c.output.export ? [{ name: perm('export'), label: `${c.pluralLabel} kayıtlarını dışa aktar (CSV)` }] : []),
+    ...(c.output.reports.length ? [{ name: perm('report'), label: `${c.pluralLabel} raporlarını görüntüle` }] : []),
   ]
   const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
   const foreign = other([
@@ -270,6 +282,7 @@ function describe(o: Target): Entity {
         ...(seeds ? { seeds } : {}),
         ...(lines ? { lines: linesInput(lines) } : {}),
         ...accessInput(d),
+        ...outputInput(c.output),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],
@@ -319,12 +332,24 @@ function describe(o: Target): Entity {
     files.set(adapter('panels'), accessTpl.panelsAdapter(c))
     files.set(`resources/views/${c.plural}/_panel.edge`, accessTpl.panelView(c))
   }
+  const reports = c.output.reports
+  if (c.output.export) {
+    files.set(`contracts/${c.name}-reports.ts`, reportTpl.reportContracts(c))
+    files.set(`application/${c.name}-reports.ts`, reportTpl.reportApplication(c))
+    files.set(`presentation/http/controllers/${c.name}-reports.controller.ts`, reportTpl.reportController(c))
+  }
+  if (reports.length) {
+    files.set(`resources/views/${c.plural}/report.edge`, reportTpl.reportView(c))
+    files.set(`tests/unit/${c.name}-reports.test.ts`, reportTpl.reportTest(c))
+  }
   const commandBus = commandBusName(readFileSync(join(dir, 'index.ts'), 'utf8'))
   const actions = parts.actions ? [`${c.camel}Actions(${commandBus})`] : []
   const tables = [`${lay.tables}.${c.pluralCamel}`, ...(L ? [`${lay.tables}.${L.pluralCamel}`] : [])]
 
   const r = (method: string, path: string, name: string, action: string, handler: string) =>
     `['${method}', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(perm(action))}), ${c.camel}.${handler}],`
+  const rr = (path: string, name: string, action: string, handler: string) =>
+    `['GET', '/${c.plural}${path}', '${c.plural}.${name}', p(${q(perm(action))}), ${c.camel}Reports.${handler}],`
   const blocks: Block[] = [
     {
       path: 'index.ts',
@@ -347,6 +372,7 @@ function describe(o: Target): Entity {
               `import { register${c.pascal}Panels } from './${adapter('panels')}'`,
             ]
           : []),
+        ...(c.output.export ? [`import { ${c.camel}ReportQueryHandlers } from './application/${c.name}-reports.ts'`] : []),
         ...(access.panelSlot ? [`import { ${accessTpl.panelSlotName(c)} } from './contracts/${c.name}.ts'`] : []),
       ],
     },
@@ -369,6 +395,7 @@ function describe(o: Target): Entity {
           ? [`...${c.camel}LinkQueryHandlers(${[...(accessTpl.hasLookups(c) ? [tables[0]] : []), `${c.camel}Links(bus)`].join(', ')}),`]
           : []),
         ...(parts.panels ? [`...${c.camel}PanelQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
+        ...(c.output.export ? [`...${c.camel}ReportQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
       ],
     },
     {
@@ -380,6 +407,11 @@ function describe(o: Target): Entity {
         ...(parts.panels ? [`register${c.pascal}Panels(ctx.extensions)`] : []),
         ...(parts.events ? [`register${c.pascal}Events(ctx.events.subscribe)`] : []),
       ],
+    },
+    {
+      path: 'contracts/index.ts',
+      marker: 'exports',
+      lines: c.output.export ? [`export * from './${c.name}-reports.ts'`] : [],
     },
     {
       path: 'registration/permissions.ts',
@@ -397,12 +429,24 @@ function describe(o: Target): Entity {
         `  route: ${q(`${c.plural}.index`)},`,
         `  permission: ${q(perm('read'))},`,
         `},`,
+        ...reports.flatMap((x) => [
+          `{`,
+          `  id: ${q(`${c.module.id}.${c.plural}-${reportTpl.reportRoute(x)}`)},`,
+          `  label: ${q(x.label)},`,
+          `  icon: 'ti ti-chart-bar',`,
+          `  route: ${q(`${c.plural}.${reportTpl.reportRoute(x)}`)},`,
+          `  permission: ${q(perm('report'))},`,
+          `},`,
+        ]),
       ],
     },
     {
       path: 'presentation/http/routes.ts',
       marker: 'imports',
-      lines: [`import * as ${c.camel} from './controllers/${c.name}.controller.ts'`],
+      lines: [
+        `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`,
+        ...(c.output.export ? [`import * as ${c.camel}Reports from './controllers/${c.name}-reports.controller.ts'`] : []),
+      ],
     },
     {
       path: 'presentation/http/routes.ts',
@@ -410,6 +454,11 @@ function describe(o: Target): Entity {
       lines: [
         r('GET', '', 'index', 'read', 'index'),
         r('GET', '/new', 'new', 'create', 'create'),
+        ...(c.output.export ? [rr('/export', 'export', 'export', 'exportAll')] : []),
+        ...reports.flatMap((x) => [
+          rr(`/reports/${x.id}`, reportTpl.reportRoute(x), 'report', `report(${q(x.id)})`),
+          rr(`/reports/${x.id}/export`, `${reportTpl.reportRoute(x)}-export`, 'export', `exportReport(${q(x.id)})`),
+        ]),
         r('POST', '', 'store', 'create', 'store'),
         ...(seeds ? [r('POST', '/defaults', 'defaults', 'create', 'loadDefaults')] : []),
         r('GET', '/:id', 'show', 'read', 'show'),
@@ -449,12 +498,12 @@ function describe(o: Target): Entity {
   }
 }
 
-const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
+export const WORKSPACE = 'presentation/http/controllers/workspace.controller.ts'
 const hasNumber = (c: tpl.EntityContext) => c.fields.some((f) => f.type === 'number')
 export const definitionPath = (entity: string) => `builder/${entity}.json`
 
 /** Başka modüle erişim: package.json, module.json, sorgu ve komut yolu. İzinler, tablo ve olaylar da manifestte bildirilir. */
-function declare(plan: Plan, e: Entity, newTables: readonly string[]): void {
+export function declare(plan: Plan, e: Declared, newTables: readonly string[]): void {
   const at = (path: string) => join(e.dir, path)
   const { required = {}, optional = {} } = e.manifest.dependencies ?? {}
   const missing = [...e.foreign.filter((id) => !required[id]), ...e.heard.filter((id) => !required[id] && !optional[id])]
@@ -504,7 +553,7 @@ function bindTable(plan: Plan, e: Entity, x: tpl.EntityContext): void {
 }
 
 const ROUTES = /^([ \t]*)registerRoutes\(ctx\.http\)/m
-const insertBlock = (b: Block) =>
+export const insertBlock = (b: Block) =>
   b.beforeRoutes
     ? (text: string) => {
         if (!ROUTES.test(text))
@@ -552,6 +601,7 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   checkMachineChange(before.c.machine, after.c.machine)
   checkLinesChange(before.c.lines, after.c.lines)
   checkAccessChange(before.c.access, after.c.access)
+  checkOutputChange(before.c.output, after.c.output)
   if (before.c.seeds && !after.c.seeds) throw new PlanError('hazır kayıtların tümü sonradan kaldırılamaz')
   const { c, dir } = after
   const plan = new Plan(o.root)
@@ -743,7 +793,7 @@ export function contractChoices(o: { readonly root: string; readonly module: str
     const mark = <T extends { readonly blocked?: string }>(list: readonly T[]) => (blocked ? list.map((x) => ({ ...x, blocked })) : list)
     out.commands.push(...mark(c.commands))
     out.events.push(...c.events)
-    if (module !== o.module) out.slots.push(...mark(c.slots))
+    out.slots.push(...mark(c.slots))
   }
   return out
 }
@@ -813,7 +863,7 @@ function ensureCommandBus(text: string, moduleId: string): string {
 }
 
 /** Çalışma alanının contracts import'una ad ekler; import tek ya da çok satırlı olabilir, yoksa yenisi yazılır. */
-function addContractImport(text: string, name: string): string {
+export function addContractImport(text: string, name: string): string {
   const re = /import \{([^}]*)\} from '\.\.\/\.\.\/\.\.\/contracts\/index\.ts'/
   const m = re.exec(text)
   if (!m) return insertAt('imports', `import { ${name} } from '../../../contracts/index.ts'`)(text)
