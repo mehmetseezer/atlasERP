@@ -3,6 +3,7 @@
  * Stok, Teknik özellikler, Vergi, Ek bilgiler; kart altında Varyantlar ile Birimler ve barkodlar.
  */
 import {
+  gridPage,
   respond,
   type CustomFieldDefinition,
   type CustomFieldValue,
@@ -95,7 +96,14 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
   const title = type === 'service' ? 'Hizmetler' : 'Ürünler'
   return respond.view('product::products/index', {
     title,
-    products: products.map((p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '' })),
+    ...gridPage(
+      ctx.query,
+      products.map((p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '' })),
+      [
+        { value: 'code', label: 'Kod' },
+        { value: 'name', label: 'Ad' },
+      ]
+    ),
     categoryName: categoryId ? (category.get(categoryId) ?? '') : '',
     includeInactive,
     canCreate,

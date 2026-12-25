@@ -1,5 +1,5 @@
 /** Stok yönetimi · Stok: stok durumu (ürün × lokasyon) ve stok hareketleri (salt okuma). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListMoves, ListQuants, ListWarehouses } from '../../../contracts/index.ts'
 
 const ID = /^[0-9A-Za-z_-]{10,40}$/
@@ -17,7 +17,16 @@ export async function quants(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   const code = new Map(warehouses.map((w) => [w.id, w.code]))
   return respond.view('stock::stock/quants', {
-    rows: rows.map((r) => ({ ...r, warehouse: code.get(r.warehouseId) ?? '', expiry: r.expiryDate ? trDate(r.expiryDate) : '' })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({ ...r, warehouse: code.get(r.warehouseId) ?? '', expiry: r.expiryDate ? trDate(r.expiryDate) : '' })),
+      [
+        { value: 'variantCode', label: 'Ürün kodu' },
+        { value: 'variantName', label: 'Ürün' },
+        { value: 'locationPath', label: 'Lokasyon' },
+        { value: 'lotCode', label: 'Lot / seri' },
+      ]
+    ),
     filters: [{ id: '', label: 'Tüm depolar' }, ...warehouses.map((w) => ({ id: w.id, label: w.code }))].map((f) => ({
       ...f,
       href: `${ctx.url('quants.index')}${f.id ? `?warehouseId=${f.id}` : ''}`,
@@ -37,7 +46,16 @@ export async function moves(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('stock::stock/moves', {
     filtered: !!(variantId || transferId),
     canValue,
-    rows: rows.map((m) => ({ ...m, day: trDate(m.date) })),
+    ...gridPage(
+      ctx.query,
+      rows.map((m) => ({ ...m, day: trDate(m.date) })),
+      [
+        { value: 'variantCode', label: 'Ürün kodu' },
+        { value: 'variantName', label: 'Ürün' },
+        { value: 'transferNumber', label: 'Belge' },
+        { value: 'lotCode', label: 'Lot / seri' },
+      ]
+    ),
     links: { all: ctx.url('moves.index'), transfer: (id: string) => ctx.url('transfers.show', { id }) },
   })
 }

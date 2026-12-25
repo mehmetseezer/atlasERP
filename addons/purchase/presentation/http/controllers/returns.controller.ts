@@ -1,6 +1,6 @@
 /** Satın alma · İadeler (Modül Kitapçığı 15.7): liste, kayıt ve süreç düğmeleri. */
 import { Quantity } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseReturn,
   CancelPurchaseReturn,
@@ -33,16 +33,24 @@ const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(ListPurchaseReturns, {})
   return respond.view('purchase::returns/index', {
-    rows: rows.map((r) => ({
-      id: r.id,
-      number: r.number,
-      orderNo: r.orderNo,
-      supplier: r.supplierName,
-      date: dmy(r.returnDate),
-      reason: r.reason,
-      transferNo: r.transferNo,
-      badge: STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({
+        id: r.id,
+        number: r.number,
+        orderNo: r.orderNo,
+        supplier: r.supplierName,
+        date: dmy(r.returnDate),
+        reason: r.reason,
+        transferNo: r.transferNo,
+        badge: STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'orderNo', label: 'Sipariş' },
+        { value: 'supplier', label: 'Tedarikçi' },
+      ]
+    ),
     links: { show: (id: string) => ctx.url('returns.show', { id }), orders: ctx.url('orders.index') },
   })
 }

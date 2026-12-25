@@ -129,7 +129,8 @@
     {
       "id": "active",
       "label": "Çalışıyor",
-      "editable": true
+      "editable": true,
+      "tone": "success"
     },
     {
       "id": "ended",

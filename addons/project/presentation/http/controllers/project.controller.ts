@@ -1,6 +1,6 @@
 /** Proje · Projeler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateProject,
   DeleteProject,
@@ -69,14 +69,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: ProjectDto) {
-  const index = ProjectMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(ProjectMachine.transitions.map((t) => ctx.can(`project.project.${t.id}`)))
   return {
-    steps: ProjectMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === ProjectMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(ProjectMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(ProjectMachine, record.status) },
     actions: ProjectMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -166,10 +162,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: projectViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), optionLabel(ProjectPrivacyOptions, d.privacy), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), optionLabel(ProjectPrivacyOptions, d.privacy), statusLabel(d.status)],
+        tone: stateTone(ProjectMachine, d.status),
+      })),
+      [
+        { value: 'code', label: 'Proje kodu', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Proje adı', text: (r) => r.cells[1]! },
+        { value: 'partnerId', label: 'Müşteri', text: (r) => r.cells[2]! },
+        { value: 'managerUserId', label: 'Proje yöneticisi', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

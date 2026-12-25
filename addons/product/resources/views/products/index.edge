@@ -10,11 +10,11 @@
   @!component('ui::components/page_header', {
     title: title,
     breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: title }],
-    meta: [{ text: products.length + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : [])]
+    meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : [])]
   })
   @include('product::partials/_messages')
-  @if(products.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Kod</th>
         <th scope="col">Ad</th>
@@ -24,7 +24,7 @@
         <th scope="col" class="ax-num">Varyant</th>
         <th scope="col">Durum</th>
       @end
-      @each(p in products)
+      @each(p in rows)
         <tr>
           <td style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
           <td>{{ p.name }}</td>

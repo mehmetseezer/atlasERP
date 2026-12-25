@@ -1,6 +1,6 @@
 /** Destek · E-posta adresleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMailbox,
   DeleteMailbox,
@@ -78,11 +78,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('helpdesk::mailboxes/index', {
     canCreate,
     canUpdate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.address, d.displayName, optionLabel(teamChoices, d.teamId), d.imapHost],
-      status: statusOf(d, status.get(d.id)),
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.address, d.displayName, optionLabel(teamChoices, d.teamId), d.imapHost],
+        status: statusOf(d, status.get(d.id)),
+      })),
+      [
+        { value: 'address', label: 'Destek adresi', text: (r) => r.cells[0]! },
+        { value: 'displayName', label: 'Gönderen adı', text: (r) => r.cells[1]! },
+        { value: 'teamId', label: 'Bilet açılacak ekip', text: (r) => r.cells[2]! },
+        { value: 'imapHost', label: 'IMAP sunucusu', text: (r) => r.cells[3]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), check: ctx.url(`${PREFIX}.check`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

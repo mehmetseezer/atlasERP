@@ -8,10 +8,10 @@
   @!component('ui::components/page_header', {
     title: 'Satın alma talepleri',
     breadcrumbs: [{ label: 'Satın alma' }, { label: 'Satın alma talepleri' }],
-    meta: statusLabel ? [{ text: rows.length + ' talep' }, { text: statusLabel }] : [{ text: rows.length + ' talep' }]
+    meta: statusLabel ? [{ text: grid.total + ' talep' }, { text: statusLabel }] : [{ text: grid.total + ' talep' }]
   })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Talep eden</th>

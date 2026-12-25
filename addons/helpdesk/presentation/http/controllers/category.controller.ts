@@ -1,6 +1,6 @@
 /** Destek · Kategoriler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCategory,
   DeleteCategory,
@@ -55,10 +55,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('helpdesk::categories/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.name, optionLabel(categoryChoices, d.parentId), optionLabel(teamChoices, d.defaultTeamId), optionLabel(CategoryDefaultPriorityOptions, d.defaultPriority), d.active ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.name, optionLabel(categoryChoices, d.parentId), optionLabel(teamChoices, d.defaultTeamId), optionLabel(CategoryDefaultPriorityOptions, d.defaultPriority), d.active ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'name', label: 'Kategori', text: (r) => r.cells[0]! },
+        { value: 'parentId', label: 'Üst kategori', text: (r) => r.cells[1]! },
+        { value: 'defaultTeamId', label: 'Varsayılan ekip', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

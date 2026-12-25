@@ -1,6 +1,6 @@
 /** Destek · SLA politikaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSlaPolicy,
   DeleteSlaPolicy,
@@ -58,10 +58,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     // Kodu listede olmayan hazır kayıt varsa düğme görünür.
     loadable: canCreate && DefaultSlaPolicies.some((s) => !rows.some((d) => d.code === s.code)),
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, optionLabel(SlaPolicyPriorityOptions, d.priority), optionLabel(categoryChoices, d.categoryId), optionLabel(contactsPartnerGroupChoices, d.partnerGroupId), d.firstResponseMinutes === null ? '' : String(d.firstResponseMinutes)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, optionLabel(SlaPolicyPriorityOptions, d.priority), optionLabel(categoryChoices, d.categoryId), optionLabel(contactsPartnerGroupChoices, d.partnerGroupId), d.firstResponseMinutes === null ? '' : String(d.firstResponseMinutes)],
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Politika adı', text: (r) => r.cells[1]! },
+        { value: 'categoryId', label: 'Yalnızca bu kategori', text: (r) => r.cells[3]! },
+        { value: 'partnerGroupId', label: 'Yalnızca bu cari grubu', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

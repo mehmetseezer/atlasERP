@@ -1,6 +1,6 @@
 /** Proje · Zaman kayıtları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTimesheet,
   DeleteTimesheet,
@@ -72,14 +72,10 @@ type TransitionId = keyof typeof TRANSITIONS | 'reject'
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: TimesheetDto) {
-  const index = TimesheetMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(TimesheetMachine.transitions.map((t) => ctx.can(`project.timesheet.${t.id}`)))
   return {
-    steps: TimesheetMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === TimesheetMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(TimesheetMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(TimesheetMachine, record.status) },
     // Faturalama tek kayıtta değil, Faturalanacak zamanlar ekranında yapılır.
     actions: TimesheetMachine.transitions
       .filter((t, i) => t.id !== 'invoice' && allowed[i])
@@ -171,10 +167,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: timesheetViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
+        tone: stateTone(TimesheetMachine, d.status),
+      })),
+      [
+        { value: 'projectId', label: 'Proje', text: (r) => r.cells[0]! },
+        { value: 'taskId', label: 'Görev', text: (r) => r.cells[1]! },
+        { value: 'userId', label: 'Kişi', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

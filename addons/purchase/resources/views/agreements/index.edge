@@ -4,9 +4,9 @@
     tabs: [{ label: 'Çerçeve sözleşmeler', active: true }],
     groups: [{ caption: 'Kayıt', items: canManage ? [{ text: 'Yeni sözleşme', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
   })
-  @!component('ui::components/page_header', { title: 'Çerçeve sözleşmeler', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Çerçeve sözleşmeler' }], meta: [{ text: rows.length + ' sözleşme' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Çerçeve sözleşmeler', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Çerçeve sözleşmeler' }], meta: [{ text: grid.total + ' sözleşme' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Tedarikçi</th>

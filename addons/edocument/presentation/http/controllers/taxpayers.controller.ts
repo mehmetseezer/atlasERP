@@ -1,5 +1,5 @@
 /** e-Belge · Sorgu · Mükellef sorgula: e-Fatura kullanıcılığı ve alıcıya özel senaryo. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetTaxpayer,
   ListTaxpayers,
@@ -51,15 +51,22 @@ async function page(
         { value: 'TEMELFATURA', label: PROFILE.TEMELFATURA },
         { value: 'TICARIFATURA', label: PROFILE.TICARIFATURA },
       ],
-      rows: rows.map((t) => ({
-        vkn: t.vkn,
-        title: t.title,
-        badge: statusOf(t),
-        since: dmy(t.efaturaSince),
-        profile: t.profile ? PROFILE[t.profile] : '',
-        checkedAt: dateTime(t.checkedAt),
-        href: `${ctx.url('taxpayers.index')}?vkn=${t.vkn}`,
-      })),
+      ...gridPage(
+        ctx.query,
+        rows.map((t) => ({
+          vkn: t.vkn,
+          title: t.title,
+          badge: statusOf(t),
+          since: dmy(t.efaturaSince),
+          profile: t.profile ? PROFILE[t.profile] : '',
+          checkedAt: dateTime(t.checkedAt),
+          href: `${ctx.url('taxpayers.index')}?vkn=${t.vkn}`,
+        })),
+        [
+          { value: 'vkn', label: 'VKN / TCKN' },
+          { value: 'title', label: 'Unvan' },
+        ]
+      ),
       links: { check: ctx.url('taxpayers.check'), index: ctx.url('taxpayers.index') },
     },
     status

@@ -1,6 +1,6 @@
 /** İnsan kaynakları · İzin hak edişleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLeaveEntitlement,
   DeleteLeaveEntitlement,
@@ -74,10 +74,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     calculate: canCreate ? ctx.url(`${PREFIX}.calculate`) : '',
     saved: ctx.query.calculated ? `${Number(ctx.query.calculated) || 0} hak ediş eklendi.` : undefined,
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.grantedOn), num(d.days), optionLabel(LeaveEntitlementSourceOptions, d.source), d.seniorityYear === null ? '' : String(d.seniorityYear)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.grantedOn), num(d.days), optionLabel(LeaveEntitlementSourceOptions, d.source), d.seniorityYear === null ? '' : String(d.seniorityYear)],
+      })),
+      [
+        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[0]! },
+        { value: 'typeId', label: 'İzin türü', text: (r) => r.cells[1]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

@@ -145,20 +145,25 @@
     {
       "id": "active",
       "label": "Sürüyor",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "on_hold",
       "label": "Beklemede",
-      "editable": true
+      "editable": true,
+      "tone": "warning",
+      "aside": true
     },
     {
       "id": "done",
-      "label": "Tamamlandı"
+      "label": "Tamamlandı",
+      "tone": "success"
     },
     {
       "id": "cancelled",
-      "label": "İptal"
+      "label": "İptal",
+      "aside": true
     }
   ],
   "transitions": [

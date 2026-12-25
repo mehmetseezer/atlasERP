@@ -77,6 +77,28 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'hr.organization',
+        label: 'Organizasyon',
+        icon: 'ti ti-hierarchy',
+        route: 'workspace.index',
+        children: [
+          {
+            id: 'hr.departments',
+            label: 'Departmanlar',
+            icon: 'ti ti-hierarchy',
+            route: 'departments.index',
+            permission: 'hr.department.read',
+          },
+          {
+            id: 'hr.positions',
+            label: 'Pozisyonlar',
+            icon: 'ti ti-id-badge-2',
+            route: 'positions.index',
+            permission: 'hr.position.read',
+          },
+        ],
+      },
+      {
         id: 'hr.reports',
         label: 'Raporlar',
         icon: 'ti ti-chart-bar',
@@ -118,20 +140,6 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         icon: 'ti ti-adjustments',
         route: 'workspace.index',
         children: [
-          {
-            id: 'hr.departments',
-            label: 'Departmanlar',
-            icon: 'ti ti-hierarchy',
-            route: 'departments.index',
-            permission: 'hr.department.read',
-          },
-          {
-            id: 'hr.positions',
-            label: 'Pozisyonlar',
-            icon: 'ti ti-id-badge-2',
-            route: 'positions.index',
-            permission: 'hr.position.read',
-          },
           {
             id: 'hr.leave-types',
             label: 'İzin türleri',

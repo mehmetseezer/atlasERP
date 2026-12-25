@@ -1,6 +1,6 @@
 /** Müşteri ilişkileri · Aktiviteler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateActivity,
   DeleteActivity,
@@ -65,14 +65,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: ActivityDto) {
-  const index = ActivityMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(ActivityMachine.transitions.map((t) => ctx.can(`crm.activity.${t.id}`)))
   return {
-    steps: ActivityMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === ActivityMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(ActivityMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(ActivityMachine, record.status) },
     actions: ActivityMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -154,10 +150,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: activityViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, dmy(d.dueOn), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, dmy(d.dueOn), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
+        tone: stateTone(ActivityMachine, d.status),
+      })),
+      [
+        { value: 'subject', label: 'Konu', text: (r) => r.cells[1]! },
+        { value: 'ownerId', label: 'Sahip', text: (r) => r.cells[3]! },
+        { value: 'opportunityId', label: 'Fırsat', text: (r) => r.cells[4]! },
+        { value: 'leadId', label: 'Aday', text: (r) => r.cells[5]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

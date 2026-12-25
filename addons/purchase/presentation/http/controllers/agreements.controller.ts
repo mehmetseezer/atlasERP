@@ -1,5 +1,5 @@
 /** Satın alma · Sözleşmeler (Modül Kitapçığı 15.7): çerçeve sözleşme listesi, kaydı ve siparişe çekme. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ActivateAgreement,
   CancelAgreement,
@@ -48,16 +48,23 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     AGREEMENT_STATUS[status] ? { status: status as AgreementStatusDto } : {}
   )
   return respond.view('purchase::agreements/index', {
-    rows: rows.map((a) => ({
-      id: a.id,
-      number: a.number,
-      supplier: a.supplierName,
-      type: TYPE[a.type] ?? a.type,
-      validity: `${dmy(a.validFrom)} – ${dmy(a.validTo)}`,
-      currency: a.currencyCode,
-      daysLeft: a.daysLeft === null ? '' : `${a.daysLeft} gün`,
-      badge: AGREEMENT_STATUS[a.status] ?? { text: a.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((a) => ({
+        id: a.id,
+        number: a.number,
+        supplier: a.supplierName,
+        type: TYPE[a.type] ?? a.type,
+        validity: `${dmy(a.validFrom)} – ${dmy(a.validTo)}`,
+        currency: a.currencyCode,
+        daysLeft: a.daysLeft === null ? '' : `${a.daysLeft} gün`,
+        badge: AGREEMENT_STATUS[a.status] ?? { text: a.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'supplier', label: 'Tedarikçi' },
+      ]
+    ),
     canManage: await ctx.can('purchase.agreement.manage'),
     links: { show: (id: string) => ctx.url('agreements.show', { id }), create: ctx.url('agreements.new') },
   })

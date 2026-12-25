@@ -186,14 +186,14 @@ export type ${statusType(c)} = ${m.states.map((st) => q(st.id)).join(' | ')}
 export const ${machineName(c)} = {
   initial: ${q(m.initial)},${editableStates(c).length ? `\n  /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */\n  editable: [${[m.initial, ...editableStates(c)].map(q).join(', ')}],` : ''}
   states: [
-${m.states.map((st) => `    { id: ${q(st.id)}, label: ${q(st.label)} },`).join('\n')}
+${m.states.map((st) => `    { id: ${q(st.id)}, label: ${q(st.label)}${st.tone ? `, tone: ${q(st.tone)}` : ''}${st.aside ? ', aside: true' : ''} },`).join('\n')}
   ],
   transitions: [
 ${m.transitions.map((t) => `    { id: ${q(t.id)}, label: ${q(t.label)}, from: [${t.from.map(q).join(', ')}], to: ${q(t.to)}, group: ${q(t.group ?? 'Süreç')}${c.lines ? `, requireLines: ${t.requireLines === true}` : ''} },`).join('\n')}
   ],
 } as const satisfies {
   initial: ${statusType(c)}${editableStates(c).length ? `\n  editable: readonly ${statusType(c)}[]` : ''}
-  states: ReadonlyArray<{ id: ${statusType(c)}; label: string }>
+  states: ReadonlyArray<{ id: ${statusType(c)}; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ${statusType(c)}[]; to: ${statusType(c)}; group: string${c.lines ? '; requireLines: boolean' : ''} }>
 }
 ${m.transitions
@@ -236,7 +236,7 @@ export const Load${seedsName(c)} = defineCommand<Record<string, never>, { readon
 `
     : ''
   return `/** ${c.pluralLabel} sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery${contractTypes(c).map((t) => `, ${t}`).join('')} } from '@atlas/sdk'
+import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery${c.machine ? ', type StateTone' : ''}${contractTypes(c).map((t) => `, ${t}`).join('')} } from '@atlas/sdk'
 ${c.lines ? `import type { ${c.lines.entity.pascal}Dto, ${c.lines.entity.pascal}Input } from './${c.lines.entity.name}.ts'\n` : ''}
 ${options}export interface ${c.pascal}Dto {
   readonly id: string
@@ -302,7 +302,7 @@ export function readLine(f: Field): string {
     case 'textarea':
       return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 2000 }) ?? ''`
     case 'bool':
-      return `const ${f.name} = r.bool(${q(f.name)}) ?? false`
+      return `const ${f.name} = r.bool(${q(f.name)}) ?? ${f.default === 'true'}`
     case 'int':
       return `const ${f.name} = r.int(${q(f.name)}, { ${req}min: 0 })`
     case 'date':
@@ -905,7 +905,7 @@ const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
     return `...(v.${f.name} ? { ${f.name}: v.${f.name} } : {})`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${today ? 'localDate, ' : ''}respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { gridPage, ${today ? 'localDate, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
@@ -941,14 +941,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: ${detailType(c)}) {
-  const index = ${M}.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(${M}.transitions.map((t) => ctx.can(\`${c.module.id}.${c.name}.\${t.id}\`)))
   return {
-    steps: ${M}.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === ${M}.initial ? 'info' : 'neutral' },
+    steps: processSteps(${M}, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(${M}, record.status) },
     actions: ${M}.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -1000,10 +996,16 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])${c.features.owner ? `\n  const rows = ${c.camel}Mine(ctx, all)` : ''}
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
     canCreate,${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],${m ? `\n        tone: stateTone(${M}, d.status),` : ''}
+      })),
+      [
+${gridFields(c)}
+      ]
+    ),
     links: { create: ctx.url(\`\${PREFIX}.new\`),${seeds ? ' defaults: ctx.url(`${PREFIX}.defaults`),' : ''} show: (id: string) => ctx.url(\`\${PREFIX}.show\`, { id }) },
   })
 }
@@ -1181,6 +1183,18 @@ export function act(transition: TransitionId) {
 
 // --- Görünümler -------------------------------------------------------------------------------
 
+/** Listede görünen metin, kod ve bağlantı alanları hızlı filtrede seçilir. */
+const gridFields = (c: EntityContext) =>
+  c.fields
+    .filter((f) => f.type !== 'textarea')
+    .slice(0, 6)
+    .flatMap((f, i) =>
+      f.type === 'text' || f.type === 'code' || f.type === 'number' || f.type === 'relation'
+        ? [`        { value: ${q(f.name)}, label: ${q(f.label)}, text: (r) => r.cells[${i}]! },`]
+        : []
+    )
+    .join('\n')
+
 export function listView(c: EntityContext): string {
   const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
   const totals = totalsOf(c)
@@ -1203,7 +1217,7 @@ export function listView(c: EntityContext): string {
     .concat(totals.map((_t, i) => `\n          <td class="ax-num">{{ r.cells[${listed.length + i}] }}</td>`).join(''))
     .concat(
       c.machine
-        ? `\n          <td>\n            @!component('ui::components/badge', { text: r.cells[${listed.length + totals.length}], variant: 'neutral' })\n          </td>`
+        ? `\n          <td>\n            @!component('ui::components/badge', { text: r.cells[${listed.length + totals.length}], variant: r.tone })\n          </td>`
         : ''
     )
   return `{{-- ${c.module.name} · ${c.pluralLabel} (üreten: atlas make:entity) --}}
@@ -1221,9 +1235,9 @@ export function listView(c: EntityContext): string {
   @end`
       : ''
   }
-  @!component('ui::components/page_header', { title: ${q(c.pluralLabel)}, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: ${q(c.pluralLabel)}, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
 ${head}
       @end

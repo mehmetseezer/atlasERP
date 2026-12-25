@@ -4,9 +4,9 @@
     tabs: [{ label: 'Bekleyen edinimler', active: true }],
     groups: []
   })
-  @!component('ui::components/page_header', { title: 'Bekleyen edinimler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Bekleyen edinimler' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Bekleyen edinimler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Bekleyen edinimler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Fatura no</th>
         <th scope="col">Fatura tarihi</th>
@@ -23,7 +23,7 @@
           <td class="ax-num">{{ r.cells[3] }}</td>
           <td class="ax-num">{{ r.cells[4] }}</td>
           <td>
-            @!component('ui::components/badge', { text: r.cells[5], variant: 'neutral' })
+            @!component('ui::components/badge', { text: r.cells[5], variant: r.tone })
           </td>
         </tr>
       @end

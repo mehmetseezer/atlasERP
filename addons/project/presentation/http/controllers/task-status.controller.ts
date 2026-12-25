@@ -1,6 +1,6 @@
 /** Proje · Görev durumları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTaskStatus,
   DeleteTaskStatus,
@@ -53,10 +53,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     // Kodu listede olmayan hazır kayıt varsa düğme görünür.
     loadable: canCreate && DefaultTaskStatuses.some((s) => !rows.some((d) => d.code === s.code)),
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, d.sequence === null ? '' : String(d.sequence), d.isDone ? 'Evet' : 'Hayır', optionLabel(projectChoices, d.projectId)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, d.sequence === null ? '' : String(d.sequence), d.isDone ? 'Evet' : 'Hayır', optionLabel(projectChoices, d.projectId)],
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+        { value: 'projectId', label: 'Yalnızca bu projede', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

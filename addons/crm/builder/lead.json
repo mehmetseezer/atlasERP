@@ -106,25 +106,31 @@
   "states": [
     {
       "id": "new",
-      "label": "Yeni"
+      "label": "Yeni",
+      "tone": "info"
     },
     {
       "id": "contacted",
       "label": "Görüşüldü",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "qualified",
       "label": "Nitelikli",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "converted",
-      "label": "Dönüştürüldü"
+      "label": "Dönüştürüldü",
+      "tone": "success"
     },
     {
       "id": "disqualified",
-      "label": "Elendi"
+      "label": "Elendi",
+      "tone": "danger",
+      "aside": true
     }
   ],
   "transitions": [

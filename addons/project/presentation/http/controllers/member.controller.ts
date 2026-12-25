@@ -1,6 +1,6 @@
 /** Proje · Ekip ve ücretler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMember,
   DeleteMember,
@@ -66,10 +66,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('project::members/index', {
     canCreate,
     seesCost: await ctx.can('project.cost.read'),
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [optionLabel(projectChoices, d.projectId), optionLabel(baseUserChoices, d.userId), d.role, money(d.billRate), money(d.costRate)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [optionLabel(projectChoices, d.projectId), optionLabel(baseUserChoices, d.userId), d.role, money(d.billRate), money(d.costRate)],
+      })),
+      [
+        { value: 'projectId', label: 'Proje', text: (r) => r.cells[0]! },
+        { value: 'userId', label: 'Kullanıcı', text: (r) => r.cells[1]! },
+        { value: 'role', label: 'Projedeki görevi', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

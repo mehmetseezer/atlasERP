@@ -82,20 +82,25 @@
   "states": [
     {
       "id": "open",
-      "label": "Açık"
+      "label": "Açık",
+      "tone": "info"
     },
     {
       "id": "quoted",
       "label": "Teklif verildi",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "won",
-      "label": "Kazanıldı"
+      "label": "Kazanıldı",
+      "tone": "success"
     },
     {
       "id": "lost",
-      "label": "Kaybedildi"
+      "label": "Kaybedildi",
+      "tone": "danger",
+      "aside": true
     }
   ],
   "transitions": [

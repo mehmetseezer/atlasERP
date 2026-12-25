@@ -4,9 +4,9 @@
     tabs: [{ label: 'Fırsatlar', active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fırsat', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
-  @!component('ui::components/page_header', { title: 'Fırsatlar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Fırsatlar' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Fırsatlar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Fırsatlar' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Fırsat no</th>
         <th scope="col">Ad</th>
@@ -27,7 +27,7 @@
           <td style="white-space: nowrap">{{ r.cells[5] }}</td>
           <td class="ax-num">{{ r.cells[6] }}</td>
           <td>
-            @!component('ui::components/badge', { text: r.cells[7], variant: 'neutral' })
+            @!component('ui::components/badge', { text: r.cells[7], variant: r.tone })
           </td>
         </tr>
       @end

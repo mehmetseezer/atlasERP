@@ -10,12 +10,12 @@
   @!component('ui::components/page_header', {
     title: 'İade siparişleri',
     breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İade siparişleri' }],
-    meta: [{ text: rows.length + ' iade' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
+    meta: [{ text: grid.total + ' iade' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
     view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
   })
   @include('sales::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Sipariş</th>

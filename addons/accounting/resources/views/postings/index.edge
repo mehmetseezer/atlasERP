@@ -10,10 +10,10 @@
   @if(canReprocess)
     <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" data-turbo="false" hidden>{{ csrfField() }}</form>
   @end
-  @!component('ui::components/page_header', { title: 'Eşlenemeyen olaylar', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: 'Eşlenemeyen olaylar' }], meta: [{ text: rows.length + ' olay' }], view: { label: active, items: views } })
+  @!component('ui::components/page_header', { title: 'Eşlenemeyen olaylar', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: 'Eşlenemeyen olaylar' }], meta: [{ text: grid.total + ' olay' }], view: { label: active, items: views } })
   @include('accounting::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Belge</th>
         <th scope="col">Olay</th>

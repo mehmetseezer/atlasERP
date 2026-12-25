@@ -4,9 +4,9 @@
     tabs: [{ label: 'Ekip ve ücretler', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ekip üyesi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Ekip ve ücretler', breadcrumbs: [{ label: 'Proje' }, { label: 'Ekip ve ücretler' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Ekip ve ücretler', breadcrumbs: [{ label: 'Proje' }, { label: 'Ekip ve ücretler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Proje</th>
         <th scope="col">Kullanıcı</th>

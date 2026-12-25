@@ -2,7 +2,7 @@
 @let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', { tabs: [{ label: 'Mükellef sorgula', active: true }], groups: [{ caption: 'Sorgu', items: [{ text: 'Sorgula', icon: 'ti ti-user-check', variant: 'primary', type: 'submit', form: 'check-form' }] }] })
-  @!component('ui::components/page_header', { title: 'Mükellef sorgula', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Sorgu' }, { label: 'Mükellef sorgula' }], meta: [{ text: rows.length + ' mükellef' }] })
+  @!component('ui::components/page_header', { title: 'Mükellef sorgula', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Sorgu' }, { label: 'Mükellef sorgula' }], meta: [{ text: grid.total + ' mükellef' }] })
   @include('edocument::partials/_messages')
   @component('ui::components/accordion', { title: 'Sorgu', open: true })
     <div class="ax-form-grid">
@@ -36,8 +36,8 @@
       @end
     </div>
   @end
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">VKN / TCKN</th>
         <th scope="col">Unvan</th>

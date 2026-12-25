@@ -55,7 +55,7 @@ type Input = Partial<{ [K in keyof ProjectSettingsDto]: NonNullable<ProjectSetti
 export function readSettingsInput(r: InputReader) {
   const timeUnit = r.text('timeUnit', { required: true, pattern: /^(15|30|60)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   const dailyLimit = r.text('dailyLimit', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
-  const requireApproval = r.bool('requireApproval') ?? false
+  const requireApproval = r.bool('requireApproval') ?? true
   if (dailyLimit && (Number(dailyLimit) <= 0 || Number(dailyLimit) > 24)) r.issues.push({ path: 'dailyLimit', message: '0 ile 24 arasında olmalı' })
   const budgetAlert = r.int('budgetAlert', { required: true, min: 0, max: 100 })
   return {

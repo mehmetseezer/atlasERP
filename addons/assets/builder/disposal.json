@@ -90,7 +90,8 @@
     },
     {
       "id": "done",
-      "label": "Tamamlandı"
+      "label": "Tamamlandı",
+      "tone": "success"
     }
   ],
   "transitions": [

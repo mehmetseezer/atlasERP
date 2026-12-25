@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Amortisman çalıştırmaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { Money } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDepreciationRun,
   DeleteDepreciationRun,
@@ -29,14 +29,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: DepreciationRunDto) {
-  const index = DepreciationRunMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(DepreciationRunMachine.transitions.map((t) => ctx.can(`assets.depreciation-run.${t.id}`)))
   return {
-    steps: DepreciationRunMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === DepreciationRunMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(DepreciationRunMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(DepreciationRunMachine, record.status) },
     actions: DepreciationRunMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -69,10 +65,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('assets::depreciation-runs/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.period, money(d.total), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.period, money(d.total), statusLabel(d.status)],
+        tone: stateTone(DepreciationRunMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'Çalıştırma no', text: (r) => r.cells[0]! },
+        { value: 'period', label: 'Dönem (YYYY-AA)', text: (r) => r.cells[1]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

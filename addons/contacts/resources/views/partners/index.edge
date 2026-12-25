@@ -11,12 +11,12 @@
   @!component('ui::components/page_header', {
     title: title,
     breadcrumbs: [{ label: 'Cariler' }, { label: title }],
-    meta: [{ text: partners.length + ' cari' }]
+    meta: [{ text: grid.total + ' cari' }]
   })
   @include('contacts::partials/_messages')
-  @if(partners.length)
+  @if(grid.shown)
     @component('ui::components/list_factbox', {})
-      @component('ui::components/data_table', {})
+      @component('ui::components/data_table', grid)
         @slot('header')
           <th scope="col">Kod</th>
           <th scope="col">Unvan</th>
@@ -27,7 +27,7 @@
           <th scope="col">Grup</th>
           <th scope="col">Durum</th>
         @end
-        @each(p in partners)
+        @each(p in rows)
           <tr>
             <td style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
             <td>{{ p.name }}</td>

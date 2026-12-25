@@ -4,10 +4,10 @@
   @!component('ui::components/page_header', {
     title: 'Cari hesaplar',
     breadcrumbs: [{ label: 'Finans' }, { label: 'Cari hesaplar' }],
-    meta: [{ text: rows.length + ' cari' }, { text: 'Tutarlar TRY; B borçlu, A alacaklı' }]
+    meta: [{ text: grid.total + ' cari' }, { text: 'Tutarlar TRY; B borçlu, A alacaklı' }]
   })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Cari</th>
         <th scope="col" class="ax-num">Borç</th>

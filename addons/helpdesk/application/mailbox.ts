@@ -71,7 +71,7 @@ export function readMailboxInput(r: InputReader): MailboxInput {
   const imapPort = r.int('imapPort', { required: true, min: 1, max: 65535 })
   const imapUser = r.text('imapUser', { required: true, max: 200 }) ?? ''
   const signature = r.text('signature', { max: 2000 }) ?? ''
-  const active = r.bool('active') ?? false
+  const active = r.bool('active') ?? true
   return {
     address,
     displayName,

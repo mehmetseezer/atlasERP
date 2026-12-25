@@ -64,8 +64,8 @@
         <div x-show="hasMachine" x-cloak>
           <div style="display: grid; gap: 16px; margin-top: 12px">
           <div class="ax-grid__scroll">
-            <table class="ax-grid__table ax-builder__table" style="max-width: 640px">
-              <thead><tr><th scope="col">Durum</th><th scope="col">Kod</th><th scope="col"></th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
+            <table class="ax-grid__table ax-builder__table" style="max-width: 860px">
+              <thead><tr><th scope="col">Durum</th><th scope="col">Kod</th><th scope="col" style="min-width: 120px">Rozet rengi</th><th scope="col"></th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead>
               <tbody>
                 <template x-for="(s, i) in states" :key="s.key">
                   <tr>
@@ -76,8 +76,18 @@
                       @!component('ui::components/input', { size: 'sm', attributes: cell('s.id', 'Durum kodu', { ':id': 's.key + "-id"', ':readonly': 's.existing', 'x-on:input': 's.auto = false' }) })
                     </td>
                     <td>
+                      @component('ui::components/select', { size: 'sm', attributes: cell('s.tone', 'Rozet rengi', { ':id': 's.key + "-tone"' }) })
+                        <option value="">Gri</option>
+                        <option value="info">Mavi</option>
+                        <option value="success">Yeşil</option>
+                        <option value="warning">Sarı</option>
+                        <option value="danger">Kırmızı</option>
+                      @end
+                    </td>
+                    <td>
                       <span class="ax-muted" x-show="i === 0">Başlangıç</span>
                       <label class="ax-check" x-show="i > 0 && s.id !== 'pending_approval'" title="İşaretliyse kayıt bu durumdayken de düzenlenir. Silme yalnızca başlangıç durumundadır."><input type="checkbox" x-model="s.editable" /><span class="ax-check__text"><span>Düzenlenebilir</span></span></label>
+                      <label class="ax-check" x-show="i > 0" title="İptal, ret, beklemede gibi durumlar: kayıt o durumda değilse süreç adımlarında görünmez."><input type="checkbox" x-model="s.aside" /><span class="ax-check__text"><span>Yan durum</span></span></label>
                     </td>
                     <td class="ax-builder__moves">
                       @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(states, i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', 'title': 'Yukarı taşı' } })

@@ -1,5 +1,5 @@
 /** Cari hesaplar (Modül Kitapçığı finance, "Ekranlar ve menü · Cari"): bakiye listesi, cari ekstre ve yaşlandırma. */
-import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetAgingReport,
   GetOpenItems,
@@ -32,15 +32,22 @@ const abs = (v: string) => (v.startsWith('-') ? v.slice(1) : v)
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(ListPartnerBalances, {})
   return respond.view('finance::partners/index', {
-    rows: rows.map((r) => ({
-      ...r,
-      debitText: trMoney(r.debit),
-      creditText: trMoney(r.credit),
-      balanceText: `${trMoney(abs(r.balance))} ${side(r.balance)}`.trim(),
-      overdueText: Number(r.overdue) > 0 ? trMoney(r.overdue) : '–',
-      last: dmy(r.lastDate),
-      href: ctx.url('partners.show', { id: r.partnerId }),
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({
+        ...r,
+        debitText: trMoney(r.debit),
+        creditText: trMoney(r.credit),
+        balanceText: `${trMoney(abs(r.balance))} ${side(r.balance)}`.trim(),
+        overdueText: Number(r.overdue) > 0 ? trMoney(r.overdue) : '–',
+        last: dmy(r.lastDate),
+        href: ctx.url('partners.show', { id: r.partnerId }),
+      })),
+      [
+        { value: 'partnerName', label: 'Cari' },
+        { value: 'partnerCode', label: 'Cari kodu' },
+      ]
+    ),
     links: { export: ctx.url('partners.export') },
   })
 }

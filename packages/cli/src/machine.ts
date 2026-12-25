@@ -8,6 +8,7 @@
  * Satırlı belgede sondaki `!`, geçiş için belgenin tam olmasını ister (en az bir satır): "post=İşle:draft>posted!".
  * Etiketten sonra `@Grup` düğmeyi işlem bölmesinde başka başlığa taşır: "approve=Onayla@Onay:draft>approved".
  */
+import { STATE_TONES, type StateTone } from '@atlas/sdk'
 import { checkLabel, FieldSpecError } from './fields.ts'
 
 /** Onay beklerken kaydın durumu (Modül Kitapçığı 03 · durum adları); onaya giden düğme varsa kendiliğinden eklenir. */
@@ -18,6 +19,10 @@ export interface MachineState {
   readonly label: string
   /** Kayıt bu durumdayken de düzenlenir; ilk durum her zaman düzenlenir. */
   readonly editable?: boolean
+  /** Rozet rengi; verilmezse nötr */
+  readonly tone?: StateTone
+  /** Yan durum (iptal, ret, beklemede): kayıt orada değilse süreç adımlarında görünmez */
+  readonly aside?: boolean
 }
 
 /** Tutar kuralı için kaydın alanı ya da toplamı */
@@ -75,23 +80,25 @@ const items = (spec: string) =>
 
 /** Tanımı denetler; komut satırı ve tanım dosyası aynı kurallardan geçer. */
 export function buildMachine(
-  states: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean }>,
+  states: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean; readonly tone?: string; readonly aside?: boolean }>,
   transitions: ReadonlyArray<Omit<MachineTransition, 'label'> & { readonly label?: string }>
 ): Machine {
   const st: MachineState[] = []
-  for (const { id, label, editable } of states) {
+  for (const { id, label, editable, tone, aside } of states) {
     if (!STATE.test(id)) throw new FieldSpecError(`"${id}": durum adı küçük harf, rakam ve _ olmalı (örnek: draft)`)
     if (st.some((s) => s.id === id)) throw new FieldSpecError(`"${id}": durum iki kez tanımlanmış`)
     if (id.length > 30) throw new FieldSpecError(`"${id}": durum adı en çok 30 karakter`)
     checkLabel(`"${id}"`, label)
+    if (tone && !STATE_TONES.includes(tone as StateTone)) throw new FieldSpecError(`"${id}": durum rengi ${STATE_TONES.join(', ')} olmalı`)
+    if (aside && !st.length) throw new FieldSpecError(`"${id}": ilk durum yan durum olamaz`)
     // İlk durumda işaret gereksizdir.
-    st.push({ id, label: label || id, ...(editable && st.length ? { editable } : {}) })
+    st.push({ id, label: label || id, ...(editable && st.length ? { editable } : {}), ...(tone ? { tone: tone as StateTone } : {}), ...(aside ? { aside } : {}) })
   }
   if (st.length < 2) throw new FieldSpecError('en az iki durum gerekli (--states "draft=Taslak,done=Tamamlandı")')
   const first = transitions.find((t) => t.approval)
   if (first && !st.some((s) => s.id === APPROVAL_PENDING)) {
     const at = st.findIndex((s) => s.id === first.from[0])
-    if (at >= 0) st.splice(at + 1, 0, { id: APPROVAL_PENDING, label: 'Onay bekliyor' })
+    if (at >= 0) st.splice(at + 1, 0, { id: APPROVAL_PENDING, label: 'Onay bekliyor', tone: 'warning', aside: true })
   }
   if (first && st[0]!.id === APPROVAL_PENDING) throw new FieldSpecError('onay bekleme durumu ilk durum olamaz')
   if (st.some((s) => s.id === APPROVAL_PENDING && s.editable)) throw new FieldSpecError('onay bekleyen kayıt düzenlenemez')

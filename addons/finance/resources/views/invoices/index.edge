@@ -12,12 +12,12 @@
   @!component('ui::components/page_header', {
     title: k.plural,
     breadcrumbs: [{ label: 'Finans' }, { label: k.plural }],
-    meta: [{ text: rows.length + ' fatura' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
+    meta: [{ text: grid.total + ' fatura' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
     view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
   })
   @include('finance::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">{{ k.partner }}</th>

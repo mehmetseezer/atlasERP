@@ -4,13 +4,13 @@
     tabs: [{ label: 'İzin hak edişleri', active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni izin hak edişi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(calculate ? [{ caption: 'Hesaplama', items: [{ text: 'Hak edişleri hesapla', icon: 'ti ti-calendar-stats', type: 'submit', form: 'calculate-form' }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
-  @!component('ui::components/page_header', { title: 'İzin hak edişleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin hak edişleri' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @!component('ui::components/page_header', { title: 'İzin hak edişleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin hak edişleri' }], meta: [{ text: grid.total + ' kayıt' }] })
   @include('hr::partials/_messages')
   @if(calculate)
     <form id="calculate-form" method="POST" action="{{ calculate }}" data-turbo="false">{{ csrfField() }}</form>
   @end
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Personel</th>
         <th scope="col">İzin türü</th>

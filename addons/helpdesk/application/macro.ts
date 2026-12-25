@@ -58,7 +58,7 @@ export function readMacroInput(r: InputReader): MacroInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const body = r.text('body', { required: true, max: 2000 }) ?? ''
   const nextStatus = r.text('nextStatus', { pattern: /^(pending_customer|resolved)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const active = r.bool('active') ?? false
+  const active = r.bool('active') ?? true
   return {
     name,
     body,

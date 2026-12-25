@@ -7,9 +7,9 @@
   @if(canUpdate)
     <form id="check-form" method="POST" action="{{ links.check }}" data-turbo="false" hidden>{{ csrfField() }}</form>
   @end
-  @!component('ui::components/page_header', { title: 'E-posta adresleri', breadcrumbs: [{ label: 'Destek' }, { label: 'E-posta adresleri' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'E-posta adresleri', breadcrumbs: [{ label: 'Destek' }, { label: 'E-posta adresleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Destek adresi</th>
         <th scope="col">Gönderen adı</th>

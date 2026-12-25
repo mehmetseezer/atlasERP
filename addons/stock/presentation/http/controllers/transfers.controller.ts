@@ -3,7 +3,7 @@
  * kayıt). Kayıt ekranı: taslakta başlık ve satırlar düzenlenir; hazırda yapılan miktar ve
  * lot/seri girilip doğrulanır.
  */
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
   CheckTransferAvailability,
@@ -68,13 +68,20 @@ export function index(kind: Kind) {
       k,
       status: status ?? '',
       canCreate,
-      rows: rows.map((t) => ({
-        ...t,
-        typeLabel: TYPE_LABEL[t.type],
-        badge: STATUS_BADGE[t.status],
-        scheduled: trDate(t.scheduledDate),
-        done: trDate(t.doneDate),
-      })),
+      ...gridPage(
+        ctx.query,
+        rows.map((t) => ({
+          ...t,
+          typeLabel: TYPE_LABEL[t.type],
+          badge: STATUS_BADGE[t.status],
+          scheduled: trDate(t.scheduledDate),
+          done: trDate(t.doneDate),
+        })),
+        [
+          { value: 'number', label: 'Numara' },
+          { value: 'sourceNo', label: 'Kaynak belge' },
+        ]
+      ),
       filters: [{ value: '', label: 'Tümü' }, ...STATUSES.map((s) => ({ value: s, label: STATUS_BADGE[s].text }))].map((f) => ({
         ...f,
         href: `${ctx.url(`${kind}.index`)}${f.value ? `?status=${f.value}` : ''}`,

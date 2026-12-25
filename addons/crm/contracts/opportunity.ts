@@ -1,5 +1,5 @@
 /** Fırsatlar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 import type { OpportunityLineDto, OpportunityLineInput } from './opportunity-line.ts'
 
 export interface OpportunityDto {
@@ -77,10 +77,10 @@ export const OpportunityMachine = {
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['open', 'quoted'],
   states: [
-    { id: 'open', label: 'Açık' },
-    { id: 'quoted', label: 'Teklif verildi' },
-    { id: 'won', label: 'Kazanıldı' },
-    { id: 'lost', label: 'Kaybedildi' },
+    { id: 'open', label: 'Açık', tone: 'info' },
+    { id: 'quoted', label: 'Teklif verildi', tone: 'info' },
+    { id: 'won', label: 'Kazanıldı', tone: 'success' },
+    { id: 'lost', label: 'Kaybedildi', tone: 'danger', aside: true },
   ],
   transitions: [
     { id: 'quote', label: 'Teklif hazırla', from: ['open', 'quoted'], to: 'quoted', group: 'Süreç', requireLines: true },
@@ -91,7 +91,7 @@ export const OpportunityMachine = {
 } as const satisfies {
   initial: OpportunityStatus
   editable: readonly OpportunityStatus[]
-  states: ReadonlyArray<{ id: OpportunityStatus; label: string }>
+  states: ReadonlyArray<{ id: OpportunityStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly OpportunityStatus[]; to: OpportunityStatus; group: string; requireLines: boolean }>
 }
 

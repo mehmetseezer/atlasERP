@@ -210,6 +210,20 @@ describe('Destek', () => {
     expect(events.filter((e) => e.ticketId === t.id)).toHaveLength(1)
   })
 
+  it('SLA hedefi ileri kayınca yeni hedefin %80 uyarısı ayrıca verilir', async () => {
+    const t = await open({ teamId: team, assigneeId: users.can, priority: 'urgent' })
+    const warnings = () => notices(users.lale!, 'helpdesk.sla-warning').filter((n) => n.link.endsWith(t.id))
+    setClock(t.id, { first_response_warn_at: ago(60_000), first_response_due: ago(-3_600_000) })
+    await run('run-sweep', {})
+    await run('run-sweep', {})
+    expect(warnings()).toHaveLength(1)
+    const { subject, requesterName, requesterEmail, version } = await ask<Ticket & Record<string, string>>('get-ticket', { id: t.id })
+    await run('update-ticket', { id: t.id, version, subject, channel: 'phone', requesterName, requesterEmail, teamId: team, assigneeId: users.can, priority: 'normal' })
+    setClock(t.id, { first_response_warn_at: ago(60_000), first_response_due: ago(-3_600_000) })
+    await run('run-sweep', {})
+    expect(warnings()).toHaveLength(2)
+  })
+
   it('çözülen bilet yanıtla açılır; süresi geçince ya da kapalıyken bağlı yeni bilet açılır; kendiliğinden kapanır', async () => {
     const { ticketId } = await receive({ messageId: '<cozum@delta>', subject: 'Fatura' })
     const id = ticketId!

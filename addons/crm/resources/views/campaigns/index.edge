@@ -4,9 +4,9 @@
     tabs: [{ label: 'Kampanyalar', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kampanya', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Kampanyalar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kampanyalar' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Kampanyalar', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kampanyalar' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Ad</th>
         <th scope="col">Kanal</th>
@@ -23,7 +23,7 @@
           <td style="white-space: nowrap">{{ r.cells[3] }}</td>
           <td class="ax-num">{{ r.cells[4] }}</td>
           <td>
-            @!component('ui::components/badge', { text: r.cells[5], variant: 'neutral' })
+            @!component('ui::components/badge', { text: r.cells[5], variant: r.tone })
           </td>
         </tr>
       @end

@@ -120,22 +120,27 @@
   "states": [
     {
       "id": "new",
-      "label": "Yeni"
+      "label": "Yeni",
+      "tone": "info"
     },
     {
       "id": "open",
       "label": "Açık",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "pending_customer",
       "label": "Müşteri bekleniyor",
-      "editable": true
+      "editable": true,
+      "tone": "warning",
+      "aside": true
     },
     {
       "id": "resolved",
       "label": "Çözüldü",
-      "editable": true
+      "editable": true,
+      "tone": "success"
     },
     {
       "id": "closed",
@@ -143,7 +148,8 @@
     },
     {
       "id": "cancelled",
-      "label": "İptal"
+      "label": "İptal",
+      "aside": true
     }
   ],
   "transitions": [

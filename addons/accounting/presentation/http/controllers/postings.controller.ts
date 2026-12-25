@@ -1,6 +1,6 @@
 /** Genel muhasebe · Fişler · Eşlenemeyen olaylar: gerekçe, yeniden işleme ve kapsam dışı bırakma. */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPostingEvent,
   ListPostingEvents,
@@ -40,14 +40,21 @@ async function listPage(
         href: `${all}?status=${value}`,
         active: value === status,
       })),
-      rows: events.map((e) => ({
-        document: e.source.no,
-        event: EVENT_TYPE[e.eventType] ?? e.eventType,
-        date: dmy(e.date),
-        error: e.error,
-        href: ctx.url('postings.show', { id: e.id }),
-        entry: e.entryId ? ctx.url('entries.show', { id: e.entryId }) : '',
-      })),
+      ...gridPage(
+        ctx.query,
+        events.map((e) => ({
+          document: e.source.no,
+          event: EVENT_TYPE[e.eventType] ?? e.eventType,
+          date: dmy(e.date),
+          error: e.error,
+          href: ctx.url('postings.show', { id: e.id }),
+          entry: e.entryId ? ctx.url('entries.show', { id: e.entryId }) : '',
+        })),
+        [
+          { value: 'document', label: 'Belge' },
+          { value: 'event', label: 'Olay' },
+        ]
+      ),
       links: { reprocess: ctx.url('postings.reprocess-all'), rules: ctx.url('mapping.index') },
     },
     httpStatus

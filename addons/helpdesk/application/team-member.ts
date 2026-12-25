@@ -56,7 +56,7 @@ export function toTeamMember(r: TeamMemberRow): TeamMemberDto {
 export function readTeamMemberInput(r: InputReader): TeamMemberInput {
   const teamId = r.text('teamId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const userId = r.text('userId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const takesTickets = r.bool('takesTickets') ?? false
+  const takesTickets = r.bool('takesTickets') ?? true
   return {
     teamId: teamId as string,
     userId: userId as string,

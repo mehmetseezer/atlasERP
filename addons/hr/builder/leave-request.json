@@ -79,23 +79,30 @@
     },
     {
       "id": "submitted",
-      "label": "Yönetici onayında"
+      "label": "Yönetici onayında",
+      "tone": "warning"
     },
     {
       "id": "pending_approval",
-      "label": "Onay bekliyor"
+      "label": "Onay bekliyor",
+      "tone": "warning",
+      "aside": true
     },
     {
       "id": "approved",
-      "label": "Onaylandı"
+      "label": "Onaylandı",
+      "tone": "success"
     },
     {
       "id": "rejected",
-      "label": "Reddedildi"
+      "label": "Reddedildi",
+      "tone": "danger",
+      "aside": true
     },
     {
       "id": "cancelled",
-      "label": "İptal"
+      "label": "İptal",
+      "aside": true
     }
   ],
   "transitions": [

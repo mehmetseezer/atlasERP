@@ -122,7 +122,8 @@
     {
       "id": "in_service",
       "label": "Kullanımda",
-      "editable": true
+      "editable": true,
+      "tone": "success"
     }
   ],
   "transitions": [

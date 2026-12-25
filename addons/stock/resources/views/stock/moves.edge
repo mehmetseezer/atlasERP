@@ -4,9 +4,9 @@
     tabs: [{ label: 'Stok hareketleri', active: true }],
     groups: filtered ? [{ caption: 'Süzgeç', items: [{ text: 'Tüm hareketler', icon: 'ti ti-filter-off', href: links.all }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Stok hareketleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok hareketleri' }], meta: [{ text: rows.length + ' hareket' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Stok hareketleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok hareketleri' }], meta: [{ text: grid.total + ' hareket' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Tarih</th>
         <th scope="col">Belge</th>

@@ -1,5 +1,5 @@
 /** İstihdam dönemleri sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
 export const EmploymentContractTypeOptions = [
@@ -83,7 +83,7 @@ export const EmploymentMachine = {
   editable: ['draft', 'active'],
   states: [
     { id: 'draft', label: 'Hazırlık' },
-    { id: 'active', label: 'Çalışıyor' },
+    { id: 'active', label: 'Çalışıyor', tone: 'success' },
     { id: 'ended', label: 'Ayrıldı' },
   ],
   transitions: [
@@ -93,7 +93,7 @@ export const EmploymentMachine = {
 } as const satisfies {
   initial: EmploymentStatus
   editable: readonly EmploymentStatus[]
-  states: ReadonlyArray<{ id: EmploymentStatus; label: string }>
+  states: ReadonlyArray<{ id: EmploymentStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly EmploymentStatus[]; to: EmploymentStatus; group: string }>
 }
 

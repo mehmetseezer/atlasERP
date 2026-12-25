@@ -1,5 +1,5 @@
 /** Biletler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Kanal seçenekleri */
 export const TicketChannelOptions = [
@@ -82,12 +82,12 @@ export const TicketMachine = {
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['new', 'open', 'pending_customer', 'resolved'],
   states: [
-    { id: 'new', label: 'Yeni' },
-    { id: 'open', label: 'Açık' },
-    { id: 'pending_customer', label: 'Müşteri bekleniyor' },
-    { id: 'resolved', label: 'Çözüldü' },
+    { id: 'new', label: 'Yeni', tone: 'info' },
+    { id: 'open', label: 'Açık', tone: 'info' },
+    { id: 'pending_customer', label: 'Müşteri bekleniyor', tone: 'warning', aside: true },
+    { id: 'resolved', label: 'Çözüldü', tone: 'success' },
     { id: 'closed', label: 'Kapandı' },
-    { id: 'cancelled', label: 'İptal' },
+    { id: 'cancelled', label: 'İptal', aside: true },
   ],
   transitions: [
     { id: 'take', label: 'Üstlen', from: ['new'], to: 'open', group: 'Süreç' },
@@ -101,7 +101,7 @@ export const TicketMachine = {
 } as const satisfies {
   initial: TicketStatus
   editable: readonly TicketStatus[]
-  states: ReadonlyArray<{ id: TicketStatus; label: string }>
+  states: ReadonlyArray<{ id: TicketStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TicketStatus[]; to: TicketStatus; group: string }>
 }
 

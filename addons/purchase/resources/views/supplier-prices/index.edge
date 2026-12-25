@@ -4,9 +4,9 @@
     tabs: [{ label: 'Tedarikçi fiyatları', active: true }],
     groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni tedarikçi fiyatı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Tedarikçi fiyatları', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Ana veriler' }, { label: 'Tedarikçi fiyatları' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Tedarikçi fiyatları', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Ana veriler' }, { label: 'Tedarikçi fiyatları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Tedarikçi</th>
         <th scope="col">Ürün</th>

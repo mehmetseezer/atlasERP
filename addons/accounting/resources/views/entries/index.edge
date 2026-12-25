@@ -4,10 +4,10 @@
     tabs: [{ label: title, active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: title }], meta: [{ text: rows.length + ' fiş' }], view: views.length ? { label: active, items: views } : undefined })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: title }], meta: [{ text: grid.total + ' fiş' }], view: views.length ? { label: active, items: views } : undefined })
   @include('accounting::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Tarih</th>

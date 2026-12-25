@@ -1,5 +1,5 @@
 /** Sabit kıymetler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Amortisman yöntemi seçenekleri */
 export const AssetMethodOptions = [
@@ -101,7 +101,7 @@ export const AssetMachine = {
   editable: ['draft', 'in_service', 'fully_depreciated'],
   states: [
     { id: 'draft', label: 'Taslak' },
-    { id: 'in_service', label: 'Kullanımda' },
+    { id: 'in_service', label: 'Kullanımda', tone: 'success' },
     { id: 'fully_depreciated', label: 'Amortismanı bitti' },
     { id: 'disposed', label: 'Elden çıkarıldı' },
   ],
@@ -111,7 +111,7 @@ export const AssetMachine = {
 } as const satisfies {
   initial: AssetStatus
   editable: readonly AssetStatus[]
-  states: ReadonlyArray<{ id: AssetStatus; label: string }>
+  states: ReadonlyArray<{ id: AssetStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly AssetStatus[]; to: AssetStatus; group: string }>
 }
 

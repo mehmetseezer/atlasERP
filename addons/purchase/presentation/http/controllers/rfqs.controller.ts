@@ -1,5 +1,5 @@
 /** Satın alma · Teklifler (Modül Kitapçığı 15.7): teklif istekleri, teklif girişi, karşılaştırma ve kazanan. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AwardRfq,
   CancelRfq,
@@ -46,15 +46,22 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
   const rows = await ctx.queries.ask(ListRfqs, RFQ_STATUS[status] ? { status: status as RfqStatusDto } : {})
   return respond.view('purchase::rfqs/index', {
-    rows: rows.map((r) => ({
-      id: r.id,
-      number: r.number,
-      suppliers: r.supplierNames.join(', '),
-      deadline: dmy(r.deadline),
-      bids: `${r.bidCount}/${r.supplierIds.length}`,
-      orderNo: r.orderNo,
-      badge: RFQ_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({
+        id: r.id,
+        number: r.number,
+        suppliers: r.supplierNames.join(', '),
+        deadline: dmy(r.deadline),
+        bids: `${r.bidCount}/${r.supplierIds.length}`,
+        orderNo: r.orderNo,
+        badge: RFQ_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'orderNo', label: 'Sipariş' },
+      ]
+    ),
     canCreate: await ctx.can('purchase.rfq.create'),
     links: { show: (id: string) => ctx.url('rfqs.show', { id }), create: ctx.url('rfqs.new') },
   })

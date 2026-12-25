@@ -4,9 +4,9 @@
     tabs: [{ label: 'Varyantlar', active: true }],
     groups: [{ caption: 'Görünüm', items: [{ text: includeInactive ? 'Yalnızca etkinler' : 'Pasifleri de göster', icon: 'ti ti-filter', href: links.toggleInactive }] }]
   })
-  @!component('ui::components/page_header', { title: 'Varyantlar', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Varyantlar' }], meta: [{ text: variants.length + ' varyant' }] })
-  @if(variants.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Varyantlar', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Varyantlar' }], meta: [{ text: grid.total + ' varyant' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Varyant kodu</th>
         <th scope="col">Ad</th>
@@ -15,7 +15,7 @@
         <th scope="col">Ağırlık</th>
         <th scope="col">Durum</th>
       @end
-      @each(x in variants)
+      @each(x in rows)
         <tr>
           <td style="white-space: nowrap"><a href="{{ links.show(x.id) }}">{{ x.code }}</a></td>
           <td><a href="{{ links.product(x.templateId) }}">{{ x.name }}</a></td>

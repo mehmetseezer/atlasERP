@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Elden çıkarmalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, Money } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDisposal,
   DeleteDisposal,
@@ -59,14 +59,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: DisposalDto) {
-  const index = DisposalMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(DisposalMachine.transitions.map((t) => ctx.can(`assets.disposal.${t.id}`)))
   return {
-    steps: DisposalMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === DisposalMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(DisposalMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(DisposalMachine, record.status) },
     actions: DisposalMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -114,10 +110,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('assets::disposals/index', {
     canCreate,
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, optionLabel(assetChoices, d.assetId), optionLabel(DisposalKindOptions, d.kind), dmy(d.disposedOn), money(d.saleAmount), optionLabel(lookups.buyers, d.buyerId), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, optionLabel(assetChoices, d.assetId), optionLabel(DisposalKindOptions, d.kind), dmy(d.disposedOn), money(d.saleAmount), optionLabel(lookups.buyers, d.buyerId), statusLabel(d.status)],
+        tone: stateTone(DisposalMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'İşlem no', text: (r) => r.cells[0]! },
+        { value: 'assetId', label: 'Sabit kıymet', text: (r) => r.cells[1]! },
+        { value: 'buyerId', label: 'Alıcı', text: (r) => r.cells[5]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

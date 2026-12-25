@@ -1,5 +1,5 @@
 /** Satın alma · Ana veriler · Tedarikçi fiyatları: liste, kayıt ve silme ekranları. */
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateSupplierPrice,
   DeleteSupplierPrice,
@@ -36,20 +36,28 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const today = localDate(new Date())
   return respond.view('purchase::supplier-prices/index', {
     canManage,
-    rows: rows.map((d) => ({
-      id: d.id,
-      supplier: d.supplierName,
-      supplierCode: d.supplierCode,
-      product: d.variantName,
-      productCode: d.variantCode,
-      supplierProductCode: d.supplierProductCode,
-      minQty: trQty(d.minQty),
-      price: `${trPrice(d.unitPrice)} ${d.currencyCode}`,
-      leadDays: d.leadDays === null ? '' : String(d.leadDays),
-      validity: d.validFrom || d.validTo ? `${dmy(d.validFrom) || '…'} – ${dmy(d.validTo) || '…'}` : '',
-      expired: !!d.validTo && d.validTo < today,
-      isPreferred: d.isPreferred,
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        supplier: d.supplierName,
+        supplierCode: d.supplierCode,
+        product: d.variantName,
+        productCode: d.variantCode,
+        supplierProductCode: d.supplierProductCode,
+        minQty: trQty(d.minQty),
+        price: `${trPrice(d.unitPrice)} ${d.currencyCode}`,
+        leadDays: d.leadDays === null ? '' : String(d.leadDays),
+        validity: d.validFrom || d.validTo ? `${dmy(d.validFrom) || '…'} – ${dmy(d.validTo) || '…'}` : '',
+        expired: !!d.validTo && d.validTo < today,
+        isPreferred: d.isPreferred,
+      })),
+      [
+        { value: 'supplier', label: 'Tedarikçi' },
+        { value: 'product', label: 'Ürün' },
+        { value: 'productCode', label: 'Ürün kodu' },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

@@ -105,7 +105,9 @@ satır); durumu olmayan belgede aynı denetim kaydederken yapılır. Bir belgede
 
 **Durum kuralları.** Tanım dosyasında ve arayüzde: durumda `"editable": true` kaydın o durumda da düzenlenmesini sağlar
 (silme yalnızca ilk durumdadır); düğmede `"requireFields": ["lostReasonId"]` alanlar boşken düğmeyi çalıştırmaz. Olayla
-gelen geçişte alan boşsa durum değişmez, etkinliğe not düşülür.
+gelen geçişte alan boşsa durum değişmez, etkinliğe not düşülür. Durumda `"tone"` rozet rengidir (`neutral`, `info`,
+`success`, `warning`, `danger`); `"aside": true` iptal, ret ve beklemede gibi yan durumdur, kayıt orada değilse süreç
+adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar tamamlandı işaretlenir.
 
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.

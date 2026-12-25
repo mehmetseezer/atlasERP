@@ -76,11 +76,13 @@
   "states": [
     {
       "id": "planned",
-      "label": "Planlandı"
+      "label": "Planlandı",
+      "tone": "info"
     },
     {
       "id": "done",
-      "label": "Yapıldı"
+      "label": "Yapıldı",
+      "tone": "success"
     }
   ],
   "transitions": [

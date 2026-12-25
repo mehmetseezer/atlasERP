@@ -1,5 +1,5 @@
 /** Varyant listesi ve varyant kartı (kod, ağırlık, etkinlik, barkodlar). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetProductTemplate, ListVariants, UpdateVariant, type VariantDto } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { BARCODE_LABELS, TYPE_LABELS, trDecimal } from './products.controller.ts'
@@ -8,7 +8,15 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
   const variants = await ctx.queries.ask(ListVariants, includeInactive ? { includeInactive } : {})
   return respond.view('product::variants/index', {
-    variants: variants.map((v) => ({ ...v, weightText: v.weight ? `${trDecimal(v.weight)} kg` : '' })),
+    ...gridPage(
+      ctx.query,
+      variants.map((v) => ({ ...v, weightText: v.weight ? `${trDecimal(v.weight)} kg` : '' })),
+      [
+        { value: 'code', label: 'Varyant kodu' },
+        { value: 'name', label: 'Ad' },
+        { value: 'barcodePrimary', label: 'Barkod' },
+      ]
+    ),
     includeInactive,
     typeLabels: TYPE_LABELS,
     links: {

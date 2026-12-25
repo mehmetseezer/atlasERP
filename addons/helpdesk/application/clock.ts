@@ -157,6 +157,11 @@ export async function syncClock(t: HelpdeskTables, s: HelpdeskServices, ctx: Han
     patch.policy_id = await choose(t, after, patch.partner_group_id !== undefined ? patch.partner_group_id : clock.partner_group_id)
   const next = { ...clock, ...patch }
   const moved = next.paused_seconds !== clock.paused_seconds || next.policy_id !== clock.policy_id || before.team_id !== after.team_id
-  if (moved && !next.resolved_at) Object.assign(patch, await dues(t, s, next, after))
+  if (moved && !next.resolved_at) {
+    Object.assign(patch, await dues(t, s, next, after))
+    // Hedef ileri kaydıysa eski hedefin uyarısı yenisini susturmaz.
+    for (const target of ['first_response', 'resolution'] as const)
+      if (clock[`${target}_warned`] === 1 && (patch[`${target}_warn_at`] ?? '') > now.toISOString()) patch[`${target}_warned`] = 0
+  }
   if (Object.keys(patch).length) await t.clocks.update({ id: clock.id }, patch)
 }

@@ -4,9 +4,9 @@
     tabs: [{ label: 'Stok durumu', active: true }],
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
-  @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: rows.length + ' satır' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Stok durumu', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok durumu' }], meta: [{ text: grid.total + ' satır' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Ürün</th>
         <th scope="col">Depo</th>

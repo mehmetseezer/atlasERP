@@ -1,6 +1,6 @@
 /** İnsan kaynakları · Personeller: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployee,
   DeleteEmployee,
@@ -141,10 +141,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: employeeViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? d.hiredOn.split('-').reverse().join('.') : ''],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? d.hiredOn.split('-').reverse().join('.') : ''],
+      })),
+      [
+        { value: 'number', label: 'Sicil no', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad soyad', text: (r) => r.cells[1]! },
+        { value: 'departmentId', label: 'Departman', text: (r) => r.cells[3]! },
+        { value: 'positionId', label: 'Pozisyon', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
