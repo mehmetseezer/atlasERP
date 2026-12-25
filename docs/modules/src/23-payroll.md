@@ -77,9 +77,9 @@ Modül seçicide **Bordro** adıyla görünür.
 | Sorgu | `GetEmployeeCost(employeeId, period)` | project maliyet hesabı (opsiyonel kullanım) |
 | Olay | `payroll.payroll-posted.v1` | dönem, masraf merkezi kırılımında tutarlar |
 | Olay | `payroll.payroll-reversed.v1` | geri alma |
-| Olay | `payroll.termination-calculated.v1` | çıkış hesabı |
+| Olay | `payroll.termination-calculated.v1`, `payroll.termination-reversed.v1` | çıkış hesabı kesinleşti, geri alındı |
 | Genişleme noktası | `hr.employee-panel` (sağlar) | |
-| Genişleme noktası | `payroll.can-post-on-date`, `payroll.period-panel` (tanımlar) | accounting: dönem kilidi ve muhasebe kaydı paneli |
+| Genişleme noktası | `payroll.can-post-on-date`, `payroll.period-panel`, `payroll.termination-panel` (tanımlar) | accounting: dönem kilidi ve muhasebe kaydı paneli |
 
 ## İzinler
 

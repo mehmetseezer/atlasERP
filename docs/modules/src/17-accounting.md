@@ -21,7 +21,7 @@ Tek Düzen Muhasebe Sistemi'ne göre çift taraflı kayıt tutar. Kaynak modüll
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`, `payroll.payroll-reversed.v1`; elle fiş onayı için `base.approval-granted|rejected|withdrawn.v1`. Sağladığı genişleme noktaları: `finance.can-post-on-date` ve `payroll.can-post-on-date` (dönem kilidi).
+Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`, `payroll.payroll-reversed.v1`, `payroll.termination-calculated.v1`, `payroll.termination-reversed.v1`; elle fiş onayı için `base.approval-granted|rejected|withdrawn.v1`. Sağladığı genişleme noktaları: `finance.can-post-on-date`, `payroll.can-post-on-date`, `stock.can-move-on-date` ve `assets.can-post-on-date` (dönem kilidi).
 
 ## Varlıklar
 
@@ -58,10 +58,11 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
    - Alış faturası (ticari mal): 153 (borç) / 191 (borç) / 320 (alacak, cari). Hizmet/masraf: 7xx veya 770 (borç). Alıcı olarak tevkifat: 360 (alacak, sorumlu sıfatıyla KDV).
    - Satış iadesi: 610 (borç) / 391 (borç) / 120 (alacak). Alış iadesi: 320 / 153 / 191 ters.
    - Tahsilat: 100 veya 102 (borç) / 120 (alacak). Ödeme: 320 / 100 veya 102. Çek alındı: 101 / 120; tahsile verildi: alt hesap; tahsil edildi: 102 / 101. Senet: 121. Verilen çek 103, verilen senet 321. Portföy, tahsil ve teminat ayrı hesap rolüdür; hepsi aynı hesaptaysa fiş kesilmez (ADR-0021). POS hesabı 108, şirket kredi kartı 309, kredi hesabı 300.
-   - Kasa ve banka fişi: 100 veya 102 / karşı hesap; virman: hedef hesap / kaynak hesap. Karşı hesabın varsayılan kuralı yoktur, şirket tanımlar. Sabit kıymet alış ve satış satırında da varsayılan kural yoktur.
+   - Kasa ve banka fişi: 100 veya 102 / karşı hesap; virman: hedef hesap / kaynak hesap. Karşı hesabın varsayılan kuralı yoktur, şirket tanımlar. Sabit kıymet alış satırında da varsayılan kural yoktur; satış satırı 679'dur.
    - Kur farkı: 646 (gelir) veya 656 (gider).
-   - Stok değerleme (`stock.valuation-posted`): satış çıkışı 621 / 153; sayım farkı 397 veya 197 ile; üretim 710/720/730 → 151/152 (7/A).
-   - Amortisman: 770, 760 veya 730 (borç) / 257 (alacak). Sabit kıymet satışı: 102/120, 257 (borç) / 253–255 (alacak), 679 veya 689.
+   - Stok değerleme (`stock.valuation-posted`): satış çıkışı 621 / 153; sayım farkı 397 veya 197 ile; fire 659 / 153; üretime çıkış 710 / 153 ve 151 / 711 (7/B: 790 ve 799), üretimden giriş 153 / 151. Satın alınan malı fatura yazdığı için mal kabulü fiş üretmez. 150 ve 152 için ürün kategorisine bağlı kural eklenir (ADR-0034).
+   - Amortisman: 770, 760, 730 veya 740 (borç, masraf merkezinin türüne göre; 7/B: 796) / 257 ya da 268 (alacak). Elden çıkarma: 257 ve satış faturasının 679 alacağı (borç) / 250–267 (alacak); fark 679 veya 689.
+   - Çıkış hesabı (`payroll.termination-calculated`): kıdem, ihbar, izin ücreti ve işveren primi 770/760/730/740 (borç) / 335, 360, 361 (alacak).
    - Bordro: 770/760/730 (borç brüt + işveren payı) / 335 (net), 360 (GV, DV), 361 (SGK), 196 (avans), 369 (icra, BES ve diğer kesintiler), 602 (SGK teşviki), 368 (gerekirse, elle). Gider hesabı masraf merkezinin türünden gelir (ADR-0032).
 6. Olay iptali (`*-cancelled`) orijinal fişin ters fişini üretir; orijinal fiş silinmez. Olaydan üretilen fiş elle ters kaydedilemez, kaynak belge iptal edilir; ters fişin kendisi yeniden ters kaydedilemez.
 7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Yumuşak kilit olayı durdurmaz; belgeyi kesinleştirenin izni kaynak modülde denetlenmiştir. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.

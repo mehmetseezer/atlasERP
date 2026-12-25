@@ -52,6 +52,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('payroll.termination.update', { label: 'Çıkış hesabı kaydını düzenle' })
   permissions.define('payroll.termination.delete', { label: 'Çıkış hesabı kaydını sil' })
   permissions.define('payroll.termination.approve', { label: 'Çıkış hesabı: Kesinleştir' })
+  permissions.define('payroll.termination.reverse', { label: 'Çıkış hesabı: Kesinleşmeyi geri al' })
   permissions.define('payroll.report.read', { label: 'Bordro raporları, yasal listeler ve ödeme listesini görüntüle ve dışa aktar' })
   permissions.define('payroll.payment.export', { label: 'Banka ödeme dosyasını indir (açık IBAN)' })
   // atlas:permissions

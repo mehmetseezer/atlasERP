@@ -6,6 +6,7 @@ import { defineEvent } from '@atlas/sdk'
 
 export interface DisposedV1Payload {
   readonly disposalId: string
+  readonly number?: string
   readonly assetId: string
   readonly classId: string
   /** `sale`, `scrap` ya da `loss` */
@@ -16,6 +17,8 @@ export interface DisposedV1Payload {
   /** KDV hariç satış bedeli; satış değilse 0.00 */
   readonly saleAmount: string
   readonly costCenter?: string
+  /** Sınıfın muhasebe hesap grubu (`AssetAccountGroup`) */
+  readonly accountGroup?: string
 }
 
 export const DisposedV1 = defineEvent<DisposedV1Payload>('assets.disposed.v1')
@@ -42,5 +45,7 @@ export function parseDisposedV1(payload: unknown): DisposedV1Payload {
     accumulated: v.accumulated!,
     saleAmount: v.saleAmount!,
     ...(v.costCenter !== undefined ? { costCenter: v.costCenter } : {}),
+    ...(typeof v.number === 'string' ? { number: v.number } : {}),
+    ...(typeof v.accountGroup === 'string' ? { accountGroup: v.accountGroup } : {}),
   }
 }

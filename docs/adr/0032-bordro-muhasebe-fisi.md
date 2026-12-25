@@ -29,7 +29,7 @@ masraf merkezinden nasıl bulunacağı, avans ve icra gibi kesintilerin hesabı,
 
 - Bu sürümden önce kesinleşmiş bordronun fişi kendiliğinden oluşmaz; dönem geri alınıp yeniden kesinleştirilir ya da fiş elle girilir.
 - Net ücret ödemesi finansın banka çıkış fişidir. Karşı hesabının (335) kuralını kitapçık gereği şirket tanımlar.
-- Kıdem, ihbar ve izin ücreti (`payroll.termination-calculated.v1`) fiş üretmez; elle girilir.
+- Kıdem, ihbar ve izin ücreti (`payroll.termination-calculated.v1`) bu kararda fiş üretmez; sonradan ADR-0034 ile eklendi.
 - Vadesi geçen vergi ve primin 368'e aktarımı elle yapılır.
 
 ## Değerlendirilen alternatifler

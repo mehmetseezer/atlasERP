@@ -310,6 +310,153 @@ export function payrollLines(
     .filter((l) => !l.amount.isZero())
 }
 
+type Center = { readonly id: string; readonly type: CostCenterType }
+type CenterOf = (code: string) => Center | undefined
+const tl = (text: string) => Money.parse(text, LOCAL_CURRENCY)
+const costLine = (prefix: 'payroll_cost' | 'depreciation', center: Center | undefined, amount: Money): DraftLine => ({
+  role: `${prefix}_${center?.type ?? 'admin'}`,
+  side: 'debit',
+  amount,
+  ...(center ? { costCenterId: center.id } : {}),
+})
+const filled = (lines: readonly DraftLine[]) => lines.filter((l) => !l.amount.isZero())
+
+export interface TerminationSource {
+  readonly costCenter?: string
+  readonly severance: string
+  readonly noticePay: string
+  readonly leavePay: string
+  readonly sgkEmployee?: string
+  readonly sgkEmployer?: string
+  readonly incomeTax?: string
+  readonly stampTax?: string
+  readonly net: string
+}
+
+/** Çıkış hesabı: kıdem, ihbar, izin ücreti ve işveren payı gidere borç; net 335, vergiler 360, primler 361 alacak. */
+export function terminationLines(doc: TerminationSource, centerOf: CenterOf): DraftLine[] {
+  const { sgkEmployee, sgkEmployer, incomeTax, stampTax } = doc
+  if (sgkEmployee === undefined || sgkEmployer === undefined || incomeTax === undefined || stampTax === undefined)
+    throw new DomainError('çıkış hesabı bu sürümden önce kesinleşmiş, kesinti ayrıntısı yok; hesabı geri alıp yeniden kesinleştirin')
+  const cost = tl(doc.severance).add(tl(doc.noticePay)).add(tl(doc.leavePay)).add(tl(sgkEmployer))
+  return filled([
+    costLine('payroll_cost', centerOf(doc.costCenter ?? ''), cost),
+    { role: 'payroll_net', side: 'credit', amount: tl(doc.net) },
+    { role: 'payroll_income_tax', side: 'credit', amount: tl(incomeTax) },
+    { role: 'payroll_stamp_tax', side: 'credit', amount: tl(stampTax) },
+    { role: 'payroll_sgk', side: 'credit', amount: tl(sgkEmployee).add(tl(sgkEmployer)) },
+  ])
+}
+
+export interface StockSource {
+  readonly currencyCode: string
+  /** Maliyet düzeltmesiyse düzeltilen giriş */
+  readonly adjusts?: 'receipt' | 'production'
+  readonly entries: ReadonlyArray<{
+    readonly variantId: string
+    /** Artı: stok değeri arttı; düzeltmenin `variance` kaydında çıkmış malın maliyeti arttı */
+    readonly value: string
+    readonly accountRole: 'inventory' | 'cogs' | 'variance' | 'scrap' | 'production'
+  }>
+}
+
+/**
+ * Stok değerleme kayıtları (ADR-0034). Satın alınan malın girişini ve iadesini fatura yazar; burada atlanır.
+ * Çıkış: 621 / stok. Sayım: stok / 397 ya da 197 / stok. Fire: 659 / stok. Üretime çıkış: 710 / stok ve
+ * 151 / 711; üretimden giriş: stok / 151. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
+ */
+export function stockLines(doc: StockSource): DraftLine[] {
+  if (doc.currencyCode !== LOCAL_CURRENCY)
+    throw new DomainError(`stok değeri ${doc.currencyCode} cinsinden; fiş yalnızca ${LOCAL_CURRENCY} değerle oluşur`)
+  return doc.entries.flatMap((e) => {
+    const value = tl(e.value)
+    const [up, amount] = value.isNegative() ? [false, value.negate()] : [true, value]
+    /** Değer artıyken `debit` borç, `credit` alacaktır; eksiyken yer değiştirir. */
+    const pair = (debit: AccountRole, credit: AccountRole): DraftLine[] =>
+      filled([
+        { role: up ? debit : credit, side: 'debit', amount, variantId: e.variantId },
+        { role: up ? credit : debit, side: 'credit', amount, variantId: e.variantId },
+      ])
+    if (doc.adjusts) {
+      if (e.accountRole === 'variance')
+        return pair('stock_price_variance', doc.adjusts === 'production' ? 'stock_wip' : 'purchase_goods')
+      return doc.adjusts === 'production' ? pair('purchase_goods', 'stock_wip') : []
+    }
+    switch (e.accountRole) {
+      case 'inventory':
+        return []
+      case 'cogs':
+        return pair('purchase_goods', 'stock_cogs')
+      case 'variance':
+        return pair('purchase_goods', up ? 'stock_count_surplus' : 'stock_count_shortage')
+      case 'scrap':
+        return pair('purchase_goods', 'stock_scrap')
+      case 'production':
+        return up
+          ? pair('purchase_goods', 'stock_wip')
+          : [...pair('purchase_goods', 'stock_material'), ...pair('stock_material_applied', 'stock_wip')]
+    }
+  })
+}
+
+const ASSET_ROLES: Record<string, AccountRole> = {
+  land: 'asset_land',
+  building: 'asset_building',
+  machinery: 'asset_machinery',
+  vehicle: 'asset_vehicle',
+  fixture: 'asset_fixture',
+  other_tangible: 'asset_other_tangible',
+  rights: 'asset_rights',
+  leasehold: 'asset_leasehold',
+  other_intangible: 'asset_other_intangible',
+}
+const INTANGIBLE: readonly string[] = ['rights', 'leasehold', 'other_intangible']
+function assetRoles(group: string | undefined) {
+  const cost = ASSET_ROLES[group ?? 'other_tangible']
+  if (!cost) throw new DomainError(`bilinmeyen sabit kıymet hesap grubu: ${group}`)
+  const accumulated: AccountRole = INTANGIBLE.includes(group ?? '') ? 'accumulated_intangible' : 'accumulated_tangible'
+  return { cost, accumulated }
+}
+
+export interface DepreciationSource {
+  readonly lines: ReadonlyArray<{ readonly costCenter: string; readonly accountGroup?: string; readonly amount: string }>
+}
+
+/** Amortisman: masraf merkezinin gideri / birikmiş amortisman (257 ya da 268). */
+export const depreciationLines = (doc: DepreciationSource, centerOf: CenterOf): DraftLine[] =>
+  filled(
+    doc.lines.flatMap((l): DraftLine[] => [
+      costLine('depreciation', centerOf(l.costCenter), tl(l.amount)),
+      { role: assetRoles(l.accountGroup).accumulated, side: 'credit', amount: tl(l.amount) },
+    ])
+  )
+
+export interface DisposalSource {
+  readonly kind: string
+  readonly cost: string
+  readonly accumulated: string
+  readonly saleAmount: string
+  readonly accountGroup?: string
+}
+
+/**
+ * Elden çıkarma: birikmiş amortisman borç, maliyet alacak. Satışta faturanın "sabit kıymet satışı" alacağı kapanır;
+ * bedel ile net defter değerinin farkı kâr (679) ya da zarardır (689). Hurda ve kayıpta net değerin tamamı zarardır.
+ */
+export function disposalLines(doc: DisposalSource): DraftLine[] {
+  const { cost, accumulated } = assetRoles(doc.accountGroup)
+  const sale = tl(doc.saleAmount)
+  const result = sale.add(tl(doc.accumulated)).subtract(tl(doc.cost))
+  return filled([
+    { role: accumulated, side: 'debit', amount: tl(doc.accumulated) },
+    { role: 'sales_asset', side: 'debit', amount: sale },
+    { role: cost, side: 'credit', amount: tl(doc.cost) },
+    result.isNegative()
+      ? { role: 'asset_loss', side: 'debit', amount: result.negate() }
+      : { role: 'asset_gain', side: 'credit', amount: result },
+  ])
+}
+
 export interface LocalLine {
   readonly side: Side
   readonly amount: Money

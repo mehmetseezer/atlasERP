@@ -136,6 +136,12 @@
       "readOnly": true
     },
     {
+      "name": "reverseReason",
+      "type": "text",
+      "label": "Geri alma nedeni",
+      "readOnly": true
+    },
+    {
       "name": "notes",
       "type": "textarea",
       "label": "Not"
@@ -161,6 +167,21 @@
       ],
       "to": "approved",
       "group": "Onay"
+    },
+    {
+      "id": "reverse",
+      "label": "Kesinleşmeyi geri al",
+      "from": [
+        "approved"
+      ],
+      "to": "draft",
+      "group": "Onay",
+      "ask": [
+        {
+          "field": "reverseReason",
+          "required": true
+        }
+      ]
     }
   ],
   "timeline": true

@@ -27,7 +27,19 @@ import {
   type ReprocessResultDto,
 } from '../contracts/index.ts'
 import { LOCAL_CURRENCY } from '../domain/entry.ts'
-import { INSTRUMENT_SLIP_POSTED, PAYROLL_POSTED, roleInfo, rolesOf, selectRule, withAncestors, type AccountRole } from '../domain/mapping.ts'
+import {
+  ASSET_DISPOSED,
+  DEPRECIATION_POSTED,
+  INSTRUMENT_SLIP_POSTED,
+  PAYROLL_POSTED,
+  STOCK_VALUED,
+  TERMINATION_CALCULATED,
+  roleInfo,
+  rolesOf,
+  selectRule,
+  withAncestors,
+  type AccountRole,
+} from '../domain/mapping.ts'
 import { toLocal, type DraftLine } from '../domain/posting.ts'
 import { accountIssue } from './accounts.ts'
 import {
@@ -46,7 +58,7 @@ import { eventPeriodIssue, findPeriod } from './periods.ts'
 import type { PartnerRef, ProductRef } from './ports/catalog.ts'
 import { sourceModule, type ReadSourceEvent, type SourceEventDocument } from './ports/source-documents.ts'
 import type { AccountRow, CostCenterRow, EntryRow, PeriodRow, PostingLogRow } from './rows.ts'
-import { draftOf, partnersOf, type EntryDraft, type PostedDocument } from './source-events.ts'
+import { centerCodesOf, draftOf, partnersOf, variantsOf, type EntryDraft, type PostedDocument } from './source-events.ts'
 
 const READ = { permission: 'accounting.entry.read' } as const
 const MANAGE = { permission: 'accounting.mapping.manage' } as const
@@ -206,13 +218,19 @@ function movedOnly(draft: EntryDraft, accounts: readonly AccountRow[]): [EntryDr
 }
 
 /** Kuralları bu belge türlerinden önce yüklenmiş şirkette türün rolleri eksiktir. */
-const LATER_ROLES: Partial<Record<PostedDocument['kind'], string>> = {
-  instrument_slip: INSTRUMENT_SLIP_POSTED,
-  payroll: PAYROLL_POSTED,
+const PAYROLL_EVENTS = [PAYROLL_POSTED, TERMINATION_CALCULATED]
+const ASSET_EVENTS = [DEPRECIATION_POSTED, ASSET_DISPOSED]
+const LATER_ROLES: Partial<Record<PostedDocument['kind'], readonly string[]>> = {
+  instrument_slip: [INSTRUMENT_SLIP_POSTED],
+  payroll: PAYROLL_EVENTS,
+  termination: PAYROLL_EVENTS,
+  stock: [STOCK_VALUED],
+  depreciation: ASSET_EVENTS,
+  disposal: ASSET_EVENTS,
 }
 
-/** Bordrodaki masraf merkezleri, İK'da yazılan koduyla; tanımsız ya da pasif olanlar sorun döner. */
-async function payrollCenters(deps: AccountingDeps, codes: readonly string[]) {
+/** Belgedeki masraf merkezleri, kaynak modülde yazılan koduyla; tanımsız ya da pasif olanlar sorun döner. */
+async function centersOf(deps: AccountingDeps, codes: readonly string[]) {
   const all = new Map((await deps.t.costCenters.find({})).map((c) => [c.code, c]))
   const centers = new Map<string, CostCenterRow>()
   const problems: string[] = []
@@ -223,6 +241,11 @@ async function payrollCenters(deps: AccountingDeps, codes: readonly string[]) {
     else centers.set(code, center)
   }
   return { centers, problems }
+}
+
+const NOTHING_TO_POST: Partial<Record<PostedDocument['kind'], string>> = {
+  instrument_slip: SAME_ACCOUNT,
+  stock: 'satın alınan malın girişini ve iadesini fatura muhasebeleştirir; ayrı fiş gerekmez',
 }
 
 async function postDocument(
@@ -241,21 +264,17 @@ async function postDocument(
   const partner = partners.size === 1 ? [...partners.values()][0] : undefined
   const partnerOf: LinePartner = (l) => (l.partnerId ? partners.get(l.partnerId) : partner)
   const products = new Map<string, ProductRef>()
-  if (doc.kind === 'invoice')
-    for (const { variantId } of doc.payload.lines) {
-      const product = variantId && !products.has(variantId) ? await deps.products.find(variantId) : undefined
-      if (product) products.set(variantId!, product)
-    }
-  const { centers, problems: unknown } = await payrollCenters(
-    deps,
-    doc.kind === 'payroll' ? doc.payload.costCenters.map((c) => c.costCenter) : []
-  )
+  for (const variantId of new Set(variantsOf(doc))) {
+    const product = await deps.products.find(variantId)
+    if (product) products.set(variantId, product)
+  }
+  const { centers, problems: unknown } = await centersOf(deps, centerCodesOf(doc))
   if (unknown.length) return { status: 'failed', error: unknown.join('; ') }
   const draft = draftOf(doc, partner, products, partners, centers)
   if (!draft.lines.length)
     return {
       status: 'skipped',
-      error: doc.kind === 'instrument_slip' ? SAME_ACCOUNT : 'belgenin tutarı sıfır; fiş gerekmez',
+      error: NOTHING_TO_POST[doc.kind] ?? 'belgenin tutarı sıfır; fiş gerekmez',
     }
   const period = await findPeriod(deps, source.date)
   const module = sourceModule(event.event_type)

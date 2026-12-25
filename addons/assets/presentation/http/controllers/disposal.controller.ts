@@ -2,6 +2,7 @@
 import { AuthorizationError, Money } from '@atlas/kernel'
 import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  DisposalPanel,
   CreateDisposal,
   DeleteDisposal,
   GetDisposal,
@@ -143,6 +144,7 @@ async function form(
   return respond.view(
     'assets::disposals/form',
     {
+      panels: record ? await ctx.panels(DisposalPanel, { disposalId: record.id, status: record.status }) : [],
       record: record ?? null,
       title: record ? assetLabel || record.number : 'Yeni elden çıkarma',
       number: record ? record.number : '',
