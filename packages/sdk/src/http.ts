@@ -100,7 +100,7 @@ export interface RecordTimelineItem {
 
 /**
  * Kayıt sayfasının ortak yan paneli (Modül Kitapçığı 02, "Kurallar" 5): Bilgi, Etkinlik ve Ekler sekmelerini
- * host çizer. Panelin her isteğinde kayıt `read` ile okunur; kaydı göremeyen kullanıcı paneli de göremez.
+ * (bildirilmişse Yazışma'yı da) host çizer. Panelin her isteğinde kayıt `read` ile okunur; kaydı göremeyen kullanıcı paneli de göremez.
  */
 export interface RecordDefinition {
   /** Denetim kaydındaki kaynak türü (ör. `crm.lead`) */
@@ -113,6 +113,15 @@ export interface RecordDefinition {
   readonly edit: string | readonly string[]
   /** Alan adlarını bilen modülün kendi geçmişi; verilmezse işlem adları genel sözlükten yazılır */
   readonly timeline?: QueryDefinition<{ readonly id: string }, RecordTimelineItem[]>
+  /** Verilirse panelde "Yazışma" sekmesi açılır: kayıttan e-posta yazılır, gönderimi izlenir (ADR-0024). */
+  readonly messages?: RecordMessages
+}
+
+export interface RecordMessages {
+  /** E-posta yazma izni; yazışmayı okumak için kaydı görmek yeter */
+  readonly permission: string
+  /** Alıcı kutusuna önerilen adres: `read` sorgusunun döndürdüğü kayıttaki metin alanı */
+  readonly email?: string
 }
 
 /**

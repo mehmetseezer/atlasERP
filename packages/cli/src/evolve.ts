@@ -29,6 +29,8 @@ export function addedFields(before: readonly Field[], after: readonly Field[]): 
       throw new FieldSpecError(`"${f.name}": bağlı kayıt türü sonradan değiştirilemez; yeni alan ekleyin`)
     if (f.required !== old.required && !['text', 'textarea', 'bool', 'secret'].includes(f.type))
       throw new FieldSpecError(`"${f.name}": zorunluluk yalnızca metin alanlarında sonradan değiştirilebilir`)
+    if (old.permission && f.permission !== old.permission)
+      throw new FieldSpecError(`"${f.name}": alanın izni sonradan kaldırılamaz ya da değiştirilemez (değer izni olmayanlara açılır). Görmesi gereken rollere izni verin`)
     for (const o of old.options ?? [])
       if (!f.options?.some((x) => x.value === o.value)) throw removed('seçenek', `${f.name}: ${o.value}`)
   }

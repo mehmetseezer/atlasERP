@@ -157,7 +157,7 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
       const id = String(ctx.params.id ?? '')
       if (record && id) {
         const tab = String(ctx.request.qs().panel ?? '')
-        ctx.view.share({ recordPanel: { base: `/records/${record.name}/${encodeURIComponent(id)}`, tab } })
+        ctx.view.share({ recordPanel: { base: `/records/${record.name}/${encodeURIComponent(id)}`, tab, messages: record.definition.record?.messages !== undefined } })
       }
       return ctx.view.render(response.template, { ...(response.data ?? {}) })
     }

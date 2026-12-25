@@ -9,7 +9,7 @@ import * as lineTpl from '../../templates/entity/lines.ts'
 import * as accessTpl from '../../templates/entity/access.ts'
 import * as reportTpl from '../../templates/entity/reports.ts'
 import * as featureTpl from '../../templates/entity/features.ts'
-import { checkedRelations, hasSignals, secretFields, tableOptions } from '../../templates/entity/context.ts'
+import { checkedRelations, guardedFields, hasSignals, secretFields, tableOptions } from '../../templates/entity/context.ts'
 import { eventContract, eventTest, type EventContext } from '../../templates/parts/index.ts'
 import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
@@ -23,8 +23,8 @@ import {
   type Seed,
 } from '../definition.ts'
 import { addedFields, alterColumns, checkMachineChange, sealedLater, type Backfill } from '../evolve.ts'
-import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type Publish } from '../features.ts'
-import { FieldSpecError, parseFields, type Field } from '../fields.ts'
+import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type OwnEntity, type Publish, WRITE_MESSAGE } from '../features.ts'
+import { buildFields, fieldAction, FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
 import { parseMachine, type ApprovalInput, type CallInput } from '../machine.ts'
 import { replaceBlock } from '../merge.ts'
@@ -238,7 +238,14 @@ function describe(o: Target): Entity {
     ...(machine ? { machine } : {}),
     ...(lines ? { lines } : {}),
   })
-  const own = { moduleId: manifest.id, name: d.name, pluralLabel, fields, relations, machine, lines }
+  /** Aynı modülde builder ile üretilmiş başka bir kayıt: alanları ve tablosu */
+  const entityOf = (name: string): OwnEntity | undefined => {
+    const path = join(dir, definitionPath(name))
+    if (!KEBAB.test(name) || !existsSync(path)) return undefined
+    const found = resolveRelation({ target: { entity: name }, moduleId: manifest.id, addonsDir, tableTypes: lay.tableTypes, self: { name: d.name, listQuery: '', tableProp: '', table: '', fields } })
+    return { tableProp: found.tableProp!, fields: buildFields(readDefinition(readFileSync(path, 'utf8')).fields, { record: true }) }
+  }
+  const own = { moduleId: manifest.id, name: d.name, pluralLabel, fields, relations, machine, lines, entityOf, tableProp: camel(plural) }
   const measures = resolveMeasures(d, own)
   const features = resolveFeatures(d, own, measures)
   const c: tpl.EntityContext = {
@@ -273,7 +280,9 @@ function describe(o: Target): Entity {
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
     ...(c.output.export ? [{ name: perm('export'), label: `${c.pluralLabel} kayıtlarını dışa aktar (CSV)` }] : []),
     ...(c.output.reports.length ? [{ name: perm('report'), label: `${c.pluralLabel} raporlarını görüntüle` }] : []),
+    ...[...Map.groupBy(guardedFields(c), (f) => f.permission!)].map(([id, list]) => ({ name: perm(fieldAction(id)), label: `${c.label}: ${list.map((f) => f.label).join(', ')} bilgisini gör ve değiştir` })),
     ...(secretFields(c).length ? [{ name: perm('reveal'), label: `${c.label}: gizli alanları açık gör` }] : []),
+    ...(features.messages ? [{ name: perm(WRITE_MESSAGE), label: `${c.label}: kayıttan e-posta yaz` }] : []),
     ...(features.owner ? [{ name: perm('read-all'), label: `${c.pluralLabel}: başkalarının kayıtlarını da gör` }] : []),
   ]
   const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
@@ -314,6 +323,7 @@ function describe(o: Target): Entity {
     [`resources/views/${c.plural}/delete.edge`, tpl.deleteView(c)],
     [`tests/unit/${c.name}.test.ts`, tpl.unitTest(c)],
   ])
+  if (features.bulk.length) files.set(`resources/views/${c.plural}/bulk.edge`, tpl.bulkView(c))
   if (L) {
     files.set(`contracts/${L.name}.ts`, lineTpl.lineContracts(c))
     files.set(`domain/${c.name}.ts`, lineTpl.domain(c))
@@ -353,6 +363,7 @@ function describe(o: Target): Entity {
     files.set(adapter('panels'), accessTpl.panelsAdapter(c))
     files.set(`resources/views/${c.plural}/_panel.edge`, accessTpl.panelView(c))
   }
+  if (features.team) files.set(adapter('teams'), featureTpl.teamsAdapter(c, { type: lay.tablesType, file: basename(lay.tableTypes) }))
   const reports = c.output.reports
   if (c.output.export) {
     files.set(`contracts/${c.name}-reports.ts`, reportTpl.reportContracts(c))
@@ -385,6 +396,7 @@ function describe(o: Target): Entity {
   }
   const commandBus = commandBusName(readFileSync(join(dir, 'index.ts'), 'utf8'))
   const actions = parts.actions ? [`${c.camel}Actions(${commandBus})`] : []
+  const teams = features.team ? [`${c.camel}Teams(${lay.tables})`] : []
   const tables = [`${lay.tables}.${c.pluralCamel}`, ...(L ? [`${lay.tables}.${L.pluralCamel}`] : [])]
 
   const r = (method: string, path: string, name: string, action: string, handler: string) =>
@@ -398,6 +410,7 @@ function describe(o: Target): Entity {
       lines: [
         `import { ${number ? `${tpl.sequenceName(c)}, ` : ''}${c.camel}CommandHandlers, ${c.camel}QueryHandlers } from './application/${c.name}.ts'`,
         ...withRefs.map((x) => `import { ${x.camel}Refs } from './infrastructure/adapters/${x.name}-refs.ts'`),
+        ...(features.team ? [`import { ${c.camel}Teams } from './${adapter('teams')}'`] : []),
         ...(parts.links
           ? [
               `import { ${c.camel}LinkQueryHandlers } from './application/${c.name}-links.ts'`,
@@ -424,7 +437,7 @@ function describe(o: Target): Entity {
       path: 'index.ts',
       marker: 'commands',
       lines: [
-        `...${c.camel}CommandHandlers(${[...tables, ...withRefs.map((x) => tpl.refsCall(x, lay.tables)), ...actions].join(', ')}),`,
+        `...${c.camel}CommandHandlers(${[...tables, ...withRefs.map((x) => tpl.refsCall(x, lay.tables)), ...actions, ...teams].join(', ')}),`,
         ...(parts.eventCommands
           ? [`...${c.camel}EventCommandHandlers(${accessTpl.hasSteppedEvents(c) ? [...tables, ...actions].join(', ') : tables[0]}),`]
           : []),
@@ -435,13 +448,13 @@ function describe(o: Target): Entity {
       path: 'index.ts',
       marker: 'queries',
       lines: [
-        `...${c.camel}QueryHandlers(${tables.join(', ')}),`,
+        `...${c.camel}QueryHandlers(${[...tables, ...teams].join(', ')}),`,
         ...(parts.links
-          ? [`...${c.camel}LinkQueryHandlers(${[...(accessTpl.hasLookups(c) ? [tables[0]] : []), `${c.camel}Links(bus)`].join(', ')}),`]
+          ? [`...${c.camel}LinkQueryHandlers(${[...(accessTpl.hasLookups(c) ? [tables[0]] : []), `${c.camel}Links(bus)`, ...(accessTpl.hasLookups(c) ? teams : [])].join(', ')}),`]
           : []),
-        ...(parts.panels ? [`...${c.camel}PanelQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
-        ...(c.output.export ? [`...${c.camel}ReportQueryHandlers(${(c.lines?.totals.length ? tables : [tables[0]]).join(', ')}),`] : []),
-        ...(extras ? [`...${c.camel}ExtraQueryHandlers(${tables[0]}),`] : []),
+        ...(parts.panels ? [`...${c.camel}PanelQueryHandlers(${[...(c.lines?.totals.length ? tables : [tables[0]]), ...teams].join(', ')}),`] : []),
+        ...(c.output.export ? [`...${c.camel}ReportQueryHandlers(${[...(c.lines?.totals.length ? tables : [tables[0]]), ...teams].join(', ')}),`] : []),
+        ...(extras ? [`...${c.camel}ExtraQueryHandlers(${[tables[0], ...teams].join(', ')}),`] : []),
       ],
     },
     {
@@ -524,7 +537,7 @@ function describe(o: Target): Entity {
       path: 'presentation/http/routes.ts',
       marker: 'records',
       lines: [
-        `'${c.plural}.show': { type: ${q(`${c.module.id}.${c.name}`)}, read: Get${c.pascal}, edit: ${q(perm('update'))}${features.timeline ? `, timeline: ${featureTpl.timelineQuery(c)}` : ''} },`,
+        `'${c.plural}.show': { type: ${q(`${c.module.id}.${c.name}`)}, read: Get${c.pascal}, edit: ${q(perm('update'))}${features.timeline ? `, timeline: ${featureTpl.timelineQuery(c)}` : ''}${features.messages ? `, messages: { permission: ${q(perm(WRITE_MESSAGE))}${features.messages.email ? `, email: ${q(features.messages.email.name)}` : ''} }` : ''} },`,
       ],
     },
     {
@@ -540,6 +553,8 @@ function describe(o: Target): Entity {
         ]),
         ...(board ? [`['GET', '/${c.plural}/board', '${c.plural}.board', p(${q(perm('read'))}), ${c.camel}Board.board],`] : []),
         ...(calendar ? [`['GET', '/${c.plural}/calendar', '${c.plural}.calendar', p(${q(perm('read'))}), ${c.camel}Calendar.calendar],`] : []),
+        // `/:id/<düğme>` adreslerinden önce gelir.
+        ...features.bulk.map((id) => r('POST', `/bulk/${id}`, `bulk-${id}`, id, `bulk(${q(id)})`)),
         r('POST', '', 'store', 'create', 'store'),
         ...(seeds ? [r('POST', '/defaults', 'defaults', 'create', 'loadDefaults')] : []),
         r('GET', '/:id', 'show', 'read', 'show'),

@@ -1,4 +1,4 @@
-{{-- Alanın ek ayarları: sınır, salt okunur, koşullu görünürlük. f: alan, table.rows: dizinin adı --}}
+{{-- Alanın ek ayarları: sınır, salt okunur, izne bağlı, koşullu görünürlük. f: alan, table.rows: dizinin adı --}}
 <template x-if="f.more && isNumeric(f)">
   <div class="ax-builder__row">
     <span class="ax-muted">En az</span>
@@ -17,6 +17,18 @@
       <input type="checkbox" x-model="f.readOnly" @change="readOnlyChanged(f)" data-testid="field-readonly" />
       <span class="ax-check__text"><span>Salt okunur</span></span>
     </label>
+  </template>
+  <template x-if="f.more && (f.guard.on || canGuard(f))">
+    <div class="ax-builder__row">
+      <label class="ax-check" title="İzni olmayan kullanıcı değeri hiçbir ekranda ve dışa aktarmada görmez, değiştiremez. Sonradan kaldırılamaz.">
+        <input type="checkbox" x-model="f.guard.on" @change="guardToggled(f)" :disabled="f.guard.existing" data-testid="field-permission" />
+        <span class="ax-check__text"><span>Görmek ayrı izin ister</span></span>
+      </label>
+      <div style="width: 150px" x-show="f.guard.on">
+        @!component('ui::components/input', { size: 'sm', placeholder: 'cost', attributes: cell('f.guard.code', 'İzin kodu', { ':id': 'f.key + "-guard"', ':readonly': 'f.guard.existing' }) })
+      </div>
+      <span class="ax-mono ax-muted" x-show="f.guard.on && f.guard.code" x-text="module + '.' + (head.name || '…') + '.read-' + f.guard.code"></span>
+    </div>
   </template>
   <template x-if="f.more && canCondition(f) && (f.show.on || conditionFields(f).length)">
     <div class="ax-builder__row">

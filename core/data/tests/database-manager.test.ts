@@ -34,6 +34,7 @@ describe('SqliteDatabaseManager', () => {
       'core_idempotency',
       'core_inbox',
       'core_jobs',
+      'core_messages',
       'core_migrations',
       'core_modules',
       'core_notification_prefs',

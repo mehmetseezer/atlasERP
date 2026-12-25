@@ -64,6 +64,7 @@ import {
 import { SDK_VERSION } from '@atlas/sdk'
 import {
   ActivityService,
+  CorrespondenceService,
   ExtensionRegistry,
   FileService,
   JobQueue,
@@ -407,6 +408,19 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })
       container.register(ServicesTokens.Activity, { useValue: activity })
+      // Kayda bağlı yazışma: e-posta kapalıyken de kurulur (eski iletiler okunur, bekleyen iş sonuçlanır)
+      const correspondence = new CorrespondenceService({
+        tx,
+        context,
+        ids,
+        queue: jobs,
+        logger,
+        audit,
+        ...(mailTransport ? { transport: mailTransport } : {}),
+        author: (userId) => container.resolve(SecurityTokens.IdentityBridge).user(userId),
+        appUrl: config.appUrl,
+      })
+      container.register(ServicesTokens.Correspondence, { useValue: correspondence })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
         context,

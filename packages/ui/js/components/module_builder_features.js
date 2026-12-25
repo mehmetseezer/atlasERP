@@ -38,16 +38,16 @@ export const featureMethods = {
 
   // --- Seçenekler ---
   userFields() {
-    return this.fields.filter((f) => f.name && this.isUser(f))
+    return this.fields.filter((f) => f.name && this.isUser(f) && this.isOpen(f))
   },
   dateFields() {
-    return this.fields.filter((f) => f.name && f.type === 'date')
+    return this.fields.filter((f) => f.name && f.type === 'date' && this.isOpen(f))
   },
   triggers() {
     return [
       { value: 'create', label: 'Kayıt açılınca' },
       ...(this.hasMachine ? this.transitions.map((t) => ({ value: `step:${t.key}`, label: `Düğme: ${t.label || t.id}` })) : []),
-      ...this.fields.filter((f) => f.name && !['number', 'secret'].includes(f.type)).map((f) => ({ value: `change:${f.key}`, label: `Değişince: ${f.label || f.name}` })),
+      ...this.fields.filter((f) => f.name && !['number', 'secret'].includes(f.type) && this.isOpen(f)).map((f) => ({ value: `change:${f.key}`, label: `Değişince: ${f.label || f.name}` })),
     ]
   },
   triggerFrom(on) {
@@ -63,13 +63,13 @@ export const featureMethods = {
   },
   eventFields() {
     const totals = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]).map((c) => ({ value: `total:${c.key}`, label: this.totals[c.key].label || c.label })) : []
-    return [...totals, ...this.fields.filter((f) => f.name && f.type !== 'secret').map((f) => ({ value: `field:${f.key}`, label: f.label || f.name }))]
+    return [...totals, ...this.fields.filter((f) => f.name && f.type !== 'secret' && this.isOpen(f)).map((f) => ({ value: `field:${f.key}`, label: f.label || f.name }))]
   },
   amounts(withMeasures = true) {
     const totals = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]).map((c) => ({ value: `total:${c.key}`, label: this.totals[c.key].label || c.label })) : []
     return [
       ...totals,
-      ...this.fields.filter((f) => f.name && NUMERIC.includes(f.type)).map((f) => ({ value: `field:${f.key}`, label: f.label || f.name })),
+      ...this.fields.filter((f) => f.name && NUMERIC.includes(f.type) && this.isOpen(f)).map((f) => ({ value: `field:${f.key}`, label: f.label || f.name })),
       ...(withMeasures ? this.measures.filter((m) => m.name.trim()).map((m) => ({ value: `measure:${m.key}`, label: m.label || m.name })) : []),
     ]
   },
@@ -109,13 +109,13 @@ export const featureMethods = {
 
   // --- Pano ---
   boardLinks() {
-    return this.fields.filter((f) => f.type === 'relation' && f.target && !f.target.includes('.') && f.target !== this.head.name)
+    return this.fields.filter((f) => f.type === 'relation' && f.target && !f.target.includes('.') && f.target !== this.head.name && this.isOpen(f))
   },
   boardToggled() {
     if (this.board.on) this.board.by ||= this.hasMachine ? 'status' : this.boardLinks()[0]?.key || ''
   },
   boardFields() {
-    return this.fields.filter((f) => f.name && f.type !== 'textarea')
+    return this.fields.filter((f) => f.name && f.type !== 'textarea' && this.isOpen(f))
   },
 
   // --- Ekleme ---
@@ -194,7 +194,7 @@ export const featureMethods = {
         return { id: r.id.trim(), date: this.fieldName(r.date), to: this.namesOf(r.to), title: r.title.trim(), ...(days && days !== '0' ? { days: Number(days) } : {}), ...this.stateIds(r.states) }
       })),
       ...(this.timeline ? { timeline: true } : {}),
-      ...(ownership.on ? { ownership: { field: this.fieldName(ownership.field) } } : {}),
+      ...(ownership.on ? { ownership: { field: this.fieldName(ownership.field), ...this.teamPayload() } } : {}),
       ...(board.on
         ? {
             board: {

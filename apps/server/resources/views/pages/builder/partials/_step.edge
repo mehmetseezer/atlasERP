@@ -1,4 +1,10 @@
-{{-- Düğmenin onayı ve başka modüldeki işi. t: axModuleBuilder düğmesi --}}
+{{-- Düğmenin toplu çalışması, onayı ve başka modüldeki işi. t: axModuleBuilder düğmesi --}}
+<div class="ax-builder__detail">
+  <label class="ax-check" title="Listede kayıtlar işaretlenip birlikte işlenir. Her kayıt tekli düğmenin izni ve kurallarıyla çalışır.">
+    <input type="checkbox" x-model="t.bulk" data-testid="step-bulk" />
+    <span class="ax-check__text"><span>Listede toplu çalışır</span></span>
+  </label>
+</div>
 <div class="ax-builder__detail">
   <label class="ax-check" title="Eşleşen onay kuralı varsa kayıt onay bekler; kural yoksa düğme hemen çalışır.">
     <input type="checkbox" x-model="t.approval.on" @change="approvalToggled(t)" :disabled="t.approval.existing" data-testid="step-approval" />
