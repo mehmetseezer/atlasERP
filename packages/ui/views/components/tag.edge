@@ -4,7 +4,8 @@
          shape ('rounded'|'circular'), dismissible, class
 --}}
 @let(slotContent = await $slots.main())
-@let(content = slotContent ? slotContent.trim() : ($props.get('text') || $props.get('label') || ''))
+@let(content = slotContent ? slotContent.trim() : '')
+@let(text = $props.get('text') || $props.get('label') || '')
 @let(icon = $props.get('icon'))
 @let(appearance = $props.get('appearance') || 'filled')
 @let(size = $props.get('size') || 'medium')
@@ -25,7 +26,7 @@
   @if(icon)
     <i class="{{ icon }}" aria-hidden="true"></i>
   @end
-  <span>{{{ content }}}</span>
+  <span>{{{ content }}}{{ content ? '' : text }}</span>
   @if(dismissible)
     <button type="button" class="ax-tag__dismiss" @click="visible = false; $dispatch('tag-dismissed')" aria-label="Etiketi kaldır">
       <i class="ti ti-x" aria-hidden="true"></i>

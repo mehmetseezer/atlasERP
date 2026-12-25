@@ -1,0 +1,32 @@
+{{-- Tasarlanan sayfanın panosu; kartlar kaydı açar. Props: title, columns [{ label, count, total, cards [{ href, main, detail }], hidden }] --}}
+@let(columns = $props.get('columns') || [])
+<section class="ax-records">
+  <header class="ax-records__head"><h2 class="ax-records__title">{{ $props.get('title') }}</h2></header>
+  <div class="ax-pboard">
+    @each(col in columns)
+      <section class="ax-pboard__col" aria-label="{{ col.label }}">
+        <header class="ax-pboard__head">
+          <b>{{ col.label }}</b><span>{{ col.count }}</span>
+          @if(col.total)
+            <small>{{ col.total }}</small>
+          @end
+        </header>
+        @each(card in col.cards)
+          <article class="ax-pboard__card">
+            @if(card.href)
+              <a href="{{ card.href }}">{{ card.main }}</a>
+            @else
+              <span>{{ card.main }}</span>
+            @end
+            @if(card.detail)
+              <small>{{ card.detail }}</small>
+            @end
+          </article>
+        @end
+        @if(col.hidden)
+          <p class="ax-muted">{{ col.hidden }} kayıt daha</p>
+        @end
+      </section>
+    @end
+  </div>
+</section>

@@ -20,12 +20,38 @@
           <button type="button" class="ax-page__pick" data-pick="{{ node.path }}" aria-label="{{ node.title || node.type }} bloğunu seç"></button>
         @end
         @if(node.type === 'section')
-          <section class="ax-page__section">
-            @if(node.title)
-              <h2 class="ax-page__title">{{ node.title }}</h2>
+          @let(tabs = node.children.filter((x) => !x.denied))
+          @if(design || !['accordion', 'tabs'].includes(node.look))
+            <section class="ax-page__section {{ node.look === 'card' ? 'ax-page__section--card' : '' }}">
+              @if(node.title || (design && ['accordion', 'tabs'].includes(node.look)))
+                <h2 class="ax-page__title">
+                  {{ node.title }}
+                  @if(design && node.look === 'tabs')
+                    <span class="ax-muted">Sekmeler: içindeki her blok bir sekmedir</span>
+                  @elseif(design && node.look === 'accordion')
+                    <span class="ax-muted">{{ node.closed ? 'Açılır bölüm, kapalı başlar' : 'Açılır bölüm' }}</span>
+                  @end
+                </h2>
+              @end
+              @!component('ui::page/nodes', { nodes: node.children, columns: node.columns, path: node.path + '.', design: design })
+            </section>
+          @elseif(node.look === 'accordion')
+            @component('ui::components/accordion', { title: node.title || 'Ayrıntılar', open: !node.closed })
+              @!component('ui::page/nodes', { nodes: node.children, columns: node.columns, path: node.path + '.' })
             @end
-            @!component('ui::page/nodes', { nodes: node.children, columns: node.columns, path: node.path + '.', design: design })
-          </section>
+          @elseif(tabs.length)
+            <section class="ax-page__tabs" x-data="{ tab: '0' }">
+              @if(node.title)
+                <h2 class="ax-page__title">{{ node.title }}</h2>
+              @end
+              @!component('ui::components/tabs', { model: 'tab', active: '0', tabs: tabs.map((x, i) => ({ id: String(i), label: x.title || 'Sekme ' + (i + 1) })) })
+              @each((x, i) in tabs)
+                <div role="tabpanel" x-show="tab === '{{ i }}'" {{ i ? 'x-cloak' : '' }}>
+                  @!component('ui::page/nodes', { nodes: [x.type === 'section' ? { ...x, title: '' } : x], path: node.path + '.' })
+                </div>
+              @end
+            </section>
+          @end
         @elseif(node.denied)
           @!component('ui::components/alert', { variant: 'warning', message: node.title + ': bu kaynağı görme izniniz yok; blok sayfada gizlenir.', layout: 'singleline' })
         @elseif(design)

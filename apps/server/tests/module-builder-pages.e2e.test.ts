@@ -161,6 +161,39 @@ describe('module builder · sayfa tasarımı', () => {
     expect(await bad(deep(4))).toContain('iç içe')
   })
 
+  it('zengin öğeler tuvalde ve üretilen sayfada çizilir', async () => {
+    const blocks = [
+      { type: 'section', look: 'tabs', title: 'Durum', blocks: [{ type: 'section', title: 'Pano sekmesi', blocks: [{ type: 'board', source: 'job', group: 'kind', main: 'subject', detail: 'partnerId', measure: 'price' }] }, { type: 'calendar', source: 'job', title: 'Terminler', date: 'dueOn', main: 'subject' }] },
+      { type: 'section', look: 'accordion', title: 'Kapalı bölüm', closed: true, blocks: [{ type: 'records', source: 'job', look: 'timeline', main: 'subject', badge: 'kind', date: 'dueOn', sort: '-dueOn' }] },
+      { type: 'section', look: 'card', title: 'Oranlar', columns: 3, blocks: [
+        { type: 'progress', source: 'job', title: 'Bakım payı', where: [{ field: 'kind', is: 'in', values: ['care'] }] },
+        { type: 'chart', source: 'job', group: 'kind', look: 'donut' },
+        { type: 'chart', source: 'job', group: 'dueOn', look: 'line', period: 'year' },
+        { type: 'stat-card', source: 'job', title: 'Ortalama bedel', measure: 'price', calc: 'avg', where: [{ field: 'price', is: 'gte', values: ['100'] }] },
+      ] },
+      { type: 'static', block: 'heading', props: { text: '<b>Not</b>', level: 'page' } },
+      { type: 'static', block: 'tag', props: { text: '<i>künye</i>' } },
+      { type: 'static', block: 'text-list', props: { items: 'Telefon: 0212\nAdres: İzmir', look: 'pairs' } },
+      { type: 'static', block: 'shortcuts', props: { items: 'Cariler | /contacts/partners', look: 'tiles' } },
+      { type: 'static', block: 'progress-bar', props: { label: 'Kurulum', value: '40', showValue: true } },
+      { type: 'static', block: 'image', props: { src: '/favicon.svg', alt: 'Atlas' } },
+    ]
+    const rich = { version: 1, id: 'rich', title: 'Zengin', blocks }
+    const drawn = await canvas(rich)
+    expect(drawn.status, drawn.text).toBe(200)
+    for (const part of ['Pano sekmesi', 'ax-pboard__card', 'ax-month', 'ax-records--timeline', '%33', 'ax-chart__slice--2', 'polyline', '1.050,25', '&lt;b&gt;Not', '&lt;i&gt;künye', '<dt>Telefon</dt>', 'href="/contacts/partners"', '%40', 'src="/favicon.svg"']) expect(drawn.text).toContain(part)
+    const bad = async (block: object) => (await canvas({ ...rich, blocks: [block] })).text
+    expect(await bad({ type: 'static', block: 'shortcuts', props: { items: 'Kötü | javascript:alert(1)' } })).toContain('biçiminde olmalı')
+    expect(await bad({ type: 'static', block: 'image', props: { src: 'https://ornek.com/a.png' } })).toContain('bu sunucudan')
+    expect(await bad({ type: 'chart', source: 'job', group: 'kind', look: 'line' })).toContain('tarih alanıyla')
+    expect(await bad({ type: 'progress', source: 'job' })).toContain('koşul ekleyin')
+    // Üretilen sayfa aynı görünümü sekme ve açılır bölümle çizer.
+    const harnessView = await client.get('/_dev/builder/modules/servis/pages/new')
+    for (const part of ['Kayıt kartları', 'Halka grafik', 'Metin ve görsel']) expect(harnessView.text).toContain(part)
+    expect(from('make:page', 'servis', rich), out.at(-1)).toBe(0)
+    expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
+  }, 60_000)
+
   it('tasarım ekranı kaydeder: önizleme, yazma ve elle yazılan kodun korunması', async () => {
     const screen = await client.get('/_dev/builder/modules/servis/pages/overview')
     expect(screen.text).toContain('axPageBuilder')

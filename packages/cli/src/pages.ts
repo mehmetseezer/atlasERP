@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { PageBlock, PageCondition, PageDefinition, PageField, PageSource, SectionBlock, StaticBlock } from '@atlas/sdk'
+import type { PageBlock, PageCondition, PageDefinition, PageField, PageSource, SectionBlock, StaticBlock, StaticValue } from '@atlas/sdk'
 import { loadRegistry, type RegistryEntry } from '@atlas/ui'
 import { leavesOf, type Leaf } from './contracts.ts'
 import { checkDefinition, DEFINITION_VERSION, readDefinition } from './definition.ts'
@@ -34,7 +34,11 @@ export const pagePath = (id: string) => `builder/pages/${id}.json`
 export const MAX_DEPTH = 3
 const MAX_BLOCKS = 60
 export const STAT_COLORS = ['blue', 'emerald', 'amber', 'rose'] as const
-const CONDITIONS: ReadonlyArray<PageCondition['is']> = ['in', 'not-in', 'empty', 'filled', 'past', 'month']
+const CONDITIONS: ReadonlyArray<PageCondition['is']> = ['in', 'not-in', 'empty', 'filled', 'past', 'future', 'month', 'within', 'gte', 'lte']
+/** Yalnızca bu türden alanda kurulabilen koşullar */
+const CONDITION_KINDS: Readonly<Record<string, PageField['kind']>> = { past: 'date', future: 'date', month: 'date', within: 'date', gte: 'number', lte: 'number' }
+export const PROGRESS_COLORS = ['success', 'warning', 'error'] as const
+const SECTION_LOOKS = ['card', 'accordion', 'tabs']
 
 /** Sayfa tasarımında kullanılabilen kayıt defteri blokları */
 export const pageBlocks = (): Record<string, RegistryEntry> =>
@@ -43,7 +47,7 @@ export const pageBlocks = (): Record<string, RegistryEntry> =>
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Biçim denetimi: bilinmeyen anahtar ve yanlış tür yeriyle bildirilir. */
-function check(at: string, value: unknown, keys: Record<string, 'string' | 'number' | 'strings' | 'array' | 'object'>): Record<string, unknown> {
+function check(at: string, value: unknown, keys: Record<string, 'string' | 'number' | 'strings' | 'array' | 'object' | 'boolean'>): Record<string, unknown> {
   if (!isObject(value)) throw new PlanError(`${at}: nesne olmalı`)
   for (const k of Object.keys(value)) if (!(k in keys) && !(`${k}?` in keys)) throw new PlanError(`${at}: bilinmeyen anahtar "${k}"`)
   for (const [k, type] of Object.entries(keys)) {
@@ -52,17 +56,21 @@ function check(at: string, value: unknown, keys: Record<string, 'string' | 'numb
     if (v === undefined && k.endsWith('?')) continue
     const ok =
       type === 'strings' ? Array.isArray(v) && v.every((x) => typeof x === 'string') : type === 'array' ? Array.isArray(v) : type === 'object' ? isObject(v) : typeof v === type
-    if (!ok) throw new PlanError(`${at}.${name}: ${{ string: 'metin', number: 'sayı', strings: 'metin listesi', array: 'liste', object: 'nesne' }[type]} olmalı`)
+    if (!ok) throw new PlanError(`${at}.${name}: ${{ string: 'metin', number: 'sayı', strings: 'metin listesi', array: 'liste', object: 'nesne', boolean: 'evet ya da hayır' }[type]} olmalı`)
   }
   return value
 }
 
 const BOUND = { 'type': 'string', 'span?': 'number', 'source': 'string', 'title?': 'string', 'where?': 'array' } as const
 const SHAPES = {
-  'section': { 'type': 'string', 'span?': 'number', 'title?': 'string', 'columns?': 'number', 'blocks': 'array' },
-  'stat-card': { ...BOUND, 'measure?': 'string', 'icon?': 'string', 'color?': 'string' },
+  'section': { 'type': 'string', 'span?': 'number', 'title?': 'string', 'columns?': 'number', 'look?': 'string', 'closed?': 'boolean', 'blocks': 'array' },
+  'stat-card': { ...BOUND, 'measure?': 'string', 'calc?': 'string', 'icon?': 'string', 'color?': 'string' },
   'data-table': { ...BOUND, 'columns': 'strings', 'sort?': 'string', 'limit?': 'number' },
-  'chart': { ...BOUND, 'group': 'string', 'measure?': 'string', 'limit?': 'number' },
+  'chart': { ...BOUND, 'group': 'string', 'look?': 'string', 'period?': 'string', 'measure?': 'string', 'limit?': 'number' },
+  'progress': { ...BOUND, 'measure?': 'string', 'color?': 'string' },
+  'records': { ...BOUND, 'look?': 'string', 'main': 'string', 'detail?': 'string', 'badge?': 'string', 'date?': 'string', 'sort?': 'string', 'limit?': 'number' },
+  'board': { ...BOUND, 'group': 'string', 'main': 'string', 'detail?': 'string', 'measure?': 'string', 'limit?': 'number' },
+  'calendar': { ...BOUND, 'date': 'string', 'main': 'string' },
   'form-field': { 'type': 'string', 'span?': 'number', 'source': 'string', 'field': 'string', 'label?': 'string' },
   'static': { 'type': 'string', 'span?': 'number', 'block': 'string', 'props': 'object' },
 } as const satisfies Record<PageBlock['type'], Parameters<typeof check>[2]>
@@ -202,20 +210,37 @@ export interface ResolvedPage {
 
 const URL = /^(\/(?!\/)|https:\/\/)[^\s"'<>\\]*$/
 
-function staticProps(at: string, block: string, props: Readonly<Record<string, unknown>>): { partial: string; props: Record<string, string | number | boolean> } {
+/** "Metin | /adres" satırları */
+const linksOf = (at: string, value: string) =>
+  value.split('\n').flatMap((line, i) => {
+    if (!line.trim()) return []
+    const [text = '', href = '', ...rest] = line.split('|').map((x) => x.trim())
+    if (!text || rest.length || !URL.test(href)) throw new PlanError(`${at}: ${i + 1}. satır "Metin | /adres" biçiminde olmalı`)
+    return [{ text, href }]
+  })
+
+function staticProps(at: string, block: string, props: Readonly<Record<string, unknown>>): { partial: string; props: Record<string, StaticValue> } {
   const entry = pageBlocks()[block]
   if (!entry?.page?.length) throw new PlanError(`${at}: "${block}" bloğu sayfada kullanılamaz`)
-  const out: Record<string, string | number | boolean> = {}
+  const out: Record<string, StaticValue> = {}
   for (const [name, value] of Object.entries(props)) {
     const schema = entry.page.includes(name) ? entry.props[name] : undefined
     if (!schema) throw new PlanError(`${at}: "${name}" özelliği yok (${entry.page.join(', ')})`)
     if (value === '') continue
+    if (schema.type === 'boolean') {
+      if (typeof value !== 'boolean') throw new PlanError(`${at}.${name}: evet ya da hayır olmalı`)
+      out[name] = value
+      continue
+    }
     if (typeof value !== 'string') throw new PlanError(`${at}.${name}: metin olmalı`)
     if (schema.type === 'enum' && !schema.values?.includes(value)) throw new PlanError(`${at}.${name}: ${schema.values?.join(', ')} değerlerinden biri olmalı`)
     if (schema.type === 'icon' && !ICON.test(value)) throw new PlanError(`${at}.${name}: simge biçimi uygun değil (örnek: ti ti-box)`)
     if (schema.type === 'url' && !URL.test(value)) throw new PlanError(`${at}.${name}: adres / ya da https:// ile başlamalı`)
+    if (schema.type === 'path' && (!URL.test(value) || !value.startsWith('/'))) throw new PlanError(`${at}.${name}: görsel bu sunucudan olmalı; adres / ile başlar`)
+    if (schema.type === 'number' && !/^\d{1,9}(\.\d{1,4})?$/.test(value)) throw new PlanError(`${at}.${name}: sayı olmalı`)
     if (schema.type === 'string' && value.length > 500) throw new PlanError(`${at}.${name}: en çok 500 karakter`)
-    out[name] = value
+    if (['lines', 'links'].includes(schema.type) && value.length > 4000) throw new PlanError(`${at}.${name}: en çok 4000 karakter`)
+    out[name] = schema.type === 'number' ? Number(value) : schema.type === 'links' ? linksOf(`${at}.${name}`, value) : value
   }
   return { partial: entry.partial, props: out }
 }
@@ -245,12 +270,16 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
   const whole = (at: string, value: number | undefined, max: number) => {
     if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > max)) throw new PlanError(`${at}: 1 ile ${max} arasında tam sayı olmalı`)
   }
+  const oneOf = (at: string, value: string | undefined, allowed: readonly string[]) => {
+    if (value !== undefined && !allowed.includes(value)) throw new PlanError(`${at}: ${allowed.join(', ')} değerlerinden biri olmalı`)
+  }
   const filters = new Set<string>()
   const block = (b: PageBlockInput, at: string): PageBlock => {
     whole(`${at}.span`, b.span, 4)
     if (b.type === 'section') {
       checkLabel(`${at}.title`, b.title)
       whole(`${at}.columns`, b.columns, 4)
+      oneOf(`${at}.look`, b.look, SECTION_LOOKS)
       return { ...b, blocks: b.blocks.map((x, i) => block(x, `${at}.blocks[${i}]`)) }
     }
     if (b.type === 'static') return { ...b, ...staticProps(at, b.block, b.props) }
@@ -266,7 +295,9 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
     sourceOf(at, b.source)
     for (const c of b.where ?? []) {
       if (!CONDITIONS.includes(c.is)) throw new PlanError(`${at}: koşul "${c.is}" bilinmiyor (${CONDITIONS.join(', ')})`)
-      const f = fieldOf(at, b.source, c.field, ['past', 'month'].includes(c.is) ? ['date'] : undefined)
+      const f = fieldOf(at, b.source, c.field, CONDITION_KINDS[c.is] ? [CONDITION_KINDS[c.is]!] : undefined)
+      if (c.is === 'within' && !/^[1-9]\d{0,3}$/.test(c.values?.[0] ?? '')) throw new PlanError(`${at}: "${c.field}" koşuluna gün sayısı yazın`)
+      if (['gte', 'lte'].includes(c.is) && !/^-?\d{1,15}(\.\d{1,4})?$/.test(c.values?.[0] ?? '')) throw new PlanError(`${at}: "${c.field}" koşuluna sayı yazın (ondalık ayracı nokta)`)
       if (['in', 'not-in'].includes(c.is)) {
         if (!c.values?.length) throw new PlanError(`${at}: "${c.field}" koşuluna değer seçin`)
         const wrong = f.options && c.values.find((v) => !Object.hasOwn(f.options!, v))
@@ -281,12 +312,41 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
       whole(`${at}.limit`, b.limit, 100)
       return b
     }
+    if (b.type === 'calendar') {
+      fieldOf(at, b.source, b.date, ['date'])
+      fieldOf(at, b.source, b.main)
+      return b
+    }
+    if (b.type === 'records') {
+      for (const name of [b.main, b.detail, b.badge, b.sort?.replace(/^-/, '')]) if (name) fieldOf(at, b.source, name)
+      if (!b.main) throw new PlanError(`${at}: başlık alanını seçin`)
+      if (b.date) fieldOf(at, b.source, b.date, ['date'])
+      oneOf(`${at}.look`, b.look, ['cards', 'timeline'])
+      whole(`${at}.limit`, b.limit, 100)
+      return b
+    }
     if (b.measure) fieldOf(at, b.source, b.measure, ['number'])
+    if (b.type === 'progress') {
+      if (!b.where?.length) throw new PlanError(`${at}: tamamlanmış sayılan kayıtlar için koşul ekleyin`)
+      oneOf(`${at}.color`, b.color, PROGRESS_COLORS)
+      return b
+    }
+    if (b.type === 'board') {
+      fieldOf(at, b.source, b.group, ['enum'])
+      fieldOf(at, b.source, b.main)
+      if (b.detail) fieldOf(at, b.source, b.detail)
+      whole(`${at}.limit`, b.limit, 100)
+      return b
+    }
     if (b.type === 'chart') {
-      fieldOf(at, b.source, b.group)
+      const group = fieldOf(at, b.source, b.group)
+      oneOf(`${at}.look`, b.look, ['bar', 'column', 'line', 'donut'])
+      oneOf(`${at}.period`, b.period, ['day', 'year'])
+      if (b.look === 'line' && group.kind !== 'date') throw new PlanError(`${at}: çizgi grafik tarih alanıyla gruplanır`)
       whole(`${at}.limit`, b.limit, 24)
       return b
     }
+    oneOf(`${at}.calc`, b.calc, ['avg', 'min', 'max'])
     if (b.icon && !ICON.test(b.icon)) throw new PlanError(`${at}.icon: simge biçimi uygun değil (örnek: ti ti-box)`)
     if (b.color && !(STAT_COLORS as readonly string[]).includes(b.color)) throw new PlanError(`${at}.color: ${STAT_COLORS.join(', ')} değerlerinden biri olmalı`)
     return b

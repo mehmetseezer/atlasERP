@@ -1,0 +1,29 @@
+{{-- Maddeler. Props: title, items (her satır bir madde), look ('bullet'|'number'|'check'|'pairs'); pairs satırı "Etiket: değer" --}}
+@let(look = $props.get('look') || 'bullet')
+@let(items = String($props.get('items') || 'Madde').split('\n').map((x) => x.trim()).filter(Boolean))
+@let(pairs = items.map((x) => ({ label: x.split(':')[0].trim(), value: x.split(':').slice(1).join(':').trim() })))
+<div>
+  @if($props.get('title'))
+    <h3 class="ax-heading ax-heading--small">{{ $props.get('title') }}</h3>
+  @end
+  @if(look === 'pairs')
+    @!component('ui::components/kv_list', { items: pairs })
+  @elseif(look === 'number')
+    <ol class="ax-textlist ax-textlist--number">
+      @each(item in items)
+        <li>{{ item }}</li>
+      @end
+    </ol>
+  @else
+    <ul class="ax-textlist ax-textlist--{{ look }}">
+      @each(item in items)
+        <li>
+          @if(look === 'check')
+            <i class="ti ti-check" aria-hidden="true"></i>
+          @end
+          {{ item }}
+        </li>
+      @end
+    </ul>
+  @end
+</div>

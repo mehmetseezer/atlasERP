@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-export type PropType = 'string' | 'boolean' | 'number' | 'enum' | 'icon' | 'url' | 'array' | 'object'
+/** lines: çok satırlı metin; links: "Metin | /adres" satırları; path: bu sunucudaki adres */
+export type PropType = 'lines' | 'links' | 'path' | 'string' | 'boolean' | 'number' | 'enum' | 'icon' | 'url' | 'array' | 'object'
 
 export interface PropSchema {
   type: PropType

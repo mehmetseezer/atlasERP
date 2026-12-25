@@ -77,3 +77,45 @@ describe('sayfa blokları', () => {
     await expect(readPage({ visit: async () => { throw new Error('bozuk') } })).rejects.toThrow('bozuk')
   })
 })
+
+describe('zengin bloklar', () => {
+  const where = [{ field: 'status', is: 'in', values: ['open'] }] as const
+  it('kutucuk ortalama, en düşük ve en yüksek değeri verir', () => {
+    const stat = (calc: 'avg' | 'min' | 'max') => props({ type: 'stat-card', source: 'visit', measure: 'amountTotal', calc }).value
+    expect([stat('avg'), stat('min'), stat('max')]).toEqual(['338,43', '5,00', '1.000,20'])
+    expect(buildPage(page({ type: 'stat-card', source: 'visit', measure: 'amountTotal', calc: 'avg' }), { visit: [] }, {}, NOW).nodes[0]!.props.value).toBe('—')
+  })
+
+  it('oran koşula uyanların payıdır; kayıt yokken sıfırdır', () => {
+    expect(props({ type: 'progress', source: 'visit', where })).toMatchObject({ value: 67, max: 100 })
+    expect(props({ type: 'progress', source: 'visit', measure: 'amountTotal', where: [{ field: 'no', is: 'in', values: ['Z2'] }] }).value).toBe(99)
+    expect(buildPage(page({ type: 'progress', source: 'visit', where }), { visit: [] }, {}, NOW).nodes[0]!.props.value).toBe(0)
+  })
+
+  it('ileri tarih ve sayı koşulları', () => {
+    const count = (is: 'future' | 'within' | 'gte' | 'lte', field: string, ...values: string[]) => props({ type: 'stat-card', source: 'visit', where: [{ field, is, values }] }).value
+    // Bugün 10 Şubat, termin 9 Mart: 27 gün.
+    expect([count('future', 'dueOn'), count('within', 'dueOn', '27'), count('within', 'dueOn', '26')]).toEqual(['1', '1', '0'])
+    expect([count('gte', 'amountTotal', '10.10'), count('lte', 'amountTotal', '10.10')]).toEqual(['2', '2'])
+  })
+
+  it('kayıt listesi, pano ve takvim kaydı açar', () => {
+    expect(props({ type: 'records', source: 'visit', look: 'timeline', main: 'no', detail: 'partnerId', badge: 'status', date: 'dueOn', sort: '-dueOn', limit: 1 })).toMatchObject({
+      look: 'timeline',
+      items: [{ href: '/servis/visits/b', main: 'Z2', detail: 'C2 · Can', badge: 'Açık', date: '09.03.2026' }],
+      more: '/servis/visits',
+    })
+    expect(props({ type: 'board', source: 'visit', group: 'status', main: 'no', measure: 'amountTotal', limit: 1 }).columns).toMatchObject([
+      { label: 'Açık', count: 2, total: '1.010,30', cards: [{ main: 'Z1' }], hidden: 1 },
+      { label: 'Bitti', count: 1, hidden: 0 },
+    ])
+    const calendar = props({ type: 'calendar', source: 'visit', date: 'dueOn', main: 'no' }, { ay: '2026-03', f_visit_status: 'open' })
+    expect(calendar).toMatchObject({ month: '2026-03', items: [{ date: '2026-03-09', title: 'Z2' }], next: '?f_visit_status=open&ay=2026-04' })
+    expect(props({ type: 'calendar', source: 'visit', date: 'dueOn', main: 'no' }, { ay: 'x' }).month).toBe('2026-02')
+  })
+
+  it('grafik türü ve dönemi seçilir', () => {
+    expect(props({ type: 'chart', source: 'visit', group: 'dueOn', look: 'line', period: 'year' })).toMatchObject({ type: 'line', items: [{ label: '2026', value: 2 }] })
+    expect(props({ type: 'chart', source: 'visit', group: 'status', look: 'donut' }).type).toBe('donut')
+  })
+})

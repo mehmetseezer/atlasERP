@@ -1,0 +1,19 @@
+{{-- Başlık. Props: text, level ('page'|'section'|'small'), align ('start'|'center'|'end'), icon --}}
+@let(level = $props.get('level') || 'section')
+@let(icon = $props.get('icon'))
+@let(classes = `ax-heading ax-heading--${level} ax-align--${$props.get('align') || 'start'}`)
+@if(level === 'small')
+  <h3 class="{{ classes }}">
+    @if(icon)
+      <i class="{{ icon }}" aria-hidden="true"></i>
+    @end
+    {{ $props.get('text') || 'Başlık' }}
+  </h3>
+@else
+  <h2 class="{{ classes }}">
+    @if(icon)
+      <i class="{{ icon }}" aria-hidden="true"></i>
+    @end
+    {{ $props.get('text') || 'Başlık' }}
+  </h2>
+@end

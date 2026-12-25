@@ -1,6 +1,6 @@
 {{--
   Atlas v4 — Textarea
-  Props: name, id, value, placeholder, rows, label, hint, error, maxlength (sayaç), required, disabled, readonly, class
+  Props: name, id, value, placeholder, rows, label, hint, error, maxlength (sayaç), required, disabled, readonly, class, attributes
 --}}
 @let(name = $props.get('name') || '')
 @let(id = $props.get('id') || name || 'txt_' + Math.random().toString(36).substring(2, 8))
@@ -28,6 +28,7 @@
   readonly,
   'aria-invalid': error ? 'true' : undefined,
   'aria-describedby': describedBy || undefined,
+  ...($props.get('attributes') || {}),
 })
 
 <div class="ax-field {{ $props.get('class') || '' }}"

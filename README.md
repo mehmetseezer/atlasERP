@@ -192,8 +192,9 @@ toplamları toplanır. İzinler ayrıdır (`….report`, `….export`). Kâr ya 
 `application/<kayıt>-reports.ts` içindeki `RULES` tablosuna elle eklenir. Satır alanına göre gruplama üretilmez. Listeden
 dışa aktarma bütün kayıtları verir, süzülmüş CSV rapordan alınır.
 
-**Sayfa tasarımı.** `/_dev/builder` ekranında modülün "Yeni sayfa" düğmesi sürükle-bırak tasarım ekranını açar: bölüm,
-kutucuk, tablo, grafik, süzgeç alanı ve hazır bloklar (uyarı, düğme gibi). Sayfanın adı
+**Sayfa tasarımı.** `/_dev/builder` ekranında modülün "Yeni sayfa" düğmesi sürükle-bırak tasarım ekranını açar: öğeler
+aranabilir gruplardadır: yerleşim (kolon, kart, sekme, açılır bölüm), sayılar ve grafikler, kayıtlar (tablo, liste, kart,
+zaman çizelgesi, pano, takvim), süzgeç, metin ve görsel, eylem, geri bildirim. Sayfanın adı
 başlığın üstüne tıklanıp yazılır; blok sürüklerken bırakılacak yer çizgiyle görünür, Escape vazgeçer. Tuval, sayfanın
 kendisiyle aynı Edge partial'larıyla ve gerçek kayıtlarla çizilir. Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; komut
 satırından `make:page <modül> --from sayfa.json [--update]` aynı işi yapar.

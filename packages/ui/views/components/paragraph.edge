@@ -1,0 +1,2 @@
+{{-- Metin; satır sonları korunur. Props: text, tone ('default'|'muted'|'strong'), align --}}
+<p class="ax-paragraph ax-paragraph--{{ $props.get('tone') || 'default' }} ax-align--{{ $props.get('align') || 'start' }}">{{ $props.get('text') || 'Metin' }}</p>

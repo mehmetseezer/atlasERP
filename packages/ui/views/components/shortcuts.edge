@@ -1,0 +1,15 @@
+{{-- Kısayol bağlantıları. Props: title, items [{ text, href }], look ('list'|'tiles') --}}
+@let(items = $props.get('items') || [])
+<nav class="ax-shortcuts ax-shortcuts--{{ $props.get('look') || 'list' }}" aria-label="{{ $props.get('title') || 'Kısayollar' }}">
+  @if($props.get('title'))
+    <h3 class="ax-heading ax-heading--small">{{ $props.get('title') }}</h3>
+  @end
+  <ul>
+    @each(item in items)
+      <li><a href="{{ item.href }}"><i class="ti ti-arrow-right" aria-hidden="true"></i>{{ item.text }}</a></li>
+    @end
+  </ul>
+  @if(!items.length)
+    <p class="ax-muted">Kısayol eklenmedi.</p>
+  @end
+</nav>

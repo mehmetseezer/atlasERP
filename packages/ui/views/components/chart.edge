@@ -1,23 +1,56 @@
 {{--
   Atlas v4 — Tek serili grafik: büyüklük karşılaştırması ('bar', yatay) ya da zaman içinde değişim ('column', dikey).
-  Props: title, type ('bar'|'column'), items [{ label, value (sayı), text (yazılan değer), href }], limit (varsayılan 12), empty
+  'line' zaman içindeki eğilim, 'donut' bir bütünün en çok altı parçası.
+  Props: title, type ('bar'|'column'|'line'|'donut'), items [{ label, value (sayı), text (yazılan değer), href }], limit (varsayılan 12), empty
   Çubuklar sıfırdan başlar. Sığmayan 'bar' kalemleri "Diğer" satırında toplanır; tablo her zaman grafiğin altında verilir.
 --}}
-@let(type = $props.get('type') === 'column' ? 'column' : 'bar')
-@let(limit = Number($props.get('limit') || 12))
-@let(all = ($props.get('items') || []).map((x) => ({ ...x, value: Number(x.value) || 0 })))
-@let(rest = type === 'bar' && all.length > limit ? all.slice(limit - 1) : [])
+@let(type = ['column', 'line', 'donut'].includes($props.get('type')) ? $props.get('type') : 'bar')
+@let(limit = type === 'donut' ? Math.min(6, Number($props.get('limit') || 6)) : Number($props.get('limit') || 12))
+@let(all = ($props.get('items') || []).map((x) => ({ ...x, value: Number(x.value) || 0 })).filter((x) => type !== 'donut' || x.value > 0))
+@let(rest = ['bar', 'donut'].includes(type) && all.length > limit ? all.slice(limit - 1) : [])
 @let(restSum = rest.reduce((sum, x) => sum + x.value, 0))
-@let(items = rest.length ? [...all.slice(0, limit - 1), { label: 'Diğer (' + rest.length + ')', value: restSum, text: restSum.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }] : type === 'column' ? all.slice(-limit) : all)
+@let(items = rest.length ? [...all.slice(0, limit - 1), { label: 'Diğer (' + rest.length + ')', value: restSum, text: restSum.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }] : ['column', 'line'].includes(type) ? all.slice(-limit) : all)
 @let(low = Math.min(0, ...items.map((x) => x.value)))
 @let(span = Math.max(0, ...items.map((x) => x.value)) - low || 1)
 @let(pct = (n) => (Math.round((n / span) * 10000) / 100) + '%')
 @let(start = (x) => pct(Math.min(0, x.value) - low))
+@let(sum = items.reduce((total, x) => total + x.value, 0) || 1)
+@let(share = (x) => (x.value / sum) * 100)
+@let(before = (i) => items.slice(0, i).reduce((total, x) => total + share(x), 0))
+@let(px = (i) => (items.length > 1 ? (i / (items.length - 1)) * 100 : 50))
+@let(py = (x) => 100 - ((x.value - low) / span) * 100)
 <figure class="ax-chart ax-chart--{{ type }} {{ $props.get('class') || '' }}">
   @if($props.get('title'))
     <figcaption class="ax-chart__title">{{ $props.get('title') }}</figcaption>
   @end
-  @if(items.length)
+  @if(items.length && type === 'line')
+    <div class="ax-chart__plot">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points="{{ items.map((x, i) => px(i) + ',' + py(x)).join(' ') }}" />
+      </svg>
+      @each((x, i) in items)
+        <span class="ax-chart__point" style="left: {{ px(i) }}%; top: {{ py(x) }}%" title="{{ x.label }}: {{ x.text ?? x.value }}"></span>
+      @end
+    </div>
+    <ul class="ax-chart__axis">
+      @each((x, i) in items)
+        <li><span>{{ x.label }}</span><b>{{ x.text ?? x.value }}</b></li>
+      @end
+    </ul>
+  @elseif(items.length && type === 'donut')
+    <div class="ax-chart__round">
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        @each((x, i) in items)
+          <circle class="ax-chart__slice ax-chart__slice--{{ i + 1 }}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{ Math.max(0.5, share(x) - (items.length > 1 ? 1 : 0)) }} 100" stroke-dashoffset="{{ -before(i) }}"><title>{{ x.label }}: {{ x.text ?? x.value }}</title></circle>
+        @end
+      </svg>
+      <ul class="ax-chart__legend">
+        @each((x, i) in items)
+          <li><i class="ax-chart__key ax-chart__key--{{ i + 1 }}" aria-hidden="true"></i><span>{{ x.label }}</span><b>{{ x.text ?? x.value }}</b><small>%{{ Math.round(share(x)) }}</small></li>
+        @end
+      </ul>
+    </div>
+  @elseif(items.length)
     <ul class="ax-chart__items">
       @each(x in items)
         <li class="ax-chart__item" title="{{ x.label }}: {{ x.text ?? x.value }}">
