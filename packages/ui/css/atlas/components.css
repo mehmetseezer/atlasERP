@@ -1451,6 +1451,14 @@ a.ax-kpi:hover,
   background: var(--ax-hover);
   color: var(--ax-danger);
 }
+.ax-date__clear {
+  flex: none;
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 .ax-lookup__panel {
   display: flex;
   flex-direction: column;
@@ -2713,11 +2721,42 @@ a.ax-pager__page:hover {
   margin-bottom: 8px;
   font: var(--ax-body1-strong);
 }
+.ax-calendar__title {
+  display: flex;
+  gap: 2px;
+}
+.ax-calendar__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  color: var(--ax-fg);
+  font: var(--ax-body1-strong);
+  cursor: pointer;
+}
+.ax-calendar__jump:hover,
+.ax-calendar__jump.is-open {
+  background: var(--ax-hover);
+}
+.ax-calendar__jump .ti {
+  color: var(--ax-fg-3);
+  font-size: 14px;
+}
 .ax-calendar__grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
   text-align: center;
+}
+.ax-calendar__grid--wide {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ax-calendar__grid--wide .ax-calendar__day {
+  height: 48px;
 }
 .ax-calendar__dow {
   padding: 4px 0;
