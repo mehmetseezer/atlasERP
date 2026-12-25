@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "name": "service",
+  "plural": "services",
+  "label": "Servis kaydı",
+  "pluralLabel": "Servisler",
+  "icon": "ti ti-tool",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "SRV-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "required": true,
+      "label": "Servis türü",
+      "target": "service-type"
+    },
+    {
+      "name": "doneOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "odometer",
+      "type": "int",
+      "label": "Km göstergesi",
+      "min": "0"
+    },
+    {
+      "name": "vendorId",
+      "type": "text",
+      "label": "Servis carisi"
+    },
+    {
+      "name": "cost",
+      "type": "money",
+      "label": "Tutar, KDV dahil (TL)",
+      "min": "0"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Yapılan iş"
+    },
+    {
+      "name": "nextDueKm",
+      "type": "int",
+      "label": "Sonraki servis (toplam km)",
+      "min": "0"
+    },
+    {
+      "name": "nextDueOn",
+      "type": "date",
+      "label": "Sonraki servis tarihi"
+    },
+    {
+      "name": "remindedOn",
+      "type": "date",
+      "label": "Hatırlatıldı",
+      "readOnly": true
+    },
+    {
+      "name": "billId",
+      "type": "text",
+      "label": "Satıcı faturası",
+      "readOnly": true
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Servis"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Servis gideri",
+      "date": "doneOn",
+      "filters": [
+        "vehicleId",
+        "typeId"
+      ],
+      "groups": [
+        "vehicleId",
+        "typeId",
+        "month"
+      ],
+      "totals": [
+        "cost"
+      ]
+    }
+  ],
+  "ownership": {
+    "field": "driverUserId"
+  }
+}

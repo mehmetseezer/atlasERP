@@ -1,0 +1,35 @@
+{{-- Filo · Sürücü kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Sürücü' : 'Yeni sürücü', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Sürücüler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sürücü' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), readonly: !editable })
+          @!component('ui::components/select', { name: 'userId', label: 'Sistem kullanıcısı', value: values.userId, error: err('userId'), options: options.userId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), readonly: !editable })
+          @!component('ui::components/select', { name: 'licenseClass', label: 'Ehliyet sınıfı', value: values.licenseClass, error: err('licenseClass'), options: options.licenseClass, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'licenseValidTo', label: 'Ehliyet geçerlilik bitişi', value: values.licenseValidTo, error: err('licenseValidTo'), disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

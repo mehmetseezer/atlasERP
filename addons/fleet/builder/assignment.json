@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "name": "assignment",
+  "plural": "assignments",
+  "label": "Sürücü ataması",
+  "pluralLabel": "Sürücü atamaları",
+  "icon": "ti ti-user-check",
+  "menu": "Araçlar",
+  "fields": [
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "required": true,
+      "label": "Sürücü",
+      "target": "driver"
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "startsOn",
+      "type": "date",
+      "required": true,
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "startKm",
+      "type": "int",
+      "required": true,
+      "label": "Başlangıç km",
+      "min": "0"
+    },
+    {
+      "name": "endsOn",
+      "type": "date",
+      "label": "Bitiş"
+    },
+    {
+      "name": "endKm",
+      "type": "int",
+      "label": "Bitiş km",
+      "min": "0"
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Sürücü atamaları"
+    },
+    {
+      "slot": "fleet.driver-panel",
+      "input": "driverId",
+      "field": "driverId",
+      "title": "Sürücü atamaları"
+    }
+  ],
+  "export": true,
+  "ownership": {
+    "field": "driverUserId"
+  }
+}

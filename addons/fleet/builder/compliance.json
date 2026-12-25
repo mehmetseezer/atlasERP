@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "name": "compliance",
+  "plural": "compliances",
+  "label": "Yasal takip",
+  "pluralLabel": "Yasal takip",
+  "icon": "ti ti-shield-check",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "YT-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "type",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "inspection",
+      "options": [
+        {
+          "value": "inspection",
+          "label": "Muayene (TÜVTÜRK)"
+        },
+        {
+          "value": "traffic_insurance",
+          "label": "Trafik sigortası"
+        },
+        {
+          "value": "casco",
+          "label": "Kasko"
+        },
+        {
+          "value": "mtv",
+          "label": "MTV taksiti"
+        },
+        {
+          "value": "emission",
+          "label": "Egzoz emisyon"
+        }
+      ]
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "required": true,
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Bitiş (MTV: son ödeme)"
+    },
+    {
+      "name": "policyNo",
+      "type": "text",
+      "label": "Poliçe no",
+      "showWhen": {
+        "field": "type",
+        "values": [
+          "traffic_insurance",
+          "casco"
+        ]
+      }
+    },
+    {
+      "name": "insurer",
+      "type": "text",
+      "label": "Sigorta şirketi",
+      "showWhen": {
+        "field": "type",
+        "values": [
+          "traffic_insurance",
+          "casco"
+        ]
+      }
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "label": "Tutar (TL)",
+      "min": "0"
+    },
+    {
+      "name": "paidOn",
+      "type": "date",
+      "label": "Ödeme tarihi",
+      "showWhen": {
+        "field": "type",
+        "values": [
+          "mtv"
+        ]
+      }
+    },
+    {
+      "name": "remindedDays",
+      "type": "int",
+      "label": "Son hatırlatma (gün kala)",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Yasal takip"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "ownership": {
+    "field": "driverUserId"
+  },
+  "calendar": {
+    "date": "validTo",
+    "label": "Yasal takip takvimi"
+  }
+}

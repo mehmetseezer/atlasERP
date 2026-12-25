@@ -407,7 +407,8 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
   if (input.ownership) {
     owner = fieldOf('kendi kayıtları', input.ownership.field)
     if (!isUser(owner)) throw new FieldSpecError(`kendi kayıtları: "${owner.name}" kullanıcı bağlantısı (base.user) olmalı`)
-    always('kendi kayıtları', owner)
+    // Salt okunur sahibi elle yazılan kural belirler (örnek: aracın sürücüsü); ekip kuralı formdaki sahibe bakar.
+    if (!owner.readOnly || input.ownership.team) always('kendi kayıtları', owner)
     if (input.ownership.team) team = resolveTeam(input.ownership.team, t, owner)
     if (steps.some((s) => s.id === 'read-all')) throw new FieldSpecError('"read-all": kendi kayıtları kuralının izni bu adı kullanır; düğmenin kodunu değiştirin')
   }

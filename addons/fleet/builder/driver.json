@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "name": "driver",
+  "plural": "drivers",
+  "label": "Sürücü",
+  "pluralLabel": "Sürücüler",
+  "icon": "ti ti-steering-wheel",
+  "menu": "Araçlar",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad soyad"
+    },
+    {
+      "name": "employeeId",
+      "type": "text",
+      "label": "Personel"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "label": "Sistem kullanıcısı",
+      "target": "base.user"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Telefon"
+    },
+    {
+      "name": "licenseClass",
+      "type": "select",
+      "label": "Ehliyet sınıfı",
+      "options": [
+        {
+          "value": "M",
+          "label": "M"
+        },
+        {
+          "value": "A1",
+          "label": "A1"
+        },
+        {
+          "value": "A2",
+          "label": "A2"
+        },
+        {
+          "value": "A",
+          "label": "A"
+        },
+        {
+          "value": "B1",
+          "label": "B1"
+        },
+        {
+          "value": "B",
+          "label": "B"
+        },
+        {
+          "value": "BE",
+          "label": "BE"
+        },
+        {
+          "value": "C1",
+          "label": "C1"
+        },
+        {
+          "value": "C1E",
+          "label": "C1E"
+        },
+        {
+          "value": "C",
+          "label": "C"
+        },
+        {
+          "value": "CE",
+          "label": "CE"
+        },
+        {
+          "value": "D1",
+          "label": "D1"
+        },
+        {
+          "value": "D1E",
+          "label": "D1E"
+        },
+        {
+          "value": "D",
+          "label": "D"
+        },
+        {
+          "value": "DE",
+          "label": "DE"
+        },
+        {
+          "value": "F",
+          "label": "F"
+        },
+        {
+          "value": "G",
+          "label": "G"
+        }
+      ]
+    },
+    {
+      "name": "licenseValidTo",
+      "type": "date",
+      "label": "Ehliyet geçerlilik bitişi"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "panelSlot": true
+}

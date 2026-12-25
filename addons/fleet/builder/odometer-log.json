@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "name": "odometer-log",
+  "plural": "odometer-logs",
+  "label": "Km okuması",
+  "pluralLabel": "Km okumaları",
+  "icon": "ti ti-gauge",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "readOn",
+      "type": "date",
+      "required": true,
+      "label": "Okuma tarihi",
+      "default": "today"
+    },
+    {
+      "name": "value",
+      "type": "int",
+      "required": true,
+      "label": "Km göstergesi",
+      "min": "0"
+    },
+    {
+      "name": "replaced",
+      "type": "bool",
+      "label": "Sayaç değişti ya da sıfırlandı",
+      "default": "false"
+    },
+    {
+      "name": "totalKm",
+      "type": "int",
+      "label": "Toplam km",
+      "readOnly": true
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "label": "Kaynak",
+      "default": "manual",
+      "options": [
+        {
+          "value": "manual",
+          "label": "Elle"
+        },
+        {
+          "value": "fuel",
+          "label": "Yakıt"
+        },
+        {
+          "value": "service",
+          "label": "Servis"
+        },
+        {
+          "value": "assignment",
+          "label": "Atama"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "sourceId",
+      "type": "text",
+      "label": "Kaynak kayıt",
+      "readOnly": true
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Km okumaları"
+    }
+  ],
+  "export": true,
+  "ownership": {
+    "field": "driverUserId"
+  }
+}

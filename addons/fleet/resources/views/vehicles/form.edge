@@ -1,0 +1,103 @@
+{{-- Filo · Araç kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Araç' : 'Yeni araç', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Araçlar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Araç' })
+          @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: values.plate, error: err('plate'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/select', { name: 'modelId', label: 'Marka ve model', value: values.modelId, error: err('modelId'), required: true, options: options.modelId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'year', label: 'Model yılı', value: values.year, error: err('year'), hint: 'En az 1950, en çok 2100', type: 'number', step: '1', min: '1950', max: '2100', readonly: !editable })
+          @!component('ui::components/select', { name: 'fuelType', label: 'Yakıt türü', value: values.fuelType, error: err('fuelType'), required: true, options: options.fuelType, disabled: !editable })
+          @!component('ui::components/select', { name: 'usage', label: 'Kullanım amacı', value: values.usage, error: err('usage'), required: true, options: options.usage, disabled: !editable })
+          @!component('ui::components/input', { name: 'vin', label: 'Şasi no', value: values.vin, error: err('vin'), readonly: !editable })
+          @!component('ui::components/input', { name: 'engineNo', label: 'Motor no', value: values.engineNo, error: err('engineNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'registrationNo', label: 'Ruhsat seri no', value: values.registrationNo, error: err('registrationNo'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'registeredOn', label: 'Tescil tarihi', value: values.registeredOn, error: err('registeredOn'), disabled: !editable })
+          @!component('ui::components/select', { name: 'ownership', label: 'Mülkiyet', value: values.ownership, error: err('ownership'), required: true, options: options.ownership, disabled: !editable })
+          <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'lessorId', label: 'Kiralayan cari', value: values.lessorId, error: err('lessorId'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/datepicker', { name: 'contractStart', label: 'Sözleşme başlangıcı', value: values.contractStart, error: err('contractStart'), required: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/datepicker', { name: 'contractEnd', label: 'Sözleşme bitişi', value: values.contractEnd, error: err('contractEnd'), disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'monthlyRent', label: 'Aylık kira (TL)', value: values.monthlyRent, error: err('monthlyRent'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="ownership" data-when-in="owned" {{ ['owned'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'assetId', label: 'Sabit kıymet', value: values.assetId, error: err('assetId'), readonly: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: 'departmentId', label: 'Departman', value: values.departmentId, error: err('departmentId'), readonly: !editable })
+          @!component('ui::components/select', { name: 'managerId', label: 'Filo sorumlusu', value: values.managerId, error: err('managerId'), options: options.managerId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'driverId', label: 'Sürücü', value: system.driverId, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'odometer', label: 'Km göstergesi', value: system.odometer, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'totalKm', label: 'Toplam km', value: system.totalKm, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'soldOn', label: 'Satış tarihi', value: system.soldOn, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+    @if(linked.length)
+      @component('ui::components/accordion', { title: 'Bağlı kayıt bilgileri', open: true })
+        @!component('ui::components/kv_list', { items: linked.map((l) => ({ label: l.label, value: l.value || '–' })) })
+      @end
+    @end
+  </form>
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'sell' && !a.disabled))
+      <div x-data="{ ask_sell: {{ asking && asking.id === 'sell' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_sell', title: 'Satıldı işaretle', mode: 'dialog' })
+          <form id="act-sell" class="ax-form-group" method="POST" action="{{ links.act('sell') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/datepicker', { id: 'ask-sell-soldOn', name: 'soldOn', label: 'Satış tarihi', value: asked('sell', 'soldOn'), error: askError('sell', 'soldOn'), required: true })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_sell = false' } })
+            @!component('ui::components/button', { text: 'Satıldı işaretle', variant: 'primary', type: 'submit', attributes: { form: 'act-sell' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

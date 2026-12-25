@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "label": "Filo ayarları",
+  "fields": [
+    {
+      "name": "reminderDays",
+      "type": "text",
+      "required": true,
+      "label": "Hatırlatma günleri (virgülle)",
+      "default": "30,15,1"
+    },
+    {
+      "name": "requireFullTank",
+      "type": "bool",
+      "label": "Yalnızca tam dolum kabul edilsin",
+      "default": "false"
+    },
+    {
+      "name": "consumptionTolerance",
+      "type": "int",
+      "required": true,
+      "label": "Anormal tüketim eşiği (ortalamanın % üstü)",
+      "default": "20",
+      "min": "1",
+      "max": "500"
+    },
+    {
+      "name": "serviceLeadKm",
+      "type": "int",
+      "required": true,
+      "label": "Servis kaç km kala hatırlatılır",
+      "default": "1000",
+      "min": "0",
+      "max": "100000"
+    },
+    {
+      "name": "serviceLeadDays",
+      "type": "int",
+      "required": true,
+      "label": "Servis kaç gün kala hatırlatılır",
+      "default": "15",
+      "min": "0",
+      "max": "365"
+    },
+    {
+      "name": "openMtv",
+      "type": "bool",
+      "label": "MTV taksitleri ocak ve temmuzda kendiliğinden açılsın",
+      "default": "true"
+    },
+    {
+      "name": "cardColumns",
+      "type": "select",
+      "required": true,
+      "label": "Yakıt kartı ekstre biçimi",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Başlık adından tanı"
+        },
+        {
+          "value": "order",
+          "label": "Sabit sıra: plaka, tarih, miktar, tutar, km, istasyon, kart, fiş"
+        }
+      ]
+    },
+    {
+      "name": "costCenter",
+      "type": "select",
+      "required": true,
+      "label": "Fatura masraf merkezi kaynağı",
+      "default": "department",
+      "options": [
+        {
+          "value": "department",
+          "label": "Aracın departmanı"
+        },
+        {
+          "value": "none",
+          "label": "Yazılmasın"
+        }
+      ]
+    },
+    {
+      "name": "vatRate",
+      "type": "int",
+      "required": true,
+      "label": "Yakıt ve servis KDV oranı (%)",
+      "default": "20",
+      "min": "0",
+      "max": "100"
+    }
+  ]
+}

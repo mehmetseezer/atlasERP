@@ -1,0 +1,65 @@
+{{-- Filo · Yakıt kartı satırı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Yakıt kartı satırı' : 'Yeni yakıt kartı satırı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Yakıt kartı ekstresi', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yakıt kartı satırı' })
+          @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: values.plate, error: err('plate'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: values.vehicleId, error: err('vehicleId'), options: options.vehicleId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'fueledOn', label: 'Tarih', value: values.fueledOn, error: err('fueledOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'liters', label: 'Miktar', value: values.liters, error: err('liters'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar, KDV dahil (TL)', value: values.amount, error: err('amount'), required: true, hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'odometer', label: 'Km göstergesi', value: values.odometer, error: err('odometer'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'station', label: 'İstasyon', value: values.station, error: err('station'), readonly: !editable })
+          @!component('ui::components/input', { name: 'cardNo', label: 'Yakıt kartı no', value: values.cardNo, error: err('cardNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'receiptNo', label: 'Fiş no', value: values.receiptNo, error: err('receiptNo'), readonly: !editable })
+          @!component('ui::components/input', { name: '', id: 'problem', label: 'Bekleme nedeni', value: system.problem, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'statement', label: 'Ekstre dosyası', value: system.statement, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'fuelLogId', label: 'Yakıt kaydı', value: system.fuelLogId, readonly: true })
+        @end
+      </div>
+    @end
+  </form>
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'post' && !a.disabled))
+      <div x-data="{ ask_post: {{ asking && asking.id === 'post' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_post', title: 'Yakıt kaydına aktar', mode: 'dialog' })
+          <form id="act-post" class="ax-form-group" method="POST" action="{{ links.act('post') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/select', { id: 'ask-post-vehicleId', name: 'vehicleId', label: 'Araç', value: asked('post', 'vehicleId'), error: askError('post', 'vehicleId'), required: true, options: options.vehicleId })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_post = false' } })
+            @!component('ui::components/button', { text: 'Yakıt kaydına aktar', variant: 'primary', type: 'submit', attributes: { form: 'act-post' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+@end

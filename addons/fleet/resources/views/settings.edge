@@ -1,0 +1,29 @@
+{{-- Filo · Filo ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Filo ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Filo ayarları', breadcrumbs: [{ label: 'Filo' }, { label: 'Filo ayarları' }] })
+  @include('fleet::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Filo ayarları' })
+          @!component('ui::components/input', { name: 'reminderDays', label: 'Hatırlatma günleri (virgülle)', value: values.reminderDays, error: err('reminderDays'), required: true, readonly: !editable })
+          @!component('ui::components/switch', { name: 'requireFullTank', value: 'true', checked: values.requireFullTank === 'true', label: 'Yalnızca tam dolum kabul edilsin', disabled: !editable })
+          @!component('ui::components/input', { name: 'consumptionTolerance', label: 'Anormal tüketim eşiği (ortalamanın % üstü)', value: values.consumptionTolerance, error: err('consumptionTolerance'), required: true, hint: 'En az 1, en çok 500', type: 'number', step: '1', min: '1', max: '500', readonly: !editable })
+          @!component('ui::components/input', { name: 'serviceLeadKm', label: 'Servis kaç km kala hatırlatılır', value: values.serviceLeadKm, error: err('serviceLeadKm'), required: true, hint: 'En az 0, en çok 100000', type: 'number', step: '1', min: '0', max: '100000', readonly: !editable })
+          @!component('ui::components/input', { name: 'serviceLeadDays', label: 'Servis kaç gün kala hatırlatılır', value: values.serviceLeadDays, error: err('serviceLeadDays'), required: true, hint: 'En az 0, en çok 365', type: 'number', step: '1', min: '0', max: '365', readonly: !editable })
+          @!component('ui::components/switch', { name: 'openMtv', value: 'true', checked: values.openMtv === 'true', label: 'MTV taksitleri ocak ve temmuzda kendiliğinden açılsın', disabled: !editable })
+          @!component('ui::components/select', { name: 'cardColumns', label: 'Yakıt kartı ekstre biçimi', value: values.cardColumns, error: err('cardColumns'), required: true, options: options.cardColumns, disabled: !editable })
+          @!component('ui::components/select', { name: 'costCenter', label: 'Fatura masraf merkezi kaynağı', value: values.costCenter, error: err('costCenter'), required: true, options: options.costCenter, disabled: !editable })
+          @!component('ui::components/input', { name: 'vatRate', label: 'Yakıt ve servis KDV oranı (%)', value: values.vatRate, error: err('vatRate'), required: true, hint: 'En az 0, en çok 100', type: 'number', step: '1', min: '0', max: '100', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

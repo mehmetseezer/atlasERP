@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "name": "vehicle",
+  "plural": "vehicles",
+  "label": "Araç",
+  "pluralLabel": "Araçlar",
+  "icon": "ti ti-car",
+  "menu": "Araçlar",
+  "fields": [
+    {
+      "name": "plate",
+      "type": "code",
+      "required": true,
+      "label": "Plaka"
+    },
+    {
+      "name": "modelId",
+      "type": "relation",
+      "required": true,
+      "label": "Marka ve model",
+      "target": "vehicle-model"
+    },
+    {
+      "name": "year",
+      "type": "int",
+      "label": "Model yılı",
+      "min": "1950",
+      "max": "2100"
+    },
+    {
+      "name": "fuelType",
+      "type": "select",
+      "required": true,
+      "label": "Yakıt türü",
+      "default": "diesel",
+      "options": [
+        {
+          "value": "diesel",
+          "label": "Motorin"
+        },
+        {
+          "value": "gasoline",
+          "label": "Benzin"
+        },
+        {
+          "value": "lpg",
+          "label": "LPG"
+        },
+        {
+          "value": "hybrid",
+          "label": "Hibrit"
+        },
+        {
+          "value": "electric",
+          "label": "Elektrik"
+        }
+      ]
+    },
+    {
+      "name": "usage",
+      "type": "select",
+      "required": true,
+      "label": "Kullanım amacı",
+      "default": "private",
+      "options": [
+        {
+          "value": "private",
+          "label": "Hususi"
+        },
+        {
+          "value": "commercial",
+          "label": "Ticari"
+        }
+      ]
+    },
+    {
+      "name": "vin",
+      "type": "text",
+      "label": "Şasi no"
+    },
+    {
+      "name": "engineNo",
+      "type": "text",
+      "label": "Motor no"
+    },
+    {
+      "name": "registrationNo",
+      "type": "text",
+      "label": "Ruhsat seri no"
+    },
+    {
+      "name": "registeredOn",
+      "type": "date",
+      "label": "Tescil tarihi"
+    },
+    {
+      "name": "ownership",
+      "type": "select",
+      "required": true,
+      "label": "Mülkiyet",
+      "default": "owned",
+      "options": [
+        {
+          "value": "owned",
+          "label": "Öz mal"
+        },
+        {
+          "value": "rented",
+          "label": "Kiralık"
+        },
+        {
+          "value": "leasing",
+          "label": "Leasing"
+        }
+      ]
+    },
+    {
+      "name": "lessorId",
+      "type": "text",
+      "label": "Kiralayan cari",
+      "showWhen": {
+        "field": "ownership",
+        "values": [
+          "rented",
+          "leasing"
+        ]
+      }
+    },
+    {
+      "name": "contractStart",
+      "type": "date",
+      "label": "Sözleşme başlangıcı",
+      "showWhen": {
+        "field": "ownership",
+        "values": [
+          "rented",
+          "leasing"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "contractEnd",
+      "type": "date",
+      "label": "Sözleşme bitişi",
+      "showWhen": {
+        "field": "ownership",
+        "values": [
+          "rented",
+          "leasing"
+        ]
+      }
+    },
+    {
+      "name": "monthlyRent",
+      "type": "money",
+      "label": "Aylık kira (TL)",
+      "min": "0",
+      "showWhen": {
+        "field": "ownership",
+        "values": [
+          "rented",
+          "leasing"
+        ]
+      }
+    },
+    {
+      "name": "assetId",
+      "type": "text",
+      "label": "Sabit kıymet",
+      "showWhen": {
+        "field": "ownership",
+        "values": [
+          "owned"
+        ]
+      }
+    },
+    {
+      "name": "departmentId",
+      "type": "text",
+      "label": "Departman"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Filo sorumlusu",
+      "target": "base.user"
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "label": "Sürücü",
+      "target": "driver",
+      "readOnly": true
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "odometer",
+      "type": "int",
+      "label": "Km göstergesi",
+      "readOnly": true
+    },
+    {
+      "name": "totalKm",
+      "type": "int",
+      "label": "Toplam km",
+      "readOnly": true
+    },
+    {
+      "name": "soldOn",
+      "type": "date",
+      "label": "Satış tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "active",
+      "label": "Kullanımda",
+      "tone": "success"
+    },
+    {
+      "id": "in_service",
+      "label": "Serviste",
+      "editable": true,
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "inactive",
+      "label": "Kullanım dışı",
+      "editable": true
+    },
+    {
+      "id": "sold",
+      "label": "Satıldı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "service",
+      "label": "Servise al",
+      "from": [
+        "active"
+      ],
+      "to": "in_service"
+    },
+    {
+      "id": "activate",
+      "label": "Kullanıma al",
+      "from": [
+        "in_service",
+        "inactive"
+      ],
+      "to": "active"
+    },
+    {
+      "id": "deactivate",
+      "label": "Kullanım dışı bırak",
+      "from": [
+        "active",
+        "in_service"
+      ],
+      "to": "inactive"
+    },
+    {
+      "id": "sell",
+      "label": "Satıldı işaretle",
+      "from": [
+        "inactive"
+      ],
+      "to": "sold",
+      "ask": [
+        {
+          "field": "soldOn",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "lookups": [
+    {
+      "field": "modelId",
+      "source": "brand",
+      "label": "Marka"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "timeline": true,
+  "ownership": {
+    "field": "driverUserId"
+  },
+  "customFields": true
+}

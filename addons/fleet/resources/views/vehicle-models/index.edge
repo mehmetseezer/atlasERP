@@ -1,0 +1,28 @@
+{{-- Filo · Araç markaları ve modelleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Araç markaları ve modelleri', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni araç modeli', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Araç markaları ve modelleri', breadcrumbs: [{ label: 'Filo' }, { label: 'Araç markaları ve modelleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Marka</th>
+        <th scope="col">Model</th>
+        <th scope="col">Araç sınıfı</th>
+        <th scope="col">Etkin</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-category', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni araç modeli" düğmesiyle açın.' })
+  @end
+@end

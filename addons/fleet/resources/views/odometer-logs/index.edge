@@ -1,0 +1,32 @@
+{{-- Filo · Km okumaları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Km okumaları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni km okuması', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Km okumaları', breadcrumbs: [{ label: 'Filo' }, { label: 'Km okumaları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Araç</th>
+        <th scope="col">Sürücünün kullanıcısı</th>
+        <th scope="col">Okuma tarihi</th>
+        <th scope="col" class="ax-num">Km göstergesi</th>
+        <th scope="col">Sayaç değişti ya da sıfırlandı</th>
+        <th scope="col" class="ax-num">Toplam km</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-gauge', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni km okuması" düğmesiyle açın.' })
+  @end
+@end

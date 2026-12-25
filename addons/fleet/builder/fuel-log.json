@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "name": "fuel-log",
+  "plural": "fuel-logs",
+  "label": "Yakıt kaydı",
+  "pluralLabel": "Yakıt kayıtları",
+  "icon": "ti ti-gas-station",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "YK-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "label": "Sürücü",
+      "target": "driver",
+      "readOnly": true
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "fueledOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "liters",
+      "type": "decimal",
+      "required": true,
+      "label": "Miktar (litre, elektrikte kWh)",
+      "min": "0.001"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar, KDV dahil (TL)",
+      "min": "0"
+    },
+    {
+      "name": "odometer",
+      "type": "int",
+      "label": "Km göstergesi",
+      "min": "0"
+    },
+    {
+      "name": "fullTank",
+      "type": "bool",
+      "label": "Depo tam doldu",
+      "default": "true"
+    },
+    {
+      "name": "station",
+      "type": "text",
+      "label": "İstasyon"
+    },
+    {
+      "name": "vendorId",
+      "type": "text",
+      "label": "Tedarikçi"
+    },
+    {
+      "name": "cardNo",
+      "type": "text",
+      "label": "Yakıt kartı no"
+    },
+    {
+      "name": "receiptNo",
+      "type": "text",
+      "label": "Fiş no"
+    },
+    {
+      "name": "consumption",
+      "type": "decimal",
+      "label": "Ortalama tüketim (100 km)",
+      "readOnly": true
+    },
+    {
+      "name": "billId",
+      "type": "text",
+      "label": "Satıcı faturası",
+      "readOnly": true
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Yakıt"
+    },
+    {
+      "slot": "fleet.driver-panel",
+      "input": "driverId",
+      "field": "driverId",
+      "title": "Yakıt"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Yakıt gideri",
+      "date": "fueledOn",
+      "filters": [
+        "vehicleId",
+        "driverId"
+      ],
+      "groups": [
+        "vehicleId",
+        "driverId",
+        "station",
+        "month"
+      ],
+      "totals": [
+        "liters",
+        "amount"
+      ]
+    }
+  ],
+  "ownership": {
+    "field": "driverUserId"
+  }
+}

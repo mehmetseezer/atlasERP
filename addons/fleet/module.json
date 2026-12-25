@@ -1,0 +1,163 @@
+{
+  "id": "fleet",
+  "name": "Filo",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "extensions",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "fleet_",
+    "tables": [
+      {
+        "name": "fleet_settings",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_vehicle_models",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_service_types",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_drivers",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_vehicles",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_assignments",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_odometer_logs",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_fuel_logs",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_card_lines",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_compliances",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_services",
+        "scope": "company"
+      },
+      {
+        "name": "fleet_incidents",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "fleet.incident-recorded.v1",
+        "realtime": false
+      },
+      {
+        "name": "fleet.compliance-expiring.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "fleet.workspace.read",
+    "fleet.settings.manage",
+    "fleet.vehicle-model.read",
+    "fleet.vehicle-model.create",
+    "fleet.vehicle-model.update",
+    "fleet.vehicle-model.delete",
+    "fleet.service-type.read",
+    "fleet.service-type.create",
+    "fleet.service-type.update",
+    "fleet.service-type.delete",
+    "fleet.driver.read",
+    "fleet.driver.create",
+    "fleet.driver.update",
+    "fleet.driver.delete",
+    "fleet.vehicle.read",
+    "fleet.vehicle.create",
+    "fleet.vehicle.update",
+    "fleet.vehicle.delete",
+    "fleet.vehicle.service",
+    "fleet.vehicle.activate",
+    "fleet.vehicle.deactivate",
+    "fleet.vehicle.sell",
+    "fleet.vehicle.export",
+    "fleet.vehicle.read-all",
+    "fleet.assignment.read",
+    "fleet.assignment.create",
+    "fleet.assignment.update",
+    "fleet.assignment.delete",
+    "fleet.assignment.export",
+    "fleet.assignment.read-all",
+    "fleet.odometer-log.read",
+    "fleet.odometer-log.create",
+    "fleet.odometer-log.update",
+    "fleet.odometer-log.delete",
+    "fleet.odometer-log.export",
+    "fleet.odometer-log.read-all",
+    "fleet.fuel-log.read",
+    "fleet.fuel-log.create",
+    "fleet.fuel-log.update",
+    "fleet.fuel-log.delete",
+    "fleet.fuel-log.export",
+    "fleet.fuel-log.report",
+    "fleet.fuel-log.read-all",
+    "fleet.card-line.read",
+    "fleet.card-line.create",
+    "fleet.card-line.update",
+    "fleet.card-line.delete",
+    "fleet.card-line.post",
+    "fleet.card-line.ignore",
+    "fleet.card-line.reopen",
+    "fleet.compliance.read",
+    "fleet.compliance.create",
+    "fleet.compliance.update",
+    "fleet.compliance.delete",
+    "fleet.compliance.export",
+    "fleet.compliance.read-all",
+    "fleet.service.read",
+    "fleet.service.create",
+    "fleet.service.update",
+    "fleet.service.delete",
+    "fleet.service.export",
+    "fleet.service.report",
+    "fleet.service.read-all",
+    "fleet.incident.read",
+    "fleet.incident.create",
+    "fleet.incident.update",
+    "fleet.incident.delete",
+    "fleet.incident.export",
+    "fleet.incident.report",
+    "fleet.incident.read-all"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "vehicle-model",
+  "plural": "vehicle-models",
+  "label": "Araç modeli",
+  "pluralLabel": "Araç markaları ve modelleri",
+  "icon": "ti ti-category",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "brand",
+      "type": "text",
+      "required": true,
+      "label": "Marka"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Model"
+    },
+    {
+      "name": "body",
+      "type": "select",
+      "required": true,
+      "label": "Araç sınıfı",
+      "default": "car",
+      "options": [
+        {
+          "value": "car",
+          "label": "Otomobil"
+        },
+        {
+          "value": "van",
+          "label": "Kamyonet, panelvan"
+        },
+        {
+          "value": "minibus",
+          "label": "Minibüs"
+        },
+        {
+          "value": "bus",
+          "label": "Otobüs"
+        },
+        {
+          "value": "truck",
+          "label": "Kamyon, çekici"
+        },
+        {
+          "value": "motorcycle",
+          "label": "Motosiklet"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}
