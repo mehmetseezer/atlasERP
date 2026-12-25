@@ -1,0 +1,153 @@
+/* Sayfa tasarımının hazır görünüm ayarları; adlar @atlas/cli PAGE_STYLES ile aynıdır. */
+.ax-st-padding-small {
+  padding: 8px;
+}
+.ax-st-padding-medium {
+  padding: 16px;
+}
+.ax-st-padding-large {
+  padding: 28px;
+}
+.ax-st-margin-small {
+  margin-block: 8px;
+}
+.ax-st-margin-medium {
+  margin-block: 16px;
+}
+.ax-st-margin-large {
+  margin-block: 28px;
+}
+/* Kendi zemini olan blokta (kart, tablo) o zemin kalkar, seçilen görünür. */
+[class*='ax-st-background-'] > :not(.ax-page__pick),
+[class*='ax-st-background-'] > [inert] > * {
+  background: transparent;
+  box-shadow: none;
+}
+.ax-st-background-surface {
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+}
+.ax-st-background-subtle {
+  background: var(--ax-surface-2);
+  border-radius: var(--ax-r-lg);
+}
+.ax-st-background-info {
+  background: var(--ax-info-bg);
+  border-radius: var(--ax-r-lg);
+}
+.ax-st-background-success {
+  background: var(--ax-success-bg);
+  border-radius: var(--ax-r-lg);
+}
+.ax-st-background-warning {
+  background: var(--ax-warning-bg);
+  border-radius: var(--ax-r-lg);
+}
+.ax-st-background-danger {
+  background: var(--ax-danger-bg);
+  border-radius: var(--ax-r-lg);
+}
+/* Bileşenlerin kendi yazı ayarı olduğundan içindekiler de alır. */
+.ax-st-color-muted,
+.ax-st-color-muted :is(h2, h3, p, li, td, th, span, b, a) {
+  color: var(--ax-fg-3);
+}
+.ax-st-color-brand,
+.ax-st-color-brand :is(h2, h3, p, li, td, th, span, b, a) {
+  color: var(--ax-primary);
+}
+.ax-st-color-success,
+.ax-st-color-success :is(h2, h3, p, li, td, th, span, b, a) {
+  color: var(--ax-success);
+}
+.ax-st-color-warning,
+.ax-st-color-warning :is(h2, h3, p, li, td, th, span, b, a) {
+  color: var(--ax-warning);
+}
+.ax-st-color-danger,
+.ax-st-color-danger :is(h2, h3, p, li, td, th, span, b, a) {
+  color: var(--ax-danger);
+}
+.ax-st-size-small,
+.ax-st-size-small :is(h2, h3, p, li, td, th, span, b, a) {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.ax-st-size-large,
+.ax-st-size-large :is(h2, h3, p, li, td, th, span, b, a) {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.ax-st-size-huge,
+.ax-st-size-huge :is(h2, h3, p, li, td, th, span, b, a) {
+  font-size: 26px;
+  line-height: 1.35;
+}
+.ax-st-weight-normal,
+.ax-st-weight-normal :is(h2, h3, p, li, td, th, span, b, a) {
+  font-weight: 400;
+}
+.ax-st-weight-bold,
+.ax-st-weight-bold :is(h2, h3, p, li, td, th, span, b, a) {
+  font-weight: 600;
+}
+.ax-st-align-start,
+.ax-st-align-start :is(h2, h3, p, li, td, th, span, b, a) {
+  text-align: start;
+}
+.ax-st-align-center,
+.ax-st-align-center :is(h2, h3, p, li, td, th, span, b, a) {
+  text-align: center;
+}
+.ax-st-align-end,
+.ax-st-align-end :is(h2, h3, p, li, td, th, span, b, a) {
+  text-align: end;
+}
+.ax-st-border-thin {
+  border: 1px solid var(--ax-border);
+}
+.ax-st-border-strong {
+  border: 2px solid var(--ax-border-strong);
+}
+.ax-st-border-brand {
+  border: 2px solid var(--ax-primary);
+}
+.ax-st-radius-none,
+.ax-st-radius-none > * {
+  border-radius: 0;
+}
+.ax-st-radius-medium,
+.ax-st-radius-medium > * {
+  border-radius: var(--ax-r-md);
+}
+.ax-st-radius-large,
+.ax-st-radius-large > * {
+  border-radius: 16px;
+}
+.ax-st-shadow-soft {
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-st-shadow-strong {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+/* Tuvalde gizlenmez, seçilebilsin diye soluk durur. */
+@media (max-width: 639px) {
+  .ax-page__cell.ax-st-hide-phone:not([data-path]) {
+    display: none;
+  }
+}
+@media print {
+  .ax-page__cell.ax-st-hide-print {
+    display: none;
+  }
+}
+.ax-designer .ax-page__cell[class*='ax-st-hide-'] {
+  opacity: 0.6;
+}
+.ax-designer__code textarea {
+  font-family: var(--ax-mono);
+  font-size: 12px;
+  white-space: pre;
+  resize: vertical;
+  tab-size: 2;
+}

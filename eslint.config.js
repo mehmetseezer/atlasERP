@@ -18,6 +18,8 @@ export default tseslint.config(
       'apps/server/.adonisjs/**',
       'tools/dependency-cruiser/fixtures/**',
       'packages/ui/**',
+      // Tasarlanan sayfaların tarayıcı betikleri; yazımını builder denetler
+      'addons/*/resources/pages/**',
     ],
   },
   js.configs.recommended,

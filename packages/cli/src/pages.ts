@@ -12,16 +12,22 @@ import { leavesOf, type Leaf } from './contracts.ts'
 import { checkDefinition, DEFINITION_VERSION, readDefinition } from './definition.ts'
 import { checkLabel } from './fields.ts'
 import { ICON, KEBAB, kebab, plural } from './naming.ts'
+import { checkCss, checkJs, PAGE_STYLES, pageModule, scopedCss, stamp, type PageCode } from './page-code.ts'
 import { PlanError } from './plan.ts'
 import { listContract } from './relations.ts'
 
 // --- Tanım biçimi -----------------------------------------------------------------------------
 
-export interface SectionInput extends Omit<SectionBlock, 'blocks'> {
+/** Öğenin kendi CSS'i ve JS'i yalnızca dosyadadır; sayfanın çalışma tanımına girmez (page-code.ts). */
+interface Coded {
+  readonly css?: string
+  readonly js?: string
+}
+export interface SectionInput extends Omit<SectionBlock, 'blocks'>, Coded {
   readonly blocks: readonly PageBlockInput[]
 }
 /** Dosyadaki blok: `static` bloğun partial'ı yazılmaz, kayıt defterinden gelir. */
-export type PageBlockInput = SectionInput | Exclude<PageBlock, SectionBlock | StaticBlock> | Omit<StaticBlock, 'partial'>
+export type PageBlockInput = SectionInput | (Exclude<PageBlock, SectionBlock | StaticBlock> & Coded) | (Omit<StaticBlock, 'partial'> & Coded)
 export interface PageInput {
   readonly version: number
   readonly id: string
@@ -61,9 +67,11 @@ function check(at: string, value: unknown, keys: Record<string, 'string' | 'numb
   return value
 }
 
-const BOUND = { 'type': 'string', 'span?': 'number', 'source': 'string', 'title?': 'string', 'where?': 'array' } as const
+/** Her öğede bulunanlar */
+const COMMON = { 'span?': 'number', 'name?': 'string', 'style?': 'object', 'css?': 'string', 'js?': 'string' } as const
+const BOUND = { 'type': 'string', ...COMMON, 'source': 'string', 'title?': 'string', 'where?': 'array' } as const
 const SHAPES = {
-  'section': { 'type': 'string', 'span?': 'number', 'title?': 'string', 'columns?': 'number', 'look?': 'string', 'closed?': 'boolean', 'blocks': 'array' },
+  'section': { 'type': 'string', ...COMMON, 'title?': 'string', 'columns?': 'number', 'look?': 'string', 'closed?': 'boolean', 'blocks': 'array' },
   'stat-card': { ...BOUND, 'measure?': 'string', 'calc?': 'string', 'icon?': 'string', 'color?': 'string' },
   'data-table': { ...BOUND, 'columns': 'strings', 'sort?': 'string', 'limit?': 'number' },
   'chart': { ...BOUND, 'group': 'string', 'look?': 'string', 'period?': 'string', 'measure?': 'string', 'limit?': 'number' },
@@ -71,8 +79,8 @@ const SHAPES = {
   'records': { ...BOUND, 'look?': 'string', 'main': 'string', 'detail?': 'string', 'badge?': 'string', 'date?': 'string', 'sort?': 'string', 'limit?': 'number' },
   'board': { ...BOUND, 'group': 'string', 'main': 'string', 'detail?': 'string', 'measure?': 'string', 'limit?': 'number' },
   'calendar': { ...BOUND, 'date': 'string', 'main': 'string' },
-  'form-field': { 'type': 'string', 'span?': 'number', 'source': 'string', 'field': 'string', 'label?': 'string' },
-  'static': { 'type': 'string', 'span?': 'number', 'block': 'string', 'props': 'object' },
+  'form-field': { 'type': 'string', ...COMMON, 'source': 'string', 'field': 'string', 'label?': 'string' },
+  'static': { 'type': 'string', ...COMMON, 'block': 'string', 'props': 'object' },
 } as const satisfies Record<PageBlock['type'], Parameters<typeof check>[2]>
 
 export function readPageInput(text: string): PageInput {
@@ -204,6 +212,9 @@ export interface ResolvedPage {
   readonly input: PageInput
   readonly icon: string
   readonly page: PageDefinition
+  /** Öğelerin CSS ve JS'i; dosya içeriği olarak, yoksa boş metin */
+  readonly css: string
+  readonly js: string
   /** Sayfanın okuduğu kaynaklar; etiketi gösterilen bağlı kayıtlar dahil */
   readonly sources: readonly SourceChoice[]
 }
@@ -274,7 +285,28 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
     if (value !== undefined && !allowed.includes(value)) throw new PlanError(`${at}: ${allowed.join(', ')} değerlerinden biri olmalı`)
   }
   const filters = new Set<string>()
-  const block = (b: PageBlockInput, at: string): PageBlock => {
+  const names = new Set<string>()
+  const code: PageCode[] = []
+  const block = ({ css, js, ...b }: PageBlockInput, at: string): PageBlock => {
+    if (b.name !== undefined) {
+      if (!KEBAB.test(b.name) || b.name.length > 40) throw new PlanError(`${at}.name: "${b.name}" küçük harf, rakam ve tire olmalı (örnek: satis-ozeti)`)
+      if (names.has(b.name)) throw new PlanError(`${at}.name: "${b.name}" adı sayfada iki kez kullanılmış`)
+      names.add(b.name)
+    }
+    for (const [k, v] of Object.entries(b.style ?? {})) {
+      const allowed = Object.hasOwn(PAGE_STYLES, k) ? (PAGE_STYLES[k as keyof typeof PAGE_STYLES] as readonly string[]) : undefined
+      if (!allowed) throw new PlanError(`${at}.style: "${k}" ayarı yok (${Object.keys(PAGE_STYLES).join(', ')})`)
+      oneOf(`${at}.style.${k}`, v, allowed)
+    }
+    if (css?.trim() || js?.trim()) {
+      if (!b.name) throw new PlanError(`${at}: CSS ya da JS yazılan öğeye ad verin`)
+      if (css) checkCss(`${b.name} CSS`, css)
+      if (js) checkJs(`${b.name} JS`, js)
+      code.push({ name: b.name, ...(css?.trim() ? { css } : {}), ...(js?.trim() ? { js } : {}) })
+    }
+    return shape(b as PageBlockInput, at)
+  }
+  const shape = (b: PageBlockInput, at: string): PageBlock => {
     whole(`${at}.span`, b.span, 4)
     if (b.type === 'section') {
       checkLabel(`${at}.title`, b.title)
@@ -353,8 +385,14 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
   }
   const blocks = input.blocks.map((b, i) => block(b, `blocks[${i}]`))
   const sources = choices.filter((s) => used.has(s.id))
+  const scope = `${module.id}.${input.id}`
+  const css = scopedCss(scope, code)
+  const js = code.some((x) => x.js) ? pageModule(code) : ''
+  const url = (type: string, text: string) => `/addon-assets/${module.id}/pages/${input.id}.${type}?v=${stamp(text)}`
   return {
     input,
+    css,
+    js,
     icon: input.icon || 'ti ti-layout-dashboard',
     sources,
     page: {
@@ -367,6 +405,7 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
           { label: s.label, ...(s.href ? { href: s.href } : {}), labels: s.labels, fields: s.fields.filter((f) => used.get(s.id)!.has(f.name)) },
         ])
       ),
+      ...(css || js ? { code: { scope, ...(css ? { css: url('css', css) } : {}), ...(js ? { js: url('js', js) } : {}) } } : {}),
       blocks,
     },
   }

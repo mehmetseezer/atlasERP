@@ -69,6 +69,10 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 `
 
+/** Öğelerin CSS ya da JS dosyası */
+export const pageCodeFile = (c: PageContext, text: string) =>
+  `/* ${c.page.title.replaceAll('*/', '')} sayfasının öğeleri (üreten: atlas make:page). Kaynağı builder/pages/${id(c)}.json; orada düzenlenir. */\n${text}`
+
 export const pageTest = (c: PageContext) => `/** ${c.page.title} sayfası veri yokken ve görme izni yokken de kurulur (üreten: atlas make:page). */
 import { buildPage } from '@atlas/sdk'
 import { expect, it } from 'vitest'

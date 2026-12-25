@@ -30,6 +30,20 @@ const DEFAULTS = {
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
 /** Taşımayı SortableJS yürütür; listeler sıralamaz, bırakılan yeri tuval hesaplar. */
 const CARRY = { sort: false, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, emptyInsertThreshold: 0 }
+/** Koda eklenebilen örnekler */
+const SNIPPETS = {
+  css: {
+    hover: '&:hover {\n  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);\n}',
+    title: 'h2, h3 {\n  color: var(--ax-primary);\n  font-size: 18px;\n}',
+    table: 'tbody tr:nth-child(even) {\n  background: var(--ax-surface-2);\n}',
+    phone: '@media (max-width: 639px) {\n  font-size: 13px;\n}',
+  },
+  js: {
+    click: "el.addEventListener('click', () => {\n  window.dispatchEvent(new CustomEvent('atlas:toast', { detail: { type: 'info', message: 'Tıklandı' } }))\n}, { signal })",
+    refresh: "// Sayfayı dakikada bir yeniler\nconst timer = setInterval(() => location.reload(), 60_000)\nsignal.addEventListener('abort', () => clearInterval(timer))",
+    mark: "// İçinde \"Gecikti\" geçen satırları kalın yazar\nfor (const row of el.querySelectorAll('tbody tr')) {\n  if (row.textContent.includes('Gecikti')) row.style.fontWeight = '600'\n}",
+  },
+}
 let counter = 0
 const key = () => `p${++counter}`
 
@@ -48,6 +62,8 @@ export function registerPageBuilder(Alpine) {
       items: {},
       /** Palet araması */
       find: '',
+      /** Özellik panelinin açık bölümü: settings, style, code */
+      pane: 'settings',
       /** Seçili bloğun ağaçtaki yolu */
       at: '',
       history: [],
@@ -110,6 +126,7 @@ export function registerPageBuilder(Alpine) {
       /** Dosyadaki bloğu panelin düzenlediği biçime açar. */
       open(b) {
         const node = this.create(b.type, b)
+        node.style = { ...b.style }
         if (b.type === 'section') node.blocks = b.blocks.map((x) => this.open(x))
         if (b.sort) Object.assign(node, { sort: b.sort.replace(/^-/, ''), descending: b.sort.startsWith('-') })
         if (b.where) node.where = b.where.map((c) => ({ key: key(), field: c.field, is: c.is, values: [...(c.values || [])] }))
@@ -117,7 +134,7 @@ export function registerPageBuilder(Alpine) {
         return node
       },
       create(type, given = {}) {
-        const base = { key: key(), type, span: 1 }
+        const base = { key: key(), type, span: 1, name: '', style: {}, css: '', js: '' }
         if (type === 'section') return { ...base, title: '', columns: 1, look: '', closed: false, ...given, blocks: [] }
         if (!DATA.includes(type) && type !== 'static') return { ...base, type: 'static', block: type, props: { ...DEFAULTS[type] } }
         if (type === 'static') return { ...base, ...given, props: {} }
@@ -255,12 +272,55 @@ export function registerPageBuilder(Alpine) {
       },
       duplicate() {
         const { parent, index, list } = this.place(this.at)
-        this.insert(this.open(this.block(list[index])), parent, index + 1)
+        const copy = this.open(this.block(list[index]))
+        this.rename(copy)
+        this.insert(copy, parent, index + 1)
       },
       drop() {
         const { list, index } = this.place(this.at)
         list.splice(index, 1)
         this.at = ''
+      },
+      // --- Stil ve kod ---
+      names(list = this.blocks) {
+        return list.flatMap((b) => [b.name, ...(b.blocks ? this.names(b.blocks) : [])]).filter(Boolean)
+      },
+      freeName(node, taken) {
+        const stem = words(this.nodeLabel(node)).join('-') || 'oge'
+        let n = 1
+        while (taken.has(`${stem}-${n}`)) n++
+        return `${stem}-${n}`
+      },
+      /** Kopyadaki öğeler yeni ad alır; CSS ve JS kopyayla gelir. */
+      rename(node, taken = new Set(this.names())) {
+        if (node.name) {
+          node.name = this.freeName(node, taken)
+          taken.add(node.name)
+        }
+        for (const b of node.blocks || []) this.rename(b, taken)
+      },
+      /** Kod yazılan öğe adsızsa ad alır. */
+      codeChanged() {
+        if (!this.node.name && (this.node.css.trim() || this.node.js.trim())) this.node.name = this.freeName(this.node, new Set(this.names()))
+      },
+      snippet(language, id) {
+        const text = SNIPPETS[language][id]
+        if (!text) return
+        this.node[language] = [this.node[language].trimEnd(), text].filter(Boolean).join('\n\n')
+        this.codeChanged()
+      },
+      /** Sekme tuşu girinti ekler; Escape'ten sonra kutudan çıkar. */
+      tab(event) {
+        const box = event.target
+        if (event.key === 'Escape') this.leaveCode = true
+        if (event.key !== 'Tab') return
+        if (event.shiftKey || this.leaveCode) {
+          this.leaveCode = false
+          return
+        }
+        event.preventDefault()
+        box.setRangeText('  ', box.selectionStart, box.selectionEnd, 'end')
+        box.dispatchEvent(new Event('input', { bubbles: true }))
       },
       titleChanged() {
         if (this.autoId) this.head.id = words(this.head.title).join('-')
@@ -300,7 +360,13 @@ export function registerPageBuilder(Alpine) {
 
       // --- Tanım ---
       block(b) {
-        const base = { type: b.type, ...(Number(b.span) > 1 ? { span: Number(b.span) } : {}) }
+        const style = compact(b.style)
+        const base = {
+          type: b.type,
+          ...(Number(b.span) > 1 ? { span: Number(b.span) } : {}),
+          ...compact({ name: b.name.trim(), css: b.css.trim(), js: b.js.trim() }),
+          ...(Object.keys(style).length ? { style } : {}),
+        }
         if (b.type === 'section') return { ...base, ...compact({ title: b.title.trim(), look: b.look }), columns: b.look === 'tabs' ? 1 : Number(b.columns), ...(b.look === 'accordion' && b.closed ? { closed: true } : {}), blocks: b.blocks.map((x) => this.block(x)) }
         if (b.type === 'static') return { ...base, block: b.block, props: compact(b.props) }
         if (b.type === 'form-field') return { ...base, source: b.source, field: b.field, ...compact({ label: b.label.trim() }) }

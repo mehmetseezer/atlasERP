@@ -4,5 +4,11 @@
     @!component('ui::components/alert', { variant: 'info', message: 'Örnek veri: ' + sampled.join(', ') + '. Modül kurulup sunucu yeniden başlayınca gerçek kayıtlar görünür.', layout: 'singleline' })
     <div style="height: 8px"></div>
   @end
-  @!component('ui::page/nodes', { nodes: nodes, path: '', design: true })
+  {{-- Öğelerin CSS'i sunucuda denetlenmiştir ("</" içermez); JS tuvalde çalışmaz. --}}
+  @if(css)
+    <style>{{{ css }}}</style>
+  @end
+  <div data-page="{{ scope }}">
+    @!component('ui::page/nodes', { nodes: nodes, path: '', design: true })
+  </div>
 </turbo-frame>

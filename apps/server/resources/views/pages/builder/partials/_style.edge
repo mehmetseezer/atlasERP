@@ -1,0 +1,9 @@
+{{-- Seçili bloğun hazır görünüm ayarları. Kapsam: axPageBuilder, `node` --}}
+@let(settings = { padding: 'İç boşluk', margin: 'Dış boşluk', background: 'Zemin', color: 'Yazı rengi', size: 'Yazı boyutu', weight: 'Yazı kalınlığı', align: 'Hizalama', border: 'Kenarlık', radius: 'Köşe', shadow: 'Gölge', hide: 'Gizle' })
+@let(values = { small: 'Küçük', medium: 'Orta', large: 'Büyük', huge: 'Çok büyük', surface: 'Kart', subtle: 'Hafif gri', info: 'Mavi', success: 'Yeşil', warning: 'Sarı', danger: 'Kırmızı', muted: 'Soluk', brand: 'Ana renk', normal: 'Normal', bold: 'Kalın', start: 'Başta', center: 'Ortada', end: 'Sonda', thin: 'İnce', strong: 'Belirgin', none: 'Köşeli', soft: 'Hafif', phone: 'Telefonda', print: 'Yazdırırken' })
+@each((list, name) in design.styles)
+  @!component('ui::components/select', { size: 'sm', id: 'st-' + name, label: settings[name] || name, options: [{ value: '', label: 'Kendi hali' }, ...list.map((v) => ({ value: v, label: values[v] || v }))], attributes: { 'x-model': 'node.style.' + name } })
+@end
+<div>
+  @!component('ui::components/button', { variant: 'secondary', size: 'sm', text: 'Stili sıfırla', attributes: { '@click': 'node.style = {}' } })
+</div>

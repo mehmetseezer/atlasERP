@@ -5,6 +5,7 @@
  *   GET  /         karşılama / ana sayfa (oturumsuz da açılır, veri göstermez)
  *   GET  /health   READY/degraded durumu (ayrıntı içermez)
  *   GET  /addon-assets/:module/icon.svg   modülün ikonu (addons/<modül>/icon.svg; durağan görsel)
+ *   GET  /addon-assets/:module/pages/:file   tasarlanan sayfanın CSS ve JS dosyası (oturum ister)
  *   POST /login    e-posta + parola ile oturum açar (deneme sınırlamalı)
  *   POST /logout   oturumu kapatır (CSRF korumalı)
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
@@ -83,6 +84,17 @@ router
     return response.download(icon.path, true)
   })
   .as('addon.icon')
+
+/** Tasarlanan sayfanın öğe CSS'i ve JS'i (ADR-0016): kaynak koddan gelir, yalnızca oturum açmış kullanıcıya verilir. */
+router
+  .get('/addon-assets/:module/pages/:file', async ({ params, response, atlas: state }) => {
+    const path = state.principal ? atlas.container.resolve(RuntimeTokens.Presentation).pageFile(String(params.module), String(params.file)) : undefined
+    if (!path) return response.status(404).send('')
+    // Adres içeriğin özetini taşır; içerik değişince adres değişir.
+    response.header('Cache-Control', 'private, max-age=31536000, immutable')
+    return response.download(path, true)
+  })
+  .as('addon.page')
 
 if (atlas.config.devLogin) {
   router

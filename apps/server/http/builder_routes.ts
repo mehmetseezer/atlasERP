@@ -422,7 +422,8 @@ async function apply(ctx: HttpContext) {
       .record({
         action: 'builder.apply',
         outcome: 'success',
-        reason: `${files.length} dosya`,
+        // Öğe betiği sayfayı açan herkesin oturumunda çalışır; yazıldığı kayıtta görünür.
+        reason: `${files.length} dosya${files.some((f) => /resources\/pages\/[^/]+\.js$/.test(f.path)) ? ', sayfa betiği değişti' : ''}`,
         resourceType: 'module',
         resourceId: module,
       })

@@ -45,6 +45,10 @@ export interface PageCondition {
 interface Placed {
   /** Bölümde kapladığı kolon */
   readonly span?: number
+  /** Öğenin CSS ve JS dosyasındaki adı */
+  readonly name?: string
+  /** Hazır görünüm ayarları: padding → medium */
+  readonly style?: Readonly<Record<string, string>>
 }
 interface Bound extends Placed {
   readonly source: string
@@ -144,6 +148,8 @@ export interface PageDefinition {
   /** Üstteki yol: modül adı */
   readonly module: string
   readonly sources: Readonly<Record<string, PageSource>>
+  /** Öğelerin CSS ve JS dosyaları; `scope` kuralların uygulandığı sayfayı ayırır */
+  readonly code?: { readonly scope: string; readonly css?: string; readonly js?: string }
   readonly blocks: readonly PageBlock[]
 }
 
@@ -173,6 +179,9 @@ export interface PageNode {
   readonly path: string
   readonly type: PageBlock['type']
   readonly span: number
+  /** Öğenin adı ve görünüm sınıfları */
+  readonly name: string
+  readonly classes: string
   readonly title: string
   /** Kaynağı görme izni yok */
   readonly denied: boolean
@@ -189,6 +198,7 @@ export interface PageView {
   readonly module: string
   /** Sayfada süzgeç var: "Uygula" düğmesi gösterilir */
   readonly filtered: boolean
+  readonly code: PageDefinition['code'] | null
   readonly nodes: readonly PageNode[]
 }
 
@@ -451,12 +461,13 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
   const nodes = (blocks: readonly PageBlock[], prefix: string): PageNode[] =>
     blocks.map((b, i): PageNode => {
       const path = `${prefix}${i}`
-      const base = { path, type: b.type, span: b.span ?? 1, columns: 1, look: '', closed: false, children: [], denied: false }
+      const classes = Object.entries(b.style ?? {}).map(([k, v]) => `ax-st-${k}-${v}`).join(' ')
+      const base = { path, type: b.type, span: b.span ?? 1, name: b.name ?? '', classes, columns: 1, look: '', closed: false, children: [], denied: false }
       if (b.type === 'section')
         return { ...base, title: b.title ?? '', columns: b.look === 'tabs' ? 1 : (b.columns ?? 1), look: b.look ?? '', closed: b.closed ?? false, partial: '', props: {}, children: nodes(b.blocks, `${path}.`) }
       const title = b.type === 'static' ? '' : b.type === 'form-field' ? b.label || field(b.source, b.field).label : b.title || defaultTitle(b)
       if (b.type !== 'static' && data[b.source] === null) return { ...base, title, denied: true, partial: '', props: {} }
       return { ...base, title, ...content(b, title) }
     })
-  return { title: page.title, module: page.module, filtered: filters.length > 0, nodes: nodes(page.blocks, '') }
+  return { title: page.title, module: page.module, filtered: filters.length > 0, code: page.code ?? null, nodes: nodes(page.blocks, '') }
 }
