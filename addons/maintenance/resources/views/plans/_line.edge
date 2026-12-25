@@ -1,0 +1,16 @@
+{{-- Bakım planı satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/input', { name: 'l' + i + '_variantId', value: l.variantId, size: 'sm', error: err('lines.' + i + '.variantId'), attributes: { 'aria-label': 'Stok ürünü' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_partName', value: l.partName, size: 'sm', error: err('lines.' + i + '.partName'), attributes: { 'aria-label': 'Parça' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_qty', value: l.qty, size: 'sm', error: err('lines.' + i + '.qty'), inputmode: 'decimal', attributes: { 'aria-label': 'Miktar' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

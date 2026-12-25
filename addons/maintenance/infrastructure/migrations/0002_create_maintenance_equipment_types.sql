@@ -1,0 +1,12 @@
+-- maintenance · Ekipman türleri (üreten: atlas make:entity)
+CREATE TABLE maintenance_equipment_types (
+  id TEXT PRIMARY KEY,
+  company_id TEXT NOT NULL,
+  code TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX maintenance_equipment_types_code_uq ON maintenance_equipment_types (company_id, code);

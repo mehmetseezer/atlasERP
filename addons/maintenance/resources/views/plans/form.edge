@@ -1,0 +1,72 @@
+{{-- Bakım · Bakım planı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Bakım planı' : 'Yeni bakım planı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bakım' }, { label: 'Bakım planları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('maintenance::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Bakım planı' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'equipmentId', label: 'Ekipman', value: values.equipmentId, error: err('equipmentId'), required: true, options: options.equipmentId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'basis', label: 'Tetikleyici', value: values.basis, error: err('basis'), required: true, options: options.basis, disabled: !editable })
+          <fieldset class="ax-when" data-when="basis" data-when-in="calendar" {{ ['calendar'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'intervalCount', label: 'Aralık', value: values.intervalCount, error: err('intervalCount'), required: true, hint: 'En az 1, en çok 1000', type: 'number', step: '1', min: '1', max: '1000', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="basis" data-when-in="calendar" {{ ['calendar'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'intervalUnit', label: 'Aralık birimi', value: values.intervalUnit, error: err('intervalUnit'), required: true, options: options.intervalUnit, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="basis" data-when-in="calendar" {{ ['calendar'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/datepicker', { name: 'nextDueOn', label: 'Sonraki bakım tarihi', value: values.nextDueOn, error: err('nextDueOn'), required: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="basis" data-when-in="meter" {{ ['meter'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'meterId', label: 'Sayaç', value: values.meterId, error: err('meterId'), required: true, options: options.meterId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="basis" data-when-in="meter" {{ ['meter'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'meterInterval', label: 'Sayaç aralığı', value: values.meterInterval, error: err('meterInterval'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="basis" data-when-in="meter" {{ ['meter'].includes(String(values.basis || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'nextDueMeter', label: 'Sonraki eşik (toplam çalışma)', value: values.nextDueMeter, error: err('nextDueMeter'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          @!component('ui::components/select', { name: 'checklistId', label: 'Kontrol listesi', value: values.checklistId, error: err('checklistId'), options: options.checklistId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'teamId', label: 'Ekip', value: values.teamId, error: err('teamId'), options: options.teamId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'technicianId', label: 'Teknisyen', value: values.technicianId, error: err('technicianId'), options: options.technicianId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), required: true, options: options.priority, disabled: !editable })
+          @!component('ui::components/input', { name: 'estimatedMinutes', label: 'Tahmini süre (dk)', value: values.estimatedMinutes, error: err('estimatedMinutes'), hint: 'En az 0, en çok 100000', type: 'number', step: '1', min: '0', max: '100000', readonly: !editable })
+          @!component('ui::components/switch', { name: 'stopsEquipment', value: 'true', checked: values.stopsEquipment === 'true', label: 'Bakımda ekipman durur', disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'lastDoneOn', label: 'Son bakım', value: system.lastDoneOn, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'lastDoneMeter', label: 'Son bakımda toplam çalışma', value: system.lastDoneMeter, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Yapılacak iş', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @include('maintenance::plans/_lines')
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

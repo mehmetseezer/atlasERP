@@ -1,0 +1,17 @@
+{{-- Bakım · Sayaç okumaları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Okuma tarihi</th>
+    <th scope="col" class="ax-num">Gösterge</th>
+    <th scope="col">Sayaç değişti ya da sıfırlandı</th>
+    <th scope="col" class="ax-num">Toplam çalışma</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/maintenance/meter-readings/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td class="ax-num">{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td class="ax-num">{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "checklist",
+  "plural": "checklists",
+  "label": "Kontrol listesi",
+  "pluralLabel": "Kontrol listeleri",
+  "icon": "ti ti-checklist",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "lines": {
+    "label": "Maddeler",
+    "fields": [
+      {
+        "name": "question",
+        "type": "text",
+        "required": true,
+        "label": "Kontrol"
+      },
+      {
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "label": "Yanıt türü",
+        "default": "yes_no",
+        "options": [
+          {
+            "value": "yes_no",
+            "label": "Uygun / uygun değil"
+          },
+          {
+            "value": "measure",
+            "label": "Ölçüm"
+          },
+          {
+            "value": "note",
+            "label": "Not"
+          }
+        ]
+      },
+      {
+        "name": "mandatory",
+        "type": "bool",
+        "label": "Zorunlu",
+        "default": "true"
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "label": "Birim"
+      },
+      {
+        "name": "minValue",
+        "type": "decimal",
+        "label": "En az"
+      },
+      {
+        "name": "maxValue",
+        "type": "decimal",
+        "label": "En çok"
+      }
+    ]
+  }
+}

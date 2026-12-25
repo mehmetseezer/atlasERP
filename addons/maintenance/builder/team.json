@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "name": "team",
+  "plural": "teams",
+  "label": "Bakım ekibi",
+  "pluralLabel": "Bakım ekipleri",
+  "icon": "ti ti-users",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Bakım şefi",
+      "target": "base.user"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "lines": {
+    "label": "Teknisyenler",
+    "fields": [
+      {
+        "name": "userId",
+        "type": "relation",
+        "required": true,
+        "label": "Kullanıcı",
+        "target": "base.user"
+      }
+    ]
+  }
+}

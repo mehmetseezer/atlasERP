@@ -1,0 +1,17 @@
+{{-- Bakım · Sayaçlar: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Ad</th>
+    <th scope="col">Birim</th>
+    <th scope="col" class="ax-num">Son gösterge</th>
+    <th scope="col" class="ax-num">Toplam çalışma</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/maintenance/meters/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td class="ax-num">{{ r.cells[2] }}</td>
+      <td class="ax-num">{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

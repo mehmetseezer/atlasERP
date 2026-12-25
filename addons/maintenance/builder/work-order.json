@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "name": "work-order",
+  "plural": "work-orders",
+  "label": "Bakım iş emri",
+  "pluralLabel": "Bakım iş emirleri",
+  "icon": "ti ti-clipboard-check",
+  "menu": "İş emirleri",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İş emri no",
+      "pattern": "BIE-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "equipmentId",
+      "type": "relation",
+      "required": true,
+      "label": "Ekipman",
+      "target": "equipment"
+    },
+    {
+      "name": "type",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "corrective",
+      "options": [
+        {
+          "value": "preventive",
+          "label": "Önleyici"
+        },
+        {
+          "value": "corrective",
+          "label": "Düzeltici"
+        },
+        {
+          "value": "predictive",
+          "label": "Kestirimci"
+        }
+      ]
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "required": true,
+      "label": "Öncelik",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "failureCodeId",
+      "type": "relation",
+      "label": "Arıza kodu",
+      "target": "failure-code"
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Ekip",
+      "target": "team"
+    },
+    {
+      "name": "technicianId",
+      "type": "relation",
+      "label": "Teknisyen",
+      "target": "base.user"
+    },
+    {
+      "name": "plannedStart",
+      "type": "date",
+      "label": "Planlanan başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "plannedEnd",
+      "type": "date",
+      "label": "Planlanan bitiş"
+    },
+    {
+      "name": "estimatedMinutes",
+      "type": "int",
+      "label": "Tahmini süre (dk)",
+      "min": "0",
+      "max": "100000"
+    },
+    {
+      "name": "checklistId",
+      "type": "relation",
+      "label": "Kontrol listesi",
+      "target": "checklist"
+    },
+    {
+      "name": "stopsEquipment",
+      "type": "bool",
+      "label": "Ekipman durur",
+      "default": "true"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Yapılacak iş"
+    },
+    {
+      "name": "planId",
+      "type": "relation",
+      "label": "Bakım planı",
+      "target": "plan",
+      "readOnly": true
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "label": "Hedef tarih",
+      "readOnly": true
+    },
+    {
+      "name": "sourceId",
+      "type": "relation",
+      "label": "Kaynak iş emri",
+      "target": "work-order",
+      "readOnly": true
+    },
+    {
+      "name": "actualStart",
+      "type": "date",
+      "label": "Gerçekleşen başlangıç",
+      "readOnly": true
+    },
+    {
+      "name": "actualEnd",
+      "type": "date",
+      "label": "Gerçekleşen bitiş",
+      "readOnly": true
+    },
+    {
+      "name": "downtimeMinutes",
+      "type": "int",
+      "label": "Duruş (dk)",
+      "readOnly": true
+    },
+    {
+      "name": "laborMinutes",
+      "type": "int",
+      "label": "İşçilik (dk)",
+      "readOnly": true
+    },
+    {
+      "name": "laborCost",
+      "type": "money",
+      "label": "İşçilik maliyeti",
+      "readOnly": true
+    },
+    {
+      "name": "partsCost",
+      "type": "money",
+      "label": "Parça maliyeti",
+      "readOnly": true
+    },
+    {
+      "name": "rootCause",
+      "type": "text",
+      "label": "Kök neden",
+      "readOnly": true
+    },
+    {
+      "name": "resolution",
+      "type": "textarea",
+      "label": "Yapılan iş",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "scheduled",
+      "label": "Planlandı",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "in_progress",
+      "label": "Sürüyor",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "waiting_parts",
+      "label": "Parça bekliyor",
+      "editable": true,
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı",
+      "tone": "success"
+    },
+    {
+      "id": "verified",
+      "label": "Doğrulandı",
+      "tone": "success",
+      "aside": true
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "schedule",
+      "label": "Planla",
+      "from": [
+        "draft"
+      ],
+      "to": "scheduled"
+    },
+    {
+      "id": "start",
+      "label": "Başlat",
+      "from": [
+        "draft",
+        "scheduled"
+      ],
+      "to": "in_progress"
+    },
+    {
+      "id": "wait",
+      "label": "Parça bekle",
+      "from": [
+        "in_progress"
+      ],
+      "to": "waiting_parts"
+    },
+    {
+      "id": "resume",
+      "label": "Devam et",
+      "from": [
+        "waiting_parts"
+      ],
+      "to": "in_progress"
+    },
+    {
+      "id": "complete",
+      "label": "Tamamla",
+      "from": [
+        "in_progress"
+      ],
+      "to": "done",
+      "ask": [
+        {
+          "field": "resolution"
+        },
+        {
+          "field": "rootCause"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "label": "Doğrula",
+      "from": [
+        "done"
+      ],
+      "to": "verified"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "draft",
+        "scheduled",
+        "in_progress",
+        "waiting_parts"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "maintenance.equipment-panel",
+      "input": "equipmentId",
+      "field": "equipmentId",
+      "title": "Bakım iş emirleri"
+    },
+    {
+      "slot": "maintenance.plan-panel",
+      "input": "planId",
+      "field": "planId",
+      "title": "Bu plandan açılan iş emirleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Bakım maliyeti ve duruş",
+      "date": "plannedStart",
+      "filters": [
+        "equipmentId",
+        "type",
+        "teamId",
+        "technicianId",
+        "failureCodeId",
+        "status"
+      ],
+      "groups": [
+        "equipmentId",
+        "type",
+        "teamId",
+        "technicianId",
+        "failureCodeId",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "downtimeMinutes",
+        "laborMinutes",
+        "laborCost",
+        "partsCost"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "workorder-done",
+      "on": "complete",
+      "fields": [
+        "number",
+        "equipmentId",
+        "type",
+        "downtimeMinutes",
+        "laborCost",
+        "partsCost"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "technicianId"
+      ],
+      "title": "Size bakım iş emri atandı"
+    },
+    {
+      "id": "reassigned",
+      "on": "change:technicianId",
+      "to": [
+        "technicianId"
+      ],
+      "title": "Bakım iş emrinin teknisyeni değişti"
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "technicianId"
+  },
+  "board": {
+    "by": "status",
+    "fields": [
+      "equipmentId",
+      "priority",
+      "technicianId",
+      "plannedStart"
+    ],
+    "states": [
+      "draft",
+      "scheduled",
+      "in_progress",
+      "waiting_parts",
+      "done"
+    ],
+    "label": "Bakım panosu"
+  },
+  "calendar": {
+    "date": "plannedStart",
+    "label": "Bakım takvimi"
+  },
+  "customFields": true
+}

@@ -1,0 +1,29 @@
+{{-- Bakım · Sayaç okuması kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Sayaç okuması' : 'Yeni sayaç okuması', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bakım' }, { label: 'Sayaç okumaları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('maintenance::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sayaç okuması' })
+          @!component('ui::components/select', { name: 'meterId', label: 'Sayaç', value: values.meterId, error: err('meterId'), required: true, options: options.meterId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'readOn', label: 'Okuma tarihi', value: values.readOn, error: err('readOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'value', label: 'Gösterge', value: values.value, error: err('value'), required: true, hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'replaced', value: 'true', checked: values.replaced === 'true', label: 'Sayaç değişti ya da sıfırlandı', disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'totalAfter', label: 'Toplam çalışma', value: system.totalAfter, readonly: true })
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

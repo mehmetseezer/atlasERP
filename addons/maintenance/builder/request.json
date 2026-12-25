@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "name": "request",
+  "plural": "requests",
+  "label": "Arıza bildirimi",
+  "pluralLabel": "Arıza bildirimleri",
+  "icon": "ti ti-alert-triangle",
+  "menu": "Talepler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Bildirim no",
+      "pattern": "ARZ-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "equipmentId",
+      "type": "relation",
+      "required": true,
+      "label": "Ekipman",
+      "target": "equipment"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "required": true,
+      "label": "Sorun"
+    },
+    {
+      "name": "equipmentStopped",
+      "type": "bool",
+      "label": "Ekipman çalışmıyor",
+      "default": "false"
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "required": true,
+      "label": "Öncelik",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "failureCodeId",
+      "type": "relation",
+      "label": "Arıza kodu",
+      "target": "failure-code"
+    },
+    {
+      "name": "reportedById",
+      "type": "relation",
+      "required": true,
+      "label": "Bildiren",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "workOrderId",
+      "type": "relation",
+      "label": "Bakım iş emri",
+      "target": "work-order",
+      "readOnly": true
+    },
+    {
+      "name": "rejectReason",
+      "type": "text",
+      "label": "Ret nedeni",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "new",
+      "label": "Yeni",
+      "tone": "warning"
+    },
+    {
+      "id": "accepted",
+      "label": "Kabul edildi",
+      "tone": "success"
+    },
+    {
+      "id": "rejected",
+      "label": "Reddedildi",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "accept",
+      "label": "Kabul et ve iş emri aç",
+      "from": [
+        "new"
+      ],
+      "to": "accepted"
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "new"
+      ],
+      "to": "rejected",
+      "ask": [
+        {
+          "field": "rejectReason",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "maintenance.equipment-panel",
+      "input": "equipmentId",
+      "field": "equipmentId",
+      "title": "Arıza bildirimleri"
+    },
+    {
+      "slot": "maintenance.work-order-panel",
+      "input": "workOrderId",
+      "field": "workOrderId",
+      "title": "Arıza bildirimleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Arıza analizi",
+      "date": "createdAt",
+      "filters": [
+        "equipmentId",
+        "failureCodeId",
+        "priority",
+        "status"
+      ],
+      "groups": [
+        "failureCodeId",
+        "equipmentId",
+        "priority",
+        "status",
+        "month"
+      ],
+      "totals": []
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "reportedById"
+  }
+}

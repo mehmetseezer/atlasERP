@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "equipment-type",
+  "plural": "equipment-types",
+  "label": "Ekipman türü",
+  "pluralLabel": "Ekipman türleri",
+  "icon": "ti ti-category",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "MAKINE",
+      "name": "Üretim makinesi",
+      "active": "true"
+    },
+    {
+      "code": "KALDIRMA",
+      "name": "Kaldırma ve iletme ekipmanı",
+      "active": "true"
+    },
+    {
+      "code": "BASINCLI",
+      "name": "Basınçlı kap",
+      "active": "true"
+    },
+    {
+      "code": "ELEKTRIK",
+      "name": "Elektrik tesisatı",
+      "active": "true"
+    },
+    {
+      "code": "KOMPRESOR",
+      "name": "Kompresör",
+      "active": "true"
+    },
+    {
+      "code": "TASIMA",
+      "name": "Taşıma aracı",
+      "active": "true"
+    },
+    {
+      "code": "BILGI",
+      "name": "Bilgi işlem ekipmanı",
+      "active": "true"
+    }
+  ]
+}
