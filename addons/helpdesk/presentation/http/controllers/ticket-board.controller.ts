@@ -4,6 +4,7 @@ import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListTickets,
   ListTicketLinkChoices,
+  ListTicketSlas,
   GetTicket,
   TicketMachine,
   TakeTicket,
@@ -17,6 +18,7 @@ import {
   type TicketDto,
 } from '../../../contracts/index.ts'
 import { formFailure, type FormFailure } from '../form-errors.ts'
+import { slaBadge } from '../ticket-view.ts'
 import { ticketMine, ticketViews } from './ticket.controller.ts'
 
 const PREFIX = 'tickets'
@@ -37,23 +39,29 @@ const labelOf = (options: readonly Option[], value: string | null) => options.fi
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]!.toLocaleUpperCase('tr-TR')).join('')
 
 export async function board(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, canCreate, canMove, contactsPartner, baseUser] = await Promise.all([
+  const [all, canCreate, canMove, contactsPartner, baseUser, slas] = await Promise.all([
     ctx.queries.ask(ListTickets, {}),
     ctx.can('helpdesk.ticket.create'),
     Promise.all(TicketMachine.transitions.map((t) => ctx.can(`helpdesk.ticket.${t.id}`))).then((x) => x.some(Boolean)),
     readable(() => ctx.queries.ask(ListTicketLinkChoices, { source: 'contactsPartner' })),
     readable(() => ctx.queries.ask(ListTicketLinkChoices, { source: 'baseUser' })),
+    ctx.queries.ask(ListTicketSlas, {}),
   ])
+  const sla = new Map(slas.map((x) => [x.ticketId, x]))
   const rows = ticketMine(ctx, all)
-  const card = (d: TicketDto) => ({
-    id: d.id,
-    code: d.number || ' ',
-    title: d.subject,
-    href: ctx.url(`${PREFIX}.show`, { id: d.id }),
-    subtitle: [labelOf(contactsPartner, d.partnerId), labelOf(TicketPriorityOptions, d.priority)].filter(Boolean).join(' · '),
-    ownerName: labelOf(baseUser, d.assigneeId),
-    initials: initials(labelOf(baseUser, d.assigneeId)),
-  })
+  const card = (d: TicketDto) => {
+    const badge = slaBadge(sla.get(d.id), d.status)
+    return {
+      id: d.id,
+      code: d.number || ' ',
+      title: d.subject,
+      href: ctx.url(`${PREFIX}.show`, { id: d.id }),
+      subtitle: [labelOf(contactsPartner, d.partnerId), labelOf(TicketPriorityOptions, d.priority)].filter(Boolean).join(' · '),
+      ownerName: labelOf(baseUser, d.assigneeId),
+      initials: initials(labelOf(baseUser, d.assigneeId)),
+      ...(badge ? { badgeText: badge.text, badgeColor: badge.variant, badgeIcon: 'ti ti-clock' } : {}),
+    }
+  }
   const column = (id: string, title: string, list: readonly TicketDto[]) => ({
     id,
     title,

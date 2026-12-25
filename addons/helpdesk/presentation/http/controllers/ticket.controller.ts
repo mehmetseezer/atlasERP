@@ -211,7 +211,7 @@ async function list(ctx: HttpRequestContext, name: Scope): Promise<HttpResponse>
         id: d.id,
         cells: [d.number, d.subject, optionLabel(contactsPartnerChoices, d.partnerId) || d.requesterName || d.requesterEmail, optionLabel(TicketPriorityOptions, d.priority), optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.assigneeId), statusLabel(d.status)],
         tone: stateTone(TicketMachine, d.status),
-        sla: slaBadge(sla.get(d.id)),
+        sla: slaBadge(sla.get(d.id), d.status),
       })),
       [
         { value: 'number', label: 'Bilet no', text: (r) => r.cells[0]! },

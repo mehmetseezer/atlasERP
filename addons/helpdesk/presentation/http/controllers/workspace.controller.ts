@@ -47,7 +47,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       subject: x.subject,
       status: TicketMachine.states.find((s) => s.id === x.status)?.label ?? x.status,
       priority: TicketPriorityOptions.find((o) => o.value === x.priority)?.label ?? '',
-      sla: slaBadge(sla.get(x.id), now),
+      sla: slaBadge(sla.get(x.id), x.status, now),
     }))
     links.push({ label: 'Ekibimin biletleri', href: ctx.url('tickets.team') }, { label: 'Tüm biletler', href: ctx.url('tickets.index') }, { label: 'Bilet panosu', href: ctx.url('tickets.board') })
   }

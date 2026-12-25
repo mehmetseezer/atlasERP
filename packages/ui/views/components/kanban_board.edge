@@ -141,7 +141,7 @@
                         {{ item.initials || '?' }}
                       </span>
                       <span class="truncate {{ item.isOverdue ? 'text-[var(--ax-danger)] font-semibold' : '' }}">
-                        {{ item.dateLabel || 'Tarih yok' }}
+                        {{ item.dateLabel === undefined ? (item.ownerName || 'Atanmamış') : (item.dateLabel || 'Tarih yok') }}
                       </span>
                     </div>
                     @if(item.footerMeta)
