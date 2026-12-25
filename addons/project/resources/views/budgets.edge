@@ -1,0 +1,53 @@
+{{-- Proje · Bütçe takibi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Bütçe takibi', active: true }], groups: [{ caption: 'Görünüm', items: [{ text: all ? 'Yalnızca açık projeler' : 'Kapananları da göster', icon: 'ti ti-filter', href: links.toggle }] }] })
+  @!component('ui::components/page_header', { title: 'Bütçe takibi', breadcrumbs: [{ label: 'Proje' }, { label: 'Bütçe takibi' }], meta: [{ text: rows.length + ' proje' }] })
+  @if(seesCost && rows.some((r) => r.unrated))
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: '* Saatlik maliyeti girilmemiş süre var; maliyet eksik hesaplanıyor.' })
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Proje</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Onaylı süre</th>
+        <th scope="col" class="ax-num">Süre bütçesi</th>
+        <th scope="col">Süre kullanımı</th>
+        @if(seesCost)
+        <th scope="col" class="ax-num">Maliyet</th>
+        <th scope="col" class="ax-num">Tutar bütçesi</th>
+        <th scope="col">Tutar kullanımı</th>
+        @end
+        <th scope="col" class="ax-num">Faturalanan</th>
+        <th scope="col" class="ax-num">Fatura bekleyen</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>{{ r.status }}</td>
+          <td class="ax-num">{{ r.usedHours }}</td>
+          <td class="ax-num">{{ r.budgetHours }}</td>
+          <td>
+            @if(r.hours)
+              @!component('ui::components/badge', r.hours)
+            @end
+          </td>
+          @if(seesCost)
+          <td class="ax-num" style="white-space: nowrap">{{ r.cost }}{{ r.unrated ? ' *' : '' }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.budgetAmount }}</td>
+          <td>
+            @if(r.amount)
+              @!component('ui::components/badge', r.amount)
+            @end
+          </td>
+          @end
+          <td class="ax-num" style="white-space: nowrap">{{ r.invoiced }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.unbilled }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Açık proje yok', description: 'Bütçesi girilen projelerin kullanımı burada görünür.' })
+  @end
+@end

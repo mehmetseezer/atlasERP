@@ -457,5 +457,32 @@
         ]
       }
     }
+  },
+  "project": {
+    "source": "docs/modules/src/24-project.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "addons/project/tests/unit/time.test.ts::kabul 1: 10 saat",
+          "apps/server/tests/project.e2e.test.ts::kabul 1: onaylı 10 saat"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/project.e2e.test.ts::kabul 2: kapalı projeye"
+        ]
+      },
+      "3": {
+        "pending": "Kilometre taşı ve hakediş v1.1 diliminde."
+      },
+      "4": {
+        "pending": "Satış siparişinden proje açma v1.1 diliminde."
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/project.e2e.test.ts::kabul 5: ekip gizlilikli"
+        ]
+      }
+    }
   }
 }

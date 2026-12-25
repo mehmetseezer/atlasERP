@@ -1,0 +1,24 @@
+{{-- Proje · Görevler panosu (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Görev panosu', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni görev', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Görev panosu', breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler' }, { label: 'Görev panosu' }], meta: [{ text: count + ' kayıt' }] })
+  <form method="GET" action="{{ links.board }}" x-data style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px">
+    @if(mine)
+      <input type="hidden" name="mine" value="1" />
+    @end
+    <div style="width: 320px; max-width: 100%">
+      @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: projectId, placeholder: 'Bütün projeler', options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
+    </div>
+    <noscript>
+      @!component('ui::components/button', { text: 'Süz', type: 'submit' })
+    </noscript>
+  </form>
+  @if(columns.length)
+    @!component('ui::components/kanban_board', { id: 'tasks-board', columns: columns, moveUrlTemplate: links.move, moveField: 'statusId' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Pano için sütun yok', description: 'Önce durum kaydı ekleyin.' })
+  @end
+@end

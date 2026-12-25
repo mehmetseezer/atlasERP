@@ -1,0 +1,51 @@
+{{-- Proje · Çalışma alanı (üreten: atlas module:new) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Proje', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Proje', breadcrumbs: [{ label: 'Proje' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @if(mine.length)
+        <section>
+          <h2 class="ax-ws__title">Görevlerim</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Görev</th>
+              <th scope="col">Proje</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Termin</th>
+            @end
+            @each(t in mine)
+              <tr>
+                <td><a href="{{ t.href }}">{{ t.name }}</a></td>
+                <td>{{ t.project }}</td>
+                <td>{{ t.status }}</td>
+                <td style="white-space: nowrap">
+                  @if(t.late)
+                    @!component('ui::components/badge', { text: t.due + ' gecikti', variant: 'danger' })
+                  @else
+                    {{ t.due }}
+                  @end
+                </td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

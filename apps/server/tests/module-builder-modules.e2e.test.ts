@@ -8,15 +8,17 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { run } from '@atlas/cli'
-import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
-const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'assets', 'hr']
+const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'assets', 'hr', 'project']
 
 describe('module builder · bütün iş modülleri', () => {
   let harness: HttpHarness
   let companyId = ''
+  /** Tek oturum: giriş denemesi sınırı modül sayısından küçüktür */
+  let client: CookieClient
   let tmp = ''
 
   beforeAll(async () => {
@@ -73,6 +75,8 @@ describe('module builder · bütün iş modülleri', () => {
       admin: { name: 'Sistem Yöneticisi', email: ADMIN.email, password: ADMIN.password },
     })
     companyId = setup.companyId
+    client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
   }, 180_000)
 
   afterAll(async () => {
@@ -111,8 +115,6 @@ describe('module builder · bütün iş modülleri', () => {
     const [after] = await harness.query<Array<{ status: string }>>(`${id}.list-zz-kartlar.v1`, {}, companyId)
     expect(after!.status).toBe('done')
 
-    const client = harness.client()
-    await client.login(ADMIN.email, ADMIN.password)
     for (const [path, text] of [
       [`/${id}/workspace`, 'Deneme kartları'],
       [`/${id}/zz-kartlar`, 'K-1'],

@@ -1,0 +1,21 @@
+{{-- Proje · Ekip ve ücretler: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kişi</th>
+    <th scope="col">Projedeki görevi</th>
+    <th scope="col" class="ax-num">Fatura saat ücreti</th>
+    @if(rows.some((r) => r.cells[2]))
+    <th scope="col" class="ax-num">Saatlik maliyet</th>
+    @end
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/project/members/{{ r.id }}">{{ r.person || 'Aç' }}</a></td>
+      <td>{{ r.cells[0] }}</td>
+      <td class="ax-num">{{ r.cells[1] }}</td>
+      @if(rows.some((x) => x.cells[2]))
+      <td class="ax-num">{{ r.cells[2] }}</td>
+      @end
+    </tr>
+  @end
+@end

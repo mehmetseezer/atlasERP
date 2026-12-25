@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "task-status",
+  "plural": "task-statuses",
+  "label": "Görev durumu",
+  "pluralLabel": "Görev durumları",
+  "icon": "ti ti-layout-kanban",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "sequence",
+      "type": "int",
+      "required": true,
+      "label": "Sıra"
+    },
+    {
+      "name": "isDone",
+      "type": "bool",
+      "label": "Görevi tamamlar"
+    },
+    {
+      "name": "projectId",
+      "type": "relation",
+      "label": "Yalnızca bu projede",
+      "target": "project"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "YAPILACAK",
+      "name": "Yapılacak",
+      "sequence": "10"
+    },
+    {
+      "code": "SURUYOR",
+      "name": "Sürüyor",
+      "sequence": "20"
+    },
+    {
+      "code": "KONTROL",
+      "name": "Kontrolde",
+      "sequence": "30"
+    },
+    {
+      "code": "BITTI",
+      "name": "Tamamlandı",
+      "sequence": "40",
+      "isDone": "true"
+    }
+  ]
+}

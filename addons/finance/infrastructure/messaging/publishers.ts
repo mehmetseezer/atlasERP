@@ -5,12 +5,14 @@ import {
   CashEntryCancelledV1,
   CashEntryPostedV1,
   InvoiceCancelledV1,
+  InvoiceDraftDeletedV1,
   InvoicePostedV1,
   PaymentCancelledV1,
   PaymentPostedV1,
   parseCashEntryCancelledV1,
   parseCashEntryPostedV1,
   parseInvoiceCancelledV1,
+  parseInvoiceDraftDeletedV1,
   parseInvoicePostedV1,
   parsePaymentCancelledV1,
   parsePaymentPostedV1,
@@ -19,6 +21,7 @@ import {
 export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: InvoicePostedV1, validate: parseInvoicePostedV1 })
   publish.register({ event: InvoiceCancelledV1, validate: parseInvoiceCancelledV1 })
+  publish.register({ event: InvoiceDraftDeletedV1, validate: parseInvoiceDraftDeletedV1 })
   publish.register({ event: PaymentPostedV1, validate: parsePaymentPostedV1 })
   publish.register({ event: PaymentCancelledV1, validate: parsePaymentCancelledV1 })
   publish.register({ event: CashEntryPostedV1, validate: parseCashEntryPostedV1 })

@@ -77,8 +77,18 @@ export interface InvoiceCancelledV1Payload {
   readonly source: { readonly module: string; readonly type: string; readonly id: string } | null
 }
 
+/**
+ * Taslak fatura silindi. Taslak açılırken kendi kaydını "faturalandı" yapan kaynak modül kaydı geri açar; kesinleşmiş
+ * fatura silinmez, `finance.invoice-cancelled.v1` yayımlar.
+ */
+export interface InvoiceDraftDeletedV1Payload {
+  readonly invoiceId: string
+  readonly source: { readonly module: string; readonly type: string; readonly id: string } | null
+}
+
 export const InvoicePostedV1 = defineEvent<InvoicePostedV1Payload>('finance.invoice-posted.v1')
 export const InvoiceCancelledV1 = defineEvent<InvoiceCancelledV1Payload>('finance.invoice-cancelled.v1')
+export const InvoiceDraftDeletedV1 = defineEvent<InvoiceDraftDeletedV1Payload>('finance.invoice-draft-deleted.v1')
 
 type Obj = Record<string, unknown>
 const obj = (v: unknown, what: string): Obj => {
@@ -185,4 +195,9 @@ export function parseInvoiceCancelledV1(payload: unknown): InvoiceCancelledV1Pay
     date: any(v, 'date'),
     source: source(v.source),
   }
+}
+
+export function parseInvoiceDraftDeletedV1(payload: unknown): InvoiceDraftDeletedV1Payload {
+  const v = obj(payload, 'payload')
+  return { invoiceId: text(v, 'invoiceId'), source: source(v.source) }
 }

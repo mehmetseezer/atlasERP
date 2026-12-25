@@ -1,0 +1,73 @@
+{{-- Proje · Zaman faturalama --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Zaman faturalama', active: true }],
+    groups: rows.length ? [{ caption: 'Fatura', items: [{ text: 'Fatura taslağı aç', icon: 'ti ti-file-invoice', variant: 'primary', type: 'submit', form: 'billing-form', disabled: !ready }] }] : []
+  })
+  @!component('ui::components/page_header', { title: project ? project.title : 'Zaman faturalama', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman faturalama' }], meta: project ? [{ text: rows.length + ' kayıt faturalanmayı bekliyor' }] : [] })
+  @include('project::partials/_messages')
+  @each(w in warnings)
+    @!component('ui::components/alert', { variant: 'warning', message: w, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      @if(rows.length)
+        <form id="billing-form" method="POST" action="{{ links.invoice }}" data-turbo="false" x-data>
+          {{ csrfField() }}
+          <input type="hidden" name="projectId" value="{{ project.id }}" />
+          <div style="max-width: 260px; margin-bottom: 16px">
+            @!component('ui::components/datepicker', { name: 'invoiceDate', label: 'Fatura tarihi', value: invoiceDate, error: err('invoiceDate') })
+          </div>
+          @component('ui::components/data_table', {})
+            @slot('header')
+              <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" {{ rows.some((r) => r.rated) && rows.every((r) => r.checked || !r.rated) ? html.attrs({ checked: true }) : '' }} x-on:change="$el.closest('form').querySelectorAll('input[name^=pick_]:not(:disabled)').forEach((c) => (c.checked = $el.checked))" /></th>
+              <th scope="col">Tarih</th>
+              <th scope="col">Kişi</th>
+              <th scope="col">Görev</th>
+              <th scope="col">Açıklama</th>
+              <th scope="col" class="ax-num">Süre (saat)</th>
+              <th scope="col" class="ax-num">Saat ücreti</th>
+              <th scope="col" class="ax-num">Tutar</th>
+            @end
+            @each(r in rows)
+              <tr>
+                <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" name="pick_{{ r.id }}" value="1" aria-label="{{ r.cells[0] + ' ' + r.cells[1] }} seç" {{ r.checked ? html.attrs({ checked: true }) : '' }} {{ r.rated ? '' : html.attrs({ disabled: true }) }} /></td>
+                <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+                <td>{{ r.cells[1] }}</td>
+                <td>{{ r.cells[2] }}</td>
+                <td>{{ r.cells[3] }}</td>
+                <td class="ax-num">{{ r.cells[4] }}</td>
+                <td class="ax-num">{{ r.cells[5] }}</td>
+                <td class="ax-num">{{ r.cells[6] }}</td>
+              </tr>
+            @end
+          @end
+        </form>
+      @elseif(project)
+        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Bu projede faturalanacak zaman yok', description: 'Onaylı ve faturalanabilir kayıtlar burada görünür.' })
+      @elseif(waiting.length)
+        @component('ui::components/data_table', {})
+          @slot('header')
+            <th scope="col">Proje</th>
+            <th scope="col" class="ax-num">Bekleyen kayıt</th>
+          @end
+          @each(p in waiting)
+            <tr>
+              <td><a href="{{ p.href }}">{{ p.title }}</a></td>
+              <td class="ax-num">{{ p.count }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Faturalanacak zaman yok', description: '"Zaman ve malzeme" projelerinin onaylı kayıtları burada görünür.' })
+      @end
+    </div>
+    @if(project && waiting.some((p) => !p.current))
+      <aside class="ax-ws__side">
+        @!component('ui::components/link_list', { label: 'Diğer projeler', groups: [{ title: 'Bekleyen diğer projeler', links: waiting.filter((p) => !p.current).map((p) => ({ label: p.title + ' (' + p.count + ')', href: p.href })) }] })
+      </aside>
+    @end
+  </div>
+@end

@@ -1,0 +1,66 @@
+{{-- Proje · Haftalık zaman çizelgesi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Haftalık çizelge', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'week-form' }, ...(canSubmit ? [{ text: 'Kaydet ve onaya gönder', icon: 'ti ti-send', type: 'submit', form: 'week-form', attributes: { name: 'submit', value: '1' } }] : [])] },
+      { caption: 'Hafta', items: [{ text: 'Önceki', icon: 'ti ti-chevron-left', href: links.previous }, { text: 'Bu hafta', icon: 'ti ti-calendar', href: links.today }, { text: 'Sonraki', icon: 'ti ti-chevron-right', href: links.next }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Haftalık çizelge', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman kayıtları', url: links.index }, { label: range }], meta: [{ text: range }, { text: total + ' saat' }, ...(drafts ? [{ text: drafts + ' taslak' }] : [])] })
+  @include('project::partials/_messages')
+  @each(r in rejected)
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: r.day + ' tarihli kaydınız reddedildi: ' + r.reason })
+    <div style="height: 12px"></div>
+  @end
+  @if(choices.length || rows.some((r) => r.label))
+    <form id="week-form" method="POST" action="{{ links.save }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="from" value="{{ from }}" />
+      <input type="hidden" name="count" value="{{ rows.length }}" />
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col" style="min-width: 260px">Proje / görev</th>
+          @each(d in days)
+            <th scope="col" class="ax-num">{{ d.label }}</th>
+          @end
+          <th scope="col" class="ax-num">Toplam</th>
+        @end
+        @each((r, i) in rows)
+          <tr>
+            <td>
+              @if(r.label)
+                <input type="hidden" name="work_{{ i }}" value="{{ r.work }}" />
+                {{ r.label }}
+                @if(r.error)
+                  <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ r.error }}</span></p>
+                @end
+              @else
+                @!component('ui::components/select', { name: 'work_' + i, value: r.work, placeholder: 'Proje ya da görev seçin', options: choices, searchable: true, size: 'sm', error: r.error })
+              @end
+            </td>
+            @each(c in r.cells)
+              <td class="ax-num" style="min-width: 76px">
+                @!component('ui::components/input', { name: c.name, value: c.value, size: 'sm', readonly: c.several, error: c.error, attributes: { 'inputmode': 'decimal', 'aria-label': (r.label || 'Yeni satır ' + (i + 1)) + ' ' + c.day, 'style': 'text-align: right' } })
+                @if(c.locked)
+                  <small title="Onaya gönderilmiş ya da onaylanmış süre">{{ c.locked }} kilitli</small>
+                @end
+              </td>
+            @end
+            <td class="ax-num">{{ r.total }}</td>
+          </tr>
+        @end
+        <tr>
+          <th scope="row" style="text-align: left">Toplam</th>
+          @each(d in days)
+            <td class="ax-num"><strong>{{ d.total }}</strong></td>
+          @end
+          <td class="ax-num"><strong>{{ total }}</strong></td>
+        </tr>
+      @end
+    </form>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clock', title: 'Zaman yazabileceğiniz proje yok', description: 'Proje yöneticisi sizi ekibe eklediğinde projeleriniz burada görünür.' })
+  @end
+@end

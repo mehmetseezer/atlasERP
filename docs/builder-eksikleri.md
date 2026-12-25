@@ -149,3 +149,43 @@ Aralık 2026'da karşılaştırıldı:
   [2027](https://www.cnnturk.com/turkiye/2027-resmi-tatiller-takvimi-dini-bayramlar-resmi-tatil-gunler-ne-zaman-2027-ramazan-ve-kurban-bayrami-tarihleri-3447415)).
 - SGK çıkış kodları resmî kaynaktan doğrulanmadı; [ikincil kaynaktan](https://www.muhasebetr.com/sgk-isten-cikis-kodlari/)
   alındı. Bildirge vermeden önce SGK listesiyle karşılaştırılmalıdır.
+
+# Proje (project)
+
+Proje, ekip üyesi, görev durumu, görev ve zaman kaydı kayıt türleri, ayarlar, olaylar ve "Proje özeti" sayfası builder
+ile üretildi; tanımlar `addons/project/builder/` içindedir. Haftalık çizelge, zaman onayı, faturalama ve bütçe takibi
+ekranları elle yazıldı.
+
+## Builder'da eksik çıkanlar
+
+| İhtiyaç | Bugünkü durum |
+| --- | --- |
+| Sistemin yazdığı alan (fatura, faturalanan ücret, ret nedeni) | Formda giriş olarak çıkar; "salt okunur" işareti yok |
+| Düğmenin neden sorması ve düğmesiz geçiş ("Faturala" yalnızca faturalama ekranından) | Her geçişe düğme üretilir |
+| Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
+| İzne bağlı alan (saatlik maliyet) | Alan herkese görünür |
+| Panoyu bağlı kayda göre süzmek ve projeye özel sütunlar | Pano bütün kayıtları ve durumları gösterir |
+| Satırları birlikte seçip işlem yapmak (toplu onay, faturalama) | Üretilmiyor |
+| İsteğe bağlı modülün komutunu çağırmak (finance) | Bağlayıcı elle yazılır |
+| Var olan simgenin denetimi | Simge kümesinde olmayan ad kabul edilir, ekranda dolu kare çıkar |
+| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+
+## Elle yazılan iş kuralları
+
+- Zaman ve fatura hesabı: `domain/time.ts`, `domain/billing.ts`.
+- Görünürlük: `application/access.ts`. Zaman kaydı kuralları: `application/time.ts`; onay adımları: `application/timesheet-steps.ts`.
+- Haftalık çizelge ve toplu onay: `application/timesheet-week.ts`. Faturalama: `application/billing.ts`. Bütçe: `application/budget.ts`.
+
+## Bilinmesi gerekenler
+
+- Yalnızca "Zaman ve malzeme" projesi faturalanır. Ücret ekip üyesinden, yoksa projeden gelir.
+- Zamanı faturalayan kullanıcıda `finance.invoice.create` izni de olmalıdır.
+- Fatura iptal edilince ya da taslağı silinince kayıtlar onaylı durumuna döner. Taslaktan tek satır çıkarmak kayıtları
+  geri döndürmez; taslağı silip yeniden faturalayın.
+- Bütçe tutarı, onaylı sürenin saatlik maliyetiyle karşılaştırılır. Maliyeti `project.cost.read` izni olan görür.
+- Kişi adları `base.user.read` izni olmayan kullanıcıda boş kalır.
+
+## Henüz olmayanlar
+
+- Gantt ve bağımlılık, kilometre taşı ve hakediş (kabul 3), masraf, kârlılık, satış siparişinden proje (kabul 4), kapasite (v1.1).
+- Göreve birden çok kişi atama; TRY, USD, EUR ve GBP dışındaki para birimleri.

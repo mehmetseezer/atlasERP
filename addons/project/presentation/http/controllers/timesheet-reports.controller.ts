@@ -1,0 +1,192 @@
+/** Proje · Zaman kayıtları: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
+import { AuthorizationError } from '@atlas/kernel'
+import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  ExportTimesheets,
+  ExportTimesheetReport,
+  TimesheetReports,
+  RunTimesheetReport,
+  ListProjects,
+  ListTasks,
+  ListTimesheetLinkChoices,
+  TimesheetMachine,
+  TimesheetSourceOptions,
+  type TimesheetDto,
+  type TimesheetReportDto,
+  type TimesheetReportId,
+  type TimesheetReportInput,
+} from '../../../contracts/index.ts'
+
+const PREFIX = 'timesheets'
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
+const labelOf = (options: readonly Option[], value: string | null) =>
+  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+const YES_NO: readonly Option[] = [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
+
+/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
+async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
+/** Seçenekli alanların etiketleri */
+async function optionsOf(ctx: HttpRequestContext) {
+  const [project, task, baseUser] = await Promise.all([
+    readable(async () =>
+      (await ctx.queries.ask(ListProjects, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
+    ),
+    readable(async () =>
+      (await ctx.queries.ask(ListTasks, {})).map((d) => ({ value: d.id, label: [d.number, d.name].filter(Boolean).join(' · ') || d.id }))
+    ),
+    readable(() => ctx.queries.ask(ListTimesheetLinkChoices, { source: 'baseUser' })),
+  ])
+  return {
+    projectId: project,
+    taskId: task,
+    userId: baseUser,
+    billable: YES_NO,
+    source: TimesheetSourceOptions,
+    status: TimesheetMachine.states.map((s): Option => ({ value: s.id, label: s.label })),
+  }
+}
+type Options = Awaited<ReturnType<typeof optionsOf>>
+
+interface Column {
+  readonly label: string
+  /** Raporda görünür; CSV'ye bütün kolonlar yazılır */
+  readonly listed: boolean
+  /** Sayıysa ekrandaki en az ondalık basamak */
+  readonly digits?: number
+  readonly text: (d: TimesheetDto) => string
+}
+const columnsOf = (o: Options): Column[] => [
+  { label: 'Proje', listed: true, text: (d) => labelOf(o.projectId, d.projectId) },
+  { label: 'Görev', listed: true, text: (d) => labelOf(o.taskId, d.taskId) },
+  { label: 'Kişi', listed: true, text: (d) => labelOf(o.userId, d.userId) },
+  { label: 'Tarih', listed: true, text: (d) => dmy(d.workDate) },
+  { label: 'Süre (saat)', listed: true, digits: 0, text: (d) => d.hours },
+  { label: 'Faturalanabilir', listed: true, text: (d) => labelOf(o.billable, String(d.billable)) },
+  { label: 'Açıklama', listed: false, text: (d) => d.description },
+  { label: 'Kaynak', listed: false, text: (d) => labelOf(o.source, d.source) },
+  { label: 'Faturalanan saat ücreti', listed: false, digits: 2, text: (d) => d.billRate ?? '' },
+  { label: 'Fatura', listed: false, text: (d) => d.invoiceId },
+  { label: 'Ret nedeni', listed: false, text: (d) => d.rejectReason },
+  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+]
+
+const csvNumber = (v: string) => v.replace('.', ',')
+function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
+  return {
+    kind: 'download',
+    filename: `${name}-${localDate(new Date())}.csv`,
+    contentType: 'text/csv; charset=utf-8',
+    body: toCsv(header, rows),
+  }
+}
+const recordRows = (columns: readonly Column[], records: readonly TimesheetDto[]) =>
+  records.map((d) => columns.map((x) => (x.digits === undefined ? x.text(d) : csvNumber(x.text(d)))))
+
+/** Bütün kayıtlar, bütün alanlar */
+export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [records, options] = await Promise.all([ctx.queries.ask(ExportTimesheets, {}), optionsOf(ctx)])
+  const columns = columnsOf(options)
+  return download(PREFIX, columns.map((x) => x.label), recordRows(columns, records))
+}
+
+const num = (v: string, digits: number) =>
+  v === '' ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: 4 })
+const TOTAL_DIGITS: Readonly<Record<string, number>> = { hours: 0 }
+const reportOf = (id: TimesheetReportId) => TimesheetReports.find((r) => r.id === id)!
+
+/** Adres satırındaki ölçütler; bilinmeyen değer yok sayılır. */
+function criteria(ctx: HttpRequestContext, id: TimesheetReportId): TimesheetReportInput {
+  const text = (k: string) => (typeof ctx.query[k] === 'string' ? ctx.query[k].slice(0, 200) : '')
+  const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(k)) ? text(k) : '')
+  const report = reportOf(id)
+  const group = report.groups.some((g) => g.name === text('group')) ? text('group') : ''
+  const filters = Object.fromEntries(report.filters.map((f): [string, string] => [f.name, text(`f_${f.name}`)]).filter(([, v]) => v))
+  return { report: id, ...(date('from') ? { from: date('from') } : {}), ...(date('to') ? { to: date('to') } : {}), ...(group ? { group } : {}), filters }
+}
+
+/** Grupları etiketler ve sıralar: ay eskiden yeniye, öbürleri büyükten küçüğe. */
+function groupsOf(input: TimesheetReportInput, data: TimesheetReportDto, options: Options) {
+  const first = reportOf(input.report).totals[0]?.name
+  const size = (g: TimesheetReportDto['groups'][number]) => (first ? Number(g.totals[first]) : g.count)
+  const lists: Readonly<Record<string, readonly Option[]>> = options
+  const label = (key: string) => {
+    if (!key) return 'Belirtilmemiş'
+    if (input.group === 'month') return key.split('-').reverse().join('.')
+    const list = lists[input.group ?? '']
+    return list ? labelOf(list, key) : key
+  }
+  return data.groups
+    .map((g) => ({ ...g, label: label(g.key), size: size(g) }))
+    .sort((a, b) => (input.group === 'month' ? a.key.localeCompare(b.key) : b.size - a.size || a.label.localeCompare(b.label, 'tr')))
+}
+
+export const report = (id: TimesheetReportId) => async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+  const input = criteria(ctx, id)
+  const meta = reportOf(id)
+  const [data, options, canExport] = await Promise.all([ctx.queries.ask(RunTimesheetReport, input), optionsOf(ctx), ctx.can('project.timesheet.export')])
+  const totalText = (name: string, v: string) => num(v, TOTAL_DIGITS[name] ?? 0)
+  const columns = columnsOf(options).filter((x) => x.listed)
+  const groups = groupsOf(input, data, options)
+  const groupLabel = meta.groups.find((g) => g.name === input.group)?.label ?? ''
+  const lists: Readonly<Record<string, readonly Option[]>> = options
+  const query = new URLSearchParams(Object.entries(ctx.query).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== ''))
+  const href = (name: string) => (query.size ? `${ctx.url(name)}?${query}` : ctx.url(name))
+  return respond.view('project::timesheets/report', {
+    title: meta.label,
+    tabs: [
+      { label: 'Zaman kayıtları', href: ctx.url(`${PREFIX}.index`) },
+      ...TimesheetReports.map((r) => ({ label: r.label, href: ctx.url(`${PREFIX}.report-${r.id}`), active: r.id === id })),
+    ],
+    count: data.total.count,
+    dateLabel: meta.date,
+    values: { from: input.from ?? '', to: input.to ?? '', group: input.group ?? '' },
+    filters: meta.filters.map((f) => ({ name: `f_${f.name}`, label: f.label, value: input.filters?.[f.name] ?? '', options: lists[f.name] ?? [] })),
+    groups: meta.groups.map((g) => ({ value: g.name, label: g.label })),
+    totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
+    chart: input.group
+      ? {
+          title: `${meta.totals[0]?.label ?? 'Kayıt sayısı'}, ${groupLabel.toLocaleLowerCase('tr-TR')} bazında`,
+          type: input.group === 'month' ? 'column' : 'bar',
+          items: groups.map((g) => ({ label: g.label, value: g.size, text: meta.totals[0] ? totalText(meta.totals[0].name, g.totals[meta.totals[0].name] ?? '0') : String(g.count) })),
+        }
+      : null,
+    heads: input.group
+      ? [{ label: groupLabel, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
+    rows: input.group
+      ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
+      : data.records.map((d) => ({
+          href: ctx.url(`${PREFIX}.show`, { id: d.id }),
+          cells: columns.map((x) => (x.digits === undefined ? x.text(d) : num(x.text(d), x.digits))),
+        })),
+    links: { action: ctx.url(`${PREFIX}.report-${id}`), export: canExport ? href(`${PREFIX}.report-${id}-export`) : '' },
+  })
+}
+
+/** Ekrandaki raporun aynı ölçütlerle CSV hâli */
+export const exportReport = (id: TimesheetReportId) => async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+  const input = criteria(ctx, id)
+  const [data, options] = await Promise.all([ctx.queries.ask(ExportTimesheetReport, input), optionsOf(ctx)])
+  if (input.group) {
+    const { groups, totals } = reportOf(id)
+    return download(
+      `timesheets-${id}`,
+      [groups.find((g) => g.name === input.group)?.label ?? '', 'Kayıt', ...totals.map((t) => t.label)],
+      groupsOf(input, data, options).map((g) => [g.label, String(g.count), ...totals.map((t) => csvNumber(g.totals[t.name] ?? '0'))])
+    )
+  }
+  const columns = columnsOf(options)
+  return download(`timesheets-${id}`, columns.map((x) => x.label), recordRows(columns, data.records))
+}
