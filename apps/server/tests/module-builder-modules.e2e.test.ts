@@ -12,7 +12,7 @@ import { startHttpApp, type CookieClient, type HttpHarness } from './http-harnes
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
-const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'assets', 'hr', 'project']
+const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'assets', 'hr', 'project', 'helpdesk']
 
 describe('module builder · bütün iş modülleri', () => {
   let harness: HttpHarness

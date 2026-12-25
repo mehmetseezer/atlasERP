@@ -1,0 +1,34 @@
+{{-- Destek · Ekip kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Ekip' : 'Yeni ekip', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: 'Ekipler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('helpdesk::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ekip' })
+          @!component('ui::components/input', { name: 'name', label: 'Ekip adı', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'leadUserId', label: 'Ekip lideri', value: values.leadUserId, error: err('leadUserId'), options: options.leadUserId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'assignment', label: 'Atama', value: values.assignment, error: err('assignment'), required: true, options: options.assignment, disabled: !editable })
+          @!component('ui::components/input', { name: 'workStart', label: 'Mesai başlangıcı', value: values.workStart, error: err('workStart'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'workEnd', label: 'Mesai bitişi', value: values.workEnd, error: err('workEnd'), required: true, readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

@@ -1,0 +1,67 @@
+{{-- Destek · Bilet kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Bilet' : 'Yeni bilet', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: 'Biletler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: figs })
+  @end
+  @include('helpdesk::partials/_messages')
+  @if(record)
+    @include('helpdesk::tickets/_conversation')
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Bilet' })
+          @!component('ui::components/input', { name: 'number', label: 'Bilet no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'channel', label: 'Kanal', value: values.channel, error: err('channel'), required: true, options: options.channel, disabled: !editable })
+          @!component('ui::components/select', { name: 'partnerId', label: 'Müşteri', value: values.partnerId, error: err('partnerId'), options: options.partnerId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'requesterName', label: 'Talep eden', value: values.requesterName, error: err('requesterName'), readonly: !editable })
+          @!component('ui::components/input', { name: 'requesterEmail', label: 'Talep edenin e-postası', value: values.requesterEmail, error: err('requesterEmail'), readonly: !editable })
+          @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: values.categoryId, error: err('categoryId'), options: options.categoryId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), options: options.priority, disabled: !editable })
+          @!component('ui::components/select', { name: 'teamId', label: 'Ekip', value: values.teamId, error: err('teamId'), options: options.teamId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'assigneeId', label: 'Atanan', value: values.assigneeId, error: err('assigneeId'), options: options.assigneeId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'tags', label: 'Etiketler', value: values.tags, error: err('tags'), readonly: !editable })
+          @!component('ui::components/select', { name: 'relatedTicketId', label: 'İlişkili bilet', value: values.relatedTicketId, error: err('relatedTicketId'), options: options.relatedTicketId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, error: err('description'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

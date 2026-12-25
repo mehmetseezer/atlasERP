@@ -271,7 +271,7 @@ describe('seçim listesi ve kayıt bağlantısı alanları', () => {
     expect(plan('purchase', 'stock.warehouse').text).toContain('isteğe bağlı bağımlılık')
     expect(plan('stock', 'warehouse')).toMatchObject({ code: 0 })
     expect(plan('purchase', 'shelf').text).toContain('liste sorgusu bulunamadı')
-    expect(plan('purchase', 'contacts.partner-group').text).toContain('GetPartnerGroup sorgusu yok')
+    expect(plan('purchase', 'product.attribute').text).toContain('GetAttribute sorgusu yok')
     expect(plan('stock', 'purchase.agreement').text).toContain('döngü kurar')
   })
 })

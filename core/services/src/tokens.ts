@@ -6,6 +6,7 @@ import type { JobQueue, JobWorker, Scheduler } from './jobs.ts'
 import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterStore } from './parameters.ts'
 import type { NotificationService } from './notifications.ts'
+import type { MailGateway } from './mail.ts'
 import type { NotificationMailer } from './notification-mailer.ts'
 import type { RealtimeRelay } from './realtime.ts'
 import type { CacheService } from './cache.ts'
@@ -22,6 +23,7 @@ export const ServicesTokens = {
   Extensions: new Token<ExtensionRegistry>('services.extensions'),
   Parameters: new Token<ParameterStore>('services.parameters'),
   Notifications: new Token<NotificationService>('services.notifications'),
+  Mail: new Token<MailGateway>('services.mail'),
   Mailer: new Token<NotificationMailer>('services.mailer'),
   Realtime: new Token<RealtimeRelay>('services.realtime'),
   Cache: new Token<CacheService>('services.cache'),

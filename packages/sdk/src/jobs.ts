@@ -2,6 +2,7 @@ import type { CommandBus, QueryBus } from './messages.ts'
 import type { JobDefinition, JobQueueAccess } from './job-queue.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
+import type { MailAccess } from './mail.ts'
 import type { CacheAccess, NotificationAccess } from './notifications.ts'
 
 export * from './job-queue.ts'
@@ -28,6 +29,8 @@ export interface JobContext {
   readonly parameters: ParameterAccess
   readonly notifications: NotificationAccess
   readonly cache: CacheAccess
+  /** Manifest'te "mail" kabiliyeti bildirilmemişse çağrılar hata verir. */
+  readonly mail: MailAccess
 }
 
 export interface JobRegistration<P> {

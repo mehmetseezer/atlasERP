@@ -9,6 +9,7 @@ import {
   GetManagerOf,
   GetWorkCalendar,
   IsOnLeave,
+  ListAbsentUsers,
   ListLeaveBalances,
   type EmployeeDto,
   type EmployeeManagerDto,
@@ -26,7 +27,8 @@ import type { EmployeeRow, LeaveTables } from './rows.ts'
 
 const EMPLOYEE = { permission: 'hr.employee.read' } as const
 const LEAVE = { permission: 'hr.leave-request.read' } as const
-const HOLIDAY = { permission: 'hr.holiday.read' } as const
+/** Kişisel bilgi taşımayan, modüllerin her kullanıcı adına okuduğu sorgular */
+const OPEN = { public: true } as const
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 type Fields<K extends string> = Record<K, string>
@@ -108,9 +110,19 @@ export function peopleQueryHandlers(t: LeaveTables) {
       return (await leavesOf(employeeId, date, date)).length > 0
     },
   }
+  const absent: QueryHandlerRegistration<Fields<'date'>, readonly string[]> = {
+    query: ListAbsentUsers,
+    access: OPEN,
+    validate: input([], ['date']),
+    async handle({ date }) {
+      const rows = (await t.leaveRequests.find({ status: 'approved' })).filter((r) => r.half_day !== 1 && r.start_date <= date && r.end_date >= date)
+      const away = new Set(rows.map((r) => r.employee_id))
+      return (await t.employees.find({})).flatMap((e) => (away.has(e.id) && e.user_id ? [e.user_id] : []))
+    },
+  }
   const calendar: QueryHandlerRegistration<Fields<'from' | 'to'>, WorkCalendarDayDto[]> = {
     query: GetWorkCalendar,
-    access: HOLIDAY,
+    access: OPEN,
     validate: input([], ['from', 'to']),
     handle: ({ from, to }) => calendarOf(t, from, to),
   }
@@ -157,5 +169,5 @@ export function peopleQueryHandlers(t: LeaveTables) {
       return { employeeName: employee?.name ?? '', approverName: approver?.name ?? '', canDecide: await canDecide(ctx, row, employee), balance: annual, warnings }
     },
   }
-  return [byUser, manager, leaves, onLeave, calendar, balance, balances, check]
+  return [byUser, manager, leaves, onLeave, absent, calendar, balance, balances, check]
 }

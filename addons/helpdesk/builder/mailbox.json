@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "mailbox",
+  "plural": "mailboxes",
+  "label": "E-posta adresi",
+  "pluralLabel": "E-posta adresleri",
+  "icon": "ti ti-mail",
+  "fields": [
+    {
+      "name": "address",
+      "type": "text",
+      "required": true,
+      "label": "Destek adresi"
+    },
+    {
+      "name": "displayName",
+      "type": "text",
+      "label": "Gönderen adı"
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Bilet açılacak ekip",
+      "target": "team"
+    },
+    {
+      "name": "imapHost",
+      "type": "text",
+      "required": true,
+      "label": "IMAP sunucusu"
+    },
+    {
+      "name": "imapPort",
+      "type": "int",
+      "required": true,
+      "label": "IMAP kapısı",
+      "default": "993"
+    },
+    {
+      "name": "imapUser",
+      "type": "text",
+      "required": true,
+      "label": "IMAP kullanıcısı"
+    },
+    {
+      "name": "signature",
+      "type": "textarea",
+      "label": "İmza"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

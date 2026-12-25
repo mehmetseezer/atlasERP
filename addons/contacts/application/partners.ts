@@ -19,7 +19,10 @@ import {
   CreatePartnerGroup,
   DeletePartner,
   PartnerDeleteCheck,
+  FindContactByEmail,
   FindPartners,
+  GetPartnerGroup,
+  type ContactMatchDto,
   GetPartner,
   GetPartnerAddresses,
   GetPartnerLookups,
@@ -624,6 +627,46 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
+  const group: QueryHandlerRegistration<{ id: string }, PartnerGroupDto> = {
+    query: GetPartnerGroup,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, max: 64 }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle({ id }) {
+      const row = await deps.t.groups.findOne({ id })
+      if (!row) throw new NotFoundError('Cari grubu bulunamadı.')
+      return toGroup(row, await deps.t.partners.count({ group_id: id }))
+    },
+  }
+
+  const byEmail: QueryHandlerRegistration<{ email: string }, ContactMatchDto | null> = {
+    query: FindContactByEmail,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const email = r.text('email', { required: true, max: 254 }) ?? ''
+      r.done()
+      return { email }
+    },
+    async handle(input, ctx) {
+      const email = input.email.trim().toLowerCase()
+      const visible = await partnerScope(ctx)
+      const partners = new Map((await deps.t.partners.find({ is_active: 1 })).filter(visible).map((p) => [p.id, p]))
+      const same = (value: string) => value.trim().toLowerCase() === email
+      const people = (await deps.t.people.find({})).filter((x) => partners.has(x.partner_id) && same(x.email))
+      const ids = new Set(people.map((x) => x.partner_id))
+      if (!ids.size) for (const p of partners.values()) if (same(p.email)) ids.add(p.id)
+      const [id] = ids
+      if (!id || ids.size > 1) return null
+      const person = people.find((x) => x.is_primary === 1) ?? people[0]
+      return { partnerId: id, partnerName: partners.get(id)!.name, personId: person?.id ?? null, personName: person?.name ?? '' }
+    },
+  }
+
   const SETS: readonly LookupSet[] = [
     'countries',
     'cities',
@@ -697,7 +740,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
-  return [list, find, get, addresses, taxProfile, groups, lookups, customFields]
+  return [list, find, get, addresses, taxProfile, groups, group, byEmail, lookups, customFields]
 }
 
 const toGroup = (g: GroupRow, partnerCount: number): PartnerGroupDto => ({

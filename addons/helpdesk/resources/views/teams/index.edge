@@ -1,0 +1,32 @@
+{{-- Destek · Ekipler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ekipler', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ekip', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Ekipler', breadcrumbs: [{ label: 'Destek' }, { label: 'Ekipler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ekip adı</th>
+        <th scope="col">Ekip lideri</th>
+        <th scope="col">Atama</th>
+        <th scope="col">Mesai başlangıcı</th>
+        <th scope="col">Mesai bitişi</th>
+        <th scope="col">Etkin</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users-group', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni ekip" düğmesiyle açın.' })
+  @end
+@end

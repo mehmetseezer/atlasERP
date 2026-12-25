@@ -238,6 +238,22 @@ export const ListPartnerGroups = defineQuery<Record<string, never>, PartnerGroup
   'contacts.list-partner-groups.v1'
 )
 
+/** İzin: contacts.partner.read */
+export const GetPartnerGroup = defineQuery<{ readonly id: string }, PartnerGroupDto>('contacts.get-partner-group.v1')
+
+export interface ContactMatchDto {
+  readonly partnerId: string
+  readonly partnerName: string
+  /** İletişim kişisi; adres cari kartının kendisindeyse null */
+  readonly personId: string | null
+  readonly personName: string
+}
+/**
+ * İzin: contacts.partner.read. E-posta adresi tek bir etkin caride geçiyorsa onu verir: önce iletişim kişileri, sonra
+ * cari kartı. Adres birden çok caride varsa null döner, çünkü hangisi olduğu bilinemez.
+ */
+export const FindContactByEmail = defineQuery<{ readonly email: string }, ContactMatchDto | null>('contacts.find-contact-by-email.v1')
+
 export const CreatePartner = defineCommand<PartnerInput, PartnerDto>('contacts.create-partner.v1')
 export const UpdatePartner = defineCommand<
   PartnerInput & { readonly id: string; readonly version: number },

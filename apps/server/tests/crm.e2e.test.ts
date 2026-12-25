@@ -307,6 +307,7 @@ describe('CRM · adaydan siparişe', () => {
     expect(board.text.includes('Panel denemesi')).toBe(true)
   })
 
+  // Her önizleme bütün modüllerin sözleşmesini okur; süre modül sayısıyla uzar.
   it('kayıtlar builder ile hâlâ düzenlenebilir: tanımlar koddan ayrılmamış', async () => {
     const definitions = new URL('../../../addons/crm/builder/', import.meta.url)
     for (const name of ['source', 'lost-reason', 'stage', 'campaign', 'opportunity', 'lead', 'activity']) {
@@ -316,5 +317,5 @@ describe('CRM · adaydan siparişe', () => {
       const preview = await client.post('/_dev/builder/preview', { kind: 'entity', module: 'crm', mode: 'update', payload }, { accept: 'application/json' })
       expect((JSON.parse(preview.text) as { files?: unknown[]; error?: string }).files ?? preview.text, name).toEqual([])
     }
-  })
+  }, 30_000)
 })

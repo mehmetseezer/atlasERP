@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "label": "Destek ayarları",
+  "fields": [
+    {
+      "name": "defaultPriority",
+      "type": "select",
+      "required": true,
+      "label": "Varsayılan öncelik",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "reopenDays",
+      "type": "int",
+      "required": true,
+      "label": "Çözülen bilet müşteri yanıtıyla açılır (gün)",
+      "default": "7"
+    },
+    {
+      "name": "autoCloseDays",
+      "type": "int",
+      "required": true,
+      "label": "Çözülen bilet kendiliğinden kapanır (gün)",
+      "default": "7"
+    },
+    {
+      "name": "notifyResolved",
+      "type": "bool",
+      "label": "Çözülünce müşteriye e-posta gönder",
+      "default": "true"
+    }
+  ]
+}

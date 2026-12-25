@@ -15,6 +15,8 @@ export const MODULE_CAPABILITIES = [
   'cli',
   'jobs',
   'extensions',
+  /** Arka plan işlerinde e-posta gönderme ve posta kutusu okuma (`JobContext.mail`). */
+  'mail',
   /** Kimlik sağlayıcı (kullanıcı, şirket, rol); yalnızca core/internal ve tek modül. */
   'identity',
   /** Yönetim portu (numara serileri, modül listesi, denetim kaydı); yalnızca core güvenli tek modül. */

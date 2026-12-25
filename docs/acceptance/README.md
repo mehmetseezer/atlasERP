@@ -21,3 +21,4 @@ Yeni modül eklerken `matrix.json`'a modülün bölümünü ekleyin; test adı d
 | assets | 6 | 5 | #3 kıst amortisman v1.1 |
 | hr | 6 | 5 | #5 zimmet v1.1 |
 | project | 5 | 3 | #3 hakediş, #4 satış siparişinden proje v1.1 |
+| helpdesk | 5 | 4 | #5 proje zaman kaydı v1.1 |

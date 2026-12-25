@@ -16,6 +16,9 @@ export interface MailConfig {
   readonly smtpPassword?: string | undefined
 }
 
+/** "Atlas ERP <erp@ornek.com>" → "erp@ornek.com" */
+const addressOf = (from: string) => /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from
+
 export class SmtpMailTransport implements MailTransport {
   readonly name = 'smtp'
   readonly #from: string
@@ -40,11 +43,16 @@ export class SmtpMailTransport implements MailTransport {
 
   async send(message: MailMessage): Promise<void> {
     await this.#transporter.sendMail({
-      from: this.#from,
+      from: message.fromName ? { name: message.fromName, address: addressOf(this.#from) } : this.#from,
       to: message.to,
       subject: message.subject,
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+      ...(message.messageId ? { messageId: message.messageId } : {}),
+      ...(message.inReplyTo ? { inReplyTo: message.inReplyTo } : {}),
+      ...(message.references?.length ? { references: [...message.references] } : {}),
+      ...(message.automatic ? { headers: { 'Auto-Submitted': 'auto-generated' } } : {}),
     })
   }
 }

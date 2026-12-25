@@ -38,8 +38,14 @@ export interface WorkCalendarDayDto {
   readonly work: number
   readonly holiday: string | null
 }
-/** İzin: hr.holiday.read. Şirketin çalışma ve tatil günleri; en çok iki yıl. */
+/** İzin istemez: tatil günleri kişisel bilgi değildir, süre hesaplayan modüller her kullanıcı adına okur. En çok iki yıl. */
 export const GetWorkCalendar = defineQuery<{ readonly from: string; readonly to: string }, WorkCalendarDayDto[]>('hr.get-work-calendar.v1')
+
+/**
+ * İzin istemez ve yalnızca kullanıcı kimliklerini verir: iş atayan modüller izindeki kişiyi atlar. İznin türü ve
+ * süresi dönmez. Tam gün süren onaylı izinler sayılır.
+ */
+export const ListAbsentUsers = defineQuery<{ readonly date: string }, readonly string[]>('hr.list-absent-users.v1')
 
 /** Yıllık izin bakiyesi, gün. `remaining` onay bekleyenler düşülmüş hâlidir. */
 export interface LeaveBalanceDto {

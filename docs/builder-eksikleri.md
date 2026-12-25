@@ -189,3 +189,44 @@ ekranları elle yazıldı.
 
 - Gantt ve bağımlılık, kilometre taşı ve hakediş (kabul 3), masraf, kârlılık, satış siparişinden proje (kabul 4), kapasite (v1.1).
 - Göreve birden çok kişi atama; TRY, USD, EUR ve GBP dışındaki para birimleri.
+
+# Destek (helpdesk)
+
+Ekip, ekip üyesi, kategori, SLA politikası, yanıt şablonu, e-posta adresi ve bilet kayıt türleri, ayarlar, olaylar, pano
+ve rapor builder ile üretildi; tanımlar `addons/helpdesk/builder/` içindedir. Yazışma, SLA saati, atama ve e-posta elle
+yazıldı.
+
+## Builder'da eksik çıkanlar
+
+| İhtiyaç | Bugünkü durum |
+| --- | --- |
+| Kayda bağlı yazışma (yanıt, iç not, ek adı) | Zaman çizelgesi yalnızca değişiklikleri gösterir |
+| Listede başka tablodan hesaplanan sütun (SLA hedefi) ve hazır süzgeçli listeler (Biletlerim, Ekibimin biletleri) | Elle yazılır |
+| Parola alanı | Yok; değer `ctx.secrets` ile elle saklanır |
+| Saat (SS:DD) ve e-posta biçimi | Düz metin üretilir; denetim elle yazılır |
+| İki alanın birlikte tekilliği (ekip ve kullanıcı) | Üretilmiyor |
+| Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
+| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+
+## Elle yazılan iş kuralları
+
+- SLA saati: `domain/sla.ts`, `application/clock.ts`; uyarı, aşım ve kendiliğinden kapanma: `application/sla-queries.ts`.
+- Biletin açılması ve değişmesi: `application/flow.ts`. Atama: `application/assignment.ts`. Görünürlük: `application/access.ts`.
+- Yazışma ve gelen e-postanın eşlenmesi: `application/messages.ts`, `domain/mail.ts`. E-posta işleri: `application/mail-jobs.ts`.
+- Posta kutusu okuma platformdadır (`apps/server/start/mailbox.ts`) ve `mail` yeteneği isteyen her modül kullanabilir.
+
+## Bilinmesi gerekenler
+
+- Posta kutusu IMAP ile, yalnızca okunarak izlenir; iletiler silinmez ve okundu işaretlenmez. İlk okumada eski iletiler
+  alınmaz. Kutular iki dakikada bir okunur.
+- Yanıt, sistemin gönderen adresinden (`ATLAS_MAIL_FROM`) çıkar; müşterinin yanıtı destek adresine gelir (Reply-To).
+  `ATLAS_MAIL_TRANSPORT=log` iken ileti gönderilmez, yalnızca loga yazılır.
+- Parola saklamak için `ATLAS_FIELD_KEYS` ya da `APP_KEY` gerekir.
+- SLA saati `hr` kuruluysa onun çalışma takvimini kullanır; değilse hafta içi günler çalışma günüdür ve tatil bilinmez.
+- Ekler dosya olarak alınmaz; adları yazışmada görünür, dosya posta kutusundadır.
+- Hazır SLA politikalarındaki 30 günlük tüketici şikâyeti süresi kitapçıktan geldi, mevzuatla karşılaştırılmadı; politika kapalı gelir.
+
+## Henüz olmayanlar
+
+- Bilgi bankası, memnuniyet anketi, birleştirme, proje zaman kaydı (kabul 5), satış siparişinden SLA (v1.1).
+- SLA ve temsilci başarım raporu, bilette ilgili sipariş ya da ürün, kişisel veri saklama süresi ayarı.

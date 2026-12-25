@@ -1,0 +1,24 @@
+{{-- Destek · Destek ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Destek ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Destek ayarları', breadcrumbs: [{ label: 'Destek' }, { label: 'Destek ayarları' }] })
+  @include('helpdesk::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Destek ayarları' })
+          @!component('ui::components/select', { name: 'defaultPriority', label: 'Varsayılan öncelik', value: values.defaultPriority, error: err('defaultPriority'), required: true, options: options.defaultPriority, disabled: !editable })
+          @!component('ui::components/input', { name: 'reopenDays', label: 'Çözülen bilet müşteri yanıtıyla açılır (gün)', value: values.reopenDays, error: err('reopenDays'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'autoCloseDays', label: 'Çözülen bilet kendiliğinden kapanır (gün)', value: values.autoCloseDays, error: err('autoCloseDays'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'notifyResolved', value: 'true', checked: values.notifyResolved === 'true', label: 'Çözülünce müşteriye e-posta gönder', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

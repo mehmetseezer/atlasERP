@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "category",
+  "plural": "categories",
+  "label": "Kategori",
+  "pluralLabel": "Kategoriler",
+  "icon": "ti ti-category",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Kategori"
+    },
+    {
+      "name": "parentId",
+      "type": "relation",
+      "label": "Üst kategori",
+      "target": "category"
+    },
+    {
+      "name": "defaultTeamId",
+      "type": "relation",
+      "label": "Varsayılan ekip",
+      "target": "team"
+    },
+    {
+      "name": "defaultPriority",
+      "type": "select",
+      "label": "Varsayılan öncelik",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

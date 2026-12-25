@@ -166,6 +166,9 @@ describe('İnsan kaynakları', () => {
 
     const done = await act('approve', sent, {}, users.burak)
     expect(done.status).toBe('approved')
+    const away = (date: string) => ask<string[]>('list-absent-users', { date })
+    expect(await away(futureMonday)).toEqual([users.can])
+    expect(await away('2025-01-02')).toEqual([])
     const payload = { leaveRequestId: done.id, employeeId: id, leaveTypeCode: 'YILLIK', isPaid: true, startDate: futureMonday, endDate: shift(futureMonday, 1), days: sent.days }
     expect(events('hr.leave-approved.v1')).toContainEqual(payload)
     expect(await ask('is-on-leave', { employeeId: id, date: futureMonday })).toBe(true)
@@ -351,7 +354,7 @@ describe('İnsan kaynakları', () => {
     expect((await can.get('/hr/employees')).text).not.toContain('Deniz')
     expect((await can.get(`/hr/employees/${people.deniz!.id}`)).status).toBe(404)
     for (const path of ['employments', 'settings', 'leave-entitlements']) expect((await can.get(`/hr/${path}`)).status, path).not.toBe(200)
-  })
+  }, 30_000)
 
   it('ayarlar: avans izin açılınca bakiye eksiye düşebilir, cumartesi iş günü sayılabilir', async () => {
     const current = await ask<{ version: number }>('get-settings')

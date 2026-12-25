@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "name": "sla-policy",
+  "plural": "sla-policies",
+  "label": "SLA politikası",
+  "pluralLabel": "SLA politikaları",
+  "icon": "ti ti-clock-exclamation",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Politika adı"
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "label": "Yalnızca bu öncelik",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "categoryId",
+      "type": "relation",
+      "label": "Yalnızca bu kategori",
+      "target": "category"
+    },
+    {
+      "name": "partnerGroupId",
+      "type": "relation",
+      "label": "Yalnızca bu cari grubu",
+      "target": "contacts.partner-group"
+    },
+    {
+      "name": "firstResponseMinutes",
+      "type": "int",
+      "required": true,
+      "label": "İlk yanıt süresi (dakika)"
+    },
+    {
+      "name": "resolutionMinutes",
+      "type": "int",
+      "required": true,
+      "label": "Çözüm süresi (dakika)"
+    },
+    {
+      "name": "aroundTheClock",
+      "type": "bool",
+      "label": "Mesai dışında da işler"
+    },
+    {
+      "name": "pauseOnPending",
+      "type": "bool",
+      "label": "Müşteri beklenirken duraklar",
+      "default": "true"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "STANDART",
+      "name": "Standart",
+      "firstResponseMinutes": "240",
+      "resolutionMinutes": "1440",
+      "pauseOnPending": "true",
+      "active": "true"
+    },
+    {
+      "code": "TUKETICI",
+      "name": "Tüketici şikâyeti (30 gün)",
+      "firstResponseMinutes": "43200",
+      "resolutionMinutes": "43200",
+      "aroundTheClock": "true",
+      "active": "false"
+    }
+  ]
+}

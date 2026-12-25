@@ -1,0 +1,65 @@
+{{-- Bilet yazışması ve yanıt formu. İleti gövdeleri dışarıdan gelir: yalnızca düz metin olarak basılır. --}}
+@component('ui::components/accordion', { title: 'Yazışma', open: true, summary: [{ label: 'İleti', value: String(messages.length) }] })
+  @if(messages.length)
+    <ol class="ax-timeline">
+      @each(m in messages)
+        <li class="ax-timeline__item">
+          <span class="ax-timeline__icon" aria-hidden="true"><i class="{{ m.icon }}"></i></span>
+          <div>
+            <div class="ax-timeline__head">
+              <b>{{ m.author }}</b>
+              <span class="ax-timeline__time">{{ m.detail }}</span>
+              <span class="ax-timeline__time">{{ m.time }}</span>
+              @if(m.internal)
+                @!component('ui::components/badge', { text: 'İç not', variant: 'warning' })
+              @end
+              @if(m.delivery)
+                @!component('ui::components/badge', { text: m.delivery.text, variant: m.delivery.variant })
+              @end
+            </div>
+            <p class="ax-timeline__text" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ m.body }}</p>
+            @if(m.attachments)
+              <p class="ax-timeline__text">{{ m.attachments }}</p>
+            @end
+            @if(m.failed)
+              <p class="ax-timeline__text">{{ m.error }}</p>
+              @if(reply)
+                <form method="POST" action="{{ links.resend(m.id) }}" data-turbo="false">
+                  {{ csrfField() }}
+                  @!component('ui::components/button', { text: 'Yeniden gönder', type: 'submit', size: 'sm' })
+                </form>
+              @end
+            @end
+          </div>
+        </li>
+      @end
+    </ol>
+  @else
+    <p>Henüz yazışma yok.</p>
+  @end
+  @if(reply)
+    @if(reply.macros.length)
+      <form method="GET" action="{{ links.show }}" style="display: flex; gap: 8px; align-items: flex-end; max-width: 560px; margin-top: 16px">
+        <div style="flex: 1">
+          @!component('ui::components/select', { name: 'macro', label: 'Yanıt şablonu', value: reply.macro, options: reply.macros, searchable: true })
+        </div>
+        @!component('ui::components/button', { text: 'Şablonu getir', type: 'submit' })
+      </form>
+    @end
+    <form id="reply-form" method="POST" action="{{ links.reply }}" data-turbo="false" style="max-width: 860px; margin-top: 16px">
+      {{ csrfField() }}
+      @!component('ui::components/textarea', { name: 'body', label: 'Yanıt', value: reply.body, error: failure && failure.fields.body, rows: 6, hint: reply.hint })
+      <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px">
+        @if(reply.statuses.length)
+          <div style="min-width: 240px">
+            @!component('ui::components/select', { name: 'status', label: 'Yanıttan sonra durum', value: reply.status, options: reply.statuses })
+          </div>
+        @end
+        @if(reply.canAnswer)
+          @!component('ui::components/button', { text: 'Yanıtla', type: 'submit', variant: 'primary', icon: 'ti ti-send' })
+        @end
+        <button type="submit" name="internal" value="true" class="ax-btn">İç not olarak ekle</button>
+      </div>
+    </form>
+  @end
+@end

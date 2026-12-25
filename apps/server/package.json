@@ -19,6 +19,7 @@
     "@atlas/addon-assets": "*",
     "@atlas/addon-crm": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-helpdesk": "*",
     "@atlas/addon-hr": "*",
     "@atlas/addon-project": "*",
     "@atlas/addon-purchase": "*",
@@ -35,7 +36,9 @@
     "@atlas/ui": "^0.1.0",
     "@vinejs/vine": "^4.4.0",
     "edge.js": "^6.5.3",
-    "nodemailer": "^10.6.8"
+    "imapflow": "^2.15.2",
+    "nodemailer": "^10.6.8",
+    "postal-mime": "^4.3.0"
   },
   "devDependencies": {
     "@atlas/addon-base": "*",
