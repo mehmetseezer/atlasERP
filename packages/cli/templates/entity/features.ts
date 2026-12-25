@@ -185,11 +185,11 @@ ${inputs.map((f) => `  ${f.name}: (r) => (${isTextual(f) ? `{ ${f.name}: r.${f.c
 }
 /** Göremediği alana değer yazan kullanıcı reddedilir; boş bıraktığında kayıttaki değer silinmez. */
 async function keepWithheld<T extends ${c.pascal}Input>(ctx: HandlerContext, input: T, before?: ${c.pascal}Row): Promise<T> {
-  const given: Readonly<Record<string, unknown>> = { ...input }
+  const given = new Map<string, unknown>(Object.entries(input))
   const issues: Array<{ path: string; message: string }> = []
   let out = input
   for (const name of Object.keys(await blanks(ctx))) {
-    if (given[name] !== undefined && given[name] !== '') issues.push({ path: name, message: 'bu alanı değiştirme izniniz yok' })
+    if ((given.get(name) ?? '') !== '') issues.push({ path: name, message: 'bu alanı değiştirme izniniz yok' })
     else if (before) out = { ...out, ...KEPT[name]?.(before) }
   }
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
@@ -617,6 +617,7 @@ export function extrasApplication(c: EntityContext): string {
     ...(secretFields(c).length ? [[msg(c, 'reveal'), 'Gizli alanlar görüntülendi', 'ti ti-lock-open'] as const] : []),
     ...(hasEventCommands(c) ? [[`${c.module.id}.apply-${c.name}-event.v1`, 'Olayla güncellendi', 'ti ti-activity'] as const] : []),
     ...(hasApproval(c) ? [[`${c.module.id}.apply-${c.name}-approval.v1`, 'Onay sonucu işlendi', 'ti ti-circle-check'] as const] : []),
+    ...(c.features.messages ? ([['core.write-message', 'E-posta yazıldı', 'ti ti-mail'], ['core.resend-message', 'E-posta yeniden gönderildi', 'ti ti-send']] as const) : []),
   ]
   const actions = known.filter(([name]) => c.seeds || !name.includes('.load-default-'))
   const labels = [...c.fields.filter((f) => f.type !== 'number'), ...totalsOf(c)].map((f) => `${f.name}: ${q(f.label)}`)

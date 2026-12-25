@@ -1084,11 +1084,11 @@ const BULK = [
 ${bulk
   .map((id) => {
     const step = m?.transitions.find((t) => t.id === id)
-    const ready = step ? `(d) => [${step.from.map(q).join(', ')}].includes(d.status)` : m ? `(d) => d.status === ${M}.initial` : '() => true'
-    return `  { id: ${q(id)}, text: ${q(step?.label ?? 'Sil')}, icon: ${q(step ? 'ti ti-arrow-right' : 'ti ti-trash')}, danger: ${!step}, ready: ${ready} },`
+    const ready = step ? `(d) => [${step.from.map(q).join(', ')}].includes(d.status)` : m ? `(d) => d.status === ${M}.initial` : ''
+    return `  { id: ${q(id)}, text: ${q(step?.label ?? 'Sil')}, icon: ${q(step ? 'ti ti-arrow-right' : 'ti ti-trash')}, danger: ${!step}${ready ? `, ready: ${ready}` : ''} },`
   })
   .join('\n')}
-] as const satisfies ReadonlyArray<{ id: string; text: string; icon: string; danger: boolean; ready: (d: ${c.pascal}Dto) => boolean }>
+] as const satisfies ReadonlyArray<{ id: string; text: string; icon: string; danger: boolean${m ? `; ready: (d: ${c.pascal}Dto) => boolean` : ''} }>
 type BulkId = (typeof BULK)[number]['id']
 
 /** İzni olan işlemler; izin tekli düğmeyle aynıdır. */
@@ -1098,7 +1098,7 @@ async function bulkActions(ctx: HttpRequestContext) {
 }
 type BulkAction = Awaited<ReturnType<typeof bulkActions>>[number]
 /** Satırın seçim kutusu: yapılabilen işlemler; hiçbiri yoksa kutu çıkmaz. */
-const pickOf = (d: ${c.pascal}Dto, actions: readonly BulkAction[]) => ({ version: d.version, bulk: actions.filter((b) => b.ready(d)).map((b) => b.id).join(' ') })
+const pickOf = (d: ${c.pascal}Dto, actions: readonly BulkAction[]) => ({ version: d.version, bulk: actions${m ? '.filter((b) => b.ready(d))' : ''}.map((b) => b.id).join(' ') })
 
 /** Seçilen her kayıt tekli düğmenin komutuyla, kendi işleminde çalışır; yapılamayanlar nedeniyle gösterilir. */
 export function bulk(action: BulkId) {
@@ -1204,7 +1204,7 @@ import {
     ...(hasLookups(c) ? [linkedQuery(c)] : []),
     ...(c.features.customFields ? [customFieldsQuery(c)] : []),
     ...(c.access.panelSlot ? [panelSlotName(c)] : []),
-    ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
+    ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`, ...(bulk.length ? [`type ${c.pascal}Dto`] : [])] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'
 ${L ? `import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './${L.name}.ts'\n` : ''}import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(asks || bulk.length || inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
