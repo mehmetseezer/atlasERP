@@ -105,7 +105,7 @@ export function activityViews(ctx: HttpRequestContext, current: 'index' | 'board
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
+    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */

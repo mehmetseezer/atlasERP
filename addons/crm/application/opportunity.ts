@@ -9,6 +9,7 @@ import {
   InputReader,
   matchesAny,
   multiplyDecimals,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -389,7 +390,7 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await opportunityScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        { anyOf: [await opportunityScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(OpportunityMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', name: 'name', partnerId: 'partner_id', stageId: 'stage_id' }
       )

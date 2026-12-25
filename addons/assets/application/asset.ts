@@ -283,10 +283,10 @@ export function assetQueryHandlers(table: ScopedTable<AssetRow>) {
     query: PageAssets,
     access: READ,
     validate: pageInput,
-    async handle({ grid }) {
+    async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { orderBy: [['code', 'asc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: ['draft', 'in_service', 'fully_depreciated'] } }] }, orderBy: [['code', 'asc']] },
         grid,
         { code: 'code', name: 'name', classId: 'class_id' }
       )

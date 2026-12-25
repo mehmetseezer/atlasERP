@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Kampanyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCampaign,
   DeleteCampaign,
@@ -89,7 +89,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...gridPage(
       ctx.query,
-      rows.map((d) => ({
+      openRows(ctx.query, rows, openStates(CampaignMachine)).map((d) => ({
         id: d.id,
         cells: [d.name, optionLabel(CampaignChannelOptions, d.channel), dmy(d.startsOn), dmy(d.endsOn), money(d.budget), statusLabel(d.status)],
         tone: stateTone(CampaignMachine, d.status),

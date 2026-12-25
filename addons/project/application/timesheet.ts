@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -230,7 +231,7 @@ export function timesheetQueryHandlers(t: ProjectAppTables) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await timesheetScope(ctx, t), ...(grid.mine ? [[{ user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['work_date', 'desc'], ['created_at', 'desc']] },
+        { anyOf: [await timesheetScope(ctx, t)], views: { mine: [{ user_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(TimesheetMachine) } }] }, orderBy: [['work_date', 'desc'], ['created_at', 'desc']] },
         grid,
         { projectId: 'project_id', taskId: 'task_id', userId: 'user_id' }
       )

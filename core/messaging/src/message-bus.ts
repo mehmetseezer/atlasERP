@@ -79,6 +79,7 @@ export interface ActivityProvider {
   note(resourceType: string, resourceId: string, body: string): Promise<unknown>
   follow(resourceType: string, resourceId: string, userId: string): Promise<void>
   history(resourceType: string, resourceId: string, limit?: number): Promise<HistoryEntry[]>
+  openedByMe(resourceType: string): Promise<string[]>
 }
 
 /** Bus'ın audit servisinden beklediği yüzey (core-security AuditService). */
@@ -315,6 +316,12 @@ export class MessageBus implements CommandBus, QueryBus {
             throw new InfrastructureError(`"${entry.owner}" modülü "${type}" kaydının geçmişini okuyamaz.`)
           if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
           return this.#options.activity.history(type, id, limit)
+        },
+        openedByMe: async (type) => {
+          if (!type.startsWith(`${entry.owner}.`))
+            throw new InfrastructureError(`"${entry.owner}" modülü "${type}" kayıtlarını sorgulayamaz.`)
+          if (!this.#options.activity) throw new InfrastructureError('Etkinlik akışı yapılandırılmamış.')
+          return this.#options.activity.openedByMe(type)
         },
       },
       extensions: this.#options.extensions

@@ -8,6 +8,7 @@ import {
   ID,
   InputReader,
   matchesAny,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -345,7 +346,7 @@ export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await leadScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        { anyOf: [await leadScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(LeadMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', title: 'title', companyName: 'company_name', contactName: 'contact_name', email: 'email', phone: 'phone' }
       )

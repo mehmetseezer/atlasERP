@@ -7,6 +7,7 @@ import {
   ID,
   InputReader,
   matchesAny,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -239,7 +240,7 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await activityScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['subject', 'asc']] },
+        { anyOf: [await activityScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(ActivityMachine) } }] }, orderBy: [['subject', 'asc']] },
         grid,
         { subject: 'subject', ownerId: 'owner_id', opportunityId: 'opportunity_id', leadId: 'lead_id' }
       )

@@ -36,7 +36,7 @@ const msg = (c: EntityContext, verb: string) => `${c.module.id}.${verb}-${c.name
 export const hasReminders = (c: EntityContext) => c.features.reminders.length > 0
 export const hasExtras = (c: EntityContext) => c.features.timeline || c.features.customFields
 export const hasMove = (c: EntityContext) => !!c.features.board?.link
-export const hasViews = (c: EntityContext) => !!(c.features.board || c.features.calendar || c.features.owner)
+export const hasViews = (c: EntityContext) => !!(c.features.board || c.features.calendar)
 
 export const moveCommand = (c: EntityContext) => `Move${c.pascal}`
 export const timelineQuery = (c: EntityContext) => `Get${c.pascal}Timeline`
@@ -587,30 +587,6 @@ export const customView = (c: EntityContext): string =>
     @end`
     : ''
 
-export const timelineController = (c: EntityContext): string =>
-  c.features.timeline
-    ? `
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(${timelineQuery(c)}, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-`
-    : ''
-
-export const timelineView = (c: EntityContext): string =>
-  c.features.timeline
-    ? `
-  @if(timeline.length)
-    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
-      @!component('ui::components/timeline', { items: timeline })
-    @end
-  @end`
-    : ''
-
 /** Bağlı kayda göre dolan ya da zorunlu olan alanın ipucu */
 export function linkHint(c: EntityContext, f: Field): string | undefined {
   for (const l of c.features.links) {
@@ -622,10 +598,17 @@ export function linkHint(c: EntityContext, f: Field): string | undefined {
 
 /** Liste, pano ve takvim arasındaki düğmeler; "yalnızca benimkiler" süzgeci. */
 export function viewsController(c: EntityContext): string {
-  if (!hasViews(c)) return ''
   const { owner, board, calendar } = c.features
+  const filter =
+    owner && (hasViews(c) || c.seeds?.length)
+      ? `/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
+export const ${c.camel}Mine = <T extends { readonly ${owner.name}: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>
+  ctx.query.mine === '1' ? rows.filter((d) => d.${owner.name} === ctx.userId) : rows
+`
+      : ''
+  if (!hasViews(c)) return filter && `\n${filter}`
   return `
-/** Listenin öbür görünümleri${owner ? ' ve "yalnızca benimkiler" süzgeci' : ''} */
+/** Listenin öbür görünümleri${owner ? '; pano ve takvimde "yalnızca benimkiler" süzgeci (listede görünüm seçicidedir)' : ''} */
 export function ${c.camel}Views(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
   const mine = ${owner ? "ctx.query.mine === '1'" : 'false'}
   const href = (name: string, own: boolean) => \`\${ctx.url(\`\${PREFIX}.\${name}\`)}\${own ? '?mine=1' : ''}\`
@@ -633,10 +616,10 @@ export function ${c.camel}Views(ctx: HttpRequestContext, current: 'index' | 'boa
     { name: 'index', text: 'Liste', icon: 'ti ti-list' },${board ? `\n    { name: 'board', text: ${q(board.label)}, icon: 'ti ti-layout-kanban' },` : ''}${calendar ? `\n    { name: 'calendar', text: ${q(calendar.label)}, icon: 'ti ti-calendar' },` : ''}
   ]
   return [
-    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),${owner ? "\n    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }," : ''}
+    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),${owner ? "\n    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }])," : ''}
   ]
 }
-${owner && (board || calendar || c.seeds?.length) ? `/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */\nexport const ${c.camel}Mine = <T extends { readonly ${owner.name}: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>\n  ctx.query.mine === '1' ? rows.filter((d) => d.${owner.name} === ctx.userId) : rows\n` : ''}`
+${filter}`
 }
 
 // --- Pano ve takvim -----------------------------------------------------------------------------

@@ -9,7 +9,6 @@ import {
   UpdateMember,
   ListProjects,
   ListMemberLinkChoices,
-  GetMemberTimeline,
   type MemberDto,
   type MemberInput,
 } from '../../../contracts/index.ts'
@@ -46,15 +45,6 @@ const projectOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   )
 const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListMemberLinkChoices, { source: 'baseUser' }))
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetMemberTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, [canCreate], projectChoices, baseUserChoices] = await Promise.all([
@@ -113,7 +103,6 @@ async function form(
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

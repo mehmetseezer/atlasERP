@@ -75,6 +75,37 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query hr.list-absent-users.v1',
 ]
 
+/** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar ve hesap ekstreleri. */
+const NO_RECORD_PANEL: readonly string[] = [
+  'accounting.cost-centers.show',
+  'accounting.mapping.show',
+  'accounting.vat-offsets.show',
+  'base.banks.show',
+  'example.demo.orders.show',
+  'finance.partners.show',
+  'product.attributes.show',
+  'product.categories.show',
+  'product.tax-groups.show',
+]
+/** Görünüm seçicisi olmayan `.index` sayfaları: çalışma alanı, ayar, hesaplama ve rapor ekranları. */
+const NO_LIST_VIEWS: readonly string[] = [
+  'accounting.periods.index',
+  'base.audit.index',
+  'base.geo.index',
+  'base.modules.index',
+  'base.settings.index',
+  'example.notes.index',
+  'finance.aging.index',
+  'finance.partners.index',
+  'finance.returns.index',
+  'hr.leave-balances.index',
+  'project.billing.index',
+  'project.budgets.index',
+  'purchase.reorder.index',
+  'purchase.reports.index',
+  'sales.terms.index',
+]
+
 describe('platform kuralları bütün modüllerde', () => {
   let dir: string
   let app: Application
@@ -123,6 +154,15 @@ describe('platform kuralları bütün modüllerde', () => {
       routes: app.container.resolve(RuntimeTokens.Presentation).routes(),
     }
     expect(records().flatMap((r) => checkModuleContracts({ manifest: r.manifest!, ...sources }).errors)).toEqual([])
+  })
+
+  it('her kayıt sayfasında yan panel, her listede görünüm seçici vardır (Modül Kitapçığı 02, kural 4 ve 5)', () => {
+    const routes = app.container.resolve(RuntimeTokens.Presentation).routes().filter((r) => r.method === 'GET')
+    const without = (pattern: RegExp, key: 'record' | 'list') =>
+      routes.filter((r) => pattern.test(`${r.name} ${r.path}`) && !r.definition[key]).map((r) => r.name).sort()
+    // Cari altındaki adres, kişi ve banka hesabı carinin panelindedir.
+    expect(without(/^(?!.*:id\/).*\.show .*\/:id$/, 'record')).toEqual(NO_RECORD_PANEL)
+    expect(without(/^(?!.*workspace).*\.index /, 'list')).toEqual(NO_LIST_VIEWS)
   })
 
   it('izin istemeyen komut ve sorgular yalnızca listelenenlerdir (3.7)', () => {

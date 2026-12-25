@@ -20,6 +20,13 @@
           .filter((seg) => seg.label.length > 0)
       : []))
 
+{{-- Liste sayfasında host görünüm seçicisini paylaşır (`listViews`); sayfanın kendi süzgeçleri araya eklenir. --}}
+@let(views = listViews || null)
+@let(own = $props.get('view') || null)
+@let(ownItems = own ? (own.items || []).filter((i) => !views || !views.ready.some((r) => r.label === i.label)) : [])
+@let(ownActive = ownItems.find((i) => i.active))
+@let(viewLabel = !views ? own && own.label : views.label || (ownActive ? ownActive.label : 'Süzülmüş liste'))
+
 <header class="ax-page-header {{ $props.get('class') || '' }}">
   @if(backUrl)
     <a href="{{ backUrl }}" class="ax-btn ax-btn--subtle ax-btn--icon ax-page-header__back" aria-label="Geri dön" title="Geri dön">
@@ -51,18 +58,44 @@
       @if(badge)
         @!component('ui::components/badge', { text: badge, variant: badgeVariant })
       @end
-      @if($props.get('view'))
-        <div class="ax-viewsel" x-data="{ open: false }" @keydown.escape="open = false" @click.outside="open = false">
-          <button type="button" class="ax-viewsel__btn" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu">
-            Görünüm: <b>{{ $props.get('view').label }}</b>
+      @if(views || own)
+        <div class="ax-viewsel" x-data="{ open: false, saving: false }" @keydown.escape="open = false" @click.outside="open = false">
+          <button type="button" class="ax-viewsel__btn" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" aria-haspopup="true">
+            Görünüm: <b>{{ viewLabel }}</b>
             <i class="ti ti-chevron-down" aria-hidden="true"></i>
           </button>
-          <div class="ax-menu" role="menu" x-show="open" x-cloak>
-            @each(item in ($props.get('view').items || []))
-              <a class="ax-menu__item" role="menuitemradio" aria-checked="{{ item.active ? 'true' : 'false' }}" href="{{ item.href || '#' }}">
+          <div class="ax-menu" x-show="open" x-cloak>
+            @each(item in [...(views ? views.ready : []), ...ownItems, ...(views ? views.saved : [])])
+              <a class="ax-menu__item" aria-current="{{ item.active ? 'true' : 'false' }}" href="{{ item.href || '#' }}">
                 <i class="ti {{ item.active ? 'ti-check' : 'ti-point' }}" aria-hidden="true"></i>
                 <span class="ax-menu__text">{{ item.label }}</span>
+                @if(item.hint)
+                  <span class="ax-menu__hint">{{ item.hint }}</span>
+                @end
               </a>
+            @end
+            @if(views && (views.state || views.remove))
+              <div class="ax-menu__divider" role="separator"></div>
+            @end
+            @if(views && views.state)
+              <button type="button" class="ax-menu__item" x-show="!saving" @click="saving = true; $nextTick(() => $refs.name.focus())">
+                <i class="ti ti-device-floppy" aria-hidden="true"></i><span class="ax-menu__text">Bu görünümü kaydet</span>
+              </button>
+              <form method="POST" action="{{ views.action }}" class="ax-viewsel__form" x-show="saving" x-cloak>
+                {{ csrfField() }}
+                <input type="hidden" name="state" value="{{ views.state }}" />
+                <label class="ax-field__label" for="view-name">Görünüm adı</label>
+                <div class="ax-input"><input id="view-name" x-ref="name" class="ax-input__control" name="name" maxlength="80" required value="{{ views.remove ? views.remove.name : '' }}" /></div>
+                <label><input type="checkbox" name="default" value="1" /> Bu listeyi hep böyle aç</label>
+                <label><input type="checkbox" name="shared" value="1" /> Şirketteki herkes kullansın</label>
+                @!component('ui::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', size: 'sm' })
+              </form>
+            @end
+            @if(views && views.remove)
+              <form method="POST" action="{{ views.remove.action }}">
+                {{ csrfField() }}
+                <button type="submit" class="ax-menu__item ax-menu__item--danger"><i class="ti ti-trash" aria-hidden="true"></i><span class="ax-menu__text">"{{ views.remove.name }}" görünümünü sil</span></button>
+              </form>
             @end
           </div>
         </div>
@@ -82,3 +115,6 @@
     <div class="ax-page-header__actions">{{{ await $slots.actions() }}}</div>
   @end
 </header>
+@if(recordPanel)
+  <!--record-head-->
+@end

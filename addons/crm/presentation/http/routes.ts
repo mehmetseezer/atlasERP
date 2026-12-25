@@ -1,4 +1,4 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as source from './controllers/source.controller.ts'
 import * as lostReason from './controllers/lost-reason.controller.ts'
@@ -14,7 +14,38 @@ import * as activity from './controllers/activity.controller.ts'
 import * as activityReports from './controllers/activity-reports.controller.ts'
 import * as activityCalendar from './controllers/activity-calendar.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
+import { GetSource } from '../../contracts/source.ts'
+import { GetLostReason } from '../../contracts/lost-reason.ts'
+import { GetStage } from '../../contracts/stage.ts'
+import { GetCampaign } from '../../contracts/campaign.ts'
+import { GetOpportunity, GetOpportunityTimeline } from '../../contracts/opportunity.ts'
+import { GetLead, GetLeadTimeline } from '../../contracts/lead.ts'
+import { GetActivity } from '../../contracts/activity.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'sources.index': {},
+  'lost-reasons.index': {},
+  'stages.index': {},
+  'campaigns.index': { open: true },
+  'opportunities.index': { mine: true, open: true },
+  'leads.index': { mine: true, open: true },
+  'activities.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'sources.show': { type: 'crm.source', read: GetSource, edit: 'crm.source.update' },
+  'lost-reasons.show': { type: 'crm.lost-reason', read: GetLostReason, edit: 'crm.lost-reason.update' },
+  'stages.show': { type: 'crm.stage', read: GetStage, edit: 'crm.stage.update' },
+  'campaigns.show': { type: 'crm.campaign', read: GetCampaign, edit: 'crm.campaign.update' },
+  'opportunities.show': { type: 'crm.opportunity', read: GetOpportunity, edit: 'crm.opportunity.update', timeline: GetOpportunityTimeline },
+  'leads.show': { type: 'crm.lead', read: GetLead, edit: 'crm.lead.update', timeline: GetLeadTimeline },
+  'activities.show': { type: 'crm.activity', read: GetActivity, edit: 'crm.activity.update' },
+  // atlas:records
+}
 
 /** Müşteri ilişkileri ekranları: /crm/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -104,5 +135,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/pages/overview', 'pages.overview', p('crm.overview-page.read'), overviewPage.show],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

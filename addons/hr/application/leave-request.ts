@@ -8,6 +8,7 @@ import {
   ID,
   InputReader,
   localDate,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -335,7 +336,7 @@ export function leaveRequestQueryHandlers(t: PeopleTables & { readonly leaveRequ
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await leaveRequestScope(ctx, t), ...(grid.mine ? [[{ approver_user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        { anyOf: [await leaveRequestScope(ctx, t)], views: { mine: [{ approver_user_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(LeaveRequestMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', employeeId: 'employee_id', typeId: 'type_id' }
       )

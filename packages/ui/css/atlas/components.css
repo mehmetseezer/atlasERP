@@ -1188,7 +1188,8 @@ a.ax-kpi:hover,
 .ax-menu__item--danger > .ti {
   color: var(--ax-danger);
 }
-.ax-menu__item[aria-checked='true'] > .ti {
+.ax-menu__item[aria-checked='true'] > .ti,
+.ax-menu__item[aria-current='true'] > .ti {
   color: var(--ax-brand-fg);
 }
 .ax-menu__hint {

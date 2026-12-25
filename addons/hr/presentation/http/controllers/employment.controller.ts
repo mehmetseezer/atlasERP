@@ -16,7 +16,6 @@ import {
   ListPositions,
   ListTerminationCodes,
   GetEmploymentCustomFields,
-  GetEmploymentTimeline,
   PageEmployments,
   type EmploymentDto,
   type EmploymentInput,
@@ -125,15 +124,6 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
   return { definitions, values: given ?? values, errors }
 }
 
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetEmploymentTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate], reports, employeeChoices, departmentChoices, positionChoices] = await Promise.all([
@@ -213,7 +203,6 @@ async function form(
       deletable: !!record && canDelete && record.status === EmploymentMachine.initial,
       ...flow,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

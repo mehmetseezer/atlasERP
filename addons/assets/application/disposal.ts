@@ -8,6 +8,7 @@ import {
   ID,
   InputReader,
   localDate,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -256,10 +257,10 @@ export function disposalQueryHandlers(table: ScopedTable<DisposalRow>) {
     query: PageDisposals,
     access: READ,
     validate: pageInput,
-    async handle({ grid }) {
+    async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { orderBy: [['created_at', 'desc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(DisposalMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', assetId: 'asset_id', buyerId: 'buyer_id' }
       )

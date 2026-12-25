@@ -46,9 +46,4 @@
       @!component('ui::components/kv_list', { items: result })
     @end
   @end
-  @if(timeline.length)
-    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
-      @!component('ui::components/timeline', { items: timeline })
-    @end
-  @end
 @end

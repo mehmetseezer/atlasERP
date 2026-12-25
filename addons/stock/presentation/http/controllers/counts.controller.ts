@@ -2,7 +2,7 @@
  * Stok yönetimi · Sayım: sayım listesi ve kayıt. Kayıt ekranı: taslakta kapsam, sayılırken her
  * satıra sayılan miktar (listede olmayan ürün için yeni satır), incelemede fark listesi.
  */
-import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCount,
   CreateCount,
@@ -43,7 +43,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...gridPage(
       ctx.query,
-      rows.map((c) => ({ ...c, typeLabel: TYPE_LABEL[c.type], badge: COUNT_BADGE[c.status], day: trDate(c.countDate) })),
+      openRows(ctx.query, rows, ['draft', 'in_progress', 'review']).map((c) => ({ ...c, typeLabel: TYPE_LABEL[c.type], badge: COUNT_BADGE[c.status], day: trDate(c.countDate) })),
       [
         { value: 'number', label: 'Numara' },
         { value: 'locationPath', label: 'Lokasyon' },

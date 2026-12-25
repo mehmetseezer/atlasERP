@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  openStates,
   readPageRequest,
   tablePage,
   type CommandHandlerRegistration,
@@ -201,8 +202,8 @@ export function ticketQueryHandlers(t: HelpdeskTables) {
         t.tickets,
         {
           where: await ticketList(ctx, t, list),
-          anyOf: [await ticketScope(ctx, t), ...(grid.mine ? [[{ assignee_id: ctx.principal?.userId ?? '' }]] : [])],
-          orderBy: [['created_at', 'desc']],
+          anyOf: [await ticketScope(ctx, t)],
+          views: { mine: [{ assignee_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(TicketMachine) } }] }, orderBy: [['created_at', 'desc']],
         },
         grid,
         {

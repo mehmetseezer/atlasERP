@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Amortisman çalıştırmaları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { Money } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDepreciationRun,
   DeleteDepreciationRun,
@@ -9,7 +9,6 @@ import {
   UpdateDepreciationRun,
   PostDepreciationRun,
   DepreciationRunMachine,
-  GetDepreciationRunTimeline,
   GetDepreciationRunLines,
   type DepreciationRunDto,
   type DepreciationRunInput,
@@ -48,15 +47,6 @@ async function process(ctx: HttpRequestContext, record: DepreciationRunDto) {
   }
 }
 
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetDepreciationRunTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, [canCreate]] = await Promise.all([
@@ -67,7 +57,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...gridPage(
       ctx.query,
-      rows.map((d) => ({
+      openRows(ctx.query, rows, openStates(DepreciationRunMachine)).map((d) => ({
         id: d.id,
         cells: [d.number, d.period, money(d.total), statusLabel(d.status)],
         tone: stateTone(DepreciationRunMachine, d.status),
@@ -112,7 +102,6 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && open,
       ...flow,
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

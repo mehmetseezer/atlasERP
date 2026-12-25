@@ -256,6 +256,7 @@ export function returnQueryHandlers(deps: SalesDeps) {
       const found = await tablePage<ReturnRow>(
         deps.t.returns,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RETURN_RESOURCE) } }], open: [{ status: 'draft' }] },
           where: input.status ? { status: input.status } : {},
           anyOf: [await documentRule(ctx)],
           orderBy: [

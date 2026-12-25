@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -239,10 +240,10 @@ export function employmentQueryHandlers(table: ScopedTable<EmploymentRow>) {
     query: PageEmployments,
     access: READ,
     validate: pageInput,
-    async handle({ grid }) {
+    async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { orderBy: [['created_at', 'desc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(EmploymentMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', employeeId: 'employee_id', departmentId: 'department_id', positionId: 'position_id', managerId: 'manager_id' }
       )

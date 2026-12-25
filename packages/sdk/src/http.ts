@@ -1,4 +1,4 @@
-import type { CommandBus, QueryBus } from './messages.ts'
+import type { CommandBus, QueryBus, QueryDefinition } from './messages.ts'
 import type { PanelSlot, RenderedPanel } from './extensions.ts'
 
 /**
@@ -88,6 +88,44 @@ export interface HttpRequestContext {
   url(routeName: string, params?: Readonly<Record<string, string | number>>): string
 }
 
+/** Etkinlik sekmesinin satırı; `text` değişen alanlar, yorum ya da dosya adıdır. */
+export interface RecordTimelineItem {
+  readonly title: string
+  readonly icon: string
+  readonly text: string
+  /** İşlemi yapan; sistem işlemlerinde null */
+  readonly by: string | null
+  readonly at: string
+}
+
+/**
+ * Kayıt sayfasının ortak yan paneli (Modül Kitapçığı 02, "Kurallar" 5): Bilgi, Etkinlik ve Ekler sekmelerini
+ * host çizer. Panelin her isteğinde kayıt `read` ile okunur; kaydı göremeyen kullanıcı paneli de göremez.
+ */
+export interface RecordDefinition {
+  /** Denetim kaydındaki kaynak türü (ör. `crm.lead`) */
+  readonly type: string
+  /** Kaydı kullanıcının yetkisiyle okuyan sorgu */
+  readonly read: Pick<QueryDefinition<unknown, unknown>, 'kind' | 'name'>
+  /** Sorgunun kayıt kimliğini beklediği alan; verilmezse `id` */
+  readonly key?: string
+  /** Dosya ekleme ve kaldırma izni (liste verilirse herhangi biri); yorum yazmak için kaydı görmek yeter */
+  readonly edit: string | readonly string[]
+  /** Alan adlarını bilen modülün kendi geçmişi; verilmezse işlem adları genel sözlükten yazılır */
+  readonly timeline?: QueryDefinition<{ readonly id: string }, RecordTimelineItem[]>
+}
+
+/**
+ * Liste sayfasının görünüm seçicisi (Modül Kitapçığı 02, "Kurallar" 4). "Tümü" ve kullanıcının kaydettiği görünümler
+ * her listede bulunur; aşağıdakiler yalnızca listenin sorgusu `?mine=1` ve `?open=1` süzgecini uyguluyorsa açılır.
+ */
+export interface ListDefinition {
+  /** "Benim kayıtlarım"; metin verilirse adı odur (ör. "Onayı bende olanlar") */
+  readonly mine?: true | string
+  /** "Açık kayıtlar": işi bitmemiş kayıtlar */
+  readonly open?: true
+}
+
 export interface RouteDefinition {
   readonly method: HttpMethod
   /** Modül önekine göre yol; '/' modülün kök sayfasıdır (örn. '/notes', '/notes/:id'). */
@@ -97,6 +135,10 @@ export interface RouteDefinition {
   readonly access: RouteAccess
   /** Route dosya kabul eder mi (multipart/form-data, dosya başına en çok 5 MB). */
   readonly uploads?: boolean
+  /** Kayıt sayfası (`/…/:id`): ortak yan panel gösterilir. */
+  readonly record?: RecordDefinition | undefined
+  /** Liste sayfası: görünüm seçici gösterilir. */
+  readonly list?: ListDefinition | undefined
   handle(ctx: HttpRequestContext): HttpResponse | Promise<HttpResponse>
 }
 

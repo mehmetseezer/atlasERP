@@ -53,4 +53,6 @@ export interface ActivityAccess {
    * çağıran handler denetler.
    */
   history(resourceType: string, resourceId: string, limit?: number): Promise<HistoryEntry[]>
+  /** Oturumdaki kullanıcının açtığı kayıtların kimlikleri (denetim kaydındaki ilk işlem). Yalnızca modülün kendi türleri. */
+  openedByMe(resourceType: string): Promise<string[]>
 }

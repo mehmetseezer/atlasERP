@@ -54,7 +54,7 @@ import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates
 import { PAYMENT_RESOURCE, PAYMENT_SEQUENCES, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import { partnerNames, readSource, partnerSearch } from './invoices.ts'
-import type { LedgerRow, PaymentRow } from './rows.ts'
+import { ZERO, type LedgerRow, type PaymentRow } from './rows.ts'
 import {
   applyMatches,
   matchesOfEntry,
@@ -500,7 +500,6 @@ async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentR
 // --- Sorgular -----------------------------------------------------------------------------------
 
 /** Dağıtılmamış tutarı kalmayan ödeme; tutar para biriminin basamağıyla yazılır */
-const ZERO = ['0', '0.0', '0.00', '0.000']
 
 async function listOf(deps: FinanceDeps, ctx: Ctx, input: PaymentFilter): Promise<PaymentDto[]> {
   const [rows, partners, name, hidden] = await Promise.all([
@@ -559,6 +558,8 @@ export function paymentQueryHandlers(deps: FinanceDeps) {
       const found = await tablePage<PaymentRow>(
         deps.t.payments,
         {
+          // Açık: kesinleşmemiş ya da dağıtılmamış tutarı olan tahsilat/ödeme
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(PAYMENT_RESOURCE) } }], open: [{ status: 'draft' }, { status: 'posted', residual: { notIn: ZERO } }] },
           where: {
             direction: input.direction,
             ...(input.partnerId ? { partner_id: input.partnerId } : {}),

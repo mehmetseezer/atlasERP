@@ -146,6 +146,11 @@ Hedef komutun alan hataları, değerin geldiği alanın adıyla gösterilir. Ba�
 geçerlidir: eksik bağımlılık `module.json` dosyasına eklenir; döngü kuran ya da isteğe bağlı bağımlılığa giden erişim ve
 `contracts` dışındaki her şey reddedilir. Panel yuvası olan yerleşik ekranlar: cari, ürün, satış siparişi, satın alma siparişi, fatura.
 
+**Kayıt paneli ve liste görünümleri.** Route dosyasındaki `RECORDS` kaydı sayfaya ortak Bilgi, Etkinlik ve Ekler
+panelini, `LISTS` kaydı listeye görünüm seçiciyi ("Tümü", "Benim kayıtlarım", "Açık kayıtlar", kaydedilen görünümler)
+ekler. `mine` ve `open` yalnızca sorgu `tablePage` `views` süzgeçlerini veriyorsa bildirilir. Üretilen kayıtlarda ikisi de
+hazır gelir; elle yazılan modülde `platform-rules.e2e.test.ts` eksik sayfayı söyler.
+
 **Görünüm ve otomasyon.** Aşağıdaki bölümler tanım dosyasına ya da `--features` bayrağına JSON olarak yazılır; arayüzde aynı
 adlı bölümdedir. Kullanılmayan bölüm üretilen koda hiçbir şey eklemez.
 

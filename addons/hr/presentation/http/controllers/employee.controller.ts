@@ -14,7 +14,6 @@ import {
   ListPositions,
   ListEmployeeLinkChoices,
   GetEmployeeCustomFields,
-  GetEmployeeTimeline,
   EmployeePanel,
   DisabilityDegreeOptions,
   GetEmployeeIdentity,
@@ -80,22 +79,6 @@ async function outputs(ctx: HttpRequestContext) {
   ]
 }
 
-/** Listenin öbür görünümleri ve "yalnızca benimkiler" süzgeci */
-export function employeeViews(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
-  const mine = ctx.query.mine === '1'
-  const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
-  const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-  ]
-  return [
-    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    { text: mine ? 'Tümünü göster' : 'Yalnızca kendi kaydım', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
-  ]
-}
-/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
-export const employeeMine = <T extends { readonly userId: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>
-  ctx.query.mine === '1' ? rows.filter((d) => d.userId === ctx.userId) : rows
-
 /**
  * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
  * ile işaretli kutunun son değeri). Şirketin tanımı yoksa gönderilmez.
@@ -119,15 +102,6 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
   return { definitions, values: given ?? values, errors }
 }
 
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetEmployeeTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate], reports, departmentChoices, positionChoices] = await Promise.all([
@@ -146,7 +120,6 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PageEmployees, { grid })
   return respond.view('hr::employees/index', {
     canCreate,
-    views: employeeViews(ctx, 'index'),
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
@@ -226,7 +199,6 @@ async function form(
       canEmploy: !!record && record.stage !== 'active' && (await ctx.can('hr.employment.create')),
       canLeave: record?.stage === 'active' && (await ctx.can('hr.leave-request.create')),
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

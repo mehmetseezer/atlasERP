@@ -1,4 +1,5 @@
-import type { HttpRegistry } from '@atlas/sdk'
+import type { HttpRegistry, ListDefinition, RecordDefinition } from '@atlas/sdk'
+import { GetApprovalRequest, GetApprovalRule, GetCompany, GetCustomField, GetPaymentTerm, GetRole, GetTax, GetTaxOffice, GetUser } from '../../contracts/index.ts'
 import * as users from './controllers/users.controller.ts'
 import { roleControllers, type PermissionCatalog } from './controllers/roles.controller.ts'
 import * as companies from './controllers/companies.controller.ts'
@@ -10,6 +11,41 @@ import * as approval from './controllers/approval.controller.ts'
 import * as delegation from './controllers/delegation.controller.ts'
 import * as ws from './controllers/workspace.controller.ts'
 
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'users.index': {},
+  'roles.index': {},
+  'companies.index': {},
+  'tax-offices.index': {},
+  'banks.index': {},
+  'uoms.index': {},
+  'currencies.index': {},
+  'currency-rates.index': {},
+  'taxes.index': {},
+  'payment-terms.index': {},
+  'incoterms.index': {},
+  'sequences.index': {},
+  'custom-fields.index': {},
+  'approvals.index': {},
+  'delegations.index': {},
+  'approval-rules.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'users.show': { type: 'user', read: GetUser, edit: 'base.user.manage' },
+  'roles.show': { type: 'role', read: GetRole, edit: 'base.role.manage' },
+  'companies.show': { type: 'company', read: GetCompany, edit: 'base.company.manage' },
+  'tax-offices.show': { type: 'tax-office', read: GetTaxOffice, edit: 'base.master-data.manage' },
+  'taxes.show': { type: 'tax', read: GetTax, edit: 'base.tax.manage' },
+  'payment-terms.show': { type: 'payment-term', read: GetPaymentTerm, edit: 'base.master-data.manage' },
+  'approvals.show': { type: 'approval-request', read: GetApprovalRequest, edit: 'base.approval.read' },
+  'approval-rules.show': { type: 'approval-rule', read: GetApprovalRule, edit: 'base.approval-rule.manage' },
+  'custom-fields.show': { type: 'custom-field', read: GetCustomField, edit: 'base.custom-field.manage' },
+  // atlas:records
+}
+
 /** Sistem yönetimi ekranları: /base/... (PDF Base "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): void {
   const roles = roleControllers(catalog)
@@ -19,6 +55,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/users',
     name: 'users.index',
+    list: LISTS['users.index'],
     access: userRead,
     handle: users.index,
   })
@@ -40,6 +77,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/users/:id',
     name: 'users.show',
+    record: RECORDS['users.show'],
     access: userRead,
     handle: users.show,
   })
@@ -64,6 +102,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/roles',
     name: 'roles.index',
+    list: LISTS['roles.index'],
     access: roleRead,
     handle: roles.index,
   })
@@ -92,6 +131,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/roles/:id',
     name: 'roles.show',
+    record: RECORDS['roles.show'],
     access: roleRead,
     handle: roles.show,
   })
@@ -109,6 +149,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/companies',
     name: 'companies.index',
+    list: LISTS['companies.index'],
     access: companyRead,
     handle: companies.index,
   })
@@ -130,6 +171,7 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     method: 'GET',
     path: '/companies/:id',
     name: 'companies.show',
+    record: RECORDS['companies.show'],
     access: companyRead,
     handle: companies.show,
   })
@@ -170,7 +212,7 @@ function registerMasterDataRoutes(http: HttpRegistry): void {
     ['GET', '/uoms/:code', 'uoms.show', read, master.uomShow],
     ['POST', '/uoms/:code', 'uoms.update', manage, master.uomUpdate],
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }
 
 /** Finansal ana veri ekranları: para birimleri, döviz kurları, vergiler, ödeme ve teslim koşulları. */
@@ -205,7 +247,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     ['POST', '/payment-terms/:id', 'payment-terms.update', manage, finance.paymentTermUpdate],
     ['GET', '/incoterms', 'incoterms.index', read, finance.incoterms],
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 
   // Kurulum: numara serileri, şirket ayarları, modüller, denetim kaydı
   const sequenceManage = { permission: 'base.sequence.manage' }
@@ -214,6 +256,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/sequences',
     name: 'sequences.index',
+    list: LISTS['sequences.index'],
     access: sequenceManage,
     handle: system.sequences,
   })
@@ -251,6 +294,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/custom-fields',
     name: 'custom-fields.index',
+    list: LISTS['custom-fields.index'],
     access: fieldManage,
     handle: customFields.index,
   })
@@ -272,6 +316,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/custom-fields/:id',
     name: 'custom-fields.show',
+    record: RECORDS['custom-fields.show'],
     access: fieldManage,
     handle: customFields.show,
   })
@@ -297,6 +342,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/approvals',
     name: 'approvals.index',
+    list: LISTS['approvals.index'],
     access: approvalRead,
     handle: approval.requests,
   })
@@ -304,6 +350,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/approvals/:id',
     name: 'approvals.show',
+    record: RECORDS['approvals.show'],
     access: approvalRead,
     handle: approval.requestShow,
   })
@@ -332,6 +379,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/delegations',
     name: 'delegations.index',
+    list: LISTS['delegations.index'],
     access: approvalRead,
     handle: delegation.index,
   })
@@ -353,6 +401,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/approval-rules',
     name: 'approval-rules.index',
+    list: LISTS['approval-rules.index'],
     access: ruleManage,
     handle: approval.rules,
   })
@@ -374,6 +423,7 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     method: 'GET',
     path: '/approval-rules/:id',
     name: 'approval-rules.show',
+    record: RECORDS['approval-rules.show'],
     access: ruleManage,
     handle: approval.ruleShow,
   })

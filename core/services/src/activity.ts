@@ -3,7 +3,7 @@ import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditChanges, HistoryEntry } from '@atlas/sdk'
 import type { AuditService } from '@atlas/core-security'
-import type { FileService } from './storage.ts'
+import type { FileService, StoredFile } from './storage.ts'
 import type { NotificationService } from './notifications.ts'
 
 export type ActivityKind = 'comment' | 'note' | 'attachment'
@@ -16,6 +16,12 @@ export interface ActivityEntry {
   readonly mentions: readonly string[]
   readonly actorId: string | null
   readonly createdAt: string
+}
+
+/** Denetim kaydındaki bir işlemin zamanı ve yapanı */
+export interface ActivityStep {
+  readonly at: string
+  readonly by: string | null
 }
 
 /** Zaman çizelgesi öğesi: etkinlik kaydı veya audit'ten gelen değişiklik. */
@@ -54,7 +60,7 @@ interface Row {
   created_at: string
 }
 
-const RESOURCE_TYPE = /^[a-z][a-z0-9_-]*\.[a-z0-9_.-]+$/
+const RESOURCE_TYPE = /^[a-z][a-z0-9_-]*(\.[a-z0-9_.-]+)?$/
 const MENTION = /(?:^|[^\w@])@([A-Za-z0-9_.-]{2,64})/g
 const MAX_BODY = 10_000
 
@@ -86,7 +92,7 @@ export class ActivityService {
   }
 
   /** Kullanıcı yorumu; yazan kişi kaydı otomatik takip eder. */
-  async comment(resourceType: string, resourceId: string, body: string): Promise<ActivityEntry> {
+  async comment(resourceType: string, resourceId: string, body: string, link?: string): Promise<ActivityEntry> {
     const text = this.#body(body)
     const actor = this.#o.context.current()?.principal?.id
     return this.#o.tx.transaction(async () => {
@@ -100,9 +106,9 @@ export class ActivityService {
         }
         const resource = { type: resourceType, id: resourceId }
         const preview = text.length > 140 ? `${text.slice(0, 137)}…` : text
-        if (mentioned.length) await this.#o.notifications.notify(mentioned, { kind: 'core.mention', title: 'Bir yorumda sizden bahsedildi', body: preview, resource, mandatory: false })
+        if (mentioned.length) await this.#o.notifications.notify(mentioned, { kind: 'core.mention', title: 'Bir yorumda sizden bahsedildi', body: preview, resource, mandatory: false, ...(link ? { link } : {}) })
         const followers = (await this.followers(resourceType, resourceId)).filter((u) => !mentioned.includes(u))
-        if (followers.length) await this.#o.notifications.notify(followers, { kind: 'core.comment', title: 'Takip ettiğiniz kayda yorum yazıldı', body: preview, resource })
+        if (followers.length) await this.#o.notifications.notify(followers, { kind: 'core.comment', title: 'Takip ettiğiniz kayda yorum yazıldı', body: preview, resource, ...(link ? { link } : {}) })
       }
       return entry
     })
@@ -117,6 +123,63 @@ export class ActivityService {
   async attach(resourceType: string, resourceId: string, fileId: string): Promise<ActivityEntry> {
     const file = await this.#o.files.get(fileId)
     return this.#o.tx.transaction(() => this.#insert('attachment', resourceType, resourceId, { body: file.name, fileId }))
+  }
+
+  /** Kullanıcının açtığı kayıtlar: denetim kaydındaki ilk başarılı işlemi onun olanlar. */
+  async openedByMe(resourceType: string): Promise<string[]> {
+    const companyId = this.#o.context.requireCompanyId()
+    const me = this.#o.context.current()?.principal?.id
+    if (!me) return []
+    const rows = await this.#o.tx.connectionForRead().all<{ resource_id: string }>(
+      `SELECT DISTINCT a.resource_id FROM core_audit_log a
+        WHERE a.actor_id = ? AND a.resource_type = ? AND a.company_id = ? AND a.outcome = 'success'
+          AND NOT EXISTS (SELECT 1 FROM core_audit_log b WHERE b.resource_type = a.resource_type
+            AND b.resource_id = a.resource_id AND b.outcome = 'success' AND b.seq < a.seq)`,
+      [me, resourceType, companyId]
+    )
+    return rows.map((r) => r.resource_id)
+  }
+
+  /** Dosyayı depoya yazar ve kayda ekler; ek kaydı yazılamazsa dosya da kaydedilmez. */
+  async upload(resourceType: string, resourceId: string, input: { name: string; data: Uint8Array }): Promise<ActivityEntry> {
+    this.#company(resourceType, resourceId)
+    return this.#o.tx.transaction(async () => this.attach(resourceType, resourceId, (await this.#o.files.store(input)).id))
+  }
+
+  /** Kaydın denetim kaydındaki ilk ve son işlemi. */
+  async span(resourceType: string, resourceId: string): Promise<{ first?: ActivityStep; last?: ActivityStep }> {
+    const companyId = this.#company(resourceType, resourceId)
+    const step = async (order: 'ASC' | 'DESC'): Promise<ActivityStep | undefined> => {
+      const row = await this.#o.tx.connectionForRead().get<{ actor_id: string | null; occurred_at: string }>(
+        `SELECT actor_id, occurred_at FROM core_audit_log
+          WHERE resource_type = ? AND resource_id = ? AND company_id = ? AND outcome = 'success' ORDER BY seq ${order} LIMIT 1`,
+        [resourceType, resourceId, companyId]
+      )
+      return row && { at: row.occurred_at, by: row.actor_id ? ((await this.#o.resolveName?.(row.actor_id)) ?? null) : null }
+    }
+    const [first, last] = [await step('ASC'), await step('DESC')]
+    return first && last ? { first, last } : {}
+  }
+
+  /** Kaydın görünür ekleri, en yeni önce. */
+  async attachments(resourceType: string, resourceId: string): Promise<Array<{ id: string; file: StoredFile; by: string | null; at: string }>> {
+    const companyId = this.#company(resourceType, resourceId)
+    const rows = await this.#o.tx
+      .connectionForRead()
+      .all<Row>(
+        `SELECT id, kind, body, file_id, mentions, actor_id, created_at FROM core_activity
+          WHERE company_id = ? AND resource_type = ? AND resource_id = ? AND kind = 'attachment' AND hidden_at IS NULL
+          ORDER BY created_at DESC, id DESC`,
+        [companyId, resourceType, resourceId]
+      )
+    return Promise.all(
+      rows.map(async (r) => ({
+        id: r.id,
+        file: await this.#o.files.get(r.file_id!),
+        by: r.actor_id ? ((await this.#o.resolveName?.(r.actor_id)) ?? null) : null,
+        at: r.created_at,
+      }))
+    )
   }
 
   /** Yorumu veya eki gizler (silinmez). Ek gizlenirse dosyası da gizlenir. */

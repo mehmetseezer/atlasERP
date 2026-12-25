@@ -17,6 +17,8 @@ export interface PageRequest {
   readonly ids?: readonly string[]
   /** Yalnızca oturumdaki kullanıcının kayıtları */
   readonly mine?: boolean
+  /** Yalnızca açık (işi bitmemiş) kayıtlar */
+  readonly open?: boolean
 }
 export interface PageResult<T> {
   readonly rows: T[]
@@ -35,7 +37,7 @@ export interface ListField {
 const FIRST: PageRequest = { page: 1, perPage: 50 }
 const fold = (value: string) => value.trim().toLocaleLowerCase('tr')
 
-/** `?qf=&q=&page=&perPage=&mine=1` */
+/** `?qf=&q=&page=&perPage=&mine=1&open=1` */
 export function pageRequest(query: Readonly<Record<string, unknown>>, fields: readonly ListField[]): PageRequest {
   const term = typeof query.q === 'string' ? query.q.trim().slice(0, 200) : ''
   const field = fields.find((f) => f.value === query.qf) ?? fields[0]
@@ -47,11 +49,12 @@ export function pageRequest(query: Readonly<Record<string, unknown>>, fields: re
     ...(term && field ? { field: field.value, term } : {}),
     ...(term && field?.options ? { ids: field.options.filter((o) => fold(o.label).startsWith(fold(term))).map((o) => o.value) } : {}),
     ...(query.mine === '1' ? { mine: true } : {}),
+    ...(query.open === '1' ? { open: true } : {}),
   }
 }
 
 export function pageGrid<T, V>(request: PageRequest, result: PageResult<T>, fields: readonly ListField[], view: (row: T) => V): { rows: V[]; grid: Grid } {
-  return { rows: result.rows.map(view), grid: gridOf({ total: result.total, page: result.page, perPage: request.perPage, filtered: !!request.term }, fields) }
+  return { rows: result.rows.map(view), grid: gridOf({ total: result.total, page: result.page, perPage: request.perPage, filtered: !!(request.term || request.mine || request.open) }, fields) }
 }
 
 /** Sorgu girdisindeki `grid`; verilmezse ilk sayfa. */
@@ -63,8 +66,9 @@ export function readPageRequest(r: InputReader): PageRequest {
   const term = g.text('term')
   const ids = g.has('ids') ? g.list('ids', { max: Number.MAX_SAFE_INTEGER }) : undefined
   const mine = g.bool('mine')
+  const open = g.bool('open')
   r.absorb('grid', g)
-  return { page, perPage, ...(field && term ? { field, term } : {}), ...(field && term && ids ? { ids } : {}), ...(mine ? { mine } : {}) }
+  return { page, perPage, ...(field && term ? { field, term } : {}), ...(field && term && ids ? { ids } : {}), ...(mine ? { mine } : {}), ...(open ? { open } : {}) }
 }
 
 /** Yalnızca `grid` alan sayfa sorgularının `validate` işlevi */
@@ -80,10 +84,20 @@ export type PageColumns<R extends TableRow> = Readonly<
   Record<string, (keyof R & string) | ((search: { readonly term: string; readonly ids: readonly string[] }) => ReadonlyArray<TableFilter<R>> | Promise<ReadonlyArray<TableFilter<R>>>)>
 >
 
+type ViewFilter<R extends TableRow> = ReadonlyArray<TableFilter<R>> | (() => Promise<ReadonlyArray<TableFilter<R>>>)
+
+/** Hazır görünümlerin süzgeçleri; herhangi biri tutan kayıt gelir. İşlev yalnızca görünüm seçilince çalışır. */
+export interface PageViews<R extends TableRow> {
+  /** `grid.mine`: kullanıcının kayıtları. Sahip kolonu yoksa `ctx.activity.openedByMe` ile bulunur. */
+  readonly mine?: ViewFilter<R>
+  /** `grid.open`: işi bitmemiş kayıtlar */
+  readonly open?: ViewFilter<R>
+}
+
 /** Sorgunun istenen sayfası. Sıralamanın sonuna `id` eklenir; eşit değerler sayfalar arasında yer değiştirmez. */
 export async function tablePage<R extends TableRow & { id: string }>(
   table: Pick<ScopedTable<R>, 'select' | 'total'>,
-  query: Omit<TableQuery<R>, 'limit' | 'offset'>,
+  { views, ...query }: Omit<TableQuery<R>, 'limit' | 'offset'> & { readonly views?: PageViews<R> },
   request: PageRequest,
   columns: PageColumns<R>
 ): Promise<PageResult<R>> {
@@ -93,7 +107,10 @@ export async function tablePage<R extends TableRow & { id: string }>(
     typeof column === 'function'
       ? await column({ term, ids: request.ids ?? [] })
       : [{ [column ?? '']: request.ids ? { in: request.ids } : { startsWith: term } } as unknown as TableFilter<R>]
-  const filtered = column ? { ...query, anyOf: [...(query.anyOf ?? []), group] } : query
+  const chosen: Array<ReadonlyArray<TableFilter<R>>> = []
+  for (const view of [request.mine ? views?.mine : undefined, request.open ? views?.open : undefined])
+    if (view) chosen.push(typeof view === 'function' ? await view() : view)
+  const filtered = { ...query, anyOf: [...(query.anyOf ?? []), ...chosen, ...(column ? [group] : [])] }
   const total = await table.total(filtered)
   const page = Math.min(request.page, Math.max(1, Math.ceil(total / request.perPage)))
   const order = query.orderBy ?? []

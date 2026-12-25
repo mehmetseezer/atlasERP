@@ -1,4 +1,4 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as team from './controllers/team.controller.ts'
@@ -11,7 +11,38 @@ import * as ticketReply from './controllers/ticket-reply.controller.ts'
 import * as ticket from './controllers/ticket.controller.ts'
 import * as ticketReports from './controllers/ticket-reports.controller.ts'
 import * as ticketBoard from './controllers/ticket-board.controller.ts'
+import { GetTeam } from '../../contracts/team.ts'
+import { GetTeamMember } from '../../contracts/team-member.ts'
+import { GetCategory } from '../../contracts/category.ts'
+import { GetSlaPolicy } from '../../contracts/sla-policy.ts'
+import { GetMacro } from '../../contracts/macro.ts'
+import { GetMailbox } from '../../contracts/mailbox.ts'
+import { GetTicket, GetTicketTimeline } from '../../contracts/ticket.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'teams.index': {},
+  'team-members.index': {},
+  'categories.index': {},
+  'sla-policies.index': {},
+  'macros.index': {},
+  'mailboxes.index': {},
+  'tickets.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'teams.show': { type: 'helpdesk.team', read: GetTeam, edit: 'helpdesk.team.update' },
+  'team-members.show': { type: 'helpdesk.team-member', read: GetTeamMember, edit: 'helpdesk.team-member.update' },
+  'categories.show': { type: 'helpdesk.category', read: GetCategory, edit: 'helpdesk.category.update' },
+  'sla-policies.show': { type: 'helpdesk.sla-policy', read: GetSlaPolicy, edit: 'helpdesk.sla-policy.update' },
+  'macros.show': { type: 'helpdesk.macro', read: GetMacro, edit: 'helpdesk.macro.update' },
+  'mailboxes.show': { type: 'helpdesk.mailbox', read: GetMailbox, edit: 'helpdesk.mailbox.update' },
+  'tickets.show': { type: 'helpdesk.ticket', read: GetTicket, edit: 'helpdesk.ticket.update', timeline: GetTicketTimeline },
+  // atlas:records
+}
 
 /** Destek ekranları: /helpdesk/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -92,5 +123,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/tickets/:id/messages/:messageId/resend', 'tickets.resend', p('helpdesk.ticket.reply'), ticketReply.resend],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

@@ -34,6 +34,15 @@ function reach(edges: ReadonlyArray<readonly [string, string]>, start: string, w
   return seen
 }
 
+/** İşi bitmemiş durumlar: ileri bir duruma geçebilen her durum. Bitmiş kayıt en çok geri açılabilir. */
+export function openStates<S extends string>(machine: {
+  readonly states: ReadonlyArray<{ readonly id: S }>
+  readonly transitions: ReadonlyArray<{ readonly from: readonly S[]; readonly to: S }>
+}): S[] {
+  const order = machine.states.map((s) => s.id)
+  return order.filter((id, i) => machine.transitions.some((t) => t.from.includes(id) && order.indexOf(t.to) > i))
+}
+
 export function processSteps(machine: ProcessMachine, status: string): ProcessStep[] {
   const { states, initial } = machine
   const current = states.findIndex((s) => s.id === status)

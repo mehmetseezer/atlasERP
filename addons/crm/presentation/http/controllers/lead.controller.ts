@@ -17,7 +17,6 @@ import {
   ListStages,
   ListLeadLinkChoices,
   GetLeadCustomFields,
-  GetLeadTimeline,
   PageLeads,
   type LeadDto,
   type LeadInput,
@@ -113,22 +112,6 @@ async function outputs(ctx: HttpRequestContext) {
   ]
 }
 
-/** Listenin öbür görünümleri ve "yalnızca benimkiler" süzgeci */
-export function leadViews(ctx: HttpRequestContext, current: 'index' | 'board' | 'calendar') {
-  const mine = ctx.query.mine === '1'
-  const href = (name: string, own: boolean) => `${ctx.url(`${PREFIX}.${name}`)}${own ? '?mine=1' : ''}`
-  const views = [
-    { name: 'index', text: 'Liste', icon: 'ti ti-list' },
-  ]
-  return [
-    ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
-  ]
-}
-/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
-export const leadMine = <T extends { readonly ownerId: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>
-  ctx.query.mine === '1' ? rows.filter((d) => d.ownerId === ctx.userId) : rows
-
 /**
  * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
  * ile işaretli kutunun son değeri). Şirketin tanımı yoksa gönderilmez.
@@ -152,15 +135,6 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
   return { definitions, values: given ?? values, errors }
 }
 
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetLeadTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 /** Hızlı süzgecin alanları */
 const FIELDS = [
@@ -181,7 +155,6 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PageLeads, { grid })
   return respond.view('crm::leads/index', {
     canCreate,
-    views: leadViews(ctx, 'index'),
     reports,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
@@ -244,7 +217,6 @@ async function form(
       ...flow,
       duplicates: record ? await leadDuplicates(ctx, record) : null,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

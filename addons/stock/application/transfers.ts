@@ -776,8 +776,12 @@ export function transferQueryHandlers(deps: StockDeps) {
       r.done()
       return value
     },
-    async handle(input) {
-      const query = { where: matching(input), orderBy: BY_DATE }
+    async handle(input, ctx) {
+      const query = {
+        where: matching(input),
+        orderBy: BY_DATE,
+        views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(TRANSFER_RESOURCE) } }], open: [{ status: { in: ['draft', 'waiting', 'ready'] as const } }] },
+      }
       const found = await tablePage<TransferRow>(deps.t.transfers, query, input.grid, { number: 'number', sourceNo: 'source_no' })
       return { ...found, rows: await summaries(found.rows) }
     },

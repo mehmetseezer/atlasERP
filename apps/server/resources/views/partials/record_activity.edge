@@ -1,0 +1,24 @@
+{{-- Kayıt paneli · Etkinlik. Veri: base, items [{ icon, title, text, time }], following, error, draft --}}
+<turbo-frame id="record-activity">
+  <div class="ax-ctxp__sec">
+    <form method="POST" action="{{ base }}/comments">
+      {{ csrfField() }}
+      @!component('ui::components/textarea', { name: 'body', id: 'record-comment', label: 'Yorum', rows: 3, value: draft || '', error: error, placeholder: 'Bu kayıtla ilgili notunuz' })
+      <div style="display: flex; gap: 8px; margin-top: 8px">
+        @!component('ui::components/button', { text: 'Yorum ekle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-message' })
+        <button type="submit" form="record-follow" class="ax-btn ax-btn--subtle ax-btn--sm"><i class="ti {{ following ? 'ti-bell-off' : 'ti-bell' }}" aria-hidden="true"></i>{{ following ? 'Takibi bırak' : 'Takip et' }}</button>
+      </div>
+    </form>
+    <form id="record-follow" method="POST" action="{{ base }}/follow" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="on" value="{{ following ? '0' : '1' }}" />
+    </form>
+  </div>
+  <div class="ax-ctxp__sec">
+    @if(items.length)
+      @!component('ui::components/timeline', { items: items })
+    @else
+      <span class="ax-muted">Henüz etkinlik yok.</span>
+    @end
+  </div>
+</turbo-frame>

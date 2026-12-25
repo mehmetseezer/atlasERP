@@ -1,4 +1,5 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetAccount, GetJournalEntry, GetPostingEvent } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
@@ -10,6 +11,26 @@ import * as reports from './controllers/reports.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as vatOffsets from './controllers/vat-offsets.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'accounts.index': {},
+  'entries.index': { mine: true, open: true },
+  'reversals.index': {},
+  'mapping.index': {},
+  'postings.index': {},
+  'vat-offsets.index': {},
+  'cost-centers.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'accounts.show': { type: 'accounting.account', read: GetAccount, edit: 'accounting.account.manage' },
+  'entries.show': { type: 'accounting.entry', read: GetJournalEntry, edit: 'accounting.entry.create' },
+  'postings.show': { type: 'accounting.posting-event', read: GetPostingEvent, edit: 'accounting.entry.create' },
+  // atlas:records
+}
 
 /** Genel muhasebe ekranları: /accounting/... (Modül Kitapçığı accounting, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -84,5 +105,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/settings', 'settings.update', p('accounting.settings.manage'), settings.update],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

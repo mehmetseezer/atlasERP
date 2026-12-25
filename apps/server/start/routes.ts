@@ -31,6 +31,8 @@ import { routeHandler } from '../http/module_routes.ts'
 import { uploadRoutes } from '../http/upload_routes.ts'
 import transmit from '@adonisjs/transmit/services/main'
 import { registerNotificationRoutes } from '../http/notification_routes.ts'
+import { registerListViewRoutes } from '../http/list_views.ts'
+import { registerRecordRoutes } from '../http/record_routes.ts'
 import { registerApiTokenRoutes } from '../http/api_token_routes.ts'
 import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
@@ -162,6 +164,8 @@ router
   .as('logout')
 
 registerNotificationRoutes()
+registerRecordRoutes()
+registerListViewRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()
 // @atlas/cli yalnızca geliştirme bağımlılığıdır; kapalıyken hiç yüklenmez.

@@ -44,9 +44,13 @@ export function gridPage<R extends object>(
   const currentPage = Math.min(Math.max(1, Number.isFinite(page) ? page : 1), lastPage)
   return {
     rows: found.slice((currentPage - 1) * perPage, currentPage * perPage),
-    grid: gridOf({ total, page: currentPage, perPage, filtered: term !== '' }, fields),
+    grid: gridOf({ total, page: currentPage, perPage, filtered: term !== '' || query.mine === '1' || query.open === '1' }, fields),
   }
 }
+
+/** Bellekte süzülen durumlu listede "Açık kayıtlar" görünümü (`?open=1`) */
+export const openRows = <R extends { readonly status: string }>(query: Readonly<Record<string, unknown>>, rows: readonly R[], open: readonly string[]): readonly R[] =>
+  query.open === '1' ? rows.filter((r) => open.includes(r.status)) : rows
 
 /** Süzülmüş ve sayfalanmış listenin tablo bileşenine giden durumu */
 export function gridOf(

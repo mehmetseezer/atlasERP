@@ -397,6 +397,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         files,
         audit,
         notifications,
+        resolveMention: async (handle) =>
+          (await container.resolve(SecurityTokens.IdentityBridge).findMember(handle, context.requireCompanyId()))?.id,
         resolveName: async (userId) => (await container.resolve(SecurityTokens.IdentityBridge).user(userId))?.name,
       })
       container.register(ServicesTokens.Cache, { useValue: cache })

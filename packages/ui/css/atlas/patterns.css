@@ -283,6 +283,11 @@ a.ax-apane__tab:hover::after {
 .ax-viewsel__btn:hover {
   background: var(--ax-hover);
 }
+.ax-viewsel__form {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+}
 .ax-viewsel .ax-menu {
   position: absolute;
   top: calc(100% + 4px);

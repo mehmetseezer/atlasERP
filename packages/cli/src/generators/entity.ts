@@ -501,10 +501,23 @@ function describe(o: Target): Entity {
       path: 'presentation/http/routes.ts',
       marker: 'imports',
       lines: [
+        `import { Get${c.pascal}${features.timeline ? `, ${featureTpl.timelineQuery(c)}` : ''} } from '../../contracts/${c.name}.ts'`,
         `import * as ${c.camel} from './controllers/${c.name}.controller.ts'`,
         ...(c.output.export ? [`import * as ${c.camel}Reports from './controllers/${c.name}-reports.controller.ts'`] : []),
         ...(board ? [`import * as ${c.camel}Board from './controllers/${c.name}-board.controller.ts'`] : []),
         ...(calendar ? [`import * as ${c.camel}Calendar from './controllers/${c.name}-calendar.controller.ts'`] : []),
+      ],
+    },
+    {
+      path: 'presentation/http/routes.ts',
+      marker: 'lists',
+      lines: [`'${c.plural}.index': ${tpl.listDefinition(c)},`],
+    },
+    {
+      path: 'presentation/http/routes.ts',
+      marker: 'records',
+      lines: [
+        `'${c.plural}.show': { type: ${q(`${c.module.id}.${c.name}`)}, read: Get${c.pascal}, edit: ${q(perm('update'))}${features.timeline ? `, timeline: ${featureTpl.timelineQuery(c)}` : ''} },`,
       ],
     },
     {
