@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Ekipman' : 'Yeni ekipman', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+    groups: [...(links.report ? [{ caption: 'Bildirim', items: [{ text: 'Arıza bildir', icon: 'ti ti-alert-triangle', href: links.report }] }] : []), ...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
@@ -34,8 +34,16 @@
           @!component('ui::components/input', { name: 'location', label: 'Yer', value: values.location, error: err('location'), readonly: !editable })
           @!component('ui::components/select', { name: 'criticality', label: 'Kritiklik', value: values.criticality, error: err('criticality'), required: true, options: options.criticality, disabled: !editable })
           @!component('ui::components/select', { name: 'teamId', label: 'Sorumlu ekip', value: values.teamId, error: err('teamId'), options: options.teamId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, error: err('workcenterId'), readonly: !editable })
-          @!component('ui::components/input', { name: 'assetId', label: 'Sabit kıymet', value: values.assetId, error: err('assetId'), readonly: !editable })
+          @if(options.workcenterId)
+            @!component('ui::components/select', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, error: err('workcenterId'), options: options.workcenterId, searchable: true, hint: 'Ekipman durunca iş merkezi de durur.', disabled: !editable })
+          @elseif(values.workcenterId)
+            <input type="hidden" name="workcenterId" value="{{ values.workcenterId }}" />
+          @end
+          @if(options.assetId)
+            @!component('ui::components/select', { name: 'assetId', label: 'Sabit kıymet', value: values.assetId, error: err('assetId'), options: options.assetId, searchable: true, disabled: !editable })
+          @elseif(values.assetId)
+            <input type="hidden" name="assetId" value="{{ values.assetId }}" />
+          @end
           @!component('ui::components/input', { name: 'manufacturer', label: 'Üretici', value: values.manufacturer, error: err('manufacturer'), readonly: !editable })
           @!component('ui::components/input', { name: 'model', label: 'Model', value: values.model, error: err('model'), readonly: !editable })
           @!component('ui::components/input', { name: 'serialNo', label: 'Seri no', value: values.serialNo, error: err('serialNo'), readonly: !editable })

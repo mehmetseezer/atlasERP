@@ -10,6 +10,7 @@ import {
   PausePlan,
   ResumePlan,
   PlanMachine,
+  RunPlans,
   PlanBasisOptions,
   PlanIntervalUnitOptions,
   PlanPriorityOptions,
@@ -121,14 +122,22 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PagePlans, { grid })
   return respond.view('maintenance::plans/index', {
     canCreate,
+    canRun: await ctx.can('maintenance.plan.run'),
+    ran: str(ctx.query.ran),
     reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
       cells: [d.name, optionLabel(equipmentChoices, d.equipmentId), optionLabel(PlanBasisOptions, d.basis), d.intervalCount === null ? '' : String(d.intervalCount), optionLabel(PlanIntervalUnitOptions, d.intervalUnit), dmy(d.nextDueOn), statusLabel(d.status)],
       tone: stateTone(PlanMachine, d.status),
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { create: ctx.url(`${PREFIX}.new`), run: ctx.url(`${PREFIX}.run`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
+}
+
+/** Günü ya da eşiği gelen planların iş emirlerini hemen açar. */
+export async function run(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { opened } = await ctx.commands.dispatch(RunPlans, {})
+  return respond.redirect(`${ctx.url(`${PREFIX}.index`)}?ran=${opened.length}`)
 }
 
 interface Values {

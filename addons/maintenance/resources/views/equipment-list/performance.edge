@@ -1,0 +1,68 @@
+{{-- Bakım · Ekipman performansı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ekipman performansı', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Ekipman performansı', breadcrumbs: [{ label: 'Bakım' }, { label: 'Raporlar' }, { label: 'Ekipman performansı' }], meta: [{ text: count + ' ekipman' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @component('ui::components/field_group', { title: 'Süzgeç' })
+          @!component('ui::components/select', { name: 'teamId', label: 'Ekip', value: values.teamId, options: [{ value: '', label: 'Tümü' }, ...teams], searchable: teams.length > 10 })
+          @!component('ui::components/select', { name: 'typeId', label: 'Ekipman türü', value: values.typeId, options: [{ value: '', label: 'Tümü' }, ...types], searchable: types.length > 10 })
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ekipman</th>
+        <th scope="col" class="ax-num">Arıza</th>
+        <th scope="col" class="ax-num">Arıza duruşu</th>
+        <th scope="col" class="ax-num">Planlı bakım</th>
+        <th scope="col" class="ax-num" title="Arızalar arası ortalama çalışma süresi">MTBF</th>
+        <th scope="col" class="ax-num" title="Ortalama onarım süresi">MTTR</th>
+        <th scope="col" class="ax-num" title="Hedef tarihinde ya da önce biten planlı bakımların payı">Plan uyumu</th>
+        <th scope="col" class="ax-num">İşçilik</th>
+        <th scope="col" class="ax-num">Parça</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.code }}</a>
+            @else
+              {{ r.code }}
+            @end
+          </td>
+          @each(c in r.cells)
+            <td>{{ c }}</td>
+          @end
+          @each(c in r.numbers)
+            <td class="ax-num" style="white-space: nowrap">{{ c }}</td>
+          @end
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">MTBF: arızalar arası ortalama çalışma süresi (7 gün 24 saat üzerinden). MTTR: ortalama onarım süresi. Tutarlar şirket para birimindedir.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu ölçütlerle ekipman yok', description: 'Dönemi genişletin ya da süzgeçleri kaldırıp "Uygula" düğmesine basın.' })
+  @end
+@end

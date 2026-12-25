@@ -23,6 +23,7 @@ import {
   type EquipmentInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
 
 const PREFIX = 'equipment-list'
 const can = (ctx: HttpRequestContext) =>
@@ -101,8 +102,9 @@ async function process(ctx: HttpRequestContext, record: EquipmentDto) {
 
 /** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
 async function outputs(ctx: HttpRequestContext) {
-  const [canExport] = await Promise.all([ctx.can('maintenance.equipment.export')])
+  const [canReport, canExport] = await Promise.all([ctx.can('maintenance.equipment.report'), ctx.can('maintenance.equipment.export')])
   return [
+    ...(canReport ? [{ text: 'Ekipman performansı', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.performance`) }] : []),
     ...(canExport
       ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
@@ -204,6 +206,8 @@ async function form(
         parentId: withCurrent(equipmentChoices, values.parentId),
         criticality: EquipmentCriticalityOptions,
         teamId: withCurrent(teamChoices, values.teamId),
+        workcenterId: await outsideOptions(ctx, 'workcenter', values.workcenterId),
+        assetId: await outsideOptions(ctx, 'asset', values.assetId),
       },
       editable: record ? canUpdate && open : canCreate,
       system: record ? { downReason: record.downReason } : {},
@@ -218,6 +222,7 @@ async function form(
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        report: record && record.status !== 'retired' && (await ctx.can('maintenance.request.create')) ? `${ctx.url('requests.new')}?equipmentId=${record.id}` : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },

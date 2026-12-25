@@ -8,6 +8,7 @@ import {
 } from '@atlas/sdk'
 import {
   GetMaintenanceSettings,
+  HasVerifyStep,
   UpdateMaintenanceSettings,
   type MaintenanceSettingsDueBasis,
   type MaintenanceSettingsDto,
@@ -72,6 +73,12 @@ export const getSettings = (
   query: GetMaintenanceSettings,
   access: MANAGE,
   handle: () => loadSettings(table),
+})
+
+export const hasVerifyStep = (table: ScopedTable<SettingsRow>): QueryHandlerRegistration<Record<string, never>, boolean> => ({
+  query: HasVerifyStep,
+  access: { permission: 'maintenance.work-order.read' },
+  handle: async () => (await loadSettings(table)).verifyStep,
 })
 
 export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerRegistration<Input, MaintenanceSettingsDto> {

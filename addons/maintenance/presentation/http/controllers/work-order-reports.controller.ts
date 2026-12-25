@@ -21,6 +21,7 @@ import {
   type WorkOrderReportId,
   type WorkOrderReportInput,
 } from '../../../contracts/index.ts'
+import { moment } from '../outside.ts'
 
 const PREFIX = 'work-orders'
 interface Option {
@@ -107,8 +108,8 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Bakım planı', listed: false, text: (d) => labelOf(o.planId, d.planId) },
   { label: 'Hedef tarih', listed: false, text: (d) => dmy(d.dueOn) },
   { label: 'Kaynak iş emri', listed: false, text: (d) => labelOf(o.sourceId, d.sourceId) },
-  { label: 'Gerçekleşen başlangıç', listed: false, text: (d) => dmy(d.actualStart) },
-  { label: 'Gerçekleşen bitiş', listed: false, text: (d) => dmy(d.actualEnd) },
+  { label: 'Gerçekleşen başlangıç', listed: false, text: (d) => moment(d.actualStart) },
+  { label: 'Gerçekleşen bitiş', listed: false, text: (d) => moment(d.actualEnd) },
   { label: 'Duruş (dk)', listed: false, digits: 0, text: (d) => String(d.downtimeMinutes ?? '') },
   { label: 'İşçilik (dk)', listed: false, digits: 0, text: (d) => String(d.laborMinutes ?? '') },
   { label: 'İşçilik maliyeti', listed: false, digits: 2, text: (d) => d.laborCost ?? '' },

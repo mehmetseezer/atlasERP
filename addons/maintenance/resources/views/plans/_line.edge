@@ -1,10 +1,15 @@
 {{-- Bakım planı satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
 <tr>
+  @if(lines.options.variantId)
+    <td>
+      @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, size: 'sm', error: err('lines.' + i + '.variantId'), options: lines.options.variantId, searchable: true })
+    </td>
+  @end
   <td>
     <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
-    @!component('ui::components/input', { name: 'l' + i + '_variantId', value: l.variantId, size: 'sm', error: err('lines.' + i + '.variantId'), attributes: { 'aria-label': 'Stok ürünü' } })
-  </td>
-  <td>
+    @if(!lines.options.variantId)
+      <input type="hidden" name="l{{ i }}_variantId" value="{{ l.variantId }}" />
+    @end
     @!component('ui::components/input', { name: 'l' + i + '_partName', value: l.partName, size: 'sm', error: err('lines.' + i + '.partName'), attributes: { 'aria-label': 'Parça' } })
   </td>
   <td class="ax-num">

@@ -2,6 +2,7 @@
 import { type HttpRequestContext } from '@atlas/sdk'
 import { type PlanLineDto, type PlanLineInput } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
 
 export interface LineValues {
   id: string
@@ -57,9 +58,17 @@ export const lineValues = (lines: readonly PlanLineDto[]): LineValues[] =>
     qty: l.qty,
   }))
 
+/** Listede olmayan (pasif ya da okunamayan) kayıtlı ürün kaydederken silinmesin diye eklenir. */
+async function productOptions(ctx: HttpRequestContext, lines: readonly LineValues[]) {
+  const options = await outsideOptions(ctx, 'product')
+  if (!options) return null
+  const missing = lines.filter((l) => l.variantId && !options.some((o) => o.value === l.variantId))
+  return [...options, ...missing.map((l) => ({ value: l.variantId, label: l.partName || 'Listede olmayan ürün' }))]
+}
+
 /** Satır tablosunun ekran verisi: düzenlenebilir belgede form satırları, değilse metin hücreleri. */
 export async function lineScreen(
-  _ctx: HttpRequestContext,
+  ctx: HttpRequestContext,
   values: LineValues[],
   saved: readonly PlanLineDto[],
   editable: boolean
@@ -70,7 +79,8 @@ export async function lineScreen(
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [l.variantId, l.partName, num(l.qty)]),
-    options: {},
+    cells: saved.map((l) => [l.partName, num(l.qty)]),
+    /** Stok kurulu değilse null: parça yalnızca adıyla yazılır */
+    options: { variantId: await productOptions(ctx, values) },
   }
 }

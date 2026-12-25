@@ -12,6 +12,7 @@ import * as checklist from './controllers/checklist.controller.ts'
 import { GetEquipment, GetEquipmentTimeline } from '../../contracts/equipment.ts'
 import * as equipment from './controllers/equipment.controller.ts'
 import * as equipmentReports from './controllers/equipment-reports.controller.ts'
+import * as performance from './controllers/performance.controller.ts'
 import { GetMeter } from '../../contracts/meter.ts'
 import * as meter from './controllers/meter.controller.ts'
 import * as meterReports from './controllers/meter-reports.controller.ts'
@@ -23,6 +24,7 @@ import * as plan from './controllers/plan.controller.ts'
 import * as planReports from './controllers/plan-reports.controller.ts'
 import { GetWorkOrder, GetWorkOrderTimeline } from '../../contracts/work-order.ts'
 import * as workOrder from './controllers/work-order.controller.ts'
+import * as workOrderExecution from './controllers/work-order-execution.controller.ts'
 import * as workOrderReports from './controllers/work-order-reports.controller.ts'
 import * as workOrderBoard from './controllers/work-order-board.controller.ts'
 import * as workOrderCalendar from './controllers/work-order-calendar.controller.ts'
@@ -103,6 +105,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/equipment-list', 'equipment-list.index', p('maintenance.equipment.read'), equipment.index],
     ['GET', '/equipment-list/new', 'equipment-list.new', p('maintenance.equipment.create'), equipment.create],
     ['GET', '/equipment-list/export', 'equipment-list.export', p('maintenance.equipment.export'), equipmentReports.exportAll],
+    ['GET', '/equipment-list/performance', 'equipment-list.performance', p('maintenance.equipment.report'), performance.show],
+    ['GET', '/equipment-list/performance/export', 'equipment-list.performance-export', p('maintenance.equipment.report'), performance.exportCsv],
     ['POST', '/equipment-list', 'equipment-list.store', p('maintenance.equipment.create'), equipment.store],
     ['GET', '/equipment-list/:id', 'equipment-list.show', p('maintenance.equipment.read'), equipment.show],
     ['POST', '/equipment-list/:id', 'equipment-list.update', p('maintenance.equipment.update'), equipment.update],
@@ -132,6 +136,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/plans', 'plans.index', p('maintenance.plan.read'), plan.index],
     ['GET', '/plans/new', 'plans.new', p('maintenance.plan.create'), plan.create],
     ['GET', '/plans/export', 'plans.export', p('maintenance.plan.export'), planReports.exportAll],
+    ['POST', '/plans/run', 'plans.run', p('maintenance.plan.run'), plan.run],
     ['POST', '/plans', 'plans.store', p('maintenance.plan.create'), plan.store],
     ['GET', '/plans/:id', 'plans.show', p('maintenance.plan.read'), plan.show],
     ['POST', '/plans/:id', 'plans.update', p('maintenance.plan.update'), plan.update],
@@ -151,6 +156,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/work-orders/:id', 'work-orders.update', p('maintenance.work-order.update'), workOrder.update],
     ['GET', '/work-orders/:id/delete', 'work-orders.delete', p('maintenance.work-order.delete'), workOrder.confirmDelete],
     ['POST', '/work-orders/:id/delete', 'work-orders.destroy', p('maintenance.work-order.delete'), workOrder.destroy],
+    ['POST', '/work-orders/:id/checks', 'work-orders.checks', p('maintenance.work-order.execute'), workOrderExecution.saveChecks],
+    ['POST', '/work-orders/:id/parts', 'work-orders.parts', p('maintenance.work-order.execute'), workOrderExecution.parts],
+    ['POST', '/work-orders/:id/labor', 'work-orders.labor', p('maintenance.work-order.execute'), workOrderExecution.labor],
+    ['POST', '/work-orders/:id/follow-up', 'work-orders.follow-up', p('maintenance.work-order.create'), workOrderExecution.followUp],
     ['POST', '/work-orders/:id/schedule', 'work-orders.schedule', p('maintenance.work-order.schedule'), workOrder.act('schedule')],
     ['POST', '/work-orders/:id/start', 'work-orders.start', p('maintenance.work-order.start'), workOrder.act('start')],
     ['POST', '/work-orders/:id/wait', 'work-orders.wait', p('maintenance.work-order.wait'), workOrder.act('wait')],

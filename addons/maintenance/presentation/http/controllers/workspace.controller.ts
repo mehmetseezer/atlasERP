@@ -1,6 +1,6 @@
-/** Bakım · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListChecklists, ListEquipmentList, ListEquipmentTypes, ListFailureCodes, ListMeterReadings, ListMeters, ListPlans, ListRequests, ListTeams, ListWorkOrders } from '../../../contracts/index.ts'
+/** Bakım · Çalışma alanı: duran ekipman, geciken bakım, bekleyen bildirim ve kişinin iş emirleri. */
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { ListEquipmentList, ListRequests, ListWorkOrders, WorkOrderMachine, WorkOrderPriorityOptions } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -8,74 +8,66 @@ interface Tile {
   value: string
   icon: string
   href: string
+  color?: string
 }
+const MY_ORDERS = 15
+const ACTIVE = ['draft', 'scheduled', 'in_progress', 'waiting_parts']
+const PRIORITY = WorkOrderPriorityOptions.map((o) => o.value as string)
+const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
-  if (await ctx.can('maintenance.equipment-type.read')) {
-    const href = ctx.url('equipment-types.index')
-    const count = (await ctx.queries.ask(ListEquipmentTypes, {})).length
-    tiles.push({ title: 'Ekipman türleri', value: String(count), icon: 'ti ti-category', href })
-    links.push({ label: 'Ekipman türleri', href })
-  }
-  if (await ctx.can('maintenance.failure-code.read')) {
-    const href = ctx.url('failure-codes.index')
-    const count = (await ctx.queries.ask(ListFailureCodes, {})).length
-    tiles.push({ title: 'Arıza kodları', value: String(count), icon: 'ti ti-tag', href })
-    links.push({ label: 'Arıza kodları', href })
-  }
-  if (await ctx.can('maintenance.team.read')) {
-    const href = ctx.url('teams.index')
-    const count = (await ctx.queries.ask(ListTeams, {})).length
-    tiles.push({ title: 'Bakım ekipleri', value: String(count), icon: 'ti ti-users', href })
-    links.push({ label: 'Bakım ekipleri', href })
-  }
-  if (await ctx.can('maintenance.checklist.read')) {
-    const href = ctx.url('checklists.index')
-    const count = (await ctx.queries.ask(ListChecklists, {})).length
-    tiles.push({ title: 'Kontrol listeleri', value: String(count), icon: 'ti ti-checklist', href })
-    links.push({ label: 'Kontrol listeleri', href })
-  }
+  let mine: Array<{ href: string; number: string; subject: string; equipment: string; priority: string; status: string; date: string; late: boolean }> = []
+  let stopped: Array<{ href: string; name: string; reason: string }> = []
+  const equipment = (await ctx.can('maintenance.equipment.read')) ? await ctx.queries.ask(ListEquipmentList, {}) : []
+  const names = new Map(equipment.map((e) => [e.id, `${e.code} · ${e.name}`]))
   if (await ctx.can('maintenance.equipment.read')) {
-    const href = ctx.url('equipment-list.index')
-    const count = (await ctx.queries.ask(ListEquipmentList, {})).length
-    tiles.push({ title: 'Ekipmanlar', value: String(count), icon: 'ti ti-tool', href })
-    links.push({ label: 'Ekipmanlar', href })
-  }
-  if (await ctx.can('maintenance.meter.read')) {
-    const href = ctx.url('meters.index')
-    const count = (await ctx.queries.ask(ListMeters, {})).length
-    tiles.push({ title: 'Sayaçlar', value: String(count), icon: 'ti ti-gauge', href })
-    links.push({ label: 'Sayaçlar', href })
-  }
-  if (await ctx.can('maintenance.meter-reading.read')) {
-    const href = ctx.url('meter-readings.index')
-    const count = (await ctx.queries.ask(ListMeterReadings, {})).length
-    tiles.push({ title: 'Sayaç okumaları', value: String(count), icon: 'ti ti-history', href })
-    links.push({ label: 'Sayaç okumaları', href })
-  }
-  if (await ctx.can('maintenance.plan.read')) {
-    const href = ctx.url('plans.index')
-    const count = (await ctx.queries.ask(ListPlans, {})).length
-    tiles.push({ title: 'Bakım planları', value: String(count), icon: 'ti ti-calendar-time', href })
-    links.push({ label: 'Bakım planları', href })
+    const down = equipment.filter((e) => e.status === 'down')
+    tiles.push({ title: 'Arızalı ekipman', value: String(down.length), icon: 'ti ti-tool', href: ctx.url('equipment-list.index'), ...(down.length ? { color: 'rose' } : {}) })
+    stopped = down.map((e) => ({ href: ctx.url('equipment-list.show', { id: e.id }), name: `${e.code} · ${e.name}`, reason: e.downReason }))
+    links.push({ label: 'Ekipmanlar', href: ctx.url('equipment-list.index') })
   }
   if (await ctx.can('maintenance.work-order.read')) {
-    const href = ctx.url('work-orders.index')
-    const count = (await ctx.queries.ask(ListWorkOrders, {})).length
-    tiles.push({ title: 'Bakım iş emirleri', value: String(count), icon: 'ti ti-clipboard-check', href })
-    links.push({ label: 'Bakım iş emirleri', href })
+    const today = localDate(new Date())
+    const active = (await ctx.queries.ask(ListWorkOrders, {})).filter((o) => ACTIVE.includes(o.status))
+    const dateOf = (o: (typeof active)[number]) => o.plannedStart ?? o.dueOn ?? ''
+    const late = active.filter((o) => o.dueOn !== null && o.dueOn < today).length
+    const waiting = active.filter((o) => o.status === 'waiting_parts').length
+    const own = active
+      .filter((o) => o.technicianId === ctx.userId)
+      .sort((a, b) => PRIORITY.indexOf(b.priority) - PRIORITY.indexOf(a.priority) || (dateOf(a) || '9').localeCompare(dateOf(b) || '9'))
+    const board = ctx.url('work-orders.board')
+    tiles.push(
+      { title: 'İş emirlerim', value: String(own.length), icon: 'ti ti-user-check', href: board },
+      { title: 'Geciken bakım', value: String(late), icon: 'ti ti-clock-exclamation', href: ctx.url('work-orders.index'), ...(late ? { color: 'rose' } : {}) },
+      { title: 'Parça bekleyen', value: String(waiting), icon: 'ti ti-package', href: board, ...(waiting ? { color: 'amber' } : {}) }
+    )
+    mine = own.slice(0, MY_ORDERS).map((o) => ({
+      href: ctx.url('work-orders.show', { id: o.id }),
+      number: o.number,
+      subject: o.subject,
+      equipment: names.get(o.equipmentId) ?? '',
+      priority: WorkOrderPriorityOptions.find((x) => x.value === o.priority)?.label ?? '',
+      status: WorkOrderMachine.states.find((s) => s.id === o.status)?.label ?? o.status,
+      date: dmy(dateOf(o) || null),
+      late: o.dueOn !== null && o.dueOn < today,
+    }))
+    links.push({ label: 'Bakım iş emirleri', href: ctx.url('work-orders.index') }, { label: 'Bakım panosu', href: board }, { label: 'Bakım takvimi', href: ctx.url('work-orders.calendar') })
   }
   if (await ctx.can('maintenance.request.read')) {
-    const href = ctx.url('requests.index')
-    const count = (await ctx.queries.ask(ListRequests, {})).length
-    tiles.push({ title: 'Arıza bildirimleri', value: String(count), icon: 'ti ti-alert-triangle', href })
-    links.push({ label: 'Arıza bildirimleri', href })
+    const open = (await ctx.queries.ask(ListRequests, {})).filter((r) => r.status === 'new').length
+    tiles.push({ title: 'Bekleyen bildirim', value: String(open), icon: 'ti ti-alert-triangle', href: ctx.url('requests.index'), ...(open ? { color: 'amber' } : {}) })
+    links.push({ label: 'Arıza bildirimleri', href: ctx.url('requests.index') })
   }
+  if (await ctx.can('maintenance.plan.read')) links.push({ label: 'Bakım planları', href: ctx.url('plans.index') })
+  if (await ctx.can('maintenance.equipment.report')) links.push({ label: 'Ekipman performansı', href: ctx.url('equipment-list.performance') })
   // atlas:tiles
   return respond.view('maintenance::workspace', {
     tiles,
+    mine,
+    stopped,
+    report: (await ctx.can('maintenance.request.create')) ? ctx.url('requests.new') : '',
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }

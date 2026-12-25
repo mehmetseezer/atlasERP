@@ -16,6 +16,10 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'maintenance.up-equipment.v1': ['Yeniden çalıştır', 'ti ti-arrow-right'],
   'maintenance.retire-equipment.v1': ['Kullanımdan kaldır', 'ti ti-arrow-right'],
   'maintenance.restore-equipment.v1': ['Yeniden devreye al', 'ti ti-arrow-right'],
+  'maintenance.accept-request.v1': ['Arıza bildirimi kabul edildi', 'ti ti-alert-triangle'],
+  'maintenance.start-work-order.v1': ['Bakım iş emri başladı', 'ti ti-player-play'],
+  'maintenance.complete-work-order.v1': ['Bakım iş emri tamamlandı', 'ti ti-circle-check'],
+  'maintenance.cancel-work-order.v1': ['Bakım iş emri iptal edildi', 'ti ti-arrow-right'],
 }
 const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', typeId: 'Tür', parentId: 'Üst ekipman', location: 'Yer', criticality: 'Kritiklik', teamId: 'Sorumlu ekip', workcenterId: 'İş merkezi', assetId: 'Sabit kıymet', manufacturer: 'Üretici', model: 'Model', serialNo: 'Seri no', commissionedOn: 'Devreye alma', warrantyUntil: 'Garanti bitişi', downReason: 'Duruş nedeni', notes: 'Notlar' }
 

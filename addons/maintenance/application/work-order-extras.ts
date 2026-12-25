@@ -19,6 +19,17 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'maintenance.complete-work-order.v1': ['Tamamla', 'ti ti-arrow-right'],
   'maintenance.verify-work-order.v1': ['Doğrula', 'ti ti-arrow-right'],
   'maintenance.cancel-work-order.v1': ['İptal et', 'ti ti-arrow-right'],
+  'maintenance.save-work-order-checks.v1': ['Kontrol listesi dolduruldu', 'ti ti-checklist'],
+  'maintenance.add-work-order-part.v1': ['Parça eklendi', 'ti ti-package'],
+  'maintenance.remove-work-order-part.v1': ['Parça satırı silindi', 'ti ti-trash'],
+  'maintenance.issue-work-order-part.v1': ['Parça kullanıldı', 'ti ti-package'],
+  'maintenance.return-work-order-part.v1': ['Parça iade edildi', 'ti ti-arrow-back-up'],
+  'maintenance.add-work-order-labor.v1': ['İşçilik eklendi', 'ti ti-clock'],
+  'maintenance.remove-work-order-labor.v1': ['İşçilik silindi', 'ti ti-trash'],
+  'maintenance.create-follow-up-work-order.v1': ['Bulgular için iş emri açıldı', 'ti ti-alert-triangle'],
+  'maintenance.run-plans.v1': ['Bakım planından açıldı', 'ti ti-calendar-time'],
+  'maintenance.accept-request.v1': ['Arıza bildiriminden açıldı', 'ti ti-alert-triangle'],
+  'maintenance.create-meter-reading.v1': ['Sayaç eşiği aşıldı, plandan açıldı', 'ti ti-gauge'],
 }
 const LABELS: Readonly<Record<string, string>> = { subject: 'Konu', equipmentId: 'Ekipman', type: 'Tür', priority: 'Öncelik', failureCodeId: 'Arıza kodu', teamId: 'Ekip', technicianId: 'Teknisyen', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Planlanan bitiş', estimatedMinutes: 'Tahmini süre (dk)', checklistId: 'Kontrol listesi', stopsEquipment: 'Ekipman durur', description: 'Yapılacak iş', planId: 'Bakım planı', dueOn: 'Hedef tarih', sourceId: 'Kaynak iş emri', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', downtimeMinutes: 'Duruş (dk)', laborMinutes: 'İşçilik (dk)', laborCost: 'İşçilik maliyeti', partsCost: 'Parça maliyeti', rootCause: 'Kök neden', resolution: 'Yapılan iş' }
 

@@ -8,7 +8,9 @@
       <input type="hidden" name="lineCount" value="{{ lines.rows.length }}" x-ref="count" />
       @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
         @slot('header')
-          <th scope="col" style="min-width: 180px">Stok ürünü</th>
+          @if(lines.options.variantId)
+            <th scope="col" style="min-width: 220px">Stok ürünü</th>
+          @end
           <th scope="col" style="min-width: 180px">Parça</th>
           <th scope="col" class="ax-num" style="min-width: 110px">Miktar <span class="ax-field__req" aria-hidden="true">*</span></th>
           <th scope="col"><span class="sr-only">İşlemler</span></th>
@@ -30,15 +32,13 @@
   @elseif(lines.cells.length)
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
-          <th scope="col">Stok ürünü</th>
           <th scope="col">Parça</th>
           <th scope="col" class="ax-num">Miktar</th>
       @end
       @each(cells in lines.cells)
         <tr>
           <td>{{ cells[0] }}</td>
-          <td>{{ cells[1] }}</td>
-          <td class="ax-num">{{ cells[2] }}</td>
+          <td class="ax-num">{{ cells[1] }}</td>
         </tr>
       @end
     @end

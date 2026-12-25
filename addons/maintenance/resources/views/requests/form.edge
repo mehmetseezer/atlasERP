@@ -29,15 +29,19 @@
         @component('ui::components/field_group', { title: 'Arıza bildirimi' })
           @!component('ui::components/input', { name: 'number', label: 'Bildirim no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
           @!component('ui::components/select', { name: 'equipmentId', label: 'Ekipman', value: values.equipmentId, error: err('equipmentId'), required: true, options: options.equipmentId, searchable: true, disabled: !editable })
-          @!component('ui::components/switch', { name: 'equipmentStopped', value: 'true', checked: values.equipmentStopped === 'true', label: 'Ekipman çalışmıyor', disabled: !editable })
+          @!component('ui::components/switch', { name: 'equipmentStopped', value: 'true', checked: values.equipmentStopped === 'true', label: 'Ekipman çalışmıyor', description: 'İşaretlenirse duruş, bildirimin açıldığı andan sayılır.', disabled: !editable })
           @!component('ui::components/select', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), required: true, options: options.priority, disabled: !editable })
           @!component('ui::components/select', { name: 'failureCodeId', label: 'Arıza kodu', value: values.failureCodeId, error: err('failureCodeId'), options: options.failureCodeId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'reportedById', label: 'Bildiren', value: values.reportedById, error: err('reportedById'), required: true, options: options.reportedById, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: '', id: 'workOrderId', label: 'Bakım iş emri', value: system.workOrderId, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'rejectReason', label: 'Ret nedeni', value: system.rejectReason, readonly: true })
+          @if(links.workOrder)
+            <p style="margin: 0">Bakım iş emri: <a href="{{ links.workOrder }}">{{ system.workOrderId || 'Aç' }}</a></p>
+          @end
+          @if(system.rejectReason)
+            @!component('ui::components/input', { name: '', id: 'rejectReason', label: 'Ret nedeni', value: system.rejectReason, readonly: true })
+          @end
         @end
-        @component('ui::components/field_group', { title: 'Notlar' })
-          @!component('ui::components/textarea', { name: 'description', label: 'Sorun', value: values.description, error: err('description'), required: true, rows: 3, readonly: !editable })
+        @component('ui::components/field_group', { title: 'Sorun' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Ne oldu?', hint: 'Fotoğrafı kaydettikten sonra yan paneldeki Ekler bölümünden ekleyin.', value: values.description, error: err('description'), required: true, rows: 3, readonly: !editable })
         @end
       </div>
     @end

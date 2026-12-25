@@ -4,7 +4,7 @@ import { maintenanceTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
-import { getSettings, updateSettings } from './application/settings.ts'
+import { getSettings, hasVerifyStep, updateSettings } from './application/settings.ts'
 import { equipmentTypeCommandHandlers, equipmentTypeQueryHandlers } from './application/equipment-type.ts'
 import { failureCodeCommandHandlers, failureCodeQueryHandlers } from './application/failure-code.ts'
 import { teamCommandHandlers, teamQueryHandlers } from './application/team.ts'
@@ -101,6 +101,7 @@ export default defineModule({
     ]
     const queries: unknown[] = [
       getSettings(t.settings),
+      hasVerifyStep(t.settings),
       ...equipmentTypeQueryHandlers(t.equipmentTypes),
       ...failureCodeQueryHandlers(t.failureCodes),
       ...teamQueryHandlers(t.teams, t.teamLines),

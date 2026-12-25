@@ -24,12 +24,15 @@ import {
   ListPlans,
   ListWorkOrders,
   ListWorkOrderLinkChoices,
+  HasVerifyStep,
   GetWorkOrderCustomFields,
   WorkOrderPanel,
   type WorkOrderDto,
   type WorkOrderInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { duration, moment } from '../outside.ts'
+import { executionView } from './work-order-execution.view.ts'
 
 const PREFIX = 'work-orders'
 const can = (ctx: HttpRequestContext) =>
@@ -110,12 +113,13 @@ const askValues = (d: WorkOrderDto): Record<string, string> => ({
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: WorkOrderDto) {
-  const allowed = await Promise.all(WorkOrderMachine.transitions.map((t) => ctx.can(`maintenance.work-order.${t.id}`)))
+  const [verifyStep, ...allowed] = await Promise.all([ctx.queries.ask(HasVerifyStep, {}), ...WorkOrderMachine.transitions.map((t) => ctx.can(`maintenance.work-order.${t.id}`))])
   return {
     steps: processSteps(WorkOrderMachine, record.status),
     badge: { text: statusLabel(record.status), variant: stateTone(WorkOrderMachine, record.status) },
     actions: WorkOrderMachine.transitions
-      .filter((_t, i) => allowed[i])
+      // Doğrulama ayarda kapalıysa düğmesi de görünmez.
+      .filter((t, i) => allowed[i] && (t.id !== 'verify' || verifyStep))
       .map((t) => {
         const ready = (t.from as readonly string[]).includes(record.status)
         return {
@@ -257,12 +261,13 @@ async function form(
         checklistId: withCurrent(checklistChoices, values.checklistId),
       },
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { planId: optionLabel(planChoices, record.planId), dueOn: dmy(record.dueOn), sourceId: optionLabel(workOrderChoices, record.sourceId), actualStart: dmy(record.actualStart), actualEnd: dmy(record.actualEnd), downtimeMinutes: record.downtimeMinutes === null ? '' : String(record.downtimeMinutes), laborMinutes: record.laborMinutes === null ? '' : String(record.laborMinutes), laborCost: money(record.laborCost), partsCost: money(record.partsCost), rootCause: record.rootCause, resolution: record.resolution } : {},
+      system: record ? { planId: optionLabel(planChoices, record.planId), dueOn: dmy(record.dueOn), sourceId: optionLabel(workOrderChoices, record.sourceId), actualStart: moment(record.actualStart), actualEnd: moment(record.actualEnd), downtimeMinutes: duration(record.downtimeMinutes), laborMinutes: duration(record.laborMinutes), laborCost: money(record.laborCost), partsCost: money(record.partsCost), rootCause: record.rootCause, resolution: record.resolution } : {},
       asking: null,
       askValues: record ? askValues(record) : {},
       deletable: !!record && canDelete && record.status === WorkOrderMachine.initial,
       ...flow,
       panels,
+      execution: record ? await executionView(ctx, record) : null,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {
@@ -369,6 +374,9 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     return form(ctx, record, v, { failure: formFailure(error) }, 422)
   }
 }
+
+/** Uygulama formlarının hatası kayıt ekranında gösterilir. */
+export const showFailure = (ctx: HttpRequestContext, record: WorkOrderDto, failure: FormFailure) => form(ctx, record, valuesOf(record), { failure }, 422)
 
 export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetWorkOrder, { id: ctx.params.id! })

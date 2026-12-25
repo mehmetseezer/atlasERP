@@ -2,9 +2,16 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Bakım planları', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bakım planı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bakım planı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(canRun ? [{ caption: 'Plan', items: [{ text: 'Planları çalıştır', icon: 'ti ti-player-play', type: 'submit', form: 'run-form', attributes: { title: 'Günü ya da eşiği gelen planların iş emirlerini açar' } }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
   @!component('ui::components/page_header', { title: 'Bakım planları', breadcrumbs: [{ label: 'Bakım' }, { label: 'Bakım planları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(canRun)
+    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  @if(ran)
+    @!component('ui::components/alert', { variant: 'success', message: Number(ran) ? Number(ran) + ' iş emri açıldı.' : 'Günü gelen plan yok; iş emri açılmadı.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')

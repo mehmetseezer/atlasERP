@@ -22,6 +22,8 @@ export interface MaintenanceSettingsDto {
 }
 
 export const GetMaintenanceSettings = defineQuery<Record<string, never>, MaintenanceSettingsDto>('maintenance.get-settings.v1')
+/** İzin: maintenance.work-order.read. Tamamlanan iş emri ayrıca doğrulanıyor mu (iş emri ekranı). */
+export const HasVerifyStep = defineQuery<Record<string, never>, boolean>('maintenance.has-verify-step.v1')
 /** Bütün alanlar birlikte yazılır; eşzamanlı düzenlemeye karşı version zorunludur. */
 export const UpdateMaintenanceSettings = defineCommand<
   Partial<{ [K in keyof MaintenanceSettingsDto]: NonNullable<MaintenanceSettingsDto[K]> }> & { readonly version: number },

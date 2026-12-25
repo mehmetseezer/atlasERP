@@ -162,7 +162,7 @@ async function form(
     'maintenance::requests/form',
     {
       record: record ?? null,
-      title: record ? record.rejectReason : 'Yeni arıza bildirimi',
+      title: record ? optionLabel(equipmentChoices, record.equipmentId) || 'Arıza bildirimi' : 'Yeni arıza bildirimi',
       number: record ? record.number : '',
       values,
       options: {
@@ -182,6 +182,7 @@ async function form(
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        workOrder: record?.workOrderId && (await ctx.can('maintenance.work-order.read')) ? ctx.url('work-orders.show', { id: record.workOrderId }) : '',
         act: (t: string) => (record ? ctx.url(`${PREFIX}.${t}`, { id: record.id }) : ''),
       },
     },
@@ -226,6 +227,7 @@ const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
   equipmentStopped: '',
   priority: 'normal',
   reportedById: ctx.userId ?? '',
+  equipmentId: str(ctx.query.equipmentId),
 })
 
 export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
@@ -264,7 +266,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetRequest, { id: ctx.params.id! })
   return respond.view('maintenance::requests/delete', {
     record,
-    title: record.rejectReason,
+    title: record.number,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

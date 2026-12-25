@@ -10,6 +10,7 @@ import {
   EquipmentCriticalityOptions,
   type EquipmentDto,
 } from '../../../contracts/index.ts'
+import { outsideOptions } from '../outside.ts'
 
 const PREFIX = 'equipment-list'
 interface Option {
@@ -32,7 +33,9 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 
 /** Seçenekli alanların etiketleri */
 async function optionsOf(ctx: HttpRequestContext) {
-  const [equipmentType, equipment, team] = await Promise.all([
+  const [workcenters, assets, equipmentType, equipment, team] = await Promise.all([
+    outsideOptions(ctx, 'workcenter'),
+    outsideOptions(ctx, 'asset'),
     readable(async () =>
       (await ctx.queries.ask(ListEquipmentTypes, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
     ),
@@ -48,6 +51,9 @@ async function optionsOf(ctx: HttpRequestContext) {
     parentId: equipment,
     criticality: EquipmentCriticalityOptions,
     teamId: team,
+    /** Modül kurulu değilse null: kolon yazılmaz */
+    workcenterId: workcenters,
+    assetId: assets,
     status: EquipmentMachine.states.map((s): Option => ({ value: s.id, label: s.label })),
   }
 }
@@ -69,8 +75,8 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Yer', listed: true, text: (d) => d.location },
   { label: 'Kritiklik', listed: true, text: (d) => labelOf(o.criticality, d.criticality) },
   { label: 'Sorumlu ekip', listed: false, text: (d) => labelOf(o.teamId, d.teamId) },
-  { label: 'İş merkezi', listed: false, text: (d) => d.workcenterId },
-  { label: 'Sabit kıymet', listed: false, text: (d) => d.assetId },
+  ...(o.workcenterId ? [{ label: 'İş merkezi', listed: false, text: (d: EquipmentDto) => labelOf(o.workcenterId!, d.workcenterId) }] : []),
+  ...(o.assetId ? [{ label: 'Sabit kıymet', listed: false, text: (d: EquipmentDto) => labelOf(o.assetId!, d.assetId) }] : []),
   { label: 'Üretici', listed: false, text: (d) => d.manufacturer },
   { label: 'Model', listed: false, text: (d) => d.model },
   { label: 'Seri no', listed: false, text: (d) => d.serialNo },

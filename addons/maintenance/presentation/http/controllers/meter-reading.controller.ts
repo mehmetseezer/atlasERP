@@ -97,7 +97,7 @@ async function form(
     'maintenance::meter-readings/form',
     {
       record: record ?? null,
-      title: record ? record.note : 'Yeni sayaç okuması',
+      title: record ? `${dmy(record.readOn)} okuması` : 'Yeni sayaç okuması',
       number: record ? record.note : '',
       values,
       options: {
@@ -188,7 +188,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetMeterReading, { id: ctx.params.id! })
   return respond.view('maintenance::meter-readings/delete', {
     record,
-    title: record.note,
+    title: `${dmy(record.readOn)} okuması`,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
