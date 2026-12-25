@@ -105,6 +105,8 @@ const NO_LIST_VIEWS: readonly string[] = [
   'fleet.reports.index',
   'hr.leave-balances.index',
   'payroll.reports.index',
+  'pos.reports.index',
+  'pos.terminal.index',
   'project.billing.index',
   'project.budgets.index',
   'purchase.reorder.index',

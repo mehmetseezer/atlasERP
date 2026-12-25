@@ -123,15 +123,16 @@ const amounts = (doc: MoneySource) => ({
 
 /** Tahsilat: kasa ya da banka / alıcı. Ödeme: satıcı / kasa ya da banka. */
 export function paymentLines(
-  doc: MoneySource & Place & { readonly direction: 'in' | 'out'; readonly method: string },
+  doc: MoneySource & Place & { readonly direction: 'in' | 'out'; readonly method: string; readonly bankAccountType?: string },
   partnerRoles: readonly string[]
 ): DraftLine[] {
   const incoming = doc.direction === 'in'
   // Yalnızca tedarikçi olan cariden tahsilat (para iadesi) satıcı hesabına, tersi alıcı hesabına yazılır.
   const [usual, reverse] = incoming ? (['customer', 'supplier'] as const) : (['supplier', 'customer'] as const)
   const partner = partnerRoles.includes(reverse) && !partnerRoles.includes(usual) ? reverse : usual
-  const account: AccountRole =
-    doc.method === 'cash' ? 'cash' : doc.method !== 'credit_card' ? 'bank' : incoming ? 'pos' : 'credit_card'
+  // Müşteriye kart iadesi de POS alacağından düşer.
+  const card: AccountRole = incoming || doc.bankAccountType === 'pos' ? 'pos' : 'credit_card'
+  const account: AccountRole = doc.method === 'cash' ? 'cash' : doc.method !== 'credit_card' ? 'bank' : card
   const side: Side = incoming ? 'debit' : 'credit'
   return [
     { role: account, side, ...amounts(doc), cashboxId: doc.cashboxId, bankAccountId: doc.bankAccountId },

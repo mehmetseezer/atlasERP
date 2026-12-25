@@ -388,3 +388,26 @@ Modül Kitapçığı 23'ün MVP'si. Kayıt türleri builder ile üretildi; tanı
 - SGK ve GİB'e doğrudan gönderim; listeler dosya olarak alınır.
 - Prim tavanını aşan ikramiyenin sonraki aylara devri ve otomatik fark bordrosu.
 - Yöneticinin ekibinin ücretini görmesi, şube bazında kayıt kuralı, hatırlatma bildirimleri.
+
+# Perakende satış (pos)
+
+Modül Kitapçığı 30'un MVP'si ve v1.1'i. Kayıt türleri builder ile üretildi; tanımlar `addons/pos/builder/` içindedir. Karar: ADR-0033.
+
+## Builder'da eksik çıkanlar
+
+- Yalnızca iş akışıyla açılan kayıt türü (vardiya, fiş, hediye çeki) tanımlanamıyor; üretilen form, oluşturma ve silme elle kaldırıldı.
+- Başka modülün kaydına bağlı alan (depo, fiyat listesi, kasa, kullanıcı) metin olarak üretiliyor; seçim listeleri elle yazıldı.
+- Satırlı alt kayıt (fiş satırı, ödeme), JSON uçları, dokunmatik ekran, rapor ve yazdırma görünümü üretilemiyor.
+
+## Elle yazılan iş kuralları
+
+- Hesaplar: `domain/` (fiş tutarı, iade payı, vardiya sayımı). Tarayıcıdaki karşılığı: `packages/ui/js/lib/pos_cart.js`.
+- Satış ve cihaz: `application/sale.ts`, `checkout.ts`. İade: `returns.ts`. Hediye çeki: `gift-cards.ts`.
+- Vardiya: `application/shift-operations.ts`, `shift-count.ts`. Finans ve stok aktarımı: `posting.ts`.
+- Yazar kasa: `contracts/ecr.ts`, deneme sağlayıcısı `infrastructure/providers/test-ecr.ts`.
+
+## Henüz olmayanlar
+
+- Gerçek yazar kasa ve banka POS cihazı bağlantısı.
+- Bağlantı yokken kasa sayfasının yeniden yüklenmesi.
+- Gider pusulası; birden çok vergili ürünün kasada satışı.

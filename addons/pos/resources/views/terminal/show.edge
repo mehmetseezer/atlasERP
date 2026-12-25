@@ -1,0 +1,108 @@
+{{-- Perakende satış · Kasa ekranı (packages/ui/js/components/pos_terminal.js) --}}
+@component('ui::components/layout')
+  <div class="ax-terminal ax-pos" x-data="posTerminal(JSON.parse($el.dataset.config))" data-config="{{ JSON.stringify(config) }}">
+    <h1 class="sr-only">{{ title }}</h1>
+    <header class="ax-terminal__bar">
+      <a class="ax-btn ax-btn--subtle ax-btn--lg" href="{{ links.exit }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Çıkış</a>
+      <span class="ax-terminal__who">{{ title }}</span>
+      <span x-show="state.shift" x-text="state.shift && state.shift.number"></span>
+      <span class="ax-badge ax-badge--danger" x-show="!online" x-cloak><i class="ti ti-wifi-off" aria-hidden="true"></i> Bağlantı yok</span>
+      <button type="button" class="ax-btn ax-btn--subtle" x-show="queue.length" x-cloak x-on:click="open('queue')"><span x-text="queue.length + ' satış aktarılmayı bekliyor'"></span></button>
+      <span class="ax-pos__spacer"></span>
+      <template x-if="state.shift">
+        <div class="ax-terminal__filter">
+          @if(can.return)
+            <button type="button" class="ax-btn" x-ref="returnButton" x-on:click="openReturn()"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> İade <kbd>F9</kbd></button>
+          @end
+          <button type="button" class="ax-btn" x-on:click="openGift()"><i class="ti ti-gift" aria-hidden="true"></i> Hediye çeki sat</button>
+          @if(can.close)
+            <button type="button" class="ax-btn" x-on:click="open('cash')"><i class="ti ti-cash" aria-hidden="true"></i> Kasa hareketi</button>
+            <button type="button" class="ax-btn" x-on:click="openClose()"><i class="ti ti-lock" aria-hidden="true"></i> Vardiyayı kapat</button>
+          @end
+        </div>
+      </template>
+    </header>
+    <div role="alert" class="ax-pos__error" x-show="error && !dialog" x-cloak x-text="error"></div>
+
+    <section class="ax-terminal__panel ax-pos__start" x-show="!state.shift" x-cloak>
+      <h2>Bu kasada açık vardiya yok</h2>
+      @if(can.open)
+        <form x-on:submit.prevent="openShift()">
+          <label>Kasadaki açılış nakdi (TL)
+            <input class="ax-input" inputmode="decimal" x-model="shift.openingCash" />
+          </label>
+          <button type="submit" class="ax-btn ax-btn--primary ax-btn--lg" x-bind:disabled="busy">Vardiyayı aç</button>
+        </form>
+      @else
+        <p>Vardiya açma yetkiniz yok; mağaza müdürünüze başvurun.</p>
+      @end
+    </section>
+    <div class="ax-pos__error" x-show="state.shift && !state.canSell" x-cloak>Bu vardiya başka bir kasiyere ait. Satış için o vardiya kapanmalı.</div>
+
+    <div class="ax-pos__grid" x-show="state.shift" x-cloak>
+      <section aria-label="Ürünler" class="ax-pos__items">
+        <form class="ax-terminal__scan" x-on:submit.prevent="submitSearch()">
+          <input class="ax-input" x-ref="search" x-model="term" x-on:input="search()" autocomplete="off" aria-label="Barkod okutun ya da ürün arayın" placeholder="Barkod okutun ya da ürün arayın (3*barkod: 3 adet)" />
+          <button type="submit" class="ax-btn ax-btn--lg"><i class="ti ti-barcode" aria-hidden="true"></i> Ekle</button>
+        </form>
+        <nav class="ax-terminal__filter" aria-label="Kategori" x-show="categories.length">
+          <button type="button" class="ax-btn" x-bind:class="!category && 'ax-btn--primary'" x-on:click="pick('')">Tümü</button>
+          <template x-for="c in categories" x-bind:key="c">
+            <button type="button" class="ax-btn" x-bind:class="category === c && 'ax-btn--primary'" x-on:click="pick(c)" x-text="c"></button>
+          </template>
+        </nav>
+        <p x-show="!catalogReady">Ürünler yükleniyor…</p>
+        <p x-show="catalogReady && !results.length">Ürün bulunamadı. Ürünün satışa açık, mağaza listesinde fiyatlı ve tek KDV'li olması gerekir.</p>
+        <div class="ax-pos__tiles">
+          <template x-for="item in results" x-bind:key="item.variantId">
+            <button type="button" class="ax-pos__tile" x-on:click="add(item)">
+              <span x-text="item.name"></span>
+              <strong x-text="show(priceOf(item)) + ' TL'"></strong>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section aria-label="Sepet" class="ax-pos__cart">
+        <div class="ax-terminal__row">
+          <button type="button" class="ax-btn" x-on:click="open('partner')"><i class="ti ti-user-search" aria-hidden="true"></i> <span x-text="cart.partner ? cart.partner.label : 'Müşteri seç'"></span> <kbd>F4</kbd></button>
+          <button type="button" class="ax-btn" x-on:click="open('parked')"><i class="ti ti-player-pause" aria-hidden="true"></i> <span x-text="'Askıdakiler (' + state.parked.length + ')'"></span> <kbd>F7</kbd></button>
+        </div>
+        <p class="ax-pos__error" x-show="cart.locked" x-text="cart.locked === 'device' ? 'Yazar kasanın yanıtı alınamadı. Ödemeyi yeniden deneyin; fiş basıldıysa ikinci kez basılmaz.' : 'Satışın kaydedildiği doğrulanamadı. Ödemeyi yeniden deneyin; satış iki kez kaydedilmez.'"></p>
+        <div class="ax-pos__lines">
+          <template x-for="(line, i) in cart.lines" x-bind:key="i">
+            <div class="ax-pos__line" x-bind:class="selected === i && 'is-selected'" x-bind:data-line="i" x-on:click="selected = i" x-on:focusin="selected = i">
+              <div class="ax-terminal__row">
+                <span x-text="line.name"></span>
+                <strong x-text="show(amounts(line).total)"></strong>
+              </div>
+              <div class="ax-terminal__row">
+                <span class="ax-pos__qty">
+                  <button type="button" class="ax-btn ax-btn--icon" x-on:click="step(i, -1)" aria-label="Azalt">−</button>
+                  <input class="ax-input" inputmode="decimal" aria-label="Miktar" x-bind:value="qty(line.qty)" x-on:change="setQty(i, $event.target.value); $event.target.value = qty(line.qty)" />
+                  <button type="button" class="ax-btn ax-btn--icon" x-on:click="step(i, 1)" aria-label="Artır">+</button>
+                  <small x-text="line.uomCode + ' × ' + show(line.unitPrice)"></small>
+                </span>
+                <span class="ax-pos__qty">
+                  <input class="ax-input" inputmode="decimal" data-discount aria-label="İskonto yüzdesi" placeholder="İsk. %" x-bind:value="line.discountRate ? qty(line.discountRate) : ''" x-on:change="setDiscount(i, $event.target.value); $event.target.value = line.discountRate ? qty(line.discountRate) : ''" />
+                  <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon" x-on:click.stop="removeLine(i)" aria-label="Satırı sil"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                </span>
+              </div>
+            </div>
+          </template>
+          <p x-show="!cart.lines.length">Sepet boş.</p>
+        </div>
+        <div class="ax-pos__total">
+          <span>Toplam</span>
+          <strong x-text="show(total()) + ' TL'"></strong>
+        </div>
+        <div class="ax-terminal__row">
+          <button type="button" class="ax-btn ax-btn--lg" x-on:click="cancelCart()" x-bind:disabled="busy || !cart.lines.length">Boşalt</button>
+          <button type="button" class="ax-btn ax-btn--lg" x-on:click="park()" x-bind:disabled="busy || !cart.lines.length">Askıya al <kbd>F6</kbd></button>
+          <button type="button" class="ax-btn ax-btn--primary ax-btn--lg ax-pos__pay" x-on:click="openPay()" x-bind:disabled="busy || !cart.lines.length">Ödeme al <kbd>F10</kbd></button>
+        </div>
+      </section>
+    </div>
+    @include('pos::terminal/_dialogs')
+  </div>
+@end

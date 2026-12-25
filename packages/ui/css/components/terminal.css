@@ -97,3 +97,169 @@
 .ax-terminal__material .ax-input {
   width: 140px;
 }
+
+/* Perakende kasa ekranı */
+.ax-pos {
+  max-width: none;
+}
+.ax-pos__spacer {
+  flex: 1;
+}
+.ax-pos__error {
+  padding: 8px 12px;
+  border: 1px solid var(--ax-danger-stroke);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-danger-bg);
+  color: var(--ax-danger);
+}
+.ax-pos__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(360px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+.ax-pos__items,
+.ax-pos__cart,
+.ax-pos__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ax-pos__items .ax-terminal__scan {
+  flex: none;
+}
+.ax-pos__cart {
+  position: sticky;
+  top: 0;
+  padding: 16px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+}
+.ax-pos__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.ax-pos__tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  font: var(--ax-body1);
+  text-align: left;
+  cursor: pointer;
+}
+.ax-pos__tile:hover {
+  background: var(--ax-hover);
+}
+.ax-pos__lines {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.ax-pos__line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-pos__line.is-selected {
+  background: var(--ax-brand-bg-subtle);
+}
+.ax-pos__qty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ax-pos__qty .ax-input {
+  width: 72px;
+  text-align: right;
+}
+.ax-pos__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font: var(--ax-subtitle1);
+}
+.ax-pos__total strong {
+  font: var(--ax-title2);
+}
+.ax-pos__pay {
+  flex: 1;
+}
+.ax-pos__dialog {
+  max-width: 640px;
+}
+.ax-pos__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 8px 0;
+}
+.ax-pos__fields label,
+.ax-pos__stack > label,
+.ax-pos__stack .ax-pos__stack > label,
+.ax-pos__start label,
+.ax-dialog__body > label:not(.ax-pos__check) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ax-pos__start form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.ax-pos__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.ax-pos [aria-invalid='true'] {
+  border-color: var(--ax-danger);
+}
+.ax-pos kbd {
+  color: inherit;
+  font: var(--ax-caption1);
+  opacity: 0.7;
+}
+@media (max-width: 960px) {
+  .ax-pos__grid {
+    grid-template-columns: 1fr;
+  }
+  .ax-pos__cart {
+    position: static;
+  }
+}
+
+/* 80 mm bilgi fişi */
+.ax-slip {
+  width: 72mm;
+  margin: 16px 0;
+  font: var(--ax-caption1);
+}
+.ax-slip table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+}
+.ax-slip td:last-child:not([colspan]) {
+  text-align: right;
+  white-space: nowrap;
+}
+.ax-slip tfoot {
+  border-top: 1px dashed var(--ax-border);
+}

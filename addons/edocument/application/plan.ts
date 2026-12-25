@@ -90,7 +90,10 @@ async function contentOf(deps: EDocumentDeps, inv: SourceInvoice): Promise<Conte
         const rate = parseRate(t.rate)
         const free = t.type === 'vat' && l.exemptionCode !== ''
         // finance ile aynı hesap: her vergi satır matrahı üzerinden, satırda yuvarlanır.
-        const amount = Money.parse(free ? '0' : l.netAmount, inv.currencyCode).multiply(rate, 'half-up')
+        const amount =
+          l.taxAmount !== undefined
+            ? Money.parse(l.taxAmount, inv.currencyCode)
+            : Money.parse(free ? '0' : l.netAmount, inv.currencyCode).multiply(rate, 'half-up')
         return {
           type: t.type,
           code: t.taxCode,
@@ -162,15 +165,21 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
   }
 }
 
+/** Belgenin kaynağı: finans faturası ya da perakende satış; perakendede alıcı carinin kartından değil fişten gelir. */
+export interface DocumentSource {
+  readonly invoice: SourceInvoice
+  readonly receiver?: Receiver
+}
+
 /** Kesinleşmiş faturanın UBL-TR verisi; `issues` doluysa belge gönderilemez. */
 export async function documentContent(
   deps: EDocumentDeps,
   doc: DocumentRow,
-  inv: SourceInvoice
+  { invoice: inv, receiver: given }: DocumentSource
 ): Promise<{ data: UblInvoice; issues: string[] }> {
   const [supplier, receiver, content] = await Promise.all([
     loadSettings(deps).then((s) => senderParty(deps, s)),
-    deps.receivers.get(inv.partnerId),
+    given ?? deps.receivers.get(inv.partnerId),
     contentOf(deps, inv),
   ])
   if (!receiver) throw new Error(`cari bulunamadı: ${inv.partnerId}`)

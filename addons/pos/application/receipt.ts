@@ -1,8 +1,7 @@
 /**
- * Fişler: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
- * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
+ * Fişler: liste, kayıt ve not (üreten: atlas make:entity). Fişi kasa ekranı açar (sale.ts, returns.ts, gift-cards.ts).
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   auditDiff,
   ID,
@@ -19,8 +18,6 @@ import {
   type TableFilter,
 } from '@atlas/sdk'
 import {
-  CreateReceipt,
-  DeleteReceipt,
   GetReceipt,
   ListReceipts,
   PageReceipts,
@@ -30,6 +27,7 @@ import {
   type ReceiptDto,
   type ReceiptInput,
 } from '../contracts/index.ts'
+import type { ShiftRow } from './shift.ts'
 
 export type ReceiptRow = {
   id: string
@@ -59,15 +57,15 @@ export type ReceiptRow = {
   buyer: string
   review_note: string
   notes: string
+  /** Stok hareketi fişle birlikte yapıldı */
+  stock_moved: number
   version: number
   created_at: string
   updated_at: string
 }
 
 const READ = { permission: 'pos.receipt.read' } as const
-const CREATE = { permission: 'pos.receipt.create' } as const
 const UPDATE = { permission: 'pos.receipt.update' } as const
-const DELETE = { permission: 'pos.receipt.delete' } as const
 const RESOURCE = 'pos.receipt'
 /** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
 export const ReceiptSequence = {
@@ -112,24 +110,6 @@ export function toReceipt(r: ReceiptRow): ReceiptDto {
   }
 }
 
-/** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
-export function readReceiptInput(r: InputReader): ReceiptInput {
-  const storeId = r.text('storeId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const cashierId = r.text('cashierId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
-  const notes = r.text('notes', { max: 2000 }) ?? ''
-  return {
-    storeId: storeId as string,
-    cashierId: cashierId as string,
-    notes,
-  }
-}
-
-const columnsOf = (input: ReceiptInput) => ({
-    store_id: input.storeId,
-    cashier_id: input.cashierId,
-    notes: input.notes ?? '',
-})
-
 /** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
 function withCustom<T extends ReceiptInput>(value: T, input: unknown): T {
   const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
@@ -137,30 +117,6 @@ function withCustom<T extends ReceiptInput>(value: T, input: unknown): T {
   if (!custom || typeof custom !== 'object' || Array.isArray(custom))
     throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
   return { ...value, custom: custom as Record<string, unknown> }
-}
-
-/** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/receipt-refs.ts). */
-export interface ReceiptRefs {
-  storeId(id: string): Promise<unknown>
-  cashierId(id: string): Promise<unknown>
-}
-
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir. */
-async function assertRefs(refs: ReceiptRefs, input: ReceiptInput, before?: ReceiptRow, me?: string | null) {
-  const links = [
-    { path: 'storeId', value: input.storeId, old: before?.store_id, find: refs.storeId },
-    { path: 'cashierId', value: input.cashierId, old: before?.cashier_id, find: (id: string) => (id === me ? Promise.resolve(true) : refs.cashierId(id)) },
-  ]
-  const issues: Array<{ path: string; message: string }> = []
-  for (const { path, value, old, find } of links) {
-    if (!value || value === old) continue
-    const found = await find(value).catch((error: unknown) => {
-      if (error instanceof NotFoundError) return undefined
-      throw error
-    })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
-  }
-  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
 }
 
 const READ_ALL = 'pos.receipt.read-all'
@@ -186,29 +142,7 @@ export async function visibleReceipt(ctx: Pick<HandlerContext, 'principal' | 'ca
   return (row) => matchesAny<ReceiptRow>(scope, row)
 }
 
-/**
- * Tümünü görme izni olmayan kullanıcı kaydı kendine ya da ortak ekibindeki birine verir, yalnızca kendi ekiplerinden birine
- * taşır. Sahip boş bırakılırsa kayıt ekibin sırasında kalır; ekibi de yoksa kullanıcının olur.
- */
-async function assignOwner<T extends Pick<ReceiptInput, 'cashierId' | 'storeId'>>(ctx: HandlerContext, teams: ReceiptTeams, input: T, before?: ReceiptRow): Promise<T> {
-  const me = ctx.principal?.userId
-  if (!me || ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return input
-  const mine = await teams.ofUser(me)
-  const group = input.storeId
-  const owner = input.cashierId
-  if (group && group !== before?.store_id && !mine.includes(group))
-    throw new ValidationError('Geçersiz girdi', [{ path: 'storeId', message: 'yalnızca kendi ekibinizi seçebilirsiniz' }])
-  if (!owner) return group || (before && !before.cashier_id) ? input : { ...input, cashierId: me }
-  if (owner === me || owner === before?.cashier_id) return input
-  if (group && mine.includes(group) && (await teams.ofUser(owner)).includes(group)) return input
-  throw new ValidationError('Geçersiz girdi', [{ path: 'cashierId', message: 'kaydı yalnızca kendinize ya da ortak ekibinizdeki birine verebilirsiniz' }])
-}
-
-/** Geçmişte görünen alan farkı */
-export const receiptChanges = (before: ReceiptRow, after: ReceiptRow) =>
-  auditDiff({ ...toReceipt(before) }, { ...toReceipt(after) }, ['kind', 'status', 'shiftId', 'registerId', 'storeId', 'cashierId', 'partnerId', 'soldOn', 'soldAt', 'subtotal', 'discountTotal', 'taxTotal', 'total', 'ecrReceiptNo', 'ecrStatus', 'earchiveNo', 'originalId', 'giftCardId', 'approvedById', 'offline', 'offlineUuid', 'buyer', 'reviewNote', 'notes'])
-
-export function receiptQueryHandlers(table: ScopedTable<ReceiptRow>, teams: ReceiptTeams) {
+export function receiptQueryHandlers(table: ScopedTable<ReceiptRow>, shifts: ScopedTable<ShiftRow>, teams: ReceiptTeams) {
   const list: QueryHandlerRegistration<Record<string, never>, ReceiptDto[]> = {
     query: ListReceipts,
     access: READ,
@@ -225,7 +159,17 @@ export function receiptQueryHandlers(table: ScopedTable<ReceiptRow>, teams: Rece
         table,
         { anyOf: [await receiptScope(ctx, teams)], views: { mine: [{ cashier_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
         grid,
-        { number: 'number', shiftId: 'shift_id', registerId: 'register_id', storeId: 'store_id' }
+        {
+          number: 'number',
+          kind: 'kind',
+          status: 'status',
+          registerId: 'register_id',
+          storeId: 'store_id',
+          cashierId: 'cashier_id',
+          soldOn: 'sold_on',
+          // Vardiya numarayla aranır.
+          shift: async ({ term }) => [{ shift_id: { in: (await shifts.select({ where: { number: { startsWith: term } } })).map((s) => s.id) } }],
+        }
       )
       return { ...found, rows: found.rows.map(toReceipt) }
     },
@@ -248,57 +192,8 @@ export function receiptQueryHandlers(table: ScopedTable<ReceiptRow>, teams: Rece
   return [list, page, get]
 }
 
-export function receiptCommandHandlers(table: ScopedTable<ReceiptRow>, refs: ReceiptRefs, teams: ReceiptTeams) {
-  const create: CommandHandlerRegistration<ReceiptInput, ReceiptDto> = {
-    command: CreateReceipt,
-    access: CREATE,
-    validate(input) {
-      const r = new InputReader(input)
-      const value = withCustom(readReceiptInput(r), input)
-      r.done()
-      return value
-    },
-    async handle(given, ctx) {
-      const input = await assignOwner(ctx, teams, given)
-      await assertRefs(refs, input, undefined, ctx.principal?.userId)
-      const now = ctx.now().toISOString()
-      const row: ReceiptRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(ReceiptSequence.code),
-        ...columnsOf(input),
-        kind: null,
-        status: null,
-        shift_id: null,
-        register_id: null,
-        partner_id: null,
-        sold_on: null,
-        sold_at: '',
-        subtotal: null,
-        discount_total: null,
-        tax_total: null,
-        total: null,
-        ecr_receipt_no: '',
-        ecr_status: '',
-        earchive_no: '',
-        original_id: '',
-        gift_card_id: '',
-        approved_by_id: '',
-        offline: 0,
-        offline_uuid: '',
-        buyer: '',
-        review_note: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
-      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
-      ctx.audit.resource(RESOURCE, row.id)
-      return toReceipt(row)
-    },
-  }
-
+/** Fişte sonradan yalnızca not ve özel alanlar değişir; tutar, ödeme ve belge kasa işlemlerinindir. */
+export function receiptCommandHandlers(table: ScopedTable<ReceiptRow>, teams: ReceiptTeams) {
   const update: CommandHandlerRegistration<ReceiptInput & { id: string; version: number }, ReceiptDto> = {
     command: UpdateReceipt,
     access: UPDATE,
@@ -306,48 +201,19 @@ export function receiptCommandHandlers(table: ScopedTable<ReceiptRow>, refs: Rec
       const r = new InputReader(input)
       const id = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
-      const value = withCustom(readReceiptInput(r), input)
+      const value = withCustom({ notes: r.text('notes', { max: 2000 }) ?? '' }, input)
       r.done()
       return { ...value, id, version }
     },
-    async handle(given, ctx) {
-      const before = await table.lockForUpdate({ id: given.id })
+    async handle(input, ctx) {
+      const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleReceipt(ctx, teams))(before)) throw new NotFoundError('Fiş bulunamadı.')
-      const input = await assignOwner(ctx, teams, given, before)
-      await assertRefs(refs, input, before, ctx.principal?.userId)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { notes: input.notes ?? '', updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
-      const after: ReceiptRow = { ...before, ...patch, version }
-      ctx.audit.resource(RESOURCE, after.id, receiptChanges(before, after))
-      return toReceipt(after)
+      ctx.audit.resource(RESOURCE, before.id, auditDiff({ notes: before.notes }, { notes: patch.notes }, ['notes']))
+      return toReceipt({ ...before, ...patch, version })
     },
   }
-
-  const remove: CommandHandlerRegistration<{ id: string }, void> = {
-    command: DeleteReceipt,
-    access: DELETE,
-    validate(input) {
-      const r = new InputReader(input)
-      const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      r.done()
-      return { id }
-    },
-    async handle(input, ctx) {
-      const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleReceipt(ctx, teams))(row)) throw new NotFoundError('Fiş bulunamadı.')
-      try {
-        await table.delete({ id: row.id })
-      } catch (error) {
-        // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
-        if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
-        throw error
-      }
-      await ctx.customFields.remove(RESOURCE, row.id)
-      ctx.audit.resource(RESOURCE, row.id)
-    },
-  }
-
-  return [create, update, remove]
+  return [update]
 }

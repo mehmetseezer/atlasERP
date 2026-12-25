@@ -58,7 +58,8 @@ describe('kasa ve yöntem', () => {
   it('POS yalnızca tahsilat, kredi kartı yalnızca ödeme alır', () => {
     expect(methodOf({ kind: 'cashbox' }, 'in')).toBe('cash')
     expect(methodOf({ kind: 'bank', type: 'pos' }, 'in')).toBe('credit_card')
-    expect(methodOf({ kind: 'bank', type: 'pos' }, 'out')).toBeUndefined()
+    // Karta iade: banka POS alacağından düşer.
+    expect(methodOf({ kind: 'bank', type: 'pos' }, 'out')).toBe('credit_card')
     expect(methodOf({ kind: 'bank', type: 'credit_card' }, 'in')).toBeUndefined()
   })
 

@@ -37,6 +37,10 @@
         "scope": "company"
       },
       {
+        "name": "edocument_retail_sales",
+        "scope": "company"
+      },
+      {
         "name": "edocument_status_log",
         "scope": "company"
       },
@@ -91,6 +95,7 @@
     "edocument.document.resend",
     "edocument.document.cancel",
     "edocument.document.record",
+    "edocument.retail.issue",
     "edocument.taxpayer.query",
     "edocument.settings.manage",
     "edocument.provider.manage"

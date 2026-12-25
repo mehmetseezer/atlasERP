@@ -51,8 +51,6 @@ export interface ReceiptDto {
 }
 
 export interface ReceiptInput {
-  readonly storeId: string
-  readonly cashierId: string
   readonly notes?: string
   /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
   readonly custom?: Readonly<Record<string, unknown>>
@@ -64,20 +62,11 @@ export const ListReceipts = defineQuery<Record<string, never>, ReceiptDto[]>('po
 export const PageReceipts = defineQuery<{ readonly grid: PageRequest }, PageResult<ReceiptDto>>('pos.page-receipts.v1')
 /** İzin: pos.receipt.read */
 export const GetReceipt = defineQuery<{ readonly id: string }, ReceiptDto>('pos.get-receipt.v1')
-/** İzin: pos.receipt.create */
-export const CreateReceipt = defineCommand<ReceiptInput, ReceiptDto>('pos.create-receipt.v1')
 /** İzin: pos.receipt.update. Eşzamanlı düzenlemeye karşı version zorunludur. */
 export const UpdateReceipt = defineCommand<
   ReceiptInput & { readonly id: string; readonly version: number },
   ReceiptDto
 >('pos.update-receipt.v1')
-/** İzin: pos.receipt.delete */
-export const DeleteReceipt = defineCommand<{ readonly id: string }, void>('pos.delete-receipt.v1')
-/** İzin: pos.receipt.read. Başka modüldeki bağlı kayıtların seçim listesi. */
-export const ListReceiptLinkChoices = defineQuery<
-  { readonly source: 'baseUser' | 'contactsPartner' },
-  Array<{ readonly value: string; readonly label: string }>
->('pos.list-receipt-link-choices.v1')
 export interface ReceiptTimelineItem {
   readonly icon: string
   readonly title: string

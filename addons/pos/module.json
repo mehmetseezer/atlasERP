@@ -16,7 +16,9 @@
       "contacts": "^1.0.0",
       "finance": "^0.1.0"
     },
-    "optional": {}
+    "optional": {
+      "edocument": "^0.1.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -24,7 +26,8 @@
     "navigation",
     "migrations",
     "extensions",
-    "events"
+    "events",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "pos_",
@@ -55,6 +58,26 @@
       },
       {
         "name": "pos_receipts",
+        "scope": "company"
+      },
+      {
+        "name": "pos_receipt_lines",
+        "scope": "company"
+      },
+      {
+        "name": "pos_payments",
+        "scope": "company"
+      },
+      {
+        "name": "pos_cash_moves",
+        "scope": "company"
+      },
+      {
+        "name": "pos_cashier_pins",
+        "scope": "company"
+      },
+      {
+        "name": "pos_approvals",
         "scope": "company"
       }
     ]
@@ -88,20 +111,22 @@
     "pos.register.update",
     "pos.register.delete",
     "pos.gift-card.read",
-    "pos.gift-card.create",
     "pos.gift-card.update",
-    "pos.gift-card.delete",
     "pos.shift.read",
-    "pos.shift.create",
-    "pos.shift.update",
-    "pos.shift.delete",
     "pos.shift.export",
     "pos.shift.read-all",
     "pos.receipt.read",
-    "pos.receipt.create",
     "pos.receipt.update",
-    "pos.receipt.delete",
     "pos.receipt.export",
-    "pos.receipt.read-all"
+    "pos.receipt.read-all",
+    "pos.terminal.sell",
+    "pos.terminal.discount",
+    "pos.terminal.return",
+    "pos.terminal.void",
+    "pos.shift.open",
+    "pos.shift.close",
+    "pos.shift.record",
+    "pos.cashier.set-pin",
+    "pos.report.read"
   ]
 }

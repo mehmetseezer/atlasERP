@@ -101,7 +101,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 | `maintenance` | base | stock, assets, manufacturing | stock, manufacturing | manufacturing.workcenter-down |
 | `quality` | base, product | stock, purchase, manufacturing | stock | stock.receipt-done, manufacturing.operation-done, stock.delivery-requested |
 | `fleet` | base | hr, assets, finance | finance | yok |
-| `pos` | base, product, stock, finance | edocument | stock, finance, edocument | yok |
+| `pos` | base, contacts, product, stock, finance | edocument | stock, finance, edocument | yok |
 | `portal` | base, contacts | sales, finance, helpdesk | sales, helpdesk | yok |
 
 "edocument" satırındaki "durum geri bildirimi", e-belge durumunun fatura kaydına yazılması değildir; fatura modülü e-belge modülünü bilmez. Durum `edocument` tablolarında tutulur ve fatura ekranında genişleme noktası paneliyle gösterilir (kural 7). Aynı şekilde `finance` sevk durumunu bilmez.

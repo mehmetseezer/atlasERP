@@ -1,11 +1,12 @@
 /** Perakende satış · Kasiyer yetkileri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+import { AuthorizationError, ValidationError } from '@atlas/kernel'
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCashier,
   DeleteCashier,
   GetCashier,
   PageCashiers,
+  SetCashierPin,
   UpdateCashier,
   CashierRoleOptions,
   ListStores,
@@ -62,7 +63,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [optionLabel(storeChoices, d.storeId), optionLabel(baseUserChoices, d.userId), optionLabel(CashierRoleOptions, d.role), num(d.discountLimit), d.hasPin ? 'Evet' : 'Hayır'],
+      cells: [optionLabel(storeChoices, d.storeId), d.userName, optionLabel(CashierRoleOptions, d.role), num(d.discountLimit), d.hasPin ? 'Evet' : 'Hayır'],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -88,8 +89,8 @@ async function form(
     'pos::cashiers/form',
     {
       record: record ?? null,
-      title: record ? 'Kasiyer yetkisi' : 'Yeni kasiyer yetkisi',
-      number: record ? '' : '',
+      title: record ? record.userName : 'Yeni kasiyer yetkisi',
+      number: '',
       values,
       options: {
         storeId: withCurrent(storeChoices, values.storeId),
@@ -97,6 +98,7 @@ async function form(
         role: CashierRoleOptions,
       },
       editable: record ? canUpdate : canCreate,
+      pinUrl: record?.role === 'manager' && (await ctx.can('pos.cashier.set-pin')) ? ctx.url(`${PREFIX}.pin`, { id: record.id }) : '',
       system: record ? { hasPin: record.hasPin ? 'Evet' : 'Hayır' } : {},
       deletable: !!record && canDelete,
       ...extra,
@@ -191,6 +193,20 @@ export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
     return respond.redirect(ctx.url(`${PREFIX}.index`))
   } catch (error) {
     const record = await ctx.queries.ask(GetCashier, { id: ctx.params.id! })
+    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+  }
+}
+
+/** Yöneticinin kasadaki onay PIN'i; boş gönderilirse kaldırılır. */
+export async function setPin(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const id = ctx.params.id!
+  const pin = str(ctx.body.pin)
+  try {
+    if (pin !== str(ctx.body.pinAgain)) throw new ValidationError('PIN tekrarı tutmuyor.', [{ path: 'pin', message: 'iki alana aynı PIN’i yazın' }])
+    await ctx.commands.dispatch(SetCashierPin, { id, pin })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id })}?saved=1`)
+  } catch (error) {
+    const record = await ctx.queries.ask(GetCashier, { id })
     return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
   }
 }

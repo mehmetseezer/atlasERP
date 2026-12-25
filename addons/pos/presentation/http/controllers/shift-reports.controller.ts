@@ -1,14 +1,12 @@
 /** Perakende satış · Vardiyalar: dışa aktarma (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportShifts,
-  ListRegisters,
-  ListStores,
-  ListShiftLinkChoices,
   ShiftStatusOptions,
   type ShiftDto,
 } from '../../../contracts/index.ts'
+import { moment } from '../format.ts'
+import { posNames } from '../names.ts'
 
 const PREFIX = 'shifts'
 interface Option {
@@ -18,72 +16,41 @@ interface Option {
 const labelOf = (options: readonly Option[], value: string | null) =>
   value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
 
-/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
-async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
-  try {
-    return await load()
-  } catch (error) {
-    if (error instanceof AuthorizationError) return []
-    throw error
-  }
-}
-
 /** Seçenekli alanların etiketleri */
 async function optionsOf(ctx: HttpRequestContext) {
-  const [register, store, baseUser, financeInvoice] = await Promise.all([
-    readable(async () =>
-      (await ctx.queries.ask(ListRegisters, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-    ),
-    readable(async () =>
-      (await ctx.queries.ask(ListStores, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-    ),
-    readable(() => ctx.queries.ask(ListShiftLinkChoices, { source: 'baseUser' })),
-    readable(() => ctx.queries.ask(ListShiftLinkChoices, { source: 'financeInvoice' })),
-  ])
-  return {
-    registerId: register,
-    storeId: store,
-    cashierId: baseUser,
-    status: ShiftStatusOptions,
-    approvedById: baseUser,
-    invoiceId: financeInvoice,
-    returnInvoiceId: financeInvoice,
-  }
+  const names = await posNames(ctx)
+  return { registerId: names.registers, storeId: names.stores, cashierId: names.cashiers, status: ShiftStatusOptions }
 }
 type Options = Awaited<ReturnType<typeof optionsOf>>
 
 interface Column {
   readonly label: string
-  /** Raporda görünür; CSV'ye bütün kolonlar yazılır */
-  readonly listed: boolean
   /** Sayıysa ekrandaki en az ondalık basamak */
   readonly digits?: number
   readonly text: (d: ShiftDto) => string
 }
 const columnsOf = (o: Options): Column[] => [
-  { label: 'Vardiya no', listed: true, text: (d) => d.number },
-  { label: 'Kasa', listed: true, text: (d) => labelOf(o.registerId, d.registerId) },
-  { label: 'Mağaza', listed: true, text: (d) => labelOf(o.storeId, d.storeId) },
-  { label: 'Kasiyer', listed: true, text: (d) => labelOf(o.cashierId, d.cashierId) },
-  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
-  { label: 'Açılış', listed: true, text: (d) => d.openedAt },
-  { label: 'Kasa devir tutarı (TL)', listed: false, digits: 2, text: (d) => d.openingCash },
-  { label: 'Kapanış', listed: false, text: (d) => d.closedAt },
-  { label: 'Beklenen nakit (TL)', listed: false, digits: 2, text: (d) => d.expectedCash ?? '' },
-  { label: 'Sayılan nakit (TL)', listed: false, digits: 2, text: (d) => d.countedCash ?? '' },
-  { label: 'Fark (TL)', listed: false, digits: 2, text: (d) => d.difference ?? '' },
-  { label: 'Farkı onaylayan', listed: false, text: (d) => labelOf(o.approvedById, d.approvedById) },
-  { label: 'Z raporu no', listed: false, text: (d) => d.zReportNo },
-  { label: 'Fiş sayısı', listed: false, digits: 0, text: (d) => String(d.receiptCount ?? '') },
-  { label: 'Satış (TL)', listed: false, digits: 2, text: (d) => d.salesTotal ?? '' },
-  { label: 'İade (TL)', listed: false, digits: 2, text: (d) => d.returnTotal ?? '' },
-  { label: 'Net nakit (TL)', listed: false, digits: 2, text: (d) => d.cashTotal ?? '' },
-  { label: 'Net kart (TL)', listed: false, digits: 2, text: (d) => d.cardTotal ?? '' },
-  { label: 'Hediye çeki (TL)', listed: false, digits: 2, text: (d) => d.giftTotal ?? '' },
-  { label: 'Toplu fatura', listed: false, text: (d) => labelOf(o.invoiceId, d.invoiceId) },
-  { label: 'Toplu iade faturası', listed: false, text: (d) => labelOf(o.returnInvoiceId, d.returnInvoiceId) },
-  { label: 'Aktarım hatası', listed: false, text: (d) => d.postError },
-  { label: 'Not', listed: false, text: (d) => d.note },
+  { label: 'Vardiya no', text: (d) => d.number },
+  { label: 'Kasa', text: (d) => labelOf(o.registerId, d.registerId) },
+  { label: 'Mağaza', text: (d) => labelOf(o.storeId, d.storeId) },
+  { label: 'Kasiyer', text: (d) => labelOf(o.cashierId, d.cashierId) },
+  { label: 'Durum', text: (d) => labelOf(o.status, d.status) },
+  { label: 'Açılış', text: (d) => moment(d.openedAt) },
+  { label: 'Kasa devir tutarı (TL)', digits: 2, text: (d) => d.openingCash },
+  { label: 'Kapanış', text: (d) => moment(d.closedAt) },
+  { label: 'Beklenen nakit (TL)', digits: 2, text: (d) => d.expectedCash ?? '' },
+  { label: 'Sayılan nakit (TL)', digits: 2, text: (d) => d.countedCash ?? '' },
+  { label: 'Fark (TL)', digits: 2, text: (d) => d.difference ?? '' },
+  { label: 'Farkı onaylayan', text: (d) => labelOf(o.cashierId, d.approvedById) },
+  { label: 'Z raporu no', text: (d) => d.zReportNo },
+  { label: 'Fiş sayısı', digits: 0, text: (d) => String(d.receiptCount ?? '') },
+  { label: 'Satış (TL)', digits: 2, text: (d) => d.salesTotal ?? '' },
+  { label: 'İade (TL)', digits: 2, text: (d) => d.returnTotal ?? '' },
+  { label: 'Net nakit (TL)', digits: 2, text: (d) => d.cashTotal ?? '' },
+  { label: 'Net kart (TL)', digits: 2, text: (d) => d.cardTotal ?? '' },
+  { label: 'Hediye çeki (TL)', digits: 2, text: (d) => d.giftTotal ?? '' },
+  { label: 'Aktarım hatası', text: (d) => d.postError },
+  { label: 'Not', text: (d) => d.note },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

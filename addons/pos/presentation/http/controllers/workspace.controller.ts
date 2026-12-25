@@ -1,6 +1,7 @@
-/** Perakende satış · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
+/** Perakende satış · Çalışma alanı: bugünün satışı, açık vardiyalar, aktarım bekleyenler ve kontrol edilecek fişler. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListCashiers, ListGiftCards, ListReceipts, ListRegisters, ListShifts, ListStores } from '../../../contracts/index.ts'
+import { GetPosOverview } from '../../../contracts/index.ts'
+import { dmy, moment, money } from '../format.ts'
 // atlas:imports
 
 interface Tile {
@@ -8,50 +9,38 @@ interface Tile {
   value: string
   icon: string
   href: string
+  color?: string
 }
+const LINKS = [
+  ['pos.terminal.sell', 'terminal.index', 'Kasa ekranı'],
+  ['pos.shift.read', 'shifts.index', 'Vardiyalar'],
+  ['pos.receipt.read', 'receipts.index', 'Fişler'],
+  ['pos.gift-card.read', 'gift-cards.index', 'Hediye çekleri'],
+  ['pos.report.read', 'reports.index', 'Perakende raporları'],
+  ['pos.store.read', 'stores.index', 'Mağazalar'],
+  ['pos.register.read', 'registers.index', 'Kasalar ve ÖKC'],
+  ['pos.cashier.read', 'cashiers.index', 'Kasiyer yetkileri'],
+] as const
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tiles: Tile[] = []
-  const links: Array<{ label: string; href: string }> = []
-  if (await ctx.can('pos.store.read')) {
-    const href = ctx.url('stores.index')
-    const count = (await ctx.queries.ask(ListStores, {})).length
-    tiles.push({ title: 'Mağazalar', value: String(count), icon: 'ti ti-building-store', href })
-    links.push({ label: 'Mağazalar', href })
-  }
-  if (await ctx.can('pos.cashier.read')) {
-    const href = ctx.url('cashiers.index')
-    const count = (await ctx.queries.ask(ListCashiers, {})).length
-    tiles.push({ title: 'Kasiyer yetkileri', value: String(count), icon: 'ti ti-user-check', href })
-    links.push({ label: 'Kasiyer yetkileri', href })
-  }
-  if (await ctx.can('pos.register.read')) {
-    const href = ctx.url('registers.index')
-    const count = (await ctx.queries.ask(ListRegisters, {})).length
-    tiles.push({ title: 'Kasalar ve ÖKC', value: String(count), icon: 'ti ti-device-desktop', href })
-    links.push({ label: 'Kasalar ve ÖKC', href })
-  }
-  if (await ctx.can('pos.gift-card.read')) {
-    const href = ctx.url('gift-cards.index')
-    const count = (await ctx.queries.ask(ListGiftCards, {})).length
-    tiles.push({ title: 'Hediye çekleri', value: String(count), icon: 'ti ti-gift', href })
-    links.push({ label: 'Hediye çekleri', href })
-  }
-  if (await ctx.can('pos.shift.read')) {
-    const href = ctx.url('shifts.index')
-    const count = (await ctx.queries.ask(ListShifts, {})).length
-    tiles.push({ title: 'Vardiyalar', value: String(count), icon: 'ti ti-clock', href })
-    links.push({ label: 'Vardiyalar', href })
-  }
-  if (await ctx.can('pos.receipt.read')) {
-    const href = ctx.url('receipts.index')
-    const count = (await ctx.queries.ask(ListReceipts, {})).length
-    tiles.push({ title: 'Fişler', value: String(count), icon: 'ti ti-receipt', href })
-    links.push({ label: 'Fişler', href })
-  }
+  const [data, allowed] = await Promise.all([ctx.queries.ask(GetPosOverview, {}), Promise.all(LINKS.map(([permission]) => ctx.can(permission)))])
+  const links: Array<{ label: string; href: string }> = LINKS.flatMap(([, route, label], i) => (allowed[i] ? [{ label, href: ctx.url(route) }] : []))
+  const shiftUrl = (id: string) => ctx.url('shifts.show', { id })
+  const tiles: Tile[] = data
+    ? [
+        { title: 'Bugünkü satış (TL)', value: money(data.today.sales), icon: 'ti ti-cash', href: ctx.url('receipts.index') },
+        { title: 'Bugünkü satış fişi', value: data.today.receipts.toLocaleString('tr-TR'), icon: 'ti ti-receipt', href: ctx.url('receipts.index') },
+        { title: 'Bugünkü iade (TL)', value: money(data.today.returns), icon: 'ti ti-arrow-back-up', href: ctx.url('receipts.index') },
+        { title: 'Açık vardiya', value: String(data.openShifts.length), icon: 'ti ti-clock', href: ctx.url('shifts.index') },
+      ]
+    : []
   // atlas:tiles
   return respond.view('pos::workspace', {
     tiles,
+    openShifts: (data?.openShifts ?? []).map((s) => ({ ...s, href: shiftUrl(s.id), openedAt: moment(s.openedAt) })),
+    waiting: (data?.waiting ?? []).map((s) => ({ ...s, href: shiftUrl(s.id) })),
+    review: (data?.review ?? []).map((r) => ({ ...r, href: ctx.url('receipts.show', { id: r.id }), on: dmy(r.on) })),
+    terminalUrl: allowed[0] ? ctx.url('terminal.index') : '',
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }

@@ -1,0 +1,24 @@
+{{-- Perakende satış · Kasa seçimi --}}
+@component('ui::components/layout')
+  <div class="ax-terminal">
+    <header class="ax-terminal__bar">
+      <a class="ax-btn ax-btn--subtle ax-btn--lg" href="{{ links.exit }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Perakende satış</a>
+      <h1>Kasa seçin</h1>
+    </header>
+    @if(registers.length)
+      <div class="ax-terminal__jobs">
+        @each(r in registers)
+          <a class="ax-terminal__job" href="{{ r.href }}">
+            <span class="ax-terminal__row">
+              <strong>{{ r.label }}</strong>
+              @!component('ui::components/badge', r.badge)
+            </span>
+            <small>{{ r.storeName }}</small>
+          </a>
+        @end
+      </div>
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-cash-register', title: 'Kullanabileceğiniz kasa yok', description: 'Mağaza müdürünüz sizi Kasiyer yetkileri ekranından mağazaya eklemeli.' })
+    @end
+  </div>
+@end

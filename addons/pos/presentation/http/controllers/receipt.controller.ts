@@ -1,79 +1,25 @@
-/** Perakende satış · Fişler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+/** Perakende satış · Fişler: liste, fiş ayrıntısı, iptal ve çıktı. Fişi kasa ekranı açar; burada not ve ek bilgiler değişir. */
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
-  CreateReceipt,
-  DeleteReceipt,
   GetReceipt,
+  GetReceiptCustomFields,
+  GetReceiptDetail,
   PageReceipts,
-  UpdateReceipt,
+  PaymentMethodOptions,
   ReceiptKindOptions,
   ReceiptStatusOptions,
-  ListShifts,
-  ListRegisters,
-  ListStores,
-  ListReceiptLinkChoices,
-  GetReceiptCustomFields,
-  type ReceiptDto,
-  type ReceiptInput,
+  UpdateReceipt,
+  type ReceiptDetailDto,
+  type ReceiptStatus,
 } from '../../../contracts/index.ts'
+import { voidReceipt } from '../../../application/checkout.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { dmy, labelOf, money, qty, rate } from '../format.ts'
+import { posNames } from '../names.ts'
 
 const PREFIX = 'receipts'
-const can = (ctx: HttpRequestContext) =>
-  Promise.all([ctx.can('pos.receipt.create'), ctx.can('pos.receipt.update'), ctx.can('pos.receipt.delete')])
-const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-interface Option {
-  readonly value: string
-  readonly label: string
-}
-const optionLabel = (options: readonly Option[], value: string | null) =>
-  options.find((o) => o.value === value)?.label ?? ''
-/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
-async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
-  try {
-    return await load()
-  } catch (error) {
-    if (error instanceof AuthorizationError) return []
-    throw error
-  }
-}
-
-/** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
-const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
-
-const shiftOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(async () =>
-    (await ctx.queries.ask(ListShifts, {})).map((d) => ({ value: d.id, label: d.number || d.id }))
-  )
-const registerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(async () =>
-    (await ctx.queries.ask(ListRegisters, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-  )
-const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(async () =>
-    (await ctx.queries.ask(ListStores, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-  )
-const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(() => ctx.queries.ask(ListReceiptLinkChoices, { source: 'baseUser' }))
-const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(() => ctx.queries.ask(ListReceiptLinkChoices, { source: 'contactsPartner' }))
-/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
-async function outputs(ctx: HttpRequestContext) {
-  const [canExport] = await Promise.all([ctx.can('pos.receipt.export')])
-  return [
-    ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
-      : []),
-  ]
-}
+const BADGE: Readonly<Record<ReceiptStatus, string>> = { draft: 'warning', paid: 'success', returned: 'info', voided: 'danger' }
+const badge = (status: ReceiptStatus | null) => ({ text: labelOf(ReceiptStatusOptions, status), variant: status ? BADGE[status] : 'neutral' })
 
 /**
  * Formdan gelen `custom[kod]` değerleri: çoklu seçim liste, diğerleri tek değer (evet/hayırda gizli "false"
@@ -98,150 +44,127 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
   return { definitions, values: given ?? values, errors }
 }
 
-
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [[canCreate], reports, shiftChoices, registerChoices, storeChoices] = await Promise.all([
-    can(ctx),
-    outputs(ctx),
-    shiftOptions(ctx),
-    registerOptions(ctx),
-    storeOptions(ctx),
-  ])
+  const [names, canExport] = await Promise.all([posNames(ctx), ctx.can('pos.receipt.export')])
   const fields = [
     { value: 'number', label: 'Fiş no' },
-    { value: 'shiftId', label: 'Vardiya', options: shiftChoices },
-    { value: 'registerId', label: 'Kasa', options: registerChoices },
-    { value: 'storeId', label: 'Mağaza', options: storeChoices },
+    { value: 'kind', label: 'Tür', options: [...ReceiptKindOptions] },
+    { value: 'status', label: 'Durum', options: [...ReceiptStatusOptions] },
+    { value: 'registerId', label: 'Kasa', options: [...names.registers] },
+    { value: 'storeId', label: 'Mağaza', options: [...names.stores] },
+    { value: 'cashierId', label: 'Kasiyer', options: [...names.cashiers] },
+    { value: 'soldOn', label: 'Tarih' },
+    { value: 'shift', label: 'Vardiya no' },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageReceipts, { grid })
   return respond.view('pos::receipts/index', {
-    canCreate,
-    reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.number, optionLabel(ReceiptKindOptions, d.kind), optionLabel(ReceiptStatusOptions, d.status), optionLabel(shiftChoices, d.shiftId), optionLabel(registerChoices, d.registerId), optionLabel(storeChoices, d.storeId)],
+      status: badge(d.status),
+      cells: [d.number, labelOf(ReceiptKindOptions, d.kind), `${dmy(d.soldOn)} ${d.soldAt.slice(0, 5)}`.trim(), labelOf(names.registers, d.registerId), labelOf(names.stores, d.storeId), labelOf(names.cashiers, d.cashierId), money(d.total)],
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { export: canExport ? ctx.url(`${PREFIX}.export`) : '', show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
 
-interface Values {
-  storeId: string
-  cashierId: string
-  notes: string
-  custom?: Record<string, unknown> | undefined
-}
+const linesOf = (d: ReceiptDetailDto) =>
+  d.lines.map((l) => ({ name: l.name, qty: `${qty(l.qty)} ${l.uomCode}`, unitPrice: money(l.unitPrice), discount: Number(l.discount) ? `${money(l.discount)} (%${qty(l.discountRate)})` : '', tax: rate(l.taxRate), total: money(l.total) }))
+const paymentsOf = (d: ReceiptDetailDto) =>
+  d.payments.map((p) => ({
+    method: labelOf(PaymentMethodOptions, p.method),
+    amount: money(p.amount),
+    detail: [p.tendered && Number(p.tendered) > Number(p.amount) ? `Alınan ${money(p.tendered)}, para üstü ${money(String(Number(p.tendered) - Number(p.amount)))}` : '', p.cardLast4 && `Kart sonu ${p.cardLast4}`, p.authCode && `Onay ${p.authCode}`].filter(Boolean).join(' · '),
+  }))
+const totalsOf = (d: ReceiptDetailDto) => [
+  { label: 'Matrah (TL)', value: money(d.subtotal) },
+  ...(Number(d.discountTotal) ? [{ label: 'İskonto (TL)', value: money(d.discountTotal) }] : []),
+  { label: 'KDV (TL)', value: money(d.taxTotal) },
+  { label: 'Toplam (TL)', value: money(d.total) },
+]
 
-async function form(
-  ctx: HttpRequestContext,
-  record: ReceiptDto | undefined,
-  values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string },
-  status?: number
-): Promise<HttpResponse> {
-  const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [shiftChoices, registerChoices, storeChoices, baseUserChoices, contactsPartnerChoices] = await Promise.all([shiftOptions(ctx), registerOptions(ctx), storeOptions(ctx), baseUserOptions(ctx), contactsPartnerOptions(ctx)])
+async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; saved?: string; notes?: string; custom?: Record<string, unknown> | undefined }, status?: number): Promise<HttpResponse> {
+  const d = await ctx.queries.ask(GetReceiptDetail, { id: ctx.params.id! })
+  const [names, canUpdate, canVoid, canShift] = await Promise.all([posNames(ctx), ctx.can('pos.receipt.update'), ctx.can('pos.terminal.void'), ctx.can('pos.shift.read')])
+  const show = (id: string) => ctx.url(`${PREFIX}.show`, { id })
   return respond.view(
-    'pos::receipts/form',
+    'pos::receipts/show',
     {
-      record: record ?? null,
-      title: record ? record.soldAt : 'Yeni fiş',
-      number: record ? record.number : '',
-      values,
-      options: {
-        storeId: withCurrent(storeChoices, values.storeId),
-        cashierId: withCurrent(withMe(ctx, baseUserChoices), values.cashierId),
-      },
-      editable: record ? canUpdate : canCreate,
-      system: record ? { kind: optionLabel(ReceiptKindOptions, record.kind), status: optionLabel(ReceiptStatusOptions, record.status), shiftId: optionLabel(shiftChoices, record.shiftId), registerId: optionLabel(registerChoices, record.registerId), partnerId: optionLabel(contactsPartnerChoices, record.partnerId), soldOn: dmy(record.soldOn), soldAt: record.soldAt, subtotal: money(record.subtotal), discountTotal: money(record.discountTotal), taxTotal: money(record.taxTotal), total: money(record.total), ecrReceiptNo: record.ecrReceiptNo, ecrStatus: record.ecrStatus, earchiveNo: record.earchiveNo, originalId: record.originalId, giftCardId: record.giftCardId, approvedById: record.approvedById, offline: record.offline ? 'Evet' : 'Hayır', offlineUuid: record.offlineUuid, buyer: record.buyer, reviewNote: record.reviewNote } : {},
-      deletable: !!record && canDelete,
-      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
-      ...extra,
+      record: d,
+      status: badge(d.status),
+      kind: labelOf(ReceiptKindOptions, d.kind),
+      facts: [
+        { label: 'Tarih', value: `${dmy(d.soldOn)} ${d.soldAt.slice(0, 5)}` },
+        { label: 'Mağaza', value: d.storeName },
+        { label: 'Kasa', value: d.registerName },
+        { label: 'Kasiyer', value: d.cashierName },
+        ...(d.partnerName ? [{ label: 'Müşteri', value: d.partnerName }] : []),
+        ...(d.approvedById ? [{ label: 'Onaylayan', value: labelOf(names.cashiers, d.approvedById) || 'Mağaza müdürü' }] : []),
+      ],
+      fiscal: [
+        ...(d.ecrReceiptNo ? [{ label: 'Yazar kasa fiş no', value: d.ecrReceiptNo }] : []),
+        ...(d.earchiveNo ? [{ label: 'e-Arşiv no', value: d.earchiveNo }] : []),
+        ...(d.buyer ? [{ label: 'Fatura alıcısı', value: d.buyer }] : []),
+        ...(d.offline ? [{ label: 'Bağlantı kesikken satıldı', value: 'Evet' }] : []),
+      ],
+      totals: totalsOf(d),
+      lines: linesOf(d),
+      payments: paymentsOf(d),
+      notes: extra.notes ?? d.notes,
+      editable: canUpdate,
+      customFields: await customSection(ctx, d.id, extra.custom, extra.failure),
+      failure: extra.failure,
+      saved: extra.saved,
       links: {
         index: ctx.url(`${PREFIX}.index`),
-        action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
-        remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        action: ctx.url(`${PREFIX}.update`, { id: d.id }),
+        print: ctx.url(`${PREFIX}.print`, { id: d.id }),
+        cancel: d.voidable && canVoid ? ctx.url(`${PREFIX}.void`, { id: d.id }) : '',
+        related: [
+          ...(d.originalId ? [{ label: `Asıl fiş ${d.originalNumber}`, href: show(d.originalId) }] : []),
+          ...d.returns.map((r) => ({ label: `İade ${r.number} (${money(r.total)} TL)`, href: show(r.id) })),
+          ...(d.shiftId && canShift ? [{ label: 'Vardiya', href: ctx.url('shifts.show', { id: d.shiftId }) }] : []),
+        ],
       },
     },
     status
   )
 }
 
-const valuesOf = (d: ReceiptDto): Values => ({
-  storeId: d.storeId ?? '',
-  cashierId: d.cashierId ?? '',
-  notes: d.notes,
-})
-
-const read = (ctx: HttpRequestContext): Values => ({
-  storeId: str(ctx.body.storeId),
-  cashierId: str(ctx.body.cashierId),
-  notes: str(ctx.body.notes),
-})
-
-/**
- * Form değerlerini komut girdisine çevirir; boş sayı ve tarih alanları gönderilmez. Tür dönüşümü
- * yalnızca biçimdir: asıl doğrulama komutun validate adımındadır (eksik zorunlu alan 422 döner).
- */
-const inputOf = (v: Values) =>
-  ({
-    ...(v.storeId ? { storeId: v.storeId } : {}),
-    ...(v.cashierId ? { cashierId: v.cashierId } : {}),
-    notes: v.notes,
-    ...(v.custom ? { custom: v.custom } : {}),
-  }) as ReceiptInput
-
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
-
-export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = { ...read(ctx), custom: await customInput(ctx) }
-  try {
-    const record = await ctx.commands.dispatch(CreateReceipt, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
-  } catch (error) {
-    return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
-  }
-}
-
-export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const record = await ctx.queries.ask(GetReceipt, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
-}
+export const show = (ctx: HttpRequestContext) => render(ctx, ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : ctx.query.voided === '1' ? { saved: 'Fiş iptal edildi.' } : {})
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetReceipt, { id: ctx.params.id! })
-  const v = { ...read(ctx), custom: await customInput(ctx) }
+  const notes = str(ctx.body.notes)
+  const custom = await customInput(ctx)
   try {
-    await ctx.commands.dispatch(UpdateReceipt, {
-      ...inputOf(v),
-      id: record.id,
-      version: Number(ctx.body.version) || record.version,
-    })
+    await ctx.commands.dispatch(UpdateReceipt, { id: record.id, version: Number(ctx.body.version) || record.version, notes, ...(custom ? { custom } : {}) })
     return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
   } catch (error) {
-    return form(ctx, record, v, { failure: formFailure(error) }, 422)
+    return render(ctx, { failure: formFailure(error), notes, custom }, 422)
   }
 }
 
-export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const record = await ctx.queries.ask(GetReceipt, { id: ctx.params.id! })
-  return respond.view('pos::receipts/delete', {
-    record,
-    title: record.soldAt,
-    links: {
-      show: ctx.url(`${PREFIX}.show`, { id: record.id }),
-      destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
-    },
-  })
-}
-
-export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
+export async function voidIt(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const id = ctx.params.id!
   try {
-    await ctx.commands.dispatch(DeleteReceipt, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
+    await voidReceipt(ctx, { id, reason: str(ctx.body.reason) })
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id })}?voided=1`)
   } catch (error) {
-    const record = await ctx.queries.ask(GetReceipt, { id: ctx.params.id! })
-    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+    return render(ctx, { failure: formFailure(error) }, 422)
   }
+}
+
+/** Müşteriye verilen bilgi fişi; mali belge yazar kasa fişi ya da e-Arşiv faturadır. */
+export async function print(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const d = await ctx.queries.ask(GetReceiptDetail, { id: ctx.params.id! })
+  return respond.view('pos::receipts/print', {
+    record: d,
+    title: labelOf(ReceiptKindOptions, d.kind),
+    when: `${dmy(d.soldOn)} ${d.soldAt.slice(0, 5)}`,
+    lines: linesOf(d),
+    payments: paymentsOf(d),
+    totals: totalsOf(d),
+    back: ctx.url(`${PREFIX}.show`, { id: d.id }),
+  })
 }

@@ -7,6 +7,7 @@ import {
   GetRegister,
   PageRegisters,
   UpdateRegister,
+  ListRegisterLookups,
   ListStores,
   type RegisterDto,
   type RegisterInput,
@@ -42,17 +43,14 @@ const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   )
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [[canCreate], storeChoices] = await Promise.all([
-    can(ctx),
-    storeOptions(ctx),
-  ])
+  const [[canCreate], storeChoices, lookups] = await Promise.all([can(ctx), storeOptions(ctx), ctx.queries.ask(ListRegisterLookups, {})])
   const fields = [
     { value: 'code', label: 'Kod' },
     { value: 'name', label: 'Ad' },
     { value: 'storeId', label: 'Mağaza', options: storeChoices },
-    { value: 'cashboxId', label: 'Nakit kasası' },
-    { value: 'cardAccountId', label: 'POS banka hesabı' },
-    { value: 'ecrProvider', label: 'Yazar kasa bağlantısı' },
+    { value: 'cashboxId', label: 'Nakit kasası', options: [...lookups.cashboxes] },
+    { value: 'cardAccountId', label: 'POS banka hesabı', options: [...lookups.cardAccounts] },
+    { value: 'ecrProvider', label: 'Yazar kasa bağlantısı', options: [...lookups.ecrProviders] },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageRegisters, { grid })
@@ -60,7 +58,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.code, d.name, optionLabel(storeChoices, d.storeId), d.cashboxId, d.cardAccountId, d.ecrProvider],
+      cells: [d.code, d.name, optionLabel(storeChoices, d.storeId), optionLabel(lookups.cashboxes, d.cashboxId), optionLabel(lookups.cardAccounts, d.cardAccountId), optionLabel(lookups.ecrProviders, d.ecrProvider)],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -86,7 +84,7 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [storeChoices] = await Promise.all([storeOptions(ctx)])
+  const [storeChoices, lookups] = await Promise.all([storeOptions(ctx), ctx.queries.ask(ListRegisterLookups, {})])
   return respond.view(
     'pos::registers/form',
     {
@@ -96,6 +94,9 @@ async function form(
       values,
       options: {
         storeId: withCurrent(storeChoices, values.storeId),
+        cashboxId: withCurrent([...lookups.cashboxes], values.cashboxId),
+        cardAccountId: withCurrent([...lookups.cardAccounts], values.cardAccountId),
+        ecrProvider: withCurrent([...lookups.ecrProviders], values.ecrProvider),
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,

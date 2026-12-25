@@ -11,6 +11,7 @@
   "dependencies": {
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
+    "@atlas/addon-edocument": "*",
     "@atlas/addon-finance": "*",
     "@atlas/addon-product": "*",
     "@atlas/addon-stock": "*",

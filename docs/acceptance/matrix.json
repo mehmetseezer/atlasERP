@@ -686,5 +686,30 @@
         ]
       }
     }
+  },
+  "pos": {
+    "source": "docs/modules/src/30-pos.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/pos.e2e.test.ts::kabul 1:"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/pos.e2e.test.ts::kabul 2:"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/pos.e2e.test.ts::kabul 3:"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/pos.e2e.test.ts::kabul 4:"
+        ]
+      }
+    }
   }
 }

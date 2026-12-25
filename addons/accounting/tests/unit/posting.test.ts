@@ -143,6 +143,9 @@ describe('belgeden fiş taslağı (iş kuralı 5)', () => {
     expect(pay('in', 'credit_card', ['customer', 'supplier'])).toEqual(['B pos 10.00', 'A customer 10.00'])
     expect(pay('out', 'bank', ['supplier'])).toEqual(['A bank 10.00', 'B supplier 10.00'])
     expect(pay('out', 'bank', ['customer'])).toEqual(['A bank 10.00', 'B customer 10.00'])
+    expect(
+      text(paymentLines({ ...sum, ...bank, direction: 'out', method: 'credit_card', bankAccountType: 'pos' }, ['customer']))
+    ).toEqual(['A pos 10.00', 'B customer 10.00'])
     const entry = { ...sum, ...place, bankAccountType: '', targetCashboxId: null, targetBankAccountId: null, targetBankAccountType: '' }
     expect(text(cashEntryLines({ ...entry, type: 'out' }))).toEqual(['B cash_entry_out 10.00', 'A cash 10.00'])
     expect(

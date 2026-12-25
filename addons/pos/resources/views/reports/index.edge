@@ -1,0 +1,62 @@
+{{-- Perakende satış · Raporlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: [{ caption: 'Rapor', items: [{ text: 'Çalıştır', icon: 'ti ti-player-play', variant: 'primary', type: 'submit', form: 'report-form' }, ...(links.export ? [{ text: 'CSV indir', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Raporlar' }, { label: title }] })
+  @include('pos::partials/_messages')
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+        <input type="hidden" name="kind" value="{{ values.kind }}" />
+        @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Dönem ve mağaza' })
+              @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+              @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+              @!component('ui::components/select', { name: 'storeId', label: 'Mağaza', value: values.storeId, options: stores })
+            @end
+          </div>
+        @end
+      </form>
+      @if(rows.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            @each(h in heads)
+              <th scope="col" class="{{ h.num ? 'ax-num' : '' }}">{{ h.label }}</th>
+            @end
+          @end
+          @each(r in rows)
+            <tr>
+              @each((c, i) in r.cells)
+                <td class="{{ heads[i].num ? 'ax-num' : '' }}">
+                  @if(i === 0 && r.href)
+                    <a href="{{ r.href }}">{{ c }}</a>
+                  @else
+                    {{ c }}
+                  @end
+                </td>
+              @end
+            </tr>
+          @end
+          @if(totals.length)
+            <tr>
+              @each((t, i) in totals)
+                <td class="{{ heads[i].num ? 'ax-num' : '' }}"><strong>{{ t }}</strong></td>
+              @end
+            </tr>
+          @end
+        @end
+      @elseif(!failure)
+        @!component('ui::components/empty_state', { icon: 'ti ti-report-analytics', title: 'Kayıt yok', description: 'Bu dönemde listelenecek satır bulunmuyor.' })
+      @end
+      @each(n in notes)
+        <p class="ax-muted" style="margin: 12px 0 0">{{ n }}</p>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: [{ title: 'Rapor', links: kinds }] })
+    </aside>
+  </div>
+@end

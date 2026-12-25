@@ -24,6 +24,7 @@ import {
   type RegisterDto,
   type RegisterInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type RegisterRow = {
   id: string
@@ -173,7 +174,7 @@ export function registerQueryHandlers(table: ScopedTable<RegisterRow>) {
   return [list, page, get]
 }
 
-export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: RegisterRefs) {
+export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: RegisterRefs, rules: RecordRules<RegisterInput, RegisterRow>) {
   const create: CommandHandlerRegistration<RegisterInput, RegisterDto> = {
     command: CreateRegister,
     access: CREATE,
@@ -186,6 +187,7 @@ export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: R
     async handle(input, ctx) {
       await assertUnique(table, input.code)
       await assertRefs(refs, input)
+      const own = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: RegisterRow = {
         id: ctx.newId(),
@@ -194,6 +196,7 @@ export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: R
         version: 1,
         created_at: now,
         updated_at: now,
+        ...own,
       }
       await table.insert(row)
       ctx.audit.resource(RESOURCE, row.id)
@@ -217,7 +220,7 @@ export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: R
       if (!before) throw new NotFoundError('Kasa bulunamadı.')
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
       return toRegister({ ...before, ...patch, version })
@@ -236,6 +239,7 @@ export function registerCommandHandlers(table: ScopedTable<RegisterRow>, refs: R
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Kasa bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

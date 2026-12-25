@@ -8,6 +8,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('edocument.document.resend', { label: 'Hatalı e-belgeyi yeniden gönder' })
   permissions.define('edocument.document.cancel', { label: 'GİB portalında iptal edilen e-Faturayı bildir' })
   permissions.define('edocument.document.record', { label: 'e-Belge durumunu işle (yalnızca sistem)' })
+  permissions.define('edocument.retail.issue', { label: 'Perakende satışa e-Arşiv fatura düzenle ve iptal et' })
   permissions.define('edocument.taxpayer.query', { label: 'e-Fatura mükellefi sorgula' })
   permissions.define('edocument.settings.manage', { label: 'e-Belge ayarlarını, serileri ve alıcı senaryolarını yönet' })
   permissions.define('edocument.provider.manage', { label: 'Entegratör bağlantısını yönet' })

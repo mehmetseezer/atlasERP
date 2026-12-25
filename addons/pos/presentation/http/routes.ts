@@ -15,6 +15,8 @@ import * as shiftReports from './controllers/shift-reports.controller.ts'
 import { GetReceipt, GetReceiptTimeline } from '../../contracts/receipt.ts'
 import * as receipt from './controllers/receipt.controller.ts'
 import * as receiptReports from './controllers/receipt-reports.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
+import * as terminal from './controllers/terminal.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -34,7 +36,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'cashiers.show': { type: 'pos.cashier', read: GetCashier, edit: 'pos.cashier.update' },
   'registers.show': { type: 'pos.register', read: GetRegister, edit: 'pos.register.update' },
   'gift-cards.show': { type: 'pos.gift-card', read: GetGiftCard, edit: 'pos.gift-card.update' },
-  'shifts.show': { type: 'pos.shift', read: GetShift, edit: 'pos.shift.update', timeline: GetShiftTimeline },
+  'shifts.show': { type: 'pos.shift', read: GetShift, edit: 'pos.shift.close', timeline: GetShiftTimeline },
   'receipts.show': { type: 'pos.receipt', read: GetReceipt, edit: 'pos.receipt.update', timeline: GetReceiptTimeline },
   // atlas:records
 }
@@ -70,28 +72,41 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/registers/:id/delete', 'registers.delete', p('pos.register.delete'), register.confirmDelete],
     ['POST', '/registers/:id/delete', 'registers.destroy', p('pos.register.delete'), register.destroy],
     ['GET', '/gift-cards', 'gift-cards.index', p('pos.gift-card.read'), giftCard.index],
-    ['GET', '/gift-cards/new', 'gift-cards.new', p('pos.gift-card.create'), giftCard.create],
-    ['POST', '/gift-cards', 'gift-cards.store', p('pos.gift-card.create'), giftCard.store],
     ['GET', '/gift-cards/:id', 'gift-cards.show', p('pos.gift-card.read'), giftCard.show],
     ['POST', '/gift-cards/:id', 'gift-cards.update', p('pos.gift-card.update'), giftCard.update],
-    ['GET', '/gift-cards/:id/delete', 'gift-cards.delete', p('pos.gift-card.delete'), giftCard.confirmDelete],
-    ['POST', '/gift-cards/:id/delete', 'gift-cards.destroy', p('pos.gift-card.delete'), giftCard.destroy],
     ['GET', '/shifts', 'shifts.index', p('pos.shift.read'), shift.index],
-    ['GET', '/shifts/new', 'shifts.new', p('pos.shift.create'), shift.create],
     ['GET', '/shifts/export', 'shifts.export', p('pos.shift.export'), shiftReports.exportAll],
-    ['POST', '/shifts', 'shifts.store', p('pos.shift.create'), shift.store],
     ['GET', '/shifts/:id', 'shifts.show', p('pos.shift.read'), shift.show],
-    ['POST', '/shifts/:id', 'shifts.update', p('pos.shift.update'), shift.update],
-    ['GET', '/shifts/:id/delete', 'shifts.delete', p('pos.shift.delete'), shift.confirmDelete],
-    ['POST', '/shifts/:id/delete', 'shifts.destroy', p('pos.shift.delete'), shift.destroy],
     ['GET', '/receipts', 'receipts.index', p('pos.receipt.read'), receipt.index],
-    ['GET', '/receipts/new', 'receipts.new', p('pos.receipt.create'), receipt.create],
     ['GET', '/receipts/export', 'receipts.export', p('pos.receipt.export'), receiptReports.exportAll],
-    ['POST', '/receipts', 'receipts.store', p('pos.receipt.create'), receipt.store],
     ['GET', '/receipts/:id', 'receipts.show', p('pos.receipt.read'), receipt.show],
     ['POST', '/receipts/:id', 'receipts.update', p('pos.receipt.update'), receipt.update],
-    ['GET', '/receipts/:id/delete', 'receipts.delete', p('pos.receipt.delete'), receipt.confirmDelete],
-    ['POST', '/receipts/:id/delete', 'receipts.destroy', p('pos.receipt.delete'), receipt.destroy],
+    ['POST', '/cashiers/:id/pin', 'cashiers.pin', p('pos.cashier.set-pin'), cashier.setPin],
+    ['POST', '/shifts/:id/z-report', 'shifts.z-report', p('pos.shift.close'), shift.setZReport],
+    ['POST', '/shifts/:id/retry', 'shifts.retry', p('pos.shift.close'), shift.retry],
+    ['POST', '/receipts/:id/void', 'receipts.void', p('pos.terminal.void'), receipt.voidIt],
+    ['GET', '/receipts/:id/print', 'receipts.print', p('pos.receipt.read'), receipt.print],
+    ['GET', '/reports', 'reports.index', p('pos.report.read'), reports.index],
+    ['GET', '/reports/export', 'reports.export', p('pos.report.read'), reports.exportCsv],
+    ['GET', '/terminal', 'terminal.index', p('pos.terminal.sell'), terminal.index],
+    ['GET', '/terminal/:registerId', 'terminal.show', p('pos.terminal.sell'), terminal.show],
+    ['GET', '/terminal/:registerId/state', 'terminal.state', p('pos.terminal.sell'), terminal.state],
+    ['GET', '/terminal/:registerId/catalog', 'terminal.catalog', p('pos.terminal.sell'), terminal.catalog],
+    ['GET', '/terminal/:registerId/partners', 'terminal.partners', p('pos.terminal.sell'), terminal.partners],
+    ['GET', '/terminal/:registerId/gift-card', 'terminal.gift-card', p('pos.terminal.sell'), terminal.giftCard],
+    ['GET', '/terminal/:registerId/returnable', 'terminal.returnable', p('pos.terminal.return'), terminal.returnable],
+    ['GET', '/terminal/:registerId/shift', 'terminal.shift', p('pos.shift.read'), terminal.shiftSummary],
+    ['POST', '/terminal/:registerId/prices', 'terminal.prices', p('pos.terminal.sell'), terminal.prices],
+    ['POST', '/terminal/:registerId/checkout', 'terminal.checkout', p('pos.terminal.sell'), terminal.checkoutSale],
+    ['POST', '/terminal/:registerId/sync', 'terminal.sync', p('pos.terminal.sell'), terminal.sync],
+    ['POST', '/terminal/:registerId/park', 'terminal.park', p('pos.terminal.sell'), terminal.park],
+    ['POST', '/terminal/:registerId/discard', 'terminal.discard', p('pos.terminal.sell'), terminal.discard],
+    ['POST', '/terminal/:registerId/gift-cards', 'terminal.sell-gift-card', p('pos.terminal.sell'), terminal.sellGiftCard],
+    ['POST', '/terminal/:registerId/returns', 'terminal.returns', p('pos.terminal.return'), terminal.registerReturn],
+    ['POST', '/terminal/:registerId/approve', 'terminal.approve', p('pos.terminal.sell'), terminal.approve],
+    ['POST', '/terminal/:registerId/open', 'terminal.open', p('pos.shift.open'), terminal.openShift],
+    ['POST', '/terminal/:registerId/cash', 'terminal.cash', p('pos.shift.close'), terminal.cashMove],
+    ['POST', '/terminal/:registerId/close', 'terminal.close', p('pos.shift.close'), terminal.close],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

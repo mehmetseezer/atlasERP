@@ -25,4 +25,18 @@
       </div>
     @end
   </form>
+  @if(pinUrl)
+    @component('ui::components/accordion', { title: 'Kasa onay PIN’i', open: true })
+      <form method="POST" action="{{ pinUrl }}" data-turbo="false" autocomplete="off">
+        {{ csrfField() }}
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Yeni PIN' })
+            @!component('ui::components/input', { name: 'pin', type: 'password', label: 'PIN', error: err('pin'), hint: '4-8 rakam; boş bırakılırsa PIN kaldırılır', inputmode: 'numeric' })
+            @!component('ui::components/input', { name: 'pinAgain', type: 'password', label: 'PIN tekrar', inputmode: 'numeric' })
+            @!component('ui::components/button', { text: 'PIN’i kaydet', type: 'submit', variant: 'secondary' })
+          @end
+        </div>
+      </form>
+    @end
+  @end
 @end

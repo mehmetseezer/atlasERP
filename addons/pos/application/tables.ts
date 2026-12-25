@@ -7,6 +7,7 @@ import type { RegisterRow } from './register.ts'
 import type { GiftCardRow } from './gift-card.ts'
 import type { ShiftRow } from './shift.ts'
 import type { ReceiptRow } from './receipt.ts'
+import type { ApprovalRow, CashMoveRow, CashierPinRow, PaymentRow, ReceiptLineRow } from './detail-rows.ts'
 // atlas:row-imports
 
 export interface PosTables {
@@ -17,5 +18,10 @@ export interface PosTables {
   giftCards: ScopedTable<GiftCardRow>
   shifts: ScopedTable<ShiftRow>
   receipts: ScopedTable<ReceiptRow>
+  receiptLines: ScopedTable<ReceiptLineRow>
+  payments: ScopedTable<PaymentRow>
+  cashMoves: ScopedTable<CashMoveRow>
+  cashierPins: ScopedTable<CashierPinRow>
+  approvals: ScopedTable<ApprovalRow>
   // atlas:table-types
 }

@@ -222,6 +222,24 @@ export const ResolvePrice = defineQuery<
   },
   ResolvedPriceDto
 >('product.resolve-price.v1')
+export interface SaleCatalogItemDto {
+  readonly variantId: string
+  readonly code: string
+  readonly name: string
+  readonly category: string
+  readonly tracking: 'none' | 'lot' | 'serial'
+  readonly saleUomCode: string
+  /** Satış ve barkod birimlerinde bir birimin fiyatı (ölçek 4) */
+  readonly prices: ReadonlyArray<{ readonly uomCode: string; readonly price: string }>
+  readonly includesTax: boolean
+  readonly currencyCode: string
+  readonly saleTaxIds: readonly string[]
+  readonly barcodes: ReadonlyArray<{ readonly barcode: string; readonly uomCode: string; readonly qty: string }>
+}
+/** İzin: product.product.read. Fiyat listesinde fiyatı olan satılabilir ürünler (mağaza kasasının kataloğu). */
+export const ListSaleCatalog = defineQuery<{ readonly pricelistId: string; readonly date: string }, SaleCatalogItemDto[]>(
+  'product.list-sale-catalog.v1'
+)
 export const GetSellable = defineQuery<{ readonly variantId: string; readonly date?: string }, SellableDto>(
   'product.get-sellable.v1'
 )

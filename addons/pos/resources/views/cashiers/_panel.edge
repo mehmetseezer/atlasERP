@@ -1,6 +1,7 @@
 {{-- Perakende satış · Kasiyer yetkileri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
 @component('ui::components/data_table', { columnFilters: false })
   @slot('header')
+    <th scope="col">Kasiyer</th>
     <th scope="col">Yetki</th>
     <th scope="col" class="ax-num">İskonto sınırı (%)</th>
     <th scope="col">PIN tanımlı</th>
@@ -8,8 +9,9 @@
   @each(r in rows)
     <tr>
       <td><a href="/pos/cashiers/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
-      <td class="ax-num">{{ r.cells[1] }}</td>
-      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[1] }}</td>
+      <td class="ax-num">{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
     </tr>
   @end
 @end

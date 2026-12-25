@@ -1,223 +1,102 @@
-/** Perakende satış · Vardiyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { AuthorizationError } from '@atlas/kernel'
+/** Perakende satış · Vardiyalar: liste ve vardiya özeti. Vardiya kasa ekranından açılır ve kapanır. */
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import {
-  CreateShift,
-  DeleteShift,
-  GetShift,
-  PageShifts,
-  UpdateShift,
-  ShiftStatusOptions,
-  ListRegisters,
-  ListStores,
-  ListShiftLinkChoices,
-  type ShiftDto,
-  type ShiftInput,
-} from '../../../contracts/index.ts'
+import { GetShiftDetail, PageShifts, RetryShiftPosting, SetZReport, ShiftStatusOptions, type ShiftStatus } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { labelOf, moment, money } from '../format.ts'
+import { posNames } from '../names.ts'
 
 const PREFIX = 'shifts'
-const can = (ctx: HttpRequestContext) =>
-  Promise.all([ctx.can('pos.shift.create'), ctx.can('pos.shift.update'), ctx.can('pos.shift.delete')])
-const money = (v: string | null) =>
-  v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-interface Option {
-  readonly value: string
-  readonly label: string
-}
-const optionLabel = (options: readonly Option[], value: string | null) =>
-  options.find((o) => o.value === value)?.label ?? ''
-/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
-async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
-  try {
-    return await load()
-  } catch (error) {
-    if (error instanceof AuthorizationError) return []
-    throw error
-  }
-}
-
-/** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
-const withCurrent = (options: Option[], value: string | undefined): Option[] =>
-  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
-
-const registerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(async () =>
-    (await ctx.queries.ask(ListRegisters, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-  )
-const storeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(async () =>
-    (await ctx.queries.ask(ListStores, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
-  )
-const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(() => ctx.queries.ask(ListShiftLinkChoices, { source: 'baseUser' }))
-const financeInvoiceOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
-  readable(() => ctx.queries.ask(ListShiftLinkChoices, { source: 'financeInvoice' }))
-/** Listenin rapor ve dışa aktarma düğmeleri, izne göre */
-async function outputs(ctx: HttpRequestContext) {
-  const [canExport] = await Promise.all([ctx.can('pos.shift.export')])
-  return [
-    ...(canExport
-      ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
-      : []),
-  ]
-}
-
+const BADGE: Readonly<Record<ShiftStatus, string>> = { open: 'info', closing: 'warning', closed: 'success' }
+export const shiftBadge = (status: ShiftStatus | null) => ({ text: labelOf(ShiftStatusOptions, status), variant: status ? BADGE[status] : 'neutral' })
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [[canCreate], reports, registerChoices, storeChoices, baseUserChoices] = await Promise.all([
-    can(ctx),
-    outputs(ctx),
-    registerOptions(ctx),
-    storeOptions(ctx),
-    baseUserOptions(ctx),
-  ])
+  const [names, canExport, canSell] = await Promise.all([posNames(ctx), ctx.can('pos.shift.export'), ctx.can('pos.terminal.sell')])
   const fields = [
     { value: 'number', label: 'Vardiya no' },
-    { value: 'registerId', label: 'Kasa', options: registerChoices },
-    { value: 'storeId', label: 'Mağaza', options: storeChoices },
-    { value: 'cashierId', label: 'Kasiyer', options: baseUserChoices },
+    { value: 'registerId', label: 'Kasa', options: [...names.registers] },
+    { value: 'storeId', label: 'Mağaza', options: [...names.stores] },
+    { value: 'cashierId', label: 'Kasiyer', options: [...names.cashiers] },
     { value: 'openedAt', label: 'Açılış' },
   ]
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageShifts, { grid })
   return respond.view('pos::shifts/index', {
-    canCreate,
-    reports,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.number, optionLabel(registerChoices, d.registerId), optionLabel(storeChoices, d.storeId), optionLabel(baseUserChoices, d.cashierId), optionLabel(ShiftStatusOptions, d.status), d.openedAt],
+      status: shiftBadge(d.status),
+      cells: [d.number, labelOf(names.registers, d.registerId), labelOf(names.stores, d.storeId), labelOf(names.cashiers, d.cashierId), moment(d.openedAt), moment(d.closedAt), money(d.salesTotal), money(d.difference)],
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { terminal: canSell ? ctx.url('terminal.index') : '', export: canExport ? ctx.url(`${PREFIX}.export`) : '', show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
 
-interface Values {
-  registerId: string
-  storeId: string
-  cashierId: string
-  openingCash: string
-  note: string
-}
-
-async function form(
-  ctx: HttpRequestContext,
-  record: ShiftDto | undefined,
-  values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string },
-  status?: number
-): Promise<HttpResponse> {
-  const [canCreate, canUpdate, canDelete] = await can(ctx)
-  const [registerChoices, storeChoices, baseUserChoices, financeInvoiceChoices] = await Promise.all([registerOptions(ctx), storeOptions(ctx), baseUserOptions(ctx), financeInvoiceOptions(ctx)])
+async function render(ctx: HttpRequestContext, extra: { failure?: FormFailure; saved?: string }, status?: number): Promise<HttpResponse> {
+  const d = await ctx.queries.ask(GetShiftDetail, { id: ctx.params.id! })
+  const [names, canClose, canSell, canInvoice, canReceipts] = await Promise.all([
+    posNames(ctx),
+    ctx.can('pos.shift.close'),
+    ctx.can('pos.terminal.sell'),
+    ctx.can('finance.invoice.read'),
+    ctx.can('pos.receipt.read'),
+  ])
+  const invoice = (id: string | null, label: string) => (id && canInvoice ? [{ label, href: `/finance/invoices/${id}` }] : [])
   return respond.view(
-    'pos::shifts/form',
+    'pos::shifts/show',
     {
-      record: record ?? null,
-      title: record ? record.openedAt : 'Yeni vardiya',
-      number: record ? record.number : '',
-      values,
-      options: {
-        registerId: withCurrent(registerChoices, values.registerId),
-        storeId: withCurrent(storeChoices, values.storeId),
-        cashierId: withCurrent(withMe(ctx, baseUserChoices), values.cashierId),
-      },
-      editable: record ? canUpdate : canCreate,
-      system: record ? { status: optionLabel(ShiftStatusOptions, record.status), openedAt: record.openedAt, closedAt: record.closedAt, expectedCash: money(record.expectedCash), countedCash: money(record.countedCash), difference: money(record.difference), approvedById: optionLabel(baseUserChoices, record.approvedById), zReportNo: record.zReportNo, receiptCount: record.receiptCount === null ? '' : String(record.receiptCount), salesTotal: money(record.salesTotal), returnTotal: money(record.returnTotal), cashTotal: money(record.cashTotal), cardTotal: money(record.cardTotal), giftTotal: money(record.giftTotal), invoiceId: optionLabel(financeInvoiceChoices, record.invoiceId), returnInvoiceId: optionLabel(financeInvoiceChoices, record.returnInvoiceId), postError: record.postError } : {},
-      deletable: !!record && canDelete,
+      record: d,
+      title: `${d.registerName} · ${moment(d.openedAt)}`,
+      status: shiftBadge(d.status),
+      facts: [
+        { label: 'Mağaza', value: d.storeName },
+        { label: 'Kasa', value: d.registerName },
+        { label: 'Kasiyer', value: d.cashierName },
+        { label: 'Açılış', value: moment(d.openedAt) },
+        { label: 'Kapanış', value: moment(d.closedAt) || 'Açık' },
+        { label: 'Z raporu no', value: d.zReportNo || 'Girilmedi' },
+        ...(d.note ? [{ label: 'Not', value: d.note }] : []),
+      ],
+      sales: [
+        { label: 'Fiş sayısı', value: String(d.receiptCount ?? 0) },
+        { label: 'Satış (TL)', value: money(d.salesTotal) },
+        { label: 'İade (TL)', value: money(d.returnTotal) },
+        { label: 'Net kart (TL)', value: money(d.cardTotal) },
+        { label: 'Hediye çeki (TL)', value: money(d.giftTotal) },
+      ],
+      cash: [
+        { label: 'Açılış tutarı (TL)', value: money(d.openingCash) },
+        { label: 'Net nakit satış (TL)', value: money(d.cashTotal) },
+        { label: 'Beklenen nakit (TL)', value: money(d.expectedCash) },
+        ...(d.countedCash === null ? [] : [{ label: 'Sayılan nakit (TL)', value: money(d.countedCash) }, { label: 'Fark (TL)', value: money(d.difference) }]),
+        ...(d.approvedById ? [{ label: 'Farkı onaylayan', value: labelOf(names.cashiers, d.approvedById) || 'Mağaza müdürü' }] : []),
+      ],
+      moves: d.moves.map((m) => ({ at: moment(m.at), direction: m.direction === 'in' ? 'Giriş' : 'Çıkış', amount: money(m.amount), reason: m.reason })),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
-        action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
-        remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',
+        terminal: d.status === 'open' && canSell ? ctx.url('terminal.show', { registerId: d.registerId }) : '',
+        retry: d.status === 'closing' && canClose ? ctx.url(`${PREFIX}.retry`, { id: d.id }) : '',
+        zReport: d.status !== 'open' && canClose ? ctx.url(`${PREFIX}.z-report`, { id: d.id }) : '',
+        related: [
+          ...(canReceipts ? [{ label: 'Vardiyanın fişleri', href: `${ctx.url('receipts.index')}?${new URLSearchParams({ qf: 'shift', q: d.number })}` }] : []),
+          ...invoice(d.invoiceId, 'Toplu satış faturası'),
+          ...invoice(d.returnInvoiceId, 'Toplu iade faturası'),
+        ],
       },
     },
     status
   )
 }
 
-const valuesOf = (d: ShiftDto): Values => ({
-  registerId: d.registerId ?? '',
-  storeId: d.storeId ?? '',
-  cashierId: d.cashierId ?? '',
-  openingCash: d.openingCash ?? '',
-  note: d.note,
-})
+export const show = (ctx: HttpRequestContext) => render(ctx, ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : ctx.query.retried === '1' ? { saved: 'Aktarım yeniden başlatıldı; sonucu birazdan burada görünür.' } : {})
 
-const read = (ctx: HttpRequestContext): Values => ({
-  registerId: str(ctx.body.registerId),
-  storeId: str(ctx.body.storeId),
-  cashierId: str(ctx.body.cashierId),
-  openingCash: str(ctx.body.openingCash),
-  note: str(ctx.body.note),
-})
-
-/**
- * Form değerlerini komut girdisine çevirir; boş sayı ve tarih alanları gönderilmez. Tür dönüşümü
- * yalnızca biçimdir: asıl doğrulama komutun validate adımındadır (eksik zorunlu alan 422 döner).
- */
-const inputOf = (v: Values) =>
-  ({
-    ...(v.registerId ? { registerId: v.registerId } : {}),
-    ...(v.storeId ? { storeId: v.storeId } : {}),
-    ...(v.cashierId ? { cashierId: v.cashierId } : {}),
-    ...(v.openingCash ? { openingCash: v.openingCash } : {}),
-    note: v.note,
-  }) as ShiftInput
-
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, {}, {})
-
-export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = read(ctx)
+async function act(ctx: HttpRequestContext, flag: string, run: (id: string) => Promise<unknown>): Promise<HttpResponse> {
+  const id = ctx.params.id!
   try {
-    const record = await ctx.commands.dispatch(CreateShift, inputOf(v))
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+    await run(id)
+    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id })}?${flag}=1`)
   } catch (error) {
-    return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
+    return render(ctx, { failure: formFailure(error) }, 422)
   }
 }
-
-export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const record = await ctx.queries.ask(GetShift, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
-}
-
-export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const record = await ctx.queries.ask(GetShift, { id: ctx.params.id! })
-  const v = read(ctx)
-  try {
-    await ctx.commands.dispatch(UpdateShift, {
-      ...inputOf(v),
-      id: record.id,
-      version: Number(ctx.body.version) || record.version,
-    })
-    return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
-  } catch (error) {
-    return form(ctx, record, v, { failure: formFailure(error) }, 422)
-  }
-}
-
-export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const record = await ctx.queries.ask(GetShift, { id: ctx.params.id! })
-  return respond.view('pos::shifts/delete', {
-    record,
-    title: record.openedAt,
-    links: {
-      show: ctx.url(`${PREFIX}.show`, { id: record.id }),
-      destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
-    },
-  })
-}
-
-export async function destroy(ctx: HttpRequestContext): Promise<HttpResponse> {
-  try {
-    await ctx.commands.dispatch(DeleteShift, { id: ctx.params.id! })
-    return respond.redirect(ctx.url(`${PREFIX}.index`))
-  } catch (error) {
-    const record = await ctx.queries.ask(GetShift, { id: ctx.params.id! })
-    return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
-  }
-}
+export const setZReport = (ctx: HttpRequestContext) => act(ctx, 'saved', (shiftId) => ctx.commands.dispatch(SetZReport, { shiftId, zReportNo: str(ctx.body.zReportNo) }))
+export const retry = (ctx: HttpRequestContext) => act(ctx, 'retried', (shiftId) => ctx.commands.dispatch(RetryShiftPosting, { shiftId }))

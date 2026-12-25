@@ -38,7 +38,7 @@ export function cashierPanelQueryHandlers(table: ScopedTable<CashierRow>) {
       const found = await table.find({ [COLUMNS[input.field]]: input.value }, { orderBy: [['created_at', 'desc']], limit: LIMIT })
       return (found).map(toCashier).map((d) => ({
         id: d.id,
-        cells: [CashierRoleOptions.find((o) => o.value === d.role)?.label ?? '', num(d.discountLimit, 0), d.hasPin ? 'Evet' : 'Hayır'],
+        cells: [d.userName, CashierRoleOptions.find((o) => o.value === d.role)?.label ?? '', num(d.discountLimit, 0), d.hasPin ? 'Evet' : 'Hayır'],
       }))
     },
   }

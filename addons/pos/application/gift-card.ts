@@ -1,9 +1,9 @@
 /**
- * Hediye çekleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
- * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
+ * Hediye çekleri: liste, kayıt ve süre (üreten: atlas make:entity). Çek kasada satılır, bakiyesi kasada değişir (gift-cards.ts).
  */
-import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import { NotFoundError } from '@atlas/kernel'
 import {
+  auditDiff,
   ID,
   InputReader,
   pageInput,
@@ -15,8 +15,6 @@ import {
   type ScopedTable,
 } from '@atlas/sdk'
 import {
-  CreateGiftCard,
-  DeleteGiftCard,
   GetGiftCard,
   ListGiftCards,
   PageGiftCards,
@@ -41,11 +39,8 @@ export type GiftCardRow = {
 }
 
 const READ = { permission: 'pos.gift-card.read' } as const
-const CREATE = { permission: 'pos.gift-card.create' } as const
 const UPDATE = { permission: 'pos.gift-card.update' } as const
-const DELETE = { permission: 'pos.gift-card.delete' } as const
 const RESOURCE = 'pos.gift-card'
-const CODE = /^[A-Z0-9_-]+$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export function toGiftCard(r: GiftCardRow): GiftCardDto {
@@ -64,30 +59,10 @@ export function toGiftCard(r: GiftCardRow): GiftCardDto {
   }
 }
 
-/** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
-export function readGiftCardInput(r: InputReader): GiftCardInput {
-  const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+/** Boş tarih süresizdir. */
+function readGiftCardInput(r: InputReader): GiftCardInput {
   const validTo = r.text('validTo', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
-  const active = r.bool('active') ?? true
-  return {
-    code,
-    ...(validTo !== undefined ? { validTo } : {}),
-    active,
-  }
-}
-
-const columnsOf = (input: GiftCardInput) => ({
-    code: input.code,
-    valid_to: input.validTo ?? null,
-    active: input.active ? 1 : 0,
-})
-
-/** Kod şirket içinde benzersizdir. */
-async function assertUnique(table: ScopedTable<GiftCardRow>, value: string, selfId?: string) {
-  const clash = await table.findOne({ code: value })
-  if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+  return { ...(validTo ? { validTo } : {}), active: r.bool('active') ?? true }
 }
 
 export function giftCardQueryHandlers(table: ScopedTable<GiftCardRow>) {
@@ -107,7 +82,7 @@ export function giftCardQueryHandlers(table: ScopedTable<GiftCardRow>) {
         table,
         { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }] }, orderBy: [['code', 'asc']] },
         grid,
-        { code: 'code', receiptId: 'receipt_id' }
+        { code: 'code' }
       )
       return { ...found, rows: found.rows.map(toGiftCard) }
     },
@@ -131,36 +106,6 @@ export function giftCardQueryHandlers(table: ScopedTable<GiftCardRow>) {
 }
 
 export function giftCardCommandHandlers(table: ScopedTable<GiftCardRow>) {
-  const create: CommandHandlerRegistration<GiftCardInput, GiftCardDto> = {
-    command: CreateGiftCard,
-    access: CREATE,
-    validate(input) {
-      const r = new InputReader(input)
-      const value = readGiftCardInput(r)
-      r.done()
-      return value
-    },
-    async handle(input, ctx) {
-      await assertUnique(table, input.code)
-      const now = ctx.now().toISOString()
-      const row: GiftCardRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        ...columnsOf(input),
-        amount: null,
-        balance: null,
-        issued_on: null,
-        receipt_id: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
-      ctx.audit.resource(RESOURCE, row.id)
-      return toGiftCard(row)
-    },
-  }
-
   const update: CommandHandlerRegistration<GiftCardInput & { id: string; version: number }, GiftCardDto> = {
     command: UpdateGiftCard,
     access: UPDATE,
@@ -175,37 +120,12 @@ export function giftCardCommandHandlers(table: ScopedTable<GiftCardRow>) {
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Hediye çeki bulunamadı.')
-      await assertUnique(table, input.code, before.id)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { valid_to: input.validTo ?? null, active: input.active ? 1 : 0, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
-      ctx.audit.resource(RESOURCE, before.id)
+      ctx.audit.resource(RESOURCE, before.id, auditDiff({ validTo: before.valid_to, active: before.active }, { validTo: patch.valid_to, active: patch.active }, ['validTo', 'active']))
       return toGiftCard({ ...before, ...patch, version })
     },
   }
 
-  const remove: CommandHandlerRegistration<{ id: string }, void> = {
-    command: DeleteGiftCard,
-    access: DELETE,
-    validate(input) {
-      const r = new InputReader(input)
-      const id = r.text('id', { required: true, pattern: ID }) ?? ''
-      r.done()
-      return { id }
-    },
-    async handle(input, ctx) {
-      const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Hediye çeki bulunamadı.')
-      try {
-        await table.delete({ id: row.id })
-      } catch (error) {
-        // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
-        if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
-        throw error
-      }
-      ctx.audit.resource(RESOURCE, row.id)
-    },
-  }
-
-  return [create, update, remove]
+  return [update]
 }

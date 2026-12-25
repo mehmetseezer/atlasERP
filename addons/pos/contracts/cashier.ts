@@ -15,6 +15,8 @@ export interface CashierDto {
   readonly role: CashierRole
   readonly discountLimit: string | null
   readonly hasPin: boolean
+  /** Kullanıcının adı */
+  readonly userName: string
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string

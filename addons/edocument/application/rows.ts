@@ -39,6 +39,15 @@ export interface DocumentRow extends TableRow {
   created_at: string
   updated_at: string
 }
+/** Finans faturası olmayan perakende satışın belge verisi; kimliği belgeninkidir. */
+export interface RetailSaleRow extends TableRow {
+  id: string
+  company_id: string
+  /** `RetailSale` JSON'u; alıcının TCKN'sini taşıdığı için şifreli */
+  payload: string
+  /** Satış iptal edildi */
+  cancelled: number
+}
 export interface ContentRow extends TableRow {
   /** Belgenin kimliği */
   id: string

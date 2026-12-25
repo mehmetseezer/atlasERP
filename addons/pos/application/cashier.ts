@@ -25,6 +25,7 @@ import {
   type CashierDto,
   type CashierInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type CashierRow = {
   id: string
@@ -34,6 +35,8 @@ export type CashierRow = {
   role: string
   discount_limit: string | null
   has_pin: number
+  /** Kullanıcının kayıt anındaki adı */
+  user_name: string
   version: number
   created_at: string
   updated_at: string
@@ -54,6 +57,7 @@ export function toCashier(r: CashierRow): CashierDto {
     role: r.role as CashierRole,
     discountLimit: r.discount_limit,
     hasPin: r.has_pin === 1,
+    userName: r.user_name,
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -146,7 +150,7 @@ export function cashierQueryHandlers(table: ScopedTable<CashierRow>) {
   return [list, page, get]
 }
 
-export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: CashierRefs) {
+export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: CashierRefs, rules: RecordRules<CashierInput, CashierRow>) {
   const create: CommandHandlerRegistration<CashierInput, CashierDto> = {
     command: CreateCashier,
     access: CREATE,
@@ -158,15 +162,18 @@ export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: Cas
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const own = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: CashierRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        user_name: '',
         has_pin: 0,
         version: 1,
         created_at: now,
         updated_at: now,
+        ...own,
       }
       await table.insert(row)
       ctx.audit.resource(RESOURCE, row.id)
@@ -189,7 +196,7 @@ export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: Cas
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
       return toCashier({ ...before, ...patch, version })
@@ -208,6 +215,7 @@ export function cashierCommandHandlers(table: ScopedTable<CashierRow>, refs: Cas
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Kasiyer yetkisi bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

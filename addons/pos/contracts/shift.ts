@@ -1,5 +1,5 @@
 /** Vardiyalar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
+import { defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Durum seçenekleri */
 export const ShiftStatusOptions = [
@@ -39,34 +39,12 @@ export interface ShiftDto {
   readonly updatedAt: string
 }
 
-export interface ShiftInput {
-  readonly registerId: string
-  readonly storeId: string
-  readonly cashierId: string
-  readonly openingCash: string
-  readonly note?: string
-}
-
 /** İzin: pos.shift.read */
 export const ListShifts = defineQuery<Record<string, never>, ShiftDto[]>('pos.list-shifts.v1')
 /** İzin: pos.shift.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
 export const PageShifts = defineQuery<{ readonly grid: PageRequest }, PageResult<ShiftDto>>('pos.page-shifts.v1')
 /** İzin: pos.shift.read */
 export const GetShift = defineQuery<{ readonly id: string }, ShiftDto>('pos.get-shift.v1')
-/** İzin: pos.shift.create */
-export const CreateShift = defineCommand<ShiftInput, ShiftDto>('pos.create-shift.v1')
-/** İzin: pos.shift.update. Eşzamanlı düzenlemeye karşı version zorunludur. */
-export const UpdateShift = defineCommand<
-  ShiftInput & { readonly id: string; readonly version: number },
-  ShiftDto
->('pos.update-shift.v1')
-/** İzin: pos.shift.delete */
-export const DeleteShift = defineCommand<{ readonly id: string }, void>('pos.delete-shift.v1')
-/** İzin: pos.shift.read. Başka modüldeki bağlı kayıtların seçim listesi. */
-export const ListShiftLinkChoices = defineQuery<
-  { readonly source: 'baseUser' | 'financeInvoice' },
-  Array<{ readonly value: string; readonly label: string }>
->('pos.list-shift-link-choices.v1')
 export interface ShiftTimelineItem {
   readonly icon: string
   readonly title: string

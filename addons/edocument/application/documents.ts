@@ -46,6 +46,7 @@ import {
   type EDocumentPageFilter,
 } from '../contracts/index.ts'
 import {
+  ANONYMOUS_TCKN,
   MAX_ATTEMPTS,
   RESENDABLE,
   UNSENT,
@@ -70,8 +71,9 @@ import {
   type Ref,
 } from './deps.ts'
 import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
-import { documentContent, planInvoice } from './plan.ts'
+import { documentContent, planInvoice, type DocumentSource } from './plan.ts'
 import type { DocumentRow } from './rows.ts'
+import { retailSource } from './retail-source.ts'
 import { nextNumber } from './series.ts'
 import { activeProvider, type ProviderKey } from './providers.ts'
 import { loadSettings } from './settings.ts'
@@ -131,6 +133,33 @@ type Doc = DocumentRow
 type Change = Partial<Doc> & { status: Status }
 const viaOf = (d: Doc): ProviderKey => ({ providerCode: d.provider_code, environment: d.provider_environment })
 
+type NewDocument = Pick<
+  Doc,
+  | 'kind'
+  | 'profile'
+  | 'invoice_type'
+  | 'source_module'
+  | 'source_type'
+  | 'source_id'
+  | 'source_kind'
+  | 'partner_id'
+  | 'receiver_name'
+  | 'receiver_vkn'
+  | 'receiver_alias'
+  | 'issue_date'
+  | 'currency_code'
+  | 'total'
+  | 'delivery_method'
+>
+/** Faturadan ve perakende satıştan açılan belgelerin ortak yaşam döngüsü */
+export interface DocumentLifecycle {
+  bySource(source: DocumentSourceDto): Promise<Doc | undefined>
+  open(ctx: HandlerContext, given: NewDocument): Promise<Doc>
+  prepare(ctx: HandlerContext, d: Doc): Promise<void>
+  close(ctx: HandlerContext, d: Doc, message: string): Promise<void>
+  dto(d: Doc): Promise<EDocumentDto>
+}
+
 export function documentHandlers(deps: EDocumentDeps) {
   const { documents, contents, log } = deps.t
 
@@ -188,6 +217,13 @@ export function documentHandlers(deps: EDocumentDeps) {
   }
   const ofInvoice = (invoiceId: string) => documents.findOne({ ...INVOICE_SOURCE, source_id: invoiceId })
 
+  /** Belgenin kaynağı ve hâlâ geçerli olup olmadığı */
+  async function sourceOf(d: Doc): Promise<(DocumentSource & { valid: boolean }) | undefined> {
+    if (d.source_module !== INVOICE_SOURCE.source_module) return retailSource(deps, d)
+    const invoice = await deps.invoices.get(d.source_id, d.source_kind)
+    return invoice && { invoice, valid: invoice.status === 'posted' }
+  }
+
   const writeLog = (ctx: HandlerContext, d: Doc, status: Status, message: string, code = '') =>
     log.insert({
       id: ctx.newId(),
@@ -234,9 +270,9 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   /** XML'i güncel verilerle üretir. Veri eksikse belge `error` olur ve false döner. */
   async function build(ctx: HandlerContext, d: Doc): Promise<boolean> {
-    const inv = await deps.invoices.get(d.source_id, d.source_kind)
-    if (!inv) throw new NotFoundError('Kaynak fatura bulunamadı.')
-    const { data, issues } = await documentContent(deps, d, inv)
+    const source = await sourceOf(d)
+    if (!source) throw new NotFoundError('Kaynak fatura bulunamadı.')
+    const { data, issues } = await documentContent(deps, d, source)
     if (issues.length) {
       await fail(ctx, d, 'error', issues.join(' '))
       return false
@@ -254,6 +290,60 @@ export function documentHandlers(deps: EDocumentDeps) {
   const enqueue = (ctx: Ctx, id: string, delayMs = 0) => ctx.jobs.enqueue(SendDocumentJob, { documentId: id }, { delayMs })
   const enqueueCancel = (ctx: Ctx, id: string, delayMs = 0) =>
     ctx.jobs.enqueue(CancelDocumentJob, { documentId: id }, { delayMs })
+
+  /** Belgeyi numarası ve ETTN'siyle açar; çağıranın transaction'ında çalışır. */
+  async function open(ctx: HandlerContext, given: NewDocument): Promise<Doc> {
+    const now = ctx.now()
+    const at = now.toISOString()
+    const d: Doc = {
+      id: ctx.newId(),
+      company_id: ctx.companyId!,
+      ...given,
+      document_no: await nextNumber(deps, ctx, given.kind, Number(given.issue_date.slice(0, 4))),
+      uuid: randomUUID(),
+      issue_time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', timeStyle: 'medium' }).format(now),
+      status: 'queued',
+      status_detail: '',
+      provider_code: '',
+      provider_environment: 'test',
+      provider_ref: '',
+      sent_at: '',
+      responded_at: '',
+      response: '',
+      response_reason: '',
+      retry_count: 0,
+      created_by: ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
+      version: 1,
+      created_at: at,
+      updated_at: at,
+    }
+    await documents.insert(d)
+    await writeLog(ctx, d, 'queued', 'Belge oluşturuldu.')
+    ctx.audit.resource(DOCUMENT_RESOURCE, d.id, { documentNo: { after: d.document_no }, status: { after: d.status } })
+    return d
+  }
+  /** XML'i hazırlar; otomatik gönderim açıksa belgeyi kuyruğa alır. */
+  async function prepareToSend(ctx: HandlerContext, d: Doc): Promise<void> {
+    if ((await build(ctx, d)) && (await loadSettings(deps)).autoSend) await enqueue(ctx, d.id)
+  }
+  /** Kaynağı iptal edilen belge: gönderilmemişse kapanır, gönderilmiş e-Arşiv'in iptali entegratöre iletilir. */
+  async function close(ctx: HandlerContext, d: Doc, message: string): Promise<void> {
+    if (d.status === 'cancelled') return
+    if (UNSENT.has(d.status) || d.kind === 'efatura') {
+      // Gönderilmiş e-Fatura buraya ancak portalda iptal edildiği bildirildikten sonra gelir.
+      await change(ctx, d, { status: 'cancelled', status_detail: '' }, message)
+      return
+    }
+    await change(ctx, d, { status: 'cancel_requested', status_detail: '', retry_count: 0 }, message)
+    await enqueueCancel(ctx, d.id)
+  }
+  const lifecycle: DocumentLifecycle = {
+    bySource: (s) => documents.findOne({ source_module: s.module, source_type: s.type, source_id: s.id }),
+    open,
+    prepare: prepareToSend,
+    close,
+    dto: toDocument,
+  }
 
   // --- Kesinleştirme ----------------------------------------------------------------------------
 
@@ -273,46 +363,22 @@ export function documentHandlers(deps: EDocumentDeps) {
       const plan = await planInvoice(deps, ctx, inv)
       if (plan.outcome === 'blocked') throw new DomainError(`e-Belge oluşturulamaz. ${plan.issues.join(' ')}`)
       if (plan.outcome !== 'document') return { documentNo: '' }
-      const now = ctx.now()
-      const at = now.toISOString()
-      const d: Doc = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
+      const d = await open(ctx, {
         kind: plan.kind,
         profile: plan.profile,
         invoice_type: plan.invoiceType,
         ...INVOICE_SOURCE,
         source_id: inv.id,
         source_kind: inv.type,
-        document_no: await nextNumber(deps, ctx, plan.kind, Number(inv.invoiceDate.slice(0, 4))),
-        uuid: randomUUID(),
         partner_id: inv.partnerId,
         receiver_name: plan.receiver.name,
         receiver_vkn: plan.receiver.taxId,
         receiver_alias: plan.receiverAlias,
         issue_date: inv.invoiceDate,
-        issue_time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', timeStyle: 'medium' }).format(now),
         currency_code: inv.currencyCode,
         total: inv.totals.payable,
-        status: 'queued',
-        status_detail: '',
-        provider_code: '',
-        provider_environment: 'test',
-        provider_ref: '',
         delivery_method: plan.deliveryMethod,
-        sent_at: '',
-        responded_at: '',
-        response: '',
-        response_reason: '',
-        retry_count: 0,
-        created_by: ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
-        version: 1,
-        created_at: at,
-        updated_at: at,
-      }
-      await documents.insert(d)
-      await writeLog(ctx, d, 'queued', 'Belge oluşturuldu.')
-      ctx.audit.resource(DOCUMENT_RESOURCE, d.id, { documentNo: { after: d.document_no }, status: { after: d.status } })
+      })
       return { documentNo: d.document_no }
     },
   }
@@ -338,7 +404,7 @@ export function documentHandlers(deps: EDocumentDeps) {
         await documents.update({ id: d.id }, { created_by: actorId })
         d = await load(d.id)
       }
-      if ((await build(ctx, d)) && (await loadSettings(deps)).autoSend) await enqueue(ctx, d.id)
+      await prepareToSend(ctx, d)
     },
   }
 
@@ -353,8 +419,8 @@ export function documentHandlers(deps: EDocumentDeps) {
       const content = await contents.findOne({ id })
       if (!content) return null
       // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir.
-      const inv = await deps.invoices.get(d.source_id, d.source_kind)
-      if (inv?.status !== 'posted') {
+      const source = await sourceOf(d)
+      if (!source?.valid) {
         await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'Fatura iptal edildi; belge gönderilmedi.')
         return null
       }
@@ -385,8 +451,9 @@ export function documentHandlers(deps: EDocumentDeps) {
         recheckTaxpayer:
           s.efaturaSince !== '' &&
           s.efaturaSince <= d.issue_date &&
-          inv.partnerId === d.partner_id &&
-          !!taxpayer &&
+          source.invoice.partnerId === d.partner_id &&
+          // Kasada yazılan VKN/TCKN daha önce hiç sorgulanmamış olabilir.
+          (source.receiver ? d.receiver_vkn !== ANONYMOUS_TCKN : !!taxpayer) &&
           ctx.now().getTime() - checkedAt > s.taxpayerCacheHours * 3_600_000,
       }
     },
@@ -552,15 +619,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     access: RECORD,
     async handle({ invoiceId, reason }, ctx) {
       const d = await ofInvoice(invoiceId)
-      if (!d || d.status === 'cancelled') return
-      const message = `Fatura iptal edildi: ${reason}`
-      if (UNSENT.has(d.status) || d.kind === 'efatura') {
-        // Gönderilmiş e-Fatura buraya ancak portalda iptal edildiği bildirildikten sonra gelir.
-        await change(ctx, d, { status: 'cancelled', status_detail: '' }, message)
-        return
-      }
-      await change(ctx, d, { status: 'cancel_requested', status_detail: '', retry_count: 0 }, message)
-      await enqueueCancel(ctx, d.id)
+      if (d) await close(ctx, d, `Fatura iptal edildi: ${reason}`)
     },
   }
   const confirmPortal: CommandHandlerRegistration<Ref & { reason: string }, EDocumentDetailDto> = {
@@ -675,6 +734,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   }
 
   return {
+    lifecycle,
     queries: [plan, checkCancel, cancelRequest, list, page, get, xml, bySource],
     commands: [
       assign,
