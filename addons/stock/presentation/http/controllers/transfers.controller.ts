@@ -3,6 +3,7 @@
  * kayıt). Kayıt ekranı: taslakta başlık ve satırlar düzenlenir; hazırda yapılan miktar ve
  * lot/seri girilip doğrulanır.
  */
+import { Quantity } from '@atlas/kernel'
 import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
@@ -204,7 +205,7 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
         ...l,
         from: byId.get(l.fromLocationId)?.path ?? '',
         to: byId.get(l.toLocationId)?.path ?? '',
-        remaining: (Number(l.qtyDemand) - Number(l.qtyDone)).toFixed(3),
+        remaining: Quantity.parse(l.qtyDemand, l.uomCode, 3).subtract(Quantity.parse(l.qtyDone, l.uomCode, 3)).toDecimalString(),
         lotText: l.lots.map((x) => `${x.code}: ${x.qty}`).join(', '),
       })),
       options: {

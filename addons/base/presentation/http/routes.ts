@@ -82,6 +82,13 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     handle: roles.store,
   })
   http.route({
+    method: 'POST',
+    path: '/roles/templates',
+    name: 'roles.templates',
+    access: { permission: 'base.role.manage' },
+    handle: roles.addTemplates,
+  })
+  http.route({
     method: 'GET',
     path: '/roles/:id',
     name: 'roles.show',

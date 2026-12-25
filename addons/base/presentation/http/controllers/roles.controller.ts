@@ -1,5 +1,5 @@
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { CreateRole, GetRole, ListRoles, UpdateRole, type RoleDto } from '../../../contracts/index.ts'
+import { AddBusinessRoles, CreateRole, GetRole, ListMissingBusinessRoles, ListRoles, UpdateRole, type RoleDto } from '../../../contracts/index.ts'
 import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 /** İzin kataloğu modül bazında gruplanır; grup başlığı modülün adıdır. */
@@ -11,6 +11,19 @@ export type PermissionCatalog = () => ReadonlyArray<{
 
 const MODULE_LABELS: Record<string, string> = {
   base: 'Sistem yönetimi',
+  contacts: 'Cariler',
+  product: 'Ürün bilgileri',
+  stock: 'Stok yönetimi',
+  sales: 'Satış ve pazarlama',
+  purchase: 'Satın alma',
+  finance: 'Finans',
+  edocument: 'e-Belge',
+  accounting: 'Genel muhasebe',
+  crm: 'Müşteri ilişkileri',
+  assets: 'Sabit kıymetler',
+  hr: 'İnsan kaynakları',
+  project: 'Proje',
+  helpdesk: 'Destek',
   example: 'Örnek modül',
 }
 
@@ -40,14 +53,22 @@ function groups(catalog: PermissionCatalog, selected: readonly string[]) {
 export function roleControllers(catalog: PermissionCatalog) {
   async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const roles = await ctx.queries.ask(ListRoles, {})
+    const canManage = await ctx.can('base.role.manage')
     return respond.view('base::roles/index', {
       roles,
-      canManage: await ctx.can('base.role.manage'),
+      canManage,
+      templates: canManage ? await ctx.queries.ask(ListMissingBusinessRoles, {}) : [],
       links: {
+        templates: ctx.url('roles.templates'),
         create: ctx.url('roles.new'),
         show: (id: string) => ctx.url('roles.show', { id }),
       },
     })
+  }
+
+  async function addTemplates(ctx: HttpRequestContext): Promise<HttpResponse> {
+    await ctx.commands.dispatch(AddBusinessRoles, {})
+    return respond.redirect(ctx.url('roles.index'))
   }
 
   async function form(
@@ -135,5 +156,5 @@ export function roleControllers(catalog: PermissionCatalog) {
     }
   }
 
-  return { index, create, store, show, update }
+  return { index, addTemplates, create, store, show, update }
 }

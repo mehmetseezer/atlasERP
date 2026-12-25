@@ -199,6 +199,21 @@ describe('durum kuralları', () => {
     expect(w.read('contracts/topic.ts')).toContain("editable: ['new', 'active']")
   })
 
+  it('rozet rengi ve yan durum sözleşmeye yazılır; geçersizi reddedilir', () => {
+    const w = workspace({ ...TOPIC, fields, states: states.with(2, { ...states[2]!, tone: 'danger', aside: true } as (typeof states)[number]), transitions: step() })
+    expect(w.read('contracts/topic.ts')).toContain("{ id: 'closed', label: 'Kapalı', tone: 'danger', aside: true }")
+    expect(w.read('presentation/http/controllers/topic.controller.ts')).toContain('processSteps(TopicMachine, record.status)')
+    const bad = (i: number, over: object) => () => workspace({ ...TOPIC, fields, states: states.with(i, { ...states[i]!, ...over } as (typeof states)[number]), transitions: step() })
+    expect(bad(1, { tone: 'mor' })).toThrow(/durum rengi/)
+    expect(bad(0, { aside: true })).toThrow(/ilk durum yan durum olamaz/)
+  })
+
+  it('evet/hayır alanı komutta verilmezse varsayılanını alır', () => {
+    const withDefault = (value?: string) => [...TOPIC.fields, { name: 'live', type: 'bool' as const, label: 'Etkin', ...(value ? { default: value } : {}) }]
+    expect(workspace({ ...TOPIC, fields: withDefault('true') }).read('application/topic.ts')).toContain("r.bool('live') ?? true")
+    expect(workspace({ ...TOPIC, fields: withDefault() }).read('application/topic.ts')).toContain("r.bool('live') ?? false")
+  })
+
   it('evet/hayır alanı ve olmayan alan zorunlu tutulamaz', () => {
     for (const name of ['open', 'yok'])
       expect(() => workspace({ ...TOPIC, fields, states, transitions: step([name]) })).toThrow(/zorunlu tutulabilen bir alan değil/)

@@ -175,7 +175,8 @@
       <span>{{ moveUrlTemplate ? 'Kartları sütunlar arasında sürükleyip bırakarak aşamayı anında güncelleyebilirsiniz.' : 'Pano görünümü aktif' }}</span>
       <button
         type="button"
-        onclick="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
+        x-data
+        @click="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-[11px] font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-file-spreadsheet text-xs"></i>

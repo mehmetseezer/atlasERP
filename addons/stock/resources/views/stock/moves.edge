@@ -4,7 +4,7 @@
     tabs: [{ label: 'Stok hareketleri', active: true }],
     groups: filtered ? [{ caption: 'Süzgeç', items: [{ text: 'Tüm hareketler', icon: 'ti ti-filter-off', href: links.all }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Stok hareketleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok hareketleri' }], meta: [{ text: grid.total + ' hareket' }] })
+  @!component('ui::components/page_header', { title: 'Stok hareketleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Stok hareketleri' }], meta: [{ text: grid.total + ' hareket' }, ...(capped ? [{ text: 'Yalnızca son 1000 hareket', muted: true }] : [])] })
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')

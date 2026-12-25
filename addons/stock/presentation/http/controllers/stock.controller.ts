@@ -9,6 +9,9 @@ const param = (ctx: HttpRequestContext, key: string) => {
 }
 const trDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 
+/** Ekranda gösterilen en çok hareket; daha eskisi ürün ya da belge süzgeciyle açılır */
+const MOVE_LIMIT = 1000
+
 export async function quants(ctx: HttpRequestContext): Promise<HttpResponse> {
   const warehouseId = param(ctx, 'warehouseId')
   const [rows, warehouses] = await Promise.all([
@@ -40,12 +43,13 @@ export async function moves(ctx: HttpRequestContext): Promise<HttpResponse> {
   const variantId = param(ctx, 'variantId')
   const transferId = param(ctx, 'transferId')
   const [rows, canValue] = await Promise.all([
-    ctx.queries.ask(ListMoves, { ...(variantId ? { variantId } : {}), ...(transferId ? { transferId } : {}), limit: 500 }),
+    ctx.queries.ask(ListMoves, { ...(variantId ? { variantId } : {}), ...(transferId ? { transferId } : {}), limit: MOVE_LIMIT }),
     ctx.can('stock.valuation.read'),
   ])
   return respond.view('stock::stock/moves', {
     filtered: !!(variantId || transferId),
     canValue,
+    capped: rows.length === MOVE_LIMIT,
     ...gridPage(
       ctx.query,
       rows.map((m) => ({ ...m, day: trDate(m.date) })),

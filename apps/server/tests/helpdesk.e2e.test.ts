@@ -273,6 +273,19 @@ describe('Destek', () => {
     expect(dump.includes('Kutu-Parolasi-9')).toBe(false)
   })
 
+  it('hazır iş rolleri kurulu modüllere göre bir kez açılır ve ekranda modül adları görünür', async () => {
+    expect((await web.get('/base/roles')).text).toContain('Hazır rolleri ekle')
+    const added = await harness.dispatch<string[]>('base.add-business-roles.v1', {}, companyId)
+    expect(added).toEqual(expect.arrayContaining(['Destek temsilcisi', 'İK uzmanı']))
+    expect(added).not.toContain('Satış temsilcisi')
+    expect(await harness.dispatch<string[]>('base.add-business-roles.v1', {}, companyId)).toEqual([])
+    const roles = await harness.query<Array<{ name: string; permissions: string[] }>>('base.list-roles.v1', {}, companyId)
+    const agent = roles.find((r) => r.name === 'Destek temsilcisi')!.permissions
+    expect(agent).toContain('helpdesk.ticket.reply')
+    expect(agent).not.toContain('helpdesk.ticket.read-all')
+    expect((await web.get('/base/roles')).text).not.toContain('Hazır rolleri ekle')
+  })
+
   it('ekranlar açılır; yanıt, şablon ve hatalı yanıt formda çalışır', async () => {
     const t = await open({ partnerId: partner, teamId: team, assigneeId: users.can, subject: '<b>Ekran</b>' })
     const macro = await run<Doc>('create-macro', { name: 'Karşılama', body: 'Sayın {musteri}, {bilet} kaydınız alındı.', nextStatus: 'pending_customer', active: true })

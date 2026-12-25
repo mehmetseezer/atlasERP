@@ -296,6 +296,21 @@ describe('CRM · adaydan siparişe', () => {
     expect((await client.get(`/contacts/partners/${partnerId}`)).text).toContain('Panel denemesi')
   })
 
+  it('liste sunucuda süzülür; elenen aday dönüştürülmüş görünmez; verilmeyen "etkin" açık sayılır', async () => {
+    const lead = await run<{ id: string; number: string; version: number }>('create-lead', { title: 'Izgara deneme', companyName: 'Işık Ltd' })
+    const found = (await client.get(`/crm/leads?qf=companyName&q=${encodeURIComponent('ışık')}`)).text
+    expect(found).toContain(lead.number)
+    expect((await client.get('/crm/leads?qf=companyName&q=Ltd')).text).toContain('Filtreye uyan kayıt yok.')
+    const reason = await run<{ id: string; isActive: boolean }>('create-lost-reason', { code: 'DENEME', name: 'Deneme' })
+    expect(reason.isActive).toBe(true)
+    const steps = async () => [...(await client.get(`/crm/leads/${lead.id}`)).text.matchAll(/class="ax-step( ax-step--\w+)?"[\s\S]*?ax-step__text">\s*<span>([^<]+)/g)].map((m) => `${m[2]!.trim()}${m[1] ?? ''}`)
+    expect(await steps()).toEqual(['Yeni ax-step--current', 'Görüşüldü', 'Nitelikli', 'Dönüştürüldü'])
+    await run('update-lead', { id: lead.id, version: lead.version, title: 'Izgara deneme', companyName: 'Işık Ltd', disqualifyReason: 'Bütçe yok' })
+    const { version } = await ask<{ version: number }>('get-lead', { id: lead.id })
+    await run('disqualify-lead', { id: lead.id, version })
+    expect(await steps()).toEqual(['Yeni ax-step--done', 'Elendi ax-step--current'])
+  })
+
   it('raporlar, CSV ve pano açılır', async () => {
     const report = await client.get('/crm/opportunities/reports/pipeline?group=stageId')
     expect(report.status).toBe(200)

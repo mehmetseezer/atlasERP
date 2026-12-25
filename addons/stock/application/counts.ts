@@ -337,7 +337,7 @@ export function countQueryHandlers(deps: StockDeps) {
     },
     async handle(input) {
       const all = await locationMap(deps)
-      const rows = await deps.t.counts.find(input.status ? { status: input.status } : {}, { orderBy: [['count_date', 'desc'], ['number', 'desc']], limit: 500 })
+      const rows = await deps.t.counts.find(input.status ? { status: input.status } : {}, { orderBy: [['count_date', 'desc'], ['number', 'desc']] })
       return Promise.all(rows.map(async (c) => summary(c, all, await deps.t.countLines.find({ count_id: c.id }))))
     },
   }

@@ -730,7 +730,7 @@ export function transferQueryHandlers(deps: StockDeps) {
       const rows = (
         await deps.t.transfers.find(
           { ...(input.status ? { status: input.status } : {}), ...(input.warehouseId ? { warehouse_id: input.warehouseId } : {}) },
-          { orderBy: [['scheduled_date', 'desc'], ['number', 'desc']], limit: 500 }
+          { orderBy: [['scheduled_date', 'desc'], ['number', 'desc']] }
         )
       ).filter((t) => !input.types || input.types.includes(t.type))
       return Promise.all(
