@@ -120,6 +120,10 @@
       {
         "name": "stock.low-stock.v1",
         "realtime": false
+      },
+      {
+        "name": "stock.reorder-suggested.v1",
+        "realtime": false
       }
     ],
     "subscribes": []
@@ -134,6 +138,7 @@
     "stock.transfer.validate",
     "stock.transfer.cancel",
     "stock.order.request",
+    "stock.production.post",
     "stock.valuation.read",
     "stock.valuation.close",
     "stock.warehouse.manage",

@@ -13,6 +13,8 @@ export const WAREHOUSE_MANAGE = { permission: 'stock.warehouse.manage' } as cons
 export const SETTINGS = { permission: 'stock.settings.manage' } as const
 /** Üst modüllerin (sales, purchase) sevk/kabul emri ve rezervasyon istemesi */
 export const ORDER_REQUEST = { permission: 'stock.order.request' } as const
+/** İş emrinin malzeme çıkışı, mamul girişi ve malzeme maliyeti */
+export const PRODUCTION_POST = { permission: 'stock.production.post' } as const
 export const VALUATION_READ = { permission: 'stock.valuation.read' } as const
 export const VALUATION_CLOSE = { permission: 'stock.valuation.close' } as const
 export const TRANSFER = {
@@ -42,5 +44,6 @@ export const SEQUENCES = {
   delivery: { code: 'stock.delivery', pattern: 'SV-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Sevkiyat' },
   internal: { code: 'stock.internal', pattern: 'TR-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Depo transferi' },
   return: { code: 'stock.return', pattern: 'IA-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok iadesi' },
+  production: { code: 'stock.production', pattern: 'UH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Üretim hareketi' },
   count: { code: 'stock.count', pattern: 'SY-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok sayımı' },
 } as const

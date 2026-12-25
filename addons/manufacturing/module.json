@@ -1,0 +1,143 @@
+{
+  "id": "manufacturing",
+  "name": "Üretim",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "product": "^1.0.0",
+      "stock": "^0.5.0"
+    },
+    "optional": {
+      "sales": ">=0.1.0 <2.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events",
+    "extensions"
+  ],
+  "data": {
+    "tablePrefix": "manufacturing_",
+    "tables": [
+      {
+        "name": "manufacturing_settings",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_workcenters",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_routings",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_routing_lines",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_boms",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_bom_lines",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_work_orders",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_wo_materials",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_wo_operations",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_wo_reports",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "manufacturing.workcenter-down.v1",
+        "realtime": false
+      },
+      {
+        "name": "manufacturing.workcenter-up.v1",
+        "realtime": false
+      },
+      {
+        "name": "manufacturing.work-order-released.v1",
+        "realtime": false
+      },
+      {
+        "name": "manufacturing.work-order-done.v1",
+        "realtime": false
+      },
+      {
+        "name": "manufacturing.operation-done.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "stock.receipt-done.v1",
+      "sales.order-confirmed.v1",
+      "sales.order-cancelled.v1"
+    ]
+  },
+  "permissions": [
+    "manufacturing.workspace.read",
+    "manufacturing.settings.manage",
+    "manufacturing.workcenter.read",
+    "manufacturing.workcenter.create",
+    "manufacturing.workcenter.update",
+    "manufacturing.workcenter.delete",
+    "manufacturing.workcenter.down",
+    "manufacturing.workcenter.maintain",
+    "manufacturing.workcenter.up",
+    "manufacturing.workcenter.close",
+    "manufacturing.workcenter.export",
+    "manufacturing.routing.read",
+    "manufacturing.routing.create",
+    "manufacturing.routing.update",
+    "manufacturing.routing.delete",
+    "manufacturing.routing.export",
+    "manufacturing.bom.read",
+    "manufacturing.bom.create",
+    "manufacturing.bom.update",
+    "manufacturing.bom.delete",
+    "manufacturing.bom.activate",
+    "manufacturing.bom.revise",
+    "manufacturing.bom.archive",
+    "manufacturing.bom.export",
+    "manufacturing.work-order.read",
+    "manufacturing.work-order.create",
+    "manufacturing.work-order.update",
+    "manufacturing.work-order.delete",
+    "manufacturing.work-order.release",
+    "manufacturing.work-order.start",
+    "manufacturing.work-order.hold",
+    "manufacturing.work-order.resume",
+    "manufacturing.work-order.complete",
+    "manufacturing.work-order.cancel",
+    "manufacturing.work-order.export",
+    "manufacturing.work-order.report",
+    "manufacturing.shopfloor.operate",
+    "manufacturing.cost.read"
+  ]
+}

@@ -1,0 +1,49 @@
+/** İş emrinin malzeme, operasyon ve bildirim satırları (infrastructure/migrations/0006_production.sql). */
+export type WoMaterialRow = {
+  id: string
+  company_id: string
+  work_order_id: string
+  sequence: number
+  variant_id: string
+  uom_code: string
+  operation_no: number | null
+  is_stocked: number
+  qty_required: string
+  qty_reserved: string
+  qty_consumed: string
+  value_consumed: string
+}
+export type WoOperationRow = {
+  id: string
+  company_id: string
+  work_order_id: string
+  sequence: number
+  name: string
+  workcenter_id: string
+  setup_minutes: string
+  run_minutes: string
+  efficiency: string
+  cost_per_hour: string
+  quality_check: number
+  status: string
+  qty_done: string
+  qty_scrap: string
+  duration_minutes: string
+  running_since: string | null
+  started_at: string | null
+  finished_at: string | null
+  operator_user_id: string | null
+}
+export type WoReportRow = {
+  id: string
+  company_id: string
+  work_order_id: string
+  date: string
+  qty: string
+  scrap: string
+  lot_no: string
+  transfer_no: string
+  note: string
+  user_id: string | null
+  created_at: string
+}

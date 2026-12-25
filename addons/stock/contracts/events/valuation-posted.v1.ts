@@ -5,8 +5,8 @@
 import { defineEvent } from '@atlas/sdk'
 import { arr, decimal, nullable, obj, text } from './parse.ts'
 
-export type AccountRole = 'inventory' | 'cogs' | 'variance' | 'scrap'
-const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap']
+export type AccountRole = 'inventory' | 'cogs' | 'variance' | 'scrap' | 'production'
+const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap', 'production']
 
 export interface ValuationPostedV1Payload {
   readonly transferId: string | null

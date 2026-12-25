@@ -18,7 +18,7 @@ import type { CostClosingRow } from './rows.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/
-const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap']
+const ROLES: readonly AccountRole[] = ['inventory', 'cogs', 'variance', 'scrap', 'production']
 
 const toClosing = (r: CostClosingRow): CostClosingDto => ({
   id: r.id,

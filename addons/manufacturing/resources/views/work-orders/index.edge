@@ -1,0 +1,36 @@
+{{-- Üretim · İş emirleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İş emirleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni iş emri', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'İş emirleri', breadcrumbs: [{ label: 'Üretim' }, { label: 'İş emirleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">İş emri no</th>
+        <th scope="col">Mamul</th>
+        <th scope="col">Reçete</th>
+        <th scope="col">Rota</th>
+        <th scope="col" class="ax-num">Planlanan miktar</th>
+        <th scope="col">Depo</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni iş emri" düğmesiyle açın.' })
+  @end
+@end

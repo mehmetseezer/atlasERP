@@ -16,6 +16,7 @@ import { settingsCommandHandlers, settingsQueryHandlers } from './application/se
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfers.ts'
 import { stockQueryHandlers } from './application/stock-queries.ts'
 import { orderCommandHandlers } from './application/orders.ts'
+import { productionCommandHandlers, productionQueryHandlers } from './application/production.ts'
 import { costAdjustCommandHandlers } from './application/cost-adjust.ts'
 import { countCommandHandlers, countQueryHandlers } from './application/counts.ts'
 import { reportQueryHandlers } from './application/reports.ts'
@@ -56,6 +57,7 @@ export default defineModule({
       ...transferCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...costAdjustCommandHandlers(deps),
+      ...productionCommandHandlers(deps),
       ...countCommandHandlers(deps),
       ...alertCommandHandlers(deps),
       ...lots.commands,
@@ -73,6 +75,7 @@ export default defineModule({
       ...countQueryHandlers(deps),
       ...reportQueryHandlers(deps),
       ...analysisQueryHandlers(deps),
+      ...productionQueryHandlers(deps),
       ...lots.queries,
       ...valuation.queries,
       // atlas:queries

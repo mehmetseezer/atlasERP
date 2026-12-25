@@ -65,8 +65,12 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/settings/consistency', 'settings.consistency', p('stock.settings.manage'), settings.consistency],
     ...(Object.keys(transfers.KINDS) as transfers.Kind[]).flatMap((kind): Array<[Method, string, string, RouteAccess, Handler]> => [
       ['GET', `/${kind}`, `${kind}.index`, T('read'), transfers.index(kind)],
-      ['GET', `/${kind}/new`, `${kind}.new`, T('create'), transfers.create(kind)],
-      ['POST', `/${kind}`, `${kind}.store`, T('create'), transfers.store(kind)],
+      ...(transfers.MANUAL_KINDS.includes(kind)
+        ? ([
+            ['GET', `/${kind}/new`, `${kind}.new`, T('create'), transfers.create(kind)],
+            ['POST', `/${kind}`, `${kind}.store`, T('create'), transfers.store(kind)],
+          ] as Array<[Method, string, string, RouteAccess, Handler]>)
+        : []),
     ]),
     ['GET', '/transfers/:id', 'transfers.show', T('read'), transfers.show],
     ['POST', '/transfers/:id', 'transfers.update', T('update'), transfers.update],

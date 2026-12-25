@@ -4,7 +4,7 @@ import { CloseCostPeriod, ListCostClosings, ListValuations, type AccountRole } f
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-const ROLE_LABEL: Record<AccountRole, string> = { inventory: 'Stok', cogs: 'Satılan malın maliyeti', variance: 'Fark', scrap: 'Fire' }
+const ROLE_LABEL: Record<AccountRole, string> = { inventory: 'Stok', cogs: 'Satılan malın maliyeti', variance: 'Fark', scrap: 'Fire', production: 'Üretim' }
 const trDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
 const q = (ctx: HttpRequestContext, key: string, re: RegExp) => {
   const v = ctx.query[key]

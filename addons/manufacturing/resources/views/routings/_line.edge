@@ -1,0 +1,22 @@
+{{-- Rota satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/input', { name: 'l' + i + '_name', value: l.name, size: 'sm', error: err('lines.' + i + '.name'), attributes: { 'aria-label': 'Operasyon' } })
+  </td>
+  <td>
+    @!component('ui::components/select', { name: 'l' + i + '_workcenterId', value: l.workcenterId, size: 'sm', error: err('lines.' + i + '.workcenterId'), options: lines.options.workcenterId, searchable: true })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_setupMinutes', value: l.setupMinutes, size: 'sm', error: err('lines.' + i + '.setupMinutes'), inputmode: 'decimal', attributes: { 'aria-label': 'Hazırlık (dk)' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_runMinutes', value: l.runMinutes, size: 'sm', error: err('lines.' + i + '.runMinutes'), inputmode: 'decimal', attributes: { 'aria-label': 'Birim süre (dk)' } })
+  </td>
+  <td>
+    <label class="ax-check"><input type="checkbox" name="l{{ i }}_qualityCheck" value="true" aria-label="Kalite kontrolü" {{ l.qualityCheck === 'true' ? 'checked' : '' }} /></label>
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

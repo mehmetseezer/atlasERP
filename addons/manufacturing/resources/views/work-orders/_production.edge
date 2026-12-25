@@ -1,0 +1,189 @@
+{{-- Üretim · İş emrinin malzeme, operasyon, bildirim ve maliyet bölümleri --}}
+@if(production.operations.length)
+  @component('ui::components/accordion', { title: 'Operasyonlar', open: true })
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col" class="ax-num">#</th>
+        <th scope="col">Operasyon</th>
+        <th scope="col">İş merkezi</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Standart süre</th>
+        <th scope="col" class="ax-num">Gerçekleşen</th>
+        <th scope="col" class="ax-num">Biten</th>
+        <th scope="col" class="ax-num">Fire</th>
+        @if(production.working)
+          <th scope="col">İşlem</th>
+        @end
+      @end
+      @each(o in production.operations)
+        <tr data-testid="operation-{{ o.sequence }}">
+          <td class="ax-num">{{ o.sequence }}</td>
+          <td>{{ o.name }}{{ o.qualityCheck ? ' (kalite kontrollü)' : '' }}</td>
+          <td>
+            {{ o.workcenterName }}
+            @if(o.workcenterStopped && o.status !== 'done')
+              @!component('ui::components/badge', { text: 'Çalışmıyor', variant: 'danger' })
+            @end
+          </td>
+          <td>
+            @!component('ui::components/badge', o.badge)
+          </td>
+          <td class="ax-num">{{ o.standard }}</td>
+          <td class="ax-num">{{ o.actual }}</td>
+          <td class="ax-num">{{ o.done }}</td>
+          <td class="ax-num">{{ o.scrap }}</td>
+          @if(production.working)
+            <td style="white-space: nowrap">
+              @if(o.canStart || o.canFinish)
+                <form method="POST" action="{{ production.links.operation }}" data-turbo="false" style="display: flex; gap: 6px; align-items: center">
+                  {{ csrfField() }}
+                  <input type="hidden" name="version" value="{{ record.version }}" />
+                  <input type="hidden" name="operationId" value="{{ o.id }}" />
+                  @if(o.canStart)
+                    @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'secondary', text: o.status === 'paused' ? 'Devam et' : 'Başlat', attributes: { name: 'action', value: 'start' } })
+                  @end
+                  @if(o.canPause)
+                    @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'secondary', text: 'Duraklat', attributes: { name: 'action', value: 'pause' } })
+                  @end
+                  @if(o.canFinish)
+                    <input class="ax-input ax-input--sm" name="qtyDone" value="{{ production.planned }}" inputmode="decimal" aria-label="{{ o.name }} biten miktar" style="width: 80px" />
+                    <input class="ax-input ax-input--sm" name="qtyScrap" placeholder="Fire" inputmode="decimal" aria-label="{{ o.name }} fire" style="width: 70px" />
+                    @!component('ui::components/button', { type: 'submit', size: 'sm', text: 'Bitir', attributes: { name: 'action', value: 'finish' } })
+                  @end
+                </form>
+              @end
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @end
+@end
+
+@component('ui::components/accordion', { title: production.preview ? 'Gerekecek malzemeler' : 'Malzemeler', open: true, summary: production.missing ? [{ label: 'Eksik', value: production.missing + ' malzeme' }] : [] })
+  @if(production.materials.length)
+    <form id="consume-form" method="POST" action="{{ production.links.consume }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ record.version }}" />
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Malzeme</th>
+          <th scope="col">Birim</th>
+          <th scope="col" class="ax-num">Operasyon</th>
+          <th scope="col" class="ax-num">Gereken</th>
+          @if(!production.preview)
+            <th scope="col" class="ax-num">Rezerve</th>
+            <th scope="col" class="ax-num">Tüketilen</th>
+            <th scope="col" class="ax-num">Eksik</th>
+          @end
+          @if(production.working)
+            <th scope="col">Şimdi tüket</th>
+          @end
+        @end
+        @each(m in production.materials)
+          <tr>
+            <td>{{ m.label }}</td>
+            <td>{{ m.uomCode }}</td>
+            <td class="ax-num">{{ m.operationNo }}</td>
+            <td class="ax-num">{{ m.required }}</td>
+            @if(!production.preview)
+              <td class="ax-num">{{ m.reserved }}</td>
+              <td class="ax-num">{{ m.consumed }}</td>
+              <td class="ax-num">
+                @if(m.missing)
+                  @!component('ui::components/badge', { text: m.missing, variant: 'danger' })
+                @end
+              </td>
+            @end
+            @if(production.working)
+              <td><input class="ax-input ax-input--sm" name="use_{{ m.id }}" inputmode="decimal" aria-label="{{ m.label }} tüketim" style="width: 100px" /></td>
+            @end
+          </tr>
+        @end
+      @end
+      @if(production.working)
+        <p class="ax-muted" style="margin: 12px 0">{{ production.consumptionHint }}</p>
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Reçetede olmayan malzeme' })
+            @!component('ui::components/select', { name: 'extraVariantId', label: 'Malzeme', value: '', options: options.variantId, searchable: true })
+            @!component('ui::components/input', { name: 'extraQty', label: 'Miktar (stok birimi)', value: '', inputmode: 'decimal' })
+          @end
+          @component('ui::components/field_group', { title: 'Tüketim' })
+            @!component('ui::components/input', { name: 'reason', label: 'Fazla tüketim gerekçesi', value: production.form.reason, error: failure && failure.fields.reason, hint: 'Reçeteden fazla ya da farklı malzemede zorunlu.' })
+            <div>
+              @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-package', text: 'Malzemeyi tüket' })
+            </div>
+          @end
+        </div>
+      @end
+    </form>
+    @if(production.working && production.missing)
+      <form method="POST" action="{{ production.links.reserve }}" data-turbo="false" style="margin-top: 12px">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-refresh', text: 'Eksikleri yeniden rezerve et' })
+      </form>
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Malzeme yok.</p>
+  @end
+@end
+
+@if(production.working)
+  @component('ui::components/accordion', { title: 'Üretim bildir', open: true })
+    <form id="report-form" method="POST" action="{{ production.links.report }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ record.version }}" />
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Miktar' })
+          @!component('ui::components/input', { name: 'qty', label: 'Üretilen miktar', value: production.form.qty, error: failure && failure.fields.qty, inputmode: 'decimal', hint: 'Stoka girer. Planlanan miktara ulaşınca iş emri kapanır.' })
+          @!component('ui::components/input', { name: 'scrap', label: 'Fire', value: production.form.scrap, error: failure && failure.fields.scrap, inputmode: 'decimal' })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: production.form.date, error: failure && failure.fields.date })
+        @end
+        @component('ui::components/field_group', { title: 'Ayrıntı' })
+          @if(production.tracking === 'lot')
+            @!component('ui::components/input', { name: 'lotNo', label: 'Lot', value: production.form.lotNo, error: failure && failure.fields.lotNo, hint: 'Boşsa iş emri numarası kullanılır.' })
+          @end
+          @if(production.tracking === 'serial')
+            @!component('ui::components/textarea', { name: 'serials', label: 'Seri numaraları', value: production.form.serials, error: failure && failure.fields.serials, rows: 3, hint: 'Her adet için bir numara; virgülle ya da alt alta.' })
+          @end
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: production.form.note, error: failure && failure.fields.note })
+          <div>
+            @!component('ui::components/button', { type: 'submit', icon: 'ti ti-check', text: 'Üretimi bildir' })
+          </div>
+        @end
+      </div>
+    </form>
+  @end
+@end
+
+@if(production.reports.length)
+  @component('ui::components/accordion', { title: 'Üretim bildirimleri', open: true })
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col" class="ax-num">Üretilen</th>
+        <th scope="col" class="ax-num">Fire</th>
+        <th scope="col">Lot</th>
+        <th scope="col">Stok hareketi</th>
+        <th scope="col">Not</th>
+      @end
+      @each(r in production.reports)
+        <tr>
+          <td>{{ r.date }}</td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td class="ax-num">{{ r.scrap }}</td>
+          <td>{{ r.lotNo }}</td>
+          <td>{{ r.transferNo }}</td>
+          <td>{{ r.note }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end
+
+@if(production.cost)
+  @component('ui::components/accordion', { title: production.cost.final ? 'Maliyet' : 'Maliyet (şu ana kadar)', open: true })
+    @!component('ui::components/kv_list', { items: production.cost.items })
+  @end
+@end

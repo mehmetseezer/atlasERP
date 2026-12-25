@@ -1,0 +1,22 @@
+{{-- Ürün reçetesi satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, size: 'sm', error: err('lines.' + i + '.variantId'), options: lines.options.variantId, searchable: true })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_qty', value: l.qty, size: 'sm', error: err('lines.' + i + '.qty'), inputmode: 'decimal', attributes: { 'aria-label': 'Miktar' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_uomCode', value: l.uomCode, size: 'sm', error: err('lines.' + i + '.uomCode'), attributes: { 'aria-label': 'Birim (boşsa stok birimi)' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_scrapPercent', value: l.scrapPercent, size: 'sm', error: err('lines.' + i + '.scrapPercent'), inputmode: 'decimal', attributes: { 'aria-label': 'Fire (%)' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_operationNo', value: l.operationNo, size: 'sm', error: err('lines.' + i + '.operationNo'), type: 'number', step: '1', min: '0', attributes: { 'aria-label': 'Operasyon sırası' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

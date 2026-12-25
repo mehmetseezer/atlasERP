@@ -1,0 +1,25 @@
+{{-- Üretim · Üretim ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Üretim ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Üretim ayarları', breadcrumbs: [{ label: 'Üretim' }, { label: 'Üretim ayarları' }] })
+  @include('manufacturing::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Üretim ayarları' })
+          @!component('ui::components/select', { name: 'consumption', label: 'Malzeme tüketimi', value: values.consumption, error: err('consumption'), required: true, options: options.consumption, disabled: !editable })
+          @!component('ui::components/switch', { name: 'enforceSequence', value: 'true', checked: values.enforceSequence === 'true', label: 'Operasyonlar sırayla yapılır', disabled: !editable })
+          @!component('ui::components/input', { name: 'overTolerance', label: 'Üretim fazlası toleransı (%)', value: values.overTolerance, error: err('overTolerance'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'overheadRate', label: 'Genel üretim gideri payı (%)', value: values.overheadRate, error: err('overheadRate'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'makeToOrder', label: 'Onaylanan siparişten iş emri', value: values.makeToOrder, error: err('makeToOrder'), required: true, options: options.makeToOrder, disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

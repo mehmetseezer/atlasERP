@@ -1,0 +1,54 @@
+{{-- Üretim · Rota satırları (üreten: atlas make:entity). Satır ekleme ve silme: axLineRows (packages/ui/js) --}}
+@component('ui::components/accordion', { title: 'Operasyonlar', open: true, summary: editable ? [] : [{ label: 'Satır', value: String(lines.cells.length) }] })
+  @if(err('lines'))
+    @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+  @end
+  @if(editable)
+    <div x-data="axLineRows()" @input="touched = true" @change="touched = true" data-testid="document-lines">
+      <input type="hidden" name="lineCount" value="{{ lines.rows.length }}" x-ref="count" />
+      @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+        @slot('header')
+          <th scope="col" style="min-width: 180px">Operasyon <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 220px">İş merkezi <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" class="ax-num" style="min-width: 110px">Hazırlık (dk) <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" class="ax-num" style="min-width: 110px">Birim süre (dk) <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col">Kalite kontrolü</th>
+          <th scope="col"><span class="sr-only">İşlemler</span></th>
+        @end
+        @each((l, i) in lines.rows)
+          @include('manufacturing::routings/_line')
+        @end
+      @end
+      <template x-ref="blank">
+        @each(l in [lines.blank])
+          @let(i = '__i__')
+          @include('manufacturing::routings/_line')
+        @end
+      </template>
+      <div style="margin-top: 8px">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Satır ekle', attributes: { '@click': 'addLine()', 'data-testid': 'add-line' } })
+      </div>
+    </div>
+  @elseif(lines.cells.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+          <th scope="col">Operasyon</th>
+          <th scope="col">İş merkezi</th>
+          <th scope="col" class="ax-num">Hazırlık (dk)</th>
+          <th scope="col" class="ax-num">Birim süre (dk)</th>
+          <th scope="col">Kalite kontrolü</th>
+      @end
+      @each(cells in lines.cells)
+        <tr>
+          <td>{{ cells[0] }}</td>
+          <td>{{ cells[1] }}</td>
+          <td class="ax-num">{{ cells[2] }}</td>
+          <td class="ax-num">{{ cells[3] }}</td>
+          <td>{{ cells[4] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Satır yok.</p>
+  @end
+@end

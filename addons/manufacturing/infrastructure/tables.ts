@@ -1,0 +1,27 @@
+import type { RegisterContext } from '@atlas/sdk'
+import type { ManufacturingTables } from '../application/tables.ts'
+import type { SettingsRow } from '../application/settings.ts'
+import type { WorkcenterRow } from '../application/workcenter.ts'
+import type { RoutingRow } from '../application/routing.ts'
+import type { RoutingLineRow } from '../application/routing-line.ts'
+import type { BomRow } from '../application/bom.ts'
+import type { BomLineRow } from '../application/bom-line.ts'
+import type { WorkOrderRow } from '../application/work-order.ts'
+import type { WoMaterialRow, WoOperationRow, WoReportRow } from '../application/production-rows.ts'
+// atlas:row-imports
+
+export function manufacturingTables(data: RegisterContext['data']): ManufacturingTables {
+  return {
+    settings: data.table<SettingsRow>('manufacturing_settings'),
+    workcenters: data.table<WorkcenterRow>('manufacturing_workcenters'),
+    routings: data.table<RoutingRow>('manufacturing_routings'),
+    routingLines: data.table<RoutingLineRow>('manufacturing_routing_lines'),
+    boms: data.table<BomRow>('manufacturing_boms'),
+    bomLines: data.table<BomLineRow>('manufacturing_bom_lines'),
+    workOrders: data.table<WorkOrderRow>('manufacturing_work_orders'),
+    woMaterials: data.table<WoMaterialRow>('manufacturing_wo_materials'),
+    woOperations: data.table<WoOperationRow>('manufacturing_wo_operations'),
+    woReports: data.table<WoReportRow>('manufacturing_wo_reports'),
+    // atlas:tables
+  }
+}

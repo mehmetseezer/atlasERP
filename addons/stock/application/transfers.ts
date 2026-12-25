@@ -37,6 +37,7 @@ import {
   ValidateTransfer,
   ValuationPostedV1,
   PageTransfers,
+  type SourceRef,
   type TransferDto,
   type TransferFilter,
   type TransferInput,
@@ -48,7 +49,7 @@ import {
   type ValidateTransferResult,
 } from '../contracts/index.ts'
 import { COST, QTY, divRound, format, isDecimal, min, parse, rescale } from '../domain/decimal.ts'
-import { FLOW, RETURN_TYPE, SEQUENCE_OF, TRANSFER_TYPES, canDo } from '../domain/transfer.ts'
+import { FLOW, RETURN_TYPE, SEQUENCE_OF, TRANSFER_TYPES, canDo, isProduction } from '../domain/transfer.ts'
 import { lowStockCheck } from './alerts.ts'
 import { SEQUENCES, TRANSFER, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
 import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
@@ -132,6 +133,7 @@ export function readTransferInput(input: unknown): TransferInput {
   const r = new InputReader(input)
   const type = (r.text('type', { required: true }) ?? '') as TransferType
   if (type && !TRANSFER_TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz transfer türü' })
+  if (isProduction(type)) r.issues.push({ path: 'type', message: 'üretim hareketi iş emrinden açılır' })
   const warehouseId = r.text('warehouseId', { required: true, pattern: ID }) ?? ''
   const header = readHeader(r)
   const source = readSource(input, r)
@@ -202,7 +204,7 @@ async function resolve(
       if (!l || l.system_key === 'virtual') return issues.push({ path: `${side}LocationId`, message: 'lokasyon bulunamadı' }), undefined
       if (kind === 'stock' && (l.warehouse_id !== w.id || !isStock(l))) return issues.push({ path: `${side}LocationId`, message: 'bu deponun lokasyonu olmalı' }), undefined
       if (kind === 'pick' && !isStock(l)) return issues.push({ path: `${side}LocationId`, message: 'depo lokasyonu olmalı' }), undefined
-      if ((kind === 'supplier' || kind === 'customer') && isStock(l)) return issues.push({ path: `${side}LocationId`, message: 'karşı taraf sanal lokasyon olmalı' }), undefined
+      if ((kind === 'supplier' || kind === 'customer' || kind === 'production') && isStock(l)) return issues.push({ path: `${side}LocationId`, message: 'karşı taraf sanal lokasyon olmalı' }), undefined
       return l
     }
     if (kind === 'stock') return all.get(w.stock_location_id)
@@ -262,6 +264,7 @@ export async function toDto(deps: StockDeps, t: TransferRow, all?: Map<string, L
       uomCode: l.uom_code,
       qtyDemand: l.qty_demand,
       qtyDone: l.qty_done,
+      qtyReserved: format(t.status === 'waiting' || t.status === 'ready' ? await reservedFor(deps, l.id) : 0n, QTY),
       fromLocationId: l.from_location_id,
       toLocationId: l.to_location_id,
       sourceLineId: l.source_line_id,
@@ -454,9 +457,11 @@ export async function setStatus(deps: StockDeps, ctx: Ctx, t: TransferRow, statu
   return { ...t, ...patch, status, updated_at, version: t.version + 1 }
 }
 
-/** Stok gelince `waiting` emirler kendiliğinden `ready` olur (durum makinesi). */
-async function promoteWaiting(deps: StockDeps, ctx: Ctx, s: StockSettings, warehouseId: string) {
-  for (const t of await deps.t.transfers.find({ warehouse_id: warehouseId, status: 'waiting' }))
+/** Stok gelince `waiting` emirler kendiliğinden `ready` olur (durum makinesi); `first` kaynağının emirleri önce rezerve eder. */
+async function promoteWaiting(deps: StockDeps, ctx: Ctx, s: StockSettings, warehouseId: string, first?: SourceRef) {
+  const own = (t: TransferRow) => Number(!!first && t.source_type === first.type && t.source_id === first.id)
+  const waiting = await deps.t.transfers.find({ warehouse_id: warehouseId, status: 'waiting' })
+  for (const t of waiting.sort((a, b) => own(b) - own(a)))
     if ((await reserveLines(deps, ctx, s, t)) === 'ready') await setStatus(deps, ctx, t, 'ready')
 }
 
@@ -525,7 +530,7 @@ function readValidate(input: unknown): { id: string; lines?: ValidateLineInput[]
 export async function validateTransfer(
   deps: StockDeps,
   ctx: Ctx,
-  input: { id: string; lines?: readonly ValidateLineInput[]; date?: string }
+  input: { id: string; lines?: readonly ValidateLineInput[]; date?: string; reserveFor?: SourceRef }
 ): Promise<{ transfer: TransferRow; backorder: TransferRow | null }> {
   const t = await load(deps, input.id, true)
   assertAction('validate', t, 'doğrulanamaz')
@@ -705,7 +710,7 @@ export async function validateTransfer(
   // Depolar arası transferde mal hedef depoya girer: bekleyen emirler orada hazır olur.
   const arrived = posted.map((p) => all.get(p.move.to_location_id)!).filter(isStock)
   for (const warehouseId of new Set(arrived.map((l) => l.warehouse_id ?? t.warehouse_id)))
-    await promoteWaiting(deps, ctx, s, warehouseId)
+    await promoteWaiting(deps, ctx, s, warehouseId, input.reserveFor)
   const out = posted.filter((p) => isStock(all.get(p.move.from_location_id)!)).map((p) => p.move.variant_id)
   if (out.length) await lowStockCheck(deps, ctx, t, out)
   return { transfer: done, backorder }
@@ -925,6 +930,7 @@ export function transferCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const t = await load(deps, input.id)
       assertAction('return', t, 'iade belgesi yalnızca tamamlanmış emirden açılır')
+      if (isProduction(t.type)) throw new ConflictError(`${t.number} iş emrinin hareketidir; iade belgesi açılmaz.`)
       const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
       // Daha önce iade edilen (iptal olmayan iade belgeleri) düşülür.
       const returns = (await deps.t.transfers.find({ return_of_id: t.id })).filter((x) => x.status !== 'cancelled')

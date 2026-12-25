@@ -203,6 +203,7 @@ export interface ProductInfoDto {
   readonly lifecycle: LifecycleDto
   readonly canBeSold: boolean
   readonly canBePurchased: boolean
+  readonly canBeManufactured: boolean
   readonly isActive: boolean
 }
 
