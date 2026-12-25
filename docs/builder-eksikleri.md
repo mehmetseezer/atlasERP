@@ -359,3 +359,32 @@ Modül Kitapçığı 28'in MVP'si ile v1.1'den proses ve çıkış kontrolü, AQ
 - Ölçüm dağılımı, Cpk ve SPC grafikleri.
 - Doküman yönetimi ve iç denetim planlaması.
 - İade kararından satın alma iadesini otomatik açmak.
+
+---
+
+# Bordro (payroll)
+
+Modül Kitapçığı 23'ün MVP'si. Kayıt türleri builder ile üretildi; tanımlar `addons/payroll/builder/` içindedir. Karar: ADR-0030.
+
+## Builder'da eksik çıkanlar
+
+- Geçerlilik tarihli kayıt türü yok; tarih aralığının çakışmaması ve kullanılmış kaydın kilitlenmesi elle yazıldı.
+- Hazır veri paketi (kaynaklı, var olanı değiştirmeyen) üretilemiyor.
+- Kayda iş kuralı eklemek için üretilen dosyaya parametre eklemek gerekiyor (`rules`, `steps`).
+- Hesaplanan alt kayıt (pusula ve satırları), rapor ve yazdırma görünümü üretilemiyor.
+- Olay sözleşmesinde liste alanı tanımlanamıyor; masraf merkezi toplamları elle eklendi.
+
+## Elle yazılan iş kuralları
+
+- Hesaplar: `domain/` (parametre, pusula, puantaj, çıkış).
+- Kayıt kuralları: `application/record-rules.ts`. Dönem akışı: `application/payroll-run.ts`.
+- Puantajın doldurulması: `application/timesheet-fill.ts`. Çıkış: `application/termination-calc.ts`.
+- Raporlar ve banka listesi: `application/payroll-reports.ts`, `slip-queries.ts`.
+- İK, takvim ve finans bağlantısı: `infrastructure/adapters/`. Ödeme talebi: `addons/finance/application/payment-requests.ts`.
+
+## Henüz olmayanlar
+
+- Bordronun muhasebe fişi; çıkış ödemesinin finansta ödeme talebi.
+- SGK ve GİB'e doğrudan gönderim; listeler dosya olarak alınır.
+- Prim tavanını aşan ikramiyenin sonraki aylara devri ve otomatik fark bordrosu.
+- Yöneticinin ekibinin ücretini görmesi, şube bazında kayıt kuralı, hatırlatma bildirimleri.

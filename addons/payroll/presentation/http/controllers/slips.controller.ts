@@ -13,7 +13,7 @@ export async function periodDetail(ctx: HttpRequestContext, period: PeriodDto) {
   return {
     check,
     slips: slips.map((s) => ({
-      href: ctx.url('slips.show', { id: s.id }),
+      href: ctx.url('slips.print', { id: s.id }),
       cells: [s.employeeNo, s.employeeName, s.department, String(s.days), trMoney(s.gross), trMoney(s.net), trMoney(s.deductions), trMoney(s.payable), trMoney(s.employerCost)],
     })),
     fill: open && canFill ? ctx.url('periods.fill', { id: period.id }) : '',

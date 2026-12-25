@@ -150,7 +150,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/terminations/:id/approve', 'terminations.approve', p('payroll.termination.approve'), termination.act('approve')],
     ['POST', '/periods/:id/fill', 'periods.fill', p('payroll.timesheet.update'), slips.fill],
     ['GET', '/periods/:id/slips', 'slips.print-all', p('payroll.period.read'), slips.printAll],
-    ['GET', '/slips/:id', 'slips.show', p('payroll.period.read'), slips.print],
+    ['GET', '/slips/:id', 'slips.print', p('payroll.period.read'), slips.print],
     ['GET', '/reports', 'reports.index', p('payroll.report.read'), reports.index],
     ['GET', '/reports/payments', 'reports.payments', p('payroll.report.read'), reports.payments],
     ['GET', '/reports/export', 'reports.export', p('payroll.report.read'), reports.exportCsv],

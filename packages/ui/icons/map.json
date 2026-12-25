@@ -211,5 +211,12 @@
   "clipboard-list": "text_bullet_list_square",
   "refresh-alert": "arrow_sync_circle",
   "ruler-measure": "ruler",
-  "zoom-check": "clipboard_search"
+  "zoom-check": "clipboard_search",
+  "user-dollar": "person_money",
+  "plus-minus": "add_subtract_circle",
+  "gavel": "gavel",
+  "discount-check": "tag_percent",
+  "calendar-dollar": "money_calculator",
+  "door-exit": "door_arrow_right",
+  "clock-check": "person_clock"
 }
