@@ -4,12 +4,18 @@
   tıkla daraltılır; tercih tarayıcıda saklanır ve bütün kayıt sayfalarında geçerlidir.
   Props: label (varsayılan 'İlgili bilgiler'), boxes [{ id, title, count?, open? (varsayılan true) }]
   Slots: her kutu kimliği için aynı adlı slot (örn. @slot('codes')).
+  Kayıt sayfasında (host `recordPanel` paylaşır) bölme Bilgi, Etkinlik ve Ekler sekmelerine ayrılır
+  (Modül Kitapçığı 02, "Kurallar" 5); kutular Bilgi sekmesinde kalır, "Kayıt bilgisi" kutusu yoksa eklenir.
   Kutu içeriği için: kv_list, timeline, <div class="ax-factbox__text">…</div>, <a class="ax-factbox__link">.
 --}}
-@let(boxes = $props.get('boxes') || [])
+@let(record = recordPanel || null)
+@let(given = $props.get('boxes') || [])
+@let(boxes = record && !given.some((b) => b.id === 'record') ? [...given, { id: 'record', title: 'Kayıt bilgisi', frame: true }] : given)
 @let(label = $props.get('label') || 'İlgili bilgiler')
+@let(tabs = [{ id: 'info', label: 'Bilgi' }, { id: 'activity', label: 'Etkinlik' }, { id: 'files', label: 'Ekler' }])
+@let(tab = record && tabs.some((t) => t.id === record.tab) ? record.tab : 'info')
 <aside class="ax-factpane" aria-label="{{ label }}"
-  x-data="{ collapsed: localStorage.getItem('atlas.factpane.collapsed') === '1', toggle() { this.collapsed = !this.collapsed; localStorage.setItem('atlas.factpane.collapsed', this.collapsed ? '1' : '0') } }"
+  x-data="{ tab: '{{ tab }}', collapsed: localStorage.getItem('atlas.factpane.collapsed') === '1', toggle() { this.collapsed = !this.collapsed; localStorage.setItem('atlas.factpane.collapsed', this.collapsed ? '1' : '0') } }"
   :class="{ 'is-collapsed': collapsed }">
   <div class="ax-factpane__bar">
     <span class="ax-factpane__label">{{ label }}</span>
@@ -18,7 +24,19 @@
       <i class="ti ti-layout-sidebar-right" aria-hidden="true"></i>
     </button>
   </div>
-  <div class="ax-factpane__boxes" x-show="!collapsed">
+  @if(record)
+    <div class="ax-ctxp__tabs" role="tablist" x-show="!collapsed">
+      @each(t in tabs)
+        <button type="button" role="tab" id="record-tab-{{ t.id }}" aria-controls="record-pane-{{ t.id }}" class="ax-ctxp__tab" aria-selected="{{ t.id === tab ? 'true' : 'false' }}" :aria-selected="(tab === '{{ t.id }}').toString()" x-on:click="tab = '{{ t.id }}'">{{ t.label }}</button>
+      @end
+    </div>
+    @each(t in tabs.slice(1))
+      <div class="ax-factbox" role="tabpanel" id="record-pane-{{ t.id }}" aria-labelledby="record-tab-{{ t.id }}" x-show="!collapsed && tab === '{{ t.id }}'" {{ t.id === tab ? '' : html.attrs({ 'x-cloak': true }) }}>
+        <turbo-frame id="record-{{ t.id }}" src="{{ record.base }}/{{ t.id }}" loading="lazy"><div class="ax-ctxp__sec ax-muted">Yükleniyor…</div></turbo-frame>
+      </div>
+    @end
+  @end
+  <div class="ax-factpane__boxes" x-show="!collapsed && tab === 'info'" {{ record ? html.attrs({ role: 'tabpanel', id: 'record-pane-info', 'aria-labelledby': 'record-tab-info', 'x-cloak': tab !== 'info' }) : '' }}>
     @each(box in boxes)
       <section class="ax-factbox" x-data="{ open: {{ box.open === false ? 'false' : 'true' }} }">
         <button type="button" class="ax-factbox__head" x-on:click="open = !open" :aria-expanded="open.toString()" aria-expanded="{{ box.open === false ? 'false' : 'true' }}">
@@ -29,7 +47,9 @@
           @end
         </button>
         <div class="ax-factbox__body" x-show="open" {{ box.open === false ? html.attrs({ 'x-cloak': true }) : '' }}>
-          @if($slots[box.id])
+          @if(box.frame)
+            <turbo-frame id="record-info" src="{{ record.base }}/info" loading="lazy"><span class="ax-muted">Yükleniyor…</span></turbo-frame>
+          @elseif($slots[box.id])
             {{{ await $slots[box.id]() }}}
           @else
             <div class="ax-factbox__text">Kayıt yok.</div>

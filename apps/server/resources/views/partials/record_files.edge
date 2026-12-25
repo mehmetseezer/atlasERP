@@ -1,0 +1,37 @@
+{{-- Kayıt paneli · Ekler. Veri: base, files [{ id, name, info }], canEdit, error --}}
+<turbo-frame id="record-files">
+  @if(canEdit)
+    <div class="ax-ctxp__sec">
+      <form method="POST" action="{{ base }}/files" enctype="multipart/form-data">
+        {{ csrfField() }}
+        <label class="ax-field__label" for="record-file">Dosya</label>
+        <input id="record-file" type="file" name="file" required style="max-width: 100%" />
+        @if(error)
+          <p class="ax-field__error" role="alert">{{ error }}</p>
+        @end
+        <div style="margin-top: 8px">
+          @!component('ui::components/button', { text: 'Dosya ekle', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-upload' })
+        </div>
+      </form>
+    </div>
+  @end
+  <div class="ax-ctxp__sec">
+    @each(f in files)
+      <div style="display: flex; gap: 8px; align-items: flex-start; padding: 6px 0">
+        <i class="ti ti-file-text" aria-hidden="true"></i>
+        <div style="flex: 1; min-width: 0; overflow-wrap: anywhere">
+          <a href="{{ base }}/files/{{ f.id }}" data-turbo="false" download>{{ f.name }}</a>
+          <div class="ax-muted">{{ f.info }}</div>
+        </div>
+        @if(canEdit)
+          <form method="POST" action="{{ base }}/files/{{ f.id }}/hide" data-turbo-confirm="{{ f.name }} kaldırılsın mı?">
+            {{ csrfField() }}
+            <button type="submit" class="ax-btn ax-btn--subtle ax-btn--icon ax-btn--sm" aria-label="{{ f.name }} dosyasını kaldır" title="Kaldır"><i class="ti ti-x" aria-hidden="true"></i></button>
+          </form>
+        @end
+      </div>
+    @else
+      <span class="ax-muted">Ek dosya yok.</span>
+    @end
+  </div>
+</turbo-frame>

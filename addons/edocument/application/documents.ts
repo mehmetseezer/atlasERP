@@ -630,10 +630,11 @@ export function documentHandlers(deps: EDocumentDeps) {
   const page: QueryHandlerRegistration<EDocumentPageFilter, EDocumentPageDto> = {
     query: PageEDocuments,
     access: READ,
-    async handle({ kind, statuses, ...input }) {
+    async handle({ kind, statuses, ...input }, ctx) {
       const found = await tablePage<Doc>(
         documents,
         {
+          views: { mine: [{ created_by: ctx.principal?.userId ?? '' }], open: [{ status: { in: ['queued', 'sending', 'sent', 'error', 'failed', 'cancel_requested'] } }] },
           where: { kind, ...(statuses?.length ? { status: { in: statuses } } : {}) },
           orderBy: [
             ['issue_date', 'desc'],

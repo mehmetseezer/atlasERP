@@ -169,7 +169,7 @@ export function taskQueryHandlers(t: ProjectAppTables) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await taskScope(ctx, t), ...(grid.mine ? [[{ assignee_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        { anyOf: [await taskScope(ctx, t)], views: { mine: [{ assignee_id: ctx.principal?.userId ?? '' }], open: async () => [{ status_id: { notIn: (await t.taskStatuses.find({ is_done: 1 })).map((x) => x.id) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', name: 'name', projectId: 'project_id', statusId: 'status_id', assigneeId: 'assignee_id' }
       )

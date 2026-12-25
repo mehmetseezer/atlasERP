@@ -9,7 +9,6 @@ import {
   PendingAcquisitionMachine,
   ListAssets,
   ListPendingAcquisitionLinkChoices,
-  GetPendingAcquisitionTimeline,
   GetPendingAcquisitionLimit,
   ListClasses,
   PagePendingAcquisitions,
@@ -67,15 +66,6 @@ async function process(ctx: HttpRequestContext, record: PendingAcquisitionDto) {
       }),
   }
 }
-
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetPendingAcquisitionTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
 
 
 /** Hızlı süzgecin alanları */
@@ -143,7 +133,6 @@ async function page(
       values,
       options: { assetId: assets.filter((d) => d.status === 'draft').map(option), classId: classes.map(option) },
       ...flow,
-      timeline: await timelineOf(ctx, record.id),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

@@ -166,9 +166,19 @@ export function registerNavigation(navigation: NavigationRegistry): void {
 }
 
 export function routes(c: ModuleContext): string {
-  return `import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+  return `import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  // atlas:records
+}
 
 /** ${c.name} ekranları: /${c.id}/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -179,7 +189,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/workspace', 'workspace.index', p(${q(`${c.id}.workspace.read`)}), workspace.index],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }
 `
 }

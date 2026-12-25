@@ -6,14 +6,14 @@ import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
 import { atlasApplication } from './atlas_state.ts'
+import { defaultViewOf, listViewsOf } from './list_views.ts'
 
 const INTERNAL_FIELDS = new Set(['_csrf', '_method'])
 const TURBO_STREAM = 'text/vnd.turbo-stream.html'
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 /** Yüklenen dosyaları belleğe okur ve geçici dosyaları siler (yalnızca `uploads` route'ları). */
-async function readUploads(ctx: HttpContext, route: RegisteredRoute): Promise<Readonly<Record<string, UploadedFile>>> {
-  if (!route.definition.uploads) return Object.freeze({})
+export async function readUploads(ctx: HttpContext): Promise<Readonly<Record<string, UploadedFile>>> {
   const files: Record<string, UploadedFile> = {}
   const all = ctx.request.allFiles() as Record<string, unknown>
   try {
@@ -60,6 +60,8 @@ export function routeHandler(route: RegisteredRoute) {
         .can(principal, access.permission, ctx.atlas.companyId)
       if (!allowed) throw new AuthorizationError('Bu sayfaya erişim yetkiniz yok.')
     }
+    const preferred = await defaultViewOf(ctx, route)
+    if (preferred) return ctx.response.redirect().status(303).toPath(preferred)
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
     const bus = atlas.bus()
     const body = Object.fromEntries(Object.entries(ctx.request.body()).filter(([key]) => !INTERNAL_FIELDS.has(key)))
@@ -69,7 +71,7 @@ export function routeHandler(route: RegisteredRoute) {
       params: Object.freeze({ ...(ctx.params as Record<string, string>) }),
       query: Object.freeze({ ...ctx.request.qs() }),
       body: Object.freeze(body),
-      files: await readUploads(ctx, route),
+      files: route.definition.uploads ? await readUploads(ctx) : Object.freeze({}),
       turboFrame: ctx.request.header('turbo-frame') ?? undefined,
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
       userId: ctx.atlas.principal?.userId ?? undefined,
@@ -147,6 +149,16 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
     case 'view': {
       assertTemplate(route, response.template)
       ctx.response.status(response.status ?? 200)
+      const record = atlasApplication()
+        .container.resolve(RuntimeTokens.Presentation)
+        .recordRoute(route.path, (response.status ?? 200) >= 400)
+      const listViews = await listViewsOf(ctx, route)
+      if (listViews) ctx.view.share({ listViews })
+      const id = String(ctx.params.id ?? '')
+      if (record && id) {
+        const tab = String(ctx.request.qs().panel ?? '')
+        ctx.view.share({ recordPanel: { base: `/records/${record.name}/${encodeURIComponent(id)}`, tab } })
+      }
       return ctx.view.render(response.template, { ...(response.data ?? {}) })
     }
     case 'redirect': {
@@ -161,18 +173,8 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
     }
     case 'json':
       return ctx.response.status(response.status ?? 200).json(response.body)
-    case 'download': {
-      const ascii = response.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
-      ctx.response
-        .status(200)
-        .header('Content-Type', response.contentType)
-        .header(
-          'Content-Disposition',
-          `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(response.filename)}`
-        )
-        .header('Cache-Control', 'no-store')
-      return typeof response.body === 'string' ? response.body : Buffer.from(response.body)
-    }
+    case 'download':
+      return attachment(ctx, response)
     case 'turbo-stream': {
       const parts: string[] = []
       for (const stream of response.streams) parts.push(await renderStream(ctx, route, stream))
@@ -180,6 +182,20 @@ async function send(ctx: HttpContext, route: RegisteredRoute, response: HttpResp
       return parts.join('\n')
     }
   }
+}
+
+/** Yanıtı indirilen dosya olarak yazar (dosya adı Türkçe karakterlerini korur, içerik tarayıcıda açılmaz). */
+export function attachment(
+  ctx: HttpContext,
+  file: { readonly filename: string; readonly contentType: string; readonly body: string | Uint8Array }
+): string | Buffer {
+  const ascii = file.filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
+  ctx.response
+    .status(200)
+    .header('Content-Type', file.contentType)
+    .header('Content-Disposition', `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.filename)}`)
+    .header('Cache-Control', 'no-store')
+  return typeof file.body === 'string' ? file.body : Buffer.from(file.body)
 }
 
 function escapeAttribute(value: string): string {

@@ -227,6 +227,7 @@ export function quotationQueryHandlers(deps: SalesDeps) {
       const found = await tablePage<QuotationRow>(
         deps.t.quotations,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(QUOTATION_RESOURCE) } }], open: [...inState('draft', day), ...inState('sent', day)] },
           anyOf: [await documentRule(ctx), ...(input.status ? [inState(input.status, day)] : [])],
           orderBy: [
             ['document_date', 'desc'],

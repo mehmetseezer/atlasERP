@@ -418,10 +418,11 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
   const page: QueryHandlerRegistration<{ status?: RfqRow['status'] } & { grid: PageRequest }, PageResult<RfqDto>> = {
     query: PageRfqs,
     access: RFQ_READ,
-    async handle(input) {
+    async handle(input, ctx) {
       const found = await tablePage<RfqRow>(
         deps.t.rfqs,
-        { where: input.status ? { status: input.status } : {}, orderBy: [['created_at', 'desc']] },
+        {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RFQ_RESOURCE) } }], open: [{ status: { in: ['draft', 'sent', 'bids_received'] } }] }, where: input.status ? { status: input.status } : {}, orderBy: [['created_at', 'desc']] },
         readPageRequest(new InputReader(input)),
         { number: 'number', orderNo: orderSearch(deps) }
       )

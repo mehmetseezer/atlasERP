@@ -1,4 +1,5 @@
-import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type RouteAccess } from '@atlas/sdk'
+import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type ListDefinition, type RecordDefinition, type RouteAccess } from '@atlas/sdk'
+import { GetQuotation, GetSalesOrder, GetSalesReturn } from '../../contracts/index.ts'
 import * as docs from './controllers/documents.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
@@ -13,6 +14,24 @@ export const SHORTCUTS = [
   ['approval-rules', '/base/approval-rules', 'sales.settings.manage'],
   ['sequences', '/base/sequences', 'sales.settings.manage'],
 ] as const
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'returns.index': { mine: true, open: true },
+  'lost-reasons.index': {},
+  'return-reasons.index': {},
+  'quotations.index': { mine: true, open: true },
+  'orders.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'quotations.show': { type: 'sales.quotation', read: GetQuotation, edit: 'sales.quotation.update' },
+  'orders.show': { type: 'sales.order', read: GetSalesOrder, edit: 'sales.order.update' },
+  'returns.show': { type: 'sales.return', read: GetSalesReturn, edit: 'sales.return.create' },
+  // atlas:records
+}
 
 /** Satış ekranları: /sales/... (Modül Kitapçığı sales, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -79,5 +98,5 @@ export function registerRoutes(http: HttpRegistry): void {
       () => Promise.resolve(respond.redirect(to, 302)),
     ])
   )
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

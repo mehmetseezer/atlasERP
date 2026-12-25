@@ -187,7 +187,7 @@ export function employeeQueryHandlers(t: PeopleTables) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await employeeScope(ctx, t), ...(grid.mine ? [[{ user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        { anyOf: [await employeeScope(ctx, t)], views: { mine: [{ user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', name: 'name', departmentId: 'department_id', positionId: 'position_id' }
       )

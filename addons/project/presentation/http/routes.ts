@@ -1,4 +1,4 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as project from './controllers/project.controller.ts'
@@ -17,7 +17,32 @@ import * as approvals from './controllers/timesheet-approvals.controller.ts'
 import * as billing from './controllers/billing.controller.ts'
 import * as budgets from './controllers/budgets.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
+import { GetProject, GetProjectTimeline } from '../../contracts/project.ts'
+import { GetMember, GetMemberTimeline } from '../../contracts/member.ts'
+import { GetTaskStatus } from '../../contracts/task-status.ts'
+import { GetTask, GetTaskTimeline } from '../../contracts/task.ts'
+import { GetTimesheet, GetTimesheetTimeline } from '../../contracts/timesheet.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'projects.index': { mine: true, open: true },
+  'members.index': {},
+  'task-statuses.index': {},
+  'tasks.index': { mine: true, open: true },
+  'timesheets.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'projects.show': { type: 'project.project', read: GetProject, edit: 'project.project.update', timeline: GetProjectTimeline },
+  'members.show': { type: 'project.member', read: GetMember, edit: 'project.member.update', timeline: GetMemberTimeline },
+  'task-statuses.show': { type: 'project.task-status', read: GetTaskStatus, edit: 'project.task-status.update' },
+  'tasks.show': { type: 'project.task', read: GetTask, edit: 'project.task.update', timeline: GetTaskTimeline },
+  'timesheets.show': { type: 'project.timesheet', read: GetTimesheet, edit: 'project.timesheet.update', timeline: GetTimesheetTimeline },
+  // atlas:records
+}
 
 /** Proje ekranları: /project/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -97,5 +122,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/pages/overview', 'pages.overview', p('project.overview-page.read'), overviewPage.show],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

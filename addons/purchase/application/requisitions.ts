@@ -446,6 +446,7 @@ export function requisitionQueryHandlers(deps: PurchaseDeps) {
       const found = await tablePage<RequisitionRow>(
         deps.t.requisitions,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(REQUISITION_RESOURCE) } }], open: [{ status: { in: ['draft', 'submitted', 'approved', 'in_progress'] } }] },
           where: status ? { status } : {},
           anyOf: [
             await requisitionRule(ctx),

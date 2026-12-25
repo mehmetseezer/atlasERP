@@ -55,6 +55,13 @@ export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
     return row ? toUser(row) : undefined
   }
 
+  async findMember(handle: string, companyId: string): Promise<IdentityUser | undefined> {
+    const found = await this.#t.users.select({ where: { email_normalized: { startsWith: `${handle.toLowerCase()}@` }, is_active: 1 } })
+    const members = []
+    for (const user of found) if (await this.isMember(user.id, companyId)) members.push(user)
+    return members.length === 1 ? toUser(members[0]!) : undefined
+  }
+
   async companiesOf(userId: string): Promise<readonly IdentityCompany[]> {
     const memberships = await this.#t.userCompanies.find({ user_id: userId })
     const result: Array<IdentityCompany & { isDefault: boolean }> = []

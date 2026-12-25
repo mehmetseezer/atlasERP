@@ -1,4 +1,5 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetEDocument } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as documents from './controllers/documents.controller.ts'
 import * as taxpayers from './controllers/taxpayers.controller.ts'
@@ -6,6 +7,22 @@ import * as series from './controllers/series.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as provider from './controllers/provider.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'efatura.index': { mine: true, open: true },
+  'earsiv.index': { mine: true, open: true },
+  'taxpayers.index': {},
+  'series.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'efatura.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send' },
+  'earsiv.show': { type: 'edocument.document', read: GetEDocument, edit: 'edocument.document.send' },
+  // atlas:records
+}
 
 /** e-Belge ekranları: /edocument/... (Modül Kitapçığı edocument, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -38,5 +55,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/provider/test', 'provider.test', p('edocument.provider.manage'), provider.test],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

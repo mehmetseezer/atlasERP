@@ -473,10 +473,11 @@ export function entryHandlers(deps: AccountingDeps) {
       if (status && !['draft', 'posted', 'reversed'].includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
       return { reversalsOnly: r.bool('reversalsOnly') ?? false, ...(status ? { status } : {}), grid: readPageRequest(r) }
     }),
-    async handle({ status, reversalsOnly, grid }) {
+    async handle({ status, reversalsOnly, grid }, ctx) {
       const found = await tablePage<EntryRow>(
         deps.t.entries,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(ENTRY_RESOURCE) } }], open: [{ status: 'draft' }] },
           where: { ...(status ? { status } : {}), ...(reversalsOnly ? { reversal_of_id: { not: null } } : {}) },
           orderBy: [
             ['date', 'desc'],

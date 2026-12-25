@@ -24,6 +24,8 @@ export interface IdentityProvider {
   findUser(userId: string): Promise<IdentityUser | undefined>
   /** E-posta büyük/küçük harf duyarsız eşleşir. */
   findUserByEmail(email: string): Promise<IdentityUser | undefined>
+  /** Yorumdaki `@ad`: e-postanın `@` öncesi. Şirkette tek etkin kişi eşleşmezse undefined. */
+  findMember?(handle: string, companyId: string): Promise<IdentityUser | undefined>
   /** Kullanıcının üye olduğu etkin şirketler; varsayılan şirket ilk sırada. */
   companiesOf(userId: string): Promise<readonly IdentityCompany[]>
   isMember(userId: string, companyId: string): Promise<boolean>

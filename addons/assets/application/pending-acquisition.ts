@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -234,7 +235,7 @@ export function pendingAcquisitionQueryHandlers(table: ScopedTable<PendingAcquis
     async handle({ grid }) {
       const found = await tablePage(
         table,
-        { orderBy: [['invoice_no', 'asc']] },
+        { views: { open: [{ status: { in: openStates(PendingAcquisitionMachine) } }] }, orderBy: [['invoice_no', 'asc']] },
         grid,
         { invoiceNo: 'invoice_no', description: 'description' }
       )

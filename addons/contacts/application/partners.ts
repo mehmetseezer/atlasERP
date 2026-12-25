@@ -548,6 +548,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       const found = await tablePage(
         deps.t.partners,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(PARTNER_RESOURCE) } }] },
           where: { ...(includeInactive ? {} : { is_active: 1 }), ...(role ? { [ROLE_COLUMN[role]]: 1 } : {}) },
           anyOf: [await partnerRule(ctx)],
           orderBy: [['name', 'asc', 'text']],

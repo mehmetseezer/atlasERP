@@ -1,4 +1,5 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetCount, GetLocation, GetLot, GetTransfer, GetWarehouse } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as warehouse from './controllers/warehouse.controller.ts'
 import * as location from './controllers/location.controller.ts'
@@ -10,6 +11,30 @@ import * as reports from './controllers/reports.controller.ts'
 import * as lots from './controllers/lots.controller.ts'
 import * as valuation from './controllers/valuation.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'warehouses.index': {},
+  'locations.index': {},
+  'quants.index': {},
+  'moves.index': {},
+  'lots.index': {},
+  'counts.index': { open: true },
+  'valuations.index': {},
+  'cost-closings.index': {},
+  ...Object.fromEntries(Object.keys(transfers.KINDS).map((kind) => [`${kind}.index`, { mine: true, open: true } as const])),
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'transfers.show': { type: 'stock.transfer', read: GetTransfer, edit: 'stock.transfer.update' },
+  'counts.show': { type: 'stock.count', read: GetCount, edit: 'stock.count.create' },
+  'lots.show': { type: 'stock.lot', read: GetLot, edit: 'stock.transfer.update' },
+  'warehouses.show': { type: 'stock.warehouse', read: GetWarehouse, edit: 'stock.warehouse.manage' },
+  'locations.show': { type: 'stock.location', read: GetLocation, edit: 'stock.warehouse.manage' },
+  // atlas:records
+}
 
 /** Stok yönetimi ekranları: /stock/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -79,5 +104,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/cost-closings', 'cost-closings.store', p('stock.valuation.close'), valuation.close],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

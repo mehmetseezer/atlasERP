@@ -223,6 +223,7 @@ export function returnQueryHandlers(deps: PurchaseDeps) {
       const found = await tablePage<ReturnRow>(
         deps.t.returns,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RETURN_RESOURCE) } }], open: [{ status: 'draft' }] },
           where: open ? {} : { order_id: { in: (await deps.t.orders.select({ anyOf: [rule] })).map((o) => o.id) } },
           orderBy: [
             ['return_date', 'desc'],

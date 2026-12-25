@@ -547,10 +547,11 @@ export function productQueryHandlers(deps: ProductDeps) {
         grid,
       }
     },
-    async handle(input) {
+    async handle(input, ctx) {
       const found = await tablePage<TemplateRow>(
         deps.t.templates,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(TEMPLATE_RESOURCE) } }] },
           where: {
             ...(input.includeInactive ? {} : { is_active: 1 }),
             ...(input.type ? { type: input.type } : {}),

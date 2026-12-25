@@ -1,5 +1,5 @@
 /** Satın alma · Sözleşmeler (Modül Kitapçığı 15.7): çerçeve sözleşme listesi, kaydı ve siparişe çekme. */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, openRows, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ActivateAgreement,
   CancelAgreement,
@@ -50,7 +50,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('purchase::agreements/index', {
     ...gridPage(
       ctx.query,
-      rows.map((a) => ({
+      openRows(ctx.query, rows, ['draft', 'active']).map((a) => ({
         id: a.id,
         number: a.number,
         supplier: a.supplierName,

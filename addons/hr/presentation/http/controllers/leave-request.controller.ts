@@ -17,7 +17,6 @@ import {
   ListEmployees,
   ListLeaveTypes,
   GetLeaveRequestCustomFields,
-  GetLeaveRequestTimeline,
   PageLeaveRequests,
   type LeaveRequestDto,
   type LeaveRequestInput,
@@ -116,7 +115,7 @@ export function leaveRequestViews(ctx: HttpRequestContext, current: 'index' | 'b
   ]
   return [
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),
-    { text: mine ? 'Tümünü göster' : 'Onayı bende olanlar', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) },
+    ...(current === 'index' ? [] : [{ text: mine ? 'Tümünü göster' : 'Onayı bende olanlar', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }]),
   ]
 }
 /** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */
@@ -145,15 +144,6 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
   const errors = Object.fromEntries(Object.entries(failure?.fields ?? {}).flatMap(([path, message]) => (path.startsWith('custom.') ? [[path.slice(7), message]] : [])))
   return { definitions, values: given ?? values, errors }
 }
-
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetLeaveRequestTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -230,7 +220,6 @@ async function form(
       ...flow,
       approval: record ? approvalState(record) : null,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

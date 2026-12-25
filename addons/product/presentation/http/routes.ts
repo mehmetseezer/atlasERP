@@ -1,4 +1,5 @@
-import type { HttpRegistry, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetPricelist, GetProduct, GetProductTemplate } from '../../contracts/index.ts'
 import * as products from './controllers/products.controller.ts'
 import * as variants from './controllers/variants.controller.ts'
 import * as categories from './controllers/categories.controller.ts'
@@ -9,6 +10,25 @@ import * as settingsPage from './controllers/settings.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as transfer from './controllers/transfer.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'products.index': { mine: true },
+  'variants.index': {},
+  'categories.index': {},
+  'attributes.index': {},
+  'tax-groups.index': {},
+  'pricelists.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'products.show': { type: 'product.template', read: GetProductTemplate, edit: 'product.product.update' },
+  'variants.show': { type: 'product.variant', read: GetProduct, key: 'variantId', edit: 'product.product.update' },
+  'pricelists.show': { type: 'product.pricelist', read: GetPricelist, edit: 'product.pricelist.manage' },
+  // atlas:records
+}
 
 /** Ürün bilgileri ekranları: /product/... (Modül Kitapçığı product, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -90,5 +110,5 @@ export function registerRoutes(http: HttpRegistry): void {
     uploads: true,
     handle: transfer.importStore,
   })
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

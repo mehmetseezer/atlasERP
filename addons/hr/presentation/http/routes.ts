@@ -1,4 +1,4 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as department from './controllers/department.controller.ts'
 import * as position from './controllers/position.controller.ts'
@@ -16,7 +16,44 @@ import * as leaveRequestCalendar from './controllers/leave-request-calendar.cont
 import * as holiday from './controllers/holiday.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
+import { GetDepartment } from '../../contracts/department.ts'
+import { GetPosition } from '../../contracts/position.ts'
+import { GetEmployee, GetEmployeeTimeline } from '../../contracts/employee.ts'
+import { GetTerminationCode } from '../../contracts/termination-code.ts'
+import { GetEmployment, GetEmploymentTimeline } from '../../contracts/employment.ts'
+import { GetLeaveType } from '../../contracts/leave-type.ts'
+import { GetLeaveEntitlement } from '../../contracts/leave-entitlement.ts'
+import { GetLeaveRequest, GetLeaveRequestTimeline } from '../../contracts/leave-request.ts'
+import { GetHoliday } from '../../contracts/holiday.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'departments.index': {},
+  'positions.index': {},
+  'employees.index': { mine: 'Yalnızca kendi kaydım' },
+  'termination-codes.index': {},
+  'employments.index': { mine: true, open: true },
+  'leave-types.index': {},
+  'leave-entitlements.index': { mine: true },
+  'leave-requests.index': { mine: 'Onayı bende olanlar', open: true },
+  'holidays.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'departments.show': { type: 'hr.department', read: GetDepartment, edit: 'hr.department.update' },
+  'positions.show': { type: 'hr.position', read: GetPosition, edit: 'hr.position.update' },
+  'employees.show': { type: 'hr.employee', read: GetEmployee, edit: 'hr.employee.update', timeline: GetEmployeeTimeline },
+  'termination-codes.show': { type: 'hr.termination-code', read: GetTerminationCode, edit: 'hr.termination-code.update' },
+  'employments.show': { type: 'hr.employment', read: GetEmployment, edit: 'hr.employment.update', timeline: GetEmploymentTimeline },
+  'leave-types.show': { type: 'hr.leave-type', read: GetLeaveType, edit: 'hr.leave-type.update' },
+  'leave-entitlements.show': { type: 'hr.leave-entitlement', read: GetLeaveEntitlement, edit: 'hr.leave-entitlement.update' },
+  'leave-requests.show': { type: 'hr.leave-request', read: GetLeaveRequest, edit: 'hr.leave-request.update', timeline: GetLeaveRequestTimeline },
+  'holidays.show': { type: 'hr.holiday', read: GetHoliday, edit: 'hr.holiday.update' },
+  // atlas:records
+}
 
 /** İnsan kaynakları ekranları: /hr/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -118,5 +155,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/pages/overview', 'pages.overview', p('hr.overview-page.read'), overviewPage.show],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

@@ -1,4 +1,4 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as assetClass from './controllers/asset-class.controller.ts'
 import * as location from './controllers/location.controller.ts'
@@ -10,7 +10,35 @@ import * as disposalReports from './controllers/disposal-reports.controller.ts'
 import * as pendingAcquisition from './controllers/pending-acquisition.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
+import { GetAssetClass } from '../../contracts/asset-class.ts'
+import { GetLocation } from '../../contracts/location.ts'
+import { GetAsset, GetAssetTimeline } from '../../contracts/asset.ts'
+import { GetDepreciationRun, GetDepreciationRunTimeline } from '../../contracts/depreciation-run.ts'
+import { GetDisposal, GetDisposalTimeline } from '../../contracts/disposal.ts'
+import { GetPendingAcquisition, GetPendingAcquisitionTimeline } from '../../contracts/pending-acquisition.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'classes.index': {},
+  'locations.index': {},
+  'assets.index': { mine: true, open: true },
+  'depreciation-runs.index': { open: true },
+  'disposals.index': { mine: true, open: true },
+  'pending-acquisitions.index': { open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'classes.show': { type: 'assets.asset-class', read: GetAssetClass, edit: 'assets.asset-class.update' },
+  'locations.show': { type: 'assets.location', read: GetLocation, edit: 'assets.location.update' },
+  'assets.show': { type: 'assets.asset', read: GetAsset, edit: 'assets.asset.update', timeline: GetAssetTimeline },
+  'depreciation-runs.show': { type: 'assets.depreciation-run', read: GetDepreciationRun, edit: 'assets.depreciation-run.update', timeline: GetDepreciationRunTimeline },
+  'disposals.show': { type: 'assets.disposal', read: GetDisposal, edit: 'assets.disposal.update', timeline: GetDisposalTimeline },
+  'pending-acquisitions.show': { type: 'assets.pending-acquisition', read: GetPendingAcquisition, edit: 'assets.pending-acquisition.card', timeline: GetPendingAcquisitionTimeline },
+  // atlas:records
+}
 
 /** Sabit kıymetler ekranları: /assets/... */
 export function registerRoutes(http: HttpRegistry): void {
@@ -74,5 +102,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/pages/overview', 'pages.overview', p('assets.overview-page.read'), overviewPage.show],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

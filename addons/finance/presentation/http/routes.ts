@@ -1,4 +1,5 @@
-import type { HttpRegistry, HttpRequestContext, HttpResponse, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetBankAccount, GetCashEntry, GetCashbox, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
@@ -6,6 +7,30 @@ import { paymentController } from './controllers/payments.controller.ts'
 import * as treasury from './controllers/treasury.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'cash-entries.index': { mine: true, open: true },
+  'invoices.index': { mine: true, open: true },
+  'bills.index': { mine: true, open: true },
+  'receipts.index': { mine: true, open: true },
+  'payments.index': { mine: true, open: true },
+  'cashboxes.index': {},
+  'bank-accounts.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'invoices.show': { type: 'finance.invoice', read: GetInvoice, edit: 'finance.invoice.update' },
+  'bills.show': { type: 'finance.invoice', read: GetVendorBill, edit: 'finance.vendor-bill.create' },
+  'receipts.show': { type: 'finance.payment', read: GetPayment, edit: 'finance.payment.create' },
+  'payments.show': { type: 'finance.payment', read: GetPayment, edit: 'finance.payment.create' },
+  'cashboxes.show': { type: 'finance.cashbox', read: GetCashbox, edit: 'finance.cash.manage' },
+  'bank-accounts.show': { type: 'finance.bank-account', read: GetBankAccount, edit: 'finance.bank.manage' },
+  'cash-entries.show': { type: 'finance.cash-entry', read: GetCashEntry, edit: ['finance.cash.manage', 'finance.bank.manage'] },
+  // atlas:records
+}
 
 /** Finans ekranları: /finance/... (Modül Kitapçığı finance, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -109,5 +134,5 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

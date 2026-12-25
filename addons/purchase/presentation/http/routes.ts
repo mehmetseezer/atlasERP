@@ -1,4 +1,5 @@
-import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type RouteAccess } from '@atlas/sdk'
+import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type ListDefinition, type RecordDefinition, type RouteAccess } from '@atlas/sdk'
+import { GetAgreement, GetPurchaseOrder, GetPurchaseRequisition, GetPurchaseReturn, GetRfq, GetSupplierPriceRecord } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as orders from './controllers/orders.controller.ts'
 import * as supplierPrices from './controllers/supplier-prices.controller.ts'
@@ -19,6 +20,30 @@ export const SHORTCUTS = [
   ['approval-rules', '/base/approval-rules', 'purchase.settings.manage'],
   ['sequences', '/base/sequences', 'purchase.settings.manage'],
 ] as const
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'requisitions.index': { mine: true, open: true },
+  'rfqs.index': { mine: true, open: true },
+  'agreements.index': { open: true },
+  'match.index': {},
+  'scores.index': {},
+  'orders.index': { mine: true, open: true },
+  'supplier-prices.index': {},
+  'returns.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'requisitions.show': { type: 'purchase.requisition', read: GetPurchaseRequisition, edit: 'purchase.requisition.update' },
+  'rfqs.show': { type: 'purchase.rfq', read: GetRfq, edit: 'purchase.rfq.create' },
+  'agreements.show': { type: 'purchase.agreement', read: GetAgreement, edit: 'purchase.agreement.manage' },
+  'orders.show': { type: 'purchase.order', read: GetPurchaseOrder, edit: 'purchase.order.update' },
+  'returns.show': { type: 'purchase.return', read: GetPurchaseReturn, edit: 'purchase.return.create' },
+  'supplier-prices.show': { type: 'purchase.supplier-price', read: GetSupplierPriceRecord, edit: 'purchase.supplier-price.manage' },
+  // atlas:records
+}
 
 /** Satın alma ekranları: /purchase/... (Modül Kitapçığı 15.7). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -128,5 +153,5 @@ export function registerRoutes(http: HttpRegistry): void {
       () => Promise.resolve(respond.redirect(to, 302)),
     ]),
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

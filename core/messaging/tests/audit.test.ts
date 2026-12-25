@@ -94,6 +94,7 @@ describe('handler bağlamında etkinlik', () => {
       note: async (t: string, id: string, body: string) => void calls.push(`note:${t}:${id}:${body}`),
       follow: async (t: string, id: string, user: string) => void calls.push(`follow:${t}:${id}:${user}`),
       history: async () => [],
+      openedByMe: async () => [],
     }
     const bus = new MessageBus({
       context: fx.context,

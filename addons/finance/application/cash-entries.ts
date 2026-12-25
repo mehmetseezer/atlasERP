@@ -229,6 +229,7 @@ export function cashEntryQueryHandlers(deps: FinanceDeps) {
       const found = await tablePage<CashEntryRow>(
         deps.t.cashEntries,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(CASH_ENTRY_RESOURCE) } }], open: [{ status: 'draft' }] },
           where: {
             ...(input.type ? { type: input.type } : {}),
             cashbox_id: boxes,

@@ -136,7 +136,7 @@ import {
   type ReturnOrigin,
 } from './return-lines.ts'
 import { settleReturn, settlementsOf } from './settlement.ts'
-import type { InvoiceLineRow, InvoiceRow, InvoiceTaxRow, LedgerRow } from './rows.ts'
+import { ZERO, type InvoiceLineRow, type InvoiceRow, type InvoiceTaxRow, type LedgerRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 type Names = ReadonlyMap<string, { code: string; name: string }>
@@ -950,10 +950,12 @@ function sideQueries(
   const page: QueryHandlerRegistration<InvoiceFilter & { grid: PageRequest }, PageResult<InvoiceDto>> = {
     query: q.page,
     access,
-    async handle(input) {
+    async handle(input, ctx) {
       const found = await tablePage<InvoiceRow>(
         deps.t.invoices,
         {
+          // Açık: kesinleşmemiş ya da kalan tutarı olan fatura
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(INVOICE_RESOURCE) } }], open: [{ status: { in: ['draft', 'pending_approval'] } }, { status: 'posted', residual: { notIn: ZERO } }] },
           where: {
             ...(input.partnerId ? { partner_id: input.partnerId } : {}),
             ...(input.status ? { status: input.status } : {}),

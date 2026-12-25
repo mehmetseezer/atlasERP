@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
@@ -264,7 +265,7 @@ export function projectQueryHandlers(t: ProjectAppTables) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await projectScope(ctx, t), ...(grid.mine ? [[{ manager_user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['code', 'asc']] },
+        { anyOf: [await projectScope(ctx, t)], views: { mine: [{ manager_user_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(ProjectMachine) } }] }, orderBy: [['code', 'asc']] },
         grid,
         { code: 'code', name: 'name', partnerId: 'partner_id', managerUserId: 'manager_user_id' }
       )

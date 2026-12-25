@@ -138,10 +138,10 @@ export function leaveEntitlementQueryHandlers(table: ScopedTable<LeaveEntitlemen
     query: PageLeaveEntitlements,
     access: READ,
     validate: pageInput,
-    async handle({ grid }) {
+    async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { orderBy: [['granted_on', 'desc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }] }, orderBy: [['granted_on', 'desc']] },
         grid,
         { employeeId: 'employee_id', typeId: 'type_id' }
       )

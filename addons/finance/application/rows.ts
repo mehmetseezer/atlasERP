@@ -278,3 +278,6 @@ export type SettingsRow = {
   version: number
   updated_at: string
 }
+
+/** Kalan tutarın sıfır yazılışları (kolon metindir) */
+export const ZERO = ['0', '0.0', '0.00', '0.000']

@@ -1,4 +1,5 @@
-import type { HttpRegistry, RouteAccess } from '@atlas/sdk'
+import type { HttpRegistry, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import { GetPartner, GetPartnerGroup } from '../../contracts/index.ts'
 import * as partners from './controllers/partners.controller.ts'
 import * as children from './controllers/children.controller.ts'
 import * as groups from './controllers/groups.controller.ts'
@@ -8,6 +9,20 @@ import * as lifecycle from './controllers/lifecycle.controller.ts'
 import { workspace } from './controllers/workspace.controller.ts'
 import * as settingsPage from './controllers/settings.controller.ts'
 // atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'partners.index': { mine: true },
+  'partner-groups.index': {},
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'partners.show': { type: 'contacts.partner', read: GetPartner, edit: 'contacts.partner.update' },
+  'partner-groups.show': { type: 'contacts.group', read: GetPartnerGroup, edit: 'contacts.settings.manage' },
+  // atlas:records
+}
 
 /** Cariler ekranları: /contacts/... (Modül Kitapçığı contacts, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -74,5 +89,5 @@ export function registerRoutes(http: HttpRegistry): void {
     uploads: true,
     handle: transfer.importStore,
   })
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

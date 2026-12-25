@@ -73,9 +73,6 @@ import {
   readCustom,
   saveCustom,
   signalImport,
-  timelineController,
-  timelineQuery,
-  timelineView,
   viewsController,
 } from './features.ts'
 import {
@@ -561,7 +558,7 @@ function transition(
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}
+  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}
   type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
@@ -944,7 +941,7 @@ ${
     ? `    ...pageGrid(grid, page, ${relations ? 'fields' : 'FIELDS'}, (d) => ${row('    ')}),`
     : `    ...gridPage(
       ctx.query,
-      ${c.features.owner ? 'shown' : 'rows'}.map((d) => ${row('      ')}),
+      ${m ? `openRows(ctx.query, ${c.features.owner ? 'shown' : 'rows'}, openStates(${M}))` : c.features.owner ? 'shown' : 'rows'}.map((d) => ${row('      ')}),
       [
 ${gridFields(c)}
       ]
@@ -955,7 +952,7 @@ ${gridFields(c)}
 }`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
@@ -970,7 +967,6 @@ import {
     ...(targets.some((r) => r.module) ? [choicesQuery(c)] : []),
     ...(hasLookups(c) ? [linkedQuery(c)] : []),
     ...(c.features.customFields ? [customFieldsQuery(c)] : []),
-    ...(c.features.timeline ? [timelineQuery(c)] : []),
     ...(c.access.panelSlot ? [panelSlotName(c)] : []),
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
@@ -1037,7 +1033,7 @@ ${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon:
 }
 `
       : ''
-  }${viewsController(c)}${customController(c)}${timelineController(c)}
+  }${viewsController(c)}${customController(c)}
 
 ${indexAction()}
 
@@ -1087,7 +1083,7 @@ async function form(
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.timeline ? '\n      timeline: record ? await timelineOf(ctx, record.id) : [],' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
+      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
@@ -1225,18 +1221,26 @@ const searchable = (c: EntityContext) =>
     .slice(0, 6)
     .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type))
 
+/** Listenin hazır görünümleri; hazır kayıtlı listede kaydı açan kişi aranmaz. */
+export function listDefinition(c: EntityContext): string {
+  const views = [...(paged(c) || c.features.owner ? ['mine: true'] : []), ...(c.machine ? ['open: true'] : [])]
+  return views.length ? `{ ${views.join(', ')} }` : '{}'
+}
+
 function pageHandler(c: EntityContext, order: string): string {
   if (!paged(c)) return ''
   const totals = totalsOf(c).length > 0
-  const ctx = c.features.owner ? ', ctx' : ''
+  const { owner } = c.features
+  const mine = owner ? `[{ ${owner.column}: ctx.principal?.userId ?? '' }]` : 'async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }]'
+  const open = c.machine ? `, open: [{ status: { in: openStates(${machineName(c)}) } }]` : ''
   return `  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<${c.pascal}Dto>> = {
     query: Page${c.pluralPascal},
     access: READ,
     validate: pageInput,
-    async handle({ grid }${ctx}) {
+    async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { ${c.features.owner ? `anyOf: [await ${c.camel}Scope(ctx), ...(grid.mine ? [[{ ${c.features.owner.column}: ctx.principal?.userId ?? '' }]] : [])], ` : ''}orderBy: ${order} },
+        { ${owner ? `anyOf: [await ${c.camel}Scope(ctx)], ` : ''}views: { mine: ${mine}${open} }, orderBy: ${order} },
         grid,
         { ${searchable(c).map((f) => `${f.name}: ${q(f.column)}`).join(', ')} }
       )
@@ -1405,7 +1409,7 @@ ${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${
 ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
       </div>
     @end${customView(c)}${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
-  </form>${panelsView(c)}${timelineView(c)}
+  </form>${panelsView(c)}
 @end
 `
 }

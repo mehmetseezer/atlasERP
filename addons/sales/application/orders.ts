@@ -267,6 +267,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
       const found = await tablePage<OrderRow>(
         deps.t.orders,
         {
+          views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(ORDER_RESOURCE) } }], open: [{ status: { in: ['draft', 'pending_approval', 'on_hold', 'confirmed'] } }] },
           where: input.status ? { status: input.status as OrderRow['status'] } : {},
           anyOf: [await documentRule(ctx)],
           orderBy: [

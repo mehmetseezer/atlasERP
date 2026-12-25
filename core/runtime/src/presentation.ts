@@ -86,6 +86,18 @@ export class PresentationRegistry {
         }
         assertAccess(owner, definition, declaredPermissions)
         const path = joinPath(prefix, definition.path, owner)
+        if (definition.list && (definition.method !== 'GET' || path.includes(':')))
+          throw new ValidationError(`${owner}: "${definition.name}" liste sayfası parametresiz bir GET route’u olmalı.`)
+        if (definition.record) {
+          const { type, edit } = definition.record
+          if (definition.method !== 'GET' || !path.endsWith('/:id'))
+            throw new ValidationError(`${owner}: "${definition.name}" kayıt sayfası "/:id" ile biten bir GET route’u olmalı.`)
+          // Noktasız tür base'in kendi denetim adıdır (`company`, `user`).
+          if (type.includes('.') && !type.startsWith(`${owner}.`)) throw new ValidationError(`${owner}: "${definition.name}" yalnızca kendi kayıt türünü gösterebilir: ${type}`)
+          for (const permission of [edit].flat())
+            if (!declaredPermissions.has(permission))
+              throw new ValidationError(`${owner}: "${definition.name}" manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+        }
         const name = `${owner}.${definition.name}`
         if (routes.has(name)) throw new ConflictError(`Route adı "${name}" zaten kayıtlı.`)
         const key = `${definition.method} ${path.replace(/:[^/]+/g, ':')}`
@@ -95,6 +107,16 @@ export class PresentationRegistry {
         routeKeys.set(key, name)
       },
     }
+  }
+
+  /**
+   * İstenen yolun kayıt sayfası. Hatalı gönderim formu aynı yolun altından (`/leads/:id/qualify`) yeniden çizer;
+   * `nested` ile bunlar da bulunur.
+   */
+  recordRoute(path: string, nested = false): RegisteredRoute | undefined {
+    for (const route of this.#routes.values())
+      if (route.definition.record && (route.path === path || (nested && path.startsWith(`${route.path}/`)))) return route
+    return undefined
   }
 
   /** Modül için NavigationRegistry üretir. Bağlanan route önceden kaydedilmiş olmalıdır. */

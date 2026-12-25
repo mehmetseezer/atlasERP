@@ -50,7 +50,18 @@
           @include('ui::partials/workspace_tabs')
           <main id="main-content" class="ax-content page-enter" tabindex="-1">
             @include('ui::partials/flash_alerts')
-            {{{ await $slots.main() }}}
+            {{-- Kayıt sayfası kendi bilgi bölmesini çizmediyse ortak panel başlığın altına, içeriğin sağına konur. --}}
+            @let(content = await $slots.main())
+            @let(split = recordPanel && !content.includes('ax-factpane') ? content.lastIndexOf('<!--record-head-->') : -1)
+            @if(split >= 0)
+              {{{ content.slice(0, split) }}}
+              <div class="ax-workarea">
+                <div class="ax-workarea__main">{{{ content.slice(split) }}}</div>
+                @!component('ui::components/factbox_pane', { label: 'Kayıt bilgileri' })
+              </div>
+            @else
+              {{{ content }}}
+            @end
           </main>
         </div>
       </div>

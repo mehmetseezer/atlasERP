@@ -11,7 +11,6 @@ import {
   DisposalKindOptions,
   ListAssets,
   ListDisposalLinkChoices,
-  GetDisposalTimeline,
   GetDisposalLookups,
   PageDisposals,
   type DisposalDto,
@@ -89,15 +88,6 @@ async function outputs(ctx: HttpRequestContext) {
   ]
 }
 
-/** Kaydın geçmişi, ekrandaki biçimiyle */
-const timelineOf = async (ctx: HttpRequestContext, id: string) =>
-  (await ctx.queries.ask(GetDisposalTimeline, { id })).map((e) => ({
-    icon: e.icon,
-    title: e.title,
-    text: [e.by ?? 'Sistem', e.text].filter(Boolean).join(' · '),
-    time: new Date(e.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }),
-  }))
-
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate], reports, assetChoices, lookups] = await Promise.all([
@@ -174,7 +164,6 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && open,
       ...flow,
-      timeline: record ? await timelineOf(ctx, record.id) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

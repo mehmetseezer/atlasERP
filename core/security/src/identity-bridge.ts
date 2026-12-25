@@ -101,6 +101,10 @@ export class IdentityBridge implements IdentityStore, MembershipStore, Authorize
     return this.#provider?.provider.findUserByEmail(email)
   }
 
+  async findMember(handle: string, companyId: string): Promise<IdentityUser | undefined> {
+    return this.#provider?.provider.findMember?.(handle, companyId)
+  }
+
   /** Şirket değiştirici için kullanıcının şirketleri. */
   async companiesOf(userId: string): Promise<readonly IdentityCompany[]> {
     const provider = this.#provider?.provider
