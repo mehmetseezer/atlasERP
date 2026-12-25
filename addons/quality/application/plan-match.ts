@@ -1,10 +1,12 @@
 /** Belgenin kontrol planı (iş kuralı 1). Genişleme noktaları da buradan sorar; modül dışından çağrılmaz. */
 import { ConflictError } from '@atlas/kernel'
 import { defineQuery, type QueryHandlerRegistration } from '@atlas/sdk'
+import { GetPlanDefaults, type PlanSampling } from '../contracts/index.ts'
 import { QTY, parse } from '../domain/decimal.ts'
 import { matchPlan } from '../domain/matching.ts'
 import type { QualityDeps } from './deps.ts'
 import type { InspectionRow, PlanRow } from './rows.ts'
+import { loadSettings } from './settings.ts'
 
 export interface PlanTarget {
   readonly trigger: 'receipt' | 'operation' | 'delivery'
@@ -80,5 +82,13 @@ export function planMatchQueryHandlers(deps: QualityDeps) {
     access: INTERNAL,
     handle: (input) => holdOf(deps, input),
   }
-  return [receipt, shipment]
+  const defaults: QueryHandlerRegistration<Record<string, never>, { readonly defaultSampling: PlanSampling; readonly blockShipment: boolean }> = {
+    query: GetPlanDefaults,
+    access: { permission: 'quality.plan.create' },
+    async handle() {
+      const { defaultSampling, blockShipment } = await loadSettings(deps.t.settings)
+      return { defaultSampling, blockShipment }
+    },
+  }
+  return [receipt, shipment, defaults]
 }

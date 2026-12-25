@@ -5,6 +5,7 @@ import {
   DeleteAqlTable,
   GetAqlTable,
   PageAqlTables,
+  LoadStandardAqlTables,
   UpdateAqlTable,
   type AqlTableDetailDto,
   type AqlTableDocumentInput,
@@ -35,7 +36,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       id: d.id,
       cells: [d.code, d.name, d.active ? 'Evet' : 'Hayır'],
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
 
@@ -60,7 +61,7 @@ async function form(
     'quality::aql-tables/form',
     {
       record: record ?? null,
-      title: record ? record.name : 'Yeni aQL tablosu',
+      title: record ? record.name : 'Yeni AQL tablosu',
       number: record ? record.code : '',
       values,
       editable,
@@ -112,6 +113,11 @@ const defaults = (): Partial<Values> => ({
 })
 
 export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})
+
+export async function loadDefaults(ctx: HttpRequestContext): Promise<HttpResponse> {
+  await ctx.commands.dispatch(LoadStandardAqlTables, {})
+  return respond.redirect(ctx.url(`${PREFIX}.index`))
+}
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)

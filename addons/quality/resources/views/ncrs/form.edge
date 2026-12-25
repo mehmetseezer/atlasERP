@@ -29,28 +29,34 @@
         @component('ui::components/field_group', { title: 'Uygunsuzluk' })
           @!component('ui::components/input', { name: 'number', label: 'Uygunsuzluk no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
           @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
-          @!component('ui::components/select', { name: 'sourceType', label: 'Kaynak', value: values.sourceType, error: err('sourceType'), required: true, options: options.sourceType, disabled: !editable })
-          @!component('ui::components/input', { name: 'sourceRef', label: 'Kaynak belge', value: values.sourceRef, error: err('sourceRef'), readonly: !editable })
+          @!component('ui::components/select', { name: 'sourceType', label: 'Kaynak', value: values.sourceType, error: err('sourceType'), required: true, options: options.sourceType, disabled: !editable || locked })
+          @!component('ui::components/input', { name: 'sourceRef', label: 'Kaynak belge', value: values.sourceRef, error: err('sourceRef'), readonly: !editable || locked })
           @!component('ui::components/select', { name: 'typeId', label: 'Uygunsuzluk türü', value: values.typeId, error: err('typeId'), options: options.typeId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'severity', label: 'Önem', value: values.severity, error: err('severity'), required: true, options: options.severity, disabled: !editable })
-          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), options: options.variantId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable })
-          @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: values.qty, error: err('qty'), hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
-          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), options: options.variantId, searchable: true, disabled: !editable || locked })
+          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable || locked })
+          @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: values.qty, error: err('qty'), hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable || locked })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable || locked })
           @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), options: options.customerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'responsibleId', label: 'Sorumlu', value: values.responsibleId, error: err('responsibleId'), options: options.responsibleId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'capaId', label: 'DÖF', value: values.capaId, error: err('capaId'), options: options.capaId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: '', id: 'inspectionId', label: 'Muayene', value: system.inspectionId, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'warehouseId', label: 'Depo', value: system.warehouseId, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'disposition', label: 'Karar', value: system.disposition, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'cost', label: 'Maliyet', value: system.cost, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'inspectionId', label: 'Muayene', value: system.inspectionId, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'warehouseId', label: 'Depo', value: system.warehouseId, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'disposition', label: 'Karar', value: system.disposition, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'cost', label: 'Maliyet', value: system.cost, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, error: err('description'), rows: 3, readonly: !editable })
-          @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
-          @!component('ui::components/textarea', { name: '', id: 'dispositionNote', label: 'Karar notu', value: system.dispositionNote, rows: 3, readonly: true })
+          @if(system.serials)
+            @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
+          @end
+          @if(system.dispositionNote)
+            @!component('ui::components/textarea', { name: '', id: 'dispositionNote', label: 'Karar notu', value: system.dispositionNote, rows: 3, readonly: true })
+          @end
         @end
       </div>
     @end
@@ -60,6 +66,9 @@
       @end
     @end
   </form>
+  @if(goods)
+    @include('quality::ncrs/_goods')
+  @end
   @if(record)
     @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
     @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))

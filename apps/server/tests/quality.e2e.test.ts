@@ -394,6 +394,76 @@ describe('Kalite', () => {
     expect(await stock(p.variantId)).toEqual({ onHand: 8, available: 8 })
   })
 
+  it('ekran: muayeneci ölçüm girer, limit dışı değer görünür, ret uygunsuzluk açar; uygunsuzluktan DÖF başlatılır', async () => {
+    const p = await product({ name: 'Ekran parçası' })
+    await plan({ productId: p.id, lines: [PASS_FAIL, { name: 'Çap', kind: 'measure', unit: 'mm', nominal: '10', lowerLimit: '9.9', upperLimit: '10.1' }], sampling: 'fixed', sampleValue: '2' })
+    const t = await receive(p.variantId, '6')
+    const id = (await inspections(t.id))[0]!.id
+    const url = `/quality/inspections/${id}`
+    const submit = async (path: string, body: Record<string, string>) => web.post(`${url}${path}`, { version: String((await inspection(id)).version), ...body })
+    expect((await web.get(url)).text).toContain('Ölçüm girmek için muayeneyi başlatın')
+    expect((await submit('/start', {})).status).toBe(303)
+    const [look, size] = (await sheet(id)).characteristics
+    const page = (await web.get(url)).text
+    expect(page).toContain('9,9 - 10,1 mm (hedef 10)')
+    expect(page).toContain(`name="r_${size!.id}_2"`)
+    expect(page).toContain('Merkez')
+
+    const wrong = await submit('/results', { [`r_${size!.id}_1`]: 'on', [`r_${size!.id}_2`]: '10' })
+    expect(wrong.status).toBe(422)
+    expect(wrong.text).toContain('value="on"')
+    expect((await submit('/results', { action: 'fill', [`r_${size!.id}_1`]: '10,05', [`r_${size!.id}_2`]: '10,3', [`r_${look!.id}_1`]: '', [`r_${look!.id}_2`]: '' })).status).toBe(303)
+    expect(await sheet(id)).toMatchObject({ missing: 0, defects: 1 })
+    expect((await web.get(url)).text).toContain('Limit dışı')
+
+    // Belgeden açılan muayenenin malı formdan değiştirilemez.
+    expect((await submit('', { lotNo: 'BAŞKA', qtyReceived: '1', notes: 'Not' })).status).toBe(303)
+    expect(await inspection(id)).toMatchObject({ lotNo: '', qtyReceived: '6' })
+
+    expect((await submit('/reject', { qtyRejected: '6' })).status).toBe(303)
+    const ncr = (await ncrOf(id))!
+    const ncrPage = (await web.get(`/quality/ncrs/${ncr.id}`)).text
+    expect(ncrPage).toContain('Mal karantinada')
+    expect(ncrPage).toContain('DÖF başlat')
+    const capa = await web.post(`/quality/ncrs/${ncr.id}/capa`, {})
+    expect(capa.status, capa.text).toBe(303)
+    expect((await web.get(capa.headers.get('location')!)).status).toBe(200)
+    expect(await ask<Ncr>('get-ncr', { id: ncr.id })).toMatchObject({ capaId: expect.any(String) as string })
+
+    const workspace = (await web.get('/quality/workspace')).text
+    for (const text of ['Karantinadaki mal', 'Tedarikçi red oranları', 'Ekran parçası', ncr.number]) expect(workspace, text).toContain(text)
+    expect((await web.get('/quality/inspections/reports/suppliers')).text).toContain('Tedarik A.Ş.')
+    const csv = await web.get('/quality/inspections/reports/suppliers/export')
+    expect(csv.text).toMatch(/PPM[\s\S]*Tedarik A\.Ş\./)
+  })
+
+  it('ekran: karantinaya alma düğmesi, elle açılan uygunsuzlukta depo seçimi ve hata mesajı', async () => {
+    const p = await product()
+    await receive(p.variantId, '4')
+    const n = await run<Ncr>('create-ncr', { subject: 'Çizik', sourceType: 'internal', severity: 'minor', variantId: p.variantId, qty: '3' })
+    const url = `/quality/ncrs/${n.id}`
+    expect((await web.get(url)).text).toContain('Malın deposu')
+    const failed = await web.post(`${url}/hold`, {})
+    expect(failed.status).toBe(422)
+    expect((await web.post(`${url}/hold`, { warehouseId })).status).toBe(303)
+    expect(await stock(p.variantId)).toEqual({ onHand: 4, available: 1 })
+    const page = (await web.get(url)).text
+    expect(page).toContain('Mal karantinada')
+    expect(page).not.toContain('Malın deposu')
+  })
+
+  it('ekran: hazır AQL tabloları bir kez eklenir; bütün listeler ve yeni kayıt formları açılır', async () => {
+    expect((await web.post('/quality/aql-tables/defaults', {})).status).toBe(303)
+    const count = (await ask<unknown[]>('list-aql-tables')).length
+    expect(count).toBeGreaterThanOrEqual(3)
+    await web.post('/quality/aql-tables/defaults', {})
+    expect(await ask<unknown[]>('list-aql-tables')).toHaveLength(count)
+    for (const path of ['plans', 'inspections', 'ncrs', 'capas', 'capa-actions', 'instruments', 'aql-tables', 'ncr-types'])
+      for (const suffix of ['', '/new']) expect((await web.get(`/quality/${path}${suffix}`)).status, path + suffix).toBe(200)
+    expect((await web.get('/quality/plans/new')).text).toContain('name="workcenterId"')
+    expect((await web.get('/quality/inspections/new')).text).not.toContain('Kaynak belge no')
+  })
+
   it('sevkiyat iptal edilirse açık çıkış muayenesi kapanır', async () => {
     const p = await product()
     await receive(p.variantId, '3')
@@ -404,4 +474,42 @@ describe('Kalite', () => {
     await deliver()
     expect((await inspections(t.id)).map((i) => i.status)).toEqual(['cancelled'])
   })
+})
+
+describe('Kalite tek başına', () => {
+  it('stok ve üretim kurulu değilken muayene elle açılır, ret uygunsuzluk açar; depo ve iş merkezi alanı görünmez', async () => {
+    const harness = await startHttpApp({ installModules: ['base', 'contacts', 'product', 'quality'] })
+    try {
+      const { companyId } = await harness.dispatch<{ companyId: string }>('base.setup-installation.v1', {
+        company: { code: 'ACME', legalName: 'Acme Ticaret A.Ş.' },
+        admin: { name: 'Sistem Yöneticisi', email: ADMIN.email, password: ADMIN.password },
+      })
+      const cmd = <T = Doc>(name: string, input: unknown) => harness.dispatch<T>(name, input, companyId)
+      const run = <T = Doc>(name: string, input: unknown) => cmd<T>(`quality.${name}.v1`, input)
+      const web = harness.client()
+      await web.login(ADMIN.email, ADMIN.password)
+      await web.get('/')
+      const taxes = await harness.query<Array<{ id: string; type: string; scope: string; isActive: boolean }>>('base.list-taxes.v1', {}, companyId)
+      const vat = taxes.find((t) => t.type === 'vat' && t.isActive && t.scope !== 'purchase')!
+      const taxGroupId = (await cmd('product.create-tax-group.v1', { code: 'KDV', name: 'KDV', saleTaxIds: [vat.id], purchaseTaxIds: [vat.id] })).id
+      const product = await cmd<Doc & { variants: Array<{ id: string }> }>('product.create-product.v1', { name: 'Parça', type: 'stockable', uomCode: 'C62', taxGroupId })
+      await cmd('product.change-lifecycle.v1', { id: product.id, version: product.version, to: 'active' })
+      const plan = await run('create-plan', { code: 'KP-1', name: 'Plan', trigger: 'receipt', sampling: 'all', productId: product.id, lines: [PASS_FAIL] })
+      const i = await run<Inspection>('create-inspection', { planId: plan.id, variantId: product.variants[0]!.id, qtyReceived: '2' })
+      const started = await run<Inspection>('start-inspection', { id: i.id, version: i.version })
+      await run('fill-inspection-results', { id: i.id })
+      const page = (await web.get(`/quality/inspections/${i.id}`)).text
+      expect(page).toContain('Ölçümleri kaydet')
+      expect(page).not.toContain('Karantinaya al')
+      expect(page).not.toContain('name="warehouseId"')
+      expect((await web.get('/quality/plans/new')).text).not.toContain('name="workcenterId"')
+      const current = await harness.query<Inspection>('quality.get-inspection.v1', { id: i.id }, companyId)
+      expect(started.status).toBe('in_progress')
+      expect(await run<Inspection>('reject-inspection', { id: i.id, version: current.version, qtyRejected: '2' })).toMatchObject({ status: 'failed', held: false })
+      await harness.drainOutbox()
+      expect((await web.get('/quality/workspace')).text).toContain('Açık uygunsuzluk')
+    } finally {
+      await harness.close()
+    }
+  }, 120_000)
 })

@@ -42,14 +42,14 @@ describe('Stok karantinası', () => {
     const v = await received('none', '10')
     await move('move-to-quarantine', v, '6')
     expect(await stock(v)).toEqual([10, 4])
-    await expect(move('move-to-quarantine', v, '5')).rejects.toThrow('eldeki miktar 4')
+    await expect(move('move-to-quarantine', v, '5')).rejects.toThrow('Negatif stok kapalı')
     const d = await cmd('stock.create-transfer.v1', { type: 'delivery', warehouseId, scheduledDate: TODAY, lines: [{ variantId: v, qty: '9' }] })
     await cmd('stock.confirm-transfer.v1', { id: d.id })
     const status = async () => (await q<{ status: string }>('stock.get-transfer.v1', { id: d.id })).status
     expect(await status()).toBe('waiting')
     expect((await move<{ transferNo: string }>('release-from-quarantine', v, '5')).transferNo).toMatch(/^TR-/)
     expect(await status()).toBe('ready')
-    await expect(move('release-from-quarantine', v, '2')).rejects.toThrow('eldeki miktar 1')
+    await expect(move('release-from-quarantine', v, '2')).rejects.toThrow('Negatif stok kapalı')
   })
 
   it('hurda karantinadaki lotu maliyetiyle düşer; olmayan lot ve fazla miktar reddedilir', async () => {

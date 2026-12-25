@@ -1,0 +1,85 @@
+{{-- Kalite · Muayenenin ölçüm tablosu ve karantina durumu --}}
+@component('ui::components/accordion', { title: 'Ölçümler', open: true })
+  <div id="olcumler">
+    <p style="margin: 0 0 12px">{{ sheet.summary }}</p>
+    @if(sheet.pending)
+      <p class="ax-muted" style="margin: 0 0 12px">Ölçüm girmek için muayeneyi başlatın.</p>
+    @end
+    <form id="sheet-form" method="POST" action="{{ sheet.links.results }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col" class="ax-num">Numune</th>
+          @each(c in sheet.characteristics)
+            <th scope="col">
+              {{ c.name }}{{ c.critical ? ' (kritik)' : '' }}
+              @if(c.limits)
+                <div class="ax-muted" style="font-weight: 400">{{ c.limits }}</div>
+              @end
+            </th>
+          @end
+        @end
+        @if(sheet.hasInstruments)
+          <tr>
+            <th scope="row">Ölçüm aleti</th>
+            @each(c in sheet.characteristics)
+              <td>
+                @if(sheet.working)
+                  @!component('ui::components/select', { name: 'tool_' + c.id, value: c.instrumentId, size: 'sm', options: c.instruments, attributes: { 'aria-label': c.name + ' ölçüm aleti' } })
+                @else
+                  {{ c.instrument }}
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+        @each(s in sheet.samples)
+          <tr>
+            <td class="ax-num">{{ s.no }}</td>
+            @each(cell in s.cells)
+              <td>
+                @if(!sheet.working)
+                  @if(cell.failed)
+                    @!component('ui::components/badge', { text: cell.text, variant: 'danger' })
+                  @else
+                    {{ cell.text }}
+                  @end
+                @elseif(cell.options)
+                  @!component('ui::components/select', { name: cell.name, value: cell.value, size: 'sm', options: cell.options, error: cell.failed ? 'Uygun değil' : '', attributes: { 'aria-label': cell.title } })
+                @else
+                  @!component('ui::components/input', { name: cell.name, value: cell.value, size: 'sm', inputmode: 'decimal', error: cell.failed ? 'Limit dışı' : '', attributes: { 'aria-label': cell.title } })
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+    </form>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px">
+      @if(sheet.working)
+        @!component('ui::components/button', { type: 'submit', icon: 'ti ti-device-floppy', text: 'Ölçümleri kaydet', attributes: { form: 'sheet-form' } })
+      @end
+      @if(sheet.canFill)
+        @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-checks', text: 'Kaydet ve kalanları uygun işaretle', attributes: { form: 'sheet-form', name: 'action', value: 'fill', title: 'Girilmemiş evet/hayır özelliklerini bütün numunelerde uygun işaretler' } })
+      @end
+      @if(sheet.canHold)
+        <form method="POST" action="{{ sheet.links.hold }}" data-turbo="false">
+          {{ csrfField() }}
+          @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-lock', text: 'Karantinaya al' })
+        </form>
+      @end
+      @if(sheet.pager.text)
+        <span>{{ sheet.pager.text }}</span>
+        @if(sheet.pager.prev)
+          <a href="{{ sheet.pager.prev }}">Önceki</a>
+        @end
+        @if(sheet.pager.next)
+          <a href="{{ sheet.pager.next }}">Sonraki</a>
+        @end
+      @end
+    </div>
+    @if(sheet.pager.text && sheet.working)
+      <p class="ax-muted" style="margin: 12px 0 0">Sayfa değiştirmeden önce ölçümleri kaydedin.</p>
+    @end
+  </div>
+@end

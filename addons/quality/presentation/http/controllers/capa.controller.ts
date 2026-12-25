@@ -209,7 +209,7 @@ async function form(
     'quality::capas/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni dÖF',
+      title: record ? record.subject : 'Yeni DÖF',
       number: record ? record.number : '',
       values,
       options: {

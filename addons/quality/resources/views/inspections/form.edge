@@ -28,30 +28,38 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Muayene' })
           @!component('ui::components/input', { name: 'number', label: 'Muayene no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
-          @!component('ui::components/select', { name: 'planId', label: 'Kontrol planı', value: values.planId, error: err('planId'), required: true, options: options.planId, searchable: true, disabled: !editable })
-          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), required: true, options: options.variantId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable })
-          @!component('ui::components/input', { name: 'qtyReceived', label: 'Parti miktarı', value: values.qtyReceived, error: err('qtyReceived'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
-          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, error: err('warehouseId'), readonly: !editable })
+          @!component('ui::components/select', { name: 'planId', label: 'Kontrol planı', value: values.planId, error: err('planId'), required: true, options: options.planId, searchable: true, disabled: !editable || locked })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), required: true, options: options.variantId, searchable: true, disabled: !editable || locked })
+          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable || locked })
+          @!component('ui::components/input', { name: 'qtyReceived', label: 'Parti miktarı', value: values.qtyReceived, error: err('qtyReceived'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable || locked })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable || locked })
+          @if(options.warehouseId)
+            @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, error: err('warehouseId'), options: options.warehouseId, disabled: !editable || locked })
+          @end
           @!component('ui::components/select', { name: 'inspectorId', label: 'Kontrolcü', value: values.inspectorId, error: err('inspectorId'), options: options.inspectorId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: '', id: 'trigger', label: 'Kontrol noktası', value: system.trigger, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'sourceType', label: 'Kaynak türü', value: system.sourceType, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'sourceId', label: 'Kaynak kayıt', value: system.sourceId, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'sourceNo', label: 'Kaynak belge', value: system.sourceNo, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'blocksShipment', label: 'Sevkiyatı bekletir', value: system.blocksShipment, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'sampleSize', label: 'Numune', value: system.sampleSize, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'acceptNumber', label: 'Kabul sayısı', value: system.acceptNumber, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'qtyAccepted', label: 'Kabul edilen', value: system.qtyAccepted, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'qtyRejected', label: 'Reddedilen', value: system.qtyRejected, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'decidedOn', label: 'Karar tarihi', value: system.decidedOn, readonly: true })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'trigger', label: 'Kontrol noktası', value: system.trigger, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'sourceNo', label: 'Kaynak belge', value: system.sourceNo, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'blocksShipment', label: 'Sevkiyatı bekletir', value: system.blocksShipment, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'sampleSize', label: 'Numune', value: system.sampleSize, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'acceptNumber', label: 'Kabul sayısı', value: system.acceptNumber, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'qtyAccepted', label: 'Kabul edilen', value: system.qtyAccepted, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'qtyRejected', label: 'Reddedilen', value: system.qtyRejected, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'decidedOn', label: 'Karar tarihi', value: system.decidedOn, readonly: true })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
-          @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
-          @!component('ui::components/textarea', { name: '', id: 'rejectedSerials', label: 'Reddedilen seri numaraları', value: system.rejectedSerials, rows: 3, readonly: true })
-          @!component('ui::components/textarea', { name: '', id: 'decisionNote', label: 'Karar notu', value: system.decisionNote, rows: 3, readonly: true })
+          @if(system.serials)
+            @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
+          @end
+          @if(system.rejectedSerials)
+            @!component('ui::components/textarea', { name: '', id: 'rejectedSerials', label: 'Reddedilen seri numaraları', value: system.rejectedSerials, rows: 3, readonly: true })
+          @end
+          @if(system.decisionNote)
+            @!component('ui::components/textarea', { name: '', id: 'decisionNote', label: 'Karar notu', value: system.decisionNote, rows: 3, readonly: true })
+          @end
         @end
       </div>
     @end
@@ -61,6 +69,9 @@
       @end
     @end
   </form>
+  @if(sheet)
+    @include('quality::inspections/_sheet')
+  @end
   @if(record)
     @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
     @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))

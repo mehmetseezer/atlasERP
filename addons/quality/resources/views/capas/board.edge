@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'DÖF panosu', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni dÖF', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni DÖF', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
   })
   @!component('ui::components/page_header', { title: 'DÖF panosu', breadcrumbs: [{ label: 'Kalite' }, { label: 'DÖF kayıtları' }, { label: 'DÖF panosu' }], meta: [{ text: count + ' kayıt' }] })
   @if(columns.length)

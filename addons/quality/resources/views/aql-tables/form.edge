@@ -3,7 +3,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: record ? 'AQL tablosu' : 'Yeni aQL tablosu', active: true }],
+    tabs: [{ label: record ? 'AQL tablosu' : 'Yeni AQL tablosu', active: true }],
     groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'AQL tabloları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })

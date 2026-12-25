@@ -1,6 +1,21 @@
-/** Kalite · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListAqlTables, ListCapaActions, ListCapas, ListInspections, ListInstruments, ListNcrTypes, ListNcrs, ListPlans } from '../../../contracts/index.ts'
+/** Kalite · Çalışma alanı: bekleyen muayene, karantinadaki mal, açık uygunsuzluk, terminli DÖF işi ve red oranı. */
+import { AuthorizationError } from '@atlas/kernel'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  InspectionMachine,
+  ListCapaActions,
+  ListCapas,
+  ListInspectionLinkChoices,
+  ListInspections,
+  ListInstruments,
+  ListNcrs,
+  NcrMachine,
+  RunSupplierQuality,
+  type InspectionDto,
+  type NcrDto,
+} from '../../../contracts/index.ts'
+import { dmy, qty } from '../outside.ts'
+import { supplierNames } from './supplier-quality.controller.ts'
 // atlas:imports
 
 interface Tile {
@@ -8,62 +23,125 @@ interface Tile {
   value: string
   icon: string
   href: string
+  color?: string
+}
+/** `late`: son hücre (termin) kırmızı gösterilir */
+interface Row {
+  href: string
+  cells: string[]
+  late?: boolean
+}
+interface Section {
+  title: string
+  heads: Array<{ text: string; num?: boolean }>
+  rows: Row[]
+  more: { text: string; href: string } | null
+}
+const ROWS = 10
+const DAY = 86_400_000
+const SCORE_DAYS = 90
+const CALIBRATION_DAYS = 30
+
+const label = (states: ReadonlyArray<{ readonly id: string; readonly label: string }>, id: string) => states.find((s) => s.id === id)?.label ?? id
+const shift = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY).toISOString().slice(0, 10)
+const alarm = (n: number, color: string) => (n ? { color } : {})
+
+/** Ürünleri görme izni olmayan kullanıcıda ürün adı boş kalır. */
+async function goodsNames(ctx: HttpRequestContext): Promise<(id: string | null) => string> {
+  try {
+    const names = new Map((await ctx.queries.ask(ListInspectionLinkChoices, { source: 'productVariant' })).map((o) => [o.value, o.label]))
+    return (id) => (id && names.get(id)) || ''
+  } catch (error) {
+    if (error instanceof AuthorizationError) return () => ''
+    throw error
+  }
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [canInspect, canNcr, canCapa, canAction, canInstrument, canReport, canPlan] = await Promise.all(
+    ['inspection.read', 'ncr.read', 'capa.read', 'capa-action.read', 'instrument.read', 'inspection.report', 'plan.read'].map((p) => ctx.can(`quality.${p}`))
+  )
+  const today = localDate(new Date())
   const tiles: Tile[] = []
+  const sections: Section[] = []
   const links: Array<{ label: string; href: string }> = []
-  if (await ctx.can('quality.ncr-type.read')) {
-    const href = ctx.url('ncr-types.index')
-    const count = (await ctx.queries.ask(ListNcrTypes, {})).length
-    tiles.push({ title: 'Uygunsuzluk türleri', value: String(count), icon: 'ti ti-tag', href })
-    links.push({ label: 'Uygunsuzluk türleri', href })
+  const add = (title: string, heads: Section['heads'], rows: Row[], href: string) => {
+    if (rows.length) sections.push({ title, heads, rows: rows.slice(0, ROWS), more: rows.length > ROWS ? { text: `Tümünü gör (${rows.length})`, href } : null })
   }
-  if (await ctx.can('quality.aql-table.read')) {
-    const href = ctx.url('aql-tables.index')
-    const count = (await ctx.queries.ask(ListAqlTables, {})).length
-    tiles.push({ title: 'AQL tabloları', value: String(count), icon: 'ti ti-table', href })
-    links.push({ label: 'AQL tabloları', href })
-  }
-  if (await ctx.can('quality.instrument.read')) {
-    const href = ctx.url('instruments.index')
-    const count = (await ctx.queries.ask(ListInstruments, {})).length
-    tiles.push({ title: 'Ölçüm aletleri', value: String(count), icon: 'ti ti-ruler-measure', href })
-    links.push({ label: 'Ölçüm aletleri', href })
-  }
-  if (await ctx.can('quality.plan.read')) {
-    const href = ctx.url('plans.index')
-    const count = (await ctx.queries.ask(ListPlans, {})).length
-    tiles.push({ title: 'Kontrol planları', value: String(count), icon: 'ti ti-clipboard-list', href })
-    links.push({ label: 'Kontrol planları', href })
-  }
-  if (await ctx.can('quality.inspection.read')) {
+  const goodsOf = canInspect || canNcr ? await goodsNames(ctx) : () => ''
+  const inspections: readonly InspectionDto[] = canInspect ? await ctx.queries.ask(ListInspections, {}) : []
+  const ncrs: readonly NcrDto[] = canNcr ? await ctx.queries.ask(ListNcrs, {}) : []
+  const waiting = inspections.filter((i) => i.status === 'pending' || i.status === 'in_progress').sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const openNcrs = ncrs.filter((n) => n.status !== 'closed')
+
+  if (canInspect) {
     const href = ctx.url('inspections.index')
-    const count = (await ctx.queries.ask(ListInspections, {})).length
-    tiles.push({ title: 'Muayeneler', value: String(count), icon: 'ti ti-zoom-check', href })
+    tiles.push({ title: 'Bekleyen muayene', value: String(waiting.length), icon: 'ti ti-zoom-check', href, ...alarm(waiting.length, 'amber') })
     links.push({ label: 'Muayeneler', href })
+    add(
+      'Bekleyen muayeneler',
+      [{ text: 'Muayene' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Belge' }, { text: 'Durum' }],
+      waiting.map((i) => ({ href: ctx.url('inspections.show', { id: i.id }), cells: [i.number, goodsOf(i.variantId), i.lotNo, qty(i.qtyReceived), i.sourceNo, label(InspectionMachine.states, i.status)] })),
+      href
+    )
   }
-  if (await ctx.can('quality.capa.read')) {
-    const href = ctx.url('capas.index')
-    const count = (await ctx.queries.ask(ListCapas, {})).length
-    tiles.push({ title: 'DÖF kayıtları', value: String(count), icon: 'ti ti-refresh-alert', href })
-    links.push({ label: 'DÖF kayıtları', href })
+  if (canInspect || canNcr) {
+    // Reddedilen mal uygunsuzluğa geçer; muayene yalnızca karar beklerken sayılır.
+    const held = [
+      ...waiting.filter((i) => i.held).map((i) => ({ href: ctx.url('inspections.show', { id: i.id }), cells: [i.number, goodsOf(i.variantId), i.lotNo, qty(i.qtyReceived), 'Muayene bekliyor'] })),
+      ...openNcrs.filter((n) => n.held).map((n) => ({ href: ctx.url('ncrs.show', { id: n.id }), cells: [n.number, goodsOf(n.variantId), n.lotNo, qty(n.qty), label(NcrMachine.states, n.status)] })),
+    ]
+    add('Karantinadaki mal', [{ text: 'Kayıt' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Durum' }], held, ctx.url(canNcr ? 'ncrs.index' : 'inspections.index'))
   }
-  if (await ctx.can('quality.capa-action.read')) {
-    const href = ctx.url('capa-actions.index')
-    const count = (await ctx.queries.ask(ListCapaActions, {})).length
-    tiles.push({ title: 'DÖF aksiyonları', value: String(count), icon: 'ti ti-checkbox', href })
-    links.push({ label: 'DÖF aksiyonları', href })
-  }
-  if (await ctx.can('quality.ncr.read')) {
+  if (canNcr) {
     const href = ctx.url('ncrs.index')
-    const count = (await ctx.queries.ask(ListNcrs, {})).length
-    tiles.push({ title: 'Uygunsuzluklar', value: String(count), icon: 'ti ti-alert-octagon', href })
+    tiles.push({ title: 'Açık uygunsuzluk', value: String(openNcrs.length), icon: 'ti ti-alert-octagon', href, ...alarm(openNcrs.length, 'rose') })
     links.push({ label: 'Uygunsuzluklar', href })
   }
+  if (canCapa) {
+    const href = ctx.url('capas.index')
+    tiles.push({ title: 'Açık DÖF', value: String((await ctx.queries.ask(ListCapas, {})).filter((c) => c.status !== 'closed').length), icon: 'ti ti-refresh-alert', href })
+    links.push({ label: 'DÖF kayıtları', href }, { label: 'DÖF panosu', href: ctx.url('capas.board') })
+  }
+  if (canAction) {
+    const href = ctx.url('capa-actions.index')
+    const open = (await ctx.queries.ask(ListCapaActions, {})).filter((a) => a.status === 'open').sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+    const late = open.filter((a) => a.dueOn < today).length
+    tiles.push({ title: 'Geciken DÖF aksiyonu', value: String(late), icon: 'ti ti-clock-exclamation', href, ...alarm(late, 'rose') })
+    add('Açık DÖF aksiyonları', [{ text: 'Aksiyon' }, { text: 'Termin' }], open.map((a) => ({ href: ctx.url('capa-actions.show', { id: a.id }), cells: [a.subject, dmy(a.dueOn)], late: a.dueOn < today })), href)
+  }
+  if (canReport) {
+    const href = ctx.url('inspections.suppliers')
+    const scores = (await ctx.queries.ask(RunSupplierQuality, { from: shift(today, -SCORE_DAYS), to: today })).filter((s) => s.ppm > 0)
+    const nameOf = scores.length ? await supplierNames(ctx) : () => ''
+    add(
+      `Tedarikçi red oranları (son ${SCORE_DAYS} gün)`,
+      [{ text: 'Tedarikçi' }, { text: 'Muayene', num: true }, { text: 'Red oranı', num: true }],
+      scores.map((s) => ({ href, cells: [nameOf(s.supplierId), String(s.inspections), `%${s.rejectRate.replace('.', ',')}`] })),
+      href
+    )
+    links.push({ label: 'Tedarikçi kalitesi', href })
+  }
+  if (canInstrument) {
+    const href = ctx.url('instruments.index')
+    const limit = shift(today, CALIBRATION_DAYS)
+    const due = (await ctx.queries.ask(ListInstruments, {}))
+      .filter((i) => i.active && (i.nextDueOn === null || i.nextDueOn <= limit))
+      .sort((a, b) => (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? ''))
+    add(
+      'Kalibrasyonu yaklaşan ölçüm aletleri',
+      [{ text: 'Ölçüm aleti' }, { text: 'Kalibrasyon' }],
+      due.map((i) => ({ href: ctx.url('instruments.show', { id: i.id }), cells: [`${i.code} · ${i.name}`, dmy(i.nextDueOn) || 'Kalibrasyon kaydı yok'], late: i.nextDueOn !== null && i.nextDueOn < today })),
+      href
+    )
+    links.push({ label: 'Ölçüm aletleri', href })
+  }
+  if (canPlan) links.push({ label: 'Kontrol planları', href: ctx.url('plans.index') })
   // atlas:tiles
   return respond.view('quality::workspace', {
     tiles,
+    sections,
+    create: (await ctx.can('quality.ncr.create')) ? ctx.url('ncrs.new') : '',
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }

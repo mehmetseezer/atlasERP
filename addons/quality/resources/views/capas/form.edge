@@ -3,7 +3,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
-    tabs: [{ label: record ? 'DÖF' : 'Yeni dÖF', active: true }],
+    tabs: [{ label: record ? 'DÖF' : 'Yeni DÖF', active: true }],
     groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
   })
   @if(record)
@@ -48,9 +48,11 @@
           <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
             @!component('ui::components/input', { name: 'why5', label: '5. neden', value: values.why5, error: err('why5'), readonly: !editable })
           </fieldset>
-          @!component('ui::components/input', { name: '', id: 'checkOn', label: 'Etkinlik kontrol tarihi', value: system.checkOn, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'effective', label: 'Etkinlik', value: system.effective, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'checkOn', label: 'Etkinlik kontrol tarihi', value: system.checkOn, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'effective', label: 'Etkinlik', value: system.effective, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'problem', label: 'Problem', value: values.problem, error: err('problem'), required: true, rows: 3, readonly: !editable })
@@ -73,7 +75,9 @@
             @!component('ui::components/textarea', { name: 'causeEnvironment', label: 'Ortam', value: values.causeEnvironment, error: err('causeEnvironment'), rows: 3, readonly: !editable })
           </fieldset>
           @!component('ui::components/textarea', { name: 'rootCause', label: 'Kök neden', value: values.rootCause, error: err('rootCause'), rows: 3, readonly: !editable })
-          @!component('ui::components/textarea', { name: '', id: 'checkNote', label: 'Etkinlik değerlendirmesi', value: system.checkNote, rows: 3, readonly: true })
+          @if(system.checkNote)
+            @!component('ui::components/textarea', { name: '', id: 'checkNote', label: 'Etkinlik değerlendirmesi', value: system.checkNote, rows: 3, readonly: true })
+          @end
         @end
       </div>
     @end

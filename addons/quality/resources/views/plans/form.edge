@@ -25,7 +25,9 @@
             @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
           </fieldset>
           <fieldset class="ax-when" data-when="trigger" data-when-in="operation" {{ ['operation'].includes(String(values.trigger || false)) ? '' : 'hidden disabled' }}>
-            @!component('ui::components/input', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, error: err('workcenterId'), readonly: !editable })
+            @if(options.workcenterId)
+              @!component('ui::components/select', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, error: err('workcenterId'), hint: 'Boşsa bütün iş merkezleri', options: options.workcenterId, disabled: !editable })
+            @end
           </fieldset>
           @!component('ui::components/select', { name: 'sampling', label: 'Örnekleme', value: values.sampling, error: err('sampling'), required: true, options: options.sampling, disabled: !editable })
           <fieldset class="ax-when" data-when="sampling" data-when-in="fixed,percent" {{ ['fixed','percent'].includes(String(values.sampling || false)) ? '' : 'hidden disabled' }}>
@@ -34,7 +36,9 @@
           <fieldset class="ax-when" data-when="sampling" data-when-in="aql" {{ ['aql'].includes(String(values.sampling || false)) ? '' : 'hidden disabled' }}>
             @!component('ui::components/select', { name: 'aqlTableId', label: 'AQL tablosu', value: values.aqlTableId, error: err('aqlTableId'), required: true, options: options.aqlTableId, searchable: true, disabled: !editable })
           </fieldset>
-          @!component('ui::components/switch', { name: 'blocksShipment', value: 'true', checked: values.blocksShipment === 'true', label: 'Muayene geçmeden sevk edilemez', disabled: !editable })
+          <fieldset class="ax-when" data-when="trigger" data-when-in="delivery" {{ String(values.trigger) === 'delivery' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'blocksShipment', value: 'true', checked: values.blocksShipment === 'true', label: 'Muayene geçmeden sevk edilemez', disabled: !editable })
+          </fieldset>
           @!component('ui::components/select', { name: 'inspectorId', label: 'Kontrolcü', value: values.inspectorId, error: err('inspectorId'), options: options.inspectorId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'rejectNotifyId', label: 'Ret bildirimi alacak kişi', value: values.rejectNotifyId, error: err('rejectNotifyId'), options: options.rejectNotifyId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'certificateNo', label: 'TSE belge no', value: values.certificateNo, error: err('certificateNo'), readonly: !editable })

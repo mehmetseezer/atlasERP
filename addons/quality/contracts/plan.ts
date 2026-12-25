@@ -112,3 +112,6 @@ export const GetPlanTimeline = defineQuery<{ readonly id: string }, PlanTimeline
 export const GetPlanCustomFields = defineQuery<{ readonly id?: string }, { definitions: CustomFieldDefinition[]; values: CustomFieldValues }>(
   'quality.get-plan-custom-fields.v1'
 )
+
+/** İzin: quality.plan.create. Yeni planın ayarlardan gelen başlangıç değerleri. */
+export const GetPlanDefaults = defineQuery<Record<string, never>, { readonly defaultSampling: PlanSampling; readonly blockShipment: boolean }>('quality.get-plan-defaults.v1')

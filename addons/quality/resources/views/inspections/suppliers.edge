@@ -1,0 +1,43 @@
+{{-- Kalite · Tedarikçi kalitesi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Tedarikçi kalitesi', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      ...(canExport ? [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Tedarikçi kalitesi', breadcrumbs: [{ label: 'Kalite' }, { label: 'Raporlar' }, { label: 'Tedarikçi kalitesi' }], meta: [{ text: rows.length + ' tedarikçi' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Karar dönemi' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Tedarikçi</th>
+        <th scope="col" class="ax-num">Muayene</th>
+        <th scope="col" class="ax-num">Muayene edilen</th>
+        <th scope="col" class="ax-num">Reddedilen</th>
+        <th scope="col" class="ax-num">Red oranı</th>
+        <th scope="col" class="ax-num" title="Milyonda reddedilen miktar">PPM</th>
+      @end
+      @each(r in rows)
+        <tr>
+          @each((c, i) in r)
+            <td class="{{ i ? 'ax-num' : '' }}">{{ c }}</td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu dönemde karar verilmiş giriş muayenesi yok', description: 'Dönemi genişletip "Uygula" düğmesine basın.' })
+  @end
+@end

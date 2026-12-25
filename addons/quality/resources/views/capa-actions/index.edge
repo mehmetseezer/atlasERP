@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'DÖF aksiyonları', active: true }],
-    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni dÖF aksiyonu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni DÖF aksiyonu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
   @!component('ui::components/page_header', { title: 'DÖF aksiyonları', breadcrumbs: [{ label: 'Kalite' }, { label: 'DÖF aksiyonları' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(grid.shown)
@@ -29,6 +29,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-checkbox', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni dÖF aksiyonu" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-checkbox', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni DÖF aksiyonu" düğmesiyle açın.' })
   @end
 @end

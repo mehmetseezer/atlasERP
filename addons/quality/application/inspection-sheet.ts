@@ -161,7 +161,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
           characteristicId: lr.text('characteristicId', { required: true, pattern: ID }) ?? '',
           sampleNo: lr.int('sampleNo', { required: true, min: 1 }) ?? 0,
           value: (lr.text('value', { max: 200 }) ?? '').trim(),
-          note: lr.text('note', { max: 500 }) ?? '',
+          ...(lr.has('note') ? { note: lr.text('note', { max: 500 }) ?? '' } : {}),
         }
         r.absorb(`results.${i}`, lr)
         return line
@@ -202,7 +202,7 @@ export function sheetCommandHandlers(deps: QualityDeps) {
           issues.push({ path, message: `${c.name}, numune ${line.sampleNo}: ${result.problem}` })
           continue
         }
-        const values = { value: result.value, passed: result.passed ? 1 : 0, note: line.note ?? '' }
+        const values = { value: result.value, passed: result.passed ? 1 : 0, note: line.note ?? before?.note ?? '' }
         if (before) await deps.t.results.update({ id: before.id }, values)
         else {
           const row = { id: ctx.newId(), company_id: ctx.companyId!, inspection_id: inspection.id, characteristic_id: c.id, sample_no: line.sampleNo, ...values }

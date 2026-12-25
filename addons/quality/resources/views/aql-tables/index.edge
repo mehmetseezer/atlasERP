@@ -2,8 +2,13 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'AQL tabloları', active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni aQL tablosu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni AQL tablosu', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Hazır tabloları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] }] : []
   })
+  @if(canCreate)
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
   @!component('ui::components/page_header', { title: 'AQL tabloları', breadcrumbs: [{ label: 'Kalite' }, { label: 'AQL tabloları' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(grid.shown)
     @component('ui::components/data_table', grid)
@@ -21,6 +26,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni aQL tablosu" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni AQL tablosu" düğmesiyle açın.' })
   @end
 @end

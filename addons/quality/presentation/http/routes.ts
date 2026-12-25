@@ -1,4 +1,7 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import * as sheet from './controllers/inspection-sheet.controller.ts'
+import * as goods from './controllers/ncr-goods.controller.ts'
+import * as suppliers from './controllers/supplier-quality.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import { GetNcrType } from '../../contracts/ncr-type.ts'
@@ -72,6 +75,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/aql-tables', 'aql-tables.index', p('quality.aql-table.read'), aqlTable.index],
     ['GET', '/aql-tables/new', 'aql-tables.new', p('quality.aql-table.create'), aqlTable.create],
     ['POST', '/aql-tables', 'aql-tables.store', p('quality.aql-table.create'), aqlTable.store],
+    ['POST', '/aql-tables/defaults', 'aql-tables.defaults', p('quality.aql-table.create'), aqlTable.loadDefaults],
     ['GET', '/aql-tables/:id', 'aql-tables.show', p('quality.aql-table.read'), aqlTable.show],
     ['POST', '/aql-tables/:id', 'aql-tables.update', p('quality.aql-table.update'), aqlTable.update],
     ['GET', '/aql-tables/:id/delete', 'aql-tables.delete', p('quality.aql-table.delete'), aqlTable.confirmDelete],
@@ -97,6 +101,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/inspections/export', 'inspections.export', p('quality.inspection.export'), inspectionReports.exportAll],
     ['GET', '/inspections/reports/summary', 'inspections.report-summary', p('quality.inspection.report'), inspectionReports.report('summary')],
     ['GET', '/inspections/reports/summary/export', 'inspections.report-summary-export', p('quality.inspection.export'), inspectionReports.exportReport('summary')],
+    ['GET', '/inspections/reports/suppliers', 'inspections.suppliers', p('quality.inspection.report'), suppliers.show],
+    ['GET', '/inspections/reports/suppliers/export', 'inspections.suppliers-export', p('quality.inspection.export'), suppliers.exportCsv],
     ['POST', '/inspections', 'inspections.store', p('quality.inspection.create'), inspection.store],
     ['GET', '/inspections/:id', 'inspections.show', p('quality.inspection.read'), inspection.show],
     ['POST', '/inspections/:id', 'inspections.update', p('quality.inspection.update'), inspection.update],
@@ -147,6 +153,10 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/ncrs/:id/review', 'ncrs.review', p('quality.ncr.review'), ncr.act('review')],
     ['POST', '/ncrs/:id/disposition', 'ncrs.disposition', p('quality.ncr.disposition'), ncr.act('disposition')],
     ['POST', '/ncrs/:id/close', 'ncrs.close', p('quality.ncr.close'), ncr.act('close')],
+    ['POST', '/inspections/:id/results', 'inspections.results', p('quality.inspection.update'), sheet.saveResults],
+    ['POST', '/inspections/:id/hold', 'inspections.hold', p('quality.inspection.update'), sheet.hold],
+    ['POST', '/ncrs/:id/hold', 'ncrs.hold', p('quality.ncr.disposition'), goods.hold],
+    ['POST', '/ncrs/:id/capa', 'ncrs.capa', p('quality.capa.create'), goods.openCapa],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

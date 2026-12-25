@@ -148,7 +148,7 @@ async function form(
     'quality::capa-actions/form',
     {
       record: record ?? null,
-      title: record ? record.subject : 'Yeni dÖF aksiyonu',
+      title: record ? record.subject : 'Yeni DÖF aksiyonu',
       number: record ? record.subject : '',
       values,
       options: {

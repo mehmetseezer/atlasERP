@@ -1,0 +1,33 @@
+{{-- Kalite · Uygunsuzluktaki malın yeri, sıradaki adım ve DÖF --}}
+@component('ui::components/accordion', { title: 'Mal ve DÖF', open: true })
+  @if(goods.place)
+    <p style="margin: 0 0 12px">{{ goods.place }}</p>
+  @end
+  @if(goods.next)
+    @!component('ui::components/alert', { variant: 'info', message: goods.next, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end">
+    @if(goods.inspection)
+      @!component('ui::components/button', { href: goods.inspection, variant: 'secondary', icon: 'ti ti-zoom-check', text: 'Muayeneyi aç' })
+    @end
+    @if(goods.capa)
+      @!component('ui::components/button', { href: goods.capa, variant: 'secondary', icon: 'ti ti-refresh-alert', text: 'DÖF kaydını aç' })
+    @end
+    @if(goods.canOpenCapa)
+      <form method="POST" action="{{ goods.links.capa }}" data-turbo="false">
+        {{ csrfField() }}
+        @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-refresh-alert', text: 'DÖF başlat' })
+      </form>
+    @end
+    @if(goods.canHold)
+      <form method="POST" action="{{ goods.links.hold }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end">
+        {{ csrfField() }}
+        @if(goods.warehouses)
+          @!component('ui::components/select', { id: 'hold-warehouse', name: 'warehouseId', label: 'Malın deposu', options: goods.warehouses, required: true })
+        @end
+        @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-lock', text: 'Karantinaya al' })
+      </form>
+    @end
+  </div>
+@end

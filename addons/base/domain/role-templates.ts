@@ -129,7 +129,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     description: 'Stok hareketleri, sevk, mal kabul ve sayım; ürün okuma.',
     modules: ['stock'],
     allow: [...COMMON, 'contacts.partner.read', 'product.product.read', 'stock.*.*', 'purchase.order.receive'],
-    deny: ['stock.valuation.*', 'stock.order.request', 'stock.production.post'],
+    deny: ['stock.valuation.*', 'stock.order.request', 'stock.production.post', 'stock.quarantine.post'],
   },
   {
     name: 'Üretim planlamacı',
@@ -181,6 +181,35 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
       'maintenance.work-order.resume',
       'maintenance.work-order.complete',
       'maintenance.work-order.execute',
+    ],
+  },
+  {
+    name: 'Kalite sorumlusu',
+    description: 'Kontrol planı, muayene, uygunsuzluk kararı, karantina, DÖF ve kalite raporları.',
+    modules: ['quality'],
+    allow: [...COMMON, 'base.company.read', 'contacts.partner.read', ...CATALOG_READ, ...STOCK_READ, 'stock.transfer.read', 'stock.quarantine.post', 'manufacturing.workcenter.read', 'quality.*.*'],
+  },
+  {
+    name: 'Kalite kontrolcü',
+    description: 'Muayene yapar, ölçüm girer, kabul ya da ret verir; uygunsuzluk bildirir ve kendi DÖF aksiyonunu tamamlar.',
+    modules: ['quality'],
+    allow: [
+      'base.master-data.read',
+      'base.company.read',
+      'contacts.partner.read',
+      'product.product.read',
+      'stock.move.read',
+      'stock.transfer.read',
+      'stock.quarantine.post',
+      'quality.*.read',
+      'quality.inspection.create',
+      'quality.inspection.update',
+      'quality.inspection.start',
+      'quality.inspection.accept',
+      'quality.inspection.reject',
+      'quality.ncr.create',
+      'quality.ncr.update',
+      'quality.capa-action.complete',
     ],
   },
   {
@@ -261,7 +290,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ]

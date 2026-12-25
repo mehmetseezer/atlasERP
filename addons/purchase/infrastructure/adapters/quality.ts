@@ -1,7 +1,7 @@
 /**
  * quality olayı (Modül Kitapçığı 28 iş kuralı 8: tedarikçi red oranı, dönem ve adet bazında
- * quality.supplier-score-updated.v1). quality henüz yazılmadı: beklenen biçim burada tanımlıdır ve
- * quality bu biçimde, dönemin güncel toplamıyla yayımlamalıdır. Uygulama katmanı değişmez.
+ * quality.supplier-score-updated.v1). quality olayı dönemin güncel toplamıyla yayımlar; isteğe bağlı bir
+ * modül olduğu için beklenen biçim burada tanımlıdır.
  */
 import { defineEvent } from '@atlas/sdk'
 import type { InboundQualityScore } from '../../application/scores.ts'

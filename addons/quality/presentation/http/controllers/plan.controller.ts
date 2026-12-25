@@ -6,6 +6,7 @@ import {
   DeletePlan,
   GetPlan,
   PagePlans,
+  GetPlanDefaults,
   UpdatePlan,
   PlanTriggerOptions,
   PlanSamplingOptions,
@@ -18,6 +19,7 @@ import {
 } from '../../../contracts/index.ts'
 import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './plan-line.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
 
 const PREFIX = 'plans'
 const can = (ctx: HttpRequestContext) =>
@@ -147,6 +149,7 @@ async function form(
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [productProductChoices, productCategoryChoices, contactsPartnerChoices, aqlTableChoices, baseUserChoices] = await Promise.all([productProductOptions(ctx), productCategoryOptions(ctx), contactsPartnerOptions(ctx), aqlTableOptions(ctx), baseUserOptions(ctx)])
   const editable = record ? canUpdate : canCreate
+  const workcenters = await outsideOptions(ctx, 'workcenter', values.workcenterId)
   const panels = record ? await ctx.panels(PlanPanel, { planId: record.id }) : []
   return respond.view(
     'quality::plans/form',
@@ -157,6 +160,7 @@ async function form(
       values,
       options: {
         trigger: PlanTriggerOptions,
+        workcenterId: workcenters,
         productId: withCurrent(productProductChoices, values.productId),
         categoryId: withCurrent(productCategoryChoices, values.categoryId),
         supplierId: withCurrent(contactsPartnerChoices, values.supplierId),
@@ -248,14 +252,18 @@ const inputOf = (v: Values) =>
   }) as PlanDocumentInput
 
 /** Yeni kayıt formunda dolu gelen değerler */
-const defaults = (): Partial<Values> => ({
-  trigger: 'receipt',
-  sampling: 'fixed',
-  blocksShipment: 'true',
-  active: 'true',
-})
+const defaults = async (ctx: HttpRequestContext): Promise<Partial<Values>> => {
+  const { defaultSampling, blockShipment } = await ctx.queries.ask(GetPlanDefaults, {})
+  return {
+    trigger: 'receipt',
+    sampling: defaultSampling,
+    ...(defaultSampling === 'fixed' ? { sampleValue: '5' } : {}),
+    blocksShipment: blockShipment ? 'true' : '',
+    active: 'true',
+  }
+}
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})
+export const create = async (ctx: HttpRequestContext) => form(ctx, undefined, await defaults(ctx), {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = { ...read(ctx), custom: await customInput(ctx) }

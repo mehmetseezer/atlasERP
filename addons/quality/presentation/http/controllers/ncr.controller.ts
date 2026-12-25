@@ -23,6 +23,8 @@ import {
   type NcrInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
+import { goodsView } from './ncr-goods.view.ts'
 
 const PREFIX = 'ncrs'
 const can = (ctx: HttpRequestContext) =>
@@ -196,6 +198,7 @@ async function form(
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [ncrTypeChoices, productVariantChoices, contactsPartnerChoices, baseUserChoices, capaChoices, inspectionChoices] = await Promise.all([ncrTypeOptions(ctx), productVariantOptions(ctx), contactsPartnerOptions(ctx), baseUserOptions(ctx), capaOptions(ctx), inspectionOptions(ctx)])
+  const warehouses = await outsideOptions(ctx, 'warehouse', record?.warehouseId)
   const open = !record || (NcrMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   return respond.view(
@@ -217,10 +220,12 @@ async function form(
         disposition: NcrDispositionOptions,
       },
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { inspectionId: optionLabel(inspectionChoices, record.inspectionId), warehouseId: record.warehouseId, held: record.held ? 'Evet' : 'Hayır', serials: record.serials, disposition: optionLabel(NcrDispositionOptions, record.disposition), dispositionNote: record.dispositionNote, cost: money(record.cost), closedOn: dmy(record.closedOn) } : {},
+      system: record ? { inspectionId: optionLabel(inspectionChoices, record.inspectionId), warehouseId: optionLabel(warehouses ?? [], record.warehouseId), held: record.held ? 'Evet' : 'Hayır', serials: record.serials, disposition: optionLabel(NcrDispositionOptions, record.disposition), dispositionNote: record.dispositionNote, cost: money(record.cost), closedOn: dmy(record.closedOn) } : {},
+      locked: !!record && isLocked(record),
+      goods: record ? await goodsView(ctx, record, warehouses) : null,
       asking: null,
       askValues: record ? askValues(record) : {},
-      deletable: !!record && canDelete && record.status === NcrMachine.initial,
+      deletable: !!record && canDelete && record.status === NcrMachine.initial && !isLocked(record),
       ...flow,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
@@ -250,6 +255,17 @@ const valuesOf = (d: NcrDto): Values => ({
   capaId: d.capaId ?? '',
   description: d.description,
 })
+
+/** Muayeneden gelen ya da karantinadaki malın bilgisi değişmez; formda kapalı alanların değeri kayıttan alınır. */
+const isLocked = (d: NcrDto) => d.inspectionId !== null || d.held
+const lockedValues = (d: NcrDto): Partial<Values> => {
+  if (!isLocked(d)) return {}
+  const { sourceType, sourceRef, variantId, lotNo, qty, supplierId } = valuesOf(d)
+  return { sourceType, sourceRef, variantId, lotNo, qty, supplierId }
+}
+
+/** Karantina ve DÖF formlarının hatası kayıt ekranında gösterilir. */
+export const showFailure = (ctx: HttpRequestContext, record: NcrDto, failure: FormFailure) => form(ctx, record, valuesOf(record), { failure }, 422)
 
 const read = (ctx: HttpRequestContext): Values => ({
   subject: str(ctx.body.subject),
@@ -314,7 +330,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetNcr, { id: ctx.params.id! })
-  const v = { ...read(ctx), custom: await customInput(ctx) }
+  const v = { ...read(ctx), ...lockedValues(record), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdateNcr, {
       ...inputOf(v),

@@ -22,6 +22,8 @@ import {
   type InspectionInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
+import { sheetView } from './inspection-sheet.view.ts'
 
 const PREFIX = 'inspections'
 const can = (ctx: HttpRequestContext) =>
@@ -181,11 +183,12 @@ async function form(
   ctx: HttpRequestContext,
   record: InspectionDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> } },
+  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> }; typed?: Readonly<Record<string, unknown>> },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
   const [planChoices, productVariantChoices, contactsPartnerChoices, baseUserChoices] = await Promise.all([planOptions(ctx), productVariantOptions(ctx), contactsPartnerOptions(ctx), baseUserOptions(ctx)])
+  const warehouses = await outsideOptions(ctx, 'warehouse', values.warehouseId)
   const open = !record || (InspectionMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   const panels = record ? await ctx.panels(InspectionPanel, { inspectionId: record.id, status: record.status }) : []
@@ -193,7 +196,7 @@ async function form(
     'quality::inspections/form',
     {
       record: record ?? null,
-      title: record ? record.lotNo : 'Yeni muayene',
+      title: record ? optionLabel(productVariantChoices, record.variantId) || record.number : 'Yeni muayene',
       number: record ? record.number : '',
       values,
       options: {
@@ -201,12 +204,15 @@ async function form(
         variantId: withCurrent(productVariantChoices, values.variantId),
         supplierId: withCurrent(contactsPartnerChoices, values.supplierId),
         inspectorId: withCurrent(baseUserChoices, values.inspectorId),
+        warehouseId: warehouses,
       },
+      locked: !!record && isLocked(record),
+      sheet: record ? await sheetView(ctx, record, extra.typed) : null,
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { trigger: optionLabel(InspectionTriggerOptions, record.trigger), sourceType: record.sourceType, sourceId: record.sourceId, sourceNo: record.sourceNo, blocksShipment: record.blocksShipment ? 'Evet' : 'Hayır', held: record.held ? 'Evet' : 'Hayır', serials: record.serials, sampleSize: record.sampleSize === null ? '' : String(record.sampleSize), acceptNumber: record.acceptNumber === null ? '' : String(record.acceptNumber), qtyAccepted: num(record.qtyAccepted), qtyRejected: num(record.qtyRejected), rejectedSerials: record.rejectedSerials, decidedOn: dmy(record.decidedOn), decisionNote: record.decisionNote } : {},
+      system: record ? { trigger: optionLabel(InspectionTriggerOptions, record.trigger), sourceNo: record.sourceNo, blocksShipment: record.blocksShipment ? 'Evet' : 'Hayır', held: record.held ? 'Evet' : 'Hayır', serials: record.serials, sampleSize: record.sampleSize === null ? '' : String(record.sampleSize), acceptNumber: record.acceptNumber === null ? '' : String(record.acceptNumber), qtyAccepted: num(record.qtyAccepted), qtyRejected: num(record.qtyRejected), rejectedSerials: record.rejectedSerials, decidedOn: dmy(record.decidedOn), decisionNote: record.decisionNote } : {},
       asking: null,
       askValues: record ? askValues(record) : {},
-      deletable: !!record && canDelete && record.status === InspectionMachine.initial,
+      deletable: !!record && canDelete && record.status === InspectionMachine.initial && !isLocked(record),
       ...flow,
       panels,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
@@ -232,6 +238,18 @@ const valuesOf = (d: InspectionDto): Values => ({
   inspectorId: d.inspectorId ?? '',
   notes: d.notes,
 })
+
+/** Belgeden açılan ya da karantinadaki muayenenin malı değişmez; formda kapalı alanların değeri kayıttan alınır. */
+const isLocked = (d: InspectionDto) => d.sourceType !== '' || d.held
+const lockedValues = (d: InspectionDto): Partial<Values> => {
+  if (!isLocked(d)) return {}
+  const { planId, variantId, lotNo, qtyReceived, supplierId, warehouseId } = valuesOf(d)
+  return { planId, variantId, lotNo, qtyReceived, supplierId, warehouseId }
+}
+
+/** Ölçüm ve karantina formlarının hatası kayıt ekranında gösterilir; girilen ölçümler korunur. */
+export const showFailure = (ctx: HttpRequestContext, record: InspectionDto, failure: FormFailure, typed?: Readonly<Record<string, unknown>>) =>
+  form(ctx, record, valuesOf(record), { failure, ...(typed ? { typed } : {}) }, 422)
 
 const read = (ctx: HttpRequestContext): Values => ({
   planId: str(ctx.body.planId),
@@ -280,7 +298,7 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetInspection, { id: ctx.params.id! })
-  const v = { ...read(ctx), custom: await customInput(ctx) }
+  const v = { ...read(ctx), ...lockedValues(record), custom: await customInput(ctx) }
   try {
     await ctx.commands.dispatch(UpdateInspection, {
       ...inputOf(v),
@@ -297,7 +315,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetInspection, { id: ctx.params.id! })
   return respond.view('quality::inspections/delete', {
     record,
-    title: record.lotNo,
+    title: record.number,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

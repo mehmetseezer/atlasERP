@@ -80,3 +80,25 @@ export interface SourceInspectionDto {
 }
 /** İzin: quality.inspection.read. Kaynak belgenin (`stock.transfer`, `manufacturing.work-order`) muayeneleri. */
 export const GetInspectionStatusBySource = defineQuery<{ readonly sourceType: string; readonly sourceId: string }, SourceInspectionDto[]>('quality.get-inspection-status-by-source.v1')
+
+/** Başka modüllerin seçim listeleri; `installed: false` ise o modül kurulu değildir ve alan gösterilmez. */
+export type OutsideSource = 'warehouse' | 'workcenter'
+export interface OutsideChoicesDto {
+  readonly installed: boolean
+  readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>
+}
+/** İzin: quality.workspace.read */
+export const ListOutsideChoices = defineQuery<{ readonly source: OutsideSource }, OutsideChoicesDto>('quality.list-outside-choices.v1')
+
+export interface SupplierQualityDto {
+  readonly supplierId: string
+  readonly inspections: number
+  readonly qtyInspected: string
+  readonly qtyRejected: string
+  /** Yüzde, iki ondalık */
+  readonly rejectRate: string
+  /** Milyonda ret */
+  readonly ppm: number
+}
+/** İzin: quality.inspection.report. Karar tarihine göre giriş muayeneleri; red oranı yüksek olan önce. */
+export const RunSupplierQuality = defineQuery<{ readonly from: string; readonly to: string }, SupplierQualityDto[]>('quality.run-supplier-quality.v1')
