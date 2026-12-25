@@ -1,0 +1,20 @@
+{{--
+  Atlas v4 — Toplu işlemde yapılamayan kayıtlar (ADR-0023).
+  Props: done (yapılan sayısı), failed [{ label, href, message }]
+--}}
+@let(done = $props.get('done') || 0)
+@let(failed = $props.get('failed') || [])
+@!component('ui::components/alert', { variant: 'warning', message: (done ? done + ' kayıtta işlem yapıldı, ' : '') + failed.length + ' kayıtta yapılamadı.', layout: 'singleline' })
+<div style="height: 12px"></div>
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kayıt</th>
+    <th scope="col">Neden</th>
+  @end
+  @each(f in failed)
+    <tr>
+      <td><a href="{{ f.href }}">{{ f.label }}</a></td>
+      <td>{{ f.message }}</td>
+    </tr>
+  @end
+@end

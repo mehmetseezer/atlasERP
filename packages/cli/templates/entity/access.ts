@@ -9,7 +9,7 @@
  *   panels   kayıtların başka modülün ekranındaki paneli
  */
 import type { Listener } from '../../src/access.ts'
-import type { Field } from '../../src/fields.ts'
+import { openFields, type Field } from '../../src/fields.ts'
 import { q } from '../../src/naming.ts'
 import { APPROVAL_PENDING } from '../../src/machine.ts'
 import {
@@ -28,6 +28,8 @@ import {
   relationTargets,
   selectOptions,
   signalName,
+  teamsImport,
+  teamsParam,
   visibleName,
   visibleRows,
   type EntityContext,
@@ -122,7 +124,7 @@ export function linksApplication(c: EntityContext): string {
  */
 ${kernel}import { ${lookups ? 'ID, ' : ''}InputReader, type QueryHandlerRegistration${lookups ? ', type ScopedTable' : ''} } from '@atlas/sdk'
 import { ${[...(lookups ? [linkedQuery(c)] : []), ...(choices ? [choicesQuery(c)] : [])].join(', ')} } from '../contracts/index.ts'
-${lookups ? (c.features.owner ? `import { ${visibleName(c)}, type ${c.pascal}Row } from './${c.name}.ts'\n` : `import type { ${c.pascal}Row } from './${c.name}.ts'\n`) : ''}
+${lookups ? (c.features.owner ? `import { ${visibleName(c)}, ${teamsImport(c)}type ${c.pascal}Row } from './${c.name}.ts'\n` : `import type { ${c.pascal}Row } from './${c.name}.ts'\n`) : ''}
 ${
   choices
     ? `export interface LinkOption {
@@ -141,7 +143,7 @@ ${[
 
 const READ = { permission: ${q(`${c.module.id}.${c.name}.read`)} } as const
 
-export function ${c.camel}LinkQueryHandlers(${lookups ? `table: ScopedTable<${c.pascal}Row>, ` : ''}links: ${c.pascal}Links) {
+export function ${c.camel}LinkQueryHandlers(${lookups ? `table: ScopedTable<${c.pascal}Row>, ` : ''}links: ${c.pascal}Links${lookups ? teamsParam(c) : ''}) {
 ${
   choices
     ? `  const choices: QueryHandlerRegistration<{ source: ${c.pascal}LinkSource }, LinkOption[]> = {
@@ -364,7 +366,8 @@ export async function apply${c.pascal}Step(
 export function actionsAdapter(c: EntityContext): string {
   const { approvals, calls } = c.access
   const number = c.fields.find((f) => f.type === 'number') ?? c.fields.find((f) => f.type === 'code' && f.required)
-  const title = c.fields.find((f) => f.type === 'text' && f.name === 'name') ?? c.fields.find((f) => f.type === 'text')
+  const texts = openFields(c.fields).filter((f) => f.type === 'text')
+  const title = texts.find((f) => f.name === 'name') ?? texts[0]
   const amounts = approvals.filter((a) => a.amount)
   const today = calls.some((x) => x.usesToday)
   const imports = contractImports(c, [
@@ -696,7 +699,7 @@ ${expected.map((x) => `    [${x.map((v) => q(v!)).join(', ')}],`).join('\n')}
 
 const panelFields = (c: EntityContext): Field[] => {
   const key = c.fields.find((f) => f.type === 'number') ?? c.fields.find((f) => f.type === 'code')
-  const rest = c.fields.filter((f) => f !== key && !['textarea', 'relation', 'secret'].includes(f.type))
+  const rest = openFields(c.fields).filter((f) => f !== key && !['textarea', 'relation', 'secret'].includes(f.type))
   return [...(key ? [key] : []), ...rest].slice(0, 4)
 }
 const panelQuery = (c: EntityContext) => `Find${c.pluralPascal}ForPanel`
@@ -727,7 +730,7 @@ export function panelsApplication(c: EntityContext): string {
  * infrastructure/adapters/${c.name}-panels.ts, görünüm resources/views/${c.plural}/_panel.edge içindedir.
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
-${contracts.length ? `import { ${contracts.join(', ')} } from '../contracts/index.ts'\n` : ''}import { to${c.pascal}, ${c.features.owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
+${contracts.length ? `import { ${contracts.join(', ')} } from '../contracts/index.ts'\n` : ''}import { to${c.pascal}, ${c.features.owner ? `${visibleName(c)}, ` : ''}${teamsImport(c)}type ${c.pascal}Row } from './${c.name}.ts'
 ${lines ? `import { with${c.pascal}Totals, type ${lineRow(c)} } from './${c.lines!.entity.name}.ts'\n` : ''}
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { ${names.map((n) => `${n}: ${q(c.fields.find((f) => f.name === n)!.column)}`).join(', ')} } as const
@@ -748,7 +751,7 @@ ${has('date') ? "\nconst dmy = (iso: string | null) => (iso ? iso.split('-').rev
 /** Panelde en çok bu kadar kayıt görünür; en yeniler önce. */
 const LIMIT = 20
 
-export function ${c.camel}PanelQueryHandlers(table: ScopedTable<${c.pascal}Row>${lines ? `, lines: ScopedTable<${lineRow(c)}>` : ''}) {
+export function ${c.camel}PanelQueryHandlers(table: ScopedTable<${c.pascal}Row>${lines ? `, lines: ScopedTable<${lineRow(c)}>` : ''}${teamsParam(c)}) {
   const rows: QueryHandlerRegistration<{ field: PanelField; value: string }, ${c.pascal}PanelRow[]> = {
     query: ${panelQuery(c)},
     access: { permission: ${q(`${c.module.id}.${c.name}.read`)} },

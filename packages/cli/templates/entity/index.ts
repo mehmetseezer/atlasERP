@@ -12,7 +12,9 @@ import {
   isNumeric,
   isTextual,
   keyField,
+  fieldAction,
   isUser,
+  openFields,
   ME,
   outOfRange,
   rangeText,
@@ -36,7 +38,12 @@ import {
   hasAfter,
   hasAsks,
   hasSignals,
+  guardedFields,
+  hasGuarded,
   hidden,
+  mapShown,
+  shownName,
+  withheldName,
   foreignImports,
   editableStates,
   hasRequired,
@@ -58,6 +65,9 @@ import {
   selectType,
   selects,
   sequenceName,
+  teamsArg,
+  teamsParam,
+  teamsType,
   totalsOf,
   transitionCommand,
   transitionsTable,
@@ -277,7 +287,7 @@ ${dto}${m ? `\n  readonly status: ${statusType(c)}` : ''}${
       : ''
   }${totalsOf(c)
     .map((t) => `\n  /** ${t.label} */\n  readonly ${t.name}: string`)
-    .join('')}${measureMembers(c)}
+    .join('')}${measureMembers(c)}${hasGuarded(c) ? '\n  /** Görme izni olmadığı için boş dönen alanlar */\n  readonly withheld: readonly string[]' : ''}
   readonly version: number
   readonly createdAt: string
   readonly updatedAt: string
@@ -493,7 +503,8 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   // Durumsuz belge kaydedilince kesindir; tamlık denetimi kayıtta, durumlu belgede geçişte yapılır.
   const checkOnSave = !!L && !m
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
-  const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields
+  const guarded = hasGuarded(c)
+  const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields || guarded
   const given = givenName(c)
   const mine = refs.filter(ownFieldOf(c))
   // Düğmenin sorduğu bağlantı da aynı denetimden geçer.
@@ -593,7 +604,10 @@ ${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before
         `\n      if (input.${f.name} === before.id)\n        throw new ValidationError('Geçersiz girdi', [{ path: ${q(f.name)}, message: 'kayıt kendisine bağlanamaz' }])`
     )
     .join('')
-  const result = (row: string) => (L ? `detail(lines, ${row})` : `to${c.pascal}(${row})`)
+  const result = (row: string) => {
+    const full = L ? `detail(lines, ${row})` : `to${c.pascal}(${row})`
+    return guarded ? `(await ${shownName(c)}(ctx))(${L ? 'await ' : ''}${full})` : full
+  }
   const stepInput = asks ? 'StepInput' : '{ id: string; version: number }'
   const now = asks ? 'current' : 'before'
   const machineHelpers = m
@@ -626,7 +640,7 @@ function assertDeletable(row: ${c.pascal}Row) {
 function transition(
   table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}${actions ? `\n  actions: ${c.pascal}Actions,` : ''}${askedRefs.length ? `\n  refs: ${c.pascal}Refs,` : ''}
   command: CommandHandlerRegistration<${stepInput}, ${detailType(c)}>['command'],
-  id: (typeof ${machineName(c)}.transitions)[number]['id']
+  id: (typeof ${machineName(c)}.transitions)[number]['id']${c.features.team ? `,\n  teams: ${teamsType(c)}` : ''}
 ): CommandHandlerRegistration<${stepInput}, ${detailType(c)}> {
   const step = ${machineName(c)}.transitions.find((t) => t.id === id)!
   return {
@@ -678,7 +692,7 @@ import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : '
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
   InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}
-  type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
+  type CommandHandlerRegistration,${step || c.features.owner || guarded ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
 } from '@atlas/sdk'
@@ -716,7 +730,7 @@ ${helpers.join('\n')}
 export function to${c.pascal}(r: ${c.pascal}Row): ${c.pascal}Dto {
   return {
     id: r.id,
-${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${hasApproval(c) ? '\n    approvalRequestId: r.approval_request_id,\n    approvalNote: r.approval_note,' : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}${measureValues(c)}
+${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n    status: r.status as ${statusType(c)},` : ''}${hasApproval(c) ? '\n    approvalRequestId: r.approval_request_id,\n    approvalNote: r.approval_note,' : ''}${totals.map((t) => `\n    ${t.name}: r.${t.column} ?? '0',`).join('')}${measureValues(c)}${hasGuarded(c) ? '\n    withheld: [],' : ''}
     version: r.version,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -737,12 +751,12 @@ ${secrets.length ? '/** Maskeli gelen gizli alanda kayıttaki değer korunur. */
 ${columns}
 })
 ${customReader(c)}${unique}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
-export function ${c.camel}QueryHandlers(${handlerParams}) {
+export function ${c.camel}QueryHandlers(${handlerParams}${teamsParam(c)}) {
   const list: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: List${c.pluralPascal},
     access: READ,
-    async handle(${c.features.owner ? '_input, ctx' : ''}) {
-      return (await ${totals.length ? `with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find({}, { orderBy: ${order} })`)})` : c.features.owner ? `table.find({}, { orderBy: ${order} })).filter(await ${visibleName(c)}(ctx)` : `table.find({}, { orderBy: ${order} })`}).map(to${c.pascal})
+    async handle(${c.features.owner || guarded ? '_input, ctx' : ''}) {
+      return (await ${totals.length ? `with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find({}, { orderBy: ${order} })`)})` : c.features.owner ? `table.find({}, { orderBy: ${order} })).filter(await ${visibleName(c)}(ctx${teamsArg(c)})` : `table.find({}, { orderBy: ${order} })`}).map(to${c.pascal})${mapShown(c)}
     },
   }
 ${pageHandler(c, order)}  const get: QueryHandlerRegistration<{ id: string }, ${detailType(c)}> = {
@@ -754,7 +768,7 @@ ${pageHandler(c, order)}  const get: QueryHandlerRegistration<{ id: string }, ${
       r.done()
       return { id }
     },
-    async handle(input${c.features.owner ? ', ctx' : ''}) {
+    async handle(input${c.features.owner || guarded ? ', ctx' : ''}) {
       const row = await table.findOne({ id: input.id })
       if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       return ${result('row')}
@@ -763,7 +777,7 @@ ${pageHandler(c, order)}  const get: QueryHandlerRegistration<{ id: string }, ${
   return [list${paged(c) ? ', page' : ''}, get]
 }
 
-export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, refs: ${c.pascal}Refs` : ''}${lineRefs ? `, lineRefs: ${L!.pascal}Refs` : ''}${actions ? `, actions: ${c.pascal}Actions` : ''}) {
+export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, refs: ${c.pascal}Refs` : ''}${lineRefs ? `, lineRefs: ${L!.pascal}Refs` : ''}${actions ? `, actions: ${c.pascal}Actions` : ''}${teamsParam(c)}) {
   const create: CommandHandlerRegistration<${commandInput(c)}, ${detailType(c)}> = {
     command: Create${c.pascal},
     access: CREATE,
@@ -888,7 +902,7 @@ ${
 
 `
     : ''
-}  return [create, update, remove${secrets.length ? ', reveal' : ''}${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${askedRefs.length ? 'refs, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+}  return [create, update, remove${secrets.length ? ', reveal' : ''}${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${askedRefs.length ? 'refs, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)}${teamsArg(c)})`).join('') : ''}]
 }
 `
 }
@@ -979,7 +993,8 @@ export function controller(c: EntityContext): string {
   const m = c.machine
   const M = machineName(c)
   const targets = relationTargets(c)
-  const listTargets = targets.filter((r) => listed.some((f) => c.relations[f.name]?.key === r.key))
+  const bulkAsked = askingSteps(c).filter((t) => c.features.bulk.includes(t.id)).flatMap((t) => asksOf(c, t.id))
+  const listTargets = targets.filter((r) => [...listed, ...bulkAsked].some((f) => c.relations[f.name]?.key === r.key))
   const ownImports = new Set(targets.filter((r) => !r.module).map((r) => r.listQuery))
   const choices = selects(c).length > 0 || targets.length > 0
   const listChoices = [...listed, ...system].some((f) => f.type === 'select' || f.type === 'relation')
@@ -1049,12 +1064,87 @@ const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
     if (f.type === 'int') return `...(v.${f.name} ? { ${f.name}: Number(v.${f.name}) } : {})`
     return `...(v.${f.name} ? { ${f.name}: v.${f.name} } : {})`
   }
+  const guards = [...Map.groupBy(guardedFields(c), (f) => f.permission!)]
+  const guardHelper = guards.length
+    ? `
+/** Görme izni olmayan alanlar ekranda ve dışa aktarmada yer almaz; değerlerini sorgu zaten boş döner. */
+export async function ${withheldName(c)}(ctx: Pick<HttpRequestContext, 'can'>): Promise<readonly string[]> {
+  const out: string[] = []
+${guards.map(([id, list]) => `  if (!(await ctx.can(${q(perm(c, fieldAction(id)))}))) out.push(${list.map((f) => q(f.name)).join(', ')})`).join('\n')}
+  return out
+}
+`
+    : ''
+  const bulk = c.features.bulk
+  const bulkAsks = askingSteps(c).filter((t) => bulk.includes(t.id))
+  const bulkHelper = bulk.length
+    ? `
+/** Listede seçilen kayıtlarda çalışan işlemler (ADR-0023) ve hangi kayıtta yapılabildikleri */
+const BULK = [
+${bulk
+  .map((id) => {
+    const step = m?.transitions.find((t) => t.id === id)
+    const ready = step ? `(d) => [${step.from.map(q).join(', ')}].includes(d.status)` : m ? `(d) => d.status === ${M}.initial` : '() => true'
+    return `  { id: ${q(id)}, text: ${q(step?.label ?? 'Sil')}, icon: ${q(step ? 'ti ti-arrow-right' : 'ti ti-trash')}, danger: ${!step}, ready: ${ready} },`
+  })
+  .join('\n')}
+] as const satisfies ReadonlyArray<{ id: string; text: string; icon: string; danger: boolean; ready: (d: ${c.pascal}Dto) => boolean }>
+type BulkId = (typeof BULK)[number]['id']
+
+/** İzni olan işlemler; izin tekli düğmeyle aynıdır. */
+async function bulkActions(ctx: HttpRequestContext) {
+  const allowed = await Promise.all(BULK.map((b) => ctx.can(\`${c.module.id}.${c.name}.\${b.id}\`)))
+  return BULK.filter((_b, i) => allowed[i]).map((b) => ({ ...b, modal: \`bulk_\${b.id.replaceAll('-', '_')}\`, href: ctx.url(\`\${PREFIX}.bulk-\${b.id}\`), back: listState(ctx.query) }))
+}
+type BulkAction = Awaited<ReturnType<typeof bulkActions>>[number]
+/** Satırın seçim kutusu: yapılabilen işlemler; hiçbiri yoksa kutu çıkmaz. */
+const pickOf = (d: ${c.pascal}Dto, actions: readonly BulkAction[]) => ({ version: d.version, bulk: actions.filter((b) => b.ready(d)).map((b) => b.id).join(' ') })
+
+/** Seçilen her kayıt tekli düğmenin komutuyla, kendi işleminde çalışır; yapılamayanlar nedeniyle gösterilir. */
+export function bulk(action: BulkId) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {${
+        bulkAsks.length
+          ? `
+    // Boş bırakılan isteğe bağlı bilgi kayıtları değiştirmez.
+    const asked = Object.fromEntries((action in ASKS ? ASKS[action as TransitionId]! : []).map((name) => [name, str(ctx.body[name])] as const).filter(([, v]) => v))`
+          : ''
+      }
+    const run = (p: BulkPick) => ${(() => {
+      const remove = `ctx.commands.dispatch(Delete${c.pascal}, { id: p.id })`
+      const step = `ctx.commands.dispatch(TRANSITIONS[action], { ...p${bulkAsks.length ? ', ...asked' : ''} })`
+      return bulk.length === 1 ? (bulk[0] === 'delete' ? remove : step) : bulk.includes('delete') ? `(action === 'delete' ? ${remove} : ${step})` : step
+    })()}
+    const { done, failed } = await runBulk(bulkPicks(ctx.body), run${bulkAsks.length ? `, { ${[...new Map(bulkAsks.flatMap((t) => asksOf(c, t.id)).map((f) => [f.name, f.label])).entries()].map(([n, l]) => `${n}: ${q(l)}`).join(', ')} }` : ''})
+    const back = new URLSearchParams(listState(Object.fromEntries(new URLSearchParams(str(ctx.body.back)))))
+    if (done) back.set('done', String(done))
+    const list = \`\${ctx.url(\`\${PREFIX}.index\`)}\${back.size ? \`?\${back}\` : ''}\`
+    if (!failed.length) return respond.redirect(list)
+    // Silinmiş ya da artık görünmeyen kaydın adı okunamaz.
+    const label = (id: string) => ctx.queries.ask(Get${c.pascal}, { id }).then((d) => ${title ? `[...new Set([${[...new Set([key, title].flatMap((f) => (f ? [`d.${f.name}`] : [])))].join(', ')}])].filter(Boolean).join(' · ') || id` : `d.id`}, () => id)
+    return respond.view(
+      ${q(`${c.module.id}::${c.plural}/bulk`)},
+      {
+        title: \`\${BULK.find((b) => b.id === action)!.text}: yapılamayan kayıtlar\`,
+        done,
+        failed: await Promise.all(failed.map(async (f) => ({ ...f, label: await label(f.id), href: ctx.url(\`\${PREFIX}.show\`, { id: f.id }) }))),
+        links: { index: list },
+      },
+      done ? 200 : 422
+    )
+  }
+}
+`
+    : ''
+  const askOptions = bulkAsked.flatMap((f) => (f.type === 'select' ? [`${f.name}: ${selectOptions(c, f)}`] : f.type === 'relation' ? [`${f.name}: ${relationVar(c.relations[f.name]!)}`] : []))
+  const bulkEntry = bulk.length ? `\n    bulk: actions,\n    message: bulkMessage(ctx.query),${askOptions.length ? `\n    options: { ${[...new Set(askOptions)].join(', ')} },` : ''}` : ''
+  const withheldEntry = guards.length ? `\n    withheld: await ${withheldName(c)}(ctx),` : ''
   const indexAction = () => {
     const isPaged = paged(c)
     const relations = isPaged && searchable(c).some((f) => f.type === 'relation')
     const loads = [
       ...(isPaged ? [] : [['rows', `ctx.queries.ask(List${c.pluralPascal}, {})`]]),
       ['[canCreate]', 'can(ctx)'],
+      ...(bulk.length ? [['actions', 'bulkActions(ctx)']] : []),
       ...(c.output.export ? [['reports', 'outputs(ctx)']] : []),
       ...listTargets.map((r) => [relationVar(r), `${relationName(r)}Options(ctx)`]),
     ] as Array<[string, string]>
@@ -1066,7 +1156,7 @@ const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
     ].join(', ')
     const row = (indent: string) => `({
 ${indent}  id: d.id,
-${indent}  cells: [${cells}],${m ? `\n${indent}  tone: stateTone(${M}, d.status),` : ''}
+${indent}  cells: [${cells}],${m ? `\n${indent}  tone: stateTone(${M}, d.status),` : ''}${bulk.length ? `\n${indent}  ...pickOf(d, actions),` : ''}
 ${indent}})`
     const code = c.fields.find((f) => f.type === 'code')?.name
     return `${isPaged && !relations ? `/** Hızlı süzgecin alanları */\nconst FIELDS = [\n${listFields(c).replace(/^ +/gm, '  ')}\n]\n\n` : ''}export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -1080,7 +1170,7 @@ ${read}${
           : ''
     }
   return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${code} === s.${code})),` : ''}
+    canCreate,${bulkEntry}${withheldEntry}${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${code} === s.${code})),` : ''}
 ${
   isPaged
     ? `    ...pageGrid(grid, page, ${relations ? 'fields' : 'FIELDS'}, (d) => ${row('    ')}),`
@@ -1097,7 +1187,7 @@ ${gridFields(c)}
 }`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, ${asks ? 'type CommandDefinition, ' : ''}type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${bulk.length ? 'bulkMessage, bulkPicks, ' : ''}${paged(c) ? '' : 'gridPage, '}${bulk.length ? 'listState, ' : ''}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, ${bulk.length ? 'runBulk, type BulkPick, ' : ''}${asks ? 'type CommandDefinition, ' : ''}type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
@@ -1117,7 +1207,7 @@ import {
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'
-${L ? `import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './${L.name}.ts'\n` : ''}import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(asks || inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
+${L ? `import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './${L.name}.ts'\n` : ''}import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(asks || bulk.length || inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
 
 const PREFIX = ${q(c.plural)}
 const can = (ctx: HttpRequestContext) =>
@@ -1189,7 +1279,7 @@ ${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon:
 }
 `
       : ''
-  }${viewsController(c)}${customController(c)}
+  }${guardHelper}${bulkHelper}${viewsController(c)}${customController(c)}
 
 ${indexAction()}
 
@@ -1229,7 +1319,7 @@ async function form(
       record: record ?? null,
       title: record ? ${title ? `record.${title.name}` : q(c.label)} : ${q(`Yeni ${lowerFirst(c.label)}`)},
       number: record ? ${key ? `record.${key.name}` : "''"} : '',
-      values,${
+      values,${guards.length ? `\n      withheld: await ${withheldName(c)}(ctx),` : ''}${
         choices
           ? `\n      options: {\n${c.fields
               .filter((f) => !f.readOnly || asked.has(f.name))
@@ -1393,6 +1483,7 @@ const searchable = (c: EntityContext) =>
   c.fields
     .filter((f) => f.type !== 'textarea')
     .slice(0, 6)
+    .filter((f) => !f.permission && ['text', 'code', 'number', 'relation', 'secret'].includes(f.type))
     .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type) || indexColumn(f))
 
 /** Listenin hazır görünümleri; hazır kayıtlı listede kaydı açan kişi aranmaz. */
@@ -1414,11 +1505,11 @@ function pageHandler(c: EntityContext, order: string): string {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { ${owner ? `anyOf: [await ${c.camel}Scope(ctx)], ` : ''}views: { mine: ${mine}${open} }, orderBy: ${order} },
+        { ${owner ? `anyOf: [await ${c.camel}Scope(ctx${teamsArg(c)})], ` : ''}views: { mine: ${mine}${open} }, orderBy: ${order} },
         grid,
         { ${searchable(c).map((f) => `${f.name}: ${f.type === 'secret' ? `({ term }) => [{ ${f.column}: normalizeSecret(term, ${q(f.format!)}) }]` : q(f.column)}`).join(', ')} }
       )
-      return { ...found, rows: ${totals ? `(await with${c.pascal}Totals(lines, found.rows))` : 'found.rows'}.map(to${c.pascal}) }
+      return { ...found, rows: ${totals ? `(await with${c.pascal}Totals(lines, found.rows))` : 'found.rows'}.map(to${c.pascal})${mapShown(c)} }
     },
   }
 `
@@ -1435,17 +1526,25 @@ const gridFields = (c: EntityContext) =>
     .filter((f) => f.type !== 'textarea')
     .slice(0, 6)
     .flatMap((f, i) =>
-      f.type === 'text' || f.type === 'code' || f.type === 'number' || f.type === 'relation'
+      !f.permission && (f.type === 'text' || f.type === 'code' || f.type === 'number' || f.type === 'relation')
         ? [`        { value: ${q(f.name)}, label: ${q(f.label)}, text: (r) => r.cells[${i}]! },`]
         : []
     )
     .join('\n')
 
+/** İzne bağlı alanın parçası yalnızca izni olana çizilir. */
+const guardedMarkup = (f: Field, markup: string, indent: string): string =>
+  f.permission ? `${indent}@if(!withheld.includes(${q(f.name)}))\n${indent}  ${markup}\n${indent}@end` : `${indent}${markup}`
+
 export function listView(c: EntityContext): string {
   const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
+  // Kayda bağlantı izinden bağımsız bir sütundadır.
+  const bulk = c.features.bulk
+  const grouped = c.output.export || hasViews(c) || bulk.length > 0
+  const firstShown = Math.max(0, listed.findIndex((f) => !f.permission))
   const totals = totalsOf(c)
   const head = listed
-    .map((f) => `        <th scope="col"${isNumeric(f) ? ' class="ax-num"' : ''}>${f.label}</th>`)
+    .map((f) => guardedMarkup(f, `<th scope="col"${isNumeric(f) ? ' class="ax-num"' : ''}>${f.label}</th>`, '        '))
     .join('\n')
     .concat(totals.map((t) => `\n        <th scope="col" class="ax-num">${t.label}</th>`).join(''))
     .concat(c.machine ? '\n        <th scope="col">Durum</th>' : '')
@@ -1456,8 +1555,8 @@ export function listView(c: EntityContext): string {
         : f.type === 'code' || f.type === 'date' || f.type === 'number'
           ? ' style="white-space: nowrap"'
           : ''
-      const value = i === 0 ? `<a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a>` : `{{ r.cells[${i}] }}`
-      return `          <td${cls}>${value}</td>`
+      const value = i === firstShown ? `<a href="{{ links.show(r.id) }}">{{ r.cells[${i}] || 'Aç' }}</a>` : `{{ r.cells[${i}] }}`
+      return guardedMarkup(f, `<td${cls}>${value}</td>`, '          ')
     })
     .join('\n')
     .concat(totals.map((_t, i) => `\n          <td class="ax-num">{{ r.cells[${listed.length + i}] }}</td>`).join(''))
@@ -1470,7 +1569,7 @@ export function listView(c: EntityContext): string {
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: ${q(c.pluralLabel)}, active: true }],
-    groups: ${c.output.export || hasViews(c) ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${c.output.export || hasViews(c) ? ')' : ''}${hasViews(c) ? ", { caption: 'Görünüm', items: views }" : ''}${c.output.export ? ", ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])" : ''}${c.output.export || hasViews(c) ? ']' : ''}
+    groups: ${grouped ? '[...(' : ''}canCreate ? [{ caption: 'Kayıt', items: [{ text: ${q(`Yeni ${lowerFirst(c.label)}`)}, icon: 'ti ti-plus', variant: 'primary', href: links.create }${c.seeds?.length ? ", ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])" : ''}] }] : []${grouped ? ')' : ''}${bulk.length ? ", ...(bulk.length && rows.some((r) => r.bulk) ? [{ caption: 'Seçilenler', items: bulk.map((b) => ({ text: b.text, icon: b.icon, variant: b.danger ? 'danger' : undefined, disabled: true, attributes: { 'data-bulk-button': b.id, 'x-on:click': \"$dispatch('open-modal', '\" + b.modal + \"')\" } })) }] : [])" : ''}${hasViews(c) ? ", { caption: 'Görünüm', items: views }" : ''}${c.output.export ? ", ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])" : ''}${grouped ? ']' : ''}
   })${
     c.seeds?.length
       ? `
@@ -1482,20 +1581,37 @@ export function listView(c: EntityContext): string {
       : ''
   }
   @!component('ui::components/page_header', { title: ${q(c.pluralLabel)}, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }], meta: [{ text: grid.total + ' kayıt' }] })
-  @if(grid.shown)
+${
+    bulk.length
+      ? `  @if(message)
+    @!component('ui::components/alert', { variant: 'success', message: message, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+`
+      : ''
+  }  @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')
-${head}
+${bulk.length ? '        <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" data-bulk-all /></th>\n' : ''}${head}
       @end
       @each(r in rows)
         <tr>
-${cells}
+${
+    bulk.length
+      ? `          <td class="ax-grid__check">
+            @if(r.bulk)
+              <input type="checkbox" class="ax-native-choice" name="pick_{{ r.id }}" value="{{ r.version }}" data-bulk-pick="{{ r.bulk }}" aria-label="{{ r.cells[${firstShown}] || 'Kaydı' }} seç" autocomplete="off" />
+            @end
+          </td>
+`
+      : ''
+  }${cells}
         </tr>
       @end
     @end
   @else
     @!component('ui::components/empty_state', { icon: ${q(c.icon)}, title: 'Henüz kayıt yok', description: ${q(`İlk kaydı "Yeni ${lowerFirst(c.label)}" düğmesiyle açın.`)} })
-  @end
+  @end${bulkDialogs(c)}
 @end
 `
 }
@@ -1523,6 +1639,33 @@ function askControl(step: string, f: Field): string {
       return `@!component('ui::components/input', { ${common} })`
   }
 }
+
+/** Toplu işlemlerin onay kutuları; bilgi isteyen düğme bilgiyi bir kez sorar. */
+function bulkDialogs(c: EntityContext): string {
+  if (!c.features.bulk.length) return ''
+  const asking = askingSteps(c).filter((t) => c.features.bulk.includes(t.id))
+  return `${asking.length ? "\n  @let(asked = () => '')\n  @let(askError = () => '')" : ''}
+  @each(b in bulk)
+    @component('ui::components/bulk_dialog', { ...b, csrf: csrfField() })${asking
+      .map(
+        (t) => `
+      @if(b.id === ${q(t.id)})
+${asksOf(c, t.id).map((f) => `        ${askControl(t.id, f)}`).join('\n')}
+      @end`
+      )
+      .join('')}
+    @end
+  @end`
+}
+
+/** Toplu işlemde yapılamayan kayıtlar */
+export const bulkView = (c: EntityContext): string => `{{-- ${c.module.name} · ${c.pluralLabel}: toplu işlemde yapılamayanlar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Toplu işlem', active: true }] })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)}, url: links.index }, { label: 'Toplu işlem' }] })
+  @!component('ui::components/bulk_result', { done: done, failed: failed })
+@end
+`
 
 const askModal = (step: string) => `ask_${step.replace(/-/g, '_')}`
 
@@ -1612,10 +1755,17 @@ export function formView(c: EntityContext): string {
             @!component('ui::components/input', { name: '', label: m.label, value: m.value, readonly: true, hint: 'Hesaplanır' })
           @end`
     : ''
-  const group = (title: string, fields: readonly Field[]) =>
+  const group = (title: string, fields: readonly Field[]) => {
+    if (!fields.length) return ''
+    const all = [...new Set(fields.map((f) => f.permission))]
+    const markup = groupMarkup(title, fields)
+    // Bütün alanları izne bağlı grup, izni olmayana boş başlık olarak kalmaz.
+    return all.every(Boolean) ? `        @if(![${fields.map((f) => q(f.name)).join(', ')}].every((x) => withheld.includes(x)))\n${markup}\n        @end` : markup
+  }
+  const groupMarkup = (title: string, fields: readonly Field[]) =>
     fields.length
       ? `        @component('ui::components/field_group', { title: ${q(title)} })
-${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${title === c.label ? measureInputs : ''}
+${fields.map((f) => guardedMarkup(f, formControl(f, linkHint(c, f)), '          ')).join('\n')}${title === c.label ? measureInputs : ''}
         @end`
       : ''
   return `{{-- ${c.module.name} · ${c.label} kaydı (üreten: atlas make:entity) --}}
@@ -1677,7 +1827,7 @@ ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
 }
 
 export function deleteView(c: EntityContext): string {
-  const summary = c.fields
+  const summary = openFields(c.fields)
     .filter((f) => (isTextual(f) && f.type !== 'textarea' && f.type !== 'secret') || f.type === 'number')
     .slice(0, 3)
     .map((f) => `{ label: ${q(f.label)}, value: record.${f.name} || '–' }`)

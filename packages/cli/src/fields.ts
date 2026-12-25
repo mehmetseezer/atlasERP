@@ -62,6 +62,8 @@ export interface Field {
   readonly min?: string
   readonly max?: string
   readonly showWhen?: ShowWhen
+  /** Değeri yalnızca bu izni olan görür ve değiştirir: `cost` → <modül>.<kayıt>.read-cost */
+  readonly permission?: string
 }
 
 /** Alan yalnızca başka bir alan bu değerlerden birindeyken görünür; görünmeyen alan boş kaydedilir. */
@@ -176,6 +178,27 @@ function checkShowWhen(fields: readonly Field[]): void {
   }
 }
 
+/** Alanın izni: `read-cost`. İzin adı verilen alanları birlikte açar. */
+export const fieldAction = (permission: string) => `read-${permission}`
+
+/** İzne bağlı alan kural, başlık ve hesapta kullanılmaz; boş kalması kullanıcıyı engellemez. */
+function checkPermission(fields: readonly Field[]): void {
+  for (const f of fields) {
+    if (!f.permission) continue
+    const at = `"${f.name}" izni`
+    if (!KEBAB.test(f.permission) || f.permission.length > 30) throw new FieldSpecError(`${at}: ad küçük harf ve tire olmalı (örnek: cost)`)
+    if (f.permission === 'all') throw new FieldSpecError(`${at}: "all" adı "tümünü görme" iznine ayrılmış`)
+    if (['code', 'number', 'secret', 'bool'].includes(f.type))
+      throw new FieldSpecError(`${at}: ${f.type} alanı izne bağlanamaz${f.type === 'secret' ? ' (gizli alanın kendi izni var)' : f.type === 'bool' ? ' (görünmeyen değer "Hayır" sanılır)' : ''}`)
+    if (f.required) throw new FieldSpecError(`${at}: zorunlu alan izne bağlanamaz (izni olmayan kayıt açamaz)`)
+    if (f.showWhen) throw new FieldSpecError(`${at}: koşullu alan izne bağlanamaz`)
+    if (f.default !== undefined && !f.readOnly) throw new FieldSpecError(`${at}: varsayılan değer izni olmayan kullanıcının kaydına yazılmaz; varsayılanı kaldırın`)
+    const by = fields.find((x) => x.showWhen?.field === f.name)
+    if (by) throw new FieldSpecError(`${at}: "${by.name}" alanının görünürlüğü bu alana bağlı; değer dolaylı görünür`)
+    if (fields.some((x) => x.name === 'withheld')) throw new FieldSpecError('"withheld": izne bağlı alanı olan kayıtta bu ad ayrılmış')
+  }
+}
+
 /** Oturumdaki kullanıcı varsayılanı ve bildirim alıcısı olabilen alan */
 export const isUser = (f: Pick<Field, 'type' | 'target'>) => f.type === 'relation' && f.target?.module === 'base' && f.target.entity === 'user'
 export const ME = 'me'
@@ -200,6 +223,14 @@ function checkFormat(at: string, format: string | undefined): SecretFormat {
 export function refuseSecret(at: string, f: Pick<Field, 'name' | 'type'> | undefined): void {
   if (f?.type === 'secret') throw new FieldSpecError(`${at}: gizli "${f.name}" alanı burada kullanılamaz`)
 }
+
+/** İzne bağlı ya da gizli değer, iznin denetlenmediği yere (olay, komut, rapor, düğme kutusu) taşınmaz. */
+export function refuseGuarded(at: string, f: Pick<Field, 'name' | 'type' | 'permission'> | undefined): void {
+  refuseSecret(at, f)
+  if (f?.permission) throw new FieldSpecError(`${at}: izne bağlı "${f.name}" alanı burada kullanılamaz (değer izni olmayana görünür)`)
+}
+/** Herkese açık alanlar: başlık, süzgeç, rapor ve hesap yalnızca bunlardan seçilir. */
+export const openFields = (fields: readonly Field[]) => fields.filter((f) => !f.permission)
 
 const PATTERN = /^(?:[A-Za-z0-9/_-]|\{YYYY\}|\{YY\}|\{MM\}|\{SEQ(?::[1-9])?\})+$/
 
@@ -258,6 +289,7 @@ export interface FieldInput {
   readonly min?: string
   readonly max?: string
   readonly showWhen?: ShowWhen
+  readonly permission?: string
 }
 
 /**
@@ -324,6 +356,7 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
       ...(input.readOnly ? { readOnly: true } : {}),
       ...(input.min?.trim() ? { min: input.min.trim() } : {}),
       ...(input.max?.trim() ? { max: input.max.trim() } : {}),
+      ...(input.permission?.trim() ? { permission: input.permission.trim() } : {}),
       ...(input.showWhen
         ? { showWhen: { field: input.showWhen.field, values: [...new Set(input.showWhen.values)], ...(input.showWhen.required ? { required: true } : {}) } }
         : {}),
@@ -342,6 +375,7 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
   if (out.every((f) => f.type === 'number')) throw new FieldSpecError('numaradan başka en az bir alan gerekli')
   if (!inputFields(out).length) throw new FieldSpecError('formda doldurulan en az bir alan gerekli')
   checkShowWhen(out)
+  checkPermission(out)
   return out
 }
 
@@ -380,8 +414,8 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
 /** Ayarlarda ve satırlarda oturumdaki kullanıcı varsayılanı, bağlı kayıttan kopyalama, salt okunur ve koşullu alan yoktur. */
 export function rejectRecordOnly(fields: readonly Field[]): void {
   const f = fields.find((x) => x.copyFrom || (x.default === ME && isUser(x)))
-  const special = fields.find((x) => x.readOnly || x.showWhen)
-  if (special) throw new FieldSpecError(`"${special.name}": ${special.readOnly ? 'salt okunur' : 'koşullu'} alan yalnızca kaydın başlık alanlarında kullanılır`)
+  const special = fields.find((x) => x.readOnly || x.showWhen || x.permission)
+  if (special) throw new FieldSpecError(`"${special.name}": ${special.readOnly ? 'salt okunur' : special.showWhen ? 'koşullu' : 'izne bağlı'} alan yalnızca kaydın başlık alanlarında kullanılır`)
   if (f) throw new FieldSpecError(`"${f.name}": ${f.copyFrom ? 'bağlı kayıttan kopyalama' : '"me" varsayılanı'} yalnızca kaydın başlık alanlarında kullanılır`)
 }
 
@@ -391,11 +425,11 @@ export const inputFields = (fields: readonly Field[]) => fields.filter((f) => f.
 export const keyField = (fields: readonly Field[]) =>
   fields.find((f) => f.type === 'number') ??
   fields.find((f) => f.type === 'code') ??
-  fields.find((f) => f.type === 'text')
+  openFields(fields).find((f) => f.type === 'text')
 /** Kayıt başlığı: name adlı metin alanı, yoksa ilk metin alanı, yoksa anahtar. */
 export const titleField = (fields: readonly Field[]) =>
-  fields.find((f) => f.type === 'text' && f.name === 'name') ??
-  fields.find((f) => f.type === 'text' && f !== keyField(fields)) ??
+  openFields(fields).find((f) => f.type === 'text' && f.name === 'name') ??
+  openFields(fields).find((f) => f.type === 'text' && f !== keyField(fields)) ??
   keyField(fields)
 
 // --- Tür eşlemesi -----------------------------------------------------------------------------
