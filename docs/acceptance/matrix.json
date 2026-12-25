@@ -553,9 +553,9 @@
       },
       "7": {
         "tests": [
-          "apps/server/tests/manufacturing.e2e.test.ts::iş merkezi arızalanınca"
-        ],
-        "note": "Uyarı iş emri ekranında ve geçmişinde görünür; planlama tahtası v1.1 diliminde."
+          "apps/server/tests/manufacturing.e2e.test.ts::iş merkezi arızalanınca",
+          "apps/server/tests/manufacturing-shopfloor.e2e.test.ts::arızalı iş merkezinin operasyonları"
+        ]
       }
     }
   }

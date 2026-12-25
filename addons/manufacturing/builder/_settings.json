@@ -125,6 +125,23 @@
       "name": "mrpNightly",
       "type": "bool",
       "label": "Her gece otomatik planlanır"
+    },
+    {
+      "name": "shopfloorSignIn",
+      "type": "select",
+      "required": true,
+      "label": "Atölye ekranında operatör",
+      "default": "user",
+      "options": [
+        {
+          "value": "user",
+          "label": "Oturumdaki kullanıcı"
+        },
+        {
+          "value": "badge",
+          "label": "Kart okutarak"
+        }
+      ]
     }
   ]
 }

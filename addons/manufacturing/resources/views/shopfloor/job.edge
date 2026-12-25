@@ -1,0 +1,85 @@
+{{-- Üretim · Atölye ekranı: tek iş emri --}}
+@component('ui::components/layout')
+  <div class="ax-terminal">
+    @include('manufacturing::shopfloor/_bar')
+    @include('manufacturing::partials/_messages')
+    <div class="ax-terminal__head">
+      <h1>{{ record.number }} {{ productName }}</h1>
+      <p>{{ progress }}{{ due ? ' · Termin ' + due : '' }}</p>
+      @if(record.notes)
+        <p class="ax-muted">{{ record.notes }}</p>
+      @end
+    </div>
+    @if(!production.working)
+      @!component('ui::components/alert', { variant: 'info', message: 'Bu iş emrinde şu an atölye işlemi yapılamaz: serbest bırakılmamış, beklemede ya da kapanmış.' })
+    @end
+
+    @each(o in production.operations)
+      <section class="ax-terminal__panel" data-testid="terminal-operation-{{ o.sequence }}">
+        <div class="ax-terminal__row">
+          <h2>{{ o.sequence }} {{ o.name }}</h2>
+          @!component('ui::components/badge', o.badge)
+        </div>
+        <p class="ax-muted">{{ [o.workcenterName, 'Standart ' + o.standard, o.actual && 'Gerçekleşen ' + o.actual, o.operatorName].filter(Boolean).join(' · ') }}</p>
+        @if(o.canStart || o.canFinish)
+          <form method="POST" action="{{ production.links.operation }}" data-turbo="false" class="ax-terminal__actions">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            <input type="hidden" name="operationId" value="{{ o.id }}" />
+            @if(o.canStart)
+              @!component('ui::components/button', { type: 'submit', size: 'lg', icon: 'ti ti-player-play', text: o.status === 'paused' ? 'Devam et' : 'Başlat', attributes: { name: 'action', value: 'start' } })
+            @end
+            @if(o.canPause)
+              @!component('ui::components/button', { type: 'submit', size: 'lg', variant: 'secondary', icon: 'ti ti-player-pause', text: 'Duraklat', attributes: { name: 'action', value: 'pause' } })
+            @end
+            @if(o.canFinish)
+              <label>Biten <input class="ax-input" name="qtyDone" value="{{ production.planned }}" inputmode="decimal" /></label>
+              <label>Fire <input class="ax-input" name="qtyScrap" value="0" inputmode="decimal" /></label>
+              @!component('ui::components/button', { type: 'submit', size: 'lg', variant: 'primary', icon: 'ti ti-check', text: 'Bitir', attributes: { name: 'action', value: 'finish' } })
+            @end
+          </form>
+        @end
+      </section>
+    @end
+
+    @if(production.working)
+      <section class="ax-terminal__panel">
+        <h2>Üretim bildir</h2>
+        <form method="POST" action="{{ production.links.report }}" data-turbo="false" class="ax-terminal__actions">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ record.version }}" />
+          <label>Üretilen <input class="ax-input" name="qty" value="{{ production.form.qty }}" inputmode="decimal" /></label>
+          <label>Fire <input class="ax-input" name="scrap" value="{{ production.form.scrap }}" inputmode="decimal" /></label>
+          @if(production.tracking === 'lot')
+            <label>Lot <input class="ax-input" name="lotNo" value="{{ production.form.lotNo }}" placeholder="{{ record.number }}" /></label>
+          @end
+          @if(production.tracking === 'serial')
+            <label class="is-wide">Seri numaraları <textarea class="ax-input" name="serials" rows="3">{{ production.form.serials }}</textarea></label>
+          @end
+          @!component('ui::components/button', { type: 'submit', size: 'lg', variant: 'primary', icon: 'ti ti-check', text: 'Bildir' })
+        </form>
+      </section>
+
+      @if(production.materials.length)
+        <section class="ax-terminal__panel">
+          <h2>Malzeme tüketimi</h2>
+          <p class="ax-muted">{{ production.consumptionHint }}</p>
+          <form method="POST" action="{{ production.links.consume }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @each(m in production.materials)
+              <label class="ax-terminal__material">
+                <span>{{ m.label }}<small>Gereken {{ m.required }} {{ m.uomCode }} · Tüketilen {{ m.consumed }}{{ m.missing ? ' · Eksik ' + m.missing : '' }}</small></span>
+                <input class="ax-input" name="use_{{ m.id }}" inputmode="decimal" {{ focus === m.id ? 'autofocus' : '' }} />
+              </label>
+            @end
+            <div class="ax-terminal__actions">
+              <label class="is-wide">Fazla tüketim gerekçesi <input class="ax-input" name="reason" value="{{ production.form.reason }}" /></label>
+              @!component('ui::components/button', { type: 'submit', size: 'lg', variant: 'secondary', icon: 'ti ti-package', text: 'Malzemeyi tüket' })
+            </div>
+          </form>
+        </section>
+      @end
+    @end
+  </div>
+@end

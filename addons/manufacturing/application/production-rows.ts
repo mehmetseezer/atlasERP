@@ -12,6 +12,8 @@ export type WoMaterialRow = {
   qty_reserved: string
   qty_consumed: string
   value_consumed: string
+  qty_shipping: string
+  qty_at_vendor: string
 }
 export type WoOperationRow = {
   id: string
@@ -33,6 +35,11 @@ export type WoOperationRow = {
   started_at: string | null
   finished_at: string | null
   operator_user_id: string | null
+  operator_id: string | null
+  /** Doluysa fason (ADR-0020) */
+  supplier_id: string | null
+  service_variant_id: string | null
+  service_unit_cost: string
 }
 export type WoReportRow = {
   id: string
@@ -45,5 +52,15 @@ export type WoReportRow = {
   transfer_no: string
   note: string
   user_id: string | null
+  operator_id: string | null
   created_at: string
+}
+/** Planlama tahtasındaki karar (0015_op_plans.sql) */
+export type OpPlanRow = {
+  id: string
+  company_id: string
+  work_order_id: string
+  sequence: number
+  start_date: string | null
+  workcenter_id: string | null
 }

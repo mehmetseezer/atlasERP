@@ -1,8 +1,11 @@
 /** Üretim · İş merkezleri: dışa aktarma (üreten: atlas make:entity). */
+import { AuthorizationError } from '@atlas/kernel'
 import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportWorkcenters,
+  ListWorkcenterLinkChoices,
   WorkcenterMachine,
+  WorkcenterWorkWeekOptions,
   type WorkcenterDto,
 } from '../../../contracts/index.ts'
 
@@ -14,9 +17,24 @@ interface Option {
 const labelOf = (options: readonly Option[], value: string | null) =>
   value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
 
+/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
+async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
 /** Seçenekli alanların etiketleri */
-async function optionsOf(_ctx: HttpRequestContext) {
+async function optionsOf(ctx: HttpRequestContext) {
+  const [contactsPartner] = await Promise.all([
+    readable(() => ctx.queries.ask(ListWorkcenterLinkChoices, { source: 'contactsPartner' })),
+  ])
   return {
+    workWeek: WorkcenterWorkWeekOptions,
+    supplierId: contactsPartner,
     status: WorkcenterMachine.states.map((s): Option => ({ value: s.id, label: s.label })),
   }
 }
@@ -36,7 +54,10 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Günlük kapasite (saat)', listed: true, digits: 0, text: (d) => d.capacityHours },
   { label: 'Verimlilik (%)', listed: true, digits: 0, text: (d) => d.efficiency },
   { label: 'Saat maliyeti', listed: true, digits: 2, text: (d) => d.costPerHour },
-  { label: 'Arıza nedeni', listed: true, text: (d) => d.downReason },
+  { label: 'Çalışma haftası', listed: true, text: (d) => labelOf(o.workWeek, d.workWeek) },
+  { label: 'Fasoncu', listed: false, text: (d) => labelOf(o.supplierId, d.supplierId) },
+  { label: 'Fason süresi (gün)', listed: false, digits: 0, text: (d) => String(d.leadDays ?? '') },
+  { label: 'Arıza nedeni', listed: false, text: (d) => d.downReason },
   { label: 'Notlar', listed: false, text: (d) => d.notes },
   { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
 ]

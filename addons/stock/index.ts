@@ -8,7 +8,7 @@ import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
-import { CanShip, ExpectedSupply, ReceiptDestination, TransferPanel } from './contracts/index.ts'
+import { CanShip, ExpectedSupply, SubcontractService, ReceiptDestination, TransferPanel } from './contracts/index.ts'
 import { COUNT_RESOURCE, LOT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
@@ -18,6 +18,7 @@ import { stockQueryHandlers } from './application/stock-queries.ts'
 import { orderCommandHandlers } from './application/orders.ts'
 import { productionCommandHandlers, productionQueryHandlers } from './application/production.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
+import { subcontractCommandHandlers, subcontractQueryHandlers } from './application/subcontract.ts'
 import { costAdjustCommandHandlers } from './application/cost-adjust.ts'
 import { countCommandHandlers, countQueryHandlers } from './application/counts.ts'
 import { reportQueryHandlers } from './application/reports.ts'
@@ -42,7 +43,7 @@ export default defineModule({
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
     registerProductChecks(ctx.extensions, deps.t)
-    for (const point of [CanShip, TransferPanel, ReceiptDestination, ExpectedSupply]) ctx.extensions.declare(point)
+    for (const point of [CanShip, TransferPanel, ReceiptDestination, ExpectedSupply, SubcontractService]) ctx.extensions.declare(point)
     ctx.customFields.target({ type: WAREHOUSE_RESOURCE, label: 'Depo' })
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
     ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })
@@ -60,6 +61,7 @@ export default defineModule({
       ...costAdjustCommandHandlers(deps),
       ...productionCommandHandlers(deps),
       ...planningCommandHandlers(),
+      ...subcontractCommandHandlers(deps),
       ...countCommandHandlers(deps),
       ...alertCommandHandlers(deps),
       ...lots.commands,
@@ -79,6 +81,7 @@ export default defineModule({
       ...analysisQueryHandlers(deps),
       ...productionQueryHandlers(deps),
       ...planningQueryHandlers(deps),
+      ...subcontractQueryHandlers(deps),
       ...lots.queries,
       ...valuation.queries,
       // atlas:queries

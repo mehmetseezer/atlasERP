@@ -5,7 +5,7 @@ import { contactsPartners, registerPartnerChecks } from './infrastructure/adapte
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
 import { financeBills } from './infrastructure/adapters/bills.ts'
-import { ExpectedSupply, stockWarehouses } from './infrastructure/adapters/stock.ts'
+import { ExpectedSupply, SubcontractService, stockWarehouses } from './infrastructure/adapters/stock.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
@@ -38,6 +38,7 @@ import {
 } from './application/agreements.ts'
 import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
 import { expectedLines, supplierLeadDays } from './application/expected-supply.ts'
+import { subcontractCommandHandlers, subcontractHooks, subcontractServices } from './application/subcontracts.ts'
 import { scoreCommandHandlers, scoreQueryHandlers } from './application/scores.ts'
 import { PurchaseOrderPanel } from './contracts/index.ts'
 // atlas:imports
@@ -71,6 +72,7 @@ export default defineModule({
     ctx.extensions.declare(PurchaseOrderPanel)
     registerPartnerChecks(ctx.extensions, deps.t)
     ctx.extensions.provide(ExpectedSupply, async (_input, x) => ({ supplies: await expectedLines(deps), leadDays: await supplierLeadDays(deps, localDate(x.now())) }))
+    ctx.extensions.provide(SubcontractService, (input, x) => subcontractServices(deps, input, localDate(x.now())))
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
@@ -84,12 +86,13 @@ export default defineModule({
     ctx.sequences.define(AGREEMENT_SEQUENCE)
     const commandHandlers: unknown[] = [
       ...supplierPriceCommandHandlers(deps),
-      ...orderCommandHandlers(deps, combineHooks(billingHooks(), receiptHooks(), requisitionHooks(), agreementHooks())),
+      ...orderCommandHandlers(deps, combineHooks(billingHooks(), receiptHooks(), requisitionHooks(), agreementHooks(), subcontractHooks())),
       ...requisitionCommandHandlers(deps),
       ...matchCommandHandlers(deps),
       ...rfqCommandHandlers(deps),
       ...agreementCommandHandlers(deps),
       ...reorderCommandHandlers(deps),
+      ...subcontractCommandHandlers(deps),
       ...scoreCommandHandlers(deps),
       ...receiptCommandHandlers(deps),
       ...billingCommandHandlers(deps),

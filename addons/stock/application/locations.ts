@@ -101,9 +101,9 @@ async function warehouseMap(deps: StockDeps): Promise<Map<string, WarehouseRow>>
 export async function ensureVirtualLocations(deps: StockDeps, ctx: Pick<HandlerContext, 'now' | 'newId' | 'companyId'>) {
   const now = ctx.now().toISOString()
   const base = { company_id: ctx.companyId!, warehouse_id: null, is_blocked: 0, barcode: '', is_active: 1, version: 1, created_at: now, updated_at: now }
-  let root = await deps.t.locations.findOne({ system_key: 'virtual' })
+  let root = await deps.t.locations.findOne({ system_key: 'virtual', partner_id: null })
   if (!root) {
-    root = { ...base, id: ctx.newId(), parent_id: null, code: VIRTUAL_ROOT, path: VIRTUAL_ROOT, name: 'Sanal lokasyonlar', usage: 'transit', system_key: 'virtual' }
+    root = { ...base, id: ctx.newId(), parent_id: null, code: VIRTUAL_ROOT, path: VIRTUAL_ROOT, name: 'Sanal lokasyonlar', usage: 'transit', system_key: 'virtual', partner_id: null }
     await deps.t.locations.insert(root)
   }
   for (const v of VIRTUAL_LOCATIONS) {
@@ -117,6 +117,7 @@ export async function ensureVirtualLocations(deps: StockDeps, ctx: Pick<HandlerC
       name: v.name,
       usage: v.key,
       system_key: v.key,
+      partner_id: null,
     })
   }
 }
@@ -207,6 +208,7 @@ export function locationCommandHandlers(deps: StockDeps) {
         name: input.name,
         usage: input.usage,
         system_key: null,
+        partner_id: null,
         is_blocked: input.isBlocked ? 1 : 0,
         barcode: input.barcode ?? '',
         is_active: input.isActive === false ? 0 : 1,

@@ -1,0 +1,17 @@
+{{-- Atölye ekranının üst çubuğu: okutma alanı, operatör, çıkış --}}
+<header class="ax-terminal__bar">
+  <a class="ax-btn ax-btn--subtle ax-btn--lg" href="{{ order ? links.list : links.exit }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> {{ order ? 'İş listesi' : 'Üretime dön' }}</a>
+  <form method="POST" action="{{ links.scan }}" data-turbo="false" class="ax-terminal__scan">
+    {{ csrfField() }}
+    <input type="hidden" name="order" value="{{ order }}" />
+    <input class="ax-input" name="code" autocomplete="off" {{ typeof focus !== 'undefined' && focus ? '' : 'autofocus' }} aria-label="Barkod okut" placeholder="{{ locked ? 'Operatör kartını okutun' : order ? 'Malzeme, iş emri ya da kart okutun' : 'İş emri ya da kart okutun' }}" />
+    @!component('ui::components/button', { type: 'submit', size: 'lg', variant: 'secondary', icon: 'ti ti-barcode', text: 'Bul' })
+  </form>
+  @if(operator)
+    <span class="ax-terminal__who"><i class="ti ti-user-check" aria-hidden="true"></i> {{ operator.name }}</span>
+    <a class="ax-btn ax-btn--subtle ax-btn--lg" href="{{ links.signOut }}">Operatör çıkışı</a>
+  @end
+</header>
+@if(unknown)
+  @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: '"' + unknown + '" tanınmadı. Kart, iş emri numarası ya da iş emrinin malzemesi olmalı.' })
+@end

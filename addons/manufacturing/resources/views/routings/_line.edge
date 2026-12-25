@@ -16,6 +16,9 @@
   <td>
     <label class="ax-check"><input type="checkbox" name="l{{ i }}_qualityCheck" value="true" aria-label="Kalite kontrolü" {{ l.qualityCheck === 'true' ? 'checked' : '' }} /></label>
   </td>
+  <td>
+    @!component('ui::components/select', { name: 'l' + i + '_serviceVariantId', value: l.serviceVariantId, size: 'sm', error: err('lines.' + i + '.serviceVariantId'), options: lines.options.serviceVariantId, searchable: true })
+  </td>
   <td style="text-align: right">
     @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
   </td>

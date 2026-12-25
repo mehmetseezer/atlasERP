@@ -18,6 +18,7 @@ import type {
   ReturnLineRow,
   ReturnRow,
   SettingsRow,
+  SubcontractRow,
   SupplierPriceRow,
   SupplierScoreRow,
 } from '../application/rows.ts'
@@ -43,6 +44,7 @@ export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
     agreements: data.table<AgreementRow>('purchase_agreements'),
     agreementLines: data.table<AgreementLineRow>('purchase_agreement_lines'),
     reorderSuggestions: data.table<ReorderSuggestionRow>('purchase_reorder_suggestions'),
+    subcontracts: data.table<SubcontractRow>('purchase_subcontracts'),
     credits: data.table<CreditRow>('purchase_order_credits'),
     // atlas:tables
   }
