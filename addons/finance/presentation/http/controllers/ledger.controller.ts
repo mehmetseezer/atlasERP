@@ -20,6 +20,9 @@ const DOC: Record<string, string> = {
   invoice_cancel: 'Fatura iptali',
   payment: 'Tahsilat / ödeme',
   payment_cancel: 'Ödeme iptali',
+  instrument: 'Çek / senet',
+  instrument_return: 'Çek / senet iadesi, karşılıksız',
+  instrument_cancel: 'Çek / senet bordrosu iptali',
   opening: 'Açılış',
 }
 const docText = (i: OpenItemDto) =>

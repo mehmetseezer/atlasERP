@@ -20,6 +20,12 @@ export interface DraftLine {
   readonly taxId?: string
   readonly cashboxId?: string | null
   readonly bankAccountId?: string | null
+  /** Satırın carisi belgeninkinden farklı olabiliyorsa (çek/senet bordrosu) */
+  readonly partnerId?: string
+  /** Satırın kuru belgeninkinden farklıysa */
+  readonly rate?: string
+  /** Satır açıklamasına eklenen bilgi (evrakın numarası ve vadesi) */
+  readonly note?: string
 }
 
 export type InvoiceType = 'sale' | 'purchase' | 'sale_return' | 'purchase_return'
@@ -158,6 +164,82 @@ export function cashEntryLines(
   if (doc.type === 'out') return [{ role: 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
   const target = { cashboxId: doc.targetCashboxId, bankAccountId: doc.targetBankAccountId }
   return [{ role: placeRole(target, doc.targetBankAccountType), side: 'debit', ...amounts(doc), ...target }, own]
+}
+
+export interface InstrumentSource extends Place {
+  readonly direction: 'received' | 'issued'
+  readonly kind: 'cheque' | 'note'
+  readonly currencyCode: string
+  readonly instruments: ReadonlyArray<{
+    readonly serialNo: string
+    readonly dueDate: string
+    readonly fromState: string
+    readonly toState: string
+    readonly partnerId: string
+    readonly endorsedToPartnerId: string | null
+    readonly rate: string
+    readonly amount: string
+    readonly amountLocal: string
+  }>
+}
+
+const INSTRUMENT_ROLES: Record<InstrumentSource['kind'], Record<string, AccountRole>> = {
+  cheque: {
+    portfolio: 'cheque_portfolio',
+    bank_collection: 'cheque_collection',
+    bank_guarantee: 'cheque_guarantee',
+    issued: 'cheque_issued',
+  },
+  note: {
+    portfolio: 'note_portfolio',
+    bank_collection: 'note_collection',
+    bank_guarantee: 'note_guarantee',
+    issued: 'note_issued',
+  },
+}
+/** Evrakın değeri bu durumlarda carinin hesabındadır. */
+const WITH_PARTNER: readonly string[] = ['draft', 'bounced', 'returned']
+
+/**
+ * Çek/senet bordrosu: her evrakın değeri eski durumunun hesabından yeni durumunun hesabına geçer (ADR-0021,
+ * "Değerin yeri"). Alınan evrakta yeni yer borç, eski yer alacaktır; verilen evrakta tersi. Hesap değişmeyen
+ * evrak satır üretmez.
+ */
+export function instrumentLines(
+  doc: InstrumentSource,
+  partnerRoles: (partnerId: string) => readonly string[]
+): DraftLine[] {
+  const received = doc.direction === 'received'
+  const partnerLine = (id: string, usual: 'customer' | 'supplier') => {
+    const reverse = usual === 'customer' ? 'supplier' : 'customer'
+    const roles = partnerRoles(id)
+    return { role: roles.includes(reverse) && !roles.includes(usual) ? reverse : usual, partnerId: id } as const
+  }
+  return doc.instruments.flatMap((i) => {
+    const seat = (state: string): Pick<DraftLine, 'role' | 'partnerId' | 'cashboxId' | 'bankAccountId'> => {
+      if (WITH_PARTNER.includes(state)) return partnerLine(i.partnerId, received ? 'customer' : 'supplier')
+      if (state === 'endorsed' && i.endorsedToPartnerId) return partnerLine(i.endorsedToPartnerId, 'supplier')
+      if (state === 'paid')
+        return doc.cashboxId
+          ? { role: 'cash', cashboxId: doc.cashboxId }
+          : { role: 'bank', bankAccountId: doc.bankAccountId }
+      const role = INSTRUMENT_ROLES[doc.kind][state]
+      if (!role) throw new DomainError(`bilinmeyen evrak durumu: ${state}`)
+      return { role, partnerId: i.partnerId }
+    }
+    const [from, to] = [seat(i.fromState), seat(i.toState)]
+    if (from.role === to.role && from.partnerId === to.partnerId) return []
+    const common = {
+      ...amounts({ ...i, currencyCode: doc.currencyCode }),
+      rate: i.rate,
+      note: `${i.serialNo} · vade ${i.dueDate.split('-').reverse().join('.')}`,
+    }
+    const [debit, credit] = received ? [to, from] : [from, to]
+    return [
+      { ...debit, side: 'debit' as const, ...common },
+      { ...credit, side: 'credit' as const, ...common },
+    ]
+  })
 }
 
 export interface LocalLine {

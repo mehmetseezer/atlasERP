@@ -8,6 +8,7 @@ export const INVOICE_POSTED = 'finance.invoice-posted.v1'
 export const PAYMENT_POSTED = 'finance.payment-posted.v1'
 export const CASH_ENTRY_POSTED = 'finance.cash-entry-posted.v1'
 export const TRANSFER_POSTED = 'finance.bank-transfer-posted.v1'
+export const INSTRUMENT_SLIP_POSTED = 'finance.instrument-slip-posted.v1'
 
 export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency'
 
@@ -22,7 +23,7 @@ interface RoleInfo {
 }
 
 const INVOICE = [INVOICE_POSTED]
-const MONEY = [PAYMENT_POSTED, CASH_ENTRY_POSTED, TRANSFER_POSTED]
+const MONEY = [PAYMENT_POSTED, CASH_ENTRY_POSTED, TRANSFER_POSTED, INSTRUMENT_SLIP_POSTED]
 const line = (label: string, defaults: readonly string[]): RoleInfo => ({
   label,
   events: INVOICE,
@@ -37,7 +38,7 @@ const tax = (label: string, defaults: readonly string[]): RoleInfo => ({
 })
 const partner = (label: string, account: string): RoleInfo => ({
   label,
-  events: [INVOICE_POSTED, PAYMENT_POSTED],
+  events: [INVOICE_POSTED, PAYMENT_POSTED, INSTRUMENT_SLIP_POSTED],
   conditions: ['partnerGroup', 'currency'],
   defaults: [account],
 })
@@ -45,6 +46,13 @@ const money = (label: string, account: string): RoleInfo => ({
   label,
   events: MONEY,
   conditions: ['currency'],
+  defaults: [account],
+})
+/** Çek ve senet: portföy, tahsil ve teminat ayrı roldür; alt hesap açan şirket kuralını değiştirir (ADR-0021). */
+const instrument = (label: string, account: string): RoleInfo => ({
+  label,
+  events: [INSTRUMENT_SLIP_POSTED],
+  conditions: ['partnerGroup', 'currency'],
   defaults: [account],
 })
 const counter = (label: string): RoleInfo => ({
@@ -80,12 +88,23 @@ export const ROLES = {
   pos: money('POS hesabı', '108'),
   credit_card: money('Şirket kredi kartı', '309'),
   loan: money('Kredi hesabı', '300'),
+  cheque_portfolio: instrument('Portföydeki çekler', '101'),
+  cheque_collection: instrument('Tahsildeki çekler', '101'),
+  cheque_guarantee: instrument('Teminattaki çekler', '101'),
+  note_portfolio: instrument('Portföydeki senetler', '121'),
+  note_collection: instrument('Tahsildeki senetler', '121'),
+  note_guarantee: instrument('Teminattaki senetler', '121'),
+  cheque_issued: instrument('Verilen çekler', '103'),
+  note_issued: instrument('Verilen senetler', '321'),
   cash_entry_in: counter('Kasa/banka giriş fişi karşı hesabı'),
   cash_entry_out: counter('Kasa/banka çıkış fişi karşı hesabı'),
 } as const satisfies Record<string, RoleInfo>
 
 export type AccountRole = keyof typeof ROLES
 export const roleInfo = (role: AccountRole): RoleInfo => ROLES[role]
+/** Yalnızca verilen olayda geçen roller */
+export const rolesOf = (event: string): AccountRole[] =>
+  (Object.keys(ROLES) as AccountRole[]).filter((r) => roleInfo(r).events.every((e) => e === event))
 export const isRole = (role: string): role is AccountRole => Object.hasOwn(ROLES, role)
 
 export interface DefaultRule {

@@ -1,11 +1,17 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { NotFoundError } from '@atlas/kernel'
-import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
-import { GetPartner, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } from '@atlas/addon-contacts/contracts'
+import { allow, deny, type ExtensionRegistry, type CommandBus, type QueryBus } from '@atlas/sdk'
+import {
+  GetPartner,
+  ListPartnerNames,
+  PartnerDeleteCheck,
+  PartnerMergeCheck,
+  SetPartnerRiskStatus,
+} from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { FinanceTables } from '../../application/tables.ts'
 
-export function contactsPartners(bus: () => QueryBus): Partners {
+export function contactsPartners(bus: () => QueryBus, commands: () => CommandBus): Partners {
   return {
     async get(id) {
       try {
@@ -25,6 +31,8 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           paymentTermCustomerId: p.paymentTermCustomerId,
           paymentTermSupplierId: p.paymentTermSupplierId,
           isDesignatedBuyer: p.isDesignatedBuyer,
+          salesRepUserId: p.salesRepUserId,
+          riskStatus: p.riskStatus,
           taxProfile: {
             kind: p.kind,
             name: p.name,
@@ -54,6 +62,9 @@ export function contactsPartners(bus: () => QueryBus): Partners {
     },
     list: (role) => bus().ask(ListPartnerNames, role ? { roles: [role] } : {}),
     names: (filter) => bus().ask(ListPartnerNames, filter),
+    async block(id, reason) {
+      await commands().dispatch(SetPartnerRiskStatus, { id, status: 'blocked', reason })
+    },
   }
 }
 
@@ -66,9 +77,10 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceT
     const used =
       (await t.invoices.count({ partner_id: partnerId })) +
       (await t.ledger.count({ partner_id: partnerId })) +
-      (await t.payments.count({ partner_id: partnerId }))
+      (await t.payments.count({ partner_id: partnerId })) +
+      (await t.instrumentSlips.count({ partner_id: partnerId }))
     return used > 0
-      ? deny('Carinin faturaları, tahsilat/ödeme kayıtları veya cari hareketleri var; silmek yerine pasife alın.')
+      ? deny('Carinin faturaları, tahsilat/ödeme kayıtları, çek/senet bordroları veya cari hareketleri var; silmek yerine pasife alın.')
       : allow
   })
   extensions.decide(PartnerMergeCheck, async ({ partnerId }) => {
@@ -78,6 +90,9 @@ export function registerPartnerChecks(extensions: ExtensionRegistry, t: FinanceT
     const payments = await t.payments.count({ partner_id: partnerId, status: 'draft' })
     if (payments)
       return deny(`Birleşecek carinin taslak tahsilat/ödeme kaydı var (${payments}). Önce kesinleştirin veya silin.`)
+    const slips = await t.instrumentSlips.count({ partner_id: partnerId, status: 'draft' })
+    if (slips)
+      return deny(`Birleşecek carinin taslak çek/senet bordrosu var (${slips}). Önce kesinleştirin veya silin.`)
     return open.length
       ? deny(`Birleşecek carinin taslak faturaları var (${open.length}). Önce kesinleştirin veya silin.`)
       : allow

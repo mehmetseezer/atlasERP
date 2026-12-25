@@ -9,9 +9,15 @@ export type DocumentStatus = 'draft' | 'posted' | 'cancelled'
 export type EntryType = 'in' | 'out' | 'transfer'
 export const BANK_ACCOUNT_TYPES = ['current', 'credit_card', 'pos', 'loan'] as const
 export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number]
-/** Çek, senet (v1.1) ve mahsup yöntemleri kendi belgeleriyle gelir. */
+/** Çek ve senet kendi bordrosuyla işlenir (ADR-0021); mahsup yöntemi kendi belgesiyle gelir. */
 export const PAYMENT_METHODS = ['cash', 'bank', 'credit_card'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+/**
+ * Karşı kalemi kendisi kapatan hareket: tahsilat, ödeme, alınan ve verilen çek/senet. Diğerleri (fatura,
+ * karşılıksız çekin geri yazılan borcu) vadeli açık kalemdir ve bunlarla kapanır.
+ */
+export const isSettling = (docType: string) => docType === 'payment' || docType === 'instrument'
 
 /** Kapatılabilir açık kalem: fatura taksiti ya da dağıtılmamış tahsilat/ödeme. */
 export interface OpenSlice {

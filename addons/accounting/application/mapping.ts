@@ -58,15 +58,19 @@ function toDto(r: MappingRuleRow, a: AccountRow): MappingRuleDto {
   }
 }
 
-/** Koşulsuz kuralı olmayan rollere varsayılan kuralı ekler (iş kuralı 5). */
-export async function loadDefaultRules(deps: AccountingDeps, ctx: Ctx): Promise<number> {
+/** Koşulsuz kuralı olmayan rollere (`only` verilirse yalnızca onlara) varsayılan kuralı ekler (iş kuralı 5). */
+export async function loadDefaultRules(
+  deps: AccountingDeps,
+  ctx: Ctx,
+  only?: readonly AccountRole[]
+): Promise<number> {
   const accounts = new Map((await deps.t.accounts.find({})).map((a) => [a.code, a]))
   const covered = new Set((await deps.t.rules.find({})).filter(unconditional).map((r) => r.account_role))
   const now = ctx.now().toISOString()
   let added = 0
   for (const d of defaultRules()) {
     const account = accounts.get(d.accountCode)
-    if (!account || covered.has(d.role)) continue
+    if (!account || covered.has(d.role) || (only && !only.includes(d.role))) continue
     await deps.t.rules.insert({
       id: ctx.newId(),
       company_id: ctx.companyId!,

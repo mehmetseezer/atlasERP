@@ -7,6 +7,10 @@ import type {
   CashEntryRow,
   CashboxRow,
   InstallmentRow,
+  InstrumentMoveRow,
+  InstrumentRow,
+  InstrumentSlipLineRow,
+  InstrumentSlipRow,
   InvoiceLineRow,
   InvoiceRow,
   InvoiceTaxRow,
@@ -34,6 +38,10 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     moneyMoves: data.table<MoneyMoveRow>('finance_money_moves'),
     settings: data.table<SettingsRow>('finance_settings'),
     cashClosings: data.table<CashClosingRow>('finance_cash_closings'),
+    instruments: data.table<InstrumentRow>('finance_instruments', { sealed: { drawer_tax_no: {}, account_no: {}, qr_data: {} } }),
+    instrumentSlips: data.table<InstrumentSlipRow>('finance_instrument_slips'),
+    instrumentSlipLines: data.table<InstrumentSlipLineRow>('finance_instrument_slip_lines'),
+    instrumentMoves: data.table<InstrumentMoveRow>('finance_instrument_moves'),
     // atlas:tables
   }
 }

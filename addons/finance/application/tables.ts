@@ -7,6 +7,10 @@ import type {
   CashEntryRow,
   CashboxRow,
   InstallmentRow,
+  InstrumentMoveRow,
+  InstrumentRow,
+  InstrumentSlipLineRow,
+  InstrumentSlipRow,
   InvoiceLineRow,
   InvoiceRow,
   InvoiceTaxRow,
@@ -33,5 +37,9 @@ export interface FinanceTables {
   moneyMoves: ScopedTable<MoneyMoveRow>
   settings: ScopedTable<SettingsRow>
   cashClosings: ScopedTable<CashClosingRow>
+  instruments: ScopedTable<InstrumentRow>
+  instrumentSlips: ScopedTable<InstrumentSlipRow>
+  instrumentSlipLines: ScopedTable<InstrumentSlipLineRow>
+  instrumentMoves: ScopedTable<InstrumentMoveRow>
   // atlas:table-types
 }
