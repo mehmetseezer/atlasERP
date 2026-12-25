@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "aql-table",
+  "plural": "aql-tables",
+  "label": "AQL tablosu",
+  "pluralLabel": "AQL tabloları",
+  "icon": "ti ti-table",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "lines": {
+    "label": "Parti büyüklükleri",
+    "fields": [
+      {
+        "name": "lotFrom",
+        "type": "int",
+        "required": true,
+        "label": "Partide en az",
+        "min": "1"
+      },
+      {
+        "name": "lotTo",
+        "type": "int",
+        "label": "Partide en çok",
+        "min": "1"
+      },
+      {
+        "name": "sampleSize",
+        "type": "int",
+        "required": true,
+        "label": "Numune",
+        "min": "1",
+        "max": "2000"
+      },
+      {
+        "name": "acceptNumber",
+        "type": "int",
+        "required": true,
+        "label": "Kabul sayısı",
+        "min": "0",
+        "max": "2000"
+      }
+    ]
+  }
+}

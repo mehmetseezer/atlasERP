@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "label": "Kalite ayarları",
+  "fields": [
+    {
+      "name": "criticalRejectsAll",
+      "type": "bool",
+      "label": "Kritik özellikte tek uygunsuzluk partinin tamamını reddeder",
+      "default": "true"
+    },
+    {
+      "name": "defaultSampling",
+      "type": "select",
+      "required": true,
+      "label": "Yeni planda örnekleme",
+      "default": "fixed",
+      "options": [
+        {
+          "value": "all",
+          "label": "Tamamı"
+        },
+        {
+          "value": "fixed",
+          "label": "Sabit adet"
+        },
+        {
+          "value": "percent",
+          "label": "Yüzde"
+        },
+        {
+          "value": "aql",
+          "label": "AQL tablosu"
+        }
+      ]
+    },
+    {
+      "name": "blockShipment",
+      "type": "bool",
+      "label": "Yeni çıkış planı sevkiyatı bekletir",
+      "default": "true"
+    },
+    {
+      "name": "verifyDays",
+      "type": "int",
+      "required": true,
+      "label": "DÖF etkinlik kontrolü kaç gün sonra",
+      "default": "30",
+      "min": "0",
+      "max": "730"
+    }
+  ]
+}

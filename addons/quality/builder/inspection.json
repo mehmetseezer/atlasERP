@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "name": "inspection",
+  "plural": "inspections",
+  "label": "Muayene",
+  "pluralLabel": "Muayeneler",
+  "icon": "ti ti-zoom-check",
+  "menu": "Muayene",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Muayene no",
+      "pattern": "MUA-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "planId",
+      "type": "relation",
+      "required": true,
+      "label": "Kontrol planı",
+      "target": "plan"
+    },
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Ürün",
+      "target": "product.variant"
+    },
+    {
+      "name": "lotNo",
+      "type": "text",
+      "label": "Lot no"
+    },
+    {
+      "name": "qtyReceived",
+      "type": "decimal",
+      "required": true,
+      "label": "Parti miktarı",
+      "min": "0.001"
+    },
+    {
+      "name": "supplierId",
+      "type": "relation",
+      "label": "Tedarikçi",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "warehouseId",
+      "type": "text",
+      "label": "Depo"
+    },
+    {
+      "name": "inspectorId",
+      "type": "relation",
+      "label": "Kontrolcü",
+      "target": "base.user"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    },
+    {
+      "name": "trigger",
+      "type": "select",
+      "label": "Kontrol noktası",
+      "options": [
+        {
+          "value": "receipt",
+          "label": "Mal kabul"
+        },
+        {
+          "value": "operation",
+          "label": "Operasyon"
+        },
+        {
+          "value": "delivery",
+          "label": "Sevkiyat"
+        },
+        {
+          "value": "manual",
+          "label": "Elle"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "sourceType",
+      "type": "text",
+      "label": "Kaynak türü",
+      "readOnly": true
+    },
+    {
+      "name": "sourceId",
+      "type": "text",
+      "label": "Kaynak kayıt",
+      "readOnly": true
+    },
+    {
+      "name": "sourceNo",
+      "type": "text",
+      "label": "Kaynak belge",
+      "readOnly": true
+    },
+    {
+      "name": "blocksShipment",
+      "type": "bool",
+      "label": "Sevkiyatı bekletir",
+      "default": "false",
+      "readOnly": true
+    },
+    {
+      "name": "held",
+      "type": "bool",
+      "label": "Karantinada",
+      "default": "false",
+      "readOnly": true
+    },
+    {
+      "name": "serials",
+      "type": "textarea",
+      "label": "Seri numaraları",
+      "readOnly": true
+    },
+    {
+      "name": "sampleSize",
+      "type": "int",
+      "label": "Numune",
+      "readOnly": true
+    },
+    {
+      "name": "acceptNumber",
+      "type": "int",
+      "label": "Kabul sayısı",
+      "readOnly": true
+    },
+    {
+      "name": "qtyAccepted",
+      "type": "decimal",
+      "label": "Kabul edilen",
+      "readOnly": true
+    },
+    {
+      "name": "qtyRejected",
+      "type": "decimal",
+      "label": "Reddedilen",
+      "readOnly": true,
+      "min": "0.001"
+    },
+    {
+      "name": "rejectedSerials",
+      "type": "textarea",
+      "label": "Reddedilen seri numaraları",
+      "readOnly": true
+    },
+    {
+      "name": "decidedOn",
+      "type": "date",
+      "label": "Karar tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "decisionNote",
+      "type": "textarea",
+      "label": "Karar notu",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "pending",
+      "label": "Bekliyor",
+      "tone": "warning"
+    },
+    {
+      "id": "in_progress",
+      "label": "Sürüyor",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "passed",
+      "label": "Kabul",
+      "tone": "success"
+    },
+    {
+      "id": "conditional",
+      "label": "Şartlı kabul",
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "failed",
+      "label": "Ret",
+      "tone": "danger",
+      "aside": true
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "neutral",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "Başlat",
+      "from": [
+        "pending"
+      ],
+      "to": "in_progress"
+    },
+    {
+      "id": "accept",
+      "label": "Kabul et",
+      "from": [
+        "in_progress"
+      ],
+      "to": "passed"
+    },
+    {
+      "id": "deviate",
+      "label": "Şartlı kabul et",
+      "from": [
+        "in_progress"
+      ],
+      "to": "conditional",
+      "ask": [
+        {
+          "field": "decisionNote",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "in_progress"
+      ],
+      "to": "failed",
+      "ask": [
+        {
+          "field": "qtyRejected",
+          "required": true
+        },
+        {
+          "field": "rejectedSerials"
+        },
+        {
+          "field": "decisionNote"
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "pending",
+        "in_progress"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "quality.plan-panel",
+      "input": "planId",
+      "field": "planId",
+      "title": "Muayeneler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Muayene sonuçları",
+      "date": "createdAt",
+      "filters": [
+        "trigger",
+        "supplierId",
+        "variantId",
+        "planId",
+        "status"
+      ],
+      "groups": [
+        "supplierId",
+        "variantId",
+        "planId",
+        "trigger",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "qtyReceived",
+        "qtyAccepted",
+        "qtyRejected"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "inspection-passed",
+      "on": "accept",
+      "fields": [
+        "number",
+        "variantId",
+        "supplierId",
+        "sourceType",
+        "sourceId",
+        "qtyAccepted"
+      ]
+    },
+    {
+      "event": "inspection-failed",
+      "on": "reject",
+      "fields": [
+        "number",
+        "variantId",
+        "supplierId",
+        "sourceType",
+        "sourceId",
+        "qtyAccepted",
+        "qtyRejected"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "change:inspectorId",
+      "to": [
+        "inspectorId"
+      ],
+      "title": "Muayene size verildi"
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}

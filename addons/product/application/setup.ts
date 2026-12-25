@@ -12,6 +12,7 @@ import {
 import {
   CreateAttribute,
   CreateCategory,
+  GetCategory,
   ListAttributes,
   ListCategories,
   UpdateAttribute,
@@ -198,12 +199,27 @@ export function setupQueryHandlers(deps: ProductDeps) {
     access: READ,
     handle: () => toCategories(deps),
   }
+  const category: QueryHandlerRegistration<{ id: string }, CategoryDto> = {
+    query: GetCategory,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle({ id }) {
+      const found = (await toCategories(deps)).find((c) => c.id === id)
+      if (!found) throw new NotFoundError('Kategori bulunamadı.')
+      return found
+    },
+  }
   const attributes: QueryHandlerRegistration<Record<string, never>, AttributeDto[]> = {
     query: ListAttributes,
     access: READ,
     handle: () => toAttributes(deps),
   }
-  return [categories, attributes]
+  return [categories, category, attributes]
 }
 
 export function setupCommandHandlers(deps: ProductDeps) {

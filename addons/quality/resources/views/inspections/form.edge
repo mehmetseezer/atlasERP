@@ -1,0 +1,105 @@
+{{-- Kalite · Muayene kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Muayene' : 'Yeni muayene', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'Muayeneler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('quality::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Muayene' })
+          @!component('ui::components/input', { name: 'number', label: 'Muayene no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'planId', label: 'Kontrol planı', value: values.planId, error: err('planId'), required: true, options: options.planId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), required: true, options: options.variantId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'qtyReceived', label: 'Parti miktarı', value: values.qtyReceived, error: err('qtyReceived'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, error: err('warehouseId'), readonly: !editable })
+          @!component('ui::components/select', { name: 'inspectorId', label: 'Kontrolcü', value: values.inspectorId, error: err('inspectorId'), options: options.inspectorId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'trigger', label: 'Kontrol noktası', value: system.trigger, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sourceType', label: 'Kaynak türü', value: system.sourceType, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sourceId', label: 'Kaynak kayıt', value: system.sourceId, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sourceNo', label: 'Kaynak belge', value: system.sourceNo, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'blocksShipment', label: 'Sevkiyatı bekletir', value: system.blocksShipment, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sampleSize', label: 'Numune', value: system.sampleSize, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'acceptNumber', label: 'Kabul sayısı', value: system.acceptNumber, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'qtyAccepted', label: 'Kabul edilen', value: system.qtyAccepted, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'qtyRejected', label: 'Reddedilen', value: system.qtyRejected, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'decidedOn', label: 'Karar tarihi', value: system.decidedOn, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+          @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
+          @!component('ui::components/textarea', { name: '', id: 'rejectedSerials', label: 'Reddedilen seri numaraları', value: system.rejectedSerials, rows: 3, readonly: true })
+          @!component('ui::components/textarea', { name: '', id: 'decisionNote', label: 'Karar notu', value: system.decisionNote, rows: 3, readonly: true })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'deviate' && !a.disabled))
+      <div x-data="{ ask_deviate: {{ asking && asking.id === 'deviate' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_deviate', title: 'Şartlı kabul et', mode: 'dialog' })
+          <form id="act-deviate" class="ax-form-group" method="POST" action="{{ links.act('deviate') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/textarea', { id: 'ask-deviate-decisionNote', name: 'decisionNote', label: 'Karar notu', value: asked('deviate', 'decisionNote'), error: askError('deviate', 'decisionNote'), required: true, rows: 3 })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_deviate = false' } })
+            @!component('ui::components/button', { text: 'Şartlı kabul et', variant: 'primary', type: 'submit', attributes: { form: 'act-deviate' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'reject' && !a.disabled))
+      <div x-data="{ ask_reject: {{ asking && asking.id === 'reject' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_reject', title: 'Reddet', mode: 'dialog' })
+          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/input', { id: 'ask-reject-qtyRejected', name: 'qtyRejected', label: 'Reddedilen', value: asked('reject', 'qtyRejected'), error: askError('reject', 'qtyRejected'), required: true, hint: 'En az 0.001', inputmode: 'decimal' })
+            @!component('ui::components/textarea', { id: 'ask-reject-rejectedSerials', name: 'rejectedSerials', label: 'Reddedilen seri numaraları', value: asked('reject', 'rejectedSerials'), error: askError('reject', 'rejectedSerials'), rows: 3 })
+            @!component('ui::components/textarea', { id: 'ask-reject-decisionNote', name: 'decisionNote', label: 'Karar notu', value: asked('reject', 'decisionNote'), error: askError('reject', 'decisionNote'), rows: 3 })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_reject = false' } })
+            @!component('ui::components/button', { text: 'Reddet', variant: 'primary', type: 'submit', attributes: { form: 'act-reject' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

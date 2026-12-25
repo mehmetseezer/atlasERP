@@ -25,6 +25,7 @@
     "@atlas/addon-manufacturing": "*",
     "@atlas/addon-project": "*",
     "@atlas/addon-purchase": "*",
+    "@atlas/addon-quality": "*",
     "@atlas/addon-stock": "*",
     "@atlas/core-data": "*",
     "@atlas/core-kernel": "*",

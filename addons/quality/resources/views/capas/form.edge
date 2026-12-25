@@ -1,0 +1,140 @@
+{{-- Kalite · DÖF kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'DÖF' : 'Yeni dÖF', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'DÖF kayıtları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('quality::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'DÖF' })
+          @!component('ui::components/input', { name: 'number', label: 'DÖF no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, error: err('type'), required: true, options: options.type, disabled: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Sorumlu', value: values.ownerId, error: err('ownerId'), required: true, options: options.ownerId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'dueOn', label: 'Termin', value: values.dueOn, error: err('dueOn'), disabled: !editable })
+          @!component('ui::components/select', { name: 'analysisMethod', label: 'Analiz yöntemi', value: values.analysisMethod, error: err('analysisMethod'), required: true, options: options.analysisMethod, disabled: !editable })
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'why1', label: '1. neden', value: values.why1, error: err('why1'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'why2', label: '2. neden', value: values.why2, error: err('why2'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'why3', label: '3. neden', value: values.why3, error: err('why3'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'why4', label: '4. neden', value: values.why4, error: err('why4'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="five_why" {{ ['five_why'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'why5', label: '5. neden', value: values.why5, error: err('why5'), readonly: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: '', id: 'checkOn', label: 'Etkinlik kontrol tarihi', value: system.checkOn, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'effective', label: 'Etkinlik', value: system.effective, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'problem', label: 'Problem', value: values.problem, error: err('problem'), required: true, rows: 3, readonly: !editable })
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causePeople', label: 'İnsan', value: values.causePeople, error: err('causePeople'), rows: 3, readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causeMethod', label: 'Yöntem', value: values.causeMethod, error: err('causeMethod'), rows: 3, readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causeMachine', label: 'Makine', value: values.causeMachine, error: err('causeMachine'), rows: 3, readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causeMaterial', label: 'Malzeme', value: values.causeMaterial, error: err('causeMaterial'), rows: 3, readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causeMeasurement', label: 'Ölçüm', value: values.causeMeasurement, error: err('causeMeasurement'), rows: 3, readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="analysisMethod" data-when-in="fishbone" {{ ['fishbone'].includes(String(values.analysisMethod || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/textarea', { name: 'causeEnvironment', label: 'Ortam', value: values.causeEnvironment, error: err('causeEnvironment'), rows: 3, readonly: !editable })
+          </fieldset>
+          @!component('ui::components/textarea', { name: 'rootCause', label: 'Kök neden', value: values.rootCause, error: err('rootCause'), rows: 3, readonly: !editable })
+          @!component('ui::components/textarea', { name: '', id: 'checkNote', label: 'Etkinlik değerlendirmesi', value: system.checkNote, rows: 3, readonly: true })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'verify' && !a.disabled))
+      <div x-data="{ ask_verify: {{ asking && asking.id === 'verify' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_verify', title: 'Doğrulamaya gönder', mode: 'dialog' })
+          <form id="act-verify" class="ax-form-group" method="POST" action="{{ links.act('verify') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/datepicker', { id: 'ask-verify-checkOn', name: 'checkOn', label: 'Etkinlik kontrol tarihi', value: asked('verify', 'checkOn'), error: askError('verify', 'checkOn') })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_verify = false' } })
+            @!component('ui::components/button', { text: 'Doğrulamaya gönder', variant: 'primary', type: 'submit', attributes: { form: 'act-verify' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'close' && !a.disabled))
+      <div x-data="{ ask_close: {{ asking && asking.id === 'close' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_close', title: 'Etkili, kapat', mode: 'dialog' })
+          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/textarea', { id: 'ask-close-checkNote', name: 'checkNote', label: 'Etkinlik değerlendirmesi', value: asked('close', 'checkNote'), error: askError('close', 'checkNote'), rows: 3 })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_close = false' } })
+            @!component('ui::components/button', { text: 'Etkili, kapat', variant: 'primary', type: 'submit', attributes: { form: 'act-close' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'reopen' && !a.disabled))
+      <div x-data="{ ask_reopen: {{ asking && asking.id === 'reopen' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_reopen', title: 'Etkisiz, aksiyona dön', mode: 'dialog' })
+          <form id="act-reopen" class="ax-form-group" method="POST" action="{{ links.act('reopen') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/textarea', { id: 'ask-reopen-checkNote', name: 'checkNote', label: 'Etkinlik değerlendirmesi', value: asked('reopen', 'checkNote'), error: askError('reopen', 'checkNote'), required: true, rows: 3 })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_reopen = false' } })
+            @!component('ui::components/button', { text: 'Etkisiz, aksiyona dön', variant: 'primary', type: 'submit', attributes: { form: 'act-reopen' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "capa-action",
+  "plural": "capa-actions",
+  "label": "DÖF aksiyonu",
+  "pluralLabel": "DÖF aksiyonları",
+  "icon": "ti ti-checkbox",
+  "menu": "DÖF",
+  "fields": [
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Aksiyon"
+    },
+    {
+      "name": "capaId",
+      "type": "relation",
+      "required": true,
+      "label": "DÖF",
+      "target": "capa"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "required": true,
+      "label": "Sorumlu",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "required": true,
+      "label": "Termin"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "doneOn",
+      "type": "date",
+      "label": "Bitiş tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "evidence",
+      "type": "textarea",
+      "label": "Kanıt",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Açık",
+      "tone": "warning"
+    },
+    {
+      "id": "done",
+      "label": "Yapıldı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "complete",
+      "label": "Tamamla",
+      "from": [
+        "open"
+      ],
+      "to": "done",
+      "ask": [
+        {
+          "field": "evidence",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "label": "Yeniden aç",
+      "from": [
+        "done"
+      ],
+      "to": "open"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "quality.capa-panel",
+      "input": "capaId",
+      "field": "capaId",
+      "title": "Aksiyonlar"
+    }
+  ],
+  "export": true,
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Size DÖF aksiyonu atandı"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "due",
+      "date": "dueOn",
+      "to": [
+        "ownerId"
+      ],
+      "title": "DÖF aksiyonunun termini yaklaşıyor",
+      "days": 3,
+      "states": [
+        "open"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "ownerId"
+  }
+}

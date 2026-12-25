@@ -1,0 +1,162 @@
+{
+  "id": "quality",
+  "name": "Kalite",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0",
+      "product": "^1.0.0"
+    },
+    "optional": {
+      "manufacturing": ">=0.2.0 <2.0.0",
+      "stock": ">=0.7.0 <2.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "jobs",
+    "extensions",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "quality_",
+    "tables": [
+      {
+        "name": "quality_settings",
+        "scope": "company"
+      },
+      {
+        "name": "quality_ncr_types",
+        "scope": "company"
+      },
+      {
+        "name": "quality_aql_tables",
+        "scope": "company"
+      },
+      {
+        "name": "quality_aql_table_lines",
+        "scope": "company"
+      },
+      {
+        "name": "quality_instruments",
+        "scope": "company"
+      },
+      {
+        "name": "quality_plans",
+        "scope": "company"
+      },
+      {
+        "name": "quality_plan_lines",
+        "scope": "company"
+      },
+      {
+        "name": "quality_inspections",
+        "scope": "company"
+      },
+      {
+        "name": "quality_capas",
+        "scope": "company"
+      },
+      {
+        "name": "quality_capa_actions",
+        "scope": "company"
+      },
+      {
+        "name": "quality_ncrs",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "quality.inspection-passed.v1",
+        "realtime": false
+      },
+      {
+        "name": "quality.inspection-failed.v1",
+        "realtime": false
+      },
+      {
+        "name": "quality.capa-closed.v1",
+        "realtime": false
+      },
+      {
+        "name": "quality.ncr-opened.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "quality.workspace.read",
+    "quality.settings.manage",
+    "quality.ncr-type.read",
+    "quality.ncr-type.create",
+    "quality.ncr-type.update",
+    "quality.ncr-type.delete",
+    "quality.aql-table.read",
+    "quality.aql-table.create",
+    "quality.aql-table.update",
+    "quality.aql-table.delete",
+    "quality.instrument.read",
+    "quality.instrument.create",
+    "quality.instrument.update",
+    "quality.instrument.delete",
+    "quality.instrument.export",
+    "quality.plan.read",
+    "quality.plan.create",
+    "quality.plan.update",
+    "quality.plan.delete",
+    "quality.plan.export",
+    "quality.inspection.read",
+    "quality.inspection.create",
+    "quality.inspection.update",
+    "quality.inspection.delete",
+    "quality.inspection.start",
+    "quality.inspection.accept",
+    "quality.inspection.deviate",
+    "quality.inspection.reject",
+    "quality.inspection.cancel",
+    "quality.inspection.export",
+    "quality.inspection.report",
+    "quality.capa.read",
+    "quality.capa.create",
+    "quality.capa.update",
+    "quality.capa.delete",
+    "quality.capa.analyze",
+    "quality.capa.act",
+    "quality.capa.verify",
+    "quality.capa.close",
+    "quality.capa.reopen",
+    "quality.capa.export",
+    "quality.capa.report",
+    "quality.capa-action.read",
+    "quality.capa-action.create",
+    "quality.capa-action.update",
+    "quality.capa-action.delete",
+    "quality.capa-action.complete",
+    "quality.capa-action.reopen",
+    "quality.capa-action.export",
+    "quality.capa-action.read-all",
+    "quality.ncr.read",
+    "quality.ncr.create",
+    "quality.ncr.update",
+    "quality.ncr.delete",
+    "quality.ncr.review",
+    "quality.ncr.disposition",
+    "quality.ncr.close",
+    "quality.ncr.export",
+    "quality.ncr.report"
+  ]
+}

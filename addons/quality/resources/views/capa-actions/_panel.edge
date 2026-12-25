@@ -1,0 +1,17 @@
+{{-- Kalite · DÖF aksiyonları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Aksiyon</th>
+    <th scope="col">Termin</th>
+    <th scope="col">Bitiş tarihi</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/quality/capa-actions/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

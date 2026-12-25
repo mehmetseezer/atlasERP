@@ -1,0 +1,32 @@
+{{-- Kalite · Ölçüm aletleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ölçüm aletleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ölçüm aleti', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Ölçüm aletleri', breadcrumbs: [{ label: 'Kalite' }, { label: 'Ölçüm aletleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Seri no</th>
+        <th scope="col">Yeri</th>
+        <th scope="col" class="ax-num">Kalibrasyon aralığı (gün)</th>
+        <th scope="col">Son kalibrasyon</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-ruler-measure', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni ölçüm aleti" düğmesiyle açın.' })
+  @end
+@end

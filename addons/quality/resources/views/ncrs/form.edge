@@ -1,0 +1,98 @@
+{{-- Kalite · Uygunsuzluk kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Uygunsuzluk' : 'Yeni uygunsuzluk', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'Uygunsuzluklar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('quality::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Uygunsuzluk' })
+          @!component('ui::components/input', { name: 'number', label: 'Uygunsuzluk no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'sourceType', label: 'Kaynak', value: values.sourceType, error: err('sourceType'), required: true, options: options.sourceType, disabled: !editable })
+          @!component('ui::components/input', { name: 'sourceRef', label: 'Kaynak belge', value: values.sourceRef, error: err('sourceRef'), readonly: !editable })
+          @!component('ui::components/select', { name: 'typeId', label: 'Uygunsuzluk türü', value: values.typeId, error: err('typeId'), options: options.typeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'severity', label: 'Önem', value: values.severity, error: err('severity'), required: true, options: options.severity, disabled: !editable })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), options: options.variantId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'lotNo', label: 'Lot no', value: values.lotNo, error: err('lotNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: values.qty, error: err('qty'), hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), options: options.customerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'responsibleId', label: 'Sorumlu', value: values.responsibleId, error: err('responsibleId'), options: options.responsibleId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'capaId', label: 'DÖF', value: values.capaId, error: err('capaId'), options: options.capaId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'inspectionId', label: 'Muayene', value: system.inspectionId, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'warehouseId', label: 'Depo', value: system.warehouseId, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'held', label: 'Karantinada', value: system.held, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'disposition', label: 'Karar', value: system.disposition, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'cost', label: 'Maliyet', value: system.cost, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'closedOn', label: 'Kapanış tarihi', value: system.closedOn, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, error: err('description'), rows: 3, readonly: !editable })
+          @!component('ui::components/textarea', { name: '', id: 'serials', label: 'Seri numaraları', value: system.serials, rows: 3, readonly: true })
+          @!component('ui::components/textarea', { name: '', id: 'dispositionNote', label: 'Karar notu', value: system.dispositionNote, rows: 3, readonly: true })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'disposition' && !a.disabled))
+      <div x-data="{ ask_disposition: {{ asking && asking.id === 'disposition' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_disposition', title: 'Karar ver', mode: 'dialog' })
+          <form id="act-disposition" class="ax-form-group" method="POST" action="{{ links.act('disposition') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/select', { id: 'ask-disposition-disposition', name: 'disposition', label: 'Karar', value: asked('disposition', 'disposition'), error: askError('disposition', 'disposition'), required: true, options: options.disposition })
+            @!component('ui::components/textarea', { id: 'ask-disposition-dispositionNote', name: 'dispositionNote', label: 'Karar notu', value: asked('disposition', 'dispositionNote'), error: askError('disposition', 'dispositionNote'), rows: 3 })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_disposition = false' } })
+            @!component('ui::components/button', { text: 'Karar ver', variant: 'primary', type: 'submit', attributes: { form: 'act-disposition' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'close' && !a.disabled))
+      <div x-data="{ ask_close: {{ asking && asking.id === 'close' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_close', title: 'Kapat', mode: 'dialog' })
+          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/input', { id: 'ask-close-cost', name: 'cost', label: 'Maliyet', value: asked('close', 'cost'), error: askError('close', 'cost'), hint: 'En az 0', inputmode: 'decimal' })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_close = false' } })
+            @!component('ui::components/button', { text: 'Kapat', variant: 'primary', type: 'submit', attributes: { form: 'act-close' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+@end

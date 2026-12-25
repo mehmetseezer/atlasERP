@@ -1,0 +1,13 @@
+{{-- Kalite · DÖF kayıtları panosu (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'DÖF panosu', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni dÖF', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'DÖF panosu', breadcrumbs: [{ label: 'Kalite' }, { label: 'DÖF kayıtları' }, { label: 'DÖF panosu' }], meta: [{ text: count + ' kayıt' }] })
+  @if(columns.length)
+    @!component('ui::components/kanban_board', { id: 'capas-board', columns: columns, moveUrlTemplate: links.move, moveField: 'status' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Pano için sütun yok', description: 'Kaydın durumları panoda görünmüyor.' })
+  @end
+@end

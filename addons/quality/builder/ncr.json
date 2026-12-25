@@ -1,0 +1,338 @@
+{
+  "version": 1,
+  "name": "ncr",
+  "plural": "ncrs",
+  "label": "Uygunsuzluk",
+  "pluralLabel": "Uygunsuzluklar",
+  "icon": "ti ti-alert-octagon",
+  "menu": "Uygunsuzluk",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Uygunsuzluk no",
+      "pattern": "UYG-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "sourceType",
+      "type": "select",
+      "required": true,
+      "label": "Kaynak",
+      "default": "internal",
+      "options": [
+        {
+          "value": "supplier",
+          "label": "Tedarikçi"
+        },
+        {
+          "value": "production",
+          "label": "Üretim"
+        },
+        {
+          "value": "customer",
+          "label": "Müşteri şikâyeti"
+        },
+        {
+          "value": "internal",
+          "label": "İç denetim"
+        }
+      ]
+    },
+    {
+      "name": "sourceRef",
+      "type": "text",
+      "label": "Kaynak belge"
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "label": "Uygunsuzluk türü",
+      "target": "ncr-type"
+    },
+    {
+      "name": "severity",
+      "type": "select",
+      "required": true,
+      "label": "Önem",
+      "default": "major",
+      "options": [
+        {
+          "value": "minor",
+          "label": "Küçük"
+        },
+        {
+          "value": "major",
+          "label": "Büyük"
+        },
+        {
+          "value": "critical",
+          "label": "Kritik"
+        }
+      ]
+    },
+    {
+      "name": "variantId",
+      "type": "relation",
+      "label": "Ürün",
+      "target": "product.variant"
+    },
+    {
+      "name": "lotNo",
+      "type": "text",
+      "label": "Lot no"
+    },
+    {
+      "name": "qty",
+      "type": "decimal",
+      "label": "Miktar",
+      "min": "0.001"
+    },
+    {
+      "name": "supplierId",
+      "type": "relation",
+      "label": "Tedarikçi",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "customerId",
+      "type": "relation",
+      "label": "Müşteri",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "responsibleId",
+      "type": "relation",
+      "label": "Sorumlu",
+      "target": "base.user"
+    },
+    {
+      "name": "capaId",
+      "type": "relation",
+      "label": "DÖF",
+      "target": "capa"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "inspectionId",
+      "type": "relation",
+      "label": "Muayene",
+      "target": "inspection",
+      "readOnly": true
+    },
+    {
+      "name": "warehouseId",
+      "type": "text",
+      "label": "Depo",
+      "readOnly": true
+    },
+    {
+      "name": "held",
+      "type": "bool",
+      "label": "Karantinada",
+      "default": "false",
+      "readOnly": true
+    },
+    {
+      "name": "serials",
+      "type": "textarea",
+      "label": "Seri numaraları",
+      "readOnly": true
+    },
+    {
+      "name": "disposition",
+      "type": "select",
+      "label": "Karar",
+      "options": [
+        {
+          "value": "return",
+          "label": "İade"
+        },
+        {
+          "value": "rework",
+          "label": "Yeniden işleme"
+        },
+        {
+          "value": "scrap",
+          "label": "Hurda"
+        },
+        {
+          "value": "use_as_is",
+          "label": "Sapma onayıyla kullanım"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "dispositionNote",
+      "type": "textarea",
+      "label": "Karar notu",
+      "readOnly": true
+    },
+    {
+      "name": "cost",
+      "type": "money",
+      "label": "Maliyet",
+      "readOnly": true,
+      "min": "0"
+    },
+    {
+      "name": "closedOn",
+      "type": "date",
+      "label": "Kapanış tarihi",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Açık",
+      "tone": "warning"
+    },
+    {
+      "id": "under_review",
+      "label": "İnceleniyor",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "dispositioned",
+      "label": "Karar verildi",
+      "tone": "info"
+    },
+    {
+      "id": "closed",
+      "label": "Kapandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "review",
+      "label": "İncelemeye al",
+      "from": [
+        "open"
+      ],
+      "to": "under_review"
+    },
+    {
+      "id": "disposition",
+      "label": "Karar ver",
+      "from": [
+        "under_review"
+      ],
+      "to": "dispositioned",
+      "ask": [
+        {
+          "field": "disposition",
+          "required": true
+        },
+        {
+          "field": "dispositionNote"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "label": "Kapat",
+      "from": [
+        "dispositioned"
+      ],
+      "to": "closed",
+      "ask": [
+        {
+          "field": "cost"
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "quality.inspection-panel",
+      "input": "inspectionId",
+      "field": "inspectionId",
+      "title": "Uygunsuzluklar"
+    },
+    {
+      "slot": "quality.capa-panel",
+      "input": "capaId",
+      "field": "capaId",
+      "title": "Uygunsuzluklar"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Uygunsuzluk maliyeti ve Pareto",
+      "date": "createdAt",
+      "filters": [
+        "typeId",
+        "sourceType",
+        "severity",
+        "supplierId",
+        "variantId",
+        "disposition",
+        "status"
+      ],
+      "groups": [
+        "typeId",
+        "supplierId",
+        "variantId",
+        "sourceType",
+        "severity",
+        "disposition",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "qty",
+        "cost"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "ncr-opened",
+      "on": "create",
+      "fields": [
+        "number",
+        "sourceType",
+        "sourceRef",
+        "variantId",
+        "qty",
+        "supplierId",
+        "severity"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Size uygunsuzluk atandı"
+    },
+    {
+      "id": "reassigned",
+      "on": "change:responsibleId",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Uygunsuzluğun sorumlusu değişti"
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}

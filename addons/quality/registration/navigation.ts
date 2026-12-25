@@ -1,0 +1,135 @@
+import type { NavigationRegistry } from '@atlas/sdk'
+
+/** Modül seçicide 'Kalite'. */
+export function registerNavigation(navigation: NavigationRegistry): void {
+  navigation.add({
+    id: 'quality',
+    label: 'Kalite',
+    icon: 'svg:quality',
+    route: 'workspace.index',
+    order: 350,
+    children: [
+      {
+        id: 'quality.workspaces',
+        label: 'Çalışma alanları',
+        icon: 'ti ti-layout-dashboard',
+        route: 'workspace.index',
+        children: [
+          { id: 'quality.workspace', label: 'Kalite', icon: 'ti ti-layout-dashboard', route: 'workspace.index' },
+        ],
+      },
+      {
+        id: 'quality.records',
+        label: 'Kayıtlar',
+        icon: 'ti ti-list',
+        route: 'workspace.index',
+        children: [
+          {
+            id: 'quality.settings',
+            label: 'Kalite ayarları',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'quality.settings.manage',
+          },
+          {
+            id: 'quality.ncr-types',
+            label: 'Uygunsuzluk türleri',
+            icon: 'ti ti-tag',
+            route: 'ncr-types.index',
+            permission: 'quality.ncr-type.read',
+            menu: 'Kurulum',
+          },
+          {
+            id: 'quality.aql-tables',
+            label: 'AQL tabloları',
+            icon: 'ti ti-table',
+            route: 'aql-tables.index',
+            permission: 'quality.aql-table.read',
+            menu: 'Kurulum',
+          },
+          {
+            id: 'quality.instruments',
+            label: 'Ölçüm aletleri',
+            icon: 'ti ti-ruler-measure',
+            route: 'instruments.index',
+            permission: 'quality.instrument.read',
+            menu: 'Ana veriler',
+          },
+          {
+            id: 'quality.plans',
+            label: 'Kontrol planları',
+            icon: 'ti ti-clipboard-list',
+            route: 'plans.index',
+            permission: 'quality.plan.read',
+            menu: 'Ana veriler',
+          },
+          {
+            id: 'quality.inspections',
+            label: 'Muayeneler',
+            icon: 'ti ti-zoom-check',
+            route: 'inspections.index',
+            permission: 'quality.inspection.read',
+            menu: 'Muayene',
+          },
+          {
+            id: 'quality.inspections-report-summary',
+            label: 'Muayene sonuçları',
+            icon: 'ti ti-chart-bar',
+            route: 'inspections.report-summary',
+            permission: 'quality.inspection.report',
+            menu: 'Muayene',
+          },
+          {
+            id: 'quality.capas',
+            label: 'DÖF kayıtları',
+            icon: 'ti ti-refresh-alert',
+            route: 'capas.index',
+            permission: 'quality.capa.read',
+            menu: 'DÖF',
+          },
+          {
+            id: 'quality.capas-report-summary',
+            label: 'DÖF durumu',
+            icon: 'ti ti-chart-bar',
+            route: 'capas.report-summary',
+            permission: 'quality.capa.report',
+            menu: 'DÖF',
+          },
+          {
+            id: 'quality.capas-board',
+            label: 'DÖF panosu',
+            icon: 'ti ti-layout-kanban',
+            route: 'capas.board',
+            permission: 'quality.capa.read',
+            menu: 'DÖF',
+          },
+          {
+            id: 'quality.capa-actions',
+            label: 'DÖF aksiyonları',
+            icon: 'ti ti-checkbox',
+            route: 'capa-actions.index',
+            permission: 'quality.capa-action.read',
+            menu: 'DÖF',
+          },
+          {
+            id: 'quality.ncrs',
+            label: 'Uygunsuzluklar',
+            icon: 'ti ti-alert-octagon',
+            route: 'ncrs.index',
+            permission: 'quality.ncr.read',
+            menu: 'Uygunsuzluk',
+          },
+          {
+            id: 'quality.ncrs-report-summary',
+            label: 'Uygunsuzluk maliyeti ve Pareto',
+            icon: 'ti ti-chart-bar',
+            route: 'ncrs.report-summary',
+            permission: 'quality.ncr.report',
+            menu: 'Uygunsuzluk',
+          },
+          // atlas:navigation
+        ],
+      },
+    ],
+  })
+}

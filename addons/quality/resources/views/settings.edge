@@ -1,0 +1,24 @@
+{{-- Kalite · Kalite ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kalite ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Kalite ayarları', breadcrumbs: [{ label: 'Kalite' }, { label: 'Kalite ayarları' }] })
+  @include('quality::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kalite ayarları' })
+          @!component('ui::components/switch', { name: 'criticalRejectsAll', value: 'true', checked: values.criticalRejectsAll === 'true', label: 'Kritik özellikte tek uygunsuzluk partinin tamamını reddeder', disabled: !editable })
+          @!component('ui::components/select', { name: 'defaultSampling', label: 'Yeni planda örnekleme', value: values.defaultSampling, error: err('defaultSampling'), required: true, options: options.defaultSampling, disabled: !editable })
+          @!component('ui::components/switch', { name: 'blockShipment', value: 'true', checked: values.blockShipment === 'true', label: 'Yeni çıkış planı sevkiyatı bekletir', disabled: !editable })
+          @!component('ui::components/input', { name: 'verifyDays', label: 'DÖF etkinlik kontrolü kaç gün sonra', value: values.verifyDays, error: err('verifyDays'), required: true, hint: 'En az 0, en çok 730', type: 'number', step: '1', min: '0', max: '730', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

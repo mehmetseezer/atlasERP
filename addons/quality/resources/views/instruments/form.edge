@@ -1,0 +1,33 @@
+{{-- Kalite · Ölçüm aleti kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Ölçüm aleti' : 'Yeni ölçüm aleti', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'Ölçüm aletleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('quality::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ölçüm aleti' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'serialNo', label: 'Seri no', value: values.serialNo, error: err('serialNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'location', label: 'Yeri', value: values.location, error: err('location'), readonly: !editable })
+          @!component('ui::components/input', { name: 'intervalDays', label: 'Kalibrasyon aralığı (gün)', value: values.intervalDays, error: err('intervalDays'), required: true, hint: 'En az 1, en çok 3650', type: 'number', step: '1', min: '1', max: '3650', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'calibratedOn', label: 'Son kalibrasyon', value: values.calibratedOn, error: err('calibratedOn'), disabled: !editable })
+          @!component('ui::components/input', { name: 'certificateNo', label: 'Sertifika no', value: values.certificateNo, error: err('certificateNo'), readonly: !editable })
+          @!component('ui::components/input', { name: '', id: 'nextDueOn', label: 'Sonraki kalibrasyon', value: system.nextDueOn, readonly: true })
+          @!component('ui::components/select', { name: 'responsibleId', label: 'Sorumlu', value: values.responsibleId, error: err('responsibleId'), options: options.responsibleId, searchable: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end
