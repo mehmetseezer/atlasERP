@@ -23,6 +23,7 @@
 @import './components/calendar.css';
 @import './components/module_builder.css';
 @import './components/page.css';
+@import './components/page_blocks.css';
 
 @theme {
   --font-sans: var(--ax-font);

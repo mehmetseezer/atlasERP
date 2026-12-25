@@ -1,9 +1,14 @@
 {{-- Seçili bloğun özellikleri. Kapsam: axPageBuilder, `node` --}}
 @let(size = 'sm')
+@let(names = { text: 'Metin', variant: 'Renk', icon: 'Simge', href: 'Adres', label: 'Etiket', title: 'Başlık', message: 'Açıklama', description: 'Açıklama', actionText: 'Düğme metni', actionHref: 'Düğme adresi', appearance: 'Görünüm', alignContent: 'Etiketin yeri', align: 'Hizalama', size: 'Boyut', level: 'Düzey', tone: 'Ton', items: 'Satırlar', look: 'Biçim', src: 'Görselin adresi', alt: 'Görseli anlatan metin', caption: 'Alt yazı', value: 'Değer', max: 'En yüksek değer', color: 'Renk', showValue: 'Yüzdeyi göster' })
+@let(options = { default: 'Varsayılan', start: 'Başta', center: 'Ortada', end: 'Sonda', small: 'Küçük', medium: 'Orta', large: 'Büyük', 'extra-small': 'Çok küçük', sm: 'Küçük', md: 'Orta', lg: 'Büyük', full: 'Tam genişlik', page: 'Sayfa başlığı', section: 'Bölüm başlığı', muted: 'Soluk', strong: 'Kalın', bullet: 'Noktalı', number: 'Numaralı', check: 'Onay işaretli', pairs: 'Etiket ve değer', list: 'Liste', tiles: 'Kutular', filled: 'Dolgulu', outline: 'Çerçeveli', brand: 'Vurgulu', subtle: 'Hafif', tint: 'Açık tonlu', ghost: 'Zeminsiz', info: 'Bilgi', success: 'Başarılı', warning: 'Uyarı', danger: 'Tehlike', error: 'Hata', primary: 'Birincil', secondary: 'İkincil', neutral: 'Nötr' })
 <template x-if="node.type === 'section'">
   <div style="display: grid; gap: 10px">
     @!component('ui::components/input', { size: size, id: 'b-title', label: 'Başlık', attributes: { 'x-model': 'node.title' } })
-    @!component('ui::components/select', { size: size, id: 'b-columns', label: 'Kolon sayısı', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) })), attributes: { 'x-model': 'node.columns' } })
+    @!component('ui::components/select', { size: size, id: 'b-columns', label: 'Kolon sayısı', options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) })), attributes: { 'x-model': 'node.columns', ':disabled': 'node.look === "tabs"' } })
+    @!component('ui::components/select', { size: size, id: 'b-look', label: 'Görünüm', options: [{ value: '', label: 'Düz' }, { value: 'card', label: 'Kart' }, { value: 'tabs', label: 'Sekmeler' }, { value: 'accordion', label: 'Açılır bölüm' }], attributes: { 'x-model': 'node.look' } })
+    <p class="ax-muted" style="margin: 0" x-show="node.look === 'tabs'">İçindeki her öğe bir sekme olur; sekmenin adı öğenin başlığıdır.</p>
+    <label class="ax-check" x-show="node.look === 'accordion'"><input type="checkbox" x-model="node.closed" /><span class="ax-check__text"><span>Sayfa açılınca kapalı olsun</span></span></label>
   </div>
 </template>
 
@@ -14,9 +19,15 @@
         <template x-if="node.block === '{{ type }}'">
           <div style="display: grid; gap: 10px">
             @each(p in block.props)
-              @let(label = { text: 'Metin', variant: 'Görünüm', icon: 'Simge', href: 'Adres', label: 'Metin', title: 'Başlık', message: 'Açıklama', description: 'Açıklama', actionText: 'Düğme metni', actionHref: 'Düğme adresi' }[p.name] || p.name)
+              @let(label = names[p.name] || p.name)
               @if(p.type === 'enum')
-                @!component('ui::components/select', { size: size, id: 'b-' + p.name, label: label, options: p.values.map((v) => ({ value: v, label: v })), attributes: { 'x-model': 'node.props.' + p.name } })
+                @!component('ui::components/select', { size: size, id: 'b-' + p.name, label: label, options: [...(p.default === undefined ? [] : [{ value: '', label: 'Varsayılan' }]), ...p.values.filter((v) => v !== 'default').map((v) => ({ value: v, label: options[v] || v }))], attributes: { 'x-model': 'node.props.' + p.name } })
+              @elseif(p.type === 'boolean')
+                <label class="ax-check"><input type="checkbox" x-model="node.props.{{ p.name }}" /><span class="ax-check__text"><span>{{ label }}</span></span></label>
+              @elseif(['lines', 'links'].includes(p.type) || p.name === 'message' || p.name === 'description')
+                @!component('ui::components/textarea', { id: 'b-' + p.name, label: label, rows: 4, hint: p.description || '', attributes: { 'x-model': 'node.props.' + p.name } })
+              @elseif(p.type === 'number')
+                @!component('ui::components/input', { size: size, id: 'b-' + p.name, type: 'number', min: 0, label: label, attributes: { 'x-model': 'node.props.' + p.name } })
               @else
                 @!component('ui::components/input', { size: size, id: 'b-' + p.name, label: label, attributes: { 'x-model': 'node.props.' + p.name, ...(p.type === 'icon' ? { list: 'builder-icons' } : {}) } })
               @end
@@ -48,16 +59,78 @@
     </template>
 
     <template x-if="node.type === 'chart'">
-      @component('ui::components/select', { size: size, id: 'b-group', label: 'Grupla', hint: 'Tarih alanı aya göre gruplanır.', attributes: { 'x-model': 'node.group' } })
+      @!component('ui::components/select', { size: size, id: 'b-look', label: 'Grafik türü', hint: 'Çizgi tarih alanı ister; halka en çok altı parça gösterir.', options: [{ value: '', label: 'Kendiliğinden' }, { value: 'bar', label: 'Yatay çubuk' }, { value: 'column', label: 'Dikey çubuk' }, { value: 'line', label: 'Çizgi' }, { value: 'donut', label: 'Halka' }], attributes: { 'x-model': 'node.look' } })
+    </template>
+    <template x-if="node.type === 'chart'">
+      @component('ui::components/select', { size: size, id: 'b-group', label: 'Grupla', attributes: { 'x-model': 'node.group' } })
         <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.group"></option></template>
       @end
+    </template>
+
+    <template x-if="node.type === 'chart' && fieldOf(node.group)?.kind === 'date'">
+      @!component('ui::components/select', { size: size, id: 'b-period', label: 'Dönem', options: [{ value: '', label: 'Ay' }, { value: 'day', label: 'Gün' }, { value: 'year', label: 'Yıl' }], attributes: { 'x-model': 'node.period' } })
+    </template>
+
+    <template x-if="node.type === 'records'">
+      <div style="display: grid; gap: 10px">
+      @!component('ui::components/select', { size: size, id: 'b-look', label: 'Görünüm', options: [{ value: '', label: 'Liste' }, { value: 'cards', label: 'Kartlar' }, { value: 'timeline', label: 'Zaman çizelgesi' }], attributes: { 'x-model': 'node.look' } })
+      @component('ui::components/select', { size: size, id: 'b-main', label: 'Başlık alanı', attributes: { 'x-model': 'node.main' } })
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.main"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-detail', label: 'Açıklama alanı', attributes: { 'x-model': 'node.detail' } })
+        <option value="">Yok</option>
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.detail"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-badge', label: 'Rozet alanı', attributes: { 'x-model': 'node.badge' } })
+        <option value="">Yok</option>
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.badge"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-date', label: 'Tarih alanı', attributes: { 'x-model': 'node.date' } })
+        <option value="">Yok</option>
+        <template x-for="f in fieldsOf(node.source, ['date'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.date"></option></template>
+      @end
+      </div>
+    </template>
+    <template x-if="node.type === 'board'">
+      <div style="display: grid; gap: 10px">
+      @component('ui::components/select', { size: size, id: 'b-group', label: 'Sütunlar', hint: 'Seçim alanının her değeri bir sütun olur.', attributes: { 'x-model': 'node.group' } })
+        <template x-for="f in fieldsOf(node.source, ['enum'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.group"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-main', label: 'Kart başlığı', attributes: { 'x-model': 'node.main' } })
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.main"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-detail', label: 'Kart açıklaması', attributes: { 'x-model': 'node.detail' } })
+        <option value="">Yok</option>
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.detail"></option></template>
+      @end
+      </div>
+    </template>
+    <template x-if="node.type === 'calendar'">
+      <div style="display: grid; gap: 10px">
+      @component('ui::components/select', { size: size, id: 'b-date', label: 'Tarih alanı', attributes: { 'x-model': 'node.date' } })
+        <template x-for="f in fieldsOf(node.source, ['date'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.date"></option></template>
+      @end
+      @component('ui::components/select', { size: size, id: 'b-main', label: 'Kaydın adı', attributes: { 'x-model': 'node.main' } })
+        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.main"></option></template>
+      @end
+      </div>
     </template>
 
     <template x-if="node.measure !== undefined">
       @component('ui::components/select', { size: size, id: 'b-measure', label: 'Değer', attributes: { 'x-model': 'node.measure' } })
         <option value="">Kayıt sayısı</option>
-        <template x-for="f in fieldsOf(node.source, ['number'])" :key="f.name"><option :value="f.name" x-text="'Toplam: ' + f.label" :selected="f.name === node.measure"></option></template>
+        <template x-for="f in fieldsOf(node.source, ['number'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.measure"></option></template>
       @end
+    </template>
+
+    <template x-if="node.type === 'stat-card' && node.measure">
+      @!component('ui::components/select', { size: size, id: 'b-calc', label: 'Hesap', options: [{ value: '', label: 'Toplam' }, { value: 'avg', label: 'Ortalama' }, { value: 'min', label: 'En düşük' }, { value: 'max', label: 'En yüksek' }], attributes: { 'x-model': 'node.calc' } })
+    </template>
+    <template x-if="node.type === 'progress'">
+      <div style="display: grid; gap: 10px">
+        @!component('ui::components/select', { size: size, id: 'b-color', label: 'Renk', options: [{ value: '', label: 'Mavi' }, ...design.progressColors.map((c) => ({ value: c, label: { success: 'Yeşil', warning: 'Sarı', error: 'Kırmızı' }[c] || c }))], attributes: { 'x-model': 'node.color' } })
+        <p class="ax-muted" style="margin: 0">Oran, aşağıdaki koşula uyan kayıtların bütün kayıtlara oranıdır.</p>
+      </div>
     </template>
 
     <template x-if="node.type === 'stat-card'">
@@ -75,6 +148,10 @@
             <label class="ax-check"><input type="checkbox" :checked="node.columns.includes(f.name)" @change="toggleColumn(f.name, $event.target.checked)" /><span class="ax-check__text"><span x-text="f.label"></span></span></label>
           </template>
         </fieldset>
+      </div>
+    </template>
+    <template x-if="node.sort !== undefined">
+      <div style="display: grid; gap: 10px">
         @component('ui::components/select', { size: size, id: 'b-sort', label: 'Sıralama', attributes: { 'x-model': 'node.sort' } })
           <option value="">Listenin sırası</option>
           <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.sort"></option></template>
@@ -105,9 +182,9 @@
                 </template>
               </div>
             </template>
-            <template x-if="['in', 'not-in'].includes(c.is) && !valuesOf(c.field).length">
+            <template x-if="needsValue(c.is) && !valuesOf(c.field).length">
               <div>
-                @!component('ui::components/input', { size: size, attributes: { ':value': 'c.values[0] || ""', 'x-on:input': 'c.values = [$event.target.value]', 'aria-label': 'Koşulun değeri', ':id': 'c.key + "-value"' } })
+                @!component('ui::components/input', { size: size, attributes: { ':value': 'c.values[0] || ""', 'x-on:input': 'c.values = [$event.target.value]', ':placeholder': 'c.is === "within" ? "Gün sayısı" : "Değer"', 'aria-label': 'Koşulun değeri', ':id': 'c.key + "-value"' } })
               </div>
             </template>
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', text: 'Koşulu sil', attributes: { '@click': 'node.where.splice(i, 1)' } })

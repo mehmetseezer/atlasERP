@@ -100,6 +100,28 @@
       @end
     @end
   @end
+  @component('ui::kitchen_sink/block', { key: 'heading', stack: true })
+    @!component('ui::components/heading', { text: 'Sayfa başlığı', level: 'page' })
+    @!component('ui::components/heading', { text: 'Bölüm başlığı', icon: 'ti ti-box' })
+    @!component('ui::components/heading', { text: 'Küçük başlık', level: 'small' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'paragraph', stack: true })
+    @!component('ui::components/paragraph', { text: 'Fiyatlara vergi dahil değildir.\nTeslimat haftada iki gündür.' })
+    @!component('ui::components/paragraph', { text: 'İkincil metin', tone: 'muted' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'text-list', stack: true })
+    @!component('ui::components/text_list', { title: 'Adımlar', items: 'Siparişi açın\nOnaya gönderin', look: 'number' })
+    @!component('ui::components/text_list', { items: 'Telefon: 0212 000 00 00\nÇalışma saatleri: 09:00-18:00', look: 'pairs' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'image', stack: true })
+    @!component('ui::components/image', { src: '/favicon.svg', alt: 'Atlas', caption: 'Görsel açıklaması', size: 'small' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'spacer', stack: true })
+    @!component('ui::components/spacer', { size: 'small' })
+  @end
+  @component('ui::kitchen_sink/block', { key: 'shortcuts', stack: true })
+    @!component('ui::components/shortcuts', { title: 'Kısayollar', items: [{ text: 'Yeni sipariş', href: '#' }, { text: 'Cariler', href: '#' }], look: 'tiles' })
+  @end
   @component('ui::kitchen_sink/block', { key: 'divider', stack: true })
     @!component('ui::components/divider')
     @!component('ui::components/divider', { label: 'Ortalanmış etiket' })
@@ -321,6 +343,8 @@
   @component('ui::kitchen_sink/block', { key: 'chart', stack: true })
     @!component('ui::components/chart', { title: 'Tutar, müşteri bazında', items: [{ label: 'Acme Ticaret A.Ş.', value: 48200, text: '48.200,00' }, { label: 'Yıldız Makine', value: 31750, text: '31.750,00' }, { label: 'Deniz Lojistik', value: 9400, text: '9.400,00' }] })
     @!component('ui::components/chart', { title: 'Servis sayısı, ay bazında', type: 'column', items: [{ label: '01.2026', value: 14, text: '14' }, { label: '02.2026', value: 22, text: '22' }, { label: '03.2026', value: 9, text: '9' }] })
+    @!component('ui::components/chart', { title: 'Ciro, ay bazında', type: 'line', items: [{ label: '01.2026', value: 14, text: '14' }, { label: '02.2026', value: 22, text: '22' }, { label: '03.2026', value: 9, text: '9' }] })
+    @!component('ui::components/chart', { title: 'Sipariş durumu', type: 'donut', items: [{ label: 'Açık', value: 14, text: '14' }, { label: 'Sevk edildi', value: 22, text: '22' }, { label: 'İptal', value: 3, text: '3' }] })
   @end
 
   @component('ui::kitchen_sink/block', { key: 'stat-card', stack: true })

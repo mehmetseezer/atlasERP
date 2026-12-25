@@ -1,7 +1,6 @@
 {{-- Module builder · sayfa tasarımı: palet, tuval, özellik paneli. Kapsam: axPageBuilder (packages/ui/js) --}}
 @let(update = design.mode === 'update')
 @let(title = update ? design.page.title : 'Yeni sayfa')
-@let(data = [['stat-card', 'ti ti-gauge'], ['data-table', 'ti ti-table'], ['chart', 'ti ti-chart-bar'], ['form-field', 'ti ti-filter']])
 @let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))
 @component('ui::components/layout')
   <div x-data="axPageBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
@@ -34,21 +33,22 @@
     </form>
 
     <div class="ax-designer">
-      <aside class="ax-designer__panel" aria-label="Bloklar">
-        <h2 class="ax-builder__title">Bloklar</h2>
-        <div class="ax-designer__palette" x-ref="palette" data-testid="page-palette">
-          <button type="button" class="ax-designer__item" data-new="section" @click="add('section')"><i class="ti ti-layout-grid" aria-hidden="true"></i>Bölüm</button>
-          @each(entry in data)
-            <button type="button" class="ax-designer__item" data-new="{{ entry[0] }}" @click="add('{{ entry[0] }}')" {{ design.sources.length ? '' : 'disabled' }}><i class="{{ entry[1] }}" aria-hidden="true"></i>{{ design.palette[entry[0]]?.label || 'Süzgeç alanı' }}</button>
-          @end
-          @each((block, type) in design.palette)
-            @if(block.props.length)
-              <button type="button" class="ax-designer__item" data-new="{{ type }}" @click="add('{{ type }}')"><i class="{{ block.icon }}" aria-hidden="true"></i>{{ block.label }}</button>
-            @end
-          @end
-        </div>
+      <aside class="ax-designer__panel" aria-label="Öğeler" x-ref="palette" data-testid="page-palette">
+        <h2 class="ax-builder__title">Öğeler</h2>
+        @!component('ui::components/input', { size: 'sm', type: 'search', icon: 'ti ti-search', placeholder: 'Öğe ara', attributes: { 'x-model': 'find', 'aria-label': 'Öğe ara', 'x-on:keydown.escape': 'find = ""' } })
+        @each(group in design.groups)
+          <details class="ax-designer__group" open x-show="group({{ JSON.stringify(group.items.map((x) => x.label)) }})">
+            <summary>{{ group.title }}</summary>
+            <div class="ax-designer__palette" data-group>
+              @each(item in group.items)
+                <button type="button" class="ax-designer__item" data-new="{{ item.id }}" @click="add('{{ item.id }}')" x-show="matches({{ JSON.stringify(item.label) }})" {{ item.data && !design.sources.length ? 'disabled' : '' }}><i class="{{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</button>
+              @end
+            </div>
+          </details>
+        @end
+        <p class="ax-muted" style="margin: 0" x-show="!group({{ JSON.stringify(design.groups.flatMap((g) => g.items.map((x) => x.label))) }})" x-cloak>Bu adla öğe yok.</p>
         @if(!design.sources.length)
-          <p class="ax-muted" style="margin: 0">Veri blokları için önce modüle bir kayıt türü ekleyin.</p>
+          <p class="ax-muted" style="margin: 0">Sayı, grafik, kayıt ve süzgeç öğeleri için önce modüle bir kayıt türü ekleyin.</p>
         @end
       </aside>
 

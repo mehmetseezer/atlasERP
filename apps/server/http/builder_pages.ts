@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
-import { FieldSpecError, MAX_DEPTH, pageBlocks, pagePath, pageSources, PlanError, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
+import { FieldSpecError, MAX_DEPTH, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
 import { AuthorizationError } from '@atlas/kernel'
 import { buildPage, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
 import { atlasApplication } from './atlas_state.ts'
@@ -18,15 +18,78 @@ export interface ModuleLocation {
 }
 
 const LABELS: Readonly<Record<string, string>> = {
-  'stat-card': 'Kutucuk',
-  'data-table': 'Tablo',
-  'chart': 'Grafik',
+  'heading': 'Başlık',
+  'paragraph': 'Metin',
+  'text-list': 'Maddeler',
+  'image': 'Görsel',
+  'tag': 'Künye',
+  'spacer': 'Boşluk',
+  'shortcuts': 'Kısayollar',
+  'progress-bar': 'İlerleme çubuğu',
   'alert': 'Uyarı',
   'badge': 'Etiket',
   'button': 'Düğme',
   'divider': 'Ayraç',
   'empty-state': 'Boş durum',
 }
+
+interface PaletteItem {
+  readonly id: string
+  readonly label: string
+  readonly icon: string
+  /** Ağaçtaki tür ve başlangıç ayarları; hazır blokta (static) yoktur */
+  readonly type?: string
+  readonly given?: Readonly<Record<string, unknown>>
+  /** Kayıt türü ister */
+  readonly data?: boolean
+}
+const data = (id: string, label: string, icon: string, type: string, given: Readonly<Record<string, unknown>> = {}): PaletteItem => ({ id, label, icon, type, given, data: true })
+const section = (id: string, label: string, icon: string, given: Readonly<Record<string, unknown>>): PaletteItem => ({ id, label, icon, type: 'section', given })
+const tab = (title: string) => ({ type: 'section', title, blocks: [] })
+const ready = (...ids: string[]): PaletteItem[] => {
+  const blocks = pageBlocks()
+  return ids.map((id) => ({ id, label: LABELS[id] ?? blocks[id]!.label, icon: blocks[id]!.icon }))
+}
+/** Paletin grupları; hazır blokların simgesi ve özellikleri kayıt defterinden gelir. */
+const paletteGroups = (): ReadonlyArray<{ readonly title: string; readonly items: readonly PaletteItem[] }> => [
+  {
+    title: 'Yerleşim',
+    items: [
+      section('section', 'Bölüm', 'ti ti-layout-grid', { columns: 1 }),
+      section('columns-2', 'İki kolon', 'ti ti-layout-list', { columns: 2 }),
+      section('columns-3', 'Üç kolon', 'ti ti-columns-3', { columns: 3 }),
+      section('card', 'Kart', 'ti ti-app-window', { look: 'card', title: 'Kart' }),
+      section('tabs', 'Sekmeler', 'ti ti-layout-navbar', { look: 'tabs', blocks: [tab('Birinci sekme'), tab('İkinci sekme')] }),
+      section('accordion', 'Açılır bölüm', 'ti ti-chevron-down', { look: 'accordion', title: 'Ayrıntılar' }),
+      ...ready('divider', 'spacer'),
+    ],
+  },
+  {
+    title: 'Sayılar ve grafikler',
+    items: [
+      data('stat-card', 'Kutucuk', 'ti ti-gauge', 'stat-card'),
+      data('progress', 'Tamamlanma oranı', 'ti ti-target-arrow', 'progress'),
+      data('chart', 'Çubuk grafik', 'ti ti-chart-bar', 'chart'),
+      data('chart-line', 'Çizgi grafik', 'ti ti-trending-up', 'chart', { look: 'line' }),
+      data('chart-donut', 'Halka grafik', 'ti ti-chart-pie', 'chart', { look: 'donut', limit: 6 }),
+    ],
+  },
+  {
+    title: 'Kayıtlar',
+    items: [
+      data('data-table', 'Tablo', 'ti ti-table', 'data-table'),
+      data('records', 'Kayıt listesi', 'ti ti-list', 'records'),
+      data('records-cards', 'Kayıt kartları', 'ti ti-id-badge-2', 'records', { look: 'cards' }),
+      data('records-timeline', 'Zaman çizelgesi', 'ti ti-timeline', 'records', { look: 'timeline' }),
+      data('board', 'Pano', 'ti ti-layout-kanban', 'board'),
+      data('calendar', 'Takvim', 'ti ti-calendar', 'calendar'),
+    ],
+  },
+  { title: 'Süzgeç', items: [data('form-field', 'Süzgeç alanı', 'ti ti-filter', 'form-field')] },
+  { title: 'Metin ve görsel', items: ready('heading', 'paragraph', 'text-list', 'image', 'badge', 'tag') },
+  { title: 'Eylem', items: ready('button', 'shortcuts') },
+  { title: 'Geri bildirim', items: ready('alert', 'progress-bar', 'empty-state') },
+]
 
 /** Modülün tasarlanmış sayfaları */
 export function pagesOf(l: ModuleLocation) {
@@ -84,6 +147,8 @@ export function designState(l: ModuleLocation, id: string | undefined) {
     mode: page ? 'update' : 'create',
     page,
     palette,
+    groups: paletteGroups(),
+    progressColors: PROGRESS_COLORS,
     colors: STAT_COLORS,
     maxDepth: MAX_DEPTH,
     sources: scan(l).map(({ id: source, label, fields }) => ({ id: source, label, fields })),

@@ -6,7 +6,7 @@
  * Veri yalnızca sorgu yolundan gelir (`readPage`): kullanıcının göremediği kaynak `null` olur ve blokları gösterilmez.
  */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate } from './dates.ts'
+import { localDate, monthGrid, shiftMonth } from './dates.ts'
 import { sumDecimals, summarize, type ReportValue } from './report.ts'
 
 // --- Tanım --------------------------------------------------------------------------------------
@@ -33,10 +33,13 @@ export interface PageSource {
   readonly fields: readonly PageField[]
 }
 
-/** in / not-in: değerlerden biri; empty / filled; past: bugünden önce; month: bu ay */
+/**
+ * in / not-in: değerlerden biri; empty / filled; past / future: bugünden önce, sonra; month: bu ay;
+ * within: bugünden başlayarak `values[0]` gün içinde; gte / lte: en az, en çok `values[0]`
+ */
 export interface PageCondition {
   readonly field: string
-  readonly is: 'in' | 'not-in' | 'empty' | 'filled' | 'past' | 'month'
+  readonly is: 'in' | 'not-in' | 'empty' | 'filled' | 'past' | 'future' | 'month' | 'within' | 'gte' | 'lte'
   readonly values?: readonly string[]
 }
 interface Placed {
@@ -52,12 +55,18 @@ export interface SectionBlock extends Placed {
   readonly type: 'section'
   readonly title?: string
   readonly columns?: number
+  /** card: kutu; accordion: açılıp kapanır; tabs: her blok bir sekmedir, adı bloğun başlığıdır */
+  readonly look?: 'card' | 'accordion' | 'tabs'
+  /** accordion: sayfa açılırken kapalı */
+  readonly closed?: boolean
   readonly blocks: readonly PageBlock[]
 }
 export interface StatBlock extends Bound {
   readonly type: 'stat-card'
   /** Toplanan alan; verilmezse kayıt sayısı */
   readonly measure?: string
+  /** measure ile ne yapılır; verilmezse toplanır */
+  readonly calc?: 'avg' | 'min' | 'max'
   readonly icon?: string
   readonly color?: string
 }
@@ -70,10 +79,46 @@ export interface TableBlock extends Bound {
 }
 export interface ChartBlock extends Bound {
   readonly type: 'chart'
-  /** Tarih alanı aya göre gruplanır ve dikey çizilir */
+  /** Tarih alanı `period` ile (varsayılan ay) gruplanır */
   readonly group: string
+  /** Verilmezse tarihte dikey, öbürlerinde yatay çubuk */
+  readonly look?: 'bar' | 'column' | 'line' | 'donut'
+  readonly period?: 'day' | 'year'
   readonly measure?: string
   readonly limit?: number
+}
+/** Koşula uyanların bütün kayıtlara oranı; measure verilirse tutarların oranı */
+export interface ProgressBlock extends Bound {
+  readonly type: 'progress'
+  readonly measure?: string
+  readonly color?: string
+}
+/** Kayıtlar satır, kart ya da zaman çizelgesi olarak */
+export interface RecordsBlock extends Bound {
+  readonly type: 'records'
+  readonly look?: 'cards' | 'timeline'
+  readonly main: string
+  readonly detail?: string
+  readonly badge?: string
+  readonly date?: string
+  readonly sort?: string
+  readonly limit?: number
+}
+/** Seçim alanının her değeri bir sütun; kartlar taşınmaz, kaydı açar */
+export interface BoardBlock extends Bound {
+  readonly type: 'board'
+  readonly group: string
+  readonly main: string
+  readonly detail?: string
+  /** Sütun başlığındaki toplam */
+  readonly measure?: string
+  /** Sütunda gösterilen kart */
+  readonly limit?: number
+}
+export interface CalendarBlock extends Bound {
+  readonly type: 'calendar'
+  readonly date: string
+  readonly main: string
 }
 /** Sayfa süzgeci: aynı kaynağın bütün bloklarını süzer. */
 export interface FilterBlock extends Placed {
@@ -87,9 +132,10 @@ export interface StaticBlock extends Placed {
   readonly type: 'static'
   readonly block: string
   readonly partial: string
-  readonly props: Readonly<Record<string, string | number | boolean>>
+  readonly props: Readonly<Record<string, StaticValue>>
 }
-export type DataBlock = StatBlock | TableBlock | ChartBlock
+export type StaticValue = string | number | boolean | ReadonlyArray<{ readonly text: string; readonly href: string }>
+export type DataBlock = StatBlock | TableBlock | ChartBlock | ProgressBlock | RecordsBlock | BoardBlock | CalendarBlock
 export type PageBlock = SectionBlock | DataBlock | FilterBlock | StaticBlock
 
 export interface PageDefinition {
@@ -134,6 +180,8 @@ export interface PageNode {
   readonly props: Readonly<Record<string, unknown>>
   /** section */
   readonly columns: number
+  readonly look: string
+  readonly closed: boolean
   readonly children: readonly PageNode[]
 }
 export interface PageView {
@@ -145,6 +193,7 @@ export interface PageView {
 }
 
 const NO_VALUE = '—'
+const DAY = 86_400_000
 const valueAt = (row: PageRow, path: string): unknown =>
   path.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), row)
 const raw = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
@@ -204,17 +253,30 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     if (c.is === 'empty') return value === ''
     if (c.is === 'filled') return value !== ''
     if (value === '') return false
-    return c.is === 'past' ? day(value) < today : day(value).slice(0, 7) === today.slice(0, 7)
+    const wanted = c.values?.[0] ?? ''
+    if (c.is === 'gte') return Number(value) >= Number(wanted)
+    if (c.is === 'lte') return Number(value) <= Number(wanted)
+    if (c.is === 'past') return day(value) < today
+    if (c.is === 'future') return day(value) > today
+    if (c.is === 'within') return day(value) >= today && Date.parse(day(value)) <= Date.parse(today) + Number(wanted) * DAY
+    return day(value).slice(0, 7) === today.slice(0, 7)
   }
   const rowsOf = (b: DataBlock) =>
     (data[b.source] ?? []).filter((row) => passes(b.source, row) && (b.where ?? []).every((c) => meets(row, c)))
 
   /** Sayı olmayan ya da dört basamaktan ince değer toplanmaz; yanlış toplam yerine çizgi görünür. */
-  const measured = (b: StatBlock, rows: readonly PageRow[]): string => {
+  const measured = (b: Pick<StatBlock, 'source' | 'measure' | 'calc'>, rows: readonly PageRow[]): string => {
     if (!b.measure) return String(rows.length)
     const f = field(b.source, b.measure)
     try {
-      return number(sumDecimals(rows.map((r) => valueAt(r, f.name) as ReportValue)), f.digits ?? 0)
+      const known = rows.map((r) => valueAt(r, f.name) as ReportValue).filter((v) => raw(v) !== '')
+      const total = sumDecimals(known)
+      if (!b.calc) return number(total, f.digits ?? 0)
+      if (!known.length) return NO_VALUE
+      // Ortalama yalnızca gösterilir, kaydedilmez.
+      if (b.calc === 'avg') return (Number(total) / known.length).toLocaleString('tr-TR', { maximumFractionDigits: Math.max(2, f.digits ?? 0) })
+      const ordered = known.map(raw).sort((x, y) => Number(x) - Number(y))
+      return number((b.calc === 'min' ? ordered[0] : ordered.at(-1))!, f.digits ?? 0)
     } catch (error) {
       if (error instanceof RangeError) return NO_VALUE
       throw error
@@ -225,10 +287,11 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     const g = field(b.source, b.group)
     const m = b.measure ? field(b.source, b.measure) : undefined
     const month = g.kind === 'date'
-    const type = month ? 'column' : 'bar'
+    const type = b.look ?? (month ? 'column' : 'bar')
+    const length = b.period === 'day' ? 10 : b.period === 'year' ? 4 : 7
     const key = (row: PageRow) => {
       const value = raw(valueAt(row, g.name))
-      return month && value ? day(value).slice(0, 7) : value
+      return month && value ? day(value).slice(0, length) : value
     }
     try {
       const { groups } = summarize(rowsOf(b), { group: key, totals: m ? { m: (r) => valueAt(r, m.name) as ReportValue } : {} })
@@ -248,8 +311,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     }
   }
 
-  const tableOf = (b: TableBlock, title: string) => {
-    const columns = b.columns.map((name) => field(b.source, name))
+  const sorted = (b: TableBlock | RecordsBlock): readonly PageRow[] => {
     const all = rowsOf(b)
     const name = b.sort?.replace(/^-/, '')
     const by = name ? field(b.source, name) : undefined
@@ -261,17 +323,91 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
       if (by!.kind === 'number') return (Number(a) - Number(z)) * direction
       return (by!.kind === 'date' ? a.localeCompare(z) : show(by!, a).localeCompare(show(by!, z), 'tr')) * direction
     }
+    return by ? all.toSorted(compare) : all
+  }
+  const linkOf = (source: string, row: PageRow): string => {
+    const href = page.sources[source]?.href
+    return href && raw(row.id) ? `${href}/${encodeURIComponent(raw(row.id))}` : ''
+  }
+  const text = (source: string, name: string | undefined, row: PageRow): string => (name ? show(field(source, name), raw(valueAt(row, name))) : '')
+  const listHref = (b: DataBlock) => page.sources[b.source]?.href ?? ''
+
+  const tableOf = (b: TableBlock, title: string) => {
+    const columns = b.columns.map((name) => field(b.source, name))
+    const all = sorted(b)
     const limit = b.limit ?? 10
-    const source = page.sources[b.source]
     return {
       title,
       heads: columns.map((f) => ({ label: f.label, num: f.kind === 'number' })),
-      rows: (by ? all.toSorted(compare) : all).slice(0, limit).map((row) => ({
-        href: source?.href && raw(row.id) ? `${source.href}/${encodeURIComponent(raw(row.id))}` : '',
+      rows: all.slice(0, limit).map((row) => ({
+        href: linkOf(b.source, row),
         cells: columns.map((f) => show(f, raw(valueAt(row, f.name)))),
       })),
       total: all.length,
-      more: source?.href && all.length > limit ? source.href : '',
+      more: all.length > limit ? listHref(b) : '',
+    }
+  }
+  const recordsOf = (b: RecordsBlock, title: string) => {
+    const all = sorted(b)
+    const limit = b.limit ?? 10
+    return {
+      title,
+      look: b.look ?? 'list',
+      items: all.slice(0, limit).map((row) => ({
+        href: linkOf(b.source, row),
+        main: text(b.source, b.main, row) || 'Adsız kayıt',
+        detail: text(b.source, b.detail, row),
+        badge: text(b.source, b.badge, row),
+        date: text(b.source, b.date, row),
+      })),
+      total: all.length,
+      more: all.length > limit ? listHref(b) : '',
+    }
+  }
+  const boardOf = (b: BoardBlock, title: string) => {
+    const g = field(b.source, b.group)
+    const m = b.measure ? field(b.source, b.measure) : undefined
+    const all = rowsOf(b)
+    const limit = b.limit ?? 10
+    return {
+      title,
+      columns: Object.entries(g.options ?? {}).map(([value, label]) => {
+        const rows = all.filter((row) => raw(valueAt(row, g.name)) === value)
+        return {
+          label,
+          count: rows.length,
+          total: m ? measured({ source: b.source, measure: m.name }, rows) : '',
+          cards: rows.slice(0, limit).map((row) => ({ href: linkOf(b.source, row), main: text(b.source, b.main, row) || 'Adsız kayıt', detail: text(b.source, b.detail, row) })),
+          hidden: Math.max(0, rows.length - limit),
+        }
+      }),
+    }
+  }
+  /** Ay adresten gelir (`ay=2026-03`); sayfanın süzgeçleri korunur. */
+  const calendarOf = (b: CalendarBlock) => {
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param('ay')) ? param('ay') : today.slice(0, 7)
+    const days = monthGrid(month)
+    const link = (value: string) => {
+      const kept = Object.entries(query).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== '' && e[0] !== 'ay')
+      return `?${new URLSearchParams([...kept, ['ay', value]]).toString()}`
+    }
+    const items = rowsOf(b).flatMap((row) => {
+      const value = raw(valueAt(row, b.date))
+      const date = value && day(value)
+      return date && date >= days[0]! && date <= days.at(-1)! ? [{ date, title: text(b.source, b.main, row) || 'Adsız kayıt', href: linkOf(b.source, row) }] : []
+    })
+    return { month, days, today, items, previous: link(shiftMonth(month, -1)), next: link(shiftMonth(month, 1)), todayHref: link(today.slice(0, 7)) }
+  }
+  const progressOf = (b: ProgressBlock, title: string) => {
+    const { where: _where, ...whole } = b
+    const of = (rows: readonly PageRow[]) => (b.measure ? sumDecimals(rows.map((r) => valueAt(r, b.measure!) as ReportValue)) : String(rows.length))
+    const color = b.color ? { color: b.color } : {}
+    try {
+      const [part, all] = [Number(of(rowsOf(b))), Number(of(rowsOf(whole)))]
+      return { label: title, value: all > 0 ? Math.min(100, Math.max(0, Math.round((part / all) * 100))) : 0, max: 100, showValue: true, thickness: 'large', ...color }
+    } catch (error) {
+      if (error instanceof RangeError) return { label: `${title}: bu alan toplanamıyor`, value: 0, max: 100, ...color }
+      throw error
     }
   }
 
@@ -294,7 +430,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
 
   const defaultTitle = (b: DataBlock): string => {
     const source = page.sources[b.source]?.label ?? b.source
-    const measure = b.type !== 'data-table' && b.measure ? field(b.source, b.measure).label : source
+    const measure = 'measure' in b && b.measure ? field(b.source, b.measure).label : source
     return b.type === 'chart' ? `${measure}, ${field(b.source, b.group).label.toLocaleLowerCase('tr-TR')} bazında` : measure
   }
   const content = (b: Exclude<PageBlock, SectionBlock>, title: string): { partial: string; props: Readonly<Record<string, unknown>> } => {
@@ -302,6 +438,10 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     if (b.type === 'form-field') return filterOf(b)
     if (b.type === 'data-table') return { partial: 'ui::page/table', props: tableOf(b, title) }
     if (b.type === 'chart') return { partial: 'ui::components/chart', props: chartOf(b, title) }
+    if (b.type === 'records') return { partial: 'ui::page/records', props: recordsOf(b, title) }
+    if (b.type === 'board') return { partial: 'ui::page/board', props: boardOf(b, title) }
+    if (b.type === 'calendar') return { partial: 'ui::components/calendar', props: calendarOf(b) }
+    if (b.type === 'progress') return { partial: 'ui::components/progress_bar', props: progressOf(b, title) }
     const href = page.sources[b.source]?.href
     return {
       partial: 'ui::components/stat_card',
@@ -311,9 +451,9 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
   const nodes = (blocks: readonly PageBlock[], prefix: string): PageNode[] =>
     blocks.map((b, i): PageNode => {
       const path = `${prefix}${i}`
-      const base = { path, type: b.type, span: b.span ?? 1, columns: 1, children: [], denied: false }
+      const base = { path, type: b.type, span: b.span ?? 1, columns: 1, look: '', closed: false, children: [], denied: false }
       if (b.type === 'section')
-        return { ...base, title: b.title ?? '', columns: b.columns ?? 1, partial: '', props: {}, children: nodes(b.blocks, `${path}.`) }
+        return { ...base, title: b.title ?? '', columns: b.look === 'tabs' ? 1 : (b.columns ?? 1), look: b.look ?? '', closed: b.closed ?? false, partial: '', props: {}, children: nodes(b.blocks, `${path}.`) }
       const title = b.type === 'static' ? '' : b.type === 'form-field' ? b.label || field(b.source, b.field).label : b.title || defaultTitle(b)
       if (b.type !== 'static' && data[b.source] === null) return { ...base, title, denied: true, partial: '', props: {} }
       return { ...base, title, ...content(b, title) }

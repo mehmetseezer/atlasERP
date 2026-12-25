@@ -28,7 +28,7 @@
       "category": "actions",
       "fluent": "Button",
       "builder": true,
-      "page": ["text", "variant", "icon", "href"],
+      "page": ["text", "variant", "size", "icon", "href"],
       "slots": ["main"],
       "props": {
         "text": {
@@ -36,7 +36,16 @@
         },
         "variant": {
           "type": "enum",
-          "values": ["primary", "secondary", "outline", "subtle", "ghost", "transparent", "danger", "danger-solid"],
+          "values": [
+            "primary",
+            "secondary",
+            "outline",
+            "subtle",
+            "ghost",
+            "transparent",
+            "danger",
+            "danger-solid"
+          ],
           "default": "primary"
         },
         "size": {
@@ -157,7 +166,7 @@
       "category": "display",
       "fluent": "Badge",
       "builder": true,
-      "page": ["text", "variant", "icon"],
+      "page": ["text", "variant", "appearance", "icon"],
       "slots": ["main"],
       "props": {
         "text": {
@@ -256,7 +265,8 @@
           "type": "string",
           "description": "Ek Tailwind sınıfları"
         }
-      }
+      },
+      "page": ["text", "icon", "appearance", "size"]
     },
     "avatar": {
       "partial": "ui::components/avatar",
@@ -365,7 +375,7 @@
       "category": "layout",
       "fluent": "Divider",
       "builder": true,
-      "page": ["label"],
+      "page": ["label", "appearance", "alignContent"],
       "slots": ["main"],
       "props": {
         "label": {
@@ -388,6 +398,150 @@
         "class": {
           "type": "string",
           "description": "Ek Tailwind sınıfları"
+        }
+      }
+    },
+    "heading": {
+      "partial": "ui::components/heading",
+      "file": "views/components/heading.edge",
+      "label": "Heading",
+      "icon": "ti ti-heading",
+      "category": "display",
+      "builder": true,
+      "page": ["text", "level", "align", "icon"],
+      "slots": [],
+      "props": {
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "type": "enum",
+          "values": ["section", "page", "small"],
+          "default": "section"
+        },
+        "align": {
+          "type": "enum",
+          "values": ["start", "center", "end"],
+          "default": "start"
+        },
+        "icon": {
+          "type": "icon"
+        }
+      }
+    },
+    "paragraph": {
+      "partial": "ui::components/paragraph",
+      "file": "views/components/paragraph.edge",
+      "label": "Paragraph",
+      "icon": "ti ti-align-left",
+      "category": "display",
+      "builder": true,
+      "page": ["text", "tone", "align"],
+      "slots": [],
+      "props": {
+        "text": {
+          "type": "lines"
+        },
+        "tone": {
+          "type": "enum",
+          "values": ["default", "muted", "strong"],
+          "default": "default"
+        },
+        "align": {
+          "type": "enum",
+          "values": ["start", "center", "end"],
+          "default": "start"
+        }
+      }
+    },
+    "text-list": {
+      "partial": "ui::components/text_list",
+      "file": "views/components/text_list.edge",
+      "label": "Text list",
+      "icon": "ti ti-list-details",
+      "category": "display",
+      "builder": true,
+      "page": ["title", "items", "look"],
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "lines",
+          "description": "Her satır bir madde; pairs görünümünde \"Etiket: değer\""
+        },
+        "look": {
+          "type": "enum",
+          "values": ["bullet", "number", "check", "pairs"],
+          "default": "bullet"
+        }
+      }
+    },
+    "image": {
+      "partial": "ui::components/image",
+      "file": "views/components/image.edge",
+      "label": "Image",
+      "icon": "ti ti-square",
+      "category": "display",
+      "builder": true,
+      "page": ["src", "alt", "caption", "size"],
+      "slots": [],
+      "props": {
+        "src": {
+          "type": "path"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["full", "medium", "small"],
+          "default": "full"
+        }
+      }
+    },
+    "spacer": {
+      "partial": "ui::components/spacer",
+      "file": "views/components/spacer.edge",
+      "label": "Spacer",
+      "icon": "ti ti-ruler",
+      "category": "layout",
+      "builder": true,
+      "page": ["size"],
+      "slots": [],
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": ["medium", "small", "large"],
+          "default": "medium"
+        }
+      }
+    },
+    "shortcuts": {
+      "partial": "ui::components/shortcuts",
+      "file": "views/components/shortcuts.edge",
+      "label": "Shortcuts",
+      "icon": "ti ti-link",
+      "category": "navigation",
+      "builder": true,
+      "page": ["title", "items", "look"],
+      "slots": [],
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "links",
+          "description": "Her satır: Metin | /adres"
+        },
+        "look": {
+          "type": "enum",
+          "values": ["list", "tiles"],
+          "default": "list"
         }
       }
     },
@@ -435,7 +589,7 @@
         },
         "type": {
           "type": "enum",
-          "values": ["bar", "column"],
+          "values": ["bar", "column", "line", "donut"],
           "default": "bar"
         },
         "items": {
@@ -535,7 +689,8 @@
           "type": "string",
           "description": "Ek Tailwind sınıfları"
         }
-      }
+      },
+      "page": ["label", "value", "max", "color", "showValue"]
     },
     "spinner": {
       "partial": "ui::components/spinner",
@@ -1597,9 +1752,17 @@
       "slots": [],
       "description": "Ay takvimi",
       "props": {
-        "month": { "type": "string", "description": "YYYY-AA" },
-        "days": { "type": "array", "description": "Görünen günler, tam haftalar (YYYY-AA-GG)" },
-        "today": { "type": "string" },
+        "month": {
+          "type": "string",
+          "description": "YYYY-AA"
+        },
+        "days": {
+          "type": "array",
+          "description": "Görünen günler, tam haftalar (YYYY-AA-GG)"
+        },
+        "today": {
+          "type": "string"
+        },
         "items": {
           "type": "array",
           "shape": {
@@ -1610,9 +1773,15 @@
             "done": "boolean"
           }
         },
-        "previous": { "type": "string" },
-        "next": { "type": "string" },
-        "todayHref": { "type": "string" }
+        "previous": {
+          "type": "string"
+        },
+        "next": {
+          "type": "string"
+        },
+        "todayHref": {
+          "type": "string"
+        }
       }
     },
     "gantt-timeline": {

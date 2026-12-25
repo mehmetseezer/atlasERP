@@ -10,12 +10,21 @@ import { words } from './module_builder.js'
 import { withSaving } from './module_builder_save.js'
 import { heightOf, levelOf, listUnder, placeIn } from './page_drop.js'
 
-const DATA = ['stat-card', 'data-table', 'chart', 'form-field']
+const DATA = ['stat-card', 'data-table', 'chart', 'form-field', 'progress', 'records', 'board', 'calendar']
+/** Değer isteyen koşullar */
+const VALUED = ['in', 'not-in', 'within', 'gte', 'lte']
+const GROUPABLE = ['enum', 'ref', 'bool', 'date']
 const DEFAULTS = {
   'alert': { variant: 'info', message: 'Açıklama' },
   'badge': { text: 'Etiket', variant: 'info' },
   'button': { text: 'Düğme', variant: 'secondary', href: '/' },
   'empty-state': { title: 'Başlık' },
+  'heading': { text: 'Başlık' },
+  'paragraph': { text: 'Metin' },
+  'text-list': { items: 'İlk madde\nİkinci madde' },
+  'tag': { text: 'Künye' },
+  'shortcuts': { title: 'Kısayollar', items: 'Ana sayfa | /' },
+  'progress-bar': { label: 'İlerleme', value: '50', showValue: true },
 }
 /** Boş değerler tanıma yazılmaz. */
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
@@ -35,6 +44,10 @@ export function registerPageBuilder(Alpine) {
       blocks: [],
       sources: [],
       palette: {},
+      /** Paletteki öğeler: ad → { label, type, given } */
+      items: {},
+      /** Palet araması */
+      find: '',
       /** Seçili bloğun ağaçtaki yolu */
       at: '',
       history: [],
@@ -57,6 +70,7 @@ export function registerPageBuilder(Alpine) {
         this.module = s.module || ''
         this.sources = s.sources || []
         this.palette = s.palette || {}
+        this.items = Object.fromEntries((s.groups || []).flatMap((g) => g.items.map((x) => [x.id, x])))
         this.maxDepth = s.maxDepth || this.maxDepth
         const p = s.page
         if (p) {
@@ -77,7 +91,7 @@ export function registerPageBuilder(Alpine) {
       destroy() {
         clearTimeout(this.timer)
         this.carrying?.finish()
-        if (this.$refs.palette) Sortable.get(this.$refs.palette)?.destroy()
+        for (const list of this.$refs.palette?.querySelectorAll('[data-group]') || []) Sortable.get(list)?.destroy()
         this.letGo()
       },
       /** Sayfanın adı, kodu ve simgesi: hiçbir blok seçili değilken görünür. */
@@ -104,20 +118,57 @@ export function registerPageBuilder(Alpine) {
       },
       create(type, given = {}) {
         const base = { key: key(), type, span: 1 }
-        if (type === 'section') return { ...base, title: '', columns: 1, ...given, blocks: [] }
+        if (type === 'section') return { ...base, title: '', columns: 1, look: '', closed: false, ...given, blocks: [] }
         if (!DATA.includes(type) && type !== 'static') return { ...base, type: 'static', block: type, props: { ...DEFAULTS[type] } }
         if (type === 'static') return { ...base, ...given, props: {} }
-        const node = { ...base, source: this.sources[0]?.id || '', title: '', where: [], ...(given.source ? {} : this.fresh(type, this.sources[0]?.id)) }
-        const shape = { 'stat-card': { measure: '', icon: '', color: '' }, 'data-table': { columns: [], sort: '', descending: false, limit: 10 }, 'chart': { group: '', measure: '', limit: 12 }, 'form-field': { field: '', label: '' } }[type]
-        return { ...shape, ...node, ...given, where: [] }
+        const source = given.source || this.sourceFor(type, given.look)
+        const shape = {
+          'stat-card': { measure: '', calc: '', icon: '', color: '' },
+          'data-table': { columns: [], sort: '', descending: false, limit: 10 },
+          'chart': { group: '', measure: '', look: '', period: '', limit: 12 },
+          'form-field': { field: '', label: '' },
+          'progress': { measure: '', color: '' },
+          'records': { look: '', main: '', detail: '', badge: '', date: '', sort: '', descending: false, limit: 10 },
+          'board': { group: '', main: '', detail: '', measure: '', limit: 10 },
+          'calendar': { date: '', main: '' },
+        }[type]
+        return { ...base, title: '', ...shape, source, ...(given.source ? {} : this.fresh(type, source, given.look)), ...given, where: [] }
+      },
+      /** Paletteki öğeden yeni blok */
+      make(id) {
+        const item = this.items[id]
+        if (!item?.type) return this.create(id)
+        const node = this.open({ type: item.type, ...item.given, ...(item.type === 'section' ? { blocks: item.given.blocks || [] } : {}) })
+        this.starter(node)
+        return node
+      },
+      /** Oran bloğu koşulsuz anlamsızdır: ilk seçim alanının ilk değeriyle başlar. */
+      starter(node) {
+        if (node.type !== 'progress' || node.where.length) return
+        const fields = this.fieldsOf(node.source)
+        const f = fields.find((x) => x.kind === 'enum') || fields[0]
+        if (f) node.where.push({ key: key(), field: f.name, ...(f.kind === 'enum' ? { is: 'in', values: Object.keys(f.options || {}).slice(0, 1) } : { is: 'filled', values: [] }) })
+      },
+      /** Bloğun istediği türden alanı olan ilk kaynak */
+      sourceFor(type, look) {
+        const kinds = type === 'board' ? ['enum'] : type === 'calendar' || look === 'line' ? ['date'] : undefined
+        return ((kinds && this.sources.find((s) => s.fields.some((f) => kinds.includes(f.kind)))) || this.sources[0])?.id || ''
       },
       /** Kaynağa göre ilk seçimler */
-      fresh(type, source) {
+      fresh(type, source, look) {
         const fields = this.fieldsOf(source)
-        const first = (kinds) => (fields.find((f) => kinds.includes(f.kind)) || fields[0])?.name || ''
+        const only = (kinds) => fields.find((f) => kinds.includes(f.kind))?.name || ''
+        const first = (kinds) => only(kinds) || fields[0]?.name || ''
         if (type === 'data-table') return { columns: fields.slice(0, 4).map((f) => f.name), sort: '', descending: false }
-        if (type === 'chart') return { group: first(['enum', 'ref', 'bool', 'date']), measure: '' }
-        if (type === 'form-field') return { field: first(['enum', 'ref', 'bool', 'date']) }
+        if (type === 'chart') return { group: look === 'line' ? first(['date']) : first(GROUPABLE), measure: '' }
+        if (type === 'form-field') return { field: first(GROUPABLE) }
+        if (type === 'records') {
+          const date = only(['date'])
+          // Zaman çizelgesi yeniden eskiye gider.
+          return { main: first(['text']), detail: '', badge: only(['enum']), date, sort: look === 'timeline' ? date : '', descending: look === 'timeline' && Boolean(date) }
+        }
+        if (type === 'board') return { group: only(['enum']), main: first(['text']), detail: '', measure: '' }
+        if (type === 'calendar') return { date: only(['date']), main: first(['text']) }
         return { measure: '' }
       },
       fieldsOf(source, kinds) {
@@ -125,7 +176,8 @@ export function registerPageBuilder(Alpine) {
         return kinds ? fields.filter((f) => kinds.includes(f.kind)) : fields
       },
       sourceChanged() {
-        Object.assign(this.node, this.fresh(this.node.type, this.node.source), this.node.where ? { where: [] } : {})
+        Object.assign(this.node, this.fresh(this.node.type, this.node.source, this.node.look), this.node.where ? { where: [] } : {})
+        this.starter(this.node)
       },
       /** "0.2." → o bölümün blokları */
       listAt(path) {
@@ -145,9 +197,15 @@ export function registerPageBuilder(Alpine) {
         const { list, index } = this.place(this.at)
         return list[index]
       },
+      matches(label) {
+        return label.toLocaleLowerCase('tr-TR').includes(this.find.trim().toLocaleLowerCase('tr-TR'))
+      },
+      group(labels) {
+        return labels.some((label) => this.matches(label))
+      },
       add(type) {
         // Seçili bölümün içine, seçili bloğun arkasına, seçim yoksa sayfanın sonuna eklenir.
-        const node = this.create(type)
+        const node = this.make(type)
         const selected = this.node
         const { parent, index } = !selected ? { parent: '', index: this.blocks.length - 1 } : selected.type === 'section' ? { parent: `${this.at}.`, index: selected.blocks.length - 1 } : this.place(this.at)
         this.insert(node, parent, index + 1)
@@ -220,11 +278,13 @@ export function registerPageBuilder(Alpine) {
         const kind = this.fieldOf(name)?.kind
         return [
           ...(['enum', 'bool', 'text'].includes(kind) ? [{ value: 'in', label: 'eşittir' }, { value: 'not-in', label: 'eşit değildir' }] : []),
-          ...(kind === 'date' ? [{ value: 'past', label: 'bugünden önce' }, { value: 'month', label: 'bu ay' }] : []),
+          ...(kind === 'date' ? [{ value: 'past', label: 'bugünden önce' }, { value: 'future', label: 'bugünden sonra' }, { value: 'month', label: 'bu ay' }, { value: 'within', label: 'şu kadar gün içinde' }] : []),
+          ...(kind === 'number' ? [{ value: 'gte', label: 'en az' }, { value: 'lte', label: 'en çok' }] : []),
           { value: 'filled', label: 'dolu' },
           { value: 'empty', label: 'boş' },
         ]
       },
+      needsValue: (is) => VALUED.includes(is),
       conditionChanged(c) {
         c.values = []
         if (!this.conditionsOf(c.field).some((x) => x.value === c.is)) c.is = this.conditionsOf(c.field)[0].value
@@ -241,20 +301,23 @@ export function registerPageBuilder(Alpine) {
       // --- Tanım ---
       block(b) {
         const base = { type: b.type, ...(Number(b.span) > 1 ? { span: Number(b.span) } : {}) }
-        if (b.type === 'section') return { ...base, ...compact({ title: b.title.trim() }), columns: Number(b.columns), blocks: b.blocks.map((x) => this.block(x)) }
+        if (b.type === 'section') return { ...base, ...compact({ title: b.title.trim(), look: b.look }), columns: b.look === 'tabs' ? 1 : Number(b.columns), ...(b.look === 'accordion' && b.closed ? { closed: true } : {}), blocks: b.blocks.map((x) => this.block(x)) }
         if (b.type === 'static') return { ...base, block: b.block, props: compact(b.props) }
         if (b.type === 'form-field') return { ...base, source: b.source, field: b.field, ...compact({ label: b.label.trim() }) }
         const where = b.where
-          .map((c) => ({ field: c.field, is: c.is, ...(['in', 'not-in'].includes(c.is) ? { values: c.values.filter(Boolean) } : {}) }))
+          .map((c) => ({ field: c.field, is: c.is, ...(VALUED.includes(c.is) ? { values: c.values.map((v) => (['gte', 'lte'].includes(c.is) ? v.trim().replace(',', '.') : v)).filter(Boolean) } : {}) }))
           // Değeri henüz seçilmemiş koşul yazılmaz.
           .filter((c) => !c.values || c.values.length)
         return {
           ...base,
           source: b.source,
           ...compact({ title: b.title.trim() }),
-          ...(b.type === 'data-table' ? { columns: [...b.columns], ...compact({ sort: b.sort && `${b.descending ? '-' : ''}${b.sort}` }) } : {}),
-          ...(b.type === 'chart' ? { group: b.group } : {}),
-          ...compact({ measure: b.measure, icon: b.icon, color: b.color }),
+          ...(b.columns ? { columns: [...b.columns] } : {}),
+          ...compact({ look: b.look, group: b.group, main: b.main, detail: b.detail, badge: b.badge, date: b.date, measure: b.measure, icon: b.icon, color: b.color }),
+          // Tarihi olmayan grupta dönem, alanı olmayan kutucukta hesap anlamsızdır.
+          ...(b.period && this.fieldsOf(b.source).find((f) => f.name === b.group)?.kind === 'date' ? { period: b.period } : {}),
+          ...(b.calc && b.measure ? { calc: b.calc } : {}),
+          ...(b.sort ? { sort: `${b.descending ? '-' : ''}${b.sort}` } : {}),
           ...(b.limit ? { limit: Number(b.limit) } : {}),
           ...(where.length ? { where } : {}),
         }
@@ -374,16 +437,17 @@ export function registerPageBuilder(Alpine) {
         return list[index]
       },
       sortPalette() {
-        Sortable.create(this.$refs.palette, {
-          ...CARRY,
-          group: { name: 'page', pull: false, put: false },
-          draggable: '[data-new]:not(:disabled)',
-          onStart: (event) => this.carry(this.create(event.item.dataset.new)),
-          onEnd: (event) => {
-            const target = this.carrying?.finish()
-            if (target) this.insert(this.create(event.item.dataset.new), target.path, target.index)
-          },
-        })
+        for (const list of this.$refs.palette.querySelectorAll('[data-group]'))
+          Sortable.create(list, {
+            ...CARRY,
+            group: { name: 'page', pull: false, put: false },
+            draggable: '[data-new]:not(:disabled)',
+            onStart: (event) => this.carry(this.make(event.item.dataset.new)),
+            onEnd: (event) => {
+              const target = this.carrying?.finish()
+              if (target) this.insert(this.make(event.item.dataset.new), target.path, target.index)
+            },
+          })
       },
       /** Sürükleme başladı: işaretçi izlenir, bırakılacak yer çizilir. `finish` yeri döner; Escape vazgeçer. */
       carry(node, cell) {
@@ -509,7 +573,9 @@ export function registerPageBuilder(Alpine) {
         for (const b of this.$refs.canvas.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === this.at))
       },
       nodeLabel(b) {
-        return { 'section': 'Bölüm', 'stat-card': 'Kutucuk', 'data-table': 'Tablo', 'chart': 'Grafik', 'form-field': 'Süzgeç alanı' }[b.type] || this.palette[b.block]?.label || b.block
+if (b.type === 'static') return this.palette[b.block]?.label || b.block
+        const like = Object.values(this.items).filter((x) => x.type === b.type)
+        return (like.find((x) => (x.given.look || '') === (b.look || '')) || like[0])?.label || b.type
       },
     })
   )

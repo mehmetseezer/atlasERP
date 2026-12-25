@@ -1,0 +1,36 @@
+{{-- Tasarlanan sayfanın kayıt listesi. Props: title, look ('list'|'cards'|'timeline'), items [{ href, main, detail, badge, date }], total, more --}}
+@let(items = $props.get('items') || [])
+@let(more = $props.get('more'))
+<section class="ax-records ax-records--{{ $props.get('look') }}">
+  <header class="ax-records__head">
+    <h2 class="ax-records__title">{{ $props.get('title') }}</h2>
+    @if(more)
+      <a href="{{ more }}">Tümü ({{ $props.get('total') }})</a>
+    @end
+  </header>
+  <ul class="ax-records__items">
+    @each(r in items)
+      <li class="ax-records__item">
+        <div class="ax-records__text">
+          @if(r.href)
+            <a class="ax-records__main" href="{{ r.href }}">{{ r.main }}</a>
+          @else
+            <span class="ax-records__main">{{ r.main }}</span>
+          @end
+          @if(r.detail)
+            <span class="ax-records__detail">{{ r.detail }}</span>
+          @end
+        </div>
+        @if(r.badge)
+          @!component('ui::components/badge', { text: r.badge, variant: 'info' })
+        @end
+        @if(r.date)
+          <span class="ax-records__date">{{ r.date }}</span>
+        @end
+      </li>
+    @end
+  </ul>
+  @if(!items.length)
+    <p class="ax-muted ax-records__empty">Kayıt yok.</p>
+  @end
+</section>

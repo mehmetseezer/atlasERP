@@ -59,6 +59,12 @@
   display: grid;
   gap: 4px;
 }
+.ax-designer__group > summary {
+  padding: 4px 0;
+  color: var(--ax-fg-2);
+  font: var(--ax-caption1);
+  cursor: pointer;
+}
 .ax-designer__item {
   display: flex;
   align-items: center;

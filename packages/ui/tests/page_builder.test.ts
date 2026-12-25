@@ -132,3 +132,30 @@ describe('bırakma yeri', () => {
     expect(heightOf(open(PAGE).blocks[2])).toBe(0)
   })
 })
+
+describe('palet', () => {
+  const item = (id: string, type: string, given = {}) => ({ id, label: id, icon: '', type, given })
+  const GROUPS = [
+    { title: 'Yerleşim', items: [item('tabs', 'section', { look: 'tabs', blocks: [{ type: 'section', title: 'Bir', blocks: [] }] }), { id: 'heading', label: 'Başlık', icon: '' }] },
+    { title: 'Veri', items: [item('progress', 'progress'), item('line', 'chart', { look: 'line' }), item('board', 'board'), item('time', 'records', { look: 'timeline' }), item('calendar', 'calendar')] },
+  ]
+  const e = open(undefined)
+  e.$root.dataset.state = JSON.stringify({ module: 'servis', sources: [SOURCES[1], SOURCES[0]], groups: GROUPS })
+  e.init()
+  const made = (id: string) => e.block(e.make(id))
+
+  it('öğe, isteyen türden alanı olan kaynakla ve geçerli ayarlarla başlar', () => {
+    expect(made('tabs')).toEqual({ type: 'section', look: 'tabs', columns: 1, blocks: [{ type: 'section', title: 'Bir', columns: 1, blocks: [] }] })
+    expect(made('heading')).toEqual({ type: 'static', block: 'heading', props: { text: 'Başlık' } })
+    expect(made('line')).toMatchObject({ source: 'visit', look: 'line', group: 'dueOn' })
+    expect(made('board')).toMatchObject({ source: 'visit', group: 'status', main: 'no' })
+    expect(made('calendar')).toEqual({ type: 'calendar', source: 'visit', date: 'dueOn', main: 'no' })
+    expect(made('time')).toMatchObject({ source: 'part', main: 'code', look: 'timeline' })
+    expect(made('progress').where).toEqual([{ field: 'code', is: 'filled' }])
+  })
+
+  it('arama Türkçe harfleri tanır', () => {
+    e.find = 'BAŞLIK'
+    expect([e.matches('Başlık'), e.group(['Tablo']), e.group(['Tablo', 'Başlık'])]).toEqual([true, false, true])
+  })
+})

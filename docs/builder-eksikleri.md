@@ -62,7 +62,7 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 | Alış faturasının her satırına bir kayıt | `listens` olay başına tek kayıt açar |
 | Yalnız satışta fatura taslağı açılması | Düğmedeki `call` koşula bağlanamaz |
 | Yalnız olaydan doğan kayıt (bekleyen edinim) | Elle oluşturma ve silme kapatılamaz |
-| "Garantisi 30 gün içinde bitenler" | Sayfa koşulunda ileri tarih yok; "bu ay" kullanıldı |
+| "Garantisi 30 gün içinde bitenler" | Sayfa koşulunda "şu kadar gün içinde" artık var; bu sayfa hâlâ "bu ay" kullanır |
 | İşlemler, Kurulum gibi menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
 | Olayda satır listesi | Olay alanları tekil değerdir |
 

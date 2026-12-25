@@ -17,6 +17,6 @@
 
 <div role="separator" class="{{ classes }}" aria-orientation="{{ $props.get('vertical') ? 'vertical' : 'horizontal' }}">
   @if(label && !$props.get('vertical'))
-    <span>{{{ label }}}</span>
+    <span>{{{ slotContent ? label : '' }}}{{ slotContent ? '' : label }}</span>
   @end
 </div>

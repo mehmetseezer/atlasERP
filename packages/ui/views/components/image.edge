@@ -1,0 +1,12 @@
+{{-- Bu sunucudaki görsel. Props: src, alt, caption, size ('full'|'medium'|'small') --}}
+@let(src = $props.get('src'))
+<figure class="ax-image ax-image--{{ $props.get('size') || 'full' }}">
+  @if(src)
+    <img src="{{ src }}" alt="{{ $props.get('alt') || '' }}" loading="lazy" />
+  @else
+    <div class="ax-image__empty">Görsel adresi yazılmadı</div>
+  @end
+  @if($props.get('caption'))
+    <figcaption>{{ $props.get('caption') }}</figcaption>
+  @end
+</figure>
