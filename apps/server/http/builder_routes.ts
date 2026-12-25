@@ -44,7 +44,7 @@ import { SecurityTokens } from '@atlas/core-security'
 import { isAtlasError } from '@atlas/kernel'
 import { REPO_ROOT } from '../start/kernel.ts'
 import { atlasApplication } from './atlas_state.ts'
-import { designState, drawCanvas, pagesOf } from './builder_pages.ts'
+import { designState, drawCanvas, forgetSources, pagesOf } from './builder_pages.ts'
 import { BUILDER_PERMISSION } from './shell.ts'
 
 const HOME = '/_dev/builder'
@@ -416,6 +416,7 @@ async function apply(ctx: HttpContext) {
         .json({ error: { message: 'Dosyalar önizlemeden sonra değişti; yeniden önizleyin.' } })
     plan.apply({ allowConflicts: ctx.request.input('allowConflicts') === '1' })
     changed.add(module)
+    forgetSources()
     await atlasApplication()
       .container.resolve(SecurityTokens.Audit)
       .record({

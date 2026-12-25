@@ -114,8 +114,70 @@
 .ax-page__cell[data-type='section'] > .ax-page__section > .ax-page > .ax-page__cell {
   z-index: 2;
 }
-.ax-designer .sortable-ghost {
+.ax-designer .ax-page__cell:has(> .sortable-ghost) {
   opacity: 0.4;
+}
+/* Sürüklenen: blokta boş çerçeve, palette düğmenin kendisi */
+.ax-page__pick.sortable-fallback {
+  border: 2px solid var(--ax-accent);
+  background: var(--ax-surface-2);
+}
+/* Bırakılacak yer */
+.ax-designer__line {
+  position: fixed;
+  z-index: 1000;
+  border-radius: 2px;
+  background: var(--ax-accent);
+  pointer-events: none;
+}
+.ax-designer__line--area {
+  border: 2px solid var(--ax-accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ax-accent) 12%, transparent);
+}
+/* Sunucunun çizimini bekleyen blok */
+.ax-page__pending {
+  padding: 16px;
+  border: 1px dashed var(--ax-border-strong);
+  border-radius: 4px;
+  background: var(--ax-surface);
+  color: var(--ax-fg-3);
+  text-align: center;
+}
+.ax-designer__canvas {
+  min-width: 0;
+  min-height: 60vh;
+}
+/* Sayfa adı: başlık gibi durur, üzerine gelince ve yazarken kutu olur */
+.ax-designer__name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ax-designer__name input {
+  field-sizing: content;
+  min-width: 220px;
+  max-width: 100%;
+  margin-inline-start: -7px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.ax-designer__name input:hover {
+  border-color: var(--ax-border-strong);
+}
+.ax-designer__name input:focus {
+  border-color: var(--ax-accent);
+  outline: none;
+  background: var(--ax-surface);
+}
+.ax-designer__name i {
+  color: var(--ax-fg-3);
+  font-size: 16px;
+  cursor: pointer;
 }
 @media (max-width: 1023px) {
   .ax-designer {

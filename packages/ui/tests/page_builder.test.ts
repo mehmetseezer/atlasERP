@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error: tarayıcı betiği, tip bildirimi yok
 import { registerPageBuilder } from '../js/components/page_builder.js'
+// @ts-expect-error: tarayıcı betiği, tip bildirimi yok
+import { heightOf, listUnder, placeIn } from '../js/components/page_drop.js'
 
 const SOURCES = [
   {
@@ -87,5 +89,46 @@ describe('sayfa tasarımı', () => {
     expect(e.block(e.node)).toEqual(PAGE.blocks[0]!.blocks![0])
     e.drop()
     expect(types(e.blocks)[0]).toHaveLength(3)
+  })
+})
+
+describe('sayfa adı', () => {
+  it('yeni sayfada kodu belirler, sonradan değişince kod kalır; adsız sayfa kaydedilmez', () => {
+    const e = open()
+    let previews = 0
+    e.preview = () => previews++
+    e.review()
+    expect([previews, e.error]).toEqual([0, 'Kaydetmeden önce sayfaya bir ad verin.'])
+    e.head.title = 'Satış Özeti'
+    e.titleChanged()
+    e.review()
+    expect([previews, e.payload().id, e.payload().title]).toEqual([1, 'satis-ozeti', 'Satış Özeti'])
+    const known = open(PAGE)
+    known.head.title = 'Yeni ad'
+    known.titleChanged()
+    expect(known.payload()).toMatchObject({ id: 'overview', title: 'Yeni ad' })
+  })
+})
+
+describe('bırakma yeri', () => {
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height })
+  // Üç kolonlu bölüm: ilk satırda iki kısa blok, ikinci satırda satırı kaplayan tablo
+  const list = { rect: box(0, 0, 600, 300), cells: [box(0, 0, 190, 60), box(205, 0, 190, 60), box(0, 72, 600, 200)] }
+
+  it('yan yana bloklarda sola ya da sağa, satırı kaplayan blokta üste ya da alta bırakılır', () => {
+    const at = (x: number, y: number) => placeIn(list, x, y).index
+    expect([at(20, 30), at(180, 30), at(380, 30), at(300, 100), at(300, 260), at(20, 295)]).toEqual([0, 1, 2, 2, 3, 3])
+    // Satırın sağındaki boşluk son bloğun arkasıdır.
+    expect(at(580, 30)).toBe(2)
+    expect(placeIn(list, 180, 30).line).toMatchObject({ width: 3, height: 60 })
+    expect(placeIn(list, 300, 260).line).toMatchObject({ width: 600, height: 3 })
+    expect(placeIn({ rect: list.rect, cells: [] }, 5, 5)).toMatchObject({ index: 0, empty: true })
+  })
+
+  it('iç içe listede en içteki seçilir; bölümün kenarı üst listeye aittir', () => {
+    const lists = [{ path: '', rect: box(0, 0, 600, 600) }, { path: '0.', rect: box(10, 10, 580, 100) }, { path: '0.1.', rect: box(300, 20, 200, 80) }]
+    expect([listUnder(lists, 350, 50), listUnder(lists, 50, 50), listUnder(lists, 5, 50), listUnder(lists, 700, 50)].map((l: any) => l?.path)).toEqual(['0.1.', '0.', '', undefined])
+    expect(heightOf(open(PAGE).blocks[0])).toBe(1)
+    expect(heightOf(open(PAGE).blocks[2])).toBe(0)
   })
 })

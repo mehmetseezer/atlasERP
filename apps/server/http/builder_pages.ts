@@ -44,6 +44,31 @@ export function readPage(l: ModuleLocation, id: string) {
   return existsSync(path) ? readPageInput(readFileSync(path, 'utf8')) : undefined
 }
 
+/**
+ * Kaynakların taranması bütün bağımlı modüllerin sözleşmelerini çözümler ve yarım saniyeyi aşar; tuval her değişiklikte
+ * çizildiği için sonuç saklanır. Tasarım ekranı açılınca ve builder dosya yazınca yeniden okunur.
+ */
+const scanned = new Map<string, SourceChoice[]>()
+const scanKey = (l: ModuleLocation) => join(l.root, l.addons, l.module)
+function scan(l: ModuleLocation): SourceChoice[] {
+  const sources = pageSources(l)
+  scanned.set(scanKey(l), sources)
+  return sources
+}
+export const forgetSources = () => scanned.clear()
+
+function resolveDrawn(l: ModuleLocation, payload: string) {
+  const page = readPageInput(payload)
+  const known = scanned.get(scanKey(l))
+  try {
+    if (known) return resolvePageInput({ ...l, page, sources: known })
+  } catch (error) {
+    // Kaynak bu arada komut satırından eklenmiş olabilir; aşağıda güncel dosyalarla denetlenir.
+    if (!(error instanceof PlanError || error instanceof FieldSpecError)) throw error
+  }
+  return resolvePageInput({ ...l, page, sources: scan(l) })
+}
+
 /** Tasarım ekranının başlangıç durumu */
 export function designState(l: ModuleLocation, id: string | undefined) {
   const page = id === undefined ? null : readPage(l, id)
@@ -61,7 +86,7 @@ export function designState(l: ModuleLocation, id: string | undefined) {
     palette,
     colors: STAT_COLORS,
     maxDepth: MAX_DEPTH,
-    sources: pageSources(l).map(({ id: source, label, fields }) => ({ id: source, label, fields })),
+    sources: scan(l).map(({ id: source, label, fields }) => ({ id: source, label, fields })),
   }
 }
 
@@ -80,7 +105,7 @@ const samples = (s: SourceChoice): PageRow[] =>
 export async function drawCanvas(ctx: HttpContext, l: ModuleLocation) {
   let resolved
   try {
-    resolved = resolvePageInput({ ...l, page: readPageInput(String(ctx.request.input('payload') ?? '')) })
+    resolved = resolveDrawn(l, String(ctx.request.input('payload') ?? ''))
   } catch (error) {
     if (!(error instanceof PlanError || error instanceof FieldSpecError)) throw error
     return ctx.response.status(422).type('text/plain').send(error.message)

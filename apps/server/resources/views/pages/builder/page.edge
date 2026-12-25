@@ -9,11 +9,24 @@
       backUrl: links.back,
       tabs: [{ label: title, active: true }],
       groups: [
-        { caption: 'Sayfa', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] },
-        { caption: 'Düzen', items: [{ text: 'Geri al', icon: 'ti ti-arrow-back-up', attributes: { '@click': 'undo()', ':disabled': '!history.length', 'data-testid': 'page-undo' } }] }
+        { caption: 'Sayfa', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'review()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] },
+        { caption: 'Düzen', items: [{ text: 'Sayfa ayarları', icon: 'ti ti-settings', attributes: { '@click': 'settings()', 'data-testid': 'page-settings' } }, { text: 'Geri al', icon: 'ti ti-arrow-back-up', attributes: { '@click': 'undo()', ':disabled': '!history.length', 'data-testid': 'page-undo' } }] }
       ]
     })
-    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Module builder', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
+    <header class="ax-page-header">
+      <div class="ax-page-header__main">
+        <nav class="ax-breadcrumb" aria-label="Sayfa yolu">
+          <a href="{{ links.back }}">{{ manifest.name }}</a>
+          <i class="ti ti-chevron-right" aria-hidden="true"></i>
+          <span aria-current="page" x-text="head.title.trim() || 'Yeni sayfa'">{{ title }}</span>
+        </nav>
+        {{-- Sayfa adı yerinde yazılır; seçili blok ne olursa olsun değiştirilebilir. --}}
+        <h1 class="ax-page-header__title ax-designer__name">
+          <input x-ref="name" x-model="head.title" @input="titleChanged()" @keydown.enter.prevent="$el.blur()" aria-label="Sayfa adı" placeholder="Sayfa adını yazın" maxlength="80" autocomplete="off" spellcheck="false" data-testid="page-name" />
+          <i class="ti ti-pencil" aria-hidden="true" @click="$refs.name.select()"></i>
+        </h1>
+      </div>
+    </header>
     @include('pages/builder/partials/_error')
     <form x-ref="drawing" method="POST" action="{{ links.canvas }}" data-turbo-frame="page-canvas" data-no-guard hidden>
       {{ csrfField() }}
@@ -39,7 +52,7 @@
         @end
       </aside>
 
-      <div x-ref="canvas" @click="pick($event)" data-testid="page-canvas" style="min-width: 0">
+      <div x-ref="canvas" class="ax-designer__canvas" @click="pick($event)" data-testid="page-canvas">
         <turbo-frame id="page-canvas"></turbo-frame>
       </div>
 
