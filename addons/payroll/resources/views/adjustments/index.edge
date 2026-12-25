@@ -1,0 +1,30 @@
+{{-- Bordro · Değişken girişler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Değişken girişler', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni değişken giriş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Değişken girişler', breadcrumbs: [{ label: 'Bordro' }, { label: 'Değişken girişler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Dönem</th>
+        <th scope="col">Personel</th>
+        <th scope="col">Ödeme ya da kesinti türü</th>
+        <th scope="col" class="ax-num">Tutar (TL)</th>
+        <th scope="col">Açıklama</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-plus-minus', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni değişken giriş" düğmesiyle açın.' })
+  @end
+@end

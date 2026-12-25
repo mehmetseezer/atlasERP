@@ -1,0 +1,28 @@
+{{-- Bordro · Yasal parametre kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Yasal parametre' : 'Yeni yasal parametre', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Yasal parametreler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yasal parametre' })
+          @!component('ui::components/select', { name: 'name', label: 'Parametre', value: values.name, error: err('name'), required: true, options: options.name, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Geçerlilik başlangıcı', value: values.validFrom, error: err('validFrom'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Geçerlilik bitişi', value: values.validTo, error: err('validTo'), disabled: !editable })
+          @!component('ui::components/input', { name: 'value', label: 'Değer', value: values.value, error: err('value'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'source', label: 'Dayanak', value: values.source, error: err('source'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

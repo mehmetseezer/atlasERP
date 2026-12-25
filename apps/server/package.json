@@ -23,6 +23,7 @@
     "@atlas/addon-hr": "*",
     "@atlas/addon-maintenance": "*",
     "@atlas/addon-manufacturing": "*",
+    "@atlas/addon-payroll": "*",
     "@atlas/addon-project": "*",
     "@atlas/addon-purchase": "*",
     "@atlas/addon-quality": "*",

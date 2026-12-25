@@ -1,0 +1,17 @@
+{
+  "name": "@atlas/addon-payroll",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ücret, puantaj, bordro hesabı, yasal listeler ve ödeme",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-hr": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

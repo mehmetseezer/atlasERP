@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "name": "item",
+  "plural": "items",
+  "label": "Ödeme ve kesinti türü",
+  "pluralLabel": "Ödeme ve kesinti türleri",
+  "icon": "ti ti-list-details",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "earning",
+      "options": [
+        {
+          "value": "earning",
+          "label": "Kazanç"
+        },
+        {
+          "value": "deduction",
+          "label": "Kesinti"
+        }
+      ]
+    },
+    {
+      "name": "sgkSubject",
+      "type": "bool",
+      "label": "SGK primine tabi",
+      "default": "true",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "earning"
+        ]
+      }
+    },
+    {
+      "name": "gvSubject",
+      "type": "bool",
+      "label": "Gelir vergisine tabi",
+      "default": "true",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "earning"
+        ]
+      }
+    },
+    {
+      "name": "dvSubject",
+      "type": "bool",
+      "label": "Damga vergisine tabi",
+      "default": "true",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "earning"
+        ]
+      }
+    },
+    {
+      "name": "isMeal",
+      "type": "bool",
+      "label": "Yemek yardımı (günlük istisna uygulanır)",
+      "default": "false",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "earning"
+        ]
+      }
+    },
+    {
+      "name": "taxRelief",
+      "type": "select",
+      "label": "Vergi matrahından indirim",
+      "options": [
+        {
+          "value": "union",
+          "label": "Sendika aidatı (tamamı)"
+        },
+        {
+          "value": "insurance",
+          "label": "Şahıs sigortası (sınırlı)"
+        }
+      ],
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "deduction"
+        ]
+      }
+    },
+    {
+      "name": "accountRole",
+      "type": "text",
+      "label": "Muhasebe rolü"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "PRIM",
+      "name": "Prim",
+      "kind": "earning",
+      "sgkSubject": "true",
+      "gvSubject": "true",
+      "dvSubject": "true",
+      "isActive": "true"
+    },
+    {
+      "code": "IKRAMIYE",
+      "name": "İkramiye",
+      "kind": "earning",
+      "sgkSubject": "true",
+      "gvSubject": "true",
+      "dvSubject": "true",
+      "isActive": "true"
+    },
+    {
+      "code": "YOL",
+      "name": "Yol yardımı (nakit)",
+      "kind": "earning",
+      "sgkSubject": "true",
+      "gvSubject": "true",
+      "dvSubject": "true",
+      "isActive": "true"
+    },
+    {
+      "code": "YEMEK",
+      "name": "Yemek yardımı (nakit)",
+      "kind": "earning",
+      "sgkSubject": "true",
+      "gvSubject": "true",
+      "dvSubject": "true",
+      "isMeal": "true",
+      "isActive": "true"
+    },
+    {
+      "code": "SENDIKA",
+      "name": "Sendika aidatı",
+      "kind": "deduction",
+      "taxRelief": "union",
+      "isActive": "true"
+    },
+    {
+      "code": "OZELSAGLIK",
+      "name": "Özel sağlık sigortası",
+      "kind": "deduction",
+      "taxRelief": "insurance",
+      "isActive": "true"
+    },
+    {
+      "code": "DIGERKES",
+      "name": "Diğer kesinti",
+      "kind": "deduction",
+      "isActive": "true"
+    }
+  ]
+}

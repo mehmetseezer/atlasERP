@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "advance",
+  "plural": "advances",
+  "label": "Avans",
+  "pluralLabel": "Avanslar",
+  "icon": "ti ti-cash",
+  "menu": "Personel",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Avans no",
+      "pattern": "AV-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "paidOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar (TL)",
+      "min": "0.01"
+    },
+    {
+      "name": "installments",
+      "type": "int",
+      "required": true,
+      "label": "Taksit sayısı",
+      "default": "1",
+      "min": "1",
+      "max": "60"
+    },
+    {
+      "name": "remaining",
+      "type": "money",
+      "label": "Kalan (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "label": "Açıklama"
+    }
+  ],
+  "export": true,
+  "timeline": true
+}

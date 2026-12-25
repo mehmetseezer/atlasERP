@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "name": "contract",
+  "plural": "contracts",
+  "label": "Ücret tanımı",
+  "pluralLabel": "Ücret tanımları",
+  "icon": "ti ti-coin",
+  "menu": "Personel",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Tanım no",
+      "pattern": "UT-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "required": true,
+      "label": "Geçerlilik başlangıcı"
+    },
+    {
+      "name": "isMinimumWage",
+      "type": "bool",
+      "label": "Asgari ücretli",
+      "default": "false"
+    },
+    {
+      "name": "wageType",
+      "type": "select",
+      "required": true,
+      "label": "Ücret türü",
+      "default": "gross",
+      "options": [
+        {
+          "value": "gross",
+          "label": "Brüt"
+        },
+        {
+          "value": "net",
+          "label": "Net"
+        }
+      ]
+    },
+    {
+      "name": "wagePeriod",
+      "type": "select",
+      "required": true,
+      "label": "Ücret dönemi",
+      "default": "monthly",
+      "options": [
+        {
+          "value": "monthly",
+          "label": "Aylık"
+        },
+        {
+          "value": "daily",
+          "label": "Günlük"
+        },
+        {
+          "value": "hourly",
+          "label": "Saatlik"
+        }
+      ]
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "label": "Ücret (TL)",
+      "min": "0"
+    },
+    {
+      "name": "sgkStatus",
+      "type": "select",
+      "required": true,
+      "label": "SGK durumu",
+      "default": "normal",
+      "options": [
+        {
+          "value": "normal",
+          "label": "Normal (4/a)"
+        },
+        {
+          "value": "retired",
+          "label": "Emekli (SGDP)"
+        },
+        {
+          "value": "trainee",
+          "label": "Çırak ya da stajyer"
+        }
+      ]
+    },
+    {
+      "name": "incentiveId",
+      "type": "relation",
+      "label": "SGK teşviki",
+      "target": "incentive"
+    },
+    {
+      "name": "disabilityDegree",
+      "type": "select",
+      "label": "Engellilik derecesi",
+      "options": [
+        {
+          "value": "1",
+          "label": "1. derece"
+        },
+        {
+          "value": "2",
+          "label": "2. derece"
+        },
+        {
+          "value": "3",
+          "label": "3. derece"
+        }
+      ]
+    },
+    {
+      "name": "besRate",
+      "type": "decimal",
+      "label": "BES kesintisi (%)",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "openingTaxBase",
+      "type": "money",
+      "label": "Yıl içi devreden vergi matrahı (TL)",
+      "min": "0"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "Ücret bilgisi"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "customFields": true
+}

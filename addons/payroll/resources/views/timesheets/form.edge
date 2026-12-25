@@ -1,0 +1,39 @@
+{{-- Bordro · Puantaj kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Puantaj' : 'Yeni puantaj', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Puantajlar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Puantaj' })
+          @!component('ui::components/select', { name: 'periodId', label: 'Dönem', value: values.periodId, error: err('periodId'), required: true, options: options.periodId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'source', label: 'Kaynak', value: system.source, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sgkDays', label: 'Prim günü', value: system.sgkDays, readonly: true })
+          @!component('ui::components/input', { name: 'employedDays', label: 'İstihdam günü', value: values.employedDays, error: err('employedDays'), required: true, hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'workedDays', label: 'Çalışılan gün', value: values.workedDays, error: err('workedDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'weekendDays', label: 'Hafta tatili', value: values.weekendDays, error: err('weekendDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'holidayDays', label: 'Resmî tatil', value: values.holidayDays, error: err('holidayDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'paidLeaveDays', label: 'Ücretli izin', value: values.paidLeaveDays, error: err('paidLeaveDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'unpaidLeaveDays', label: 'Ücretsiz izin ve devamsızlık', value: values.unpaidLeaveDays, error: err('unpaidLeaveDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/input', { name: 'sickDays', label: 'Rapor (eksik gün)', value: values.sickDays, error: err('sickDays'), hint: 'En az 0, en çok 31', type: 'number', step: '1', min: '0', max: '31', readonly: !editable })
+          @!component('ui::components/select', { name: 'missingDayCode', label: 'Eksik gün nedeni', value: values.missingDayCode, error: err('missingDayCode'), options: options.missingDayCode, disabled: !editable })
+          @!component('ui::components/input', { name: 'overtimeHours', label: 'Fazla mesai (saat)', value: values.overtimeHours, error: err('overtimeHours'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'excessHours', label: 'Fazla süreli çalışma (saat)', value: values.excessHours, error: err('excessHours'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'holidayWorkDays', label: 'Tatilde çalışma (ek yevmiye, gün)', value: values.holidayWorkDays, error: err('holidayWorkDays'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'note', label: 'Düzeltme gerekçesi', value: values.note, error: err('note'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

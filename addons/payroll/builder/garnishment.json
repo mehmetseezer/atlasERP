@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "garnishment",
+  "plural": "garnishments",
+  "label": "İcra",
+  "pluralLabel": "İcralar",
+  "icon": "ti ti-gavel",
+  "menu": "Personel",
+  "fields": [
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "execution",
+      "options": [
+        {
+          "value": "execution",
+          "label": "İcra"
+        },
+        {
+          "value": "alimony",
+          "label": "Nafaka"
+        }
+      ]
+    },
+    {
+      "name": "fileNo",
+      "type": "text",
+      "required": true,
+      "label": "Dosya no"
+    },
+    {
+      "name": "office",
+      "type": "text",
+      "required": true,
+      "label": "İcra dairesi"
+    },
+    {
+      "name": "receivedOn",
+      "type": "date",
+      "required": true,
+      "label": "Tebliğ tarihi",
+      "default": "today"
+    },
+    {
+      "name": "total",
+      "type": "money",
+      "label": "Borç toplamı (TL)",
+      "min": "0.01",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "execution"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "monthlyAmount",
+      "type": "money",
+      "label": "Aylık nafaka (TL)",
+      "min": "0.01",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "alimony"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "rate",
+      "type": "decimal",
+      "label": "Kesinti oranı (%, boşsa yasal üst sınır)",
+      "min": "0",
+      "max": "100",
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "execution"
+        ]
+      }
+    },
+    {
+      "name": "remaining",
+      "type": "money",
+      "label": "Kalan (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "required": true,
+      "label": "Sıra",
+      "default": "1",
+      "min": "1"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "timeline": true
+}

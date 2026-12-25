@@ -1,0 +1,40 @@
+{{-- Bordro · İcra kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'İcra' : 'Yeni icra', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'İcralar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İcra' })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'kind', label: 'Tür', value: values.kind, error: err('kind'), required: true, options: options.kind, disabled: !editable })
+          @!component('ui::components/input', { name: 'fileNo', label: 'Dosya no', value: values.fileNo, error: err('fileNo'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'office', label: 'İcra dairesi', value: values.office, error: err('office'), required: true, readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'receivedOn', label: 'Tebliğ tarihi', value: values.receivedOn, error: err('receivedOn'), required: true, disabled: !editable })
+          <fieldset class="ax-when" data-when="kind" data-when-in="execution" {{ ['execution'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'total', label: 'Borç toplamı (TL)', value: values.total, error: err('total'), required: true, hint: 'En az 0.01', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="alimony" {{ ['alimony'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'monthlyAmount', label: 'Aylık nafaka (TL)', value: values.monthlyAmount, error: err('monthlyAmount'), required: true, hint: 'En az 0.01', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="execution" {{ ['execution'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'rate', label: 'Kesinti oranı (%, boşsa yasal üst sınır)', value: values.rate, error: err('rate'), hint: 'En az 0, en çok 100', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: '', id: 'remaining', label: 'Kalan (TL)', value: system.remaining, readonly: true })
+          @!component('ui::components/input', { name: 'priority', label: 'Sıra', value: values.priority, error: err('priority'), required: true, hint: 'En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

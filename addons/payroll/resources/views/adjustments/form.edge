@@ -1,0 +1,28 @@
+{{-- Bordro · Değişken giriş kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Değişken giriş' : 'Yeni değişken giriş', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Değişken girişler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Değişken giriş' })
+          @!component('ui::components/select', { name: 'periodId', label: 'Dönem', value: values.periodId, error: err('periodId'), required: true, options: options.periodId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'itemId', label: 'Ödeme ya da kesinti türü', value: values.itemId, error: err('itemId'), required: true, options: options.itemId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar (TL)', value: values.amount, error: err('amount'), required: true, hint: 'En az 0.01', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'note', label: 'Açıklama', value: values.note, error: err('note'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

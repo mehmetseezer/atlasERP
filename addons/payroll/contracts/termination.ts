@@ -1,0 +1,99 @@
+/** Kıdem ve ihbar hesabı sözleşmeleri (üreten: atlas make:entity). */
+import { defineCommand, defineQuery, type StateTone, type PageRequest, type PageResult } from '@atlas/sdk'
+
+export interface TerminationDto {
+  readonly id: string
+  readonly number: string
+  readonly employeeId: string
+  readonly hiredOn: string
+  readonly lastDay: string
+  readonly monthlyWage: string | null
+  readonly benefits: string | null
+  readonly severanceDue: boolean
+  readonly noticeDue: boolean
+  readonly unusedLeaveDays: string | null
+  readonly seniorityDays: number | null
+  readonly noticeWeeks: number | null
+  readonly severance: string | null
+  readonly noticePay: string | null
+  readonly leavePay: string | null
+  readonly sgkTotal: string | null
+  readonly taxBase: string | null
+  readonly incomeTax: string | null
+  readonly stampTax: string | null
+  readonly net: string | null
+  readonly notes: string
+  readonly status: TerminationStatus
+  readonly version: number
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface TerminationInput {
+  readonly employeeId: string
+  readonly hiredOn: string
+  readonly lastDay: string
+  readonly monthlyWage?: string
+  readonly benefits?: string
+  readonly severanceDue?: boolean
+  readonly noticeDue?: boolean
+  readonly unusedLeaveDays?: string
+  readonly notes?: string
+}
+
+/** İzin: payroll.termination.read */
+export const ListTerminations = defineQuery<Record<string, never>, TerminationDto[]>('payroll.list-terminations.v1')
+/** İzin: payroll.termination.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTerminations = defineQuery<{ readonly grid: PageRequest }, PageResult<TerminationDto>>('payroll.page-terminations.v1')
+/** İzin: payroll.termination.read */
+export const GetTermination = defineQuery<{ readonly id: string }, TerminationDto>('payroll.get-termination.v1')
+/** İzin: payroll.termination.create */
+export const CreateTermination = defineCommand<TerminationInput, TerminationDto>('payroll.create-termination.v1')
+/** İzin: payroll.termination.update. Eşzamanlı düzenlemeye karşı version zorunludur. */
+export const UpdateTermination = defineCommand<
+  TerminationInput & { readonly id: string; readonly version: number },
+  TerminationDto
+>('payroll.update-termination.v1')
+/** İzin: payroll.termination.delete */
+export const DeleteTermination = defineCommand<{ readonly id: string }, void>('payroll.delete-termination.v1')
+
+export type TerminationStatus = 'draft' | 'approved'
+
+/**
+ * Durum makinesi (üreten: atlas make:entity --states/--transitions). Kimlik bandındaki süreç adımları
+ * ve işlem bölmesindeki "Süreç" düğmeleri buradan üretilir; elle yazılmaz (Modül Kitapçığı 02, kural 6).
+ */
+export const TerminationMachine = {
+  initial: 'draft',
+  states: [
+    { id: 'draft', label: 'Taslak' },
+    { id: 'approved', label: 'Kesinleşti', tone: 'success' },
+  ],
+  transitions: [
+    { id: 'approve', label: 'Kesinleştir', from: ['draft'], to: 'approved', group: 'Onay' },
+  ],
+} as const satisfies {
+  initial: TerminationStatus
+  states: ReadonlyArray<{ id: TerminationStatus; label: string; tone?: StateTone; aside?: boolean }>
+  transitions: ReadonlyArray<{ id: string; label: string; from: readonly TerminationStatus[]; to: TerminationStatus; group: string }>
+}
+
+/** İzin: payroll.termination.approve. Kesinleştir: draft → approved */
+export const ApproveTermination = defineCommand<{ readonly id: string; readonly version: number }, TerminationDto>(
+  'payroll.approve-termination.v1'
+)
+/** İzin: payroll.termination.read. Başka modüldeki bağlı kayıtların seçim listesi. */
+export const ListTerminationLinkChoices = defineQuery<
+  { readonly source: 'hrEmployee' },
+  Array<{ readonly value: string; readonly label: string }>
+>('payroll.list-termination-link-choices.v1')
+export interface TerminationTimelineItem {
+  readonly icon: string
+  readonly title: string
+  readonly text: string
+  /** İşlemi yapan; sistem işlemlerinde null */
+  readonly by: string | null
+  readonly at: string
+}
+/** İzin: payroll.termination.read. Kaydın geçmişi, en yeni önce. */
+export const GetTerminationTimeline = defineQuery<{ readonly id: string }, TerminationTimelineItem[]>('payroll.get-termination-timeline.v1')

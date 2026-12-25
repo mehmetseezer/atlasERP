@@ -1,0 +1,149 @@
+{
+  "id": "payroll",
+  "name": "Bordro",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "hr": "^0.1.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "extensions",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "payroll_",
+    "tables": [
+      {
+        "name": "payroll_settings",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_parameters",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_items",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_incentives",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_contracts",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_periods",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_timesheets",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_adjustments",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_advances",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_garnishments",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_terminations",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "payroll.payroll-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "payroll.payroll-reversed.v1",
+        "realtime": false
+      },
+      {
+        "name": "payroll.termination-calculated.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1"
+    ]
+  },
+  "permissions": [
+    "payroll.workspace.read",
+    "payroll.settings.manage",
+    "payroll.parameter.read",
+    "payroll.parameter.create",
+    "payroll.parameter.update",
+    "payroll.parameter.delete",
+    "payroll.item.read",
+    "payroll.item.create",
+    "payroll.item.update",
+    "payroll.item.delete",
+    "payroll.incentive.read",
+    "payroll.incentive.create",
+    "payroll.incentive.update",
+    "payroll.incentive.delete",
+    "payroll.contract.read",
+    "payroll.contract.create",
+    "payroll.contract.update",
+    "payroll.contract.delete",
+    "payroll.contract.export",
+    "payroll.period.read",
+    "payroll.period.create",
+    "payroll.period.update",
+    "payroll.period.delete",
+    "payroll.period.calculate",
+    "payroll.period.reopen",
+    "payroll.period.approve",
+    "payroll.period.post",
+    "payroll.period.reverse",
+    "payroll.timesheet.read",
+    "payroll.timesheet.create",
+    "payroll.timesheet.update",
+    "payroll.timesheet.delete",
+    "payroll.adjustment.read",
+    "payroll.adjustment.create",
+    "payroll.adjustment.update",
+    "payroll.adjustment.delete",
+    "payroll.adjustment.export",
+    "payroll.advance.read",
+    "payroll.advance.create",
+    "payroll.advance.update",
+    "payroll.advance.delete",
+    "payroll.advance.export",
+    "payroll.garnishment.read",
+    "payroll.garnishment.create",
+    "payroll.garnishment.update",
+    "payroll.garnishment.delete",
+    "payroll.termination.read",
+    "payroll.termination.create",
+    "payroll.termination.update",
+    "payroll.termination.delete",
+    "payroll.termination.approve"
+  ]
+}
