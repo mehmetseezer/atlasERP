@@ -1,12 +1,14 @@
 /**
  * Alpine.data('axPageBuilder') — sayfa tasarımı (apps/server pages/builder/page, Mimari Kitapçık 14.4).
  * Sayfa ağacı buradadır; tuvali her değişiklikte sunucu gerçek Edge partial'larıyla çizer ve Turbo Frame'e koyar.
- * Tuvaldeki listelerin yolu (data-list: "", "0.", "0.2.") ağaçtaki yeri gösterir; sürükleme ağacı değiştirir, çizim
- * yine sunucudan gelir. Klavyeyle: paletteki düğme ekler, bloktaki düğme seçer, panelden taşınır ve silinir.
+ * Tuvaldeki listelerin yolu (data-list: "", "0.", "0.2.") ağaçtaki yeri gösterir. Sürüklerken bloklar yerinde kalır,
+ * bırakılacak yer çizgiyle görünür (page_drop.js). Ağaç değişince tuval hemen yeniden dizilir (arrange), içerik ardından
+ * sunucudan gelir. Klavyeyle: paletteki düğme ekler, bloktaki düğme seçer, panelden taşınır ve silinir.
  */
 import Sortable from 'sortablejs'
 import { words } from './module_builder.js'
 import { withSaving } from './module_builder_save.js'
+import { heightOf, levelOf, listUnder, placeIn } from './page_drop.js'
 
 const DATA = ['stat-card', 'data-table', 'chart', 'form-field']
 const DEFAULTS = {
@@ -17,6 +19,8 @@ const DEFAULTS = {
 }
 /** Boş değerler tanıma yazılmaz. */
 const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
+/** Taşımayı SortableJS yürütür; listeler sıralamaz, bırakılan yeri tuval hesaplar. */
+const CARRY = { sort: false, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, emptyInsertThreshold: 0 }
 let counter = 0
 const key = () => `p${++counter}`
 
@@ -34,8 +38,18 @@ export function registerPageBuilder(Alpine) {
       /** Seçili bloğun ağaçtaki yolu */
       at: '',
       history: [],
+      /** Son değişiklik yerleşimdi; sunucu reddederse geri alınır */
+      dragged: false,
+      reverted: false,
+      /** Sunucu son çizimi kabul etmedi */
+      refused: false,
       settled: '',
       timer: undefined,
+      maxDepth: 3,
+      /** Son istenen çizimde yol → blok anahtarı */
+      drawing: {},
+      /** Sürükleme sürerken: { finish, resume } */
+      carrying: undefined,
 
       init() {
         const s = JSON.parse(this.$root.dataset.state || '{}')
@@ -43,6 +57,7 @@ export function registerPageBuilder(Alpine) {
         this.module = s.module || ''
         this.sources = s.sources || []
         this.palette = s.palette || {}
+        this.maxDepth = s.maxDepth || this.maxDepth
         const p = s.page
         if (p) {
           this.autoId = false
@@ -52,10 +67,29 @@ export function registerPageBuilder(Alpine) {
         this.settled = JSON.stringify(this.blocks)
         if (!this.$refs.canvas) return
         this.$refs.canvas.addEventListener('turbo:frame-load', () => this.drawn())
+        this.$refs.canvas.addEventListener('turbo:before-frame-render', (event) => this.replacing(event))
         this.$root.addEventListener('turbo:before-fetch-response', (event) => this.received(event))
         this.sortPalette()
         this.$watch('blocks', () => this.changed())
         this.draw()
+      },
+
+      destroy() {
+        clearTimeout(this.timer)
+        this.carrying?.finish()
+        if (this.$refs.palette) Sortable.get(this.$refs.palette)?.destroy()
+        this.letGo()
+      },
+      /** Sayfanın adı, kodu ve simgesi: hiçbir blok seçili değilken görünür. */
+      settings() {
+        this.at = ''
+        this.mark()
+      },
+      /** Adsız sayfa kaydedilmez; ad kutusuna dönülür. */
+      review() {
+        if (this.head.title.trim()) return this.preview()
+        this.error = 'Kaydetmeden önce sayfaya bir ad verin.'
+        this.$refs.name?.focus()
       },
 
       // --- Ağaç ---
@@ -231,14 +265,21 @@ export function registerPageBuilder(Alpine) {
 
       // --- Geri alma ---
       changed() {
+        const moved = this.arrange()
+        // Sunucunun kabul etmediği yerleşim geri alınır; önceden süren hata yerleşimden değildir.
+        if (moved) this.dragged = !this.refused
         clearTimeout(this.timer)
-        this.timer = setTimeout(() => {
-          const now = JSON.stringify(this.blocks)
-          if (now === this.settled) return
-          this.history = [...this.history.slice(-49), this.settled]
-          this.settled = now
-          this.draw()
-        }, 250)
+        // Yerleşim hemen, yazılan metin durulunca çizilir.
+        this.timer = setTimeout(
+          () => {
+            const now = JSON.stringify(this.blocks)
+            if (now === this.settled) return
+            this.history = [...this.history.slice(-49), this.settled]
+            this.settled = now
+            this.draw()
+          },
+          moved ? 0 : 250
+        )
       },
       undo() {
         const last = this.history.at(-1)
@@ -257,6 +298,14 @@ export function registerPageBuilder(Alpine) {
 
       // --- Tuval ---
       draw() {
+        const keys = {}
+        const visit = (list, prefix) =>
+          list.forEach((b, i) => {
+            keys[`${prefix}${i}`] = b.key
+            if (b.blocks) visit(b.blocks, `${prefix}${i}.`)
+          })
+        visit(this.blocks, '')
+        this.drawing = keys
         const form = this.$refs.drawing
         form.elements.payload.value = JSON.stringify({ ...this.payload(), id: 'tuval', title: this.head.title.trim() || 'Sayfa' })
         form.requestSubmit()
@@ -265,56 +314,191 @@ export function registerPageBuilder(Alpine) {
       received(event) {
         const { fetchResponse } = event.detail
         if (fetchResponse.succeeded) {
-          this.error = ''
+          // Geri alınan yerleşimin nedeni ekranda kalır.
+          if (!this.reverted) this.error = ''
+          this.reverted = this.refused = false
           return
         }
         event.preventDefault()
         fetchResponse.responseText.then((text) => {
           this.error = text.slice(0, 300) || 'Tuval çizilemedi.'
-          if (this.dragged) this.undo()
+          this.refused = true
+          if (!this.dragged) return
           this.dragged = false
+          this.reverted = true
+          this.undo()
         })
+      },
+      /** Sürükleme sürerken gelen çizim bırakılana kadar bekler; eski blokların dinleyicileri kaldırılır. */
+      replacing(event) {
+        if (this.carrying) {
+          event.preventDefault()
+          // Taşımayı yürüten dinleyici, işi bitmeden kaldırılmaz.
+          this.carrying.resume = () =>
+            setTimeout(() => {
+              this.letGo()
+              event.detail.resume()
+            })
+          return
+        }
+        this.letGo()
+      },
+      letGo() {
+        for (const cell of this.cells()) Sortable.get(cell)?.destroy()
+      },
+      cells() {
+        return this.$refs.canvas ? [...this.$refs.canvas.querySelectorAll('.ax-page__cell')] : []
       },
       drawn() {
         this.dragged = false
-        this.mark()
-        for (const list of this.$refs.canvas.querySelectorAll('[data-list]'))
-          Sortable.create(list, {
-            group: 'page',
-            draggable: '.ax-page__cell',
-            animation: 120,
-            forceFallback: true,
-            fallbackTolerance: 4,
-            // İç içe listede bölümün ortası içine, kenarı yanına bırakır.
-            swapThreshold: 0.6,
-            emptyInsertThreshold: 12,
-            onEnd: (event) => this.moved(event),
+        for (const cell of this.cells()) {
+          cell.dataset.key = this.drawing[cell.dataset.path] || ''
+          // Taşınan, bloğun içeriği değil üstündeki boş seçme düğmesidir; ağır tablo kopyalanmaz.
+          Sortable.create(cell, {
+            ...CARRY,
+            group: { name: 'page', pull: false, put: false },
+            draggable: '>.ax-page__pick',
+            onStart: () => this.carry(this.nodeOf(cell), cell),
+            onEnd: () => {
+              const target = this.carrying?.finish()
+              if (!target) return
+              const { parent, index } = this.place(this.pathOf(cell.dataset.key))
+              this.relocate(parent, index, target.path, target.path === parent && target.index > index ? target.index - 1 : target.index)
+            },
           })
+        }
+        this.arrange()
+      },
+      nodeOf(cell) {
+        const { list, index } = this.place(this.pathOf(cell.dataset.key))
+        return list[index]
       },
       sortPalette() {
         Sortable.create(this.$refs.palette, {
-          group: { name: 'page', pull: 'clone', put: false },
-          sort: false,
+          ...CARRY,
+          group: { name: 'page', pull: false, put: false },
           draggable: '[data-new]:not(:disabled)',
-          forceFallback: true,
-          fallbackTolerance: 4,
+          onStart: (event) => this.carry(this.create(event.item.dataset.new)),
           onEnd: (event) => {
-            if (event.to === this.$refs.palette) return
-            const index = event.newDraggableIndex
-            event.item.remove()
-            this.dragged = true
-            this.insert(this.create(event.item.dataset.new), event.to.dataset.list, this.dropIndex(event.to, index))
+            const target = this.carrying?.finish()
+            if (target) this.insert(this.create(event.item.dataset.new), target.path, target.index)
           },
         })
       },
-      dropIndex(list, index) {
-        return Math.min(index ?? 0, this.listAt(list.dataset.list).length)
+      /** Sürükleme başladı: işaretçi izlenir, bırakılacak yer çizilir. `finish` yeri döner; Escape vazgeçer. */
+      carry(node, cell) {
+        const line = document.createElement('div')
+        line.className = 'ax-designer__line'
+        line.hidden = true
+        document.body.append(line)
+        let [x, y, frame, target, cancelled] = [-1, -1, 0, undefined, false]
+        const locate = () => {
+          frame = 0
+          target = cancelled ? undefined : this.targetAt(x, y, node, cell)
+          line.hidden = !target
+          if (!target) return
+          line.classList.toggle('ax-designer__line--area', target.empty)
+          for (const [name, value] of Object.entries(target.line)) line.style[name] = `${value}px`
+        }
+        // İşaretçi ekran yenilemesinden sık bildirir; karede bir kez hesaplanır.
+        const later = () => (frame ||= requestAnimationFrame(locate))
+        const move = (event) => {
+          ;[x, y] = [event.clientX, event.clientY]
+          later()
+        }
+        const keys = (event) => {
+          if (event.key !== 'Escape') return
+          cancelled = true
+          later()
+        }
+        document.addEventListener('pointermove', move, true)
+        document.addEventListener('scroll', later, true)
+        document.addEventListener('keydown', keys, true)
+        this.carrying = {
+          resume: undefined,
+          finish: () => {
+            if (frame) {
+              cancelAnimationFrame(frame)
+              locate()
+            }
+            document.removeEventListener('pointermove', move, true)
+            document.removeEventListener('scroll', later, true)
+            document.removeEventListener('keydown', keys, true)
+            line.remove()
+            const { resume } = this.carrying
+            this.carrying = undefined
+            resume?.()
+            return target
+          },
+        }
       },
-      moved(event) {
-        const [from, to] = [event.from.dataset.list, event.to.dataset.list]
-        if (from === to && event.oldDraggableIndex === event.newDraggableIndex) return
-        this.dragged = true
-        this.relocate(from, event.oldDraggableIndex, to, event.newDraggableIndex)
+      /** Bloğun bırakılabileceği yer: kendi içi, bugünkü yeri ve derinlik sınırını aşan bölümler dışında. */
+      targetAt(x, y, node, cell) {
+        const canvas = this.$refs.canvas
+        const height = heightOf(node)
+        const lists = [...canvas.querySelectorAll('[data-list]')]
+          .filter((el) => !cell?.contains(el) && levelOf(el.dataset.list) + height <= this.maxDepth)
+          // Sayfanın listesi tuvalin tamamını kaplar: blokların altındaki boşluk sona ekler.
+          .map((el) => ({ el, path: el.dataset.list, rect: (el.dataset.list ? el : canvas).getBoundingClientRect() }))
+        const list = listUnder(lists, x, y)
+        if (!list) return undefined
+        const children = [...list.el.children]
+        const found = placeIn({ rect: list.el.getBoundingClientRect(), cells: children.map((c) => c.getBoundingClientRect()) }, x, y)
+        const own = children.indexOf(cell)
+        return own >= 0 && (found.index === own || found.index === own + 1) ? undefined : { ...found, path: list.path }
+      },
+      /** Tuvaldeki blokları ağacın sırasına dizer; henüz çizilmemiş bloğa yer tutar. Yerleşim değiştiyse true. */
+      arrange() {
+        const root = this.$refs.canvas?.querySelector('[data-list=""]')
+        if (!root) return false
+        let moved = false
+        const cells = new Map(this.cells().map((c) => [c.dataset.key, c]))
+        for (const [k, cell] of cells) {
+          if (this.pathOf(k)) continue
+          cell.remove()
+          moved = true
+        }
+        const fill = (list, blocks, prefix, columns) => {
+          list.dataset.list = prefix
+          list.style.setProperty('--ax-page-cols', columns)
+          blocks.forEach((b, i) => {
+            const cell = cells.get(b.key) || this.holder(b)
+            if (list.children[i] !== cell) {
+              list.insertBefore(cell, list.children[i] || null)
+              moved = true
+            }
+            const path = `${prefix}${i}`
+            cell.dataset.path = path
+            cell.style.setProperty('--ax-page-span', Math.min(Number(b.span) || 1, columns))
+            cell.querySelector(':scope > .ax-page__pick').dataset.pick = path
+            if (b.blocks) fill(cell.querySelector('[data-list]'), b.blocks, `${path}.`, Number(b.columns) || 1)
+          })
+        }
+        fill(root, this.blocks, '', 1)
+        this.mark()
+        return moved
+      },
+      /** Sunucu çizene kadar bloğun yerini tutar; bölüm boş listesiyle hemen kullanılabilir. */
+      holder(b) {
+        const make = (tag, name) => Object.assign(document.createElement(tag), { className: name })
+        const cell = make('div', 'ax-page__cell')
+        Object.assign(cell.dataset, { key: b.key, type: b.type })
+        const pick = make('button', 'ax-page__pick')
+        pick.type = 'button'
+        pick.setAttribute('aria-label', `${this.nodeLabel(b)} bloğunu seç`)
+        cell.append(pick)
+        if (b.blocks) {
+          const section = make('section', 'ax-page__section')
+          const list = make('div', 'ax-page')
+          list.dataset.list = ''
+          section.append(list)
+          cell.append(section)
+        } else {
+          const pending = make('div', 'ax-page__pending')
+          pending.textContent = this.nodeLabel(b)
+          cell.append(pending)
+        }
+        return cell
       },
       pick(event) {
         const cell = event.target.closest('[data-path]')

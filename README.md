@@ -193,8 +193,9 @@ toplamları toplanır. İzinler ayrıdır (`….report`, `….export`). Kâr ya 
 dışa aktarma bütün kayıtları verir, süzülmüş CSV rapordan alınır.
 
 **Sayfa tasarımı.** `/_dev/builder` ekranında modülün "Yeni sayfa" düğmesi sürükle-bırak tasarım ekranını açar: bölüm,
-kutucuk, tablo, grafik, süzgeç alanı ve hazır bloklar (uyarı, düğme gibi). Tuval, sayfanın kendisiyle aynı Edge
-partial'larıyla ve gerçek kayıtlarla çizilir. Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; komut
+kutucuk, tablo, grafik, süzgeç alanı ve hazır bloklar (uyarı, düğme gibi). Sayfanın adı
+başlığın üstüne tıklanıp yazılır; blok sürüklerken bırakılacak yer çizgiyle görünür, Escape vazgeçer. Tuval, sayfanın
+kendisiyle aynı Edge partial'larıyla ve gerçek kayıtlarla çizilir. Tanım `addons/<modül>/builder/pages/<sayfa>.json` dosyasındadır; komut
 satırından `make:page <modül> --from sayfa.json [--update]` aynı işi yapar.
 
 Kaynaklar modülün ve bağımlı olabileceği modüllerin liste sorgularıdır. Sayfanın izni (`<modül>.<sayfa>-page.read`) ve her

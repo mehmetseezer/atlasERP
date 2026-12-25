@@ -36,8 +36,9 @@ export function pageSources(o: Location): SourceChoice[] {
   return resolveSources({ addonsDir: paths(o).addonsDir, module: o.module, targets })
 }
 
-/** Tanımı denetler ve çalışma biçimine çevirir (tuval ve üretim). */
-export const resolvePageInput = (o: Target): ResolvedPage => resolvePage(o.page, paths(o).manifest, pageSources(o))
+/** Tanımı denetler ve çalışma biçimine çevirir (tuval ve üretim). `sources`: önceden okunmuş kaynaklar. */
+export const resolvePageInput = (o: Target & { readonly sources?: readonly SourceChoice[] }): ResolvedPage =>
+  resolvePage(o.page, paths(o).manifest, o.sources ?? pageSources(o))
 
 function describe(o: Target): Page {
   const at = paths(o)
