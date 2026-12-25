@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "operator",
+  "plural": "operators",
+  "label": "Operatör",
+  "pluralLabel": "Operatörler",
+  "icon": "ti ti-user-check",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Sicil no"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad soyad"
+    },
+    {
+      "name": "badge",
+      "type": "text",
+      "label": "Kart numarası"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

@@ -29,7 +29,7 @@ export const ReserveArrivedMaterials = defineCommand<{ readonly warehouseId: str
   'manufacturing.reserve-arrived-materials.v1'
 )
 
-function assertEvent(ctx: HandlerContext) {
+export function assertEvent(ctx: HandlerContext) {
   if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bu işlem yalnızca stok ve satış olaylarına açıktır.')
 }
 

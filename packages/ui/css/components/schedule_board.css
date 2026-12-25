@@ -1,0 +1,103 @@
+/* ui::components/schedule_board — kaynak × gün çizelgesi */
+.ax-schedule {
+  overflow-x: auto;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+}
+.ax-schedule__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.ax-schedule__table th,
+.ax-schedule__table td {
+  min-width: 132px;
+  padding: 6px;
+  border-right: 1px solid var(--ax-border);
+  border-bottom: 1px solid var(--ax-border);
+  vertical-align: top;
+  text-align: left;
+  font: var(--ax-caption1);
+}
+.ax-schedule__table thead th {
+  background: var(--ax-surface-2);
+  color: var(--ax-fg-2);
+}
+.ax-schedule__table thead th.is-today {
+  color: var(--ax-primary);
+  font-weight: 600;
+}
+.ax-schedule__table .ax-schedule__row {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 168px;
+  background: var(--ax-surface-2);
+  color: var(--ax-fg);
+}
+.ax-schedule__row > span,
+.ax-schedule__row > small {
+  display: block;
+}
+.ax-schedule__row small,
+.ax-schedule__item small {
+  color: var(--ax-fg-2);
+}
+.ax-schedule__table td.is-off {
+  background: var(--ax-surface-2);
+}
+.ax-schedule__load {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ax-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+.is-busy > .ax-schedule__load {
+  color: var(--ax-warning);
+}
+.is-over > .ax-schedule__load {
+  color: var(--ax-danger);
+  font-weight: 600;
+}
+.ax-schedule__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 48px;
+}
+.ax-schedule__item {
+  position: relative;
+  padding: 4px 24px 4px 6px;
+  border-left: 3px solid var(--ax-primary);
+  border-radius: 3px;
+  background: var(--ax-selected);
+}
+.ax-schedule__item > a:first-child {
+  display: block;
+  color: var(--ax-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ax-schedule__item small {
+  display: block;
+}
+.ax-schedule__item.is-movable {
+  cursor: grab;
+}
+.ax-schedule__item.is-continued {
+  border-left-style: dashed;
+  background: var(--ax-subtle);
+}
+.ax-schedule__item.is-warning {
+  border-left-color: var(--ax-warning);
+}
+.ax-schedule__item .ax-schedule__warning {
+  color: var(--ax-warning);
+}
+.ax-schedule__edit {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: var(--ax-fg-2);
+}

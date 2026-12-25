@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readRoutingLines } from '../../application/routing-line.ts'
 import { routingProblems } from '../../domain/routing.ts'
 
-const LINE = { name: 'Örnek operasyon', workcenterId: 'kayit-1', setupMinutes: '2', runMinutes: '2', qualityCheck: true } as const
+const LINE = { name: 'Örnek operasyon', workcenterId: 'kayit-1', setupMinutes: '2', runMinutes: '2', qualityCheck: true, serviceVariantId: 'kayit-1' } as const
 
 const read = (lines: unknown) => {
   const r = new InputReader({})

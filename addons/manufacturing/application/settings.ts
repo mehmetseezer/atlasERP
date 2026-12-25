@@ -11,6 +11,7 @@ import {
   UpdateManufacturingSettings,
   type ManufacturingSettingsConsumption,
   type ManufacturingSettingsMakeToOrder,
+  type ManufacturingSettingsShopfloorSignIn,
   type ManufacturingSettingsDto,
 } from '../contracts/index.ts'
 
@@ -32,6 +33,7 @@ export type SettingsRow = {
   mrp_advance_margin: number
   mrp_postpone_margin: number
   mrp_nightly: number
+  shopfloor_sign_in: string
   version: number
   updated_at: string
 }
@@ -57,6 +59,7 @@ export const SETTINGS_DEFAULTS: ManufacturingSettingsDto = {
   mrpAdvanceMargin: 0,
   mrpPostponeMargin: 3,
   mrpNightly: false,
+  shopfloorSignIn: 'user',
   version: 0,
 }
 
@@ -80,6 +83,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Man
     mrpAdvanceMargin: row.mrp_advance_margin,
     mrpPostponeMargin: row.mrp_postpone_margin,
     mrpNightly: row.mrp_nightly === 1,
+    shopfloorSignIn: row.shopfloor_sign_in as ManufacturingSettingsShopfloorSignIn,
     version: row.version,
   }
 }
@@ -104,6 +108,7 @@ export function readSettingsInput(r: InputReader) {
   const mrpAdvanceMargin = r.int('mrpAdvanceMargin', { required: true, min: 0, max: 365 })
   const mrpPostponeMargin = r.int('mrpPostponeMargin', { required: true, min: 0, max: 365 })
   const mrpNightly = r.bool('mrpNightly') ?? false
+  const shopfloorSignIn = r.text('shopfloorSignIn', { required: true, pattern: /^(user|badge)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   return {
     consumption: consumption as ManufacturingSettingsConsumption,
     enforceSequence,
@@ -120,6 +125,7 @@ export function readSettingsInput(r: InputReader) {
     mrpAdvanceMargin: mrpAdvanceMargin as number,
     mrpPostponeMargin: mrpPostponeMargin as number,
     mrpNightly,
+    shopfloorSignIn: shopfloorSignIn as ManufacturingSettingsShopfloorSignIn,
   }
 }
 
@@ -163,6 +169,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         mrp_advance_margin: input.mrpAdvanceMargin,
         mrp_postpone_margin: input.mrpPostponeMargin,
         mrp_nightly: input.mrpNightly ? 1 : 0,
+        shopfloor_sign_in: input.shopfloorSignIn,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

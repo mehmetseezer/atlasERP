@@ -73,7 +73,7 @@ describe('Module builder · make:entity stok modülünde', () => {
     expect(read('infrastructure/tables.ts')).toContain("bins: data.table<BinRow>('stock_bins'),")
     expect(read('index.ts')).toContain('...binCommandHandlers(deps.t.bins),')
     expect(read('index.ts')).toContain('...binQueryHandlers(deps.t.bins),')
-    expect(read('infrastructure/migrations/0008_create_stock_bins.sql')).toContain('CREATE TABLE stock_bins')
+    expect(read('infrastructure/migrations/0009_create_stock_bins.sql')).toContain('CREATE TABLE stock_bins')
   })
 
   it('üretilen kod tip denetiminden geçer', () => {

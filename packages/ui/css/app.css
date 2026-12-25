@@ -25,6 +25,8 @@
 @import './components/page.css';
 @import './components/page_blocks.css';
 @import './components/page_styles.css';
+@import './components/schedule_board.css';
+@import './components/terminal.css';
 
 @theme {
   --font-sans: var(--ax-font);

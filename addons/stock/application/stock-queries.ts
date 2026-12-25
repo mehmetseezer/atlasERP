@@ -32,7 +32,7 @@ export function subtree(all: Iterable<LocationRow>, root: LocationRow): Location
 }
 
 /** Rezerve edilemez/satılamaz: karantina ya da bloke lokasyon (kural 4). */
-export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1
+export const isHeld = (l: LocationRow) => l.usage === 'quarantine' || l.is_blocked === 1 || l.partner_id !== null
 
 /** Bir kaynak lokasyondan çekilebilecek quants: alt ağaçta, artı miktarlı; kaynak karantina değilse karantina/bloke hariç. */
 export async function pickable(deps: StockDeps, all: Map<string, LocationRow>, variantId: string, from: LocationRow): Promise<QuantRow[]> {

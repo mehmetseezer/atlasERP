@@ -112,7 +112,10 @@ export function planningQueryHandlers(deps: StockDeps) {
 
       const month = localDate(ctx.now()).slice(0, 7)
       const shippedIds = new Map(
-        (await deps.t.transfers.select({ where: { type: 'delivery', status: 'done', done_date: { from: `${month}-01` } } })).map((t) => [t.id, t.warehouse_id])
+        (await deps.t.transfers.select({ where: { type: 'delivery', status: 'done', done_date: { from: `${month}-01` } } }))
+          // Fasoncuya giden malzeme satış değildir.
+          .filter((t) => !all.get(t.to_location_id)?.partner_id)
+          .map((t) => [t.id, t.warehouse_id])
       )
       const shipped = new Map<string, { variantId: string; warehouseId: string; qty: bigint }>()
       const add = async (line: TransferLineRow) => {

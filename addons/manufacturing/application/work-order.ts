@@ -214,6 +214,7 @@ export async function openWorkOrder(deps: ProductionDeps, ctx: HandlerContext, g
     material_cost: null,
     operation_cost: null,
     overhead_cost: null,
+    subcontract_cost: null,
     status: WorkOrderMachine.initial,
     version: 1,
     created_at: now,
@@ -376,6 +377,8 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(await resolve(deps, ctx, input, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      // Başka rotanın adımlarına ait plan geçersizdir.
+      if (patch.routing_id !== before.routing_id) await deps.t.opPlans.delete({ work_order_id: before.id })
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: WorkOrderRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, workOrderChanges(before, after))
@@ -398,6 +401,7 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
       if (!row) throw new NotFoundError('İş emri bulunamadı.')
       assertEditable(row)
       try {
+        await deps.t.opPlans.delete({ work_order_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.

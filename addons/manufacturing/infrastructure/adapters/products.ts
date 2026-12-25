@@ -2,19 +2,28 @@
 import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
 import { GetUom } from '@atlas/addon-base/contracts'
-import { ConvertProductQuantity, GetProduct } from '@atlas/addon-product/contracts'
-import type { Products } from '../../application/ports.ts'
+import { ConvertProductQuantity, GetProduct, GetProductByBarcode, type ProductInfoDto } from '@atlas/addon-product/contracts'
+import type { ProductInfo, Products } from '../../application/ports.ts'
 
 const explain = (error: unknown) =>
   error instanceof AuthorizationError
     ? new AuthorizationError('Üretim işlemleri için rolünüzde "Ürünleri görüntüle" (product.product.read) izni de olmalı.', { cause: error })
     : error
 
+const toInfo = (p: ProductInfoDto): ProductInfo => ({ variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured, canBePurchased: p.canBePurchased })
+
 export const products = (bus: () => QueryBus): Products => ({
   async find(variantId) {
     try {
-      const p = await bus().ask(GetProduct, { variantId })
-      return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured, canBePurchased: p.canBePurchased }
+      return toInfo(await bus().ask(GetProduct, { variantId }))
+    } catch (error) {
+      if (error instanceof NotFoundError) return undefined
+      throw explain(error)
+    }
+  },
+  async findByBarcode(barcode) {
+    try {
+      return toInfo((await bus().ask(GetProductByBarcode, { barcode })).product)
     } catch (error) {
       if (error instanceof NotFoundError) return undefined
       throw explain(error)

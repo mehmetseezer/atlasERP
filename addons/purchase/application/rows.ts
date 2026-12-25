@@ -325,6 +325,21 @@ export type ReorderSuggestionRow = {
   updated_at: string
 }
 
+/** Fason hizmet siparişinin üretimdeki kaynağı (0010_subcontracts.sql) */
+export type SubcontractRow = {
+  id: string
+  company_id: string
+  source_id: string
+  source_no: string
+  supplier_id: string
+  variant_id: string
+  order_id: string
+  qty: string
+  qty_received: string
+  created_at: string
+  updated_at: string
+}
+
 export type SupplierScoreRow = {
   id: string
   company_id: string
