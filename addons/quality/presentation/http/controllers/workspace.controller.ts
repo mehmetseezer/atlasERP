@@ -75,9 +75,9 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const openNcrs = ncrs.filter((n) => n.status !== 'closed')
 
   if (canInspect) {
-    const href = ctx.url('inspections.index')
+    const href = `${ctx.url('inspections.index')}?open=1`
     tiles.push({ title: 'Bekleyen muayene', value: String(waiting.length), icon: 'ti ti-zoom-check', href, ...alarm(waiting.length, 'amber') })
-    links.push({ label: 'Muayeneler', href })
+    links.push({ label: 'Muayeneler', href: ctx.url('inspections.index') })
     add(
       'Bekleyen muayeneler',
       [{ text: 'Muayene' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Belge' }, { text: 'Durum' }],
@@ -94,17 +94,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     add('Karantinadaki mal', [{ text: 'Kayıt' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Durum' }], held, ctx.url(canNcr ? 'ncrs.index' : 'inspections.index'))
   }
   if (canNcr) {
-    const href = ctx.url('ncrs.index')
+    const href = `${ctx.url('ncrs.index')}?open=1`
     tiles.push({ title: 'Açık uygunsuzluk', value: String(openNcrs.length), icon: 'ti ti-alert-octagon', href, ...alarm(openNcrs.length, 'rose') })
-    links.push({ label: 'Uygunsuzluklar', href })
+    links.push({ label: 'Uygunsuzluklar', href: ctx.url('ncrs.index') })
   }
   if (canCapa) {
-    const href = ctx.url('capas.index')
+    const href = `${ctx.url('capas.index')}?open=1`
     tiles.push({ title: 'Açık DÖF', value: String((await ctx.queries.ask(ListCapas, {})).filter((c) => c.status !== 'closed').length), icon: 'ti ti-refresh-alert', href })
-    links.push({ label: 'DÖF kayıtları', href }, { label: 'DÖF panosu', href: ctx.url('capas.board') })
+    links.push({ label: 'DÖF kayıtları', href: ctx.url('capas.index') }, { label: 'DÖF panosu', href: ctx.url('capas.board') })
   }
   if (canAction) {
-    const href = ctx.url('capa-actions.index')
+    const href = `${ctx.url('capa-actions.index')}?open=1`
     const open = (await ctx.queries.ask(ListCapaActions, {})).filter((a) => a.status === 'open').sort((a, b) => a.dueOn.localeCompare(b.dueOn))
     const late = open.filter((a) => a.dueOn < today).length
     tiles.push({ title: 'Geciken DÖF aksiyonu', value: String(late), icon: 'ti ti-clock-exclamation', href, ...alarm(late, 'rose') })

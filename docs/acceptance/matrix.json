@@ -591,5 +591,35 @@
         ]
       }
     }
+  },
+  "quality": {
+    "source": "docs/modules/src/28-quality.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/quality.e2e.test.ts::kabul 1: planı olan"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/quality.e2e.test.ts::kabul 2: 100 adetlik"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/quality.e2e.test.ts::kabul 3: kritik özellikte"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/quality.e2e.test.ts::kabul 4: sevkiyatı bekleten"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/quality.e2e.test.ts::kabul 5: etkinlik doğrulaması"
+        ]
+      }
+    }
   }
 }

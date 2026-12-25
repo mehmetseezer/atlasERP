@@ -9,14 +9,14 @@ const YES_NO = [
 ]
 const LABELS: Readonly<Record<string, string>> = { yes: 'Uygun', no: 'Uygun değil' }
 
-function limitsOf(c: CharacteristicDto): string {
+export function limitsOf(c: CharacteristicDto): string {
   if (c.kind === 'pass_fail') return ''
   if (c.kind === 'select') return c.accepted.join(', ')
   const range = c.lowerLimit === null ? `en çok ${qty(c.upperLimit)}` : c.upperLimit === null ? `en az ${qty(c.lowerLimit)}` : `${qty(c.lowerLimit)} - ${qty(c.upperLimit)}`
   return [range, c.unit, c.nominal === null ? '' : `(hedef ${qty(c.nominal)})`].filter(Boolean).join(' ')
 }
 
-const shown = (c: CharacteristicDto, m: MeasurementDto | null) => (!m ? '' : c.kind === 'measure' ? qty(m.value) : (LABELS[m.value] ?? m.value))
+export const shown = (c: CharacteristicDto, m: MeasurementDto | null) => (!m ? '' : c.kind === 'measure' ? qty(m.value) : (LABELS[m.value] ?? m.value))
 
 /** `typed`: kaydedilemeyen formdaki değerler; hata düzeltilirken yeniden yazılmasın. */
 export async function sheetView(ctx: HttpRequestContext, record: InspectionDto, typed?: Readonly<Record<string, unknown>>) {

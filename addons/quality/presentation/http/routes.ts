@@ -153,6 +153,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/ncrs/:id/review', 'ncrs.review', p('quality.ncr.review'), ncr.act('review')],
     ['POST', '/ncrs/:id/disposition', 'ncrs.disposition', p('quality.ncr.disposition'), ncr.act('disposition')],
     ['POST', '/ncrs/:id/close', 'ncrs.close', p('quality.ncr.close'), ncr.act('close')],
+    ['GET', '/inspections/:id/print', 'inspections.print', p('quality.inspection.read'), sheet.print],
     ['POST', '/inspections/:id/results', 'inspections.results', p('quality.inspection.update'), sheet.saveResults],
     ['POST', '/inspections/:id/hold', 'inspections.hold', p('quality.inspection.update'), sheet.hold],
     ['POST', '/ncrs/:id/hold', 'ncrs.hold', p('quality.ncr.disposition'), goods.hold],

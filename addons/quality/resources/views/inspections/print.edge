@@ -1,0 +1,62 @@
+{{-- Kalite · Muayene belgesi, A4 çıktı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: back,
+    tabs: [{ label: 'Çıktı', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Muayeneye dön', icon: 'ti ti-x', href: back }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
+      <div>
+        <div style="font-size: 18px; font-weight: 600">{{ company.name }}</div>
+        @if(company.address)
+          <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
+        @end
+      </div>
+      @!component('ui::components/kv_list', { items: company.facts })
+    </header>
+    <h1 style="margin: 16px 0 8px; font-size: 24px; font-weight: 600">Muayene belgesi</h1>
+    <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+      @!component('ui::components/kv_list', { items: goods })
+      @!component('ui::components/kv_list', { items: facts })
+    </div>
+    <div style="height: 16px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col" class="ax-num">Numune</th>
+        @each(c in characteristics)
+          <th scope="col">
+            {{ c.name }}
+            @if(c.limits)
+              <div style="font-weight: 400">{{ c.limits }}</div>
+            @end
+            @if(c.instrument)
+              <div style="font-weight: 400">Alet: {{ c.instrument }}</div>
+            @end
+          </th>
+        @end
+      @end
+      @each(s in samples)
+        <tr>
+          <td class="ax-num">{{ s.no }}</td>
+          @each(c in s.cells)
+            <td>
+              @if(c.failed)
+                <strong>{{ c.text }} (uygun değil)</strong>
+              @else
+                {{ c.text }}
+              @end
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+    @if(note)
+      <p style="margin-top: 16px; white-space: pre-line">Karar notu: {{ note }}</p>
+    @end
+    <footer style="display: flex; justify-content: space-between; margin-top: 48px">
+      <div>Muayene eden<br />{{ inspector }}<br /><br />İmza</div>
+      <div>Onaylayan<br /><br /><br />İmza</div>
+    </footer>
+  </article>
+@end

@@ -90,6 +90,12 @@ export interface OutsideChoicesDto {
 /** İzin: quality.workspace.read */
 export const ListOutsideChoices = defineQuery<{ readonly source: OutsideSource }, OutsideChoicesDto>('quality.list-outside-choices.v1')
 
+/** İzin: quality.inspection.read. Muayene belgesinin anteti. */
+export const GetInspectionLetterhead = defineQuery<
+  Record<string, never>,
+  { readonly name: string; readonly address: string; readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }> }
+>('quality.get-inspection-letterhead.v1')
+
 export interface SupplierQualityDto {
   readonly supplierId: string
   readonly inspections: number

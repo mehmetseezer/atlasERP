@@ -1,8 +1,8 @@
 /** Başka modüllerin seçim listeleri: depo ve iş merkezi. */
 import { AuthorizationError } from '@atlas/kernel'
 import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
-import { ListOutsideChoices, type OutsideChoicesDto, type OutsideSource } from '../contracts/index.ts'
-import type { QualityDeps } from './deps.ts'
+import { GetInspectionLetterhead, ListOutsideChoices, type OutsideChoicesDto, type OutsideSource } from '../contracts/index.ts'
+import type { Letterhead, QualityDeps } from './deps.ts'
 
 export function outsideHandler({ s }: QualityDeps): QueryHandlerRegistration<{ readonly source: OutsideSource }, OutsideChoicesDto> {
   return {
@@ -27,3 +27,9 @@ export function outsideHandler({ s }: QualityDeps): QueryHandlerRegistration<{ r
     },
   }
 }
+
+export const letterheadHandler = ({ s }: QualityDeps): QueryHandlerRegistration<Record<string, never>, Letterhead> => ({
+  query: GetInspectionLetterhead,
+  access: { permission: 'quality.inspection.read' },
+  handle: () => s.letterhead(),
+})

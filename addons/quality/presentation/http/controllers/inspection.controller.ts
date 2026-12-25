@@ -54,11 +54,11 @@ const planOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListPlans, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
   )
-const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+export const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListInspectionLinkChoices, { source: 'productVariant' }))
-const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+export const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListInspectionLinkChoices, { source: 'contactsPartner' }))
-const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+export const baseUserOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListInspectionLinkChoices, { source: 'baseUser' }))
 const statusLabel = (id: string) => InspectionMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS: Readonly<Record<(typeof InspectionMachine.transitions)[number]['id'], CommandDefinition<{ readonly id: string; readonly version: number }, InspectionDto>>> = {
@@ -218,6 +218,7 @@ async function form(
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {
+        print: record ? ctx.url(`${PREFIX}.print`, { id: record.id }) : '',
         index: ctx.url(`${PREFIX}.index`),
         action: record ? ctx.url(`${PREFIX}.update`, { id: record.id }) : ctx.url(`${PREFIX}.store`),
         remove: record ? ctx.url(`${PREFIX}.delete`, { id: record.id }) : '',

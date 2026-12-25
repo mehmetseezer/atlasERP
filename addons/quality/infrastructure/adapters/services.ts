@@ -1,6 +1,7 @@
 /** Kalite kurallarının başka modüllerden okuduğu bilgiler ve verdiği işler. stock ve manufacturing isteğe bağlıdır. */
 import { AuthorizationError, ValidationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
+import { GetCompany } from '@atlas/addon-base/contracts'
 import { ListWorkcenters } from '@atlas/addon-manufacturing/contracts'
 import { GetCategory, GetProduct } from '@atlas/addon-product/contracts'
 import { ListWarehouses, MoveToQuarantine, ReleaseFromQuarantine, ScrapFromQuarantine } from '@atlas/addon-stock/contracts'
@@ -40,6 +41,15 @@ export const qualityServices = (bus: () => Buses): QualityServices => ({
         }
       : undefined,
   workcenters: () => (bus().ready('manufacturing') ? { list: async () => (await bus().queries.ask(ListWorkcenters, {})).filter((d) => d.status !== 'closed').map(label) } : undefined),
+  async letterhead() {
+    const c = await bus().queries.ask(GetCompany, {})
+    const facts = [
+      { label: 'Vergi dairesi / no', value: `${c.taxOffice} ${c.taxNumber}`.trim() },
+      { label: 'Telefon', value: c.phone },
+      { label: 'E-posta', value: c.email },
+    ]
+    return { name: c.legalName, address: c.address, facts: facts.filter((f) => f.value) }
+  },
   async product(variantId) {
     const { templateId, categoryId, tracking } = await bus().queries.ask(GetProduct, { variantId })
     return { templateId, categoryId, tracking }

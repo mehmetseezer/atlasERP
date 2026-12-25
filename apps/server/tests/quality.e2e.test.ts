@@ -421,6 +421,8 @@ describe('Kalite', () => {
     expect(await inspection(id)).toMatchObject({ lotNo: '', qtyReceived: '6' })
 
     expect((await submit('/reject', { qtyRejected: '6' })).status).toBe(303)
+    const print = (await web.get(`${url}/print`)).text
+    for (const text of ['Acme Ticaret A.Ş.', 'Muayene belgesi', 'Tedarik A.Ş.', '10,3 (uygun değil)']) expect(print, text).toContain(text)
     const ncr = (await ncrOf(id))!
     const ncrPage = (await web.get(`/quality/ncrs/${ncr.id}`)).text
     expect(ncrPage).toContain('Mal karantinada')

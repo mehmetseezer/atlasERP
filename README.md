@@ -4,7 +4,7 @@ Modüler, genişletilebilir ERP platformu — Modular Monolith, Clean + Hexagona
 manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` ve
 [docs/adr](docs/adr/README.md).
 
-> Yol haritası durumu (Bölüm 12.1): platform (Aşama 1-6) ve 14 iş modülü çalışıyor; iş modülleri
+> Yol haritası durumu (Bölüm 12.1): platform (Aşama 1-6) ve 16 iş modülü çalışıyor; iş modülleri
 > Modül Kitapçığı sırasıyla ekleniyor (Aşama 9). Aşama 7'den eksik kalanlar: `module:graph`,
 > `module:pack/verify`, `doctor`, `config:check`, `db:export/import`. PostgreSQL matrisi Faz B'dedir.
 
@@ -406,7 +406,7 @@ packages/
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
   testing/         test harness: otomatik tenancy testi (@atlas/testing)
-addons/            iş modülleri (crm, assets, hr, project, helpdesk, manufacturing ve maintenance builder ile üretildi: docs/builder-eksikleri.md)
+addons/            iş modülleri (crm, assets, hr, project, helpdesk, manufacturing, maintenance ve quality builder ile üretildi: docs/builder-eksikleri.md)
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
 var/               çalışma verisi (git dışı)

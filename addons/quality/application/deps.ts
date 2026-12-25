@@ -24,7 +24,14 @@ export interface ProductFacts {
   readonly categoryId: string | null
   readonly tracking: string
 }
+export interface Letterhead {
+  readonly name: string
+  readonly address: string
+  readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>
+}
 export interface QualityServices {
+  /** Çıktının anteti; şirket kartından */
+  letterhead(): Promise<Letterhead>
   /** stock kurulu değilse undefined */
   stock(): { move(step: GoodsStep, source: GoodsSource, goods: StockGoods): Promise<{ readonly value?: string }>; warehouses(): Promise<Choice[]> } | undefined
   /** manufacturing kurulu değilse undefined */

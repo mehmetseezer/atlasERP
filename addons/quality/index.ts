@@ -62,7 +62,7 @@ import { ncrExtraQueryHandlers } from './application/ncr-extras.ts'
 import { SupplierScoreUpdatedV1, parseSupplierScoreUpdatedV1 } from './contracts/events/supplier-score-updated.v1.ts'
 import { openCommandHandlers, sourceStatusHandler } from './application/inspection-open.ts'
 import { sheetCommandHandlers, sheetQueryHandlers } from './application/inspection-sheet.ts'
-import { outsideHandler } from './application/outside.ts'
+import { letterheadHandler, outsideHandler } from './application/outside.ts'
 import { supplierQualityHandler } from './application/supplier-scores.ts'
 import { planMatchQueryHandlers } from './application/plan-match.ts'
 import { qualityServices, type Buses } from './infrastructure/adapters/services.ts'
@@ -135,6 +135,7 @@ export default defineModule({
       ...sheetQueryHandlers(deps),
       sourceStatusHandler(deps),
       outsideHandler(deps),
+      letterheadHandler(deps),
       supplierQualityHandler(deps),
       // atlas:queries
     ]
