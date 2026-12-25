@@ -3,6 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { hrTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { departmentCommandHandlers, departmentQueryHandlers } from './application/department.ts'
 import { departmentRefs } from './infrastructure/adapters/department-refs.ts'
@@ -140,6 +141,7 @@ export default defineModule({
     ctx.jobs.schedule(daily.schedule(process.env.ATLAS_HR_DAILY_CRON || '0 6 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
     void t
   },
   boot(ctx) {

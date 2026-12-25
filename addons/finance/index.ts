@@ -8,6 +8,7 @@ import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import {
   CASH_ENTRY_SEQUENCE,
@@ -110,6 +111,7 @@ export default defineModule({
     ctx.jobs.schedule(instrumentReminders.schedule(process.env.ATLAS_FINANCE_INSTRUMENT_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queries = ctx.queries

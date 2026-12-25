@@ -16,6 +16,7 @@ import { validateUblInvoice } from './infrastructure/ubl-tr/validator.ts'
 import { EDocumentIntegrators } from './contracts/index.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { documentPanel } from './presentation/panels.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { CANCEL_DAYS_PARAMETER, type EDocumentDeps } from './application/deps.ts'
@@ -96,6 +97,7 @@ export default defineModule({
     for (const handler of queries) ctx.queries.register(handler as never)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

@@ -6,6 +6,7 @@ import { registerProductChecks } from './infrastructure/adapters/product-checks.
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
 import { CanShip, ExpectedSupply, SubcontractService, ReceiptDestination, TransferPanel } from './contracts/index.ts'
@@ -96,6 +97,7 @@ export default defineModule({
     ctx.jobs.schedule(alerts.schedule(process.env.ATLAS_STOCK_ALERTS_CRON || '0 7 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queries = ctx.queries

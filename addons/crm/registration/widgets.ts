@@ -1,0 +1,76 @@
+import { sumDecimals, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
+import { ActivityKindOptions, ListActivities, ListLeads, ListOpportunities, ListStages } from '../contracts/index.ts'
+
+const OPEN = ['open', 'quoted']
+const open = async (ctx: WidgetContext) => (await ctx.queries.ask(ListOpportunities, {})).filter((o) => OPEN.includes(o.status))
+
+/** Ana sayfa bileşenleri (ADR-0035) */
+export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.define({
+    id: 'my-activities',
+    kind: 'list',
+    title: 'Aktivitelerim',
+    description: 'Size atanmış, yapılmamış arama, toplantı ve görevler.',
+    icon: 'ti ti-calendar-event',
+    permission: 'crm.activity.read',
+    suggest: 16,
+    load: async (ctx) => ({
+      items: (await ctx.queries.ask(ListActivities, {}))
+        .filter((a) => a.status === 'planned' && a.ownerId === ctx.userId)
+        .sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+        .map((a) => ({
+          title: a.subject,
+          detail: ActivityKindOptions.find((o) => o.value === a.kind)?.label ?? '',
+          href: ctx.url('activities.show', { id: a.id }),
+          note: widgetDate(a.dueOn),
+          late: a.dueOn < ctx.today,
+        })),
+      empty: 'Planlanmış aktiviteniz yok.',
+      href: ctx.url('activities.calendar'),
+    }),
+  })
+  widgets.define({
+    id: 'pipeline-value',
+    kind: 'stat',
+    title: 'Açık fırsatlar (TRY)',
+    description: 'Açık fırsatların beklenen geliri ve sayısı.',
+    icon: 'ti ti-target-arrow',
+    permission: 'crm.opportunity.read',
+    suggest: 18,
+    async load(ctx) {
+      const rows = await open(ctx)
+      return { value: widgetMoney(sumDecimals(rows.map((o) => o.expectedRevenue))), note: `${rows.length} fırsat`, href: ctx.url('opportunities.board') }
+    },
+  })
+  widgets.define({
+    id: 'pipeline',
+    kind: 'chart',
+    title: 'Satış hunisi (TRY)',
+    description: 'Açık fırsatların beklenen geliri, aşamalara göre.',
+    icon: 'ti ti-filter',
+    permission: ['crm.opportunity.read', 'crm.stage.read'],
+    suggest: 26,
+    async load(ctx) {
+      const [rows, stages] = await Promise.all([open(ctx), ctx.queries.ask(ListStages, {})])
+      const byStage = Map.groupBy(rows, (o) => o.stageId)
+      return {
+        look: 'bar',
+        items: stages.flatMap((s) => {
+          const total = sumDecimals((byStage.get(s.id) ?? []).map((o) => o.expectedRevenue))
+          return byStage.has(s.id) ? [{ label: s.name, value: Number(total), text: widgetMoney(total) }] : []
+        }),
+        empty: 'Açık fırsat yok.',
+        href: ctx.url('opportunities.board'),
+      }
+    },
+  })
+  widgets.define({
+    id: 'new-leads',
+    kind: 'stat',
+    title: 'Görüşülmemiş aday',
+    description: 'Henüz iletişime geçilmemiş yeni adaylar.',
+    icon: 'ti ti-user-plus',
+    permission: 'crm.lead.read',
+    load: async (ctx) => ({ value: String((await ctx.queries.ask(ListLeads, {})).filter((l) => l.status === 'new').length), href: ctx.url('leads.index') }),
+  })
+}

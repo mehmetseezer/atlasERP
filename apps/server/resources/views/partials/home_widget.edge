@@ -1,0 +1,113 @@
+{{--
+  Ana sayfanın bir bileşeni (http/home_routes.ts · widgetView). Props: widget, editing
+  editing: düzenleme ekranı. Aynı içerik, üstünde taşıma ve boyut çubuğuyla çizilir; bağlantılar çalışmaz.
+--}}
+@let(w = $props.get('widget'))
+@let(editing = Boolean($props.get('editing')))
+@let(c = w.content || {})
+<div class="ax-dash__cell ax-dash__cell--{{ w.size }}" data-widget="{{ w.id }}"
+  @if(editing)
+    data-size="{{ w.size }}" data-kind="{{ w.kind }}" data-rows="{{ w.rows }}" data-links="{{ JSON.stringify(w.links) }}"
+  @end
+>
+  @if(editing)
+    <div class="ax-dash__bar">
+      <span class="ax-dash__grip" title="Sürükleyerek taşı" aria-hidden="true"><i class="ti ti-grid-dots"></i></span>
+      <span class="ax-dash__name sr-only">{{ w.title }}</span>
+      @if(w.kind === 'list')
+        <select class="ax-dash__select" data-act="rows" aria-label="{{ w.title }}: satır sayısı" title="Satır sayısı">
+          @each(n in w.rowChoices)
+            <option value="{{ n }}" {{ n === w.rows ? 'selected' : '' }}>{{ n }} satır</option>
+          @end
+        </select>
+      @end
+      <select class="ax-dash__select" data-act="size" aria-label="{{ w.title }}: genişlik" title="Genişlik">
+        @each(s in w.sizes)
+          <option value="{{ s.value }}" {{ s.value === w.size ? 'selected' : '' }}>{{ s.label }}</option>
+        @end
+      </select>
+      @if(w.kind === 'links')
+        <button type="button" class="ax-dash__btn" data-act="links" aria-label="Kısayol sayfalarını seç" title="Sayfaları seç"><i class="ti ti-list-details" aria-hidden="true"></i></button>
+      @end
+      <button type="button" class="ax-dash__btn" data-act="back" aria-label="{{ w.title }}: öne al" title="Öne al"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+      <button type="button" class="ax-dash__btn" data-act="forward" aria-label="{{ w.title }}: sona doğru taşı" title="Sona doğru taşı"><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+      <button type="button" class="ax-dash__btn" data-act="remove" aria-label="{{ w.title }}: kaldır" title="Kaldır"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+  @end
+  <div class="ax-dash__body"
+    @if(editing)
+      inert
+    @end
+  >
+    @if(w.kind === 'stat' && !w.error)
+      @!component('ui::components/stat_card', { title: w.title, value: c.value, suffix: c.suffix, icon: w.icon, color: c.tone, trendLabel: c.note, href: c.href })
+    @else
+      <section class="ax-dash__card" aria-label="{{ w.title }}">
+        <header class="ax-dash__head">
+          <h2 class="ax-dash__title"><i class="{{ w.icon }}" aria-hidden="true"></i>{{ w.title }}</h2>
+          @if(c.href)
+            <a href="{{ c.href }}">{{ w.kind === 'list' && c.items.length > w.rows ? 'Tümü (' + c.items.length + ')' : 'Aç' }}</a>
+          @end
+        </header>
+        @if(w.error)
+          <p class="ax-dash__note ax-muted"><i class="ti ti-alert-circle" aria-hidden="true"></i> {{ w.error }}</p>
+        @elseif(w.kind === 'list')
+          <ul class="ax-records__items">
+            @each(r in c.items.slice(0, w.rows))
+              <li class="ax-records__item">
+                <div class="ax-records__text">
+                  @if(r.href)
+                    <a class="ax-records__main" href="{{ r.href }}">{{ r.title }}</a>
+                  @else
+                    <span class="ax-records__main">{{ r.title }}</span>
+                  @end
+                  @if(r.detail)
+                    <span class="ax-records__detail">{{ r.detail }}</span>
+                  @end
+                </div>
+                @if(r.badge)
+                  @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.tone })
+                @end
+                @if(r.note)
+                  <span class="ax-dash__value {{ r.late ? 'is-late' : '' }}">{{ r.note }}</span>
+                @end
+              </li>
+            @end
+          </ul>
+          @if(!c.items.length)
+            <p class="ax-dash__note ax-muted">{{ c.empty || 'Kayıt yok.' }}</p>
+          @end
+        @elseif(w.kind === 'chart')
+          @!component('ui::components/chart', { type: c.look, items: c.items, empty: c.empty })
+        @elseif(w.kind === 'modules')
+          <div class="ax-dash__modules" data-testid="module-shortcuts">
+            @each(menu in sidebarMenus)
+              <a href="{{ menu.route }}" class="ax-dash__module">
+                <span class="ax-modicon" aria-hidden="true">
+                  @!component('ui::components/icon', { icon: menu.icon, size: 'lg' })
+                </span>
+                <span>{{ menu.name }}</span>
+              </a>
+            @end
+          </div>
+        @elseif(w.kind === 'links')
+          <div class="ax-dash__links">
+            @each(p in c.items)
+              <a href="{{ p.href }}" class="ax-dash__link"><i class="{{ p.icon }}" aria-hidden="true"></i><span><b>{{ p.title }}</b><small>{{ p.module }}</small></span></a>
+            @end
+          </div>
+          @if(!c.items.length)
+            <p class="ax-dash__note ax-muted">{{ editing ? 'Üstteki liste düğmesiyle sayfaları seçin.' : 'Henüz kısayol seçmediniz; Kişiselleştir ile ekleyin.' }}</p>
+          @end
+        @elseif(w.kind === 'recents')
+          <div class="ax-dash__links" x-data>
+            <template x-for="page in $store.ui.recents" :key="page.route">
+              <a :href="page.route" class="ax-dash__link"><i :class="page.icon || 'ti ti-clock'" aria-hidden="true"></i><span><b x-text="page.name"></b><small x-text="page.module || ''"></small></span></a>
+            </template>
+          </div>
+          <p class="ax-dash__note ax-muted" x-data x-show="!$store.ui.recents.length" x-cloak>Açtığınız sayfalar burada listelenir.</p>
+        @end
+      </section>
+    @end
+  </div>
+</div>

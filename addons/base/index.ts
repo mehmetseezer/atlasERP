@@ -43,6 +43,7 @@ import {
 import { delegationHandlers, type DelegationRow } from './application/delegation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 
 export default defineModule({
   register(ctx) {
@@ -122,6 +123,7 @@ export default defineModule({
 
     registerRoutes(ctx.http, () => ctx.permissions.list())
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     ctx.logger.info('base modülü hazır')

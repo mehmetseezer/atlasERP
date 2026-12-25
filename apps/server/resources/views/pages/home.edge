@@ -1,35 +1,28 @@
-{{-- Ana sayfa: oturum açıksa kabuk ve modül kutucukları, değilse karşılama. Veri göstermez. --}}
+{{-- Ana sayfa (ADR-0035): oturum açıksa kullanıcının seçtiği bileşenler, değilse karşılama. --}}
 @if(signedIn)
   @component('ui::components/layout')
-    @!component('ui::components/page_header', { title: 'Ana sayfa', statusText: (auth && auth.user ? 'Hoş geldiniz, ' + auth.user.fullName : '') })
-    @if(pendingApprovals)
-      <section class="ax-home__section" aria-labelledby="home-tasks">
-        <h2 id="home-tasks" class="ax-home__title">İşlerim</h2>
-        <div class="ax-tiles" data-testid="home-tasks">
-          @!component('ui::components/stat_card', { label: 'Onayımı bekleyenler', value: String(pendingApprovals.count), icon: 'ti ti-clipboard-check', href: pendingApprovals.href, highlight: pendingApprovals.count > 0 })
-        </div>
-      </section>
+    @component('ui::components/page_header', { title: 'Ana sayfa', statusText: greeting.text + (auth && auth.user ? ', ' + auth.user.fullName : ''), meta: [{ text: greeting.date }, ...(activeCompany && activeCompany.name ? [{ text: activeCompany.name, muted: true }] : [])] })
+      @slot('actions')
+        @if(canEdit)
+          @!component('ui::components/button', { text: 'Kişiselleştir', href: '/home/edit', icon: 'ti ti-adjustments-horizontal', variant: 'secondary' })
+        @end
+      @end
     @end
-    @if(sidebarMenus.length)
-      <section class="ax-home__section" aria-labelledby="home-modules">
-        <h2 id="home-modules" class="ax-home__title">Modüller</h2>
-        <div class="ax-home__grid" data-testid="module-shortcuts">
-          @each(menu in sidebarMenus)
-            <a href="{{ menu.route }}" class="ax-card ax-card--interactive ax-home__tile">
-              <span class="ax-modicon ax-modicon--lg" aria-hidden="true">
-                @!component('ui::components/icon', { icon: menu.icon, size: 'xl' })
-              </span>
-              <span style="min-width: 0">
-                <b>{{ menu.name }}</b>
-                <span class="ax-muted">{{ menu.children.length ? menu.children.length + ' sayfa' : 'Modül ana sayfası' }}</span>
-              </span>
-              <i class="ti ti-chevron-right" aria-hidden="true" style="margin-left: auto; color: var(--ax-fg-3)"></i>
-            </a>
-          @end
-        </div>
-      </section>
-    @else
+    @if(saved)
+      <div class="ax-dash__alert">
+        @!component('ui::components/alert', { variant: 'success', message: saved, layout: 'singleline' })
+      </div>
+    @end
+    @if(!sidebarMenus.length && widgets.every((w) => w.id.startsWith('platform.')))
       @!component('ui::components/empty_state', { title: 'Henüz erişebileceğiniz bir modül yok', description: 'Etkin modüller ve yetkileriniz burada listelenir.', icon: 'ti ti-apps' })
+    @elseif(widgets.length)
+      <div class="ax-dash" data-testid="home-widgets">
+        @each(widget in widgets.filter((w) => w.kind !== 'modules' || sidebarMenus.length))
+          @!component('partials/home_widget', { widget })
+        @end
+      </div>
+    @else
+      @!component('ui::components/empty_state', { title: 'Ana sayfanız boş', description: 'Görmek istediğiniz bileşenleri seçerek sayfanızı kurun.', icon: 'ti ti-layout-dashboard', actionText: 'Bileşen ekle', actionHref: '/home/edit' })
     @end
   @end
 @else

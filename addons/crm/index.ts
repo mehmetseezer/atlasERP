@@ -3,6 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { crmTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { sourceCommandHandlers, sourceQueryHandlers } from './application/source.ts'
 import { lostReasonCommandHandlers, lostReasonQueryHandlers } from './application/lost-reason.ts'
@@ -129,6 +130,7 @@ export default defineModule({
     ctx.customFields.target({ type: 'crm.lead', label: 'Aday' })
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
     void t
   },
   boot(ctx) {
