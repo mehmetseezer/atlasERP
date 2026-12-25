@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@atlas/addon-base": "*",
+    "@atlas/addon-finance": "*",
     "@atlas/addon-hr": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"

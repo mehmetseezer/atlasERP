@@ -2,9 +2,15 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Yasal parametreler', active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yasal parametre', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yasal parametre', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Hazır paketi yükle', icon: 'ti ti-download', type: 'submit', form: 'pack-form' }] }] : []
   })
+  @if(canCreate)
+    <form id="pack-form" method="POST" action="{{ links.pack }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
   @!component('ui::components/page_header', { title: 'Yasal parametreler', breadcrumbs: [{ label: 'Bordro' }, { label: 'Yasal parametreler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @include('payroll::partials/_messages')
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')
@@ -25,6 +31,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-scale', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni yasal parametre" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-scale', title: 'Henüz kayıt yok', description: 'Türkiye değerlerini "Hazır paketi yükle" ile ekleyin ya da "Yeni yasal parametre" ile elle girin.' })
   @end
 @end

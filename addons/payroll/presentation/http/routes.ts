@@ -24,6 +24,8 @@ import { GetGarnishment, GetGarnishmentTimeline } from '../../contracts/garnishm
 import * as garnishment from './controllers/garnishment.controller.ts'
 import { GetTermination, GetTerminationTimeline } from '../../contracts/termination.ts'
 import * as termination from './controllers/termination.controller.ts'
+import * as slips from './controllers/slips.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -68,6 +70,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/parameters', 'parameters.index', p('payroll.parameter.read'), parameter.index],
     ['GET', '/parameters/new', 'parameters.new', p('payroll.parameter.create'), parameter.create],
     ['POST', '/parameters', 'parameters.store', p('payroll.parameter.create'), parameter.store],
+    ['POST', '/parameters/pack', 'parameters.pack', p('payroll.parameter.create'), parameter.loadPack],
     ['GET', '/parameters/:id', 'parameters.show', p('payroll.parameter.read'), parameter.show],
     ['POST', '/parameters/:id', 'parameters.update', p('payroll.parameter.update'), parameter.update],
     ['GET', '/parameters/:id/delete', 'parameters.delete', p('payroll.parameter.delete'), parameter.confirmDelete],
@@ -145,6 +148,13 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/terminations/:id/delete', 'terminations.delete', p('payroll.termination.delete'), termination.confirmDelete],
     ['POST', '/terminations/:id/delete', 'terminations.destroy', p('payroll.termination.delete'), termination.destroy],
     ['POST', '/terminations/:id/approve', 'terminations.approve', p('payroll.termination.approve'), termination.act('approve')],
+    ['POST', '/periods/:id/fill', 'periods.fill', p('payroll.timesheet.update'), slips.fill],
+    ['GET', '/periods/:id/slips', 'slips.print-all', p('payroll.period.read'), slips.printAll],
+    ['GET', '/slips/:id', 'slips.show', p('payroll.period.read'), slips.print],
+    ['GET', '/reports', 'reports.index', p('payroll.report.read'), reports.index],
+    ['GET', '/reports/payments', 'reports.payments', p('payroll.report.read'), reports.payments],
+    ['GET', '/reports/export', 'reports.export', p('payroll.report.read'), reports.exportCsv],
+    ['POST', '/reports/bank-file', 'reports.bank-file', p('payroll.payment.export'), reports.bankFile],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

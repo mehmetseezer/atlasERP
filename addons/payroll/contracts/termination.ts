@@ -18,6 +18,8 @@ export interface TerminationDto {
   readonly noticePay: string | null
   readonly leavePay: string | null
   readonly sgkTotal: string | null
+  readonly sgkBase: string | null
+  readonly sgkEmployer: string | null
   readonly taxBase: string | null
   readonly incomeTax: string | null
   readonly stampTax: string | null

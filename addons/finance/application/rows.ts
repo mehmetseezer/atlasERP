@@ -366,3 +366,21 @@ export type InstrumentMoveRow = {
 
 /** Kalan tutarın sıfır yazılışları (kolon metindir) */
 export const ZERO = ['0', '0.0', '0.00', '0.000']
+
+export type PaymentRequestRow = {
+  id: string
+  company_id: string
+  source_type: string
+  source_id: string
+  source_no: string
+  payee_name: string
+  currency_code: string
+  amount: string
+  due_date: string
+  description: string
+  status: 'open' | 'paid' | 'cancelled'
+  cash_entry_id: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}

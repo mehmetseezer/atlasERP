@@ -1,5 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { defineModule } from '@atlas/sdk'
 import { payrollTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -50,38 +50,55 @@ import { terminationRefs } from './infrastructure/adapters/termination-refs.ts'
 import { terminationLinkQueryHandlers } from './application/termination-links.ts'
 import { terminationLinks } from './infrastructure/adapters/termination-links.ts'
 import { terminationExtraQueryHandlers } from './application/termination-extras.ts'
+import { adjustmentRules, advanceRules, contractRules, garnishmentRules, parameterRules, periodRules, timesheetRules } from './application/record-rules.ts'
+import { checkPeriodHandler, periodSteps } from './application/payroll-run.ts'
+import { timesheetFillHandlers } from './application/timesheet-fill.ts'
+import { openTerminationHandler, terminationApproval, terminationRules } from './application/termination-calc.ts'
+import { prepareBankFileHandler, slipQueryHandlers } from './application/slip-queries.ts'
+import { payrollReportHandler } from './application/payroll-reports.ts'
+import { overviewHandler } from './application/overview.ts'
+import { loadParameterPack } from './application/parameter-pack.ts'
+import { parameterPack } from './infrastructure/parameter-pack.ts'
+import { payrollServices, type Buses } from './infrastructure/adapters/services.ts'
+import { registerPeopleEvents } from './infrastructure/adapters/people-events.ts'
+import { PayrollPostedV1, parsePayrollPostedV1 } from './contracts/events/payroll-posted.v1.ts'
+import { PayrollReversedV1, parsePayrollReversedV1 } from './contracts/events/payroll-reversed.v1.ts'
+import { TerminationCalculatedV1, parseTerminationCalculatedV1 } from './contracts/events/termination-calculated.v1.ts'
 // atlas:imports
 
-let queryBus: QueryBus | undefined
-let commandBus: CommandBus | undefined
+let buses: Buses | undefined
 
 export default defineModule({
   register(ctx) {
     // Başka modüllerin komutları aynı transaction'da çalışır; komut yolu boot'ta bağlanır.
-    const commandsBus = () => {
-      if (!commandBus) throw new Error('payroll modülü henüz hazır değil')
-      return commandBus
-    }
+    const commandsBus = () => ready().commands
     // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
-    const bus = () => {
-      if (!queryBus) throw new Error('payroll modülü henüz hazır değil')
-      return queryBus
+    const bus = () => ready().queries
+    const ready = () => {
+      if (!buses) throw new Error('payroll modülü henüz hazır değil')
+      return buses
     }
     const t = payrollTables(ctx.data)
+    const deps = { t, s: payrollServices(ready) }
+    const steps = periodSteps(deps)
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
-      ...parameterCommandHandlers(t.parameters),
+      ...parameterCommandHandlers(t.parameters, parameterRules(t)),
       ...itemCommandHandlers(t.items),
       ...incentiveCommandHandlers(t.incentives),
-      ...contractCommandHandlers(t.contracts, contractRefs(t, bus)),
-      ...periodCommandHandlers(t.periods, periodActions(commandsBus)),
-      ...periodEventCommandHandlers(t.periods, periodActions(commandsBus)),
-      ...timesheetCommandHandlers(t.timesheets, timesheetRefs(t, bus)),
-      ...adjustmentCommandHandlers(t.adjustments, adjustmentRefs(t, bus)),
-      ...advanceCommandHandlers(t.advances, advanceRefs(bus)),
-      ...garnishmentCommandHandlers(t.garnishments, garnishmentRefs(bus)),
-      ...terminationCommandHandlers(t.terminations, terminationRefs(bus)),
+      ...contractCommandHandlers(t.contracts, contractRefs(t, bus), contractRules(t)),
+      ...periodCommandHandlers(t.periods, periodActions(commandsBus), periodRules(t), steps),
+      ...periodEventCommandHandlers(t.periods, periodActions(commandsBus), steps),
+      ...timesheetCommandHandlers(t.timesheets, timesheetRefs(t, bus), timesheetRules(t)),
+      ...adjustmentCommandHandlers(t.adjustments, adjustmentRefs(t, bus), adjustmentRules(t)),
+      ...advanceCommandHandlers(t.advances, advanceRefs(bus), advanceRules(t)),
+      ...garnishmentCommandHandlers(t.garnishments, garnishmentRefs(bus), garnishmentRules(t)),
+      ...terminationCommandHandlers(t.terminations, terminationRefs(bus), terminationRules(deps), terminationApproval(deps)),
+      ...timesheetFillHandlers(deps),
+      openTerminationHandler(deps),
+      prepareBankFileHandler(deps),
+      loadParameterPack(t, parameterPack),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -115,6 +132,10 @@ export default defineModule({
       ...terminationQueryHandlers(t.terminations),
       ...terminationLinkQueryHandlers(terminationLinks(bus)),
       ...terminationExtraQueryHandlers(t.terminations),
+      ...slipQueryHandlers(deps),
+      checkPeriodHandler(deps),
+      payrollReportHandler(deps),
+      overviewHandler(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -124,15 +145,17 @@ export default defineModule({
     ctx.customFields.target({ type: 'payroll.contract', label: 'Ücret tanımı' })
     ctx.sequences.define(PeriodSequence)
     registerPeriodEvents(ctx.events.subscribe)
+    registerPeopleEvents(ctx.events.subscribe)
+    ctx.events.publish.register({ event: PayrollPostedV1, validate: parsePayrollPostedV1 })
+    ctx.events.publish.register({ event: PayrollReversedV1, validate: parsePayrollReversedV1 })
+    ctx.events.publish.register({ event: TerminationCalculatedV1, validate: parseTerminationCalculatedV1 })
     ctx.sequences.define(AdvanceSequence)
     ctx.sequences.define(TerminationSequence)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
-    void t
   },
   boot(ctx) {
-    commandBus = ctx.commands
-    queryBus = ctx.queries
+    buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }
     ctx.logger.info('payroll modülü hazır')
   },
 })

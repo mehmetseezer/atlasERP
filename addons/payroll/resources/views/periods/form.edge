@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Bordro dönemi' : 'Yeni bordro dönemi', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : []), ...(detail && (detail.fill || detail.print || detail.reports) ? [{ caption: 'Dönem', items: [...(detail.fill ? [{ text: 'Puantajı yenile', icon: 'ti ti-refresh', type: 'submit', form: 'fill-form' }] : []), ...(detail.print ? [{ text: 'Pusulalar', icon: 'ti ti-printer', href: detail.print }] : []), ...(detail.reports ? [{ text: 'Raporlar', icon: 'ti ti-report-analytics', href: detail.reports }] : [])] }] : [])]
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
@@ -54,6 +54,57 @@
       </div>
     @end
   </form>
+  @if(detail && detail.fill)
+    <form id="fill-form" method="POST" action="{{ detail.fill }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @if(detail && detail.check)
+    @component('ui::components/accordion', { title: 'Hesaplama öncesi denetim', open: true })
+      <p style="margin: 0 0 8px">{{ detail.check.people }} personel, {{ detail.check.timesheets }} puantaj.</p>
+      @each(b in detail.check.blockers)
+        @!component('ui::components/alert', { variant: 'danger', message: b, layout: 'singleline' })
+        <div style="height: 8px"></div>
+      @end
+      @each(w in detail.check.warnings)
+        @!component('ui::components/alert', { variant: 'warning', message: w, layout: 'singleline' })
+        <div style="height: 8px"></div>
+      @end
+      @if(!detail.check.blockers.length)
+        @!component('ui::components/alert', { variant: 'success', message: 'Dönem hesaplanabilir.', layout: 'singleline' })
+      @end
+    @end
+  @end
+  @if(detail && detail.slips.length)
+    @component('ui::components/accordion', { title: 'Bordro satırları', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">No</th>
+          <th scope="col">Personel</th>
+          <th scope="col">Departman</th>
+          <th scope="col" class="ax-num">Gün</th>
+          <th scope="col" class="ax-num">Brüt</th>
+          <th scope="col" class="ax-num">Net</th>
+          <th scope="col" class="ax-num">Kesintiler</th>
+          <th scope="col" class="ax-num">Ödenecek</th>
+          <th scope="col" class="ax-num">İşveren maliyeti</th>
+        @end
+        @each(s in detail.slips)
+          <tr>
+            @each((c, i) in s.cells)
+              <td class="{{ i > 2 ? 'ax-num' : '' }}">
+                @if(i === 0)
+                  <a href="{{ s.href }}">{{ c }}</a>
+                @else
+                  {{ c }}
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+  @end
   @if(record)
     @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
     @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))

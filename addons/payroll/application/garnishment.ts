@@ -26,6 +26,7 @@ import {
   type GarnishmentDto,
   type GarnishmentInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type GarnishmentRow = {
   id: string
@@ -190,7 +191,7 @@ export function garnishmentQueryHandlers(table: ScopedTable<GarnishmentRow>) {
   return [list, page, get]
 }
 
-export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, refs: GarnishmentRefs) {
+export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, refs: GarnishmentRefs, rules: RecordRules<GarnishmentInput, GarnishmentRow>) {
   const create: CommandHandlerRegistration<GarnishmentInput, GarnishmentDto> = {
     command: CreateGarnishment,
     access: CREATE,
@@ -202,12 +203,14 @@ export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, r
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: GarnishmentRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
         remaining: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -233,7 +236,7 @@ export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, r
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('İcra bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: GarnishmentRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, garnishmentChanges(before, after))
@@ -253,6 +256,7 @@ export function garnishmentCommandHandlers(table: ScopedTable<GarnishmentRow>, r
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('İcra bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

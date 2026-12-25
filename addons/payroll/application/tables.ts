@@ -11,6 +11,7 @@ import type { AdjustmentRow } from './adjustment.ts'
 import type { AdvanceRow } from './advance.ts'
 import type { GarnishmentRow } from './garnishment.ts'
 import type { TerminationRow } from './termination.ts'
+import type { SlipLineRow, SlipRow } from './slip.ts'
 // atlas:row-imports
 
 export interface PayrollTables {
@@ -25,5 +26,7 @@ export interface PayrollTables {
   advances: ScopedTable<AdvanceRow>
   garnishments: ScopedTable<GarnishmentRow>
   terminations: ScopedTable<TerminationRow>
+  slips: ScopedTable<SlipRow>
+  slipLines: ScopedTable<SlipLineRow>
   // atlas:table-types
 }

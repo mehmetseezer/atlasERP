@@ -34,6 +34,7 @@ import {
   type PeriodDto,
   type PeriodInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type PeriodRow = {
   id: string
@@ -155,7 +156,15 @@ export interface PeriodActions {
   cancelApproval(requestId: string, record: PeriodDto): Promise<void>
 }
 
+/** Geçişin bordro tarafındaki işi (payroll-run.ts): hesap, kesinleştirme, geri alma. Kayda yazılacak kolonları döner. */
+export interface PeriodSteps {
+  run(id: PeriodTransitionId, row: PeriodRow, ctx: HandlerContext): Promise<Partial<PeriodRow>>
+  /** Yeni dönemin puantajını doldurur. */
+  opened(row: PeriodRow, ctx: HandlerContext): Promise<void>
+}
+
 export interface PeriodStepDeps {
+  readonly steps: PeriodSteps
   readonly table: ScopedTable<PeriodRow>
   readonly actions: PeriodActions
 }
@@ -184,13 +193,15 @@ export async function applyPeriodStep(
       if (requestId) return save({ status: 'pending_approval', approval_request_id: requestId, approval_note: '' })
     } else if (before.approval_request_id) await s.actions.cancelApproval(before.approval_request_id, record)
   }
-  return save({ status: step.to, approval_request_id: null, approval_note: '' })
+  const written = await s.steps.run(id, current, ctx)
+  return save({ ...written, status: step.to, approval_request_id: null, approval_note: '' })
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
   table: ScopedTable<PeriodRow>,
   actions: PeriodActions,
+  steps: PeriodSteps,
   command: CommandHandlerRegistration<StepInput, PeriodDto>['command'],
   id: (typeof PeriodMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, PeriodDto> {
@@ -211,7 +222,7 @@ function transition(
       if (!before) throw new NotFoundError('Bordro dönemi bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const after = await applyPeriodStep({ table, actions }, ctx, before, id, { version: input.version, ...(input.asked ? { values: input.asked } : {}) })
+      const after = await applyPeriodStep({ table, actions, steps }, ctx, before, id, { version: input.version, ...(input.asked ? { values: input.asked } : {}) })
       ctx.audit.resource(RESOURCE, before.id, periodChanges(before, after))
       return toPeriod(after)
     },
@@ -258,7 +269,7 @@ export function periodQueryHandlers(table: ScopedTable<PeriodRow>) {
   return [list, page, get]
 }
 
-export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: PeriodActions) {
+export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: PeriodActions, rules: RecordRules<PeriodInput, PeriodRow>, steps: PeriodSteps) {
   const create: CommandHandlerRegistration<PeriodInput, PeriodDto> = {
     command: CreatePeriod,
     access: CREATE,
@@ -269,6 +280,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
       return value
     },
     async handle(input, ctx) {
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: PeriodRow = {
         id: ctx.newId(),
@@ -281,6 +293,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
         cost_total: null,
         posted_on: null,
         reverse_reason: '',
+        ...derived,
         status: PeriodMachine.initial,
         approval_request_id: null,
         approval_note: '',
@@ -289,6 +302,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
         updated_at: now,
       }
       await table.insert(row)
+      await steps.opened(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
       return toPeriod(row)
     },
@@ -309,7 +323,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Bordro dönemi bulunamadı.')
       assertEditable(before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: PeriodRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, periodChanges(before, after))
@@ -330,6 +344,7 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Bordro dönemi bulunamadı.')
       assertEditable(row)
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -342,5 +357,5 @@ export function periodCommandHandlers(table: ScopedTable<PeriodRow>, actions: Pe
     },
   }
 
-  return [create, update, remove, transition(table, actions, CalculatePeriod, 'calculate'), transition(table, actions, ReopenPeriod, 'reopen'), transition(table, actions, ApprovePeriod, 'approve'), transition(table, actions, PostPeriod, 'post'), transition(table, actions, ReversePeriod, 'reverse')]
+  return [create, update, remove, transition(table, actions, steps, CalculatePeriod, 'calculate'), transition(table, actions, steps, ReopenPeriod, 'reopen'), transition(table, actions, steps, ApprovePeriod, 'approve'), transition(table, actions, steps, PostPeriod, 'post'), transition(table, actions, steps, ReversePeriod, 'reverse')]
 }

@@ -1,0 +1,161 @@
+{
+  "parameters": [
+    {
+      "name": "asgari_ucret_brut",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "33030",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "asgari_ucret_brut",
+      "validFrom": "2027-01-01",
+      "validTo": "2027-12-31",
+      "value": "42966",
+      "source": "Asgari Ücret Tespit Komisyonu Kararı 2026/1; net tutar ÇSGB duyurusuyla uyumlu"
+    },
+    {
+      "name": "sgk_tavan_katsayi",
+      "validFrom": "2026-01-01",
+      "value": "9",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "sgk_isci_orani",
+      "validFrom": "2026-01-01",
+      "value": "14",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "sgk_isveren_orani",
+      "validFrom": "2026-01-01",
+      "value": "21.75",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "issizlik_isci",
+      "validFrom": "2026-01-01",
+      "value": "1",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "issizlik_isveren",
+      "validFrom": "2026-01-01",
+      "value": "2",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "sgdp_isci_orani",
+      "validFrom": "2026-01-01",
+      "value": "7.5",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "sgdp_isveren_orani",
+      "validFrom": "2026-01-01",
+      "value": "24.75",
+      "source": "SGK, sigorta primine esas kazanç ve oranlar (2026)"
+    },
+    {
+      "name": "gv_dilimleri",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "190000:15; 400000:20; 1500000:27; 5300000:35; *:40",
+      "source": "332 seri no.lu Gelir Vergisi Genel Tebliği (RG 31.12.2025), ikincil yayından; denetleyin"
+    },
+    {
+      "name": "damga_orani",
+      "validFrom": "2026-01-01",
+      "value": "7.59",
+      "source": "488 sayılı Kanun, (1) sayılı tablo; ikincil kaynaktan, denetleyin"
+    },
+    {
+      "name": "engellilik_1",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "12000",
+      "source": "GİB, 2026 engellilik indirimi tutarları"
+    },
+    {
+      "name": "engellilik_2",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "7000",
+      "source": "GİB, 2026 engellilik indirimi tutarları"
+    },
+    {
+      "name": "engellilik_3",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "3000",
+      "source": "GİB, 2026 engellilik indirimi tutarları"
+    },
+    {
+      "name": "yemek_istisna_gv",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-12-31",
+      "value": "300",
+      "source": "332 seri no.lu Tebliğ, ikincil yayından; denetleyin"
+    },
+    {
+      "name": "fazla_mesai_orani",
+      "validFrom": "2026-01-01",
+      "value": "150",
+      "source": "4857 sayılı Kanun md. 41"
+    },
+    {
+      "name": "fazla_sure_orani",
+      "validFrom": "2026-01-01",
+      "value": "125",
+      "source": "4857 sayılı Kanun md. 41"
+    },
+    {
+      "name": "icra_azami_oran",
+      "validFrom": "2026-01-01",
+      "value": "25",
+      "source": "4857 sayılı Kanun md. 35"
+    },
+    {
+      "name": "kidem_tavani",
+      "validFrom": "2026-01-01",
+      "validTo": "2026-06-30",
+      "value": "64948.77",
+      "source": "ÇSGB, kıdem tazminatı tavanları"
+    },
+    {
+      "name": "kidem_tavani",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "value": "73729.87",
+      "source": "ÇSGB, kıdem tazminatı tavanları"
+    },
+    {
+      "name": "ihbar_sureleri",
+      "validFrom": "2026-01-01",
+      "value": "6:2; 18:4; 36:6; *:8",
+      "source": "4857 sayılı Kanun md. 17"
+    }
+  ],
+  "incentives": [
+    {
+      "code": "5510-IMALAT",
+      "name": "5510 md. 81/ı, imalat sektörü (5 puan)",
+      "lawNo": "05510",
+      "method": "points",
+      "rate": "5",
+      "base": "actual",
+      "validFrom": "2026-01-01",
+      "validTo": "2027-12-31",
+      "isActive": true
+    },
+    {
+      "code": "5510-DIGER",
+      "name": "5510 md. 81/ı, diğer sektörler (2 puan)",
+      "method": "points",
+      "rate": "2",
+      "base": "actual",
+      "validFrom": "2026-01-01",
+      "isActive": true
+    }
+  ]
+}

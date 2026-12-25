@@ -16,6 +16,7 @@ import type {
   InvoiceTaxRow,
   LedgerRow,
   MoneyMoveRow,
+  PaymentRequestRow,
   PaymentRow,
   ReconciliationRow,
   SettingsRow,
@@ -42,6 +43,7 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     instrumentSlips: data.table<InstrumentSlipRow>('finance_instrument_slips'),
     instrumentSlipLines: data.table<InstrumentSlipLineRow>('finance_instrument_slip_lines'),
     instrumentMoves: data.table<InstrumentMoveRow>('finance_instrument_moves'),
+    paymentRequests: data.table<PaymentRequestRow>('finance_payment_requests'),
     // atlas:tables
   }
 }

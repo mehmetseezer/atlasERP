@@ -12,7 +12,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('payroll.item.update', { label: 'Ödeme ve kesinti türü kaydını düzenle' })
   permissions.define('payroll.item.delete', { label: 'Ödeme ve kesinti türü kaydını sil' })
   permissions.define('payroll.incentive.read', { label: 'SGK teşvikleri kayıtlarını görüntüle' })
-  permissions.define('payroll.incentive.create', { label: 'Yeni sgk teşviki kaydı aç' })
+  permissions.define('payroll.incentive.create', { label: 'Yeni SGK teşviki kaydı aç' })
   permissions.define('payroll.incentive.update', { label: 'SGK teşviki kaydını düzenle' })
   permissions.define('payroll.incentive.delete', { label: 'SGK teşviki kaydını sil' })
   permissions.define('payroll.contract.read', { label: 'Ücret tanımları kayıtlarını görüntüle' })
@@ -52,5 +52,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('payroll.termination.update', { label: 'Çıkış hesabı kaydını düzenle' })
   permissions.define('payroll.termination.delete', { label: 'Çıkış hesabı kaydını sil' })
   permissions.define('payroll.termination.approve', { label: 'Çıkış hesabı: Kesinleştir' })
+  permissions.define('payroll.report.read', { label: 'Bordro raporları, yasal listeler ve ödeme listesini görüntüle ve dışa aktar' })
+  permissions.define('payroll.payment.export', { label: 'Banka ödeme dosyasını indir (açık IBAN)' })
   // atlas:permissions
 }

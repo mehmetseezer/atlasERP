@@ -11,6 +11,7 @@ import {
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -29,6 +30,7 @@ import {
   type TerminationDto,
   type TerminationInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type TerminationRow = {
   id: string
@@ -48,10 +50,14 @@ export type TerminationRow = {
   notice_pay: string | null
   leave_pay: string | null
   sgk_total: string | null
+  sgk_base: string | null
+  sgk_employer: string | null
   tax_base: string | null
   income_tax: string | null
   stamp_tax: string | null
   net: string | null
+  /** 1: ayın bordro satırından sonra hesaplandı, önceki matraha o satır da katıldı */
+  after_slip: number
   notes: string
   status: string
   version: number
@@ -92,6 +98,8 @@ export function toTermination(r: TerminationRow): TerminationDto {
     noticePay: r.notice_pay,
     leavePay: r.leave_pay,
     sgkTotal: r.sgk_total,
+    sgkBase: r.sgk_base,
+    sgkEmployer: r.sgk_employer,
     taxBase: r.tax_base,
     incomeTax: r.income_tax,
     stampTax: r.stamp_tax,
@@ -167,7 +175,7 @@ async function assertRefs(refs: TerminationRefs, input: TerminationInput, before
 
 /** Geçmişte görünen alan farkı */
 export const terminationChanges = (before: TerminationRow, after: TerminationRow) =>
-  auditDiff({ ...toTermination(before) }, { ...toTermination(after) }, ['employeeId', 'hiredOn', 'lastDay', 'monthlyWage', 'benefits', 'severanceDue', 'noticeDue', 'unusedLeaveDays', 'seniorityDays', 'noticeWeeks', 'severance', 'noticePay', 'leavePay', 'sgkTotal', 'taxBase', 'incomeTax', 'stampTax', 'net', 'notes', 'status'])
+  auditDiff({ ...toTermination(before) }, { ...toTermination(after) }, ['employeeId', 'hiredOn', 'lastDay', 'monthlyWage', 'benefits', 'severanceDue', 'noticeDue', 'unusedLeaveDays', 'seniorityDays', 'noticeWeeks', 'severance', 'noticePay', 'leavePay', 'sgkTotal', 'sgkBase', 'sgkEmployer', 'taxBase', 'incomeTax', 'stampTax', 'net', 'notes', 'status'])
 
 const statusLabel = (id: string) => TerminationMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -180,11 +188,15 @@ function assertEditable(row: TerminationRow) {
     )
 }
 
+/** Onayda son kez hesaplar, sonucu yayımlar ve yazılacak kolonları döner. */
+export type TerminationApproval = (row: TerminationRow, ctx: HandlerContext) => Promise<Partial<TerminationRow>>
+
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
   table: ScopedTable<TerminationRow>,
   command: CommandHandlerRegistration<{ id: string; version: number }, TerminationDto>['command'],
-  id: (typeof TerminationMachine.transitions)[number]['id']
+  id: (typeof TerminationMachine.transitions)[number]['id'],
+  run: TerminationApproval
 ): CommandHandlerRegistration<{ id: string; version: number }, TerminationDto> {
   const step = TerminationMachine.transitions.find((t) => t.id === id)!
   return {
@@ -202,7 +214,7 @@ function transition(
       if (!before) throw new NotFoundError('Çıkış hesabı bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const patch = { status: step.to, updated_at: ctx.now().toISOString() }
+      const patch = { ...(await run(before, ctx)), status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: TerminationRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, terminationChanges(before, after))
@@ -251,7 +263,7 @@ export function terminationQueryHandlers(table: ScopedTable<TerminationRow>) {
   return [list, page, get]
 }
 
-export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, refs: TerminationRefs) {
+export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, refs: TerminationRefs, rules: RecordRules<TerminationInput, TerminationRow>, approval: TerminationApproval) {
   const create: CommandHandlerRegistration<TerminationInput, TerminationDto> = {
     command: CreateTermination,
     access: CREATE,
@@ -263,6 +275,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: TerminationRow = {
         id: ctx.newId(),
@@ -275,10 +288,14 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
         notice_pay: null,
         leave_pay: null,
         sgk_total: null,
+        sgk_base: null,
+        sgk_employer: null,
         tax_base: null,
         income_tax: null,
         stamp_tax: null,
         net: null,
+        after_slip: 0,
+        ...derived,
         status: TerminationMachine.initial,
         version: 1,
         created_at: now,
@@ -306,7 +323,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
       if (!before) throw new NotFoundError('Çıkış hesabı bulunamadı.')
       assertEditable(before)
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: TerminationRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, terminationChanges(before, after))
@@ -327,6 +344,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Çıkış hesabı bulunamadı.')
       assertEditable(row)
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -339,5 +357,5 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
     },
   }
 
-  return [create, update, remove, transition(table, ApproveTermination, 'approve')]
+  return [create, update, remove, transition(table, ApproveTermination, 'approve', approval)]
 }

@@ -23,6 +23,7 @@ import { ledgerQueryHandlers } from './application/ledger.ts'
 import { accountCommandHandlers, accountQueryHandlers } from './application/accounts.ts'
 import { cashEntryCommandHandlers, cashEntryQueryHandlers } from './application/cash-entries.ts'
 import { paymentCommandHandlers, paymentQueryHandlers } from './application/payments.ts'
+import { paymentRequestCommandHandlers, paymentRequestQueryHandlers } from './application/payment-requests.ts'
 import { settlementCommandHandlers, settlementQueryHandlers } from './application/settlement.ts'
 import { settingsHandlers } from './application/settings.ts'
 import { cashReportCommandHandlers, cashReportQueryHandlers } from './application/cash-report.ts'
@@ -72,10 +73,13 @@ export default defineModule({
     for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE])
       ctx.sequences.define(s)
     const settings = settingsHandlers(deps)
+    const cashEntries = cashEntryCommandHandlers(deps)
+    const [createEntry, , postEntry] = cashEntries
     const commandHandlers: unknown[] = [
       ...invoiceCommandHandlers(deps),
       ...accountCommandHandlers(deps),
-      ...cashEntryCommandHandlers(deps),
+      ...cashEntries,
+      ...paymentRequestCommandHandlers(deps, { create: createEntry, post: postEntry }),
       ...paymentCommandHandlers(deps),
       ...settlementCommandHandlers(deps),
       ...settings.commands,
@@ -91,6 +95,7 @@ export default defineModule({
       ...accountQueryHandlers(deps),
       ...cashEntryQueryHandlers(deps),
       ...paymentQueryHandlers(deps),
+      ...paymentRequestQueryHandlers(deps),
       ...settlementQueryHandlers(deps),
       ...settings.queries,
       ...reportQueryHandlers(deps),

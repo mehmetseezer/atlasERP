@@ -25,6 +25,7 @@ import {
   type AdvanceDto,
   type AdvanceInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type AdvanceRow = {
   id: string
@@ -163,7 +164,7 @@ export function advanceQueryHandlers(table: ScopedTable<AdvanceRow>) {
   return [list, page, get]
 }
 
-export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: AdvanceRefs) {
+export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: AdvanceRefs, rules: RecordRules<AdvanceInput, AdvanceRow>) {
   const create: CommandHandlerRegistration<AdvanceInput, AdvanceDto> = {
     command: CreateAdvance,
     access: CREATE,
@@ -175,6 +176,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: AdvanceRow = {
         id: ctx.newId(),
@@ -182,6 +184,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
         number: await ctx.sequences.next(AdvanceSequence.code),
         ...columnsOf(input),
         remaining: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -207,7 +210,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Avans bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: AdvanceRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, advanceChanges(before, after))
@@ -227,6 +230,7 @@ export function advanceCommandHandlers(table: ScopedTable<AdvanceRow>, refs: Adv
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Avans bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

@@ -6,7 +6,7 @@
 import { AuthorizationError } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { PeriodMachine } from '../contracts/index.ts'
-import { applyPeriodStep, PeriodApprovals, type PeriodActions, type PeriodRow } from './period.ts'
+import { applyPeriodStep, PeriodApprovals, type PeriodActions, type PeriodRow, type PeriodSteps } from './period.ts'
 
 const UPDATE = { permission: 'payroll.period.update' } as const
 const RESOURCE = 'payroll.period'
@@ -24,7 +24,7 @@ export interface PeriodApprovalInput {
 }
 export const ApplyPeriodApproval = defineCommand<PeriodApprovalInput, void>('payroll.apply-period-approval.v1')
 
-export function periodEventCommandHandlers(table: ScopedTable<PeriodRow>, actions: PeriodActions) {
+export function periodEventCommandHandlers(table: ScopedTable<PeriodRow>, actions: PeriodActions, steps: PeriodSteps) {
   const approval: CommandHandlerRegistration<PeriodApprovalInput, void> = {
     command: ApplyPeriodApproval,
     access: UPDATE,
@@ -34,7 +34,7 @@ export function periodEventCommandHandlers(table: ScopedTable<PeriodRow>, action
       const step = PeriodMachine.transitions.find((t) => PeriodApprovals[t.id] === input.documentType)
       // Başka belgenin ya da eski bir talebin sonucu: yok sayılır.
       if (!row || !step || row.status !== 'pending_approval' || row.approval_request_id !== input.requestId) return
-      if (input.decision === 'granted') await applyPeriodStep({ table, actions }, ctx, row, step.id, { approved: true })
+      if (input.decision === 'granted') await applyPeriodStep({ table, actions, steps }, ctx, row, step.id, { approved: true })
       else {
         const text = input.decision === 'rejected' ? 'Onay reddedildi' : 'Onay talebi geri çekildi'
         const note = input.reason ? `${text}: ${input.reason}` : `${text}.`

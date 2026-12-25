@@ -19,7 +19,7 @@
           @!component('ui::components/select', { name: 'name', label: 'Parametre', value: values.name, error: err('name'), required: true, options: options.name, disabled: !editable })
           @!component('ui::components/datepicker', { name: 'validFrom', label: 'Geçerlilik başlangıcı', value: values.validFrom, error: err('validFrom'), required: true, disabled: !editable })
           @!component('ui::components/datepicker', { name: 'validTo', label: 'Geçerlilik bitişi', value: values.validTo, error: err('validTo'), disabled: !editable })
-          @!component('ui::components/input', { name: 'value', label: 'Değer', value: values.value, error: err('value'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'value', label: 'Değer', value: values.value, error: err('value'), required: true, hint: 'Vergi tarifesi: 190000:15; 400000:20; *:40 (üst sınır:oran). İhbar süreleri: 6:2; 18:4; *:8 (ay:hafta).', readonly: !editable })
           @!component('ui::components/input', { name: 'source', label: 'Dayanak', value: values.source, error: err('source'), readonly: !editable })
         @end
       </div>

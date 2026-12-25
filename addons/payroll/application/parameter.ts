@@ -26,6 +26,7 @@ import {
   type ParameterDto,
   type ParameterInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type ParameterRow = {
   id: string
@@ -129,7 +130,7 @@ export function parameterQueryHandlers(table: ScopedTable<ParameterRow>) {
   return [list, page, get]
 }
 
-export function parameterCommandHandlers(table: ScopedTable<ParameterRow>) {
+export function parameterCommandHandlers(table: ScopedTable<ParameterRow>, rules: RecordRules<ParameterInput, ParameterRow>) {
   const create: CommandHandlerRegistration<ParameterInput, ParameterDto> = {
     command: CreateParameter,
     access: CREATE,
@@ -140,11 +141,13 @@ export function parameterCommandHandlers(table: ScopedTable<ParameterRow>) {
       return value
     },
     async handle(input, ctx) {
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: ParameterRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -169,7 +172,7 @@ export function parameterCommandHandlers(table: ScopedTable<ParameterRow>) {
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Yasal parametre bulunamadı.')
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: ParameterRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, parameterChanges(before, after))
@@ -189,6 +192,7 @@ export function parameterCommandHandlers(table: ScopedTable<ParameterRow>) {
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Yasal parametre bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

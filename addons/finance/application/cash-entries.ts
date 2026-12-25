@@ -369,6 +369,8 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         updated_at: now,
       })
       await writeMoves(deps, ctx, r, await lockAccounts(deps, ctx, r), { number, date, reverse: true })
+      // Bu fişle ödenen talepler yeniden ödenebilir.
+      await deps.t.paymentRequests.update({ cash_entry_id: r.id }, { status: 'open', cash_entry_id: null, updated_at: now })
       ctx.publish(r.type === 'transfer' ? BankTransferCancelledV1 : CashEntryCancelledV1, {
         entryId: r.id,
         entryNo: number,
@@ -396,5 +398,5 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
       ctx.audit.resource(CASH_ENTRY_RESOURCE, r.id, { status: { before: r.status } })
     },
   }
-  return [create, update, post, cancel, remove]
+  return [create, update, post, cancel, remove] as const
 }

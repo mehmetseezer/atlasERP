@@ -16,6 +16,7 @@ import {
   type PeriodInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { periodDetail } from './slips.controller.ts'
 
 const PREFIX = 'periods'
 const can = (ctx: HttpRequestContext) =>
@@ -125,6 +126,7 @@ async function form(
       deletable: !!record && canDelete && open,
       ...flow,
       approval: record ? approvalState(record) : null,
+      detail: record ? await periodDetail(ctx, record) : null,
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
@@ -172,9 +174,18 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+/** Kayıttan ya da puantaj yenilemeden sonra gösterilen sonuç */
+function notice(ctx: HttpRequestContext): { failure?: FormFailure; saved?: string } {
+  if (ctx.query.saved === '1') return { saved: 'Kaydedildi.' }
+  if (ctx.query.failed) return { failure: { message: str(ctx.query.failed).slice(0, 500), fields: {} } }
+  if (ctx.query.filled === undefined) return {}
+  const kept = Number(ctx.query.kept) || 0
+  return { saved: `${Number(ctx.query.filled) || 0} puantaj güncellendi.${kept ? ` Elle düzeltilmiş ${kept} puantaj değiştirilmedi.` : ''}` }
+}
+
 export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetPeriod, { id: ctx.params.id! })
-  return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
+  return form(ctx, record, valuesOf(record), notice(ctx))
 }
 
 export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {

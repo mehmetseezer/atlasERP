@@ -11,6 +11,7 @@ import type { AdjustmentRow } from '../application/adjustment.ts'
 import type { AdvanceRow } from '../application/advance.ts'
 import type { GarnishmentRow } from '../application/garnishment.ts'
 import type { TerminationRow } from '../application/termination.ts'
+import type { SlipLineRow, SlipRow } from '../application/slip.ts'
 // atlas:row-imports
 
 export function payrollTables(data: RegisterContext['data']): PayrollTables {
@@ -26,6 +27,8 @@ export function payrollTables(data: RegisterContext['data']): PayrollTables {
     advances: data.table<AdvanceRow>('payroll_advances'),
     garnishments: data.table<GarnishmentRow>('payroll_garnishments'),
     terminations: data.table<TerminationRow>('payroll_terminations'),
+    slips: data.table<SlipRow>('payroll_slips'),
+    slipLines: data.table<SlipLineRow>('payroll_slip_lines'),
     // atlas:tables
   }
 }

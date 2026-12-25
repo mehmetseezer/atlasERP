@@ -127,7 +127,7 @@ async function form(
         employeeId: withCurrent(hrEmployeeChoices, values.employeeId),
       },
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { seniorityDays: record.seniorityDays === null ? '' : String(record.seniorityDays), noticeWeeks: record.noticeWeeks === null ? '' : String(record.noticeWeeks), severance: money(record.severance), noticePay: money(record.noticePay), leavePay: money(record.leavePay), sgkTotal: money(record.sgkTotal), taxBase: money(record.taxBase), incomeTax: money(record.incomeTax), stampTax: money(record.stampTax), net: money(record.net) } : {},
+      system: record ? { seniorityDays: record.seniorityDays === null ? '' : String(record.seniorityDays), noticeWeeks: record.noticeWeeks === null ? '' : String(record.noticeWeeks), severance: money(record.severance), noticePay: money(record.noticePay), leavePay: money(record.leavePay), sgkTotal: money(record.sgkTotal), sgkBase: money(record.sgkBase), sgkEmployer: money(record.sgkEmployer), taxBase: money(record.taxBase), incomeTax: money(record.incomeTax), stampTax: money(record.stampTax), net: money(record.net) } : {},
       deletable: !!record && canDelete && open,
       ...flow,
       ...extra,

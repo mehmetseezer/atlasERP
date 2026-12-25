@@ -27,6 +27,7 @@ import {
   type TimesheetDto,
   type TimesheetInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type TimesheetRow = {
   id: string
@@ -206,7 +207,7 @@ export function timesheetQueryHandlers(table: ScopedTable<TimesheetRow>) {
   return [list, page, get]
 }
 
-export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs: TimesheetRefs) {
+export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs: TimesheetRefs, rules: RecordRules<TimesheetInput, TimesheetRow>) {
   const create: CommandHandlerRegistration<TimesheetInput, TimesheetDto> = {
     command: CreateTimesheet,
     access: CREATE,
@@ -218,6 +219,7 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: TimesheetRow = {
         id: ctx.newId(),
@@ -225,6 +227,7 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
         ...columnsOf(input),
         source: null,
         sgk_days: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -250,7 +253,7 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Puantaj bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: TimesheetRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, timesheetChanges(before, after))
@@ -270,6 +273,7 @@ export function timesheetCommandHandlers(table: ScopedTable<TimesheetRow>, refs:
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Puantaj bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

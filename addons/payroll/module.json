@@ -13,7 +13,9 @@
       "base": "^1.0.0",
       "hr": "^0.1.0"
     },
-    "optional": {}
+    "optional": {
+      "finance": "^0.1.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -69,6 +71,14 @@
       {
         "name": "payroll_terminations",
         "scope": "company"
+      },
+      {
+        "name": "payroll_slips",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_slip_lines",
+        "scope": "company"
       }
     ]
   },
@@ -90,7 +100,11 @@
     "subscribes": [
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
-      "base.approval-withdrawn.v1"
+      "base.approval-withdrawn.v1",
+      "hr.employee-hired.v1",
+      "hr.employee-terminated.v1",
+      "hr.leave-approved.v1",
+      "hr.leave-cancelled.v1"
     ]
   },
   "permissions": [
@@ -144,6 +158,8 @@
     "payroll.termination.create",
     "payroll.termination.update",
     "payroll.termination.delete",
-    "payroll.termination.approve"
+    "payroll.termination.approve",
+    "payroll.report.read",
+    "payroll.payment.export"
   ]
 }

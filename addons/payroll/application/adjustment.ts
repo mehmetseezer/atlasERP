@@ -25,6 +25,7 @@ import {
   type AdjustmentDto,
   type AdjustmentInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type AdjustmentRow = {
   id: string
@@ -155,7 +156,7 @@ export function adjustmentQueryHandlers(table: ScopedTable<AdjustmentRow>) {
   return [list, page, get]
 }
 
-export function adjustmentCommandHandlers(table: ScopedTable<AdjustmentRow>, refs: AdjustmentRefs) {
+export function adjustmentCommandHandlers(table: ScopedTable<AdjustmentRow>, refs: AdjustmentRefs, rules: RecordRules<AdjustmentInput, AdjustmentRow>) {
   const create: CommandHandlerRegistration<AdjustmentInput, AdjustmentDto> = {
     command: CreateAdjustment,
     access: CREATE,
@@ -167,11 +168,13 @@ export function adjustmentCommandHandlers(table: ScopedTable<AdjustmentRow>, ref
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: AdjustmentRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -197,7 +200,7 @@ export function adjustmentCommandHandlers(table: ScopedTable<AdjustmentRow>, ref
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Değişken giriş bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: AdjustmentRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, adjustmentChanges(before, after))
@@ -217,6 +220,7 @@ export function adjustmentCommandHandlers(table: ScopedTable<AdjustmentRow>, ref
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Değişken giriş bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

@@ -100,6 +100,18 @@
       "readOnly": true
     },
     {
+      "name": "sgkBase",
+      "type": "money",
+      "label": "Prime esas kazanç (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "sgkEmployer",
+      "type": "money",
+      "label": "SGK ve işsizlik, işveren payı (TL)",
+      "readOnly": true
+    },
+    {
       "name": "taxBase",
       "type": "money",
       "label": "Gelir vergisi matrahı (TL)",

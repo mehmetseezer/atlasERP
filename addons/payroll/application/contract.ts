@@ -29,6 +29,7 @@ import {
   type ContractDto,
   type ContractInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type ContractRow = {
   id: string
@@ -213,7 +214,7 @@ export function contractQueryHandlers(table: ScopedTable<ContractRow>) {
   return [list, page, get]
 }
 
-export function contractCommandHandlers(table: ScopedTable<ContractRow>, refs: ContractRefs) {
+export function contractCommandHandlers(table: ScopedTable<ContractRow>, refs: ContractRefs, rules: RecordRules<ContractInput, ContractRow>) {
   const create: CommandHandlerRegistration<ContractInput, ContractDto> = {
     command: CreateContract,
     access: CREATE,
@@ -225,12 +226,14 @@ export function contractCommandHandlers(table: ScopedTable<ContractRow>, refs: C
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: ContractRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         number: await ctx.sequences.next(ContractSequence.code),
         ...columnsOf(input),
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
@@ -257,7 +260,7 @@ export function contractCommandHandlers(table: ScopedTable<ContractRow>, refs: C
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Ücret tanımı bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: ContractRow = { ...before, ...patch, version }
@@ -278,6 +281,7 @@ export function contractCommandHandlers(table: ScopedTable<ContractRow>, refs: C
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Ücret tanımı bulunamadı.')
+      await rules.remove?.(row)
       try {
         await table.delete({ id: row.id })
       } catch (error) {

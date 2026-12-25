@@ -1,0 +1,54 @@
+{{-- Bordro · Raporlar, yasal listeler ve ödeme listesi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: exportUrl ? [{ caption: 'Çıktı', items: [{ text: 'CSV indir', icon: 'ti ti-download', variant: 'primary', href: exportUrl, attributes: { 'data-turbo': 'false' } }, ...(bankUrl ? [{ text: 'Banka dosyası', icon: 'ti ti-building-bank', type: 'submit', form: 'bank-form', attributes: { title: 'Açık IBAN içerir; her indirme denetim kaydına yazılır' } }] : [])] }] : []
+  })
+  @if(bankUrl)
+    <form id="bank-form" method="POST" action="{{ bankUrl }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="period" value="{{ periodId }}" />
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Raporlar' }, { label: title }], meta: report ? [{ text: report.subtitle }, { text: 'Tutarlar TL' }] : [] })
+  @include('payroll::partials/_messages')
+  @if(periods.length)
+    <div class="ax-ws">
+      <div class="ax-ws__main">
+        @if(report && report.rows.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              @each(c in report.columns)
+                <th scope="col" class="{{ c.isAmount ? 'ax-num' : '' }}">{{ c.label }}</th>
+              @end
+            @end
+            @each(r in report.rows)
+              <tr>
+                @each((c, i) in r)
+                  <td class="{{ report.columns[i].isAmount ? 'ax-num' : '' }}">{{ c }}</td>
+                @end
+              </tr>
+            @end
+            <tr>
+              @each((t, i) in report.totals)
+                <td class="{{ report.columns[i].isAmount ? 'ax-num' : '' }}"><strong>{{ i === 0 ? 'Toplam' : t }}</strong></td>
+              @end
+            </tr>
+          @end
+        @elseif(report)
+          @!component('ui::components/empty_state', { icon: 'ti ti-report-analytics', title: 'Kayıt yok', description: 'Bu dönemde listelenecek satır bulunmuyor.' })
+        @end
+        @if(report)
+          @each(n in report.notes)
+            <p class="ax-muted" style="margin: 12px 0 0">{{ n }}</p>
+          @end
+        @end
+      </div>
+      <aside class="ax-ws__side">
+        @!component('ui::components/link_list', { groups: [{ title: 'Rapor', links: kinds }, { title: 'Dönem', links: periods }] })
+      </aside>
+    </div>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-report-analytics', title: 'Hesaplanmış dönem yok', description: 'Raporlar, bordro dönemi hesaplanınca dolar.' })
+  @end
+@end

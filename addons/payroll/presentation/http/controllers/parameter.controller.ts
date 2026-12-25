@@ -2,6 +2,7 @@
 import { pageGrid, pageRequest, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateParameter,
+  LoadParameterPack,
   DeleteParameter,
   GetParameter,
   PageParameters,
@@ -29,6 +30,12 @@ const FIELDS = [
   { value: 'source', label: 'Dayanak' },
 ]
 
+/** Hazır paketteki eksik değerleri ekler; var olanlar değişmez. */
+export async function loadPack(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { added, skipped } = await ctx.commands.dispatch(LoadParameterPack, {})
+  return respond.redirect(`${ctx.url(`${PREFIX}.index`)}?added=${added}&skipped=${skipped}`)
+}
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [[canCreate]] = await Promise.all([
     can(ctx),
@@ -37,11 +44,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PageParameters, { grid })
   return respond.view('payroll::parameters/index', {
     canCreate,
+    saved: ctx.query.added === undefined ? '' : `${Number(ctx.query.added) || 0} kayıt eklendi, ${Number(ctx.query.skipped) || 0} kayıt zaten vardı. Dayanak sütununda "denetleyin" yazan değerleri kullanmadan önce karşılaştırın.`,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
       cells: [optionLabel(ParameterNameOptions, d.name), dmy(d.validFrom), dmy(d.validTo), d.value, d.source],
     })),
-    links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
+    links: { create: ctx.url(`${PREFIX}.new`), pack: ctx.url(`${PREFIX}.pack`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }
 
