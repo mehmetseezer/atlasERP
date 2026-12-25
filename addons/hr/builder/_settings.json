@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "label": "İnsan kaynakları ayarları",
+  "fields": [
+    {
+      "name": "saturdayWorkday",
+      "type": "bool",
+      "label": "Cumartesi iş günüdür (izinden düşer)"
+    },
+    {
+      "name": "sundayWorkday",
+      "type": "bool",
+      "label": "Pazar iş günüdür (izinden düşer)"
+    },
+    {
+      "name": "allowAdvance",
+      "type": "bool",
+      "label": "Bakiye yetmezse avans yıllık izne izin ver"
+    },
+    {
+      "name": "probationMonths",
+      "type": "int",
+      "required": true,
+      "label": "Deneme süresi (ay)",
+      "default": "2"
+    },
+    {
+      "name": "accrualFrom",
+      "type": "date",
+      "label": "Kıdem hak edişinin hesaplanacağı ilk tarih"
+    }
+  ]
+}

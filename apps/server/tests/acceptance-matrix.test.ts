@@ -37,8 +37,8 @@ function criteriaIn(source: string): string[] {
 }
 
 describe('kabul kriteri → test eşlemesi', () => {
-  it('on modül eşlemede', () => {
-    expect(modules.map(([name]) => name)).toEqual(['base', 'contacts', 'product', 'stock', 'sales', 'purchase', 'finance', 'accounting', 'edocument', 'assets'])
+  it('on bir modül eşlemede', () => {
+    expect(modules.map(([name]) => name)).toEqual(['base', 'contacts', 'product', 'stock', 'sales', 'purchase', 'finance', 'accounting', 'edocument', 'assets', 'hr'])
   })
 
   for (const [name, entry] of modules) {

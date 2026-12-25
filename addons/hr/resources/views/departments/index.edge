@@ -1,0 +1,32 @@
+{{-- İnsan kaynakları · Departmanlar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Departmanlar', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni departman', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Departmanlar', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Departmanlar' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Üst departman</th>
+        <th scope="col">Yönetici</th>
+        <th scope="col">Masraf merkezi kodu</th>
+        <th scope="col">Etkin</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-hierarchy', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni departman" düğmesiyle açın.' })
+  @end
+@end

@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "name": "leave-request",
+  "plural": "leave-requests",
+  "label": "İzin talebi",
+  "pluralLabel": "İzin talepleri",
+  "icon": "ti ti-calendar-event",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Talep no",
+      "pattern": "IZ-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "required": true,
+      "label": "İzin türü",
+      "target": "leave-type"
+    },
+    {
+      "name": "startDate",
+      "type": "date",
+      "required": true,
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "endDate",
+      "type": "date",
+      "required": true,
+      "label": "Bitiş (dahil)",
+      "default": "today"
+    },
+    {
+      "name": "halfDay",
+      "type": "bool",
+      "label": "Yarım gün"
+    },
+    {
+      "name": "days",
+      "type": "decimal",
+      "label": "İzin günü"
+    },
+    {
+      "name": "documentNo",
+      "type": "text",
+      "label": "Rapor ya da belge no"
+    },
+    {
+      "name": "reason",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "approverUserId",
+      "type": "relation",
+      "label": "Onaylayan",
+      "target": "base.user"
+    },
+    {
+      "name": "rejectReason",
+      "type": "text",
+      "label": "Ret nedeni"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "submitted",
+      "label": "Yönetici onayında"
+    },
+    {
+      "id": "pending_approval",
+      "label": "Onay bekliyor"
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı"
+    },
+    {
+      "id": "rejected",
+      "label": "Reddedildi"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "submit",
+      "label": "Onaya gönder",
+      "from": [
+        "draft"
+      ],
+      "to": "submitted"
+    },
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "submitted"
+      ],
+      "to": "approved",
+      "group": "Onay",
+      "approval": {}
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "submitted"
+      ],
+      "to": "rejected",
+      "group": "Onay"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "submitted",
+        "pending_approval",
+        "approved"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "İzin talepleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "usage",
+      "label": "İzin kullanımı",
+      "date": "startDate",
+      "filters": [
+        "status",
+        "employeeId",
+        "typeId"
+      ],
+      "groups": [
+        "employeeId",
+        "typeId",
+        "month"
+      ],
+      "totals": [
+        "days"
+      ],
+      "states": [
+        "approved"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "requested",
+      "on": "submit",
+      "to": [
+        "approverUserId"
+      ],
+      "title": "Onayınızı bekleyen izin talebi"
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "approverUserId"
+  },
+  "requiredBy": {
+    "field": "typeId",
+    "rules": {
+      "requiresDocument": "documentNo"
+    }
+  },
+  "calendar": {
+    "date": "startDate",
+    "label": "İzin takvimi"
+  },
+  "customFields": true
+}

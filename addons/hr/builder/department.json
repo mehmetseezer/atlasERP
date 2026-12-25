@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "name": "department",
+  "plural": "departments",
+  "label": "Departman",
+  "pluralLabel": "Departmanlar",
+  "icon": "ti ti-hierarchy",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "parentId",
+      "type": "relation",
+      "label": "Üst departman",
+      "target": "department"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Yönetici",
+      "target": "employee"
+    },
+    {
+      "name": "costCenter",
+      "type": "text",
+      "label": "Masraf merkezi kodu"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{{-- İnsan kaynakları · İstihdam dönemleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İstihdam dönemleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni istihdam dönemi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'İstihdam dönemleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İstihdam dönemleri' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Dönem no</th>
+        <th scope="col">Personel</th>
+        <th scope="col">İşe giriş tarihi</th>
+        <th scope="col">Departman</th>
+        <th scope="col">Pozisyon</th>
+        <th scope="col">Yönetici</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-text', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni istihdam dönemi" düğmesiyle açın.' })
+  @end
+@end

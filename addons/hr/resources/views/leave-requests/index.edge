@@ -1,0 +1,36 @@
+{{-- İnsan kaynakları · İzin talepleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İzin talepleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni izin talebi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'İzin talepleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin talepleri' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Talep no</th>
+        <th scope="col">Personel</th>
+        <th scope="col">İzin türü</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col">Bitiş (dahil)</th>
+        <th scope="col">Gün</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[3] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni izin talebi" düğmesiyle açın.' })
+  @end
+@end

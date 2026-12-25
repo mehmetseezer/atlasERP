@@ -1,0 +1,36 @@
+{{-- İnsan kaynakları · İzin hak edişleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İzin hak edişleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni izin hak edişi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(calculate ? [{ caption: 'Hesaplama', items: [{ text: 'Hak edişleri hesapla', icon: 'ti ti-calendar-stats', type: 'submit', form: 'calculate-form' }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'İzin hak edişleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin hak edişleri' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @include('hr::partials/_messages')
+  @if(calculate)
+    <form id="calculate-form" method="POST" action="{{ calculate }}" data-turbo="false">{{ csrfField() }}</form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Personel</th>
+        <th scope="col">İzin türü</th>
+        <th scope="col">Hak ediş tarihi</th>
+        <th scope="col" class="ax-num">Gün</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col" class="ax-num">Kıdem yılı</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-stats', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni izin hak edişi" düğmesiyle açın.' })
+  @end
+@end

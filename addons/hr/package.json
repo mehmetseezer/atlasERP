@@ -1,0 +1,16 @@
+{
+  "name": "@atlas/addon-hr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personel, istihdam, departman, izin ve işten çıkış",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

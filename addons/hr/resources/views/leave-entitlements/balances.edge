@@ -1,0 +1,31 @@
+{{-- İnsan kaynakları · Yıllık izin bakiyeleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'İzin bakiyeleri', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'İzin bakiyeleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin bakiyeleri' }], meta: [{ text: rows.length + ' personel' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sicil no</th>
+        <th scope="col">Ad soyad</th>
+        <th scope="col">İşe giriş</th>
+        <th scope="col" class="ax-num">Hak edilen (gün)</th>
+        <th scope="col" class="ax-num">Kullanılan (gün)</th>
+        <th scope="col" class="ax-num">Onay bekleyen (gün)</th>
+        <th scope="col" class="ax-num">Kalan (gün)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.employee(r.id) }}">{{ r.cells[0] }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+          <td class="ax-num">{{ r.cells[6] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-stats', title: 'Çalışan personel yok', description: 'Personelin istihdam dönemi başlatılınca bakiyesi burada görünür.' })
+  @end
+@end
