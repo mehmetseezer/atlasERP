@@ -1,0 +1,32 @@
+{{-- Filo · Km okuması kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Km okuması' : 'Yeni km okuması', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Km okumaları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Km okuması' })
+          @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: values.vehicleId, error: err('vehicleId'), required: true, options: options.vehicleId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })
+          @!component('ui::components/datepicker', { name: 'readOn', label: 'Okuma tarihi', value: values.readOn, error: err('readOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'value', label: 'Km göstergesi', value: values.value, error: err('value'), required: true, hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'replaced', value: 'true', checked: values.replaced === 'true', label: 'Sayaç değişti ya da sıfırlandı', disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'totalKm', label: 'Toplam km', value: system.totalKm, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'source', label: 'Kaynak', value: system.source, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sourceId', label: 'Kaynak kayıt', value: system.sourceId, readonly: true })
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

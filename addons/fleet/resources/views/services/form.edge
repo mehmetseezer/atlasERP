@@ -1,0 +1,46 @@
+{{-- Filo · Servis kaydı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Servis kaydı' : 'Yeni servis kaydı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(bill && (bill.action || bill.open) ? [{ caption: 'Fatura', items: [...(bill.open ? [{ text: 'Satıcı faturasını aç', icon: 'ti ti-file-invoice', href: bill.open }] : []), ...(bill.action ? [{ text: 'Satıcı faturası taslağı', icon: 'ti ti-file-plus', type: 'submit', form: 'bill-form', attributes: { title: 'Kaydedilmiş tutar ve tedarikçiyle finansta taslak açar' } }] : [])] }] : [])]
+  })
+  @if(bill && bill.action)
+    <form id="bill-form" method="POST" action="{{ bill.action }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Servisler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Servis kaydı' })
+          @!component('ui::components/input', { name: 'number', label: 'Kayıt no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: values.vehicleId, error: err('vehicleId'), required: true, options: options.vehicleId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })
+          @!component('ui::components/select', { name: 'typeId', label: 'Servis türü', value: values.typeId, error: err('typeId'), required: true, options: options.typeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'doneOn', label: 'Tarih', value: values.doneOn, error: err('doneOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'odometer', label: 'Km göstergesi', value: values.odometer, error: err('odometer'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @if(options.vendorId)
+            @!component('ui::components/select', { name: 'vendorId', label: 'Servis carisi', value: values.vendorId, error: err('vendorId'), options: options.vendorId, searchable: true, hint: 'Satıcı faturası açmak için gerekir.', disabled: !editable })
+          @elseif(values.vendorId)
+            <input type="hidden" name="vendorId" value="{{ values.vendorId }}" />
+          @end
+          @!component('ui::components/input', { name: 'cost', label: 'Tutar, KDV dahil (TL)', value: values.cost, error: err('cost'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'nextDueKm', label: 'Sonraki servis (toplam km)', value: values.nextDueKm, error: err('nextDueKm'), hint: 'Boş bırakılırsa servis türünün aralığından bulunur', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'nextDueOn', label: 'Sonraki servis tarihi', value: values.nextDueOn, error: err('nextDueOn'), hint: 'Boş bırakılırsa servis türünün aralığından bulunur', disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'remindedOn', label: 'Hatırlatıldı', value: system.remindedOn, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Yapılan iş', value: values.description, error: err('description'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

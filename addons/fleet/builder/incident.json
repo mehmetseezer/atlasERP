@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "name": "incident",
+  "plural": "incidents",
+  "label": "Hasar ve ceza",
+  "pluralLabel": "Hasar ve cezalar",
+  "icon": "ti ti-car-crash",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "HC-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "required": true,
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "type",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "damage",
+      "options": [
+        {
+          "value": "accident",
+          "label": "Kaza"
+        },
+        {
+          "value": "damage",
+          "label": "Hasar"
+        },
+        {
+          "value": "fine",
+          "label": "Trafik cezası"
+        }
+      ]
+    },
+    {
+      "name": "occurredOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "driverId",
+      "type": "relation",
+      "label": "Sürücü",
+      "target": "driver"
+    },
+    {
+      "name": "driverUserId",
+      "type": "relation",
+      "label": "Sürücünün kullanıcısı",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "label": "Tutar (TL)",
+      "min": "0"
+    },
+    {
+      "name": "referenceNo",
+      "type": "text",
+      "label": "Tutanak no"
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "label": "Son ödeme tarihi",
+      "showWhen": {
+        "field": "type",
+        "values": [
+          "fine"
+        ]
+      }
+    },
+    {
+      "name": "chargedToDriver",
+      "type": "bool",
+      "label": "Sürücüye yansıtılacak",
+      "default": "false"
+    },
+    {
+      "name": "location",
+      "type": "text",
+      "label": "Yer"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Açıklama"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "fleet.vehicle-panel",
+      "input": "vehicleId",
+      "field": "vehicleId",
+      "title": "Hasar ve ceza"
+    },
+    {
+      "slot": "fleet.driver-panel",
+      "input": "driverId",
+      "field": "driverId",
+      "title": "Hasar ve ceza"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Hasar ve ceza raporu",
+      "date": "occurredOn",
+      "filters": [
+        "vehicleId",
+        "type",
+        "driverId",
+        "chargedToDriver"
+      ],
+      "groups": [
+        "type",
+        "vehicleId",
+        "driverId",
+        "month"
+      ],
+      "totals": [
+        "amount"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "incident-recorded",
+      "on": "create",
+      "fields": [
+        "vehicleId",
+        "type",
+        "occurredOn",
+        "driverId",
+        "amount",
+        "chargedToDriver"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "driverUserId"
+  }
+}

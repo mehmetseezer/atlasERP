@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "service-type",
+  "plural": "service-types",
+  "label": "Servis türü",
+  "pluralLabel": "Servis türleri",
+  "icon": "ti ti-tag",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "intervalKm",
+      "type": "int",
+      "label": "Kaç km sonra tekrarlanır",
+      "min": "1",
+      "max": "1000000"
+    },
+    {
+      "name": "intervalMonths",
+      "type": "int",
+      "label": "Kaç ay sonra tekrarlanır",
+      "min": "1",
+      "max": "120"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "BAKIM",
+      "name": "Periyodik bakım",
+      "intervalKm": "15000",
+      "intervalMonths": "12",
+      "active": "true"
+    },
+    {
+      "code": "LASTIK",
+      "name": "Lastik değişimi",
+      "intervalMonths": "6",
+      "active": "true"
+    },
+    {
+      "code": "FREN",
+      "name": "Fren bakımı",
+      "active": "true"
+    },
+    {
+      "code": "AKU",
+      "name": "Akü değişimi",
+      "active": "true"
+    },
+    {
+      "code": "ONARIM",
+      "name": "Onarım",
+      "active": "true"
+    }
+  ]
+}

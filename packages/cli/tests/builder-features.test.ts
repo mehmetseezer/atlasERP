@@ -105,6 +105,27 @@ describe('görünüm ve otomasyon', () => {
     expect(() => updateEntityFrom({ root: w.root, module: 'servis', definition: open })).toThrow(/kendi kayıtları kuralı/)
   })
 
+  it('salt okunur sahip: komut girdisinde yoktur, sahipsiz kayıt herkese açılmaz', () => {
+    const w = workspace()
+    const definition: EntityDefinition = {
+      version: 1,
+      name: 'car',
+      label: 'Araç',
+      pluralLabel: 'Araçlar',
+      fields: [
+        { name: 'name', type: 'text', required: true, label: 'Ad' },
+        { name: 'driverId', type: 'relation', label: 'Sürücü', target: 'base.user', readOnly: true },
+      ],
+      ownership: { field: 'driverId' },
+    }
+    makeEntityFrom({ root: w.root, module: 'servis', definition }).apply()
+    const app = w.read('application/car.ts')
+    expect(app).not.toContain('assignOwner')
+    expect(app).not.toContain('{ driver_id: null }')
+    expect(app).toContain('{ driver_id: me }')
+    expect(w.read('presentation/http/controllers/car.controller.ts')).not.toContain('withMe')
+  })
+
   it('komut satırı --features ile aynı bölümleri alır; yanlış ad söylenir', () => {
     const { root, read } = workspace()
     const out: string[] = []

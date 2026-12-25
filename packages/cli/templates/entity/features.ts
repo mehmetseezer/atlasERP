@@ -278,25 +278,29 @@ export const ${c.camel}Teams = (t: Pick<${tables.type}, ${props.map(q).join(' | 
 export function featureHelpers(c: EntityContext): string {
   const { owner, team, links, timeline } = c.features
   const out: string[] = []
+  // Sahibini sistemin yazdığı kayıt, sahibi yokken yalnızca tümünü görenlere açıktır.
+  const unowned = !!owner && !owner.required && !owner.readOnly
   if (owner && !team)
     out.push(`
 const READ_ALL = ${q(perm(c, 'read-all'))}
 
 /**
- * Kayıt kuralı "kendi kayıtları": ${perm(c, 'read-all')} izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ * Kayıt kuralı "kendi kayıtları": ${perm(c, 'read-all')} izni olmayan kullanıcı yalnızca kendisinin${unowned ? ' ve\n * sahibi atanmamış' : ''} kayıtları${unowned ? '' : '\n *'} görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
 async function ${c.camel}Scope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<${c.pascal}Row>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
   const me = ctx.principal?.userId
-  return [${owner.required ? '' : `{ ${owner.column}: null }, `}...(me ? [{ ${owner.column}: me }] : [])]
+  return [${unowned ? `{ ${owner.column}: null }, ` : ''}...(me ? [{ ${owner.column}: me }] : [])]
 }
 /** Aynı kural, okunmuş kayıtta */
 export async function ${visibleName(c)}(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<${c.pascal}Row, ${q(owner.column)}>) => boolean> {
   const scope = await ${c.camel}Scope(ctx)
   return (row) => matchesAny<${c.pascal}Row>(scope, row)
 }
-
+${
+  owner.readOnly
+    ? ''
+    : `
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
 async function assignOwner<T extends Pick<${c.pascal}Input, ${q(owner.name)}>>(ctx: HandlerContext, input: T, before?: ${c.pascal}Row): Promise<T> {
   const me = ctx.principal?.userId
@@ -304,7 +308,8 @@ async function assignOwner<T extends Pick<${c.pascal}Input, ${q(owner.name)}>>(c
   if (!input.${owner.name}) return before && !before.${owner.column} ? input : { ...input, ${owner.name}: me }
   throw new ValidationError('Geçersiz girdi', [{ path: ${q(owner.name)}, message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
 }
-`)
+`
+}`)
   if (owner && team) out.push(teamHelpers(c, owner, team))
   out.push(guardHelpers(c))
   if (links.length) {
@@ -357,11 +362,14 @@ export const ${changesName(c)} = (before: ${c.pascal}Row, after: ${c.pascal}Row)
   return out.join('')
 }
 
+/** Sahip formdan gelir; salt okunur sahip komut girdisinde yoktur. */
+const ownedInput = (c: EntityContext) => !!c.features.owner && !c.features.owner.readOnly
+
 /** Kural hesabı satır eklemeden önce çalışır: sahip, izne bağlı alan, sonra bağlı kayıt. */
 export const prepareInput = (c: EntityContext, before = ''): string => {
   // [ara adım adı, çağrı]; son adımın sonucu `input` olur.
   const steps: Array<(given: string) => readonly [string, string]> = [
-    ...(c.features.owner ? [(v: string) => ['owned', `await assignOwner(ctx${teamsArg(c)}, ${v}${before})`] as const] : []),
+    ...(ownedInput(c) ? [(v: string) => ['owned', `await assignOwner(ctx${teamsArg(c)}, ${v}${before})`] as const] : []),
     ...(guardedInputs(c).length ? [(v: string) => ['kept', `await keepWithheld(ctx, ${v}${before})`] as const] : []),
     ...(c.features.links.length ? [(v: string) => ['linked', `await applyLinks(refs, ${v}${before})`] as const] : []),
   ]
@@ -375,7 +383,7 @@ export const prepareInput = (c: EntityContext, before = ''): string => {
     .join('')
 }
 /** Girdi önce hazırlanıyorsa işleyicinin parametresi `given` olur. */
-export const givenName = (c: EntityContext) => (c.features.owner || guardedInputs(c).length || c.features.links.length ? 'given' : 'input')
+export const givenName = (c: EntityContext) => (ownedInput(c) || guardedInputs(c).length || c.features.links.length ? 'given' : 'input')
 
 export const signalImport = (c: EntityContext): string => (hasSignals(c) ? `import { ${signalName(c)} } from './${c.name}-signals.ts'\n` : '')
 export const saveCustom = (c: EntityContext, id: string): string =>

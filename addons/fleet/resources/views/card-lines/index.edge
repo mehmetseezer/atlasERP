@@ -1,0 +1,36 @@
+{{-- Filo · Yakıt kartı ekstresi (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yakıt kartı ekstresi', active: true }],
+    groups: canCreate || importUrl ? [{ caption: 'Kayıt', items: [...(importUrl ? [{ text: 'Ekstre içe aktar', icon: 'ti ti-upload', variant: 'primary', href: importUrl }] : []), ...(canCreate ? [{ text: 'Yeni yakıt kartı satırı', icon: 'ti ti-plus', href: links.create }] : [])] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Yakıt kartı ekstresi', breadcrumbs: [{ label: 'Filo' }, { label: 'Yakıt kartı ekstresi' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Plaka</th>
+        <th scope="col">Araç</th>
+        <th scope="col">Tarih</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col" class="ax-num">Tutar, KDV dahil (TL)</th>
+        <th scope="col" class="ax-num">Km göstergesi</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-credit-card', title: 'Henüz kayıt yok', description: 'Yakıt kartı firmasından aldığınız CSV dosyasını "Ekstre içe aktar" düğmesiyle yükleyin.' })
+  @end
+@end

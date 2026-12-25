@@ -1035,7 +1035,7 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
 ${
-  c.fields.some(selfPick)
+  c.fields.some((f) => !f.readOnly && selfPick(f))
     ? `
 /** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
 const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
@@ -1327,7 +1327,7 @@ async function form(
                 f.type === 'select'
                   ? [`        ${f.name}: ${selectOptions(c, f)},`]
                   : f.type === 'relation'
-                    ? [`        ${f.name}: withCurrent(${selfPick(f) ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, ${f.readOnly ? `record?.${f.name} ?? undefined` : `values.${f.name}`}),`]
+                    ? [`        ${f.name}: withCurrent(${selfPick(f) && !f.readOnly ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, ${f.readOnly ? `record?.${f.name} ?? undefined` : `values.${f.name}`}),`]
                     : []
               )
               .join('\n')}\n      },`

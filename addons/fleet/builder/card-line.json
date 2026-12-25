@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "name": "card-line",
+  "plural": "card-lines",
+  "label": "Yakıt kartı satırı",
+  "pluralLabel": "Yakıt kartı ekstresi",
+  "icon": "ti ti-credit-card",
+  "menu": "Kayıtlar",
+  "fields": [
+    {
+      "name": "plate",
+      "type": "text",
+      "required": true,
+      "label": "Plaka"
+    },
+    {
+      "name": "vehicleId",
+      "type": "relation",
+      "label": "Araç",
+      "target": "vehicle"
+    },
+    {
+      "name": "fueledOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih"
+    },
+    {
+      "name": "liters",
+      "type": "decimal",
+      "required": true,
+      "label": "Miktar",
+      "min": "0.001"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar, KDV dahil (TL)",
+      "min": "0"
+    },
+    {
+      "name": "odometer",
+      "type": "int",
+      "label": "Km göstergesi",
+      "min": "0"
+    },
+    {
+      "name": "station",
+      "type": "text",
+      "label": "İstasyon"
+    },
+    {
+      "name": "cardNo",
+      "type": "text",
+      "label": "Yakıt kartı no"
+    },
+    {
+      "name": "receiptNo",
+      "type": "text",
+      "label": "Fiş no"
+    },
+    {
+      "name": "problem",
+      "type": "text",
+      "label": "Bekleme nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "statement",
+      "type": "text",
+      "label": "Ekstre dosyası",
+      "readOnly": true
+    },
+    {
+      "name": "fuelLogId",
+      "type": "relation",
+      "label": "Yakıt kaydı",
+      "target": "fuel-log",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "pending",
+      "label": "Bekliyor",
+      "tone": "warning"
+    },
+    {
+      "id": "posted",
+      "label": "Aktarıldı",
+      "tone": "success"
+    },
+    {
+      "id": "ignored",
+      "label": "Yok sayıldı",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "post",
+      "label": "Yakıt kaydına aktar",
+      "from": [
+        "pending"
+      ],
+      "to": "posted",
+      "ask": [
+        {
+          "field": "vehicleId",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "label": "Yok say",
+      "from": [
+        "pending"
+      ],
+      "to": "ignored"
+    },
+    {
+      "id": "reopen",
+      "label": "Yeniden beklet",
+      "from": [
+        "ignored"
+      ],
+      "to": "pending"
+    }
+  ]
+}

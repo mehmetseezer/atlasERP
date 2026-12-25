@@ -1,0 +1,76 @@
+{{-- Filo · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Filo', active: true }], groups: fuelUrl || runUrl ? [{ caption: 'İşlem', items: [...(fuelUrl ? [{ text: 'Yakıt kaydı', icon: 'ti ti-gas-station', href: fuelUrl, variant: 'primary' }] : []), ...(runUrl ? [{ text: 'Hatırlatmaları çalıştır', icon: 'ti ti-bell', type: 'submit', form: 'daily-form' }] : [])] }] : [] })
+  @if(runUrl)
+    <form id="daily-form" method="POST" action="{{ runUrl }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  @!component('ui::components/page_header', { title: 'Filo', breadcrumbs: [{ label: 'Filo' }, { label: 'Çalışma alanı' }] })
+  @include('fleet::partials/_messages')
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @if(compliance.length)
+        <section>
+          <h2 class="ax-ws__title">Süresi yaklaşan ve geçen yasal takipler</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Araç</th>
+              <th scope="col">Tür</th>
+              <th scope="col">Bitiş</th>
+              <th scope="col">Kalan</th>
+            @end
+            @each(a in compliance)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ a.href }}">{{ a.plate }}</a></td>
+                <td>{{ a.label }}</td>
+                <td style="white-space: nowrap">{{ a.date }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: a.remaining, variant: a.late ? 'danger' : 'warning' })
+                </td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+      @if(services.length)
+        <section>
+          <h2 class="ax-ws__title">Zamanı gelen servisler</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Araç</th>
+              <th scope="col">Tür</th>
+              <th scope="col">Sonraki tarih</th>
+              <th scope="col">Kalan</th>
+            @end
+            @each(a in services)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ a.href }}">{{ a.plate }}</a></td>
+                <td>{{ a.label }}</td>
+                <td style="white-space: nowrap">{{ a.date }}</td>
+                <td>
+                  @!component('ui::components/badge', { text: a.remaining, variant: a.late ? 'danger' : 'warning' })
+                </td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

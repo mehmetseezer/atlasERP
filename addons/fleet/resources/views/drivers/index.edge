@@ -1,0 +1,32 @@
+{{-- Filo · Sürücüler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Sürücüler', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni sürücü', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Sürücüler', breadcrumbs: [{ label: 'Filo' }, { label: 'Sürücüler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ad soyad</th>
+        <th scope="col">Personel</th>
+        <th scope="col">Sistem kullanıcısı</th>
+        <th scope="col">Telefon</th>
+        <th scope="col">Ehliyet sınıfı</th>
+        <th scope="col">Ehliyet geçerlilik bitişi</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-steering-wheel', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni sürücü" düğmesiyle açın.' })
+  @end
+@end

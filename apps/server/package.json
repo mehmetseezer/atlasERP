@@ -19,6 +19,7 @@
     "@atlas/addon-assets": "*",
     "@atlas/addon-crm": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-fleet": "*",
     "@atlas/addon-helpdesk": "*",
     "@atlas/addon-hr": "*",
     "@atlas/addon-maintenance": "*",

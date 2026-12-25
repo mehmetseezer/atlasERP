@@ -1,0 +1,17 @@
+{{-- Filo · Sürücü atamaları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Başlangıç</th>
+    <th scope="col" class="ax-num">Başlangıç km</th>
+    <th scope="col">Bitiş</th>
+    <th scope="col" class="ax-num">Bitiş km</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/fleet/assignments/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td class="ax-num">{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td class="ax-num">{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

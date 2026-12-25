@@ -1,0 +1,20 @@
+{
+  "name": "@atlas/addon-fleet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Araç, sürücü, yakıt, yasal takip, servis ve gider takibi",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-assets": "*",
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-finance": "*",
+    "@atlas/addon-hr": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

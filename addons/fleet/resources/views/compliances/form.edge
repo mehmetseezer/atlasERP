@@ -1,0 +1,43 @@
+{{-- Filo · Yasal takip kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Yasal takip' : 'Yeni yasal takip', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Yasal takip', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yasal takip' })
+          @!component('ui::components/input', { name: 'number', label: 'Kayıt no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: values.vehicleId, error: err('vehicleId'), required: true, options: options.vehicleId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, error: err('type'), required: true, options: options.type, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, error: err('validFrom'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş (MTV: son ödeme)', value: values.validTo, error: err('validTo'), disabled: !editable })
+          <fieldset class="ax-when" data-when="type" data-when-in="traffic_insurance,casco" {{ ['traffic_insurance','casco'].includes(String(values.type || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'policyNo', label: 'Poliçe no', value: values.policyNo, error: err('policyNo'), readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="type" data-when-in="traffic_insurance,casco" {{ ['traffic_insurance','casco'].includes(String(values.type || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'insurer', label: 'Sigorta şirketi', value: values.insurer, error: err('insurer'), readonly: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: 'amount', label: 'Tutar (TL)', value: values.amount, error: err('amount'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          <fieldset class="ax-when" data-when="type" data-when-in="mtv" {{ ['mtv'].includes(String(values.type || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/datepicker', { name: 'paidOn', label: 'Ödeme tarihi', value: values.paidOn, error: err('paidOn'), disabled: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: '', id: 'remindedDays', label: 'Son hatırlatma (gün kala)', value: system.remindedDays, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

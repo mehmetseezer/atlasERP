@@ -1,0 +1,31 @@
+{{-- Filo · Sürücü ataması kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Sürücü ataması' : 'Yeni sürücü ataması', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Sürücü atamaları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('fleet::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Sürücü ataması' })
+          @!component('ui::components/select', { name: 'vehicleId', label: 'Araç', value: values.vehicleId, error: err('vehicleId'), required: true, options: options.vehicleId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'driverId', label: 'Sürücü', value: values.driverId, error: err('driverId'), required: true, options: options.driverId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })
+          @!component('ui::components/datepicker', { name: 'startsOn', label: 'Başlangıç', value: values.startsOn, error: err('startsOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'startKm', label: 'Başlangıç km', value: values.startKm, error: err('startKm'), required: true, hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'endsOn', label: 'Bitiş', value: values.endsOn, error: err('endsOn'), disabled: !editable })
+          @!component('ui::components/input', { name: 'endKm', label: 'Bitiş km', value: values.endKm, error: err('endKm'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end
