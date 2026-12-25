@@ -2,6 +2,7 @@
  * Alpine.data('atlasDatePicker') — Türkçe takvim açılır paneli (ui::components/datepicker).
  * Değer ISO tarih (YYYY-MM-DD) olarak tutulur ve yerel saatle işlenir; UTC kayması olmaz.
  */
+import { anchorStyle, isScrolledAway } from '../lib/anchor.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
@@ -68,13 +69,11 @@ export function registerDatePicker(Alpine) {
 
       reposition() {
         if (!this.open || !this.$refs.trigger) return
+        if (isScrolledAway(this.$refs.trigger)) return this.close(false)
         const r = cssRect(this.$refs.trigger)
         const vp = cssViewport()
-        const height = 340
-        const openUp = vp.height - r.bottom < height && r.top > height
-        const top = openUp ? Math.max(8, r.top - height - 4) : r.bottom + 4
         const left = Math.min(r.left, vp.width - 296)
-        this.panelStyle = `position:fixed;top:${top}px;left:${Math.max(8, left)}px;z-index:90;`
+        this.panelStyle = `${anchorStyle(r, vp, 340)}left:${Math.max(8, left)}px;`
       },
 
       toggle() {
@@ -82,10 +81,10 @@ export function registerDatePicker(Alpine) {
         if (this.open) this.$nextTick(() => this.reposition())
       },
 
-      close() {
+      close(refocus = true) {
         if (!this.open) return
         this.open = false
-        this.$refs.trigger?.focus()
+        if (refocus) this.$refs.trigger?.focus()
       },
 
       pick(iso) {

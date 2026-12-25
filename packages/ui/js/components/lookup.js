@@ -2,6 +2,7 @@
  * Alpine.data('atlasLookup') — arama destekli seçim (ui::components/select, searchable: true).
  * Panel body'ye taşınır ve tetikleyicinin konumuna göre sabitlenir; ok tuşları, Enter ve Escape çalışır.
  */
+import { anchorStyle, isScrolledAway } from '../lib/anchor.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
 export function registerLookup(Alpine) {
@@ -33,11 +34,9 @@ export function registerLookup(Alpine) {
     reposition() {
       if (!this.open || !this.$refs.trigger) return
       const box = this.$refs.trigger.closest('.ax-input') || this.$refs.trigger
+      if (isScrolledAway(box)) return this.close(false)
       const r = cssRect(box)
-      const height = 288
-      const openUp = cssViewport().height - r.bottom < height && r.top > height
-      const top = openUp ? Math.max(8, r.top - height - 4) : r.bottom + 4
-      this.panelStyle = `position:fixed;top:${top}px;left:${r.left}px;width:${r.width}px;z-index:90;`
+      this.panelStyle = `${anchorStyle(r, cssViewport(), 288)}left:${r.left}px;width:${r.width}px;`
     },
 
     openPanel() {
@@ -45,7 +44,7 @@ export function registerLookup(Alpine) {
       this.active = Math.max(0, this.filtered.findIndex((o) => o.value === this.selected))
       this.$nextTick(() => {
         this.reposition()
-        this.$refs.search?.focus()
+        this.$refs.search?.focus({ preventScroll: true })
       })
     },
 
@@ -54,11 +53,12 @@ export function registerLookup(Alpine) {
       else this.openPanel()
     },
 
-    close() {
+    /** Kutu kaydırılıp gözden çıktığında odak geri verilmez; verilirse sayfa kutuya geri sıçrar. */
+    close(refocus = true) {
       if (!this.open) return
       this.open = false
       this.query = ''
-      this.$refs.trigger?.focus()
+      if (refocus) this.$refs.trigger?.focus()
     },
 
     move(step) {

@@ -1452,6 +1452,8 @@ a.ax-kpi:hover,
   color: var(--ax-danger);
 }
 .ax-lookup__panel {
+  display: flex;
+  flex-direction: column;
   background: var(--ax-surface);
   border: 1px solid var(--ax-border);
   border-radius: var(--ax-r-md);
@@ -1459,10 +1461,12 @@ a.ax-kpi:hover,
   overflow: hidden;
 }
 .ax-lookup__search {
+  flex: none;
   padding: 8px;
   border-bottom: 1px solid var(--ax-border);
 }
 .ax-lookup__list {
+  min-height: 0;
   max-height: 232px;
   overflow-y: auto;
   padding: 4px;
@@ -2695,6 +2699,7 @@ a.ax-pager__page:hover {
 /* ── Tarih seçici takvimi ──────────────────────────────── */
 .ax-calendar {
   width: 288px;
+  overflow-y: auto;
   padding: 12px;
   background: var(--ax-surface);
   border: 1px solid var(--ax-border);

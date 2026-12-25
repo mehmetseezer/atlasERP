@@ -26,7 +26,7 @@
 <div class="ax-field {{ customClass }}"
   @if(searchable)
     x-data="atlasLookup({ value: {{ JSON.stringify(value) }}, options: {{ JSON.stringify(options.map((opt) => ({ value: String(typeof opt === 'object' ? opt.value : opt), label: String(typeof opt === 'object' ? opt.label : opt), sublabel: typeof opt === 'object' && opt.sublabel ? String(opt.sublabel) : '', disabled: typeof opt === 'object' && !!opt.disabled }))) }} })"
-    x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window="reposition()"
+    x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window.capture="reposition()"
   @end
 >
   @if(label)
