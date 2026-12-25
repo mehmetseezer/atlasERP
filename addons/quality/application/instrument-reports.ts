@@ -6,7 +6,8 @@ import {
   ExportInstruments,
   type InstrumentDto,
 } from '../contracts/index.ts'
-import { toInstrument, type InstrumentRow } from './instrument.ts'
+import { toInstrument } from './instrument.ts'
+import type { InstrumentRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.instrument.export' } as const
 

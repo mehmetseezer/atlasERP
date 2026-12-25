@@ -4,17 +4,7 @@
  */
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type AqlTableLineDto, type AqlTableLineInput } from '../contracts/index.ts'
-
-export type AqlTableLineRow = {
-  id: string
-  company_id: string
-  aql_table_id: string
-  sequence: number
-  lot_from: number
-  lot_to: number | null
-  sample_size: number
-  accept_number: number
-}
+import type { AqlTableLineRow } from './rows.ts'
 
 const MAX_LINES = 500
 

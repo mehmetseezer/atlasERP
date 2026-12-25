@@ -30,36 +30,10 @@ import {
   type PlanInput,
 } from '../contracts/index.ts'
 import { planProblems } from '../domain/plan.ts'
-import {
-  findPlanLines,
-  readPlanLines,
-  savePlanLines,
-  type PlanLineRow,
-} from './plan-line.ts'
-
-export type PlanRow = {
-  id: string
-  company_id: string
-  code: string
-  name: string
-  trigger: string
-  product_id: string | null
-  category_id: string | null
-  supplier_id: string | null
-  workcenter_id: string
-  sampling: string
-  sample_value: string | null
-  aql_table_id: string | null
-  blocks_shipment: number
-  inspector_id: string | null
-  reject_notify_id: string | null
-  certificate_no: string
-  notes: string
-  active: number
-  version: number
-  created_at: string
-  updated_at: string
-}
+import { findPlanLines, readPlanLines, savePlanLines } from './plan-line.ts'
+import type { QualityDeps } from './deps.ts'
+import { assertOnlyPlan } from './plan-match.ts'
+import type { PlanLineRow, PlanRow } from './rows.ts'
 
 const READ = { permission: 'quality.plan.read' } as const
 const CREATE = { permission: 'quality.plan.create' } as const
@@ -121,6 +95,9 @@ export function readPlanInput(r: InputReader): PlanInput {
     sampleValue: ['fixed', 'percent'].includes(sampling ?? ''),
     aqlTableId: ['aql'].includes(sampling ?? ''),
   }
+  if (productId && categoryId) r.issues.push({ path: 'categoryId', message: 'ürün ya da kategoriden yalnızca birini seçin' })
+  if (trigger && trigger !== 'manual' && !productId && !categoryId) r.issues.push({ path: 'productId', message: 'ürün ya da kategori seçin' })
+  if (sampling === 'percent' && Number(sampleValue) > 100) r.issues.push({ path: 'sampleValue', message: 'en çok 100' })
   if (shown.sampleValue && !sampleValue) r.issues.push({ path: 'sampleValue', message: 'zorunlu' })
   if (shown.aqlTableId && !aqlTableId) r.issues.push({ path: 'aqlTableId', message: 'zorunlu' })
   return {
@@ -265,7 +242,8 @@ export function planQueryHandlers(table: ScopedTable<PlanRow>, lines: ScopedTabl
   return [list, page, get]
 }
 
-export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTable<PlanLineRow>, refs: PlanRefs) {
+export function planCommandHandlers(deps: QualityDeps, refs: PlanRefs) {
+  const { plans: table, planLines: lines } = deps.t
   const create: CommandHandlerRegistration<PlanDocumentInput, PlanDetailDto> = {
     command: CreatePlan,
     access: CREATE,
@@ -279,6 +257,7 @@ export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTa
       await assertUnique(table, input.code)
       await assertRefs(refs, input)
       assertComplete(input.lines)
+      await assertOnlyPlan(deps, columnsOf(input))
       const now = ctx.now().toISOString()
       const row: PlanRow = {
         id: ctx.newId(),
@@ -313,6 +292,7 @@ export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTa
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       assertComplete(input.lines)
+      await assertOnlyPlan(deps, columnsOf(input), before.id)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       await savePlanLines(lines, ctx, before.id, input.lines)

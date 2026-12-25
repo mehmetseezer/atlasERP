@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetNcrCustomFields, GetNcrTimeline, type NcrTimelineItem } from '../contracts/index.ts'
-import { type NcrRow } from './ncr.ts'
+import type { NcrRow } from './rows.ts'
 
 const READ = { permission: 'quality.ncr.read' } as const
 const RESOURCE = 'quality.ncr'

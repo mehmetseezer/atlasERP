@@ -44,7 +44,7 @@ export const readQty = (r: InputReader) => {
   return qty
 }
 
-function readLots(r: InputReader, input: unknown): { lots?: ProductionLot[] } {
+export function readLots(r: InputReader, input: unknown): { lots?: ProductionLot[] } {
   const raw = (input as { lots?: unknown } | null)?.lots
   if (raw === undefined) return {}
   if (!Array.isArray(raw)) {

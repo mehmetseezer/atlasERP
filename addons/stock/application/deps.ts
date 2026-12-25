@@ -15,6 +15,8 @@ export const SETTINGS = { permission: 'stock.settings.manage' } as const
 export const ORDER_REQUEST = { permission: 'stock.order.request' } as const
 /** İş emrinin malzeme çıkışı, mamul girişi ve malzeme maliyeti */
 export const PRODUCTION_POST = { permission: 'stock.production.post' } as const
+/** Kalite kararının karantinaya alma, serbest bırakma ve hurda hareketi */
+export const QUARANTINE_POST = { permission: 'stock.quarantine.post' } as const
 export const VALUATION_READ = { permission: 'stock.valuation.read' } as const
 export const VALUATION_CLOSE = { permission: 'stock.valuation.close' } as const
 export const TRANSFER = {

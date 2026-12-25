@@ -143,6 +143,7 @@
     "stock.transfer.cancel",
     "stock.order.request",
     "stock.production.post",
+    "stock.quarantine.post",
     "stock.valuation.read",
     "stock.valuation.close",
     "stock.warehouse.manage",

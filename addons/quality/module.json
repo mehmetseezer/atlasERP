@@ -74,6 +74,14 @@
       {
         "name": "quality_ncrs",
         "scope": "company"
+      },
+      {
+        "name": "quality_inspection_characteristics",
+        "scope": "company"
+      },
+      {
+        "name": "quality_inspection_results",
+        "scope": "company"
       }
     ]
   },
@@ -94,9 +102,18 @@
       {
         "name": "quality.ncr-opened.v1",
         "realtime": false
+      },
+      {
+        "name": "quality.supplier-score-updated.v1",
+        "realtime": false
       }
     ],
-    "subscribes": []
+    "subscribes": [
+      "stock.receipt-done.v1",
+      "stock.delivery-requested.v1",
+      "stock.transfer-cancelled.v1",
+      "manufacturing.operation-done.v1"
+    ]
   },
   "permissions": [
     "quality.workspace.read",

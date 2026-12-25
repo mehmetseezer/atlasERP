@@ -2,15 +2,7 @@ import type { RegisterContext } from '@atlas/sdk'
 import type { QualityTables } from '../application/tables.ts'
 import type { SettingsRow } from '../application/settings.ts'
 import type { NcrTypeRow } from '../application/ncr-type.ts'
-import type { AqlTableRow } from '../application/aql-table.ts'
-import type { AqlTableLineRow } from '../application/aql-table-line.ts'
-import type { InstrumentRow } from '../application/instrument.ts'
-import type { PlanRow } from '../application/plan.ts'
-import type { PlanLineRow } from '../application/plan-line.ts'
-import type { InspectionRow } from '../application/inspection.ts'
-import type { CapaRow } from '../application/capa.ts'
-import type { CapaActionRow } from '../application/capa-action.ts'
-import type { NcrRow } from '../application/ncr.ts'
+import type { AqlTableLineRow, AqlTableRow, CapaActionRow, CapaRow, CharacteristicRow, InspectionRow, InstrumentRow, NcrRow, PlanLineRow, PlanRow, ResultRow } from '../application/rows.ts'
 // atlas:row-imports
 
 export function qualityTables(data: RegisterContext['data']): QualityTables {
@@ -26,6 +18,8 @@ export function qualityTables(data: RegisterContext['data']): QualityTables {
     capas: data.table<CapaRow>('quality_capas'),
     capaActions: data.table<CapaActionRow>('quality_capa_actions'),
     ncrs: data.table<NcrRow>('quality_ncrs'),
+    characteristics: data.table<CharacteristicRow>('quality_inspection_characteristics'),
+    results: data.table<ResultRow>('quality_inspection_results'),
     // atlas:tables
   }
 }

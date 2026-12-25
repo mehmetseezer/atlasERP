@@ -12,7 +12,8 @@ import {
   type InspectionReportId,
   type InspectionReportInput,
 } from '../contracts/index.ts'
-import { toInspection, type InspectionRow } from './inspection.ts'
+import { toInspection } from './inspection.ts'
+import type { InspectionRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.inspection.export' } as const
 const REPORT = { permission: 'quality.inspection.report' } as const

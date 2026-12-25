@@ -4,7 +4,7 @@
  */
 import { AuthorizationError } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
-import type { InstrumentRow } from './instrument.ts'
+import type { InstrumentRow } from './rows.ts'
 
 /** Yalnızca sistem kimliği çalıştırır. */
 export const SendInstrumentReminders = defineCommand<Record<string, never>, { readonly sent: number }>('quality.send-instrument-reminders.v1')

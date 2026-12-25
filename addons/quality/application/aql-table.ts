@@ -20,31 +20,16 @@ import {
   GetAqlTable,
   ListAqlTables,
   PageAqlTables,
+  LoadStandardAqlTables,
   UpdateAqlTable,
   type AqlTableDto,
   type AqlTableDetailDto,
   type AqlTableDocumentInput,
   type AqlTableInput,
 } from '../contracts/index.ts'
-import { aqlTableProblems } from '../domain/aql-table.ts'
-import {
-  findAqlTableLines,
-  readAqlTableLines,
-  saveAqlTableLines,
-  type AqlTableLineRow,
-} from './aql-table-line.ts'
-
-export type AqlTableRow = {
-  id: string
-  company_id: string
-  code: string
-  name: string
-  notes: string
-  active: number
-  version: number
-  created_at: string
-  updated_at: string
-}
+import { STANDARD_TABLES, aqlTableProblems } from '../domain/aql-table.ts'
+import { findAqlTableLines, readAqlTableLines, saveAqlTableLines } from './aql-table-line.ts'
+import type { AqlTableLineRow, AqlTableRow } from './rows.ts'
 
 const READ = { permission: 'quality.aql-table.read' } as const
 const CREATE = { permission: 'quality.aql-table.create' } as const
@@ -224,5 +209,20 @@ export function aqlTableCommandHandlers(table: ScopedTable<AqlTableRow>, lines: 
     },
   }
 
-  return [create, update, remove]
+  const loadStandard: CommandHandlerRegistration<Record<string, never>, { added: number }> = {
+    command: LoadStandardAqlTables,
+    access: CREATE,
+    async handle(_input, ctx) {
+      let added = 0
+      for (const { code, name, rows } of STANDARD_TABLES) {
+        if (await table.findOne({ code })) continue
+        const lines = rows.map(([lotFrom, lotTo, sampleSize, acceptNumber]) => ({ lotFrom, ...(lotTo === null ? {} : { lotTo }), sampleSize, acceptNumber }))
+        await create.handle({ code, name, notes: 'ISO 2859-1 tek katlı normal muayene', active: true, lines }, ctx)
+        added++
+      }
+      return { added }
+    },
+  }
+
+  return [create, update, remove, loadStandard]
 }

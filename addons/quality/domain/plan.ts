@@ -1,7 +1,9 @@
 /**
- * Kontrol planları: satır ve belge kuralları (üreten: atlas make:entity). Saf TypeScript, I/O yok.
- * İskonto, vergi, maliyet ve denge kuralı buraya yazılır; kaydetme ve durum geçişi bu işlevleri çağırır.
+ * Kontrol planları: özellik satırlarının kuralları (iskelet: atlas make:entity). Saf TypeScript, I/O yok.
  */
+
+import { QTY, parse } from './decimal.ts'
+import { optionsOf } from './measurement.ts'
 
 /** Kuralların gördüğü satır alanları */
 export interface PlanLineValues {
@@ -16,12 +18,30 @@ export interface PlanLineValues {
   readonly critical?: boolean
 }
 
-/**
- * Belge kesinleşmeden önce çalışır (her kaydetmede); boş liste belgenin uygun olduğunu söyler.
- * Denge (borç = alacak) ya da en az tutar gibi kurallar buraya eklenir.
- */
+/** "1. satır (Çap): ..." biçiminde sorunlar; boş liste planın uygun olduğunu söyler. */
 export function planProblems(lines: readonly PlanLineValues[]): string[] {
-  const problems: string[] = []
-  if (!lines.length) problems.push('En az bir satır girin.')
-  return problems
+  if (!lines.length) return ['En az bir özellik girin.']
+  return lines.flatMap((line, i) => {
+    const problem = lineProblem(line)
+    return problem ? [`${i + 1}. satır (${line.name}): ${problem}`] : []
+  })
+}
+
+function lineProblem(line: PlanLineValues): string | undefined {
+  if (line.kind === 'measure') {
+    if (!line.lowerLimit && !line.upperLimit) return 'ölçüm için alt ya da üst limit girin.'
+    const [low, mid, high] = [line.lowerLimit, line.nominal, line.upperLimit].map((x) => (x ? parse(x, QTY) : null))
+    if (low !== null && high !== null && low! > high!) return 'alt limit üst limitten büyük olamaz.'
+    if (mid !== null && ((low !== null && mid! < low!) || (high !== null && mid! > high!))) return 'hedef değer limitlerin arasında olmalı.'
+    return undefined
+  }
+  if (line.kind === 'select') {
+    const choices = optionsOf(line.choices)
+    const accepted = optionsOf(line.accepted)
+    if (choices.length < 2) return 'en az iki seçenek girin (virgülle ayırın).'
+    if (!accepted.length) return 'uygun sayılan seçeneği girin.'
+    const unknown = accepted.filter((x) => !choices.includes(x))
+    if (unknown.length) return `uygun sayılan "${unknown.join(', ')}" seçeneklerde yok.`
+  }
+  return undefined
 }

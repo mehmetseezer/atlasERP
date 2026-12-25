@@ -37,38 +37,9 @@ import {
   type CapaInput,
 } from '../contracts/index.ts'
 import { signalCapa } from './capa-signals.ts'
-
-export type CapaRow = {
-  id: string
-  company_id: string
-  number: string
-  subject: string
-  type: string
-  owner_id: string
-  due_on: string | null
-  problem: string
-  analysis_method: string
-  why1: string
-  why2: string
-  why3: string
-  why4: string
-  why5: string
-  cause_people: string
-  cause_method: string
-  cause_machine: string
-  cause_material: string
-  cause_measurement: string
-  cause_environment: string
-  root_cause: string
-  check_on: string | null
-  effective: string | null
-  check_note: string
-  closed_on: string | null
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+import type { QualityDeps } from './deps.ts'
+import { applyCapaStep, openNcrCapaHandler } from './capa-flow.ts'
+import type { CapaRow } from './rows.ts'
 
 const READ = { permission: 'quality.capa.read' } as const
 const CREATE = { permission: 'quality.capa.create' } as const
@@ -284,10 +255,11 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<CapaRow>,
+  deps: QualityDeps,
   command: CommandHandlerRegistration<StepInput, CapaDto>['command'],
   id: (typeof CapaMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, CapaDto> {
+  const table = deps.t.capas
   const step = CapaMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -307,7 +279,8 @@ function transition(
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       const current = { ...before, ...input.asked }
       assertFilled(current, id)
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const effects = await applyCapaStep(deps, ctx, id, before, input.asked ?? {})
+      const patch = { ...input.asked, ...effects, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: CapaRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, capaChanges(before, after))
@@ -357,7 +330,8 @@ export function capaQueryHandlers(table: ScopedTable<CapaRow>) {
   return [list, page, get]
 }
 
-export function capaCommandHandlers(table: ScopedTable<CapaRow>, refs: CapaRefs) {
+export function capaCommandHandlers(deps: QualityDeps, refs: CapaRefs) {
+  const table = deps.t.capas
   const create: CommandHandlerRegistration<CapaInput, CapaDto> = {
     command: CreateCapa,
     access: CREATE,
@@ -444,5 +418,5 @@ export function capaCommandHandlers(table: ScopedTable<CapaRow>, refs: CapaRefs)
     },
   }
 
-  return [create, update, remove, transition(table, AnalyzeCapa, 'analyze'), transition(table, ActCapa, 'act'), transition(table, VerifyCapa, 'verify'), transition(table, CloseCapa, 'close'), transition(table, ReopenCapa, 'reopen')]
+  return [create, update, remove, transition(deps, AnalyzeCapa, 'analyze'), transition(deps, ActCapa, 'act'), transition(deps, VerifyCapa, 'verify'), transition(deps, CloseCapa, 'close'), transition(deps, ReopenCapa, 'reopen'), openNcrCapaHandler(deps, create as never)]
 }

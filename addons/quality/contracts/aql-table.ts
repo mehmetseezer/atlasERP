@@ -45,3 +45,5 @@ export const UpdateAqlTable = defineCommand<
 >('quality.update-aql-table.v1')
 /** İzin: quality.aql-table.delete */
 export const DeleteAqlTable = defineCommand<{ readonly id: string }, void>('quality.delete-aql-table.v1')
+/** İzin: quality.aql-table.create. AQL 1,0, 2,5 ve 4,0 tablolarını (ISO 2859-1, seviye II, normal) ekler; kodu kayıtlı olan atlanır. */
+export const LoadStandardAqlTables = defineCommand<Record<string, never>, { readonly added: number }>('quality.load-standard-aql-tables.v1')

@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetInspectionCustomFields, GetInspectionTimeline, type InspectionTimelineItem } from '../contracts/index.ts'
-import { type InspectionRow } from './inspection.ts'
+import type { InspectionRow } from './rows.ts'
 
 const READ = { permission: 'quality.inspection.read' } as const
 const RESOURCE = 'quality.inspection'

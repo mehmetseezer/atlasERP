@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  localDate,
   matchesAny,
   openStates,
   pageInput,
@@ -34,22 +35,9 @@ import {
   type CapaActionInput,
 } from '../contracts/index.ts'
 import { signalCapaAction } from './capa-action-signals.ts'
-
-export type CapaActionRow = {
-  id: string
-  company_id: string
-  subject: string
-  capa_id: string
-  owner_id: string
-  due_on: string
-  notes: string
-  done_on: string | null
-  evidence: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+import { assertCapaTakesActions } from './capa-flow.ts'
+import type { QualityDeps } from './deps.ts'
+import type { CapaActionRow } from './rows.ts'
 
 const READ = { permission: 'quality.capa-action.read' } as const
 const CREATE = { permission: 'quality.capa-action.create' } as const
@@ -181,10 +169,11 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<CapaActionRow>,
+  deps: QualityDeps,
   command: CommandHandlerRegistration<StepInput, CapaActionDto>['command'],
   id: (typeof CapaActionMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, CapaActionDto> {
+  const table = deps.t.capaActions
   const step = CapaActionMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -202,7 +191,8 @@ function transition(
       if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      if (id === 'reopen') await assertCapaTakesActions(deps, before.capa_id)
+      const patch = { ...input.asked, done_on: id === 'complete' ? localDate(ctx.now()) : null, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: CapaActionRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, capaActionChanges(before, after))
@@ -252,7 +242,8 @@ export function capaActionQueryHandlers(table: ScopedTable<CapaActionRow>) {
   return [list, page, get]
 }
 
-export function capaActionCommandHandlers(table: ScopedTable<CapaActionRow>, refs: CapaActionRefs) {
+export function capaActionCommandHandlers(deps: QualityDeps, refs: CapaActionRefs) {
+  const table = deps.t.capaActions
   const create: CommandHandlerRegistration<CapaActionInput, CapaActionDto> = {
     command: CreateCapaAction,
     access: CREATE,
@@ -264,6 +255,7 @@ export function capaActionCommandHandlers(table: ScopedTable<CapaActionRow>, ref
     },
     async handle(given, ctx) {
       const input = await assignOwner(ctx, given)
+      await assertCapaTakesActions(deps, input.capaId)
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
       const now = ctx.now().toISOString()
       const row: CapaActionRow = {
@@ -300,6 +292,7 @@ export function capaActionCommandHandlers(table: ScopedTable<CapaActionRow>, ref
       if (!before || !(await visibleCapaAction(ctx))(before)) throw new NotFoundError('DÖF aksiyonu bulunamadı.')
       assertEditable(before)
       const input = await assignOwner(ctx, given, before)
+      await assertCapaTakesActions(deps, input.capaId)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
@@ -335,5 +328,5 @@ export function capaActionCommandHandlers(table: ScopedTable<CapaActionRow>, ref
     },
   }
 
-  return [create, update, remove, transition(table, CompleteCapaAction, 'complete'), transition(table, ReopenCapaAction, 'reopen')]
+  return [create, update, remove, transition(deps, CompleteCapaAction, 'complete'), transition(deps, ReopenCapaAction, 'reopen')]
 }

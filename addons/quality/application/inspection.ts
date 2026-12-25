@@ -11,6 +11,7 @@ import {
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -35,38 +36,11 @@ import {
   type InspectionInput,
 } from '../contracts/index.ts'
 import { signalInspection } from './inspection-signals.ts'
-
-export type InspectionRow = {
-  id: string
-  company_id: string
-  number: string
-  plan_id: string
-  variant_id: string
-  lot_no: string
-  qty_received: string
-  supplier_id: string | null
-  warehouse_id: string
-  inspector_id: string | null
-  notes: string
-  trigger: string | null
-  source_type: string
-  source_id: string
-  source_no: string
-  blocks_shipment: number
-  held: number
-  serials: string
-  sample_size: number | null
-  accept_number: number | null
-  qty_accepted: string | null
-  qty_rejected: string | null
-  rejected_serials: string
-  decided_on: string | null
-  decision_note: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+import type { QualityDeps } from './deps.ts'
+import { applyInspectionStep, holdInspectionHandler } from './inspection-flow.ts'
+import { clearSheet, copyCharacteristics, hasResults, planSample } from './inspection-sheet.ts'
+import type { InspectionRow, PlanRow } from './rows.ts'
+import { publishSupplierScore } from './supplier-scores.ts'
 
 const READ = { permission: 'quality.inspection.read' } as const
 const CREATE = { permission: 'quality.inspection.create' } as const
@@ -214,8 +188,8 @@ const ASKED: Partial<Record<(typeof InspectionMachine.transitions)[number]['id']
   'reject': (r) => {
     const qtyRejected = r.text('qtyRejected', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
     r.range('qtyRejected', qtyRejected, { min: '0.001' })
-const rejectedSerials = r.text('rejectedSerials', { max: 2000 }) ?? ''
-const decisionNote = r.text('decisionNote', { max: 2000 }) ?? ''
+    const rejectedSerials = r.text('rejectedSerials', { max: 20_000 }) ?? ''
+    const decisionNote = r.text('decisionNote', { max: 2000 }) ?? ''
     return {
       qty_rejected: qtyRejected as string,
       ...(r.has('rejectedSerials') ? { rejected_serials: rejectedSerials } : {}),
@@ -232,10 +206,11 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<InspectionRow>,
+  deps: QualityDeps,
   command: CommandHandlerRegistration<StepInput, InspectionDto>['command'],
   id: (typeof InspectionMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, InspectionDto> {
+  const table = deps.t.inspections
   const step = InspectionMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -253,11 +228,13 @@ function transition(
       if (!before) throw new NotFoundError('Muayene bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const effects = await applyInspectionStep(deps, ctx, id, { ...before, ...input.asked })
+      const patch = { ...input.asked, ...effects, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: InspectionRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, inspectionChanges(before, after))
       await signalInspection(ctx, id, toInspection(after), toInspection(before))
+      await publishSupplierScore(deps, ctx, after)
       return toInspection(after)
     },
   }
@@ -303,7 +280,55 @@ export function inspectionQueryHandlers(table: ScopedTable<InspectionRow>) {
   return [list, page, get]
 }
 
-export function inspectionCommandHandlers(table: ScopedTable<InspectionRow>, refs: InspectionRefs) {
+type NewInspection = Pick<
+  InspectionRow,
+  | 'plan_id' | 'variant_id' | 'lot_no' | 'qty_received' | 'supplier_id' | 'warehouse_id' | 'inspector_id' | 'notes'
+  | 'trigger' | 'source_type' | 'source_id' | 'source_no' | 'blocks_shipment' | 'held' | 'serials'
+>
+
+/** Muayeneyi planın özellikleri ve numune sayısıyla açar; elle ve olaydan açılan muayene aynı yoldan geçer. */
+export async function insertInspection(deps: QualityDeps, ctx: HandlerContext, plan: PlanRow, values: Omit<NewInspection, 'plan_id'>): Promise<InspectionRow> {
+  const sample = await planSample(deps, plan, values.qty_received)
+  const now = ctx.now().toISOString()
+  const row: InspectionRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(InspectionSequence.code),
+    ...values,
+    plan_id: plan.id,
+    sample_size: sample.sampleSize,
+    accept_number: sample.acceptNumber,
+    qty_accepted: null,
+    qty_rejected: null,
+    rejected_serials: '',
+    decided_on: null,
+    decision_note: '',
+    status: InspectionMachine.initial,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.inspections.insert(row)
+  await copyCharacteristics(deps, ctx, row.id, plan.id)
+  ctx.audit.resource(RESOURCE, row.id)
+  await signalInspection(ctx, 'create', toInspection(row))
+  return row
+}
+
+/** Karantinadaki ya da belgeden açılan muayenenin malı belgeden gelir; ölçüm girildikten sonra plan ve miktar değişmez. */
+async function assertSameParty(deps: QualityDeps, before: InspectionRow, next: ReturnType<typeof columnsOf>) {
+  const changed = (['plan_id', 'variant_id', 'lot_no', 'qty_received', 'supplier_id', 'warehouse_id'] as const).filter((k) => next[k] !== before[k])
+  const paths = { plan_id: 'planId', variant_id: 'variantId', lot_no: 'lotNo', qty_received: 'qtyReceived', supplier_id: 'supplierId', warehouse_id: 'warehouseId' } as const
+  if (changed.length && (before.source_type || before.held === 1))
+    throw new ValidationError('Geçersiz girdi', changed.map((k) => ({ path: paths[k], message: before.source_type ? 'kaynak belgeden gelir, değiştirilemez' : 'mal karantinadayken değiştirilemez' })))
+  const measured = changed.filter((k) => k === 'plan_id' || k === 'qty_received')
+  if (measured.length && (await hasResults(deps, before.id)))
+    throw new ValidationError('Geçersiz girdi', measured.map((k) => ({ path: paths[k], message: 'ölçüm girildikten sonra değiştirilemez' })))
+  return measured.length > 0
+}
+
+export function inspectionCommandHandlers(deps: QualityDeps, refs: InspectionRefs) {
+  const table = deps.t.inspections
   const create: CommandHandlerRegistration<InspectionInput, InspectionDto> = {
     command: CreateInspection,
     access: CREATE,
@@ -315,35 +340,21 @@ export function inspectionCommandHandlers(table: ScopedTable<InspectionRow>, ref
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
-      const now = ctx.now().toISOString()
-      const row: InspectionRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(InspectionSequence.code),
-        ...columnsOf(input),
-        trigger: null,
+      const plan = (await deps.t.plans.findOne({ id: input.planId }))!
+      if (plan.active !== 1) throw new ValidationError('Geçersiz girdi', [{ path: 'planId', message: 'plan pasif' }])
+      const { plan_id: _plan, ...values } = columnsOf(input)
+      const row = await insertInspection(deps, ctx, plan, {
+        ...values,
+        inspector_id: values.inspector_id ?? plan.inspector_id,
+        trigger: 'manual',
         source_type: '',
         source_id: '',
         source_no: '',
         blocks_shipment: 0,
         held: 0,
         serials: '',
-        sample_size: null,
-        accept_number: null,
-        qty_accepted: null,
-        qty_rejected: null,
-        rejected_serials: '',
-        decided_on: null,
-        decision_note: '',
-        status: InspectionMachine.initial,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
+      })
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
-      ctx.audit.resource(RESOURCE, row.id)
-      await signalInspection(ctx, 'create', toInspection(row))
       return toInspection(row)
     },
   }
@@ -364,7 +375,12 @@ export function inspectionCommandHandlers(table: ScopedTable<InspectionRow>, ref
       if (!before) throw new NotFoundError('Muayene bulunamadı.')
       assertEditable(before)
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const next = columnsOf(input)
+      const resample = await assertSameParty(deps, before, next)
+      const plan = resample ? (await deps.t.plans.findOne({ id: next.plan_id }))! : undefined
+      if (plan && plan.id !== before.plan_id) await copyCharacteristics(deps, ctx, before.id, plan.id)
+      const sample = plan && (await planSample(deps, plan, next.qty_received))
+      const patch = { ...next, ...(sample ? { sample_size: sample.sampleSize, accept_number: sample.acceptNumber } : {}), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: InspectionRow = { ...before, ...patch, version }
@@ -387,7 +403,9 @@ export function inspectionCommandHandlers(table: ScopedTable<InspectionRow>, ref
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Muayene bulunamadı.')
       assertDeletable(row)
+      if (row.source_type || row.held === 1) throw new ConflictError('Belgeden açılan ya da malı karantinada olan muayene silinemez.')
       try {
+        await clearSheet(deps, row.id)
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
@@ -400,5 +418,5 @@ export function inspectionCommandHandlers(table: ScopedTable<InspectionRow>, ref
     },
   }
 
-  return [create, update, remove, transition(table, StartInspection, 'start'), transition(table, AcceptInspection, 'accept'), transition(table, DeviateInspection, 'deviate'), transition(table, RejectInspection, 'reject'), transition(table, CancelInspection, 'cancel')]
+  return [create, update, remove, transition(deps, StartInspection, 'start'), transition(deps, AcceptInspection, 'accept'), transition(deps, DeviateInspection, 'deviate'), transition(deps, RejectInspection, 'reject'), transition(deps, CancelInspection, 'cancel'), holdInspectionHandler(deps, toInspection)]
 }

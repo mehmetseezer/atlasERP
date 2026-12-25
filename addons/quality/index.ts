@@ -1,5 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule } from '@atlas/sdk'
 import { qualityTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -59,18 +59,27 @@ import { registerNcrPanels } from './infrastructure/adapters/ncr-panels.ts'
 import { ncrReportQueryHandlers } from './application/ncr-reports.ts'
 import { NcrOpenedV1, parseNcrOpenedV1 } from './contracts/events/ncr-opened.v1.ts'
 import { ncrExtraQueryHandlers } from './application/ncr-extras.ts'
+import { SupplierScoreUpdatedV1, parseSupplierScoreUpdatedV1 } from './contracts/events/supplier-score-updated.v1.ts'
+import { openCommandHandlers, sourceStatusHandler } from './application/inspection-open.ts'
+import { sheetCommandHandlers, sheetQueryHandlers } from './application/inspection-sheet.ts'
+import { planMatchQueryHandlers } from './application/plan-match.ts'
+import { qualityServices, type Buses } from './infrastructure/adapters/services.ts'
+import { registerSourceEvents } from './infrastructure/adapters/source-events.ts'
+import { registerStockPoints } from './infrastructure/adapters/stock-points.ts'
 // atlas:imports
 
-let queryBus: QueryBus | undefined
+let buses: Buses | undefined
 
 export default defineModule({
   register(ctx) {
     // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
-    const bus = () => {
-      if (!queryBus) throw new Error('quality modülü henüz hazır değil')
-      return queryBus
+    const bus = () => ready().queries
+    const ready = () => {
+      if (!buses) throw new Error('quality modülü henüz hazır değil')
+      return buses
     }
     const t = qualityTables(ctx.data)
+    const deps = { t, s: qualityServices(ready) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
@@ -78,13 +87,15 @@ export default defineModule({
       ...aqlTableCommandHandlers(t.aqlTables, t.aqlTableLines),
       ...instrumentCommandHandlers(t.instruments, instrumentRefs(bus)),
       ...instrumentReminderCommandHandlers(t.instruments),
-      ...planCommandHandlers(t.plans, t.planLines, planRefs(t, bus)),
-      ...inspectionCommandHandlers(t.inspections, inspectionRefs(t, bus)),
-      ...capaCommandHandlers(t.capas, capaRefs(bus)),
+      ...planCommandHandlers(deps, planRefs(t, bus)),
+      ...inspectionCommandHandlers(deps, inspectionRefs(t, bus)),
+      ...sheetCommandHandlers(deps),
+      ...openCommandHandlers(deps),
+      ...capaCommandHandlers(deps, capaRefs(bus)),
       ...capaReminderCommandHandlers(t.capas),
-      ...capaActionCommandHandlers(t.capaActions, capaActionRefs(t, bus)),
+      ...capaActionCommandHandlers(deps, capaActionRefs(t, bus)),
       ...capaActionReminderCommandHandlers(t.capaActions),
-      ...ncrCommandHandlers(t.ncrs, ncrRefs(t, bus)),
+      ...ncrCommandHandlers(deps, ncrRefs(t, bus)),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -118,6 +129,9 @@ export default defineModule({
       ...ncrPanelQueryHandlers(t.ncrs),
       ...ncrReportQueryHandlers(t.ncrs),
       ...ncrExtraQueryHandlers(t.ncrs),
+      ...planMatchQueryHandlers(deps),
+      ...sheetQueryHandlers(deps),
+      sourceStatusHandler(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -145,12 +159,14 @@ export default defineModule({
     registerNcrPanels(ctx.extensions)
     ctx.events.publish.register({ event: NcrOpenedV1, validate: parseNcrOpenedV1 })
     ctx.customFields.target({ type: 'quality.ncr', label: 'Uygunsuzluk' })
+    ctx.events.publish.register({ event: SupplierScoreUpdatedV1, validate: parseSupplierScoreUpdatedV1 })
+    registerSourceEvents(ctx.events.subscribe)
+    registerStockPoints(ctx.extensions)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
-    void t
   },
   boot(ctx) {
-    queryBus = ctx.queries
+    buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }
     ctx.logger.info('quality modülü hazır')
   },
 })

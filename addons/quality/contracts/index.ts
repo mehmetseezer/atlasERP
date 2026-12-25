@@ -19,6 +19,8 @@ export * from './capa-action.ts'
 export * from './capa-action-reports.ts'
 export * from './ncr.ts'
 export * from './ncr-reports.ts'
+export * from './measurement.ts'
 export * from './events/ncr-opened.v1.ts'
+export * from './events/supplier-score-updated.v1.ts'
 // atlas:exports
 export {}

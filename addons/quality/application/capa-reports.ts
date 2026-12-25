@@ -12,7 +12,8 @@ import {
   type CapaReportId,
   type CapaReportInput,
 } from '../contracts/index.ts'
-import { toCapa, type CapaRow } from './capa.ts'
+import { toCapa } from './capa.ts'
+import type { CapaRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.capa.export' } as const
 const REPORT = { permission: 'quality.capa.report' } as const

@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetPlanCustomFields, GetPlanTimeline, type PlanTimelineItem } from '../contracts/index.ts'
-import { type PlanRow } from './plan.ts'
+import type { PlanRow } from './rows.ts'
 
 const READ = { permission: 'quality.plan.read' } as const
 const RESOURCE = 'quality.plan'

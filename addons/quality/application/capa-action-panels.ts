@@ -4,7 +4,8 @@
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { CapaActionMachine } from '../contracts/index.ts'
-import { toCapaAction, visibleCapaAction, type CapaActionRow } from './capa-action.ts'
+import { toCapaAction, visibleCapaAction } from './capa-action.ts'
+import type { CapaActionRow } from './rows.ts'
 
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { capaId: 'capa_id' } as const

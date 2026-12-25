@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetInstrumentTimeline, type InstrumentTimelineItem } from '../contracts/index.ts'
-import { type InstrumentRow } from './instrument.ts'
+import type { InstrumentRow } from './rows.ts'
 
 const READ = { permission: 'quality.instrument.read' } as const
 const RESOURCE = 'quality.instrument'

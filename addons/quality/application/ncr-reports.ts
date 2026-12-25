@@ -12,7 +12,8 @@ import {
   type NcrReportId,
   type NcrReportInput,
 } from '../contracts/index.ts'
-import { toNcr, type NcrRow } from './ncr.ts'
+import { toNcr } from './ncr.ts'
+import type { NcrRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.ncr.export' } as const
 const REPORT = { permission: 'quality.ncr.report' } as const

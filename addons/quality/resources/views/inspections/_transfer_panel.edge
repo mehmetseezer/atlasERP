@@ -1,0 +1,23 @@
+{{-- Kalite · Stok transferi ekranında bu belgenin muayeneleri --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Muayene</th>
+    <th scope="col">Durum</th>
+    <th scope="col">Lot</th>
+    <th scope="col" class="ax-num">Miktar</th>
+    <th scope="col" class="ax-num">Kabul</th>
+    <th scope="col" class="ax-num">Ret</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/quality/inspections/{{ r.id }}">{{ r.number }}</a></td>
+      <td>
+        @!component('ui::components/badge', r.badge)
+      </td>
+      <td>{{ r.lotNo }}</td>
+      <td class="ax-num">{{ r.qtyReceived }}</td>
+      <td class="ax-num">{{ r.qtyAccepted ?? '' }}</td>
+      <td class="ax-num">{{ r.qtyRejected ?? '' }}</td>
+    </tr>
+  @end
+@end

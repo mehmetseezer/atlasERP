@@ -20,12 +20,12 @@ import {
   type TransferType,
 } from '../contracts/index.ts'
 import { COST, QTY, format, isDecimal, parse } from '../domain/decimal.ts'
-import { LOCATION_RESOURCE, ORDER_REQUEST, type StockDeps } from './deps.ts'
+import { ORDER_REQUEST, type StockDeps } from './deps.ts'
 import { reserve } from './reservations.ts'
-import type { LocationRow, TransferRow, WarehouseRow } from './rows.ts'
+import type { TransferRow, WarehouseRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { locationMap } from './stock-queries.ts'
-import { createTransfer, releaseTransfer, reserveLines, setStatus, toDto } from './transfers.ts'
+import { createTransfer, quarantineOf, releaseTransfer, reserveLines, setStatus, toDto } from './transfers.ts'
 
 type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -91,34 +91,6 @@ async function warehouseFor(deps: StockDeps, id?: string): Promise<WarehouseRow>
   const w = id ? all.find((x) => x.id === id) : (all.find((x) => x.type === 'main') ?? all[0])
   if (!w) throw new ValidationError('Geçersiz girdi', [{ path: 'warehouseId', message: id ? 'depo bulunamadı ya da pasif' : 'stok modülünde etkin depo tanımlı değil' }])
   return w
-}
-
-/** Deponun karantina lokasyonu; yoksa ana lokasyonun altına açılır. */
-async function quarantineOf(deps: StockDeps, ctx: Ctx, w: WarehouseRow): Promise<LocationRow> {
-  const found = (await deps.t.locations.find({ warehouse_id: w.id, usage: 'quarantine' }, { orderBy: [['path', 'asc']] }))[0]
-  if (found) return found
-  const now = ctx.now().toISOString()
-  const row: LocationRow = {
-    id: ctx.newId(),
-    company_id: ctx.companyId!,
-    warehouse_id: w.id,
-    parent_id: w.stock_location_id,
-    code: 'KARANTINA',
-    path: `${w.code}/KARANTINA`,
-    name: 'Karantina',
-    usage: 'quarantine',
-    system_key: 'quarantine',
-    partner_id: null,
-    is_blocked: 0,
-    barcode: '',
-    is_active: 1,
-    version: 1,
-    created_at: now,
-    updated_at: now,
-  }
-  await deps.t.locations.insert(row)
-  ctx.audit.resource(LOCATION_RESOURCE, row.id)
-  return row
 }
 
 async function existingFor(

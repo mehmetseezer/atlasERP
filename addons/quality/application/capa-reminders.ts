@@ -4,7 +4,7 @@
  */
 import { AuthorizationError } from '@atlas/kernel'
 import { defineCommand, defineJob, localDate, type CommandHandlerRegistration, type JobRegistration, type ScheduleRegistration, type ScopedTable } from '@atlas/sdk'
-import type { CapaRow } from './capa.ts'
+import type { CapaRow } from './rows.ts'
 
 /** Yalnızca sistem kimliği çalıştırır. */
 export const SendCapaReminders = defineCommand<Record<string, never>, { readonly sent: number }>('quality.send-capa-reminders.v1')

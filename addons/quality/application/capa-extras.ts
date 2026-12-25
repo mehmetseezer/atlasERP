@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCapaCustomFields, GetCapaTimeline, type CapaTimelineItem } from '../contracts/index.ts'
-import { type CapaRow } from './capa.ts'
+import type { CapaRow } from './rows.ts'
 
 const READ = { permission: 'quality.capa.read' } as const
 const RESOURCE = 'quality.capa'

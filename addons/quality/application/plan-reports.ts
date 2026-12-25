@@ -6,7 +6,8 @@ import {
   ExportPlans,
   type PlanDto,
 } from '../contracts/index.ts'
-import { toPlan, type PlanRow } from './plan.ts'
+import { toPlan } from './plan.ts'
+import type { PlanRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.plan.export' } as const
 

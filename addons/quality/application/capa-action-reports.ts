@@ -6,7 +6,8 @@ import {
   ExportCapaActions,
   type CapaActionDto,
 } from '../contracts/index.ts'
-import { toCapaAction, visibleCapaAction, type CapaActionRow } from './capa-action.ts'
+import { toCapaAction, visibleCapaAction } from './capa-action.ts'
+import type { CapaActionRow } from './rows.ts'
 
 const EXPORT = { permission: 'quality.capa-action.export' } as const
 

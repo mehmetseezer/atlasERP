@@ -2,15 +2,7 @@ import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). Üreten: atlas module:new */
 import type { SettingsRow } from './settings.ts'
 import type { NcrTypeRow } from './ncr-type.ts'
-import type { AqlTableRow } from './aql-table.ts'
-import type { AqlTableLineRow } from './aql-table-line.ts'
-import type { InstrumentRow } from './instrument.ts'
-import type { PlanRow } from './plan.ts'
-import type { PlanLineRow } from './plan-line.ts'
-import type { InspectionRow } from './inspection.ts'
-import type { CapaRow } from './capa.ts'
-import type { CapaActionRow } from './capa-action.ts'
-import type { NcrRow } from './ncr.ts'
+import type { AqlTableLineRow, AqlTableRow, CapaActionRow, CapaRow, CharacteristicRow, InspectionRow, InstrumentRow, NcrRow, PlanLineRow, PlanRow, ResultRow } from './rows.ts'
 // atlas:row-imports
 
 export interface QualityTables {
@@ -25,5 +17,7 @@ export interface QualityTables {
   capas: ScopedTable<CapaRow>
   capaActions: ScopedTable<CapaActionRow>
   ncrs: ScopedTable<NcrRow>
+  characteristics: ScopedTable<CharacteristicRow>
+  results: ScopedTable<ResultRow>
   // atlas:table-types
 }

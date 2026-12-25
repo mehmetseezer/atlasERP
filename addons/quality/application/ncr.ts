@@ -11,6 +11,7 @@ import {
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -35,37 +36,9 @@ import {
   type NcrInput,
 } from '../contracts/index.ts'
 import { signalNcr } from './ncr-signals.ts'
-
-export type NcrRow = {
-  id: string
-  company_id: string
-  number: string
-  subject: string
-  source_type: string
-  source_ref: string
-  type_id: string | null
-  severity: string
-  variant_id: string | null
-  lot_no: string
-  qty: string | null
-  supplier_id: string | null
-  customer_id: string | null
-  responsible_id: string | null
-  capa_id: string | null
-  description: string
-  inspection_id: string | null
-  warehouse_id: string
-  held: number
-  serials: string
-  disposition: string | null
-  disposition_note: string
-  cost: string | null
-  closed_on: string | null
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+import type { QualityDeps } from './deps.ts'
+import { applyNcrStep, assertSameGoods, holdNcrHandler } from './ncr-flow.ts'
+import type { NcrRow } from './rows.ts'
 
 const READ = { permission: 'quality.ncr.read' } as const
 const CREATE = { permission: 'quality.ncr.create' } as const
@@ -224,7 +197,7 @@ function assertDeletable(row: NcrRow) {
 const ASKED: Partial<Record<(typeof NcrMachine.transitions)[number]['id'], (r: InputReader) => Partial<NcrRow>>> = {
   'disposition': (r) => {
     const disposition = r.text('disposition', { required: true, pattern: /^(return|rework|scrap|use_as_is)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-const dispositionNote = r.text('dispositionNote', { max: 2000 }) ?? ''
+    const dispositionNote = r.text('dispositionNote', { max: 2000 }) ?? ''
     return {
       disposition: disposition as string,
       ...(r.has('dispositionNote') ? { disposition_note: dispositionNote } : {}),
@@ -247,10 +220,11 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<NcrRow>,
+  deps: QualityDeps,
   command: CommandHandlerRegistration<StepInput, NcrDto>['command'],
   id: (typeof NcrMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, NcrDto> {
+  const table = deps.t.ncrs
   const step = NcrMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -268,7 +242,8 @@ function transition(
       if (!before) throw new NotFoundError('Uygunsuzluk bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const effects = await applyNcrStep(deps, ctx, id, { ...before, ...input.asked })
+      const patch = { ...input.asked, ...effects, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: NcrRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, ncrChanges(before, after))
@@ -318,7 +293,46 @@ export function ncrQueryHandlers(table: ScopedTable<NcrRow>) {
   return [list, page, get]
 }
 
-export function ncrCommandHandlers(table: ScopedTable<NcrRow>, refs: NcrRefs) {
+type NewNcr = Pick<NcrRow, 'subject' | 'source_type' | 'severity'> & Partial<Omit<NcrRow, 'id' | 'company_id' | 'number' | 'status' | 'version' | 'created_at' | 'updated_at'>>
+
+/** Elle ve muayene reddinden açılan uygunsuzluk aynı yoldan geçer. */
+export async function openNcr(deps: QualityDeps, ctx: HandlerContext, values: NewNcr): Promise<NcrRow> {
+  const now = ctx.now().toISOString()
+  const row: NcrRow = {
+    source_ref: '',
+    type_id: null,
+    variant_id: null,
+    lot_no: '',
+    qty: null,
+    supplier_id: null,
+    customer_id: null,
+    responsible_id: null,
+    capa_id: null,
+    description: '',
+    inspection_id: null,
+    warehouse_id: '',
+    held: 0,
+    serials: '',
+    disposition: null,
+    disposition_note: '',
+    cost: null,
+    closed_on: null,
+    ...values,
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(NcrSequence.code),
+    status: NcrMachine.initial,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.ncrs.insert(row)
+  await signalNcr(ctx, 'create', toNcr(row))
+  return row
+}
+
+export function ncrCommandHandlers(deps: QualityDeps, refs: NcrRefs) {
+  const table = deps.t.ncrs
   const create: CommandHandlerRegistration<NcrInput, NcrDto> = {
     command: CreateNcr,
     access: CREATE,
@@ -330,29 +344,9 @@ export function ncrCommandHandlers(table: ScopedTable<NcrRow>, refs: NcrRefs) {
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
-      const now = ctx.now().toISOString()
-      const row: NcrRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(NcrSequence.code),
-        ...columnsOf(input),
-        inspection_id: null,
-        warehouse_id: '',
-        held: 0,
-        serials: '',
-        disposition: null,
-        disposition_note: '',
-        cost: null,
-        closed_on: null,
-        status: NcrMachine.initial,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
+      const row = await openNcr(deps, ctx, columnsOf(input))
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
-      await signalNcr(ctx, 'create', toNcr(row))
       return toNcr(row)
     },
   }
@@ -373,6 +367,7 @@ export function ncrCommandHandlers(table: ScopedTable<NcrRow>, refs: NcrRefs) {
       if (!before) throw new NotFoundError('Uygunsuzluk bulunamadı.')
       assertEditable(before)
       await assertRefs(refs, input, before)
+      assertSameGoods(before, columnsOf(input))
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
@@ -396,6 +391,7 @@ export function ncrCommandHandlers(table: ScopedTable<NcrRow>, refs: NcrRefs) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Uygunsuzluk bulunamadı.')
       assertDeletable(row)
+      if (row.inspection_id || row.held === 1) throw new ConflictError('Muayeneden açılan ya da malı karantinada olan uygunsuzluk silinemez.')
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -409,5 +405,5 @@ export function ncrCommandHandlers(table: ScopedTable<NcrRow>, refs: NcrRefs) {
     },
   }
 
-  return [create, update, remove, transition(table, ReviewNcr, 'review'), transition(table, DispositionNcr, 'disposition'), transition(table, CloseNcr, 'close')]
+  return [create, update, remove, transition(deps, ReviewNcr, 'review'), transition(deps, DispositionNcr, 'disposition'), transition(deps, CloseNcr, 'close'), holdNcrHandler(deps, toNcr)]
 }

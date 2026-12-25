@@ -4,7 +4,8 @@
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { InspectionMachine } from '../contracts/index.ts'
-import { toInspection, type InspectionRow } from './inspection.ts'
+import { toInspection } from './inspection.ts'
+import type { InspectionRow } from './rows.ts'
 
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { planId: 'plan_id' } as const

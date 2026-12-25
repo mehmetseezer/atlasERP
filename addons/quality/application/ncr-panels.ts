@@ -4,7 +4,8 @@
  */
 import { defineQuery, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { NcrMachine, NcrSourceTypeOptions } from '../contracts/index.ts'
-import { toNcr, type NcrRow } from './ncr.ts'
+import { toNcr } from './ncr.ts'
+import type { NcrRow } from './rows.ts'
 
 /** Panelin eşleştiği alanlar */
 const COLUMNS = { inspectionId: 'inspection_id', capaId: 'capa_id' } as const

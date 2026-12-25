@@ -25,24 +25,7 @@ import {
   type InstrumentDto,
   type InstrumentInput,
 } from '../contracts/index.ts'
-
-export type InstrumentRow = {
-  id: string
-  company_id: string
-  code: string
-  name: string
-  serial_no: string
-  location: string
-  interval_days: number
-  calibrated_on: string | null
-  certificate_no: string
-  next_due_on: string | null
-  responsible_id: string | null
-  active: number
-  version: number
-  created_at: string
-  updated_at: string
-}
+import type { InstrumentRow } from './rows.ts'
 
 const READ = { permission: 'quality.instrument.read' } as const
 const CREATE = { permission: 'quality.instrument.create' } as const
@@ -103,6 +86,7 @@ const columnsOf = (input: InstrumentInput) => ({
     location: input.location ?? '',
     interval_days: input.intervalDays,
     calibrated_on: input.calibratedOn ?? null,
+    next_due_on: input.calibratedOn ? new Date(Date.parse(input.calibratedOn) + input.intervalDays * 86_400_000).toISOString().slice(0, 10) : null,
     certificate_no: input.certificateNo ?? '',
     responsible_id: input.responsibleId ?? null,
     active: input.active ? 1 : 0,
@@ -199,7 +183,6 @@ export function instrumentCommandHandlers(table: ScopedTable<InstrumentRow>, ref
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
-        next_due_on: null,
         version: 1,
         created_at: now,
         updated_at: now,

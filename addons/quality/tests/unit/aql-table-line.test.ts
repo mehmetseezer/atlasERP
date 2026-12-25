@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readAqlTableLines } from '../../application/aql-table-line.ts'
 import { aqlTableProblems } from '../../domain/aql-table.ts'
 
-const LINE = { lotFrom: 2, lotTo: 2, sampleSize: 2, acceptNumber: 2 } as const
+const LINE = { lotFrom: 2, lotTo: 2, sampleSize: 2, acceptNumber: 0 } as const
 
 const read = (lines: unknown) => {
   const r = new InputReader({})

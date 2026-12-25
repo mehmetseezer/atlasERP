@@ -4,22 +4,7 @@
  */
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type PlanLineKind, type PlanLineDto, type PlanLineInput } from '../contracts/index.ts'
-
-export type PlanLineRow = {
-  id: string
-  company_id: string
-  plan_id: string
-  sequence: number
-  name: string
-  kind: string
-  unit: string
-  nominal: string | null
-  lower_limit: string | null
-  upper_limit: string | null
-  choices: string
-  accepted: string
-  critical: number
-}
+import type { PlanLineRow } from './rows.ts'
 
 const MAX_LINES = 500
 const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
