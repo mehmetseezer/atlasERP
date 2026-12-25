@@ -7,9 +7,13 @@ import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError } 
 import {
   ID,
   InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -25,11 +29,12 @@ import {
   ListCashEntries,
   PostCashEntry,
   UpdateCashEntry,
+  PageCashEntries,
   type CashEntryDto,
   type CashEntryInput,
 } from '../contracts/index.ts'
 import type { EntryType } from '../domain/settlement.ts'
-import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, type Account } from './accounts.ts'
+import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, accountSearch, type Account } from './accounts.ts'
 import { CASH_ENTRY_RESOURCE, CASH_ENTRY_SEQUENCE, allowed, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import type { CashEntryRow } from './rows.ts'
@@ -205,6 +210,42 @@ export function cashEntryQueryHandlers(deps: FinanceDeps) {
         .map((r) => toEntry(r, name))
     },
   }
+  const page: QueryHandlerRegistration<{ type?: EntryType; grid: PageRequest }, PageResult<CashEntryDto>> = {
+    query: PageCashEntries,
+    access: ENTRY,
+    validate: validator((r) => {
+      const type = (r.text('type') || undefined) as EntryType | undefined
+      if (type && !TYPES.includes(type)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      return { ...(type ? { type } : {}), grid: readPageRequest(r) }
+    }),
+    async handle(input, ctx) {
+      const [name, hidden, cash, bank] = await Promise.all([
+        accountNames(deps),
+        hiddenCashboxes(deps, ctx),
+        allowed(ctx, 'finance.cash.read'),
+        allowed(ctx, 'finance.bank.read'),
+      ])
+      const boxes = cash ? { notIn: [...hidden] } : null
+      const found = await tablePage<CashEntryRow>(
+        deps.t.cashEntries,
+        {
+          where: {
+            ...(input.type ? { type: input.type } : {}),
+            cashbox_id: boxes,
+            target_cashbox_id: boxes,
+            ...(bank ? {} : { bank_account_id: null, target_bank_account_id: null }),
+          },
+          orderBy: [
+            ['date', 'desc'],
+            ['created_at', 'desc'],
+          ],
+        },
+        input.grid,
+        { number: 'number', description: 'description', account: ({ term }) => accountSearch(deps, term) }
+      )
+      return { ...found, rows: found.rows.map((r) => toEntry(r, name)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, CashEntryDto> = {
     query: GetCashEntry,
     access: ENTRY,
@@ -213,7 +254,7 @@ export function cashEntryQueryHandlers(deps: FinanceDeps) {
       return toEntry(await load(deps, ctx, input.id), await accountNames(deps))
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function cashEntryCommandHandlers(deps: FinanceDeps) {

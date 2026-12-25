@@ -1,5 +1,5 @@
 /** Satın alma · Talepler (Modül Kitapçığı 15.7): liste, kayıt, süreç düğmeleri ve siparişe aktarma. */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApprovePurchaseRequisition,
   CancelPurchaseRequisition,
@@ -8,10 +8,10 @@ import {
   DeletePurchaseRequisition,
   GetPurchaseRequisition,
   GetRequisitionLookups,
-  ListPurchaseRequisitions,
   RejectPurchaseRequisition,
   SubmitPurchaseRequisition,
   UpdatePurchaseRequisition,
+  PagePurchaseRequisitions,
   type PurchaseLookupsDto,
   type PurchaseRequisitionDetailDto,
   type PurchaseRequisitionInput,
@@ -52,6 +52,13 @@ interface Values {
 
 const emptyLine = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, ''])) as LineValues
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'requester', label: 'Talep eden' },
+  { value: 'department', label: 'Departman' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
   const filter =
@@ -62,27 +69,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         : status && REQUISITION_STATUS[status]
           ? { status: status as RequisitionStatusDto }
           : {}
-  const rows = await ctx.queries.ask(ListPurchaseRequisitions, filter)
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PagePurchaseRequisitions, { ...filter, grid })
   return respond.view('purchase::requisitions/index', {
-    ...gridPage(
-      ctx.query,
-      rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        requester: r.requestedByName || '–',
-        department: r.department,
-        neededBy: dmy(r.neededBy),
-        source: SOURCE[r.source] ?? r.source,
-        lines: `${r.orderedLineCount}/${r.lineCount}`,
-        total: r.estimatedTotal === '0.00' ? '' : trMoney(r.estimatedTotal),
-        badge: REQUISITION_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'requester', label: 'Talep eden' },
-        { value: 'department', label: 'Departman' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (r) => ({
+      id: r.id,
+      number: r.number,
+      requester: r.requestedByName || '–',
+      department: r.department,
+      neededBy: dmy(r.neededBy),
+      source: SOURCE[r.source] ?? r.source,
+      lines: `${r.orderedLineCount}/${r.lineCount}`,
+      total: r.estimatedTotal === '0.00' ? '' : trMoney(r.estimatedTotal),
+      badge: REQUISITION_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+    })),
     statusLabel:
       status === 'to-order'
         ? 'Siparişe aktarılacak'

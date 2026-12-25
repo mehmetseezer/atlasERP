@@ -1,5 +1,13 @@
 /** Görevler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+} from '@atlas/sdk'
 
 /** Öncelik seçenekleri */
 export const TaskPriorityOptions = [
@@ -48,6 +56,8 @@ export interface TaskInput {
 
 /** İzin: project.task.read */
 export const ListTasks = defineQuery<Record<string, never>, TaskDto[]>('project.list-tasks.v1')
+/** İzin: project.task.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTasks = defineQuery<{ readonly grid: PageRequest }, PageResult<TaskDto>>('project.page-tasks.v1')
 /** İzin: project.task.read */
 export const GetTask = defineQuery<{ readonly id: string }, TaskDto>('project.get-task.v1')
 /** İzin: project.task.create */

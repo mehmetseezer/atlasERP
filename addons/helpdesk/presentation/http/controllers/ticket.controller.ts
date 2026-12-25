@@ -1,6 +1,6 @@
 /** Destek · Biletler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTicket,
   DeleteTicket,
@@ -24,12 +24,13 @@ import {
   GetTicketTimeline,
   TicketPanel,
   ListMacros,
-  ListMyTeams,
   ListTicketMessages,
   ListTicketSlas,
   MacroNextStatusOptions,
+  PageTickets,
   type TicketDto,
   type TicketInput,
+  type TicketListName,
 } from '../../../contracts/index.ts'
 import { fillTemplate } from '../../../application/messages.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -172,55 +173,42 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
   }))
 
 
-type Scope = 'all' | 'mine' | 'team' | 'unassigned'
+type Scope = TicketListName
 const SCOPES: Readonly<Record<Scope, string>> = { all: 'Tüm biletler', mine: 'Biletlerim', team: 'Ekibimin biletleri', unassigned: 'Atanmamış biletler' }
-
-/** Menüdeki hazır listeler. Kapanan ve iptal edilen biletler yalnızca "Tüm biletler" listesindedir. */
-async function scoped(ctx: HttpRequestContext, scope: Scope, rows: TicketDto[]): Promise<TicketDto[]> {
-  if (scope === 'all') return ticketMine(ctx, rows)
-  const open = rows.filter((d) => d.status !== 'closed' && d.status !== 'cancelled')
-  if (scope === 'mine') return open.filter((d) => d.assigneeId === ctx.userId)
-  if (scope === 'unassigned') return open.filter((d) => !d.assigneeId)
-  const teams = new Set(await ctx.queries.ask(ListMyTeams, {}))
-  return open.filter((d) => d.teamId && teams.has(d.teamId))
-}
 
 export const index = (ctx: HttpRequestContext) => list(ctx, 'all')
 export const scope = (name: Scope) => (ctx: HttpRequestContext) => list(ctx, name)
 
 async function list(ctx: HttpRequestContext, name: Scope): Promise<HttpResponse> {
-  const [all, [canCreate], reports, contactsPartnerChoices, teamChoices, baseUserChoices, slas] = await Promise.all([
-    ctx.queries.ask(ListTickets, {}),
+  const [[canCreate], reports, contactsPartnerChoices, teamChoices, baseUserChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     contactsPartnerOptions(ctx),
     teamOptions(ctx),
     baseUserOptions(ctx),
-    ctx.queries.ask(ListTicketSlas, {}),
   ])
-  const rows = await scoped(ctx, name, all)
+  const fields = [
+    { value: 'number', label: 'Bilet no' },
+    { value: 'subject', label: 'Konu' },
+    { value: 'partnerId', label: 'Müşteri', options: contactsPartnerChoices },
+    { value: 'teamId', label: 'Ekip', options: teamChoices },
+    { value: 'assigneeId', label: 'Atanan', options: baseUserChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageTickets, { list: name, grid })
+  const slas = await ctx.queries.ask(ListTicketSlas, { ticketIds: page.rows.map((d) => d.id) })
   const sla = new Map(slas.map((x) => [x.ticketId, x]))
   return respond.view('helpdesk::tickets/index', {
     title: SCOPES[name],
     canCreate,
     views: name === 'all' ? ticketViews(ctx, 'index') : [{ text: 'Tüm biletler', icon: 'ti ti-list', href: ctx.url(`${PREFIX}.index`) }, { text: 'Bilet panosu', icon: 'ti ti-layout-kanban', href: ctx.url(`${PREFIX}.board`) }],
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, d.subject, optionLabel(contactsPartnerChoices, d.partnerId) || d.requesterName || d.requesterEmail, optionLabel(TicketPriorityOptions, d.priority), optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.assigneeId), statusLabel(d.status)],
-        tone: stateTone(TicketMachine, d.status),
-        sla: slaBadge(sla.get(d.id), d.status),
-      })),
-      [
-        { value: 'number', label: 'Bilet no', text: (r) => r.cells[0]! },
-        { value: 'subject', label: 'Konu', text: (r) => r.cells[1]! },
-        { value: 'partnerId', label: 'Müşteri', text: (r) => r.cells[2]! },
-        { value: 'teamId', label: 'Ekip', text: (r) => r.cells[4]! },
-        { value: 'assigneeId', label: 'Atanan', text: (r) => r.cells[5]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, d.subject, optionLabel(contactsPartnerChoices, d.partnerId) || d.requesterName || d.requesterEmail, optionLabel(TicketPriorityOptions, d.priority), optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.assigneeId), statusLabel(d.status)],
+      tone: stateTone(TicketMachine, d.status),
+      sla: slaBadge(sla.get(d.id), d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

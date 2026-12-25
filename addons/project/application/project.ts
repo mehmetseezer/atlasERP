@@ -7,8 +7,12 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -23,6 +27,7 @@ import {
   CloseProject,
   CancelProject,
   ProjectMachine,
+  PageProjects,
   type ProjectStatus,
   type ProjectBillingType,
   type ProjectPrivacy,
@@ -31,7 +36,7 @@ import {
   type ProjectInput,
 } from '../contracts/index.ts'
 import { signalProject } from './project-signals.ts'
-import { visibleProject } from './access.ts'
+import { visibleProject, projectScope } from './access.ts'
 import { isDate } from '../domain/time.ts'
 import type { ProjectAppTables, ProjectRow } from './rows.ts'
 
@@ -252,6 +257,20 @@ export function projectQueryHandlers(t: ProjectAppTables) {
       return (await table.find({}, { orderBy: [['code', 'asc']] })).filter(await visibleProject(ctx, t)).map(toProject)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<ProjectDto>> = {
+    query: PageProjects,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await projectScope(ctx, t), ...(grid.mine ? [[{ manager_user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['code', 'asc']] },
+        grid,
+        { code: 'code', name: 'name', partnerId: 'partner_id', managerUserId: 'manager_user_id' }
+      )
+      return { ...found, rows: found.rows.map(toProject) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, ProjectDto> = {
     query: GetProject,
     access: READ,
@@ -267,7 +286,7 @@ export function projectQueryHandlers(t: ProjectAppTables) {
       return toProject(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function projectCommandHandlers(t: ProjectAppTables, refs: ProjectRefs) {

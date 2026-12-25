@@ -1,6 +1,6 @@
 /** Proje · Görevler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTask,
   DeleteTask,
@@ -15,6 +15,7 @@ import {
   GetTaskCustomFields,
   GetTaskTimeline,
   TaskPanel,
+  PageTasks,
   type TaskDto,
   type TaskInput,
 } from '../../../contracts/index.ts'
@@ -125,33 +126,30 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, projectChoices, taskStatusChoices, baseUserChoices] = await Promise.all([
-    ctx.queries.ask(ListTasks, {}),
+  const [[canCreate], reports, projectChoices, taskStatusChoices, baseUserChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     projectOptions(ctx),
     taskStatusOptions(ctx),
     baseUserOptions(ctx),
   ])
-  const rows = taskMine(ctx, all)
+  const fields = [
+    { value: 'number', label: 'Görev no' },
+    { value: 'name', label: 'Görev' },
+    { value: 'projectId', label: 'Proje', options: projectChoices },
+    { value: 'statusId', label: 'Durum', options: taskStatusChoices },
+    { value: 'assigneeId', label: 'Atanan', options: baseUserChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageTasks, { grid })
   return respond.view('project::tasks/index', {
     canCreate,
     views: taskViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, d.name, optionLabel(projectChoices, d.projectId), optionLabel(taskStatusChoices, d.statusId), optionLabel(baseUserChoices, d.assigneeId), optionLabel(TaskPriorityOptions, d.priority), dmy(d.plannedEnd)],
-      })),
-      [
-        { value: 'number', label: 'Görev no', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Görev', text: (r) => r.cells[1]! },
-        { value: 'projectId', label: 'Proje', text: (r) => r.cells[2]! },
-        { value: 'statusId', label: 'Durum', text: (r) => r.cells[3]! },
-        { value: 'assigneeId', label: 'Atanan', text: (r) => r.cells[4]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, d.name, optionLabel(projectChoices, d.projectId), optionLabel(taskStatusChoices, d.statusId), optionLabel(baseUserChoices, d.assigneeId), optionLabel(TaskPriorityOptions, d.priority), dmy(d.plannedEnd)],
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

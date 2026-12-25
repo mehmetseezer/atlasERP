@@ -1,5 +1,13 @@
 /** Adaylar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 export interface LeadDto {
   readonly id: string
@@ -49,6 +57,8 @@ export interface LeadInput {
 
 /** İzin: crm.lead.read */
 export const ListLeads = defineQuery<Record<string, never>, LeadDto[]>('crm.list-leads.v1')
+/** İzin: crm.lead.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageLeads = defineQuery<{ readonly grid: PageRequest }, PageResult<LeadDto>>('crm.page-leads.v1')
 /** İzin: crm.lead.read */
 export const GetLead = defineQuery<{ readonly id: string }, LeadDto>('crm.get-lead.v1')
 /** İzin: crm.lead.create */

@@ -19,10 +19,17 @@ export interface SupplierRef {
   readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean }>
 }
 
+/** `ids` ya da adı/kodu ile başlayan cariler; verilmezse etkin carilerin tümü */
+export interface NameFilter {
+  readonly ids?: readonly string[]
+  readonly name?: string
+  readonly code?: string
+}
+
 export interface Partners {
   /** Kayıt kuralı cariler modülünde uygulanır: görme yetkisi yoksa hata döner. */
   get(id: string): Promise<SupplierRef | undefined>
-  suppliers(): Promise<Array<{ id: string; code: string; name: string }>>
+  suppliers(filter?: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
 }
 
 export interface PurchasableRef {

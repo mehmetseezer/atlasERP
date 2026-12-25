@@ -6,13 +6,19 @@
  */
 import { AuthorizationError, DomainError, Money, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
+  defineCommand,
   ID,
   InputReader,
-  defineCommand,
+  matchesAny,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   ApprovePurchaseRequisition,
@@ -26,6 +32,7 @@ import {
   RejectPurchaseRequisition,
   SubmitPurchaseRequisition,
   UpdatePurchaseRequisition,
+  PagePurchaseRequisitions,
   type ConvertRequisitionInput,
   type ConvertRequisitionResult,
   type PurchaseOrderLineInput,
@@ -67,7 +74,7 @@ const RQ_READ_ALL = 'purchase.requisition.read-all'
 const SOURCES = ['manual', 'reorder', 'api'] as const
 const STATUSES = ['draft', 'submitted', 'approved', 'rejected', 'in_progress', 'done', 'cancelled'] as const
 const EDITABLE = ['draft', 'rejected']
-const CONVERTIBLE = ['approved', 'in_progress']
+const CONVERTIBLE: ReadonlyArray<RequisitionRow['status']> = ['approved', 'in_progress']
 const dot = (v: string) => v.replace(',', '.')
 
 /** İç komut: base onay olayı sonucunu talebe işler (yalnızca olay tüketicisi çağırır). */
@@ -78,10 +85,13 @@ export const ApplyPurchaseRequisitionApproval = defineCommand<
 
 // --- Kayıt kuralı "kendi talepleri" (15.9) -----------------------------------------------------
 
+async function requisitionRule(ctx: ScopeCtx): Promise<Array<TableFilter<RequisitionRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(RQ_READ_ALL))) return [{}]
+  return [{ requested_by: ctx.principal?.userId ?? null }]
+}
 async function requisitionScope(ctx: ScopeCtx): Promise<(row: RequisitionRow) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(RQ_READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.requested_by === me
+  const rule = await requisitionRule(ctx)
+  return (row) => matchesAny<RequisitionRow>(rule, row)
 }
 
 /** `ctx` null ise kayıt kuralı uygulanmaz (onaylayıcı ve siparişe aktaran alıcı). */
@@ -427,6 +437,38 @@ export function requisitionQueryHandlers(deps: PurchaseDeps) {
         )
     },
   }
+  const page: QueryHandlerRegistration<PurchaseRequisitionFilter & { grid: PageRequest }, PageResult<PurchaseRequisitionDto>> = {
+    query: PagePurchaseRequisitions,
+    access: RQ_READ,
+    async handle(input, ctx) {
+      const status = input.status && (STATUSES as readonly string[]).includes(input.status) ? input.status : undefined
+      const users = await userNames(deps)
+      const found = await tablePage<RequisitionRow>(
+        deps.t.requisitions,
+        {
+          where: status ? { status } : {},
+          anyOf: [
+            await requisitionRule(ctx),
+            ...(input.toOrder ? [[{ status: { in: CONVERTIBLE } }]] : []),
+            ...(input.awaitingDecision ? [[{ status: 'submitted' as const, approval_request_id: null }]] : []),
+          ],
+          orderBy: [['created_at', 'desc']],
+        },
+        readPageRequest(new InputReader(input)),
+        {
+          number: 'number',
+          department: 'department',
+          requester: ({ term }) => {
+            const wanted = term.toLocaleLowerCase('tr')
+            const matching = [...users].filter(([, name]) => name.toLocaleLowerCase('tr').startsWith(wanted))
+            return [{ requested_by: { in: matching.map(([id]) => id) } }]
+          },
+        }
+      )
+      const lines = await deps.t.requisitionLines.select({ where: { requisition_id: { in: found.rows.map((r) => r.id) } } })
+      return { ...found, rows: found.rows.map((r) => toRequisition(r, users, lines.filter((l) => l.requisition_id === r.id))) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, PurchaseRequisitionDetailDto> = {
     query: GetPurchaseRequisition,
     access: RQ_READ,
@@ -438,7 +480,7 @@ export function requisitionQueryHandlers(deps: PurchaseDeps) {
     },
     handle: (input, ctx) => detail(deps, ctx, input.id),
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 // --- Komutlar ----------------------------------------------------------------------------------

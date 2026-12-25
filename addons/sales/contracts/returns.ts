@@ -2,7 +2,7 @@
  * Satış iadesi, proforma, raporlar ve çalışma alanı sözleşmeleri (Modül Kitapçığı sales,
  * üçüncü dilim).
  */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type ReturnStatusDto = 'draft' | 'confirmed' | 'cancelled'
 export type RefundMethodDto = 'credit_note' | 'replacement'
@@ -91,6 +91,10 @@ export const ListSalesReturns = defineQuery<
   { readonly orderId?: string; readonly status?: ReturnStatusDto },
   SalesReturnDto[]
 >('sales.list-returns.v1')
+/** İzin: sales.return.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageSalesReturns = defineQuery<{ readonly status?: ReturnStatusDto; readonly grid: PageRequest }, PageResult<SalesReturnDto>>(
+  'sales.page-returns.v1'
+)
 export const GetSalesReturn = defineQuery<{ readonly id: string }, SalesReturnDetailDto>('sales.get-return.v1')
 /** İzin: sales.return.read. "İade faturası aç" düğmesinin durumu ve açılmış iade faturaları. */
 export const GetSalesReturnInvoicing = defineQuery<{ readonly id: string }, SalesReturnInvoicingDto>(

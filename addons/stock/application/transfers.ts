@@ -4,12 +4,18 @@
  * yetmiyorsa `waiting`), doğrulanınca hareketler oluşur; kısmi doğrulamada kalan için backorder.
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
-import { localDate,
+import {
   ID,
   InputReader,
+  localDate,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CancelTransfer,
@@ -30,6 +36,7 @@ import {
   UpdateTransfer,
   ValidateTransfer,
   ValuationPostedV1,
+  PageTransfers,
   type TransferDto,
   type TransferFilter,
   type TransferInput,
@@ -712,42 +719,67 @@ const idOnly = (input: unknown) => {
 }
 
 export function transferQueryHandlers(deps: StockDeps) {
+  const readFilter = (r: InputReader): TransferFilter => {
+    const types = r.list('types') as TransferType[]
+    if (types.some((t) => !TRANSFER_TYPES.includes(t))) r.issues.push({ path: 'types', message: 'geçersiz tür' })
+    const status = r.text('status') as TransferStatus | undefined
+    if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz durum' })
+    const warehouseId = r.text('warehouseId', { pattern: ID })
+    return { ...(types.length ? { types } : {}), ...(status ? { status } : {}), ...(warehouseId ? { warehouseId } : {}) }
+  }
+  const matching = (f: TransferFilter): TableFilter<TransferRow> => ({
+    ...(f.status ? { status: f.status } : {}),
+    ...(f.warehouseId ? { warehouse_id: f.warehouseId } : {}),
+    ...(f.types ? { type: { in: f.types } } : {}),
+  })
+  const BY_DATE = [
+    ['scheduled_date', 'desc'],
+    ['number', 'desc'],
+  ] as const
+  const summaries = async (rows: readonly TransferRow[]): Promise<TransferSummaryDto[]> => {
+    const all = await locationMap(deps)
+    return Promise.all(
+      rows.map(async (t) => ({
+      id: t.id,
+      number: t.number,
+      type: t.type,
+      status: t.status,
+      warehouseId: t.warehouse_id,
+      fromLocationPath: all.get(t.from_location_id)?.path ?? '',
+      toLocationPath: all.get(t.to_location_id)?.path ?? '',
+      scheduledDate: t.scheduled_date,
+      doneDate: t.done_date,
+      sourceNo: t.source_no,
+      lineCount: await deps.t.transferLines.count({ transfer_id: t.id }),
+    }))
+  )
+  }
   const list: QueryHandlerRegistration<TransferFilter, TransferSummaryDto[]> = {
     query: ListTransfers,
     access: TRANSFER.read,
     validate(input) {
-      const r = new InputReader(input ?? {})
-      const types = r.list('types') as TransferType[]
-      if (types.some((t) => !TRANSFER_TYPES.includes(t))) r.issues.push({ path: 'types', message: 'geçersiz tür' })
-      const status = r.text('status') as TransferStatus | undefined
-      if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz durum' })
-      const warehouseId = r.text('warehouseId', { pattern: ID })
+      const r = new InputReader(input)
+      const value = readFilter(r)
       r.done()
-      return { ...(types.length ? { types } : {}), ...(status ? { status } : {}), ...(warehouseId ? { warehouseId } : {}) }
+      return value
     },
     async handle(input) {
-      const all = await locationMap(deps)
-      const rows = (
-        await deps.t.transfers.find(
-          { ...(input.status ? { status: input.status } : {}), ...(input.warehouseId ? { warehouse_id: input.warehouseId } : {}) },
-          { orderBy: [['scheduled_date', 'desc'], ['number', 'desc']] }
-        )
-      ).filter((t) => !input.types || input.types.includes(t.type))
-      return Promise.all(
-        rows.map(async (t) => ({
-          id: t.id,
-          number: t.number,
-          type: t.type,
-          status: t.status,
-          warehouseId: t.warehouse_id,
-          fromLocationPath: all.get(t.from_location_id)?.path ?? '',
-          toLocationPath: all.get(t.to_location_id)?.path ?? '',
-          scheduledDate: t.scheduled_date,
-          doneDate: t.done_date,
-          sourceNo: t.source_no,
-          lineCount: await deps.t.transferLines.count({ transfer_id: t.id }),
-        }))
-      )
+      return summaries(await deps.t.transfers.select({ where: matching(input), orderBy: BY_DATE }))
+    },
+  }
+  const page: QueryHandlerRegistration<TransferFilter & { grid: PageRequest }, PageResult<TransferSummaryDto>> = {
+    query: PageTransfers,
+    access: TRANSFER.read,
+    validate(input) {
+      const r = new InputReader(input)
+      const value = { ...readFilter(r), grid: readPageRequest(r) }
+      r.done()
+      return value
+    },
+    async handle(input) {
+      const query = { where: matching(input), orderBy: BY_DATE }
+      const found = await tablePage<TransferRow>(deps.t.transfers, query, input.grid, { number: 'number', sourceNo: 'source_no' })
+      return { ...found, rows: await summaries(found.rows) }
     },
   }
   const get: QueryHandlerRegistration<{ id: string }, TransferDto> = {
@@ -772,7 +804,7 @@ export function transferQueryHandlers(deps: StockDeps) {
       return Promise.all(rows.map((t) => toDto(deps, t, all)))
     },
   }
-  return [list, get, bySource]
+  return [list, page, get, bySource]
 }
 
 export function transferCommandHandlers(deps: StockDeps) {

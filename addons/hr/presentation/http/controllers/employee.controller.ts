@@ -1,6 +1,6 @@
 /** İnsan kaynakları · Personeller: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployee,
   DeleteEmployee,
@@ -22,6 +22,7 @@ import {
   RecordIdentityView,
   RevealEmployeeIdentity,
   UpdateEmployeeIdentity,
+  PageEmployees,
   type EmployeeDto,
   type EmployeeInput,
 } from '../../../contracts/index.ts'
@@ -129,31 +130,28 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, departmentChoices, positionChoices] = await Promise.all([
-    ctx.queries.ask(ListEmployees, {}),
+  const [[canCreate], reports, departmentChoices, positionChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     departmentOptions(ctx),
     positionOptions(ctx),
   ])
-  const rows = employeeMine(ctx, all)
+  const fields = [
+    { value: 'number', label: 'Sicil no' },
+    { value: 'name', label: 'Ad soyad' },
+    { value: 'departmentId', label: 'Departman', options: departmentChoices },
+    { value: 'positionId', label: 'Pozisyon', options: positionChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageEmployees, { grid })
   return respond.view('hr::employees/index', {
     canCreate,
     views: employeeViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? d.hiredOn.split('-').reverse().join('.') : ''],
-      })),
-      [
-        { value: 'number', label: 'Sicil no', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Ad soyad', text: (r) => r.cells[1]! },
-        { value: 'departmentId', label: 'Departman', text: (r) => r.cells[3]! },
-        { value: 'positionId', label: 'Pozisyon', text: (r) => r.cells[4]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, d.name, optionLabel(EmployeeStageOptions, d.stage), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), d.hiredOn ? d.hiredOn.split('-').reverse().join('.') : ''],
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

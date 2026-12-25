@@ -1,11 +1,10 @@
 /** İnsan kaynakları · İzin talepleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLeaveRequest,
   DeleteLeaveRequest,
   GetLeaveRequest,
-  ListLeaveRequests,
   UpdateLeaveRequest,
   GetEmployeeByUser,
   GetLeaveRequestCheck,
@@ -19,6 +18,7 @@ import {
   ListLeaveTypes,
   GetLeaveRequestCustomFields,
   GetLeaveRequestTimeline,
+  PageLeaveRequests,
   type LeaveRequestDto,
   type LeaveRequestInput,
 } from '../../../contracts/index.ts'
@@ -157,31 +157,28 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, employeeChoices, leaveTypeChoices] = await Promise.all([
-    ctx.queries.ask(ListLeaveRequests, {}),
+  const [[canCreate], reports, employeeChoices, leaveTypeChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     employeeOptions(ctx),
     leaveTypeOptions(ctx),
   ])
-  const rows = leaveRequestMine(ctx, all)
+  const fields = [
+    { value: 'number', label: 'Talep no' },
+    { value: 'employeeId', label: 'Personel', options: employeeChoices },
+    { value: 'typeId', label: 'İzin türü', options: leaveTypeChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageLeaveRequests, { grid })
   return respond.view('hr::leave-requests/index', {
     canCreate,
     views: leaveRequestViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.startDate), dmy(d.endDate), d.days ?? '', statusLabel(d.status)],
-        tone: stateTone(LeaveRequestMachine, d.status),
-      })),
-      [
-        { value: 'number', label: 'Talep no', text: (r) => r.cells[0]! },
-        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[1]! },
-        { value: 'typeId', label: 'İzin türü', text: (r) => r.cells[2]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.startDate), dmy(d.endDate), d.days ?? '', statusLabel(d.status)],
+      tone: stateTone(LeaveRequestMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

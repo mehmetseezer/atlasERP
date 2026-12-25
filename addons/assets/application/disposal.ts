@@ -8,8 +8,12 @@ import {
   ID,
   InputReader,
   localDate,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -22,6 +26,7 @@ import {
   CompleteDisposal,
   DisposedV1,
   DisposalMachine,
+  PageDisposals,
   type DisposalStatus,
   type DisposalKind,
   type DisposalDto,
@@ -247,6 +252,20 @@ export function disposalQueryHandlers(table: ScopedTable<DisposalRow>) {
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).map(toDisposal)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<DisposalDto>> = {
+    query: PageDisposals,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(
+        table,
+        { orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', assetId: 'asset_id', buyerId: 'buyer_id' }
+      )
+      return { ...found, rows: found.rows.map(toDisposal) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, DisposalDto> = {
     query: GetDisposal,
     access: READ,
@@ -262,7 +281,7 @@ export function disposalQueryHandlers(table: ScopedTable<DisposalRow>) {
       return toDisposal(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function disposalCommandHandlers(t: DisposalTables, refs: DisposalRefs, invoice: OpenSaleInvoice) {

@@ -1,5 +1,14 @@
 /** Sabit kıymetler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Amortisman yöntemi seçenekleri */
 export const AssetMethodOptions = [
@@ -57,6 +66,8 @@ export interface AssetInput {
 
 /** İzin: assets.asset.read */
 export const ListAssets = defineQuery<Record<string, never>, AssetDto[]>('assets.list-assets.v1')
+/** İzin: assets.asset.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageAssets = defineQuery<{ readonly grid: PageRequest }, PageResult<AssetDto>>('assets.page-assets.v1')
 /** İzin: assets.asset.read */
 export const GetAsset = defineQuery<{ readonly id: string }, AssetDto>('assets.get-asset.v1')
 export interface AssetFilter {

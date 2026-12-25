@@ -7,10 +7,16 @@ import {
   auditDiff,
   ID,
   InputReader,
+  matchesAny,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreateLead,
@@ -23,6 +29,7 @@ import {
   ConvertLead,
   DisqualifyLead,
   LeadMachine,
+  PageLeads,
   type LeadStatus,
   type LeadDto,
   type LeadInput,
@@ -202,10 +209,15 @@ const READ_ALL = 'crm.lead.read-all'
  * Kayıt kuralı "kendi kayıtları": crm.lead.read-all izni olmayan kullanıcı yalnızca kendisinin ve
  * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
+async function leadScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<LeadRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+}
+/** Aynı kural, okunmuş kayıtta */
 export async function visibleLead(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<LeadRow, 'owner_id'>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.owner_id === null || row.owner_id === me
+  const scope = await leadScope(ctx)
+  return (row) => matchesAny<LeadRow>(scope, row)
 }
 
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
@@ -326,6 +338,20 @@ export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleLead(ctx)).map(toLead)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<LeadDto>> = {
+    query: PageLeads,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await leadScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', title: 'title', companyName: 'company_name', contactName: 'contact_name', email: 'email', phone: 'phone' }
+      )
+      return { ...found, rows: found.rows.map(toLead) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, LeadDto> = {
     query: GetLead,
     access: READ,
@@ -341,7 +367,7 @@ export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
       return toLead(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs, actions: LeadActions) {

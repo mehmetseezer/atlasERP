@@ -236,7 +236,7 @@ export const Load${seedsName(c)} = defineCommand<Record<string, never>, { readon
 `
     : ''
   return `/** ${c.pluralLabel} sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery${c.machine ? ', type StateTone' : ''}${contractTypes(c).map((t) => `, ${t}`).join('')} } from '@atlas/sdk'
+import { defineCommand, ${c.access.panelSlot ? 'definePanelSlot, ' : ''}defineQuery${c.machine ? ', type StateTone' : ''}${[...contractTypes(c), ...(paged(c) ? ['type PageRequest', 'type PageResult'] : [])].map((t) => `, ${t}`).join('')} } from '@atlas/sdk'
 ${c.lines ? `import type { ${c.lines.entity.pascal}Dto, ${c.lines.entity.pascal}Input } from './${c.lines.entity.name}.ts'\n` : ''}
 ${options}export interface ${c.pascal}Dto {
   readonly id: string
@@ -272,7 +272,9 @@ export interface ${commandInput(c)} extends ${c.pascal}Input {
   }
 /** İzin: ${perm(c, 'read')} */
 export const List${c.pluralPascal} = defineQuery<Record<string, never>, ${c.pascal}Dto[]>(${q(msgs(c, 'list'))})
-/** İzin: ${perm(c, 'read')} */
+${paged(c) ? `/** İzin: ${perm(c, 'read')}. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const Page${c.pluralPascal} = defineQuery<{ readonly grid: PageRequest }, PageResult<${c.pascal}Dto>>(${q(msgs(c, 'page'))})
+` : ''}/** İzin: ${perm(c, 'read')} */
 export const Get${c.pascal} = defineQuery<{ readonly id: string }, ${detailType(c)}>(${q(msg(c, 'get'))})
 /** İzin: ${perm(c, 'create')} */
 export const Create${c.pascal} = defineCommand<${commandInput(c)}, ${detailType(c)}>(${q(msg(c, 'create'))})
@@ -395,6 +397,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
     `Delete${c.pascal}`,
     `Get${c.pascal}`,
     `List${c.pluralPascal}`,
+    ...(paged(c) ? [`Page${c.pluralPascal}`] : []),
     `Update${c.pascal}`,
     ...machineImports,
     ...selects(c).map((f) => `type ${selectType(c, f)}`),
@@ -558,10 +561,10 @@ function transition(
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,${c.features.measures.length ? '\n  multiplyDecimals,' : ''}
-  type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}
+  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}
+  type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
-  type ScopedTable,
+  type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
 } from '@atlas/sdk'
 import {
   ${contractImports.join(',\n  ')},
@@ -626,7 +629,7 @@ export function ${c.camel}QueryHandlers(${handlerParams}) {
       return (await ${totals.length ? `with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find({}, { orderBy: ${order} })`)})` : c.features.owner ? `table.find({}, { orderBy: ${order} })).filter(await ${visibleName(c)}(ctx)` : `table.find({}, { orderBy: ${order} })`}).map(to${c.pascal})
     },
   }
-  const get: QueryHandlerRegistration<{ id: string }, ${detailType(c)}> = {
+${pageHandler(c, order)}  const get: QueryHandlerRegistration<{ id: string }, ${detailType(c)}> = {
     query: Get${c.pascal},
     access: READ,
     validate(input) {
@@ -641,7 +644,7 @@ export function ${c.camel}QueryHandlers(${handlerParams}) {
       return ${result('row')}
     },
   }
-  return [list, get]
+  return [list${paged(c) ? ', page' : ''}, get]
 }
 
 export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, refs: ${c.pascal}Refs` : ''}${lineRefs ? `, lineRefs: ${L!.pascal}Refs` : ''}${actions ? `, actions: ${c.pascal}Actions` : ''}) {
@@ -904,19 +907,66 @@ const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
     if (f.type === 'int') return `...(v.${f.name} ? { ${f.name}: Number(v.${f.name}) } : {})`
     return `...(v.${f.name} ? { ${f.name}: v.${f.name} } : {})`
   }
+  const indexAction = () => {
+    const isPaged = paged(c)
+    const relations = isPaged && searchable(c).some((f) => f.type === 'relation')
+    const loads = [
+      ...(isPaged ? [] : [['rows', `ctx.queries.ask(List${c.pluralPascal}, {})`]]),
+      ['[canCreate]', 'can(ctx)'],
+      ...(c.output.export ? [['reports', 'outputs(ctx)']] : []),
+      ...listTargets.map((r) => [relationVar(r), `${relationName(r)}Options(ctx)`]),
+    ] as Array<[string, string]>
+    const read = `  const [${loads.map(([name]) => name).join(', ')}] = await Promise.all([\n${loads.map(([, load]) => `    ${load},`).join('\n')}\n  ])`
+    const cells = [
+      ...listed.map((f) => displayValue(c, f, `d.${f.name}`)),
+      ...totals.map((t) => totalText(t, `d.${t.name}`)),
+      ...(m ? ['statusLabel(d.status)'] : []),
+    ].join(', ')
+    const row = (indent: string) => `({
+${indent}  id: d.id,
+${indent}  cells: [${cells}],${m ? `\n${indent}  tone: stateTone(${M}, d.status),` : ''}
+${indent}})`
+    const code = c.fields.find((f) => f.type === 'code')?.name
+    return `${isPaged && !relations ? `/** Hızlı süzgecin alanları */\nconst FIELDS = [\n${listFields(c).replace(/^ +/gm, '  ')}\n]\n\n` : ''}export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+${read}${
+      isPaged
+        ? `${relations ? `\n  const fields = [\n${listFields(c)}\n  ]` : ''}
+  const grid = pageRequest(ctx.query, ${relations ? 'fields' : 'FIELDS'})
+  const page = await ctx.queries.ask(Page${c.pluralPascal}, { grid })`
+        : c.features.owner
+          ? `\n  const shown = ${c.camel}Mine(ctx, rows)`
+          : ''
+    }
+  return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
+    canCreate,${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${code} === s.${code})),` : ''}
+${
+  isPaged
+    ? `    ...pageGrid(grid, page, ${relations ? 'fields' : 'FIELDS'}, (d) => ${row('    ')}),`
+    : `    ...gridPage(
+      ctx.query,
+      ${c.features.owner ? 'shown' : 'rows'}.map((d) => ${row('      ')}),
+      [
+${gridFields(c)}
+      ]
+    ),`
+}
+    links: { create: ctx.url(\`\${PREFIX}.new\`),${seeds ? ' defaults: ctx.url(`${PREFIX}.defaults`),' : ''} show: (id: string) => ctx.url(\`\${PREFIX}.show\`, { id }) },
+  })
+}`
+  }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { gridPage, ${today ? 'localDate, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
     `Delete${c.pascal}`,
     `Get${c.pascal}`,
-    `List${c.pluralPascal}`,
+    `${paged(c) ? 'Page' : 'List'}${c.pluralPascal}`,
     `Update${c.pascal}`,
     ...(seeds ? [seeds, `Load${seeds}`] : []),
     ...(m ? [...m.transitions.map((t) => transitionCommand(c, t.id)), M] : []),
     ...selects(c).map((f) => selectOptions(c, f)),
-    ...[...ownImports].filter((n) => n !== `List${c.pluralPascal}`),
+    ...[...ownImports].filter((n) => paged(c) || n !== `List${c.pluralPascal}`),
     ...(targets.some((r) => r.module) ? [choicesQuery(c)] : []),
     ...(hasLookups(c) ? [linkedQuery(c)] : []),
     ...(c.features.customFields ? [customFieldsQuery(c)] : []),
@@ -989,26 +1039,7 @@ ${c.output.reports.map((r) => `    ...(canReport ? [{ text: ${q(r.label)}, icon:
       : ''
   }${viewsController(c)}${customController(c)}${timelineController(c)}
 
-export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [${c.features.owner ? 'all' : 'rows'}, [canCreate]${c.output.export ? ', reports' : ''}${listTargets.map((r) => `, ${relationVar(r)}`).join('')}] = await Promise.all([
-    ctx.queries.ask(List${c.pluralPascal}, {}),
-    can(ctx),${c.output.export ? '\n    outputs(ctx),' : ''}${listTargets.map((r) => `\n    ${relationName(r)}Options(ctx),`).join('')}
-  ])${c.features.owner ? `\n  const rows = ${c.camel}Mine(ctx, all)` : ''}
-  return respond.view(${q(`${c.module.id}::${c.plural}/index`)}, {
-    canCreate,${hasViews(c) ? `\n    views: ${c.camel}Views(ctx, 'index'),` : ''}${c.output.export ? '\n    reports,' : ''}${seeds ? `\n    // Kodu listede olmayan hazır kayıt varsa düğme görünür.\n    loadable: canCreate && ${seeds}.some((s) => !rows.some((d) => d.${c.fields.find((f) => f.type === 'code')!.name} === s.${c.fields.find((f) => f.type === 'code')!.name})),` : ''}
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [${[...listed.map((f) => displayValue(c, f, `d.${f.name}`)), ...totals.map((t) => totalText(t, `d.${t.name}`)), ...(m ? ['statusLabel(d.status)'] : [])].join(', ')}],${m ? `\n        tone: stateTone(${M}, d.status),` : ''}
-      })),
-      [
-${gridFields(c)}
-      ]
-    ),
-    links: { create: ctx.url(\`\${PREFIX}.new\`),${seeds ? ' defaults: ctx.url(`${PREFIX}.defaults`),' : ''} show: (id: string) => ctx.url(\`\${PREFIX}.show\`, { id }) },
-  })
-}
+${indexAction()}
 
 interface Values {
   ${inputs.map((f) => `${f.name}: string`).join('\n  ')}${L ? '\n  lines: LineValues[]' : ''}${c.features.customFields ? '\n  custom?: Record<string, unknown> | undefined' : ''}
@@ -1184,6 +1215,43 @@ export function act(transition: TransitionId) {
 // --- Görünümler -------------------------------------------------------------------------------
 
 /** Listede görünen metin, kod ve bağlantı alanları hızlı filtrede seçilir. */
+/** Hazır kayıtlı tanımlar büyümez ve "Hazırları yükle" bütün kodlara bakar; öbür listeler sayfa sayfa okunur. */
+const paged = (c: EntityContext) => !c.seeds?.length
+
+/** Süzülebilen ilk altı kolon */
+const searchable = (c: EntityContext) =>
+  c.fields
+    .filter((f) => f.type !== 'textarea')
+    .slice(0, 6)
+    .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type))
+
+function pageHandler(c: EntityContext, order: string): string {
+  if (!paged(c)) return ''
+  const totals = totalsOf(c).length > 0
+  const ctx = c.features.owner ? ', ctx' : ''
+  return `  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<${c.pascal}Dto>> = {
+    query: Page${c.pluralPascal},
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }${ctx}) {
+      const found = await tablePage(
+        table,
+        { ${c.features.owner ? `anyOf: [await ${c.camel}Scope(ctx), ...(grid.mine ? [[{ ${c.features.owner.column}: ctx.principal?.userId ?? '' }]] : [])], ` : ''}orderBy: ${order} },
+        grid,
+        { ${searchable(c).map((f) => `${f.name}: ${q(f.column)}`).join(', ')} }
+      )
+      return { ...found, rows: ${totals ? `(await with${c.pascal}Totals(lines, found.rows))` : 'found.rows'}.map(to${c.pascal}) }
+    },
+  }
+`
+}
+
+/** Denetleyicideki süzgeç alanları; bağlı kayıtta etiketi eşleşen kayıtlar aranır. */
+const listFields = (c: EntityContext) =>
+  searchable(c)
+    .map((f) => `    { value: ${q(f.name)}, label: ${q(f.label)}${f.type === 'relation' ? `, options: ${relationVar(c.relations[f.name]!)}` : ''} },`)
+    .join('\n')
+
 const gridFields = (c: EntityContext) =>
   c.fields
     .filter((f) => f.type !== 'textarea')

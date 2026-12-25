@@ -7,7 +7,11 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -20,6 +24,7 @@ import {
   StartEmployment,
   TerminateEmployment,
   EmploymentMachine,
+  PageEmployments,
   type EmploymentStatus,
   type EmploymentContractType,
   type EmploymentWorkType,
@@ -230,6 +235,20 @@ export function employmentQueryHandlers(table: ScopedTable<EmploymentRow>) {
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).map(toEmployment)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<EmploymentDto>> = {
+    query: PageEmployments,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(
+        table,
+        { orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', employeeId: 'employee_id', departmentId: 'department_id', positionId: 'position_id', managerId: 'manager_id' }
+      )
+      return { ...found, rows: found.rows.map(toEmployment) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, EmploymentDto> = {
     query: GetEmployment,
     access: READ,
@@ -245,7 +264,7 @@ export function employmentQueryHandlers(table: ScopedTable<EmploymentRow>) {
       return toEmployment(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function employmentCommandHandlers(t: EmploymentTables, refs: EmploymentRefs) {

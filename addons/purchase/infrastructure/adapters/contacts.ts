@@ -1,7 +1,7 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { NotFoundError } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
-import { GetPartner, ListPartners, PartnerDeleteCheck, PartnerMergeCheck } from '@atlas/addon-contacts/contracts'
+import { GetPartner, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { PurchaseTables } from '../../application/tables.ts'
 
@@ -28,8 +28,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
         throw error
       }
     },
-    suppliers: async () =>
-      (await bus().ask(ListPartners, { role: 'supplier' })).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+    suppliers: (filter) => bus().ask(ListPartnerNames, { roles: ['supplier'], ...filter }),
   }
 }
 

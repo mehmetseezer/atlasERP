@@ -1,5 +1,5 @@
 /** Kaynak modül olaylarının işlenme kaydı (Modül Kitapçığı accounting, iş kuralları 4, 6 ve 7). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type PostingStatusDto = 'posted' | 'failed' | 'skipped'
 
@@ -28,6 +28,11 @@ export const ListPostingEvents = defineQuery<
   },
   PostingEventDto[]
 >('accounting.list-posting-events.v1')
+/** İzin: accounting.entry.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePostingEvents = defineQuery<
+  { readonly status: PostingStatusDto; readonly grid: PageRequest },
+  PageResult<PostingEventDto>
+>('accounting.page-posting-events.v1')
 export const GetPostingEvent = defineQuery<{ readonly id: string }, PostingEventDto>('accounting.get-posting-event.v1')
 
 export interface ReprocessResultDto {

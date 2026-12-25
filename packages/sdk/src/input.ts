@@ -90,6 +90,11 @@ export class InputReader {
     return out
   }
 
+  /** Alan verilmiş mi (boş liste ile hiç verilmemiş listeyi ayırmak için) */
+  has(path: string): boolean {
+    return this.#value[path] !== undefined && this.#value[path] !== null
+  }
+
   /** İç içe nesne için okuyucu; hataları `absorb` ile üst okuyucuya taşınır. */
   nested(path: string): InputReader {
     return new InputReader(this.#value[path])

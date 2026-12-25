@@ -6,7 +6,11 @@ import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -16,6 +20,7 @@ import {
   GetLeaveEntitlement,
   ListLeaveEntitlements,
   UpdateLeaveEntitlement,
+  PageLeaveEntitlements,
   type LeaveEntitlementSource,
   type LeaveEntitlementDto,
   type LeaveEntitlementInput,
@@ -129,6 +134,20 @@ export function leaveEntitlementQueryHandlers(table: ScopedTable<LeaveEntitlemen
       return (await table.find({}, { orderBy: [['granted_on', 'desc']] })).map(toLeaveEntitlement)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<LeaveEntitlementDto>> = {
+    query: PageLeaveEntitlements,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(
+        table,
+        { orderBy: [['granted_on', 'desc']] },
+        grid,
+        { employeeId: 'employee_id', typeId: 'type_id' }
+      )
+      return { ...found, rows: found.rows.map(toLeaveEntitlement) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, LeaveEntitlementDto> = {
     query: GetLeaveEntitlement,
     access: READ,
@@ -144,7 +163,7 @@ export function leaveEntitlementQueryHandlers(table: ScopedTable<LeaveEntitlemen
       return toLeaveEntitlement(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function leaveEntitlementCommandHandlers(table: ScopedTable<LeaveEntitlementRow>, refs: LeaveEntitlementRefs) {

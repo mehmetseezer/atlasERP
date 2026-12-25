@@ -18,13 +18,17 @@ import {
   convertMoney,
 } from '@atlas/kernel'
 import {
+  defineCommand,
   ID,
   InputReader,
-  defineCommand,
+  readPageRequest,
+  tablePage,
   type CommandDefinition,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryDefinition,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
@@ -67,6 +71,8 @@ import {
   SaveVendorReturnLines,
   UpdateInvoice,
   UpdateVendorBill,
+  PageInvoices,
+  PageVendorBills,
   type CreateInvoiceDraftInput,
   type CreateReturnInput,
   type CreateVendorBillDraftInput,
@@ -289,8 +295,16 @@ const toTax = (t: InvoiceTaxRow) => ({
   exemptionCode: t.exemption_code,
 })
 
-export async function partnerNames(deps: FinanceDeps): Promise<Names> {
-  return new Map((await deps.partners.list()).map((p) => [p.id, { code: p.code, name: p.name }]))
+export async function partnerNames(deps: FinanceDeps, ids?: readonly string[]): Promise<Names> {
+  const partners = ids ? await deps.partners.names({ ids }) : await deps.partners.list()
+  return new Map(partners.map((p) => [p.id, { code: p.code, name: p.name }]))
+}
+/** Liste süzgeci: adı ya da kodu metinle başlayan carilerin belgeleri */
+export const partnerSearch = (deps: FinanceDeps) => {
+  const by = (key: 'name' | 'code') => async ({ term }: { readonly term: string }) => [
+    { partner_id: { in: (await deps.partners.names({ [key]: term })).map((p) => p.id) } },
+  ]
+  return { partner: by('name'), partnerCode: by('code') }
 }
 async function variantNames(deps: FinanceDeps): Promise<Names> {
   if (!deps.modules.has('product')) return new Map()
@@ -918,6 +932,7 @@ function sideQueries(
   side: Side,
   q: {
     list: QueryDefinition<InvoiceFilter, InvoiceDto[]>
+    page: QueryDefinition<InvoiceFilter & { grid: PageRequest }, PageResult<InvoiceDto>>
     get: QueryDefinition<{ id: string }, InvoiceDetailDto>
     bySource: QueryDefinition<InvoiceSourceDto, InvoiceDto[]>
     export: QueryDefinition<
@@ -931,6 +946,30 @@ function sideQueries(
     query: q.list,
     access,
     handle: (input) => listOf(deps, side, input),
+  }
+  const page: QueryHandlerRegistration<InvoiceFilter & { grid: PageRequest }, PageResult<InvoiceDto>> = {
+    query: q.page,
+    access,
+    async handle(input) {
+      const found = await tablePage<InvoiceRow>(
+        deps.t.invoices,
+        {
+          where: {
+            ...(input.partnerId ? { partner_id: input.partnerId } : {}),
+            ...(input.status ? { status: input.status } : {}),
+            type: { in: [side.type, side.returnType].filter((t) => !input.type || t === input.type) },
+          },
+          orderBy: [
+            ['invoice_date', 'desc'],
+            ['created_at', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', supplierNo: 'supplier_invoice_no', ...partnerSearch(deps) }
+      )
+      const names = await partnerNames(deps, found.rows.map((r) => r.partner_id))
+      return { ...found, rows: found.rows.map((r) => toInvoice(r, names)) }
+    },
   }
   const get: QueryHandlerRegistration<{ id: string }, InvoiceDetailDto> = {
     query: q.get,
@@ -999,7 +1038,7 @@ function sideQueries(
       }
     },
   }
-  return [list, get, bySource, exportList]
+  return [list, page, get, bySource, exportList]
 }
 
 export function invoiceQueryHandlers(deps: FinanceDeps) {
@@ -1044,12 +1083,14 @@ export function invoiceQueryHandlers(deps: FinanceDeps) {
   return [
     ...sideQueries(deps, SIDES.sales, {
       list: ListInvoices,
+      page: PageInvoices,
       get: GetInvoice,
       bySource: ListInvoicesBySource,
       export: ExportInvoices,
     }),
     ...sideQueries(deps, SIDES.purchase, {
       list: ListVendorBills,
+      page: PageVendorBills,
       get: GetVendorBill,
       bySource: ListVendorBillsBySource,
       export: ExportVendorBills,

@@ -3,7 +3,7 @@
  * kayıt (kimlik bandı, Genel, Satırlar, toplamlar) ve süreç düğmeleri. İki belge aynı kalıbı
  * paylaşır; farklar `KINDS` tablosundadır.
  */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesOrder,
   CloseSalesOrder,
@@ -23,8 +23,6 @@ import {
   CanRequestOrderDelivery,
   RequestOrderDelivery,
   IssueProforma,
-  ListQuotations,
-  ListSalesOrders,
   MarkQuotationLost,
   MarkQuotationWon,
   SaveQuotationLines,
@@ -33,13 +31,17 @@ import {
   UpdateQuotation,
   UpdateSalesOrder,
   ReleaseSalesOrderHold,
+  SalesOrderPanel,
+  PageQuotations,
+  PageSalesOrders,
   type CustomerDefaultsDto,
   type OrderLineDto,
   type QuotationDetailDto,
   type SalesLineDto,
   type SalesLineInput,
   type SalesOrderDetailDto,
-  SalesOrderPanel,
+  type QuotationDto,
+  type SalesOrderDto,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
@@ -126,14 +128,23 @@ const rateLabel = (r: string) => {
 
 // --- Liste -----------------------------------------------------------------------------------
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'customer', label: 'Müşteri' },
+  { value: 'customerCode', label: 'Müşteri kodu' },
+]
+
 export function index(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const k = KINDS[kind]
     const status = typeof ctx.query.status === 'string' ? ctx.query.status : ''
-    const [docs, canCreate, canExport] = await Promise.all([
+    const grid = pageRequest(ctx.query, FIELDS)
+    const filter = { ...(status ? { status } : {}), grid }
+    const [page, canCreate, canExport] = await Promise.all([
       kind === 'quotation'
-        ? ctx.queries.ask(ListQuotations, status ? { status } : {})
-        : ctx.queries.ask(ListSalesOrders, status ? { status } : {}),
+        ? ctx.queries.ask(PageQuotations, filter)
+        : ctx.queries.ask(PageSalesOrders, filter),
       ctx.can(k.create),
       kind === 'order' ? ctx.can('sales.order.export') : Promise.resolve(false),
     ])
@@ -145,24 +156,16 @@ export function index(kind: Kind) {
       statusLabel: status ? (labels[status]?.text ?? status) : '',
       canCreate,
       canExport,
-      ...gridPage(
-        ctx.query,
-        docs.map((d) => ({
-          id: d.id,
-          number: d.number,
-          customer: d.customerName || d.customerId,
-          customerCode: d.customerCode,
-          date: dmy(d.documentDate),
-          extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(d.requestedDate),
-          total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
-          badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
-        })),
-        [
-          { value: 'number', label: 'Numara' },
-          { value: 'customer', label: 'Müşteri' },
-          { value: 'customerCode', label: 'Müşteri kodu' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (d: QuotationDto | SalesOrderDto) => ({
+        id: d.id,
+        number: d.number,
+        customer: d.customerName || d.customerId,
+        customerCode: d.customerCode,
+        date: dmy(d.documentDate),
+        extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(d.requestedDate),
+        total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
+        badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
+      })),
       statusFilters: Object.entries(labels)
         .filter(([s]) => s !== 'superseded' && s !== 'pending_approval')
         .map(([value, l]) => ({ value, text: l.text, href: `${ctx.url(`${k.prefix}.index`)}?status=${value}` })),

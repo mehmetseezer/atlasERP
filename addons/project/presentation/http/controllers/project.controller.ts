@@ -1,11 +1,10 @@
 /** Proje · Projeler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateProject,
   DeleteProject,
   GetProject,
-  ListProjects,
   ListProjectBudgets,
   UpdateProject,
   StartProject,
@@ -20,6 +19,7 @@ import {
   GetProjectCustomFields,
   GetProjectTimeline,
   ProjectPanel,
+  PageProjects,
   type ProjectDto,
   type ProjectInput,
 } from '../../../contracts/index.ts'
@@ -150,32 +150,29 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, contactsPartnerChoices, baseUserChoices] = await Promise.all([
-    ctx.queries.ask(ListProjects, {}),
+  const [[canCreate], reports, contactsPartnerChoices, baseUserChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     contactsPartnerOptions(ctx),
     baseUserOptions(ctx),
   ])
-  const rows = projectMine(ctx, all)
+  const fields = [
+    { value: 'code', label: 'Proje kodu' },
+    { value: 'name', label: 'Proje adı' },
+    { value: 'partnerId', label: 'Müşteri', options: contactsPartnerChoices },
+    { value: 'managerUserId', label: 'Proje yöneticisi', options: baseUserChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageProjects, { grid })
   return respond.view('project::projects/index', {
     canCreate,
     views: projectViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), optionLabel(ProjectPrivacyOptions, d.privacy), statusLabel(d.status)],
-        tone: stateTone(ProjectMachine, d.status),
-      })),
-      [
-        { value: 'code', label: 'Proje kodu', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Proje adı', text: (r) => r.cells[1]! },
-        { value: 'partnerId', label: 'Müşteri', text: (r) => r.cells[2]! },
-        { value: 'managerUserId', label: 'Proje yöneticisi', text: (r) => r.cells[4]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.code, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(ProjectBillingTypeOptions, d.billingType), optionLabel(baseUserChoices, d.managerUserId), optionLabel(ProjectPrivacyOptions, d.privacy), statusLabel(d.status)],
+      tone: stateTone(ProjectMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

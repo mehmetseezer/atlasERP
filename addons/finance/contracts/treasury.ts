@@ -1,5 +1,5 @@
 /** Kasa, banka hesabı, kasa/banka fişi, virman ve finans ayarları (Modül Kitapçığı finance, "Varlıklar"). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type BankAccountTypeDto = 'current' | 'credit_card' | 'pos' | 'loan'
 export type TreasuryStatusDto = 'draft' | 'posted' | 'cancelled'
@@ -164,6 +164,10 @@ export const UpdateBankAccount = defineCommand<BankAccountInput & Ref, BankAccou
 /** Dokunulan her hesap için kasada finance.cash.*, bankada finance.bank.* izni aranır. */
 export const ListCashEntries = defineQuery<{ readonly type?: 'in' | 'out' | 'transfer' }, CashEntryDto[]>(
   'finance.list-cash-entries.v1'
+)
+/** İzinler `ListCashEntries` gibi. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageCashEntries = defineQuery<{ readonly type?: 'in' | 'out' | 'transfer'; readonly grid: PageRequest }, PageResult<CashEntryDto>>(
+  'finance.page-cash-entries.v1'
 )
 export const GetCashEntry = defineQuery<{ readonly id: string }, CashEntryDto>('finance.get-cash-entry.v1')
 export const CreateCashEntry = defineCommand<CashEntryInput, CashEntryDto>('finance.create-cash-entry.v1')

@@ -6,7 +6,7 @@
  *
  * Tutarlar belge para biriminde ondalık metindir ("1250.00"); birim fiyat ölçek 4, miktar ölçek 3.
  */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { SettlementDto } from './ledger.ts'
 
 export type InvoiceTypeDto = 'sale' | 'purchase' | 'sale_return' | 'purchase_return'
@@ -295,6 +295,8 @@ type Cancel = Ref & { readonly reason: string }
 // --- Satış yönlü faturalar (finance.invoice.*) ---------------------------------------------------
 
 export const ListInvoices = defineQuery<InvoiceFilter, InvoiceDto[]>('finance.list-invoices.v1')
+/** İzin: finance.invoice.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageInvoices = defineQuery<InvoiceFilter & { readonly grid: PageRequest }, PageResult<InvoiceDto>>('finance.page-invoices.v1')
 export const GetInvoice = defineQuery<{ readonly id: string }, InvoiceDetailDto>('finance.get-invoice.v1')
 /** Kaynak belgenin fatura durumunu görmek için (sales sipariş ekranı). */
 export const ListInvoicesBySource = defineQuery<InvoiceSourceDto, InvoiceDto[]>('finance.list-invoices-by-source.v1')
@@ -337,6 +339,8 @@ export const SaveReturnLines = defineCommand<Ref & { readonly lines: readonly Re
 // --- Satıcı faturaları (finance.vendor-bill.*) ---------------------------------------------------
 
 export const ListVendorBills = defineQuery<InvoiceFilter, InvoiceDto[]>('finance.list-vendor-bills.v1')
+/** İzin: finance.bill.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageVendorBills = defineQuery<InvoiceFilter & { readonly grid: PageRequest }, PageResult<InvoiceDto>>('finance.page-vendor-bills.v1')
 export const GetVendorBill = defineQuery<{ readonly id: string }, InvoiceDetailDto>('finance.get-vendor-bill.v1')
 export const ListVendorBillsBySource = defineQuery<InvoiceSourceDto, InvoiceDto[]>(
   'finance.list-vendor-bills-by-source.v1'

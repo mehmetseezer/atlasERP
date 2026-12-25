@@ -8,9 +8,13 @@ import { DomainError, Money, NotFoundError, Quantity, ValidationError, convertMo
 import {
   ID,
   InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -23,6 +27,7 @@ import {
   SaveBid,
   SendRfq,
   UpdateRfq,
+  PageRfqs,
   type BidInput,
   type RfqComparisonDto,
   type RfqDetailDto,
@@ -36,7 +41,7 @@ import { createOrder } from './orders.ts'
 import { REQUISITION_RESOURCE, refreshProgress } from './requisitions.ts'
 import type { BidLineRow, BidRow, RfqLineRow, RfqRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
-import { supplierNames, variantNames } from './supplier-prices.ts'
+import { supplierNames, variantNames, orderSearch } from './supplier-prices.ts'
 
 type Ctx = HandlerContext
 type Names = ReadonlyMap<string, { code: string; name: string }>
@@ -410,6 +415,28 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
       return out
     },
   }
+  const page: QueryHandlerRegistration<{ status?: RfqRow['status'] } & { grid: PageRequest }, PageResult<RfqDto>> = {
+    query: PageRfqs,
+    access: RFQ_READ,
+    async handle(input) {
+      const found = await tablePage<RfqRow>(
+        deps.t.rfqs,
+        { where: input.status ? { status: input.status } : {}, orderBy: [['created_at', 'desc']] },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', orderNo: orderSearch(deps) }
+      )
+      const [suppliers, bids, orders] = await Promise.all([
+        supplierNames(deps, found.rows.flatMap((r) => ids(r.supplier_ids))),
+        deps.t.bids.select({ where: { rfq_id: { in: found.rows.map((r) => r.id) } } }),
+        deps.t.orders.select({ where: { id: { in: found.rows.flatMap((r) => r.order_id ?? []) } } }),
+      ])
+      const numbers = new Map(orders.map((o) => [o.id, o.number]))
+      return {
+        ...found,
+        rows: found.rows.map((r) => toRfq(r, suppliers, bids.filter((b) => b.rfq_id === r.id).length, numbers.get(r.order_id ?? '') ?? '')),
+      }
+    },
+  }
   const idOnly = (input: unknown) => {
     const r = new InputReader(input)
     const id = r.text('id', { required: true, pattern: ID }) ?? ''
@@ -428,7 +455,7 @@ export function rfqQueryHandlers(deps: PurchaseDeps) {
     validate: idOnly,
     handle: (input, ctx) => compare(deps, ctx as Ctx, input.id),
   }
-  return [list, get, comparison]
+  return [list, page, get, comparison]
 }
 
 export function rfqCommandHandlers(deps: PurchaseDeps) {

@@ -1,5 +1,13 @@
 /** Aktiviteler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Tür seçenekleri */
 export const ActivityKindOptions = [
@@ -41,6 +49,8 @@ export interface ActivityInput {
 
 /** İzin: crm.activity.read */
 export const ListActivities = defineQuery<Record<string, never>, ActivityDto[]>('crm.list-activities.v1')
+/** İzin: crm.activity.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageActivities = defineQuery<{ readonly grid: PageRequest }, PageResult<ActivityDto>>('crm.page-activities.v1')
 /** İzin: crm.activity.read */
 export const GetActivity = defineQuery<{ readonly id: string }, ActivityDto>('crm.get-activity.v1')
 /** İzin: crm.activity.create */

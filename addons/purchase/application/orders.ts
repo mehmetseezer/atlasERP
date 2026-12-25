@@ -5,15 +5,21 @@
  */
 import { AuthorizationError, DomainError, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
 import {
+  defineCommand,
   draftNumber,
-  issueNumber,
   ID,
   InputReader,
-  defineCommand,
+  issueNumber,
+  matchesAny,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CancelPurchaseOrder,
@@ -29,6 +35,7 @@ import {
   PurchaseOrderConfirmedV1,
   SavePurchaseOrderLines,
   UpdatePurchaseOrder,
+  PagePurchaseOrders,
   type PurchaseOrderDetailDto,
   type PurchaseOrderDto,
   type PurchaseOrderFilter,
@@ -61,7 +68,7 @@ import { buildLines, lineInput, readLines, type BuiltLine } from './lines.ts'
 import type { SupplierRef } from './ports/catalog.ts'
 import type { MoveRow, OrderLineRow, OrderRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
-import { activeAgreement, supplierNames, variantNames } from './supplier-prices.ts'
+import { activeAgreement, supplierNames, variantNames, supplierSearch } from './supplier-prices.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 type Names = ReadonlyMap<string, { code: string; name: string }>
@@ -145,10 +152,15 @@ export const toLine = (l: OrderLineRow, variants: Names): PurchaseOrderLineDto =
 type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
 type Owned = { readonly buyer_user_id: string | null }
 
+export async function orderRule(ctx: ScopeCtx): Promise<Array<TableFilter<Owned>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ buyer_user_id: null }, ...(me ? [{ buyer_user_id: me }] : [])]
+}
+/** Aynı kural, okunmuş siparişte */
 export async function orderScope(ctx: ScopeCtx): Promise<(row: Owned) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.buyer_user_id === null || row.buyer_user_id === me
+  const rule = await orderRule(ctx)
+  return (row) => matchesAny<Owned>(rule, row)
 }
 
 async function assertVisible<R extends Owned>(ctx: ScopeCtx, row: R): Promise<R> {
@@ -486,6 +498,27 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
       return rows.filter(scope).map((o) => toOrder(o, names))
     },
   }
+  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<PurchaseOrderDto>> = {
+    query: PagePurchaseOrders,
+    access: O_READ,
+    async handle(input, ctx) {
+      const found = await tablePage<OrderRow>(
+        deps.t.orders,
+        {
+          where: input.status ? { status: input.status as OrderRow['status'] } : {},
+          anyOf: [await orderRule(ctx)],
+          orderBy: [
+            ['order_date', 'desc'],
+            ['number', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', ...supplierSearch(deps) }
+      )
+      const names = await supplierNames(deps, found.rows.map((o) => o.supplier_id))
+      return { ...found, rows: found.rows.map((o) => toOrder(o, names)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, PurchaseOrderDetailDto> = {
     query: GetPurchaseOrder,
     access: O_READ,
@@ -561,7 +594,7 @@ export function orderQueryHandlers(deps: PurchaseDeps) {
       }
     },
   }
-  return [list, get, open, exportOrders]
+  return [list, page, get, open, exportOrders]
 }
 
 // --- Komutlar ----------------------------------------------------------------------------------

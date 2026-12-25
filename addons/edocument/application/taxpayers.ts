@@ -1,10 +1,14 @@
 /** Mükellef önbelleği (iş kuralı 1): alıcının e-Fatura kullanıcısı olup olmadığı. */
 import {
-  ID,
   defineCommand,
   defineQuery,
+  ID,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -13,6 +17,7 @@ import {
   ListTaxpayers,
   RequestTaxpayerCheck,
   SetTaxpayerProfile,
+  PageTaxpayers,
   type TaxpayerDto,
   type TaxpayerInfo,
 } from '../contracts/index.ts'
@@ -67,6 +72,15 @@ export function taxpayerHandlers(deps: EDocumentDeps) {
     query: ListTaxpayers,
     access: QUERY,
     handle: async () => (await taxpayers.find({}, { orderBy: [['updated_at', 'desc']] })).map(toTaxpayer),
+  }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<TaxpayerDto>> = {
+    query: PageTaxpayers,
+    access: QUERY,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(taxpayers, { orderBy: [['updated_at', 'desc']] }, grid, { vkn: 'vkn', title: 'title' })
+      return { ...found, rows: found.rows.map(toTaxpayer) }
+    },
   }
   const get: QueryHandlerRegistration<{ vkn: string }, TaxpayerDto | null> = {
     query: GetTaxpayer,
@@ -151,5 +165,5 @@ export function taxpayerHandlers(deps: EDocumentDeps) {
       await ctx.jobs.enqueue(CheckTaxpayerJob, { vkn: r.taxId }, { uniqueKey: r.taxId })
     },
   }
-  return { queries: [list, get, isUser, stale], commands: [request, setProfile, record, checkPartner] }
+  return { queries: [list, page, get, isUser, stale], commands: [request, setProfile, record, checkPartner] }
 }

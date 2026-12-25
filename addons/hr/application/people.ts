@@ -2,7 +2,7 @@
  * Yönetici ve "ekibim" kuralı (Modül Kitapçığı hr, kural 4 ve kabul 6). Personelin yöneticisi istihdamındaki
  * yöneticidir; yoksa departmanının, o da yoksa üst departmanın yöneticisidir.
  */
-import type { HandlerContext } from '@atlas/sdk'
+import { matchesAny, type HandlerContext, type TableFilter } from '@atlas/sdk'
 import type { DepartmentRow } from './department.ts'
 import type { EmployeeRow, LeaveRequestRow, PeopleTables } from './rows.ts'
 
@@ -53,18 +53,24 @@ async function teamOf(t: PeopleTables, userId: string | null | undefined): Promi
 }
 
 /** hr.employee.read-all izni olmayan kullanıcı kendisini ve ekibini görür; başkasının kaydı yokmuş gibi davranılır (404). */
+export async function employeeScope(ctx: Viewer, t: PeopleTables): Promise<Array<TableFilter<EmployeeRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can('hr.employee.read-all'))) return [{}]
+  return [{ id: { in: [...(await teamOf(t, ctx.principal?.userId))] } }]
+}
 export async function visibleEmployee(ctx: Viewer, t: PeopleTables): Promise<(row: Pick<EmployeeRow, 'id'>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can('hr.employee.read-all'))) return () => true
-  const team = await teamOf(t, ctx.principal?.userId)
-  return (row) => team.has(row.id)
+  const scope = await employeeScope(ctx, t)
+  return (row) => matchesAny<EmployeeRow>(scope, row)
 }
 
 /** hr.leave-request.read-all izni olmayan kullanıcı kendisinin, ekibinin ve onayına gelen talepleri görür. */
-export async function visibleLeaveRequest(ctx: Viewer, t: PeopleTables): Promise<(row: Pick<LeaveRequestRow, 'employee_id' | 'approver_user_id'>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can('hr.leave-request.read-all'))) return () => true
+export async function leaveRequestScope(ctx: Viewer, t: PeopleTables): Promise<Array<TableFilter<LeaveRequestRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can('hr.leave-request.read-all'))) return [{}]
   const me = ctx.principal?.userId
-  const team = await teamOf(t, me)
-  return (row) => team.has(row.employee_id) || (!!me && row.approver_user_id === me)
+  return [{ employee_id: { in: [...(await teamOf(t, me))] } }, ...(me ? [{ approver_user_id: me }] : [])]
+}
+export async function visibleLeaveRequest(ctx: Viewer, t: PeopleTables): Promise<(row: Pick<LeaveRequestRow, 'employee_id' | 'approver_user_id'>) => boolean> {
+  const scope = await leaveRequestScope(ctx, t)
+  return (row) => matchesAny<LeaveRequestRow>(scope, row)
 }
 
 /** Talebi sonuçlandırabilen: atanan yönetici ya da İK (read-all); kişi kendi talebini sonuçlandıramaz. */

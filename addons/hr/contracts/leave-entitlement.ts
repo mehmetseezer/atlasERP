@@ -1,5 +1,5 @@
 /** İzin hak edişleri sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
 export const LeaveEntitlementSourceOptions = [
@@ -35,6 +35,8 @@ export interface LeaveEntitlementInput {
 
 /** İzin: hr.leave-entitlement.read */
 export const ListLeaveEntitlements = defineQuery<Record<string, never>, LeaveEntitlementDto[]>('hr.list-leave-entitlements.v1')
+/** İzin: hr.leave-entitlement.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageLeaveEntitlements = defineQuery<{ readonly grid: PageRequest }, PageResult<LeaveEntitlementDto>>('hr.page-leave-entitlements.v1')
 /** İzin: hr.leave-entitlement.read */
 export const GetLeaveEntitlement = defineQuery<{ readonly id: string }, LeaveEntitlementDto>('hr.get-leave-entitlement.v1')
 /** İzin: hr.leave-entitlement.create */

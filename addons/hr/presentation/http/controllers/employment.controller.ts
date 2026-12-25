@@ -1,11 +1,10 @@
 /** İnsan kaynakları · İstihdam dönemleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployment,
   DeleteEmployment,
   GetEmployment,
-  ListEmployments,
   UpdateEmployment,
   StartEmployment,
   TerminateEmployment,
@@ -18,6 +17,7 @@ import {
   ListTerminationCodes,
   GetEmploymentCustomFields,
   GetEmploymentTimeline,
+  PageEmployments,
   type EmploymentDto,
   type EmploymentInput,
 } from '../../../contracts/index.ts'
@@ -136,32 +136,30 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports, employeeChoices, departmentChoices, positionChoices] = await Promise.all([
-    ctx.queries.ask(ListEmployments, {}),
+  const [[canCreate], reports, employeeChoices, departmentChoices, positionChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     employeeOptions(ctx),
     departmentOptions(ctx),
     positionOptions(ctx),
   ])
+  const fields = [
+    { value: 'number', label: 'Dönem no' },
+    { value: 'employeeId', label: 'Personel', options: employeeChoices },
+    { value: 'departmentId', label: 'Departman', options: departmentChoices },
+    { value: 'positionId', label: 'Pozisyon', options: positionChoices },
+    { value: 'managerId', label: 'Yönetici', options: employeeChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageEmployments, { grid })
   return respond.view('hr::employments/index', {
     canCreate,
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, optionLabel(employeeChoices, d.employeeId), dmy(d.startDate), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), optionLabel(employeeChoices, d.managerId), statusLabel(d.status)],
-        tone: stateTone(EmploymentMachine, d.status),
-      })),
-      [
-        { value: 'number', label: 'Dönem no', text: (r) => r.cells[0]! },
-        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[1]! },
-        { value: 'departmentId', label: 'Departman', text: (r) => r.cells[3]! },
-        { value: 'positionId', label: 'Pozisyon', text: (r) => r.cells[4]! },
-        { value: 'managerId', label: 'Yönetici', text: (r) => r.cells[5]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, optionLabel(employeeChoices, d.employeeId), dmy(d.startDate), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), optionLabel(employeeChoices, d.managerId), statusLabel(d.status)],
+      tone: stateTone(EmploymentMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

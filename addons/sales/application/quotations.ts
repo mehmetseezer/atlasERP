@@ -6,12 +6,17 @@
 import { Money, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   draftNumber,
-  issueNumber,
   ID,
   InputReader,
+  issueNumber,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   ConfirmQuotation,
@@ -27,6 +32,7 @@ import {
   SaveQuotationLines,
   SendQuotation,
   UpdateQuotation,
+  PageQuotations,
   type ListFilter,
   type QuotationDetailDto,
   type QuotationDto,
@@ -60,6 +66,8 @@ import {
   toTotals,
   totalsPatch,
   variantCodes,
+  documentRule,
+  customerSearch,
 } from './documents.ts'
 import { buildLines, readLines, type BuiltLine } from './lines.ts'
 import type { LineRow, OrderLineRow, QuotationRow } from './rows.ts'
@@ -181,6 +189,14 @@ async function writeLines(
     })
 }
 
+/** `quotationState` kuralının süzgeci: geçerliliği dolan taslak ve gönderilmiş teklif "süresi doldu" sayılır. */
+function inState(status: string, day: string): Array<TableFilter<QuotationRow>> {
+  const open = ['draft', 'sent'] as const
+  if (status === 'expired') return [{ status: 'expired' }, { status: { in: open }, valid_until: { from: '0', before: day } }]
+  if (status === 'draft' || status === 'sent') return [{ status, valid_until: '' }, { status, valid_until: { from: day } }]
+  return [{ status: status as QuotationRow['status'] }]
+}
+
 export function quotationQueryHandlers(deps: SalesDeps) {
   const list: QueryHandlerRegistration<ListFilter & { source?: string }, QuotationDto[]> = {
     query: ListQuotations,
@@ -203,12 +219,33 @@ export function quotationQueryHandlers(deps: SalesDeps) {
         .filter((q) => !input?.status || q.status === input.status)
     },
   }
+  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<QuotationDto>> = {
+    query: PageQuotations,
+    access: Q_READ,
+    async handle(input, ctx) {
+      const day = today(ctx)
+      const found = await tablePage<QuotationRow>(
+        deps.t.quotations,
+        {
+          anyOf: [await documentRule(ctx), ...(input.status ? [inState(input.status, day)] : [])],
+          orderBy: [
+            ['document_date', 'desc'],
+            ['number', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', ...customerSearch(deps) }
+      )
+      const names = await customerNames(deps, found.rows.map((q) => q.customer_id))
+      return { ...found, rows: found.rows.map((q) => toQuotation(q, names, day)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, QuotationDetailDto> = {
     query: GetQuotation,
     access: Q_READ,
     handle: (input, ctx) => quotationDetail(deps, ctx, input.id),
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 const idVersion = (input: unknown) => {

@@ -1,10 +1,10 @@
 /** e-Belge · Sorgu · Mükellef sorgula: e-Fatura kullanıcılığı ve alıcıya özel senaryo. */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetTaxpayer,
-  ListTaxpayers,
   RequestTaxpayerCheck,
   SetTaxpayerProfile,
+  PageTaxpayers,
   type InvoiceProfileDto,
   type TaxpayerDto,
 } from '../../../contracts/index.ts'
@@ -18,14 +18,21 @@ const statusOf = (t: TaxpayerDto) =>
       ? { text: 'e-Fatura kullanıcısı', variant: 'success' }
       : { text: 'Kullanıcı değil', variant: 'neutral' }
 
-async function page(
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'vkn', label: 'VKN / TCKN' },
+  { value: 'title', label: 'Unvan' },
+]
+
+async function listPage(
   ctx: HttpRequestContext,
   extra: { saved?: string; failure?: FormFailure },
   status?: number
 ): Promise<HttpResponse> {
   const vkn = str(ctx.body.vkn) || str(ctx.query.vkn)
-  const [rows, canManage, found] = await Promise.all([
-    ctx.queries.ask(ListTaxpayers, {}),
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, canManage, found] = await Promise.all([
+    ctx.queries.ask(PageTaxpayers, { grid }),
     ctx.can('edocument.settings.manage'),
     /^\d{10,11}$/.test(vkn) ? ctx.queries.ask(GetTaxpayer, { vkn }) : null,
   ])
@@ -51,22 +58,15 @@ async function page(
         { value: 'TEMELFATURA', label: PROFILE.TEMELFATURA },
         { value: 'TICARIFATURA', label: PROFILE.TICARIFATURA },
       ],
-      ...gridPage(
-        ctx.query,
-        rows.map((t) => ({
-          vkn: t.vkn,
-          title: t.title,
-          badge: statusOf(t),
-          since: dmy(t.efaturaSince),
-          profile: t.profile ? PROFILE[t.profile] : '',
-          checkedAt: dateTime(t.checkedAt),
-          href: `${ctx.url('taxpayers.index')}?vkn=${t.vkn}`,
-        })),
-        [
-          { value: 'vkn', label: 'VKN / TCKN' },
-          { value: 'title', label: 'Unvan' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (t) => ({
+        vkn: t.vkn,
+        title: t.title,
+        badge: statusOf(t),
+        since: dmy(t.efaturaSince),
+        profile: t.profile ? PROFILE[t.profile] : '',
+        checkedAt: dateTime(t.checkedAt),
+        href: `${ctx.url('taxpayers.index')}?vkn=${t.vkn}`,
+      })),
       links: { check: ctx.url('taxpayers.check'), index: ctx.url('taxpayers.index') },
     },
     status
@@ -79,7 +79,7 @@ const SAVED: Record<string, string> = {
 }
 export const index = (ctx: HttpRequestContext) => {
   const saved = SAVED[str(ctx.query.saved)]
-  return page(ctx, saved ? { saved } : {})
+  return listPage(ctx, saved ? { saved } : {})
 }
 export async function check(ctx: HttpRequestContext): Promise<HttpResponse> {
   const vkn = str(ctx.body.vkn).trim()
@@ -87,7 +87,7 @@ export async function check(ctx: HttpRequestContext): Promise<HttpResponse> {
     await ctx.commands.dispatch(RequestTaxpayerCheck, { vkn })
     return respond.redirect(`${ctx.url('taxpayers.index')}?vkn=${vkn}&saved=check`)
   } catch (error) {
-    return page(ctx, { failure: formFailure(error) }, 422)
+    return listPage(ctx, { failure: formFailure(error) }, 422)
   }
 }
 export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -96,6 +96,6 @@ export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
     await ctx.commands.dispatch(SetTaxpayerProfile, { vkn, profile: str(ctx.body.profile) as InvoiceProfileDto | '' })
     return respond.redirect(`${ctx.url('taxpayers.index')}?vkn=${vkn}&saved=profile`)
   } catch (error) {
-    return page(ctx, { failure: formFailure(error) }, 422)
+    return listPage(ctx, { failure: formFailure(error) }, 422)
   }
 }

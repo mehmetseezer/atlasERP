@@ -6,7 +6,11 @@ import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -23,12 +27,14 @@ import {
   CloseTicket,
   CancelTicket,
   TicketMachine,
+  PageTickets,
   type TicketChannel,
   type TicketPriority,
   type TicketDto,
   type TicketInput,
+  type TicketListName,
 } from '../contracts/index.ts'
-import { assertAssignable, visibleTicket } from './access.ts'
+import { assertAssignable, visibleTicket, ticketList, ticketScope } from './access.ts'
 import { changeTicket, openTicket, type HelpdeskDeps } from './flow.ts'
 import { toTicket } from './ticket-row.ts'
 import type { TicketRow } from './rows.ts'
@@ -180,6 +186,41 @@ export function ticketQueryHandlers(t: HelpdeskTables) {
       return (await t.tickets.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleTicket(ctx, t)).map(toTicket)
     },
   }
+  const page: QueryHandlerRegistration<{ list: TicketListName; grid: PageRequest }, PageResult<TicketDto>> = {
+    query: PageTickets,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const list = (r.text('list', { pattern: /^(all|mine|team|unassigned)$/ }) || 'all') as TicketListName
+      const grid = readPageRequest(r)
+      r.done()
+      return { list, grid }
+    },
+    async handle({ list, grid }, ctx) {
+      const found = await tablePage<TicketRow>(
+        t.tickets,
+        {
+          where: await ticketList(ctx, t, list),
+          anyOf: [await ticketScope(ctx, t), ...(grid.mine ? [[{ assignee_id: ctx.principal?.userId ?? '' }]] : [])],
+          orderBy: [['created_at', 'desc']],
+        },
+        grid,
+        {
+          number: 'number',
+          subject: 'subject',
+          teamId: 'team_id',
+          assigneeId: 'assignee_id',
+          // Cariye bağlanmamış bilette müşteri sütununda talep sahibi yazar.
+          partnerId: ({ term, ids }) => [
+            { partner_id: { in: ids } },
+            { partner_id: null, requester_name: { startsWith: term } },
+            { partner_id: null, requester_name: '', requester_email: { startsWith: term } },
+          ],
+        }
+      )
+      return { ...found, rows: found.rows.map(toTicket) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, TicketDto> = {
     query: GetTicket,
     access: READ,
@@ -195,7 +236,7 @@ export function ticketQueryHandlers(t: HelpdeskTables) {
       return toTicket(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function ticketCommandHandlers(d: HelpdeskDeps, refs: TicketRefs) {

@@ -1,7 +1,7 @@
 /** Cari sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
-import { GetPartner, ListPartnerGroups, ListPartners, PartnerDeleteCheck, PartnerMergeCheck } from '@atlas/addon-contacts/contracts'
+import { GetPartner, ListPartnerGroups, PartnerDeleteCheck, PartnerMergeCheck, ListPartnerNames } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { AccountingTables } from '../../application/tables.ts'
 
@@ -18,7 +18,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
     },
     async list() {
       try {
-        return (await bus().ask(ListPartners, {})).map((p) => ({ id: p.id, code: p.code, name: p.name }))
+        return await bus().ask(ListPartnerNames, {})
       } catch (error) {
         if (error instanceof AuthorizationError) return []
         throw error

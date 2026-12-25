@@ -7,8 +7,12 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -23,12 +27,13 @@ import {
   RejectTimesheet,
   WithdrawTimesheet,
   TimesheetMachine,
+  PageTimesheets,
   type TimesheetStatus,
   type TimesheetSource,
   type TimesheetDto,
   type TimesheetInput,
 } from '../contracts/index.ts'
-import { managedTime, visibleTimesheet } from './access.ts'
+import { managedTime, visibleTimesheet, timesheetScope } from './access.ts'
 import { assertDay, assertTime } from './time.ts'
 import { stepTimesheets, type TimesheetStepId } from './timesheet-steps.ts'
 import type { ProjectAppTables, TimesheetRow } from './rows.ts'
@@ -218,6 +223,20 @@ export function timesheetQueryHandlers(t: ProjectAppTables) {
       return (await table.find({}, { orderBy: [['work_date', 'desc'], ['created_at', 'desc']] })).filter(await visibleTimesheet(ctx, t)).map(toTimesheet)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<TimesheetDto>> = {
+    query: PageTimesheets,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await timesheetScope(ctx, t), ...(grid.mine ? [[{ user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['work_date', 'desc'], ['created_at', 'desc']] },
+        grid,
+        { projectId: 'project_id', taskId: 'task_id', userId: 'user_id' }
+      )
+      return { ...found, rows: found.rows.map(toTimesheet) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, TimesheetDto> = {
     query: GetTimesheet,
     access: READ,
@@ -233,7 +252,7 @@ export function timesheetQueryHandlers(t: ProjectAppTables) {
       return toTimesheet(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function timesheetCommandHandlers(t: ProjectAppTables, refs: TimesheetRefs) {

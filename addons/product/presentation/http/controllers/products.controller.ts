@@ -3,7 +3,8 @@
  * Stok, Teknik özellikler, Vergi, Ek bilgiler; kart altında Varyantlar ile Birimler ve barkodlar.
  */
 import {
-  gridPage,
+  pageGrid,
+  pageRequest,
   respond,
   type CustomFieldDefinition,
   type CustomFieldValue,
@@ -20,24 +21,24 @@ import {
   ListTaxGroups,
   RemovePricelistItem,
   SavePricelistItem,
-  type LifecycleDto,
   GenerateVariants,
   GetProductCustomFields,
   GetProductTemplate,
   ListAttributes,
   ListCategories,
   ListProductUnits,
-  ListProducts,
   RemoveBarcode,
   RemoveUomConversion,
   SaveBarcode,
   SaveUomConversion,
   SetProductAttributes,
   UpdateProduct,
+  ProductPanel,
+  PageProducts,
+  type LifecycleDto,
   type ProductDetailDto,
   type ProductInput,
   type ProductTypeDto,
-  ProductPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
@@ -79,14 +80,22 @@ export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse()
 
 // --- Listeler --------------------------------------------------------------------------------
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'code', label: 'Kod' },
+  { value: 'name', label: 'Ad' },
+]
+
 async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
   const categoryId = typeof ctx.query.category === 'string' ? ctx.query.category : ''
-  const [products, categories, canCreate] = await Promise.all([
-    ctx.queries.ask(ListProducts, {
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, categories, canCreate] = await Promise.all([
+    ctx.queries.ask(PageProducts, {
       ...(type ? { type } : {}),
       ...(categoryId ? { categoryId } : {}),
       ...(includeInactive ? { includeInactive } : {}),
+      grid,
     }),
     ctx.queries.ask(ListCategories, {}),
     ctx.can('product.product.create'),
@@ -96,14 +105,7 @@ async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Prom
   const title = type === 'service' ? 'Hizmetler' : 'Ürünler'
   return respond.view('product::products/index', {
     title,
-    ...gridPage(
-      ctx.query,
-      products.map((p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '' })),
-      [
-        { value: 'code', label: 'Kod' },
-        { value: 'name', label: 'Ad' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '' })),
     categoryName: categoryId ? (category.get(categoryId) ?? '') : '',
     includeInactive,
     canCreate,

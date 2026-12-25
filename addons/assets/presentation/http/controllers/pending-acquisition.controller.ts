@@ -1,9 +1,8 @@
 /** Sabit kıymetler · Bekleyen edinimler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, Money, Quantity } from '@atlas/kernel'
-import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPendingAcquisition,
-  ListPendingAcquisitions,
   CardPendingAcquisition,
   IgnorePendingAcquisition,
   RestorePendingAcquisition,
@@ -13,6 +12,7 @@ import {
   GetPendingAcquisitionTimeline,
   GetPendingAcquisitionLimit,
   ListClasses,
+  PagePendingAcquisitions,
   type PendingAcquisitionDto,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -78,21 +78,21 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
   }))
 
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'invoiceNo', label: 'Fatura no' },
+  { value: 'description', label: 'Açıklama' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const rows = await ctx.queries.ask(ListPendingAcquisitions, {})
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PagePendingAcquisitions, { grid })
   return respond.view('assets::pending-acquisitions/index', {
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.invoiceNo, dmy(d.invoiceDate), d.description, num(d.qty), money(d.amount), statusLabel(d.status)],
-        tone: stateTone(PendingAcquisitionMachine, d.status),
-      })),
-      [
-        { value: 'invoiceNo', label: 'Fatura no', text: (r) => r.cells[0]! },
-        { value: 'description', label: 'Açıklama', text: (r) => r.cells[2]! },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (d) => ({
+      id: d.id,
+      cells: [d.invoiceNo, dmy(d.invoiceDate), d.description, num(d.qty), money(d.amount), statusLabel(d.status)],
+      tone: stateTone(PendingAcquisitionMachine, d.status),
+    })),
     links: { show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

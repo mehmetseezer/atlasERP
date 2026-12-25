@@ -7,11 +7,17 @@ import {
   auditDiff,
   ID,
   InputReader,
+  matchesAny,
   multiplyDecimals,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreateOpportunity,
@@ -24,8 +30,9 @@ import {
   LoseOpportunity,
   ReopenOpportunity,
   OpportunityMachine,
-  type OpportunityStatus,
   MoveOpportunity,
+  PageOpportunities,
+  type OpportunityStatus,
   type OpportunityDto,
   type OpportunityDetailDto,
   type OpportunityDocumentInput,
@@ -201,10 +208,15 @@ const READ_ALL = 'crm.opportunity.read-all'
  * Kayıt kuralı "kendi kayıtları": crm.opportunity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
  * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
+async function opportunityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<OpportunityRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+}
+/** Aynı kural, okunmuş kayıtta */
 export async function visibleOpportunity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<OpportunityRow, 'owner_id'>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.owner_id === null || row.owner_id === me
+  const scope = await opportunityScope(ctx)
+  return (row) => matchesAny<OpportunityRow>(scope, row)
 }
 
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
@@ -370,6 +382,20 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
       return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<OpportunityDto>> = {
+    query: PageOpportunities,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await opportunityScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', name: 'name', partnerId: 'partner_id', stageId: 'stage_id' }
+      )
+      return { ...found, rows: (await withOpportunityTotals(lines, found.rows)).map(toOpportunity) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, OpportunityDetailDto> = {
     query: GetOpportunity,
     access: READ,
@@ -385,7 +411,7 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
       return detail(lines, row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>, refs: OpportunityRefs, lineRefs: OpportunityLineRefs, actions: OpportunityActions) {

@@ -101,6 +101,13 @@ export async function accountNames(deps: FinanceDeps): Promise<(ref: AccountRef)
   return (ref) => names.get(ref.cashboxId ?? ref.bankAccountId ?? '') ?? ''
 }
 
+/** Liste süzgeci: adı metinle başlayan kasa ve banka hesaplarının kayıtları */
+export async function accountSearch(deps: FinanceDeps, term: string) {
+  const where = { name: { startsWith: term } }
+  const [boxes, banks] = await Promise.all([deps.t.cashboxes.select({ where }), deps.t.bankAccounts.select({ where })])
+  return [{ cashbox_id: { in: boxes.map((b) => b.id) } }, { bank_account_id: { in: banks.map((b) => b.id) } }]
+}
+
 // --- Defter -------------------------------------------------------------------------------------
 
 const signedMove = (m: MoneyMoveRow) =>

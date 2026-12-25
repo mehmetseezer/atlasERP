@@ -1,11 +1,10 @@
 /** Sabit kıymetler · Elden çıkarmalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, Money } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateDisposal,
   DeleteDisposal,
   GetDisposal,
-  ListDisposals,
   UpdateDisposal,
   CompleteDisposal,
   DisposalMachine,
@@ -14,6 +13,7 @@ import {
   ListDisposalLinkChoices,
   GetDisposalTimeline,
   GetDisposalLookups,
+  PageDisposals,
   type DisposalDto,
   type DisposalInput,
 } from '../../../contracts/index.ts'
@@ -100,29 +100,27 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports, assetChoices, lookups] = await Promise.all([
-    ctx.queries.ask(ListDisposals, {}),
+  const [[canCreate], reports, assetChoices, lookups] = await Promise.all([
     can(ctx),
     outputs(ctx),
     assetOptions(ctx),
     ctx.queries.ask(GetDisposalLookups, {}),
   ])
+  const fields = [
+    { value: 'number', label: 'İşlem no' },
+    { value: 'assetId', label: 'Sabit kıymet', options: assetChoices },
+    { value: 'buyerId', label: 'Alıcı', options: lookups.buyers },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageDisposals, { grid })
   return respond.view('assets::disposals/index', {
     canCreate,
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, optionLabel(assetChoices, d.assetId), optionLabel(DisposalKindOptions, d.kind), dmy(d.disposedOn), money(d.saleAmount), optionLabel(lookups.buyers, d.buyerId), statusLabel(d.status)],
-        tone: stateTone(DisposalMachine, d.status),
-      })),
-      [
-        { value: 'number', label: 'İşlem no', text: (r) => r.cells[0]! },
-        { value: 'assetId', label: 'Sabit kıymet', text: (r) => r.cells[1]! },
-        { value: 'buyerId', label: 'Alıcı', text: (r) => r.cells[5]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, optionLabel(assetChoices, d.assetId), optionLabel(DisposalKindOptions, d.kind), dmy(d.disposedOn), money(d.saleAmount), optionLabel(lookups.buyers, d.buyerId), statusLabel(d.status)],
+      tone: stateTone(DisposalMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

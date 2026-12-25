@@ -1,5 +1,14 @@
 /** Projeler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
 export const ProjectBillingTypeOptions = [
@@ -69,6 +78,8 @@ export interface ProjectInput {
 
 /** İzin: project.project.read */
 export const ListProjects = defineQuery<Record<string, never>, ProjectDto[]>('project.list-projects.v1')
+/** İzin: project.project.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageProjects = defineQuery<{ readonly grid: PageRequest }, PageResult<ProjectDto>>('project.page-projects.v1')
 /** İzin: project.project.read */
 export const GetProject = defineQuery<{ readonly id: string }, ProjectDto>('project.get-project.v1')
 /** İzin: project.project.create */

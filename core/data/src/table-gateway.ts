@@ -16,6 +16,17 @@ export interface FindOptions<R extends Row> {
   offset?: number
 }
 
+export type Condition<V> = V | { readonly in: readonly V[] } | { readonly notIn: readonly V[] } | { readonly not: V } | { readonly from?: V; readonly before?: V } | { readonly startsWith: string }
+export type Filter<R extends Row> = { readonly [K in keyof R]?: Condition<R[K]> }
+export interface SelectQuery<R extends Row> {
+  readonly where?: Filter<R>
+  /** Her gruptan en az bir süzgeç tutmalı */
+  readonly anyOf?: ReadonlyArray<ReadonlyArray<Filter<R>>>
+  readonly orderBy?: ReadonlyArray<readonly [keyof R & string, 'asc' | 'desc', 'text'?]>
+  readonly limit?: number
+  readonly offset?: number
+}
+
 const IDENTIFIER = /^[a-z][a-z0-9_]*$/
 
 function ident(name: string): string {
@@ -28,8 +39,8 @@ function ident(name: string): string {
  * Company kapsamlı tablolarda: okumada company_id filtresi eklenir, yazmada
  * company_id Execution Context'ten atanır, company_id'siz UPDATE/DELETE
  * mümkün değildir; bağlam yoksa MissingCompanyContextError. Yazma yalnızca
- * aktif UoW içinde yapılır. Yalnızca eşitlik filtresi destekler; ham SQL
- * modüllere açılmaz.
+ * aktif UoW içinde yapılır. Yazma ve `find` yalnızca eşitlik filtresi alır;
+ * `select` liste koşullarını ekler. Ham SQL modüllere açılmaz.
  */
 export class TableGateway<R extends Row = Row> {
   readonly table: string
@@ -61,6 +72,23 @@ export class TableGateway<R extends Row = Row> {
   async count(where: Where<R> = {}): Promise<number> {
     const query = this.#scoped(this.#tx.connectionForRead().client.query().from(this.table), where)
     const row = (await query.count('* as n').first()) as { n: number | string } | null
+    return Number(row?.n ?? 0)
+  }
+
+  async select(query: SelectQuery<R>): Promise<R[]> {
+    const q = this.#selected(query)
+    for (const [column, direction, kind] of query.orderBy ?? []) {
+      const dir = direction === 'desc' ? 'desc' : 'asc'
+      if (kind === 'text') q.orderByRaw(`${this.#tx.dialect.textOrder(ident(column))} ${dir}`)
+      else q.orderBy(ident(column), dir)
+    }
+    if (query.limit !== undefined) q.limit(Math.trunc(query.limit))
+    if (query.offset !== undefined) q.offset(Math.trunc(query.offset))
+    return (await q) as R[]
+  }
+
+  async total(query: SelectQuery<R>): Promise<number> {
+    const row = (await this.#selected(query).count('* as n').first()) as { n: number | string } | null
     return Number(row?.n ?? 0)
   }
 
@@ -135,6 +163,45 @@ export class TableGateway<R extends Row = Row> {
     } catch (error) {
       // Bağlı kayıt (foreign key) hatası handler'a ConflictError olarak ulaşır; anlaşılır iletiye çevrilebilir.
       throw this.#tx.dialect.mapError(error)
+    }
+  }
+
+  #selected({ where = {}, anyOf = [] }: SelectQuery<R>): DatabaseQueryBuilderContract {
+    const query = this.#scoped(this.#tx.connectionForRead().client.query().from(this.table), {})
+    this.#filter(query, where)
+    for (const group of anyOf)
+      query.where((outer) => {
+        if (!group.length) outer.whereRaw('1 = 0')
+        for (const filter of group) outer.orWhere((inner) => this.#filter(inner, filter))
+      })
+    return query
+  }
+
+  #filter(query: DatabaseQueryBuilderContract, filter: Filter<R>): void {
+    const scope = this.#scopeColumn()
+    // Boş süzgeç "hepsi" demektir; boş bırakılan grup SQL'e hiç yazılmadığı için açıkça belirtilir.
+    query.whereRaw('1 = 1')
+    for (const [column, condition] of Object.entries(filter) as Array<[string, Condition<SqlValue> | undefined]>) {
+      if (condition === undefined) continue
+      ident(column)
+      if (column === scope) throw new InfrastructureError(`${column} filtresi bağlamdan gelir; elle verilemez.`)
+      if (condition === null) query.whereNull(column)
+      else if (typeof condition !== 'object' || Buffer.isBuffer(condition)) query.where(column, condition as string | number)
+      else if ('startsWith' in condition) {
+        const { sql, bindings } = this.#tx.dialect.startsWith(column, condition.startsWith)
+        query.whereRaw(sql, bindings)
+      } else if ('in' in condition) {
+        const { sql, bindings } = this.#tx.dialect.inList(column, condition.in as Array<string | number>)
+        query.whereRaw(sql, bindings)
+      } else if ('notIn' in condition) {
+        const { sql, bindings } = this.#tx.dialect.inList(column, condition.notIn as Array<string | number>)
+        query.where((q) => void q.whereNull(column).orWhereRaw(`NOT (${sql})`, bindings))
+      } else if (!('not' in condition)) {
+        if (condition.from !== undefined) query.where(column, '>=', condition.from as string | number)
+        if (condition.before !== undefined) query.where(column, '<', condition.before as string | number)
+      } else if (condition.not === null) query.whereNotNull(column)
+      // SQL'de NULL <> x bilinmezdir; "eşit değil" boş değeri de kapsar.
+      else query.where((q) => void q.whereNot(column, condition.not as string | number).orWhereNull(column))
     }
   }
 

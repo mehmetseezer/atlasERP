@@ -1,7 +1,7 @@
 /** Fırsatlar: bağlı kayıtlar kendi modüllerinin sorgularıyla okunur (üreten: atlas make:entity). */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
-import { GetPartner as ContactsGetPartner, ListPartners as ContactsListPartners } from '@atlas/addon-contacts/contracts'
+import { GetPartner as ContactsGetPartner, ListPartnerNames as ContactsListPartnerNames } from '@atlas/addon-contacts/contracts'
 import { ListUsers as BaseListUsers } from '@atlas/addon-base/contracts'
 import { ListQuotations as SalesListQuotations } from '@atlas/addon-sales/contracts'
 import { ListVariants as ProductListVariants } from '@atlas/addon-product/contracts'
@@ -29,7 +29,7 @@ function text(value: unknown): string {
 export const opportunityLinks = (bus: () => QueryBus): OpportunityLinks => ({
   choices: {
     contactsPartner: async () =>
-      (await bus().ask(ContactsListPartners, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id })),
+      (await bus().ask(ContactsListPartnerNames, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id })),
     baseUser: async () =>
       (await bus().ask(BaseListUsers, {})).map((d) => ({ value: d.id, label: d.name || d.id })),
     salesQuotation: async () =>

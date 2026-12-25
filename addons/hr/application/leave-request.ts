@@ -8,8 +8,12 @@ import {
   ID,
   InputReader,
   localDate,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -25,12 +29,13 @@ import {
   CancelLeaveRequest,
   ShortenLeaveRequest,
   LeaveRequestMachine,
+  PageLeaveRequests,
   type LeaveRequestStatus,
   type LeaveRequestDto,
   type LeaveRequestInput,
 } from '../contracts/index.ts'
 import { assertRequestable, planLeave } from './leave.ts'
-import { canDecide, managerOf, visibleLeaveRequest } from './people.ts'
+import { canDecide, managerOf, visibleLeaveRequest, leaveRequestScope } from './people.ts'
 import type { LeaveRequestRow, LeaveTables, PeopleTables } from './rows.ts'
 import { announceLeave, signalLeaveRequest } from './leave-request-signals.ts'
 
@@ -323,6 +328,20 @@ export function leaveRequestQueryHandlers(t: PeopleTables & { readonly leaveRequ
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleLeaveRequest(ctx, t)).map(toLeaveRequest)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<LeaveRequestDto>> = {
+    query: PageLeaveRequests,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await leaveRequestScope(ctx, t), ...(grid.mine ? [[{ approver_user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', employeeId: 'employee_id', typeId: 'type_id' }
+      )
+      return { ...found, rows: found.rows.map(toLeaveRequest) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, LeaveRequestDto> = {
     query: GetLeaveRequest,
     access: READ,
@@ -338,7 +357,7 @@ export function leaveRequestQueryHandlers(t: PeopleTables & { readonly leaveRequ
       return toLeaveRequest(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function leaveRequestCommandHandlers(t: LeaveTables, refs: LeaveRequestRefs, actions: LeaveRequestActions) {

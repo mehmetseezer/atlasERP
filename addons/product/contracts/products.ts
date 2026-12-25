@@ -8,6 +8,8 @@ import {
   defineQuery,
   type CustomFieldDefinition,
   type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
 } from '@atlas/sdk'
 
 export type ProductTypeDto = 'stockable' | 'consumable' | 'service'
@@ -210,6 +212,11 @@ export const ListProducts = defineQuery<
   { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly includeInactive?: boolean },
   ProductSummaryDto[]
 >('product.list-products.v1')
+/** İzin: product.product.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageProducts = defineQuery<
+  { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly includeInactive?: boolean; readonly grid: PageRequest },
+  PageResult<ProductSummaryDto>
+>('product.page-products.v1')
 export const GetProductTemplate = defineQuery<{ readonly id: string }, ProductDetailDto>(
   'product.get-product-template.v1'
 )

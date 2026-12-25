@@ -1,11 +1,10 @@
 /** Müşteri ilişkileri · Adaylar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLead,
   DeleteLead,
   GetLead,
-  ListLeads,
   UpdateLead,
   ContactLead,
   QualifyLead,
@@ -19,6 +18,7 @@ import {
   ListLeadLinkChoices,
   GetLeadCustomFields,
   GetLeadTimeline,
+  PageLeads,
   type LeadDto,
   type LeadInput,
 } from '../../../contracts/index.ts'
@@ -162,33 +162,32 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
   }))
 
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Aday no' },
+  { value: 'title', label: 'Konu' },
+  { value: 'companyName', label: 'Şirket' },
+  { value: 'contactName', label: 'Kişi' },
+  { value: 'email', label: 'E-posta' },
+  { value: 'phone', label: 'Telefon' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports] = await Promise.all([
-    ctx.queries.ask(ListLeads, {}),
+  const [[canCreate], reports] = await Promise.all([
     can(ctx),
     outputs(ctx),
   ])
-  const rows = leadMine(ctx, all)
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PageLeads, { grid })
   return respond.view('crm::leads/index', {
     canCreate,
     views: leadViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
-        tone: stateTone(LeadMachine, d.status),
-      })),
-      [
-        { value: 'number', label: 'Aday no', text: (r) => r.cells[0]! },
-        { value: 'title', label: 'Konu', text: (r) => r.cells[1]! },
-        { value: 'companyName', label: 'Şirket', text: (r) => r.cells[2]! },
-        { value: 'contactName', label: 'Kişi', text: (r) => r.cells[3]! },
-        { value: 'email', label: 'E-posta', text: (r) => r.cells[4]! },
-        { value: 'phone', label: 'Telefon', text: (r) => r.cells[5]! },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (d) => ({
+      id: d.id,
+      cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
+      tone: stateTone(LeadMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

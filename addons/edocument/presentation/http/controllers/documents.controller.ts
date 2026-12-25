@@ -1,17 +1,18 @@
 /** e-Belge · Giden: e-Fatura ve e-Arşiv listeleri, belge kaydı ve işlemleri. */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ConfirmPortalCancellation,
   GetEDocument,
   GetEDocumentXml,
-  ListEDocuments,
   ResendDocument,
   ResendPendingDocuments,
   SendDocument,
+  PageEDocuments,
   type DocumentActionDto,
   type DocumentKindDto,
   type EDocumentDetailDto,
+  type DocumentStatusDto,
 } from '../../../contracts/index.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { DELIVERY, DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
@@ -19,7 +20,7 @@ import { DELIVERY, DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../label
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
-const VIEWS: ReadonlyArray<{ key: string; label: string; statuses: readonly string[] }> = [
+const VIEWS: ReadonlyArray<{ key: string; label: string; statuses: readonly DocumentStatusDto[] }> = [
   { key: '', label: 'Tümü', statuses: [] },
   { key: 'queued', label: 'Kuyrukta', statuses: ['queued', 'sending'] },
   { key: 'problem', label: 'Hatalı', statuses: ['error', 'failed'] },
@@ -28,18 +29,25 @@ const VIEWS: ReadonlyArray<{ key: string; label: string; statuses: readonly stri
   { key: 'cancelled', label: 'İptal', statuses: ['cancel_requested', 'cancelled'] },
 ]
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'no', label: 'Belge no' },
+  { value: 'receiver', label: 'Alıcı' },
+  { value: 'vkn', label: 'VKN / TCKN' },
+]
+
 async function listPage(
   ctx: HttpRequestContext,
   kind: DocumentKindDto,
   extra: { saved?: string; failure?: FormFailure } = {},
   status?: number
 ): Promise<HttpResponse> {
-  const [all, canResend] = await Promise.all([
-    ctx.queries.ask(ListEDocuments, { kind }),
+  const view = VIEWS.find((v) => v.key === str(ctx.query.view)) ?? VIEWS[0]!
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, canResend] = await Promise.all([
+    ctx.queries.ask(PageEDocuments, { kind, statuses: view.statuses, grid }),
     ctx.can('edocument.document.resend'),
   ])
-  const view = VIEWS.find((v) => v.key === str(ctx.query.view)) ?? VIEWS[0]!
-  const rows = view.statuses.length ? all.filter((d) => view.statuses.includes(d.status)) : all
   const base = ctx.url(kind === 'efatura' ? 'efatura.index' : 'earsiv.index')
   const title = kind === 'efatura' ? 'e-Faturalar' : 'e-Arşiv faturalar'
   return respond.view(
@@ -50,27 +58,19 @@ async function listPage(
       ...extra,
       active: view.label,
       views: VIEWS.map((v) => ({ label: v.label, href: v.key ? `${base}?view=${v.key}` : base, active: v === view })),
-      canResend: canResend && all.some((d) => d.actions.includes('resend')),
-      ...gridPage(
-        ctx.query,
-        rows.map((d) => ({
-          no: d.documentNo,
-          date: dmy(d.issueDate),
-          receiver: d.receiverName,
-          vkn: d.receiverVkn,
-          profile: PROFILE[d.profile],
-          type: INVOICE_TYPE[d.invoiceType],
-          total: `${trMoney(d.total)} ${d.currencyCode}`,
-          badge: DOCUMENT_STATUS[d.status],
-          detail: d.statusDetail,
-          href: ctx.url(`${d.kind}.show`, { id: d.id }),
-        })),
-        [
-          { value: 'no', label: 'Belge no' },
-          { value: 'receiver', label: 'Alıcı' },
-          { value: 'vkn', label: 'VKN / TCKN' },
-        ]
-      ),
+      canResend: canResend && page.resendable > 0,
+      ...pageGrid(grid, page, FIELDS, (d) => ({
+        no: d.documentNo,
+        date: dmy(d.issueDate),
+        receiver: d.receiverName,
+        vkn: d.receiverVkn,
+        profile: PROFILE[d.profile],
+        type: INVOICE_TYPE[d.invoiceType],
+        total: `${trMoney(d.total)} ${d.currencyCode}`,
+        badge: DOCUMENT_STATUS[d.status],
+        detail: d.statusDetail,
+        href: ctx.url(`${d.kind}.show`, { id: d.id }),
+      })),
       links: { resend: ctx.url('documents.resend-pending') },
     },
     status

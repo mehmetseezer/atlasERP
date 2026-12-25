@@ -5,14 +5,20 @@
 import { AuthorizationError, ConflictError, NotFoundError, ValidationError, normalizeIban } from '@atlas/kernel'
 import {
   EMAIL,
+  foldTr,
   ID,
   InputReader,
-  foldTr,
+  matchesAny,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
-  type HandlerContext,
   type CustomFieldDefinition,
   type CustomFieldValues,
+  type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreatePartner,
@@ -22,7 +28,6 @@ import {
   FindContactByEmail,
   FindPartners,
   GetPartnerGroup,
-  type ContactMatchDto,
   GetPartner,
   GetPartnerAddresses,
   GetPartnerLookups,
@@ -39,6 +44,10 @@ import {
   SavePartnerPerson,
   UpdatePartner,
   UpdatePartnerGroup,
+  GetPartnerCustomFields,
+  PagePartners,
+  ListPartnerNames,
+  type ContactMatchDto,
   type AddressDto,
   type AddressInput,
   type AddressTypeDto,
@@ -57,7 +66,7 @@ import {
   type PersonDto,
   type PersonInput,
   type PersonRoleDto,
-  GetPartnerCustomFields,
+  type PartnerNameDto,
 } from '../contracts/index.ts'
 import {
   ADDRESS_TYPES,
@@ -98,6 +107,7 @@ export interface ContactsDeps {
 
 // --- Eşleme ------------------------------------------------------------------------------
 
+const ROLE_COLUMN = { customer: 'is_customer', supplier: 'is_supplier', prospect: 'is_prospect' } as const
 export const rolesOf = (r: PartnerRow): PartnerRoleDto[] => [
   ...(r.is_customer ? (['customer'] as const) : []),
   ...(r.is_supplier ? (['supplier'] as const) : []),
@@ -274,10 +284,14 @@ type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
  * Kayıt kuralı "yalnızca kendi müşterileri": `contacts.partner.read-all` izni olmayan
  * kullanıcı yalnızca temsilcisi olduğu ve temsilcisi atanmamış carileri görür.
  */
+async function partnerRule(ctx: ScopeCtx): Promise<Array<TableFilter<PartnerRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ sales_rep_user_id: null }, ...(me ? [{ sales_rep_user_id: me }] : [])]
+}
 export async function partnerScope(ctx: ScopeCtx): Promise<(row: PartnerRow) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.sales_rep_user_id === null || row.sales_rep_user_id === me
+  const rule = await partnerRule(ctx)
+  return (row) => matchesAny<PartnerRow>(rule, row)
 }
 
 async function assertVisible(ctx: ScopeCtx, row: PartnerRow): Promise<PartnerRow> {
@@ -486,9 +500,9 @@ async function clearDefaults<R extends { id: string; is_default: number }>(
 // --- Sorgular ----------------------------------------------------------------------------
 
 export function contactsQueryHandlers(deps: ContactsDeps) {
-  const cityOf = async (): Promise<Map<string, string>> => {
+  const cityOf = async (partnerIds?: readonly string[]): Promise<Map<string, string>> => {
     const map = new Map<string, string>()
-    for (const a of sortAddresses(await deps.t.addresses.find({})))
+    for (const a of sortAddresses(await deps.t.addresses.select(partnerIds ? { where: { partner_id: { in: partnerIds } } } : {})))
       if (a.city_code && !map.has(a.partner_id)) map.set(a.partner_id, a.city_code)
     return map
   }
@@ -512,6 +526,63 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       )
       const cities = await cityOf()
       return rows.sort((a, b) => a.name.localeCompare(b.name, 'tr')).map((p) => toSummary(p, cities.get(p.id) ?? ''))
+    },
+  }
+
+  const page: QueryHandlerRegistration<
+    { role?: PartnerRoleDto; includeInactive?: boolean; grid: PageRequest },
+    PageResult<PartnerSummaryDto>
+  > = {
+    query: PagePartners,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const role = r.text('role')
+      if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
+      const includeInactive = r.bool('includeInactive')
+      const grid = readPageRequest(r)
+      r.done()
+      return { ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}), grid }
+    },
+    async handle({ role, includeInactive, grid }, ctx) {
+      const found = await tablePage(
+        deps.t.partners,
+        {
+          where: { ...(includeInactive ? {} : { is_active: 1 }), ...(role ? { [ROLE_COLUMN[role]]: 1 } : {}) },
+          anyOf: [await partnerRule(ctx)],
+          orderBy: [['name', 'asc', 'text']],
+        },
+        grid,
+        {
+          name: 'name',
+          code: 'code',
+          phone: 'phone',
+          taxId: ({ term }) => [{ tax_number: { startsWith: term } }, { national_id: { startsWith: term } }],
+        }
+      )
+      const cities = await cityOf(found.rows.map((p) => p.id))
+      return { ...found, rows: found.rows.map((p) => toSummary(p, cities.get(p.id) ?? '')) }
+    },
+  }
+
+  const names: QueryHandlerRegistration<
+    { roles?: readonly PartnerRoleDto[]; ids?: readonly string[]; name?: string; code?: string },
+    PartnerNameDto[]
+  > = {
+    query: ListPartnerNames,
+    access: READ,
+    async handle({ roles, ids, name, code }, ctx) {
+      const rows = await deps.t.partners.select({
+        where: {
+          ...(ids ? { id: { in: ids } } : {}),
+          ...(name ? { name: { startsWith: name } } : {}),
+          ...(code ? { code: { startsWith: code } } : {}),
+          ...(ids || name || code ? {} : { is_active: 1 }),
+        },
+        anyOf: [await partnerRule(ctx), ...(roles ? [roles.map((r) => ({ [ROLE_COLUMN[r]]: 1 }))] : [])],
+        orderBy: [['name', 'asc', 'text']],
+      })
+      return rows.map((p) => ({ id: p.id, code: p.code, name: p.name }))
     },
   }
 
@@ -740,7 +811,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
-  return [list, find, get, addresses, taxProfile, groups, group, byEmail, lookups, customFields]
+  return [list, page, names, find, get, addresses, taxProfile, groups, group, byEmail, lookups, customFields]
 }
 
 const toGroup = (g: GroupRow, partnerCount: number): PartnerGroupDto => ({

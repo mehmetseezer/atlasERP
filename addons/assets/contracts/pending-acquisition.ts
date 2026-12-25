@@ -1,5 +1,5 @@
 /** Bekleyen edinimler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult, type StateTone } from '@atlas/sdk'
 
 export interface PendingAcquisitionDto {
   readonly id: string
@@ -30,6 +30,8 @@ export interface PendingAcquisitionInput {
 
 /** İzin: assets.pending-acquisition.read */
 export const ListPendingAcquisitions = defineQuery<Record<string, never>, PendingAcquisitionDto[]>('assets.list-pending-acquisitions.v1')
+/** İzin: assets.pending-acquisition.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePendingAcquisitions = defineQuery<{ readonly grid: PageRequest }, PageResult<PendingAcquisitionDto>>('assets.page-pending-acquisitions.v1')
 /** İzin: assets.pending-acquisition.read */
 export const GetPendingAcquisition = defineQuery<{ readonly id: string }, PendingAcquisitionDto>('assets.get-pending-acquisition.v1')
 /** Yalnızca olay tüketicisi çalıştırır: edinim alış faturasından düşer, elle açılmaz. */

@@ -1,5 +1,5 @@
 /** Satın alma · Teklifler (Modül Kitapçığı 15.7): teklif istekleri, teklif girişi, karşılaştırma ve kazanan. */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   AwardRfq,
   CancelRfq,
@@ -8,10 +8,10 @@ import {
   GetPurchaseRequisition,
   GetRfq,
   GetRfqComparison,
-  ListRfqs,
   SaveBid,
   SendRfq,
   UpdateRfq,
+  PageRfqs,
   type RfqDetailDto,
   type RfqInput,
   type RfqStatusDto,
@@ -42,26 +42,26 @@ interface Values {
 }
 const blank = (): LineValues => ({ variantId: '', qty: '', uomCode: '', estimatedPrice: '', requisitionLineIds: '' })
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'orderNo', label: 'Sipariş' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = str(ctx.query.status)
-  const rows = await ctx.queries.ask(ListRfqs, RFQ_STATUS[status] ? { status: status as RfqStatusDto } : {})
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PageRfqs, { ...(RFQ_STATUS[status] ? { status: status as RfqStatusDto } : {}), grid })
   return respond.view('purchase::rfqs/index', {
-    ...gridPage(
-      ctx.query,
-      rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        suppliers: r.supplierNames.join(', '),
-        deadline: dmy(r.deadline),
-        bids: `${r.bidCount}/${r.supplierIds.length}`,
-        orderNo: r.orderNo,
-        badge: RFQ_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'orderNo', label: 'Sipariş' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (r) => ({
+      id: r.id,
+      number: r.number,
+      suppliers: r.supplierNames.join(', '),
+      deadline: dmy(r.deadline),
+      bids: `${r.bidCount}/${r.supplierIds.length}`,
+      orderNo: r.orderNo,
+      badge: RFQ_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+    })),
     canCreate: await ctx.can('purchase.rfq.create'),
     links: { show: (id: string) => ctx.url('rfqs.show', { id }), create: ctx.url('rfqs.new') },
   })

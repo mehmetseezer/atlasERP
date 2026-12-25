@@ -2,7 +2,7 @@
  * Satın alma siparişi ekranları (Modül Kitapçığı 15.7): liste, kayıt (kimlik bandı, Genel,
  * Satırlar, toplamlar, bağlam paneli) ve süreç düğmeleri.
  */
-import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseOrder,
   CancelPurchaseOrder,
@@ -15,17 +15,17 @@ import {
   GetPurchaseOrder,
   GetPurchaseOrderBilling,
   GetSupplierDefaults,
-  ListPurchaseOrders,
   ListSupplierPrices,
   RecordManualReceipt,
   SavePurchaseOrderLines,
   UpdatePurchaseOrder,
+  PurchaseOrderPanel,
+  PagePurchaseOrders,
   type PurchaseOrderDetailDto,
   type PurchaseOrderInput,
   type PurchaseOrderLineDto,
   type PurchaseOrderLineInput,
   type SupplierDefaultsDto,
-  PurchaseOrderPanel,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
@@ -53,10 +53,18 @@ const PRICE_SOURCE: Record<string, string> = {
 
 // --- Liste -------------------------------------------------------------------------------------
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'supplier', label: 'Tedarikçi' },
+  { value: 'supplierCode', label: 'Tedarikçi kodu' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = typeof ctx.query.status === 'string' && ORDER_STATUS[ctx.query.status] ? ctx.query.status : ''
-  const [docs, canCreate, canExport] = await Promise.all([
-    ctx.queries.ask(ListPurchaseOrders, status ? { status } : {}),
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, canCreate, canExport] = await Promise.all([
+    ctx.queries.ask(PagePurchaseOrders, { ...(status ? { status } : {}), grid }),
     ctx.can('purchase.order.create'),
     ctx.can('purchase.order.export'),
   ])
@@ -65,26 +73,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     statusLabel: status ? ORDER_STATUS[status]!.text : '',
     canCreate,
     canExport,
-    ...gridPage(
-      ctx.query,
-      docs.map((d) => ({
-        id: d.id,
-        number: d.number,
-        supplier: d.supplierName || d.supplierId,
-        supplierCode: d.supplierCode,
-        date: dmy(d.orderDate),
-        expected: dmy(d.expectedDate),
-        total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
-        receipt: LEVEL[d.receiptStatus] ?? d.receiptStatus,
-        bill: LEVEL[d.billStatus] ?? d.billStatus,
-        badge: ORDER_STATUS[d.status] ?? { text: d.status, variant: 'neutral' },
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'supplier', label: 'Tedarikçi' },
-        { value: 'supplierCode', label: 'Tedarikçi kodu' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (d) => ({
+      id: d.id,
+      number: d.number,
+      supplier: d.supplierName || d.supplierId,
+      supplierCode: d.supplierCode,
+      date: dmy(d.orderDate),
+      expected: dmy(d.expectedDate),
+      total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
+      receipt: LEVEL[d.receiptStatus] ?? d.receiptStatus,
+      bill: LEVEL[d.billStatus] ?? d.billStatus,
+      badge: ORDER_STATUS[d.status] ?? { text: d.status, variant: 'neutral' },
+    })),
     statusFilters: Object.entries(ORDER_STATUS).map(([value, l]) => ({
       value,
       text: l.text,

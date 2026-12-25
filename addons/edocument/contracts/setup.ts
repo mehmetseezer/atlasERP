@@ -1,5 +1,5 @@
 /** e-Belge ayarları, seriler, entegratör ve mükellef sorgusu sözleşmeleri. */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { DocumentKindDto, InvoiceProfileDto } from './documents.ts'
 import type { ProviderEnvironment, ProviderField } from './integrator.ts'
 
@@ -131,6 +131,8 @@ export interface TaxpayerDto {
 }
 /** İzin: edocument.taxpayer.query */
 export const ListTaxpayers = defineQuery<Record<string, never>, TaxpayerDto[]>('edocument.list-taxpayers.v1')
+/** İzin `ListTaxpayers` gibi. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTaxpayers = defineQuery<{ readonly grid: PageRequest }, PageResult<TaxpayerDto>>('edocument.page-taxpayers.v1')
 export const GetTaxpayer = defineQuery<{ readonly vkn: string }, TaxpayerDto | null>('edocument.get-taxpayer.v1')
 /** Entegratörden sorgu ağ çağrısı olduğu için kuyruğa alınır; sonuç birkaç saniye içinde önbelleğe yazılır. */
 export const RequestTaxpayerCheck = defineCommand<{ readonly vkn: string }, void>('edocument.request-taxpayer-check.v1')
