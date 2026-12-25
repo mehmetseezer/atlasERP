@@ -272,7 +272,7 @@ node apps/server/bin/console.ts outbox:dead-letter          # dead-letter listes
 node apps/server/bin/console.ts outbox:retry <olay-id>      # olayı yeniden kuyruğa al
 node apps/server/bin/console.ts outbox:purge                # saklama süresi dolan olay/inbox kayıtlarını sil
 node apps/server/bin/console.ts audit:verify                # audit hash zincirini doğrula
-node apps/server/bin/console.ts key:generate                # alan şifreleme anahtarı üret (key:rotate ile sırları yeniden şifrele)
+node apps/server/bin/console.ts key:generate                # alan şifreleme anahtarı üret (key:rotate ile sırları yeniden şifrele; şifreli tablo kolonları açılışta kendiliğinden yenilenir)
 printf '%s' "$DEGER" | node apps/server/bin/console.ts secret:set edocument.api-key --company c1
 node apps/server/bin/console.ts queue:status                # iş kuyruğu durumu (queue:retry <id>, queue:run)
 node apps/server/bin/console.ts schedule:list               # zamanlanmış işler (schedule:run [ad])

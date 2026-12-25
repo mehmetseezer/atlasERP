@@ -60,7 +60,7 @@ Cari kartı belge değildir; `is_active` ve `risk_status` alanları vardır. Ris
 | İşlemler | Mükerrer kayıt denetimi, Toplu güncelleme (grup, temsilci, ödeme koşulu) | Liste |
 | Kurulum | Cari grupları, Segmentler, Cari ayarları | Liste |
 
-Hızlı filtre alanları: cari kodu, unvan, VKN/TCKN, telefon.
+Hızlı filtre alanları: cari kodu, unvan, VKN/TCKN, telefon. TCKN, IBAN ve hesap no şifreli saklanır; TCKN yalnızca tam numarayla bulunur.
 
 ## Sözleşmeler
 

@@ -27,6 +27,16 @@ export interface SelectQuery<R extends Row> {
   readonly offset?: number
 }
 
+/** Şifreli kolonların kapısı: değer kayda ve kolona bağlı şifrelenir (PDF 8.9). */
+export interface ColumnSeal {
+  readonly keyPrefix: string
+  seal(value: string, field: string): string
+  open(value: string, field: string): string
+  index(value: string, field: string): string
+}
+/** Şifreli kolon → varsa eşitlik araması için kör indeks kolonu */
+export type SealedColumns = Readonly<Record<string, { readonly index?: string }>>
+
 const IDENTIFIER = /^[a-z][a-z0-9_]*$/
 
 function ident(name: string): string {
@@ -41,28 +51,44 @@ function ident(name: string): string {
  * mümkün değildir; bağlam yoksa MissingCompanyContextError. Yazma yalnızca
  * aktif UoW içinde yapılır. Yazma ve `find` yalnızca eşitlik filtresi alır;
  * `select` liste koşullarını ekler. Ham SQL modüllere açılmaz.
+ * Şifreli kolonlar yazarken şifrelenir, okurken açılır; modül hep açık değeri görür. Bu kolonlarda yalnızca
+ * tam eşitlik aranabilir (kör indeksle); sıralama ve ön ek araması hata verir.
  */
 export class TableGateway<R extends Row = Row> {
   readonly table: string
   readonly scope: DataScope
   readonly #tx: TransactionManager
   readonly #context: ExecutionContext
+  readonly #sealed: SealedColumns
+  readonly #seal: ColumnSeal | undefined
 
-  constructor(options: { table: string; scope: DataScope; tx: TransactionManager; context: ExecutionContext }) {
+  constructor(options: {
+    table: string
+    scope: DataScope
+    tx: TransactionManager
+    context: ExecutionContext
+    sealed?: { readonly columns: SealedColumns; readonly seal: ColumnSeal }
+  }) {
     ident(options.table)
     this.table = options.table
     this.scope = options.scope
     this.#tx = options.tx
     this.#context = options.context
+    this.#sealed = options.sealed?.columns ?? {}
+    this.#seal = options.sealed?.seal
+    for (const [column, { index }] of Object.entries(this.#sealed)) {
+      ident(column)
+      if (index) ident(index)
+    }
   }
 
   async find(where: Where<R> = {}, options: FindOptions<R> = {}): Promise<R[]> {
     const query = this.#scoped(this.#tx.connectionForRead().client.query().from(this.table), where)
     for (const [column, direction] of options.orderBy ?? [])
-      query.orderBy(colName(column), direction === 'desc' ? 'desc' : 'asc')
+      query.orderBy(this.#sortable(column), direction === 'desc' ? 'desc' : 'asc')
     if (options.limit !== undefined) query.limit(Math.trunc(options.limit))
     if (options.offset !== undefined) query.offset(Math.trunc(options.offset))
-    return (await query) as R[]
+    return this.#opened(await query)
   }
 
   async findOne(where: Where<R>): Promise<R | undefined> {
@@ -79,12 +105,12 @@ export class TableGateway<R extends Row = Row> {
     const q = this.#selected(query)
     for (const [column, direction, kind] of query.orderBy ?? []) {
       const dir = direction === 'desc' ? 'desc' : 'asc'
-      if (kind === 'text') q.orderByRaw(`${this.#tx.dialect.textOrder(ident(column))} ${dir}`)
-      else q.orderBy(ident(column), dir)
+      if (kind === 'text') q.orderByRaw(`${this.#tx.dialect.textOrder(this.#sortable(column))} ${dir}`)
+      else q.orderBy(this.#sortable(column), dir)
     }
     if (query.limit !== undefined) q.limit(Math.trunc(query.limit))
     if (query.offset !== undefined) q.offset(Math.trunc(query.offset))
-    return (await q) as R[]
+    return this.#opened(await q)
   }
 
   async total(query: SelectQuery<R>): Promise<number> {
@@ -94,7 +120,7 @@ export class TableGateway<R extends Row = Row> {
 
   async insert(row: R): Promise<void> {
     const uow = this.#tx.requireWritable()
-    const values: Row = { ...row, ...this.#scopeValues(row) }
+    const values: Row = this.#sealedValues({ ...row, ...this.#scopeValues(row) }, row.id)
     const columns = Object.keys(values)
     if (columns.length === 0) throw new ValidationError('Boş satır eklenemez.')
     for (const c of columns) ident(c)
@@ -111,7 +137,7 @@ export class TableGateway<R extends Row = Row> {
       throw new InfrastructureError('Koşulsuz UPDATE reddedildi.')
     }
     const query = this.#scoped(uow.connection.client.query().from(this.table), where)
-    return Number(await query.update(patch as Row))
+    return Number(await query.update(this.#sealedValues(patch as Row, where.id)))
   }
 
   /**
@@ -127,7 +153,7 @@ export class TableGateway<R extends Row = Row> {
     this.#assertNoScopeColumns(patch)
     for (const c of Object.keys(patch)) ident(c)
     const query = this.#scoped(uow.connection.client.query().from(this.table), where).where('version', expectedVersion)
-    const changes = Number(await query.update({ ...(patch as Row), version: expectedVersion + 1 }))
+    const changes = Number(await query.update({ ...this.#sealedValues(patch as Row, where.id), version: expectedVersion + 1 }))
     if (changes === 0) {
       if ((await this.count(where)) === 0) throw new NotFoundError(`${this.table}: kayıt bulunamadı.`)
       throw new ConcurrencyError(
@@ -151,7 +177,7 @@ export class TableGateway<R extends Row = Row> {
     if (Object.keys(where).length === 0) throw new InfrastructureError('Koşulsuz kilit reddedildi.')
     const query = this.#scoped(uow.connection.client.query().from(this.table), where).limit(1)
     if (this.#tx.dialect.capabilities.supportsRowLock) query.forUpdate()
-    return ((await query) as R[])[0]
+    return this.#opened(await query)[0]
   }
 
   async delete(where: Where<R>): Promise<number> {
@@ -164,6 +190,86 @@ export class TableGateway<R extends Row = Row> {
       // Bağlı kayıt (foreign key) hatası handler'a ConflictError olarak ulaşır; anlaşılır iletiye çevrilebilir.
       throw this.#tx.dialect.mapError(error)
     }
+  }
+
+  /**
+   * Açık metin kalmış ya da eski anahtarla şifrelenmiş değerleri etkin anahtarla yazar, kör indeksi yeniler.
+   * Bütün şirketleri kapsar; modül açılırken çalışır. Değişen satır sayısını döner.
+   */
+  async reseal(): Promise<number> {
+    const seal = this.#seal
+    const columns = Object.keys(this.#sealed)
+    if (!seal || columns.length === 0) return 0
+    const names = columns.flatMap((c) => [c, ...(this.#sealed[c]!.index ? [this.#sealed[c]!.index!] : [])])
+    const prefix = seal.keyPrefix
+    const sql = `SELECT id, ${names.join(', ')} FROM ${this.table} WHERE ${columns.map((c) => `(${c} <> '' AND substr(${c}, 1, ${prefix.length}) <> ?)`).join(' OR ')}`
+    const bindings = columns.map(() => prefix)
+    if (!(await this.#tx.connectionForRead().get(`${sql} LIMIT 1`, bindings))) return 0
+    return this.#tx.transaction(async (uow) => {
+      const rows = await uow.connection.all<Row>(sql, bindings)
+      for (const row of rows) {
+        const open = this.#opened([row])[0]!
+        const values = this.#sealedValues(Object.fromEntries(columns.map((c) => [c, open[c] ?? null])), row.id)
+        await uow.connection.client.query().from(this.table).where('id', row.id as string).update(values)
+      }
+      return rows.length
+    })
+  }
+
+  #field(column: string, id: SqlValue | undefined): string {
+    if (typeof id !== 'string' || !id) throw new InfrastructureError(`${this.table}.${column} şifrelidir; yazarken kaydın id değeri verilmeli.`)
+    return `${this.table}.${column}:${id}`
+  }
+
+  #sealedValues(values: Row, id: SqlValue | undefined): Row {
+    const out: Row = { ...values }
+    for (const [column, { index }] of Object.entries(this.#sealed)) {
+      const value = values[column]
+      if (value === undefined) continue
+      out[column] = typeof value === 'string' && value ? this.#seal!.seal(value, this.#field(column, id)) : value
+      if (index) out[index] = this.#indexOf(column, value)
+    }
+    return out
+  }
+
+  /** Değer ilk okunduğunda çözülür: kolona bakmayan toplu okumalar şifre çözme bedeli ödemez. */
+  #opened(rows: unknown): R[] {
+    const sealed = Object.entries(this.#sealed)
+    if (sealed.length)
+      for (const row of rows as Row[])
+        for (const [column, { index }] of sealed) {
+          const value = row[column]
+          if (typeof value === 'string' && value) {
+            const field = this.#field(column, row.id)
+            let plain: SqlValue | undefined
+            Object.defineProperty(row, column, {
+              enumerable: true,
+              configurable: true,
+              get: () => (plain ??= this.#seal!.open(value, field)),
+              set: (next: SqlValue) => void (plain = next),
+            })
+          }
+          if (index) delete row[index]
+        }
+    return rows as R[]
+  }
+
+  #indexOf(column: string, value: SqlValue): string | null {
+    return typeof value === 'string' && value ? this.#seal!.index(value, `${this.table}.${column}`) : null
+  }
+
+  /** Eşitlik koşulu; şifreli kolonda kör indekse çevrilir. */
+  #equal(column: string, value: SqlValue): [string, SqlValue] {
+    ident(column)
+    if (!(column in this.#sealed)) return [column, value]
+    const { index } = this.#sealed[column]!
+    if (!index) throw new InfrastructureError(`${this.table}.${column} şifrelidir; aranamaz.`)
+    return [index, this.#indexOf(column, value)]
+  }
+
+  #sortable(column: string): string {
+    if (column in this.#sealed) throw new InfrastructureError(`${this.table}.${column} şifrelidir; sıralanamaz.`)
+    return ident(column)
   }
 
   #selected({ where = {}, anyOf = [] }: SelectQuery<R>): DatabaseQueryBuilderContract {
@@ -185,8 +291,11 @@ export class TableGateway<R extends Row = Row> {
       if (condition === undefined) continue
       ident(column)
       if (column === scope) throw new InfrastructureError(`${column} filtresi bağlamdan gelir; elle verilemez.`)
-      if (condition === null) query.whereNull(column)
-      else if (typeof condition !== 'object' || Buffer.isBuffer(condition)) query.where(column, condition as string | number)
+      if (condition === null || typeof condition !== 'object' || Buffer.isBuffer(condition)) {
+        const [name, value] = this.#equal(column, condition as SqlValue)
+        if (value === null) query.whereNull(name)
+        else query.where(name, value as string | number)
+      } else if (column in this.#sealed) throw new InfrastructureError(`${this.table}.${column} şifrelidir; yalnızca tam değerle aranır.`)
       else if ('startsWith' in condition) {
         const { sql, bindings } = this.#tx.dialect.startsWith(column, condition.startsWith)
         query.whereRaw(sql, bindings)
@@ -238,15 +347,10 @@ export class TableGateway<R extends Row = Row> {
     }
     for (const [key, value] of Object.entries(where)) {
       if (value === undefined) continue
-      ident(key)
-      if (value === null) query.whereNull(key)
-      else query.where(key, value as string | number)
+      const [name, wanted] = this.#equal(key, value as SqlValue)
+      if (wanted === null) query.whereNull(name)
+      else query.where(name, wanted as string | number)
     }
     return query
   }
-}
-
-function colName(column: string): string {
-  ident(column)
-  return column
 }

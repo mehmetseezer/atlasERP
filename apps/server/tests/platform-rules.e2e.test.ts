@@ -82,7 +82,7 @@ describe('platform kuralları bütün modüllerde', () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'atlas-rules-'))
     const open = async () => {
-      const created = createApplication({ profile: 'console', env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test' } })
+      const created = createApplication({ profile: 'console', env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test', APP_KEY: 'platform-kurallari-test-anahtari' } })
       await created.kernel.boot()
       return created
     }

@@ -37,6 +37,10 @@ describe('FieldCipher', () => {
     expect(c.activeKeyId).toBe('app')
     expect(c.blindIndex('12345678901', 'tckn')).toBe(c.blindIndex('12345678901', 'tckn'))
     expect(c.blindIndex('12345678901', 'tckn')).not.toBe(c.blindIndex('12345678901', 'vkn'))
+    // Sonradan ayrı anahtar verilince uygulama anahtarıyla yazılanlar okunmaya devam eder.
+    const later = new FieldCipher(parseFieldKeys(k1, 'base64:çok-gizli-uygulama-anahtarı'))
+    expect(later.activeKeyId).toBe('k1')
+    expect(later.decrypt(c.encrypt('gizli', 'x'), 'x')).toBe('gizli')
     expect(() => parseFieldKeys('k1:YWJj')).toThrow(/32 bayt/)
     expect(() => new FieldCipher([]).encrypt('x', 'y')).toThrow(/yapılandırılmamış/)
   })

@@ -13,13 +13,13 @@ import type {
 
 export function contactsTables(data: RegisterContext['data']): ContactsTables {
   return {
-    partners: data.table<PartnerRow>('contacts_partners'),
+    partners: data.table<PartnerRow>('contacts_partners', { sealed: { national_id: { index: 'national_id_index' } } }),
     addresses: data.table<AddressRow>('contacts_addresses'),
     people: data.table<PersonRow>('contacts_people'),
-    bankAccounts: data.table<BankAccountRow>('contacts_bank_accounts'),
+    bankAccounts: data.table<BankAccountRow>('contacts_bank_accounts', { sealed: { iban: {}, account_no: {} } }),
     groups: data.table<GroupRow>('contacts_groups'),
     settings: data.table<SettingsRow>('contacts_settings'),
-    mergeLog: data.table<MergeLogRow>('contacts_merge_log'),
+    mergeLog: data.table<MergeLogRow>('contacts_merge_log', { sealed: { snapshot: {} } }),
     // atlas:tables
   }
 }

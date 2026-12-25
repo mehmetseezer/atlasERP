@@ -2,6 +2,7 @@
  * contacts modülü (Modül Kitapçığı contacts): cari kartı, vergi kimliği ve tekillik kuralları,
  * adres, iletişim kişisi, banka hesabı ve cari grupları; ekranların açıldığı da denetlenir.
  */
+import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
 
@@ -151,6 +152,26 @@ describe('Cariler', () => {
     ])
     expect(d.bankAccounts[0]!.iban).toBe('TR330006100519786457841326')
     expect(d.version).toBeGreaterThan(before.version)
+  })
+
+  it('TCKN, IBAN ve hesap no diskte şifrelidir; TCKN yalnızca tam numarayla bulunur ve mükerrer açılamaz', async () => {
+    const db = new Database(harness.dbFile, { readonly: true })
+    const people = db.prepare(`SELECT national_id, national_id_index FROM contacts_partners WHERE national_id <> ''`).all() as Array<Record<string, string>>
+    const banks = db.prepare('SELECT iban FROM contacts_bank_accounts').all() as Array<{ iban: string }>
+    db.close()
+    expect(people).toHaveLength(1)
+    expect(people[0]!.national_id).toMatch(/^enc1:/)
+    expect(people[0]!.national_id_index).toBeTruthy()
+    expect(banks.every((b) => b.iban.startsWith('enc1:'))).toBe(true)
+    const search = async (term: string) => {
+      const page = await q<{ total: number }>('contacts.page-partners.v1', { grid: { page: 1, perPage: 50, field: 'taxId', term } })
+      return [page.total, (await q<Partner[]>('contacts.find-partners.v1', { text: term })).length]
+    }
+    expect(await search(TCKN)).toEqual([1, 1])
+    expect(await search(TCKN.slice(0, 6))).toEqual([0, 0])
+    await expect(
+      run('contacts.create-partner.v1', { kind: 'person', name: 'Başka Kişi', countryCode: 'TR', roles: ['customer'], nationalId: TCKN })
+    ).rejects.toThrow(/Bu TCKN ile açılmış etkin bir cari var/)
   })
 
   it('pasif cari arama sonucunda çıkmaz ve aynı VKN ile yeni cari açılabilir', async () => {

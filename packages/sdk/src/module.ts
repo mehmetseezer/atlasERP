@@ -104,9 +104,18 @@ export interface PermissionRegistry {
   }>
 }
 
+export interface TableOptions<R extends TableRow> {
+  /**
+   * Veritabanında şifreli duran metin kolonları (PDF 8.9). Yazarken şifrelenir, okurken açılır; açık metin
+   * kalmış değerler modül açılırken şifrelenir. `index` tam eşitlik araması için kör indeksin yazıldığı kolondur;
+   * verilmezse kolon aranamaz. Ön ek araması ve sıralama yapılamaz; güncellemede koşul `id` içermelidir.
+   */
+  readonly sealed?: { readonly [K in keyof R & string]?: { readonly index?: string } }
+}
+
 export interface DataAccess {
   /** Manifest'in data.tables alanında bildirilmiş bir tabloya erişim. */
-  table<R extends TableRow>(name: string): ScopedTable<R>
+  table<R extends TableRow>(name: string, options?: TableOptions<R>): ScopedTable<R>
   /**
    * Lucid modelini modül kapsamına bağlar (tablo manifest'te bildirilmiş
    * olmalı): company/user kapsamı, aktif Unit of Work ve `version` kolonu
