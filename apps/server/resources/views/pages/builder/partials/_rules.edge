@@ -1,0 +1,38 @@
+{{-- Alanın ek ayarları: sınır, salt okunur, koşullu görünürlük. f: alan, table.rows: dizinin adı --}}
+<template x-if="f.more && isNumeric(f)">
+  <div class="ax-builder__row">
+    <span class="ax-muted">En az</span>
+    <div style="width: 110px">
+      @!component('ui::components/input', { size: 'sm', inputmode: 'decimal', attributes: cell('f.min', 'En az değer', { ':id': 'f.key + "-min"', ':placeholder': 'f.type === "int" ? "0" : "Sınırsız"' }) })
+    </div>
+    <span class="ax-muted">En çok</span>
+    <div style="width: 110px">
+      @!component('ui::components/input', { size: 'sm', inputmode: 'decimal', placeholder: 'Sınırsız', attributes: cell('f.max', 'En çok değer', { ':id': 'f.key + "-max"' }) })
+    </div>
+  </div>
+</template>
+@if(kind === 'entity' && table.rows === 'fields')
+  <template x-if="f.more && canReadOnly(f)">
+    <label class="ax-check" title="Değerini düğme, olay ya da elle yazılan kod yazar; formda yalnızca görünür.">
+      <input type="checkbox" x-model="f.readOnly" @change="readOnlyChanged(f)" data-testid="field-readonly" />
+      <span class="ax-check__text"><span>Salt okunur</span></span>
+    </label>
+  </template>
+  <template x-if="f.more && canCondition(f) && (f.show.on || conditionFields(f).length)">
+    <div class="ax-builder__row">
+      <label class="ax-check" title="Koşul sağlanmıyorsa alan formda görünmez ve boş kaydedilir.">
+        <input type="checkbox" x-model="f.show.on" @change="conditionToggled(f)" data-testid="field-condition" />
+        <span class="ax-check__text"><span>Yalnızca koşulla görünür</span></span>
+      </label>
+      <div style="width: 180px" x-show="f.show.on">
+        @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('f.show.by', 'Koşulun baktığı alan', { ':id': 'f.key + "-show-by"', 'x-on:change': 'conditionChanged(f)' }) })
+          <template x-for="x in conditionFields(f)" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === f.show.by"></option></template>
+        @end
+      </div>
+      <template x-for="v in f.show.on ? conditionValues(f) : []" :key="v.value">
+        <label class="ax-check"><input type="checkbox" :value="v.value" x-model="f.show.values" /><span class="ax-check__text"><span x-text="v.label"></span></span></label>
+      </template>
+      <label class="ax-check" x-show="f.show.on && f.type !== 'bool' && !f.readOnly"><input type="checkbox" x-model="f.show.required" /><span class="ax-check__text"><span>Göründüğünde zorunlu</span></span></label>
+    </div>
+  </template>
+@end

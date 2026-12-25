@@ -1,4 +1,5 @@
 import { ValidationError } from '@atlas/kernel'
+import { compareDecimals } from './report.ts'
 
 export type InputIssue = { path: string; message: string }
 
@@ -62,6 +63,14 @@ export class InputReader {
       })
     }
     return n
+  }
+
+  /** Ondalık metnin sınırları (dahil); biçimi bozuk değeri `text` zaten bildirmiştir. */
+  range(path: string, value: string | undefined, { min, max }: { min?: string; max?: string }): void {
+    if (!value || !/^-?\d+(\.\d{1,10})?$/.test(value)) return
+    if ((min === undefined || compareDecimals(value, min) >= 0) && (max === undefined || compareDecimals(value, max) <= 0)) return
+    const message = min === undefined ? `en çok ${max} olabilir` : max === undefined ? `en az ${min} olmalı` : `${min} ile ${max} arasında olmalı`
+    this.issues.push({ path, message })
   }
 
   bool(path: string): boolean | undefined {

@@ -300,10 +300,15 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
 
   // --- Sahiplik, pano, takvim
 
+  /** Kayıt kurallarının alanı formda her zaman bulunur. */
+  const always = (at: string, f: Field) => {
+    if (f.readOnly || f.showWhen) throw new FieldSpecError(`${at}: "${f.name}" ${f.readOnly ? 'salt okunur' : 'koşullu'} bir alan; burada kullanılamaz`)
+  }
   let owner: Field | undefined
   if (input.ownership) {
     owner = fieldOf('kendi kayıtları', input.ownership.field)
     if (!isUser(owner)) throw new FieldSpecError(`kendi kayıtları: "${owner.name}" kullanıcı bağlantısı (base.user) olmalı`)
+    always('kendi kayıtları', owner)
     if (steps.some((s) => s.id === 'read-all')) throw new FieldSpecError('"read-all": kendi kayıtları kuralının izni bu adı kullanır; düğmenin kodunu değiştirin')
   }
   const reserved = (part: keyof typeof TAKEN) => {
@@ -324,6 +329,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
       if (b.order) throw new FieldSpecError(`${at}: sütun sırası yalnızca bağlantılı panoda verilir`)
     } else {
       link = fieldOf(at, b.by)
+      always(at, link)
       const relation = t.relations[link.name]
       if (!relation || relation.module) throw new FieldSpecError(`${at}: "${b.by}" bu modüldeki bir kayda bağlantı olmalı (ya da status)`)
       if (relation.key === t.name) throw new FieldSpecError(`${at}: sütunlar kaydın kendisi olamaz`)
@@ -355,6 +361,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     const field = fieldOf(at, name)
     const relation = t.relations[name]
     if (!relation) throw new FieldSpecError(`${at}: "${name}" kayıt bağlantısı değil`)
+    always(at, field)
     if (relation.key === t.name) throw new FieldSpecError(`${at}: kaydın kendisine bağlantı kullanılamaz`)
     if (!links.has(name)) links.set(name, { field, relation, copies: [], rules: [] })
     return links.get(name)!
@@ -386,6 +393,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
       const flag = leafOf(at, link.relation, path)
       if (flag.shape.kind !== 'boolean') throw new FieldSpecError(`${at}: ${link.relation.key} kaydındaki "${path}" evet/hayır alanı olmalı`)
       const field = fieldOf(at, name)
+      always(at, field)
       if (field.required || field.type === 'bool' || field.type === 'number') throw new FieldSpecError(`${at}: "${name}" isteğe bağlı bir alan olmalı`)
       link.rules.push({ flag, field })
     }

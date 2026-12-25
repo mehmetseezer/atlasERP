@@ -57,13 +57,13 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 | İhtiyaç | Bugünkü durum |
 | --- | --- |
 | Sınıf seçilince yöntemin gelmesi | `copyFrom` seçim alanında çalışmaz |
-| Sistemin hesapladığı alan (toplam, kâr/zarar) | Her alan formda giriş olarak çıkar; "salt okunur" işareti yok |
+| Sistemin hesapladığı alan (toplam, kâr/zarar) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
 | Düğmesi olmayan durum (tamamı ayrıldı, elden çıkarıldı) | Durum yalnız düğmeyle değişir; kodun koyduğu durum tanımlanamaz |
 | Alış faturasının her satırına bir kayıt | `listens` olay başına tek kayıt açar |
 | Yalnız satışta fatura taslağı açılması | Düğmedeki `call` koşula bağlanamaz |
 | Yalnız olaydan doğan kayıt (bekleyen edinim) | Elle oluşturma ve silme kapatılamaz |
 | "Garantisi 30 gün içinde bitenler" | Sayfa koşulunda "şu kadar gün içinde" artık var; bu sayfa hâlâ "bu ay" kullanır |
-| İşlemler, Kurulum gibi menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| İşlemler, Kurulum gibi menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 | Olayda satır listesi | Olay alanları tekil değerdir |
 
 ## Elle yazılan iş kuralları
@@ -105,13 +105,13 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 
 | İhtiyaç | Bugünkü durum |
 | --- | --- |
-| Sistemin yazdığı alan (izin günü, personelin durumu, kalan izin) | Her alan formda giriş olarak çıkar; "salt okunur" işareti yok |
-| Düğmenin ek bilgi istemesi (ret nedeni, yeni bitiş tarihi) | Düğme yalnızca sürüm gönderir |
+| Sistemin yazdığı alan (izin günü, personelin durumu, kalan izin) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
+| Düğmenin ek bilgi istemesi (ret nedeni, yeni bitiş tarihi) | Builder'da artık var (düğmede `ask`); bu modülde elle yazılmış hâli duruyor |
 | "Kendisi ve ekibi" kayıt kuralı | `owner` yalnızca kaydın sahibini tanır |
 | Bir kaydın durumunun başka kayıttan gelmesi (personel ve istihdam) | Olay ya da elle yazılmış kod gerekir |
 | Şifreli ve maskeli alan (TCKN, IBAN) | Alan türü yok |
 | Koşullu benzersizlik (personel başına tek açık dönem) | Migration elle tamamlandı |
-| Personel, İzin, Kurulum gibi menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| Personel, İzin, Kurulum gibi menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
 ## Elle yazılan iş kuralları
 
@@ -160,15 +160,15 @@ ekranları elle yazıldı.
 
 | İhtiyaç | Bugünkü durum |
 | --- | --- |
-| Sistemin yazdığı alan (fatura, faturalanan ücret, ret nedeni) | Formda giriş olarak çıkar; "salt okunur" işareti yok |
-| Düğmenin neden sorması ve düğmesiz geçiş ("Faturala" yalnızca faturalama ekranından) | Her geçişe düğme üretilir |
+| Sistemin yazdığı alan (fatura, faturalanan ücret, ret nedeni) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
+| Düğmenin neden sorması ve düğmesiz geçiş ("Faturala" yalnızca faturalama ekranından) | Neden sorma artık var (`ask`); her geçişe hâlâ düğme üretilir |
 | Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
 | İzne bağlı alan (saatlik maliyet) | Alan herkese görünür |
 | Panoyu bağlı kayda göre süzmek ve projeye özel sütunlar | Pano bütün kayıtları ve durumları gösterir |
 | Satırları birlikte seçip işlem yapmak (toplu onay, faturalama) | Üretilmiyor |
 | İsteğe bağlı modülün komutunu çağırmak (finance) | Bağlayıcı elle yazılır |
 | Var olan simgenin denetimi | Simge kümesinde olmayan ad kabul edilir, ekranda dolu kare çıkar |
-| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
 ## Elle yazılan iş kuralları
 
@@ -206,7 +206,7 @@ yazıldı.
 | Saat (SS:DD) ve e-posta biçimi | Düz metin üretilir; denetim elle yazılır |
 | İki alanın birlikte tekilliği (ekip ve kullanıcı) | Üretilmiyor |
 | Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
-| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
 ## Elle yazılan iş kuralları
 
@@ -241,14 +241,14 @@ ve siparişe üretim elle yazıldı.
 
 | İhtiyaç | Bugünkü durum |
 | --- | --- |
-| Sistemin yazdığı alan (kaynak, üretilen miktar, gerçekleşen tarih) | Forma ve komut girdisine de eklenir; elle çıkarıldı |
-| Girdi isteyen düğme (miktar, lot, gerekçe) | Süreç düğmesi yalnızca durumu değiştirir |
+| Sistemin yazdığı alan (kaynak, üretilen miktar, gerçekleşen tarih) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
+| Girdi isteyen düğme (miktar, lot, gerekçe) | Kaydın alanını soran düğme artık var (`ask`); kayıtta saklanmayan girdi (lot, miktar) elle yazılır |
 | Durum geçişinde çalışan ek adım (rezervasyon, maliyet) | `transition` elle genişletildi |
 | Kaydın altında başka tablodan gelen bölümler (malzeme, operasyon) | Elle yazılır |
-| Sayı alanında en az ve en çok değer | Denetim elle yazılır |
+| Sayı alanında en az ve en çok değer | Builder'da artık var (`min`, `max`); bu modülde denetim elle yazılı |
 | Seçeneği başka alana bağlı liste (ürünün reçeteleri) | Bütün reçeteler listelenir; uyumsuz seçim kaydederken reddedilir |
 | Ürün ekranında reçete paneli | Panel yuvası ürünü verir, reçete varyanta bağlıdır |
-| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
 ## Elle yazılan iş kuralları
 

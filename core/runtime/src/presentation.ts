@@ -51,6 +51,25 @@ const SEGMENT = /^(?:[a-z0-9][a-z0-9_-]*|:[a-z][a-zA-Z0-9_]*)$/
 const ROUTE_NAME = /^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*$/
 const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 
+/** `menu` verilen öğeler modülün o adlı grubuna taşınır; olmayan grup sona eklenir, boşalan grup kalkar. */
+function grouped(item: NavigationItem): NavigationItem {
+  const groups = item.children ?? []
+  const away = (group: NavigationItem, child: NavigationItem) => !!child.menu && child.menu !== group.label
+  const moved = groups.flatMap((g) => (g.children ?? []).filter((c) => away(g, c)))
+  if (!moved.length) return item
+  const kept = groups.flatMap((g): NavigationItem[] => {
+    const children = [...(g.children ?? []).filter((c) => !away(g, c)), ...moved.filter((c) => c.menu === g.label)]
+    return g.children?.length && !children.length ? [] : [{ ...g, ...(g.children || children.length ? { children } : {}) }]
+  })
+  const labels = [...new Set(moved.map((c) => c.menu!))].filter((label) => !groups.some((g) => g.label === label))
+  const added = labels.map((label, i): NavigationItem => {
+    const children = moved.filter((c) => c.menu === label)
+    const [first] = children
+    return { id: `${item.id}.menu-${i + 1}`, label, ...(first!.icon ? { icon: first!.icon } : {}), route: item.route, children }
+  })
+  return { ...item, children: [...kept, ...added] }
+}
+
 /**
  * Sunum kayıtları (PDF 3.10, 12.1 Aşama 4): route, view ve navigation.
  * Her kayıt modülün kendi namespace'iyle yapılır (/<modül>, '<modül>.' adı,
@@ -161,7 +180,7 @@ export class PresentationRegistry {
     }
     return {
       add: (item: NavigationItem) => {
-        const entry = build(item, new Set())
+        const entry = build(grouped(item), new Set())
         this.#navigation.set(entry.id, entry)
       },
     }

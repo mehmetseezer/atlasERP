@@ -30,6 +30,7 @@
           @end
           @component('ui::components/field_group', { title: 'Menü' })
             @!component('ui::components/input', { id: 'e-icon', label: 'Simge', placeholder: 'ti ti-list', hint: 'Yazdıkça simge setinden önerir.', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
+            @!component('ui::components/input', { id: 'e-menu', label: 'Menü grubu', placeholder: 'Kayıtlar', hint: 'Aynı grup adını yazan kayıtlar menüde bir arada durur.', attributes: { 'x-model': 'head.menu' } })
           @end
         @else
           @component('ui::components/field_group', { title: 'Ekran' })

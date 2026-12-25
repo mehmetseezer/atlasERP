@@ -712,6 +712,17 @@ form:has(> .ax-section:last-child) + .ax-section {
   margin-bottom: 12px;
 }
 
+/* Koşullu alan sarmalayıcısı: yerleşimde yokmuş gibi davranır (js/modules/show_when.js) */
+.ax-when {
+  display: contents;
+}
+.ax-when[hidden] {
+  display: none;
+}
+.ax-when > .ax-field {
+  margin-bottom: 12px;
+}
+
 /* ── Mesaj çubuğu (alert) ──────────────────────────────── */
 .ax-msgbar {
   display: flex;

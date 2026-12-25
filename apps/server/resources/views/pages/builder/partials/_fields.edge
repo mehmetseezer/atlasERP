@@ -16,7 +16,7 @@
     </thead>
     <template x-for="(f, i) in {{ table.rows }}" :key="f.key">
       <tbody>
-        <tr :class="{ 'has-detail': hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }} }">
+        <tr :class="{ 'has-detail': f.more || hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }} }">
           <td>
             @!component('ui::components/input', { size: 'sm', attributes: cell('f.label', 'Etiket', { ':id': 'f.key + "-label"', 'x-on:input': 'fieldLabelChanged(f)' }) })
           </td>
@@ -32,7 +32,7 @@
           </td>
           <td>
             <label class="ax-check">
-              <input type="checkbox" x-model="f.required" aria-label="Zorunlu" :disabled="f.type === 'number' || (f.existing && !['text', 'textarea', 'bool'].includes(f.type))" />
+              <input type="checkbox" x-model="f.required" aria-label="Zorunlu" :disabled="f.type === 'number' || f.readOnly || f.show.on || (f.existing && !['text', 'textarea', 'bool'].includes(f.type))" />
             </label>
           </td>
           <td>
@@ -49,12 +49,17 @@
             </td>
           @end
           <td class="ax-builder__moves">
+            @if(kind === 'entity' && table.rows === 'fields')
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': "f.type !== 'number' && f.type !== 'code'", ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: salt okunur, sınır, koşullu görünürlük' } })
+            @else
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': 'isNumeric(f)', ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: en az ve en çok değer' } })
+            @end
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(' + table.rows + ', i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', 'title': 'Yukarı taşı' } })
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'move(' + table.rows + ', i, 1)', ':disabled': 'i === ' + table.rows + '.length - 1', 'aria-label': 'Aşağı taşı', 'title': 'Aşağı taşı' } })
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(' + table.rows + ', i)', 'x-show': '!f.existing', 'aria-label': 'Alanı sil', 'title': 'Alanı sil' } })
           </td>
         </tr>
-        <tr x-show="hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }}">
+        <tr x-show="f.more || hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }}">
           <td colspan="{{ update ? 7 : 6 }}">
             <div class="ax-builder__detail">
               <template x-if="f.type === 'select'">
@@ -108,6 +113,7 @@
                   </div>
                 </template>
               @end
+              @include('pages/builder/partials/_rules')
             </div>
           </td>
         </tr>
