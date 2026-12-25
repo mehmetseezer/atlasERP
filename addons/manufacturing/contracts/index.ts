@@ -16,5 +16,11 @@ export * from './events/work-order-released.v1.ts'
 export * from './events/work-order-done.v1.ts'
 export * from './events/operation-done.v1.ts'
 export * from './production.ts'
+export * from './planning-rule.ts'
+export * from './planning-rule-reports.ts'
+export * from './forecast.ts'
+export * from './forecast-line.ts'
+export * from './forecast-reports.ts'
+export * from './mrp.ts'
 // atlas:exports
 export {}

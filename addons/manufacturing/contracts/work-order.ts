@@ -5,6 +5,7 @@ import { defineCommand, definePanelSlot, defineQuery, type StateTone, type Custo
 export const WorkOrderSourceOptions = [
   { value: 'manual', label: 'Elle' },
   { value: 'sales', label: 'Satış siparişi' },
+  { value: 'mrp', label: 'İhtiyaç planlaması' },
 ] as const
 export type WorkOrderSource = (typeof WorkOrderSourceOptions)[number]['value']
 

@@ -25,6 +25,18 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [{ id: 'manufacturing.workspace', label: 'Üretim', icon: 'ti ti-layout-dashboard', route: 'workspace.index' }],
       },
       {
+        id: 'manufacturing.planning',
+        label: 'Planlama',
+        icon: 'ti ti-calendar-stats',
+        route: 'workspace.index',
+        children: [
+          item('mrp-runs', 'İhtiyaç planlaması', 'calendar-stats', 'mrp-runs.index', 'mrp.read'),
+          item('mrp-suggestions', 'Planlama önerileri', 'bulb', 'mrp-suggestions.index', 'mrp.read'),
+          item('mrp-profile', 'İhtiyaç profili', 'timeline', 'mrp-profile.show', 'mrp.read'),
+          item('forecasts', 'Satış tahminleri', 'chart-line', 'forecasts.index', 'forecast.read'),
+        ],
+      },
+      {
         id: 'manufacturing.execution',
         label: 'Uygulama',
         icon: 'ti ti-clipboard-check',
@@ -59,7 +71,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         label: 'Kurulum',
         icon: 'ti ti-adjustments',
         route: 'workspace.index',
-        children: [item('settings', 'Üretim ayarları', 'adjustments', 'settings.show', 'settings.manage')],
+        children: [item('planning-rules', 'Planlama kuralları', 'adjustments-horizontal', 'planning-rules.index', 'planning-rule.read'), item('settings', 'Üretim ayarları', 'adjustments', 'settings.show', 'settings.manage')],
       },
     ],
   })

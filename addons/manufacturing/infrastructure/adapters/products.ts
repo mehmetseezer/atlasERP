@@ -14,7 +14,7 @@ export const products = (bus: () => QueryBus): Products => ({
   async find(variantId) {
     try {
       const p = await bus().ask(GetProduct, { variantId })
-      return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured }
+      return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured, canBePurchased: p.canBePurchased }
     } catch (error) {
       if (error instanceof NotFoundError) return undefined
       throw explain(error)

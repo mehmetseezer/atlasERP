@@ -1,12 +1,13 @@
 /** Reçete: geçerli reçetenin bulunması ve malzeme ihtiyacı (iş kuralı 2). */
 import { ValidationError } from '@atlas/kernel'
-import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
+import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ExplodeBom, FindBom, type BomDetailDto, type MaterialNeedDto } from '../contracts/index.ts'
 import { QTY, format, isDecimal, parse } from '../domain/decimal.ts'
 import { materialNeed } from '../domain/planning.ts'
 import { findBomLines } from './bom-line.ts'
 import { toBom, type BomRow } from './bom.ts'
-import type { ProductInfo, ProductionDeps } from './ports.ts'
+import type { ProductInfo, ProductionDeps, Products } from './ports.ts'
+import type { BomLineRow } from './rows.ts'
 
 const READ = { permission: 'manufacturing.bom.read' } as const
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -18,16 +19,22 @@ export interface MaterialNeed {
   qty: bigint
 }
 
+/** Patlatmanın okudukları; planlama çalıştırması bunları bellekten verir (application/mrp-data.ts). */
+export interface ExplodeDeps {
+  readonly t: { readonly boms: Pick<ScopedTable<BomRow>, 'find'>; readonly bomLines: Pick<ScopedTable<BomLineRow>, 'find'> }
+  readonly products: Products
+}
+
 const isValid = (b: BomRow, date: string) => (!b.valid_from || b.valid_from <= date) && (!b.valid_to || b.valid_to >= date)
 
 /** O tarihte geçerli reçete: önce varsayılan, sonra en son değişen */
-export async function findBom(deps: ProductionDeps, variantId: string, date: string, kind?: 'normal' | 'phantom'): Promise<BomRow | undefined> {
+export async function findBom(deps: ExplodeDeps, variantId: string, date: string, kind?: 'normal' | 'phantom'): Promise<BomRow | undefined> {
   const rows = await deps.t.boms.find({ variant_id: variantId, status: 'active', ...(kind ? { kind } : {}) }, { orderBy: [['is_default', 'desc'], ['updated_at', 'desc']] })
   return rows.find((b) => isValid(b, date))
 }
 
 /** Reçetenin malzemeleri stok biriminde; fantom reçete yerine kendi malzemeleri gelir, aynı malzeme operasyon bazında toplanır. */
-export async function explode(deps: ProductionDeps, bom: BomRow, orderQty: bigint, date: string): Promise<MaterialNeed[]> {
+export async function explode(deps: ExplodeDeps, bom: BomRow, orderQty: bigint, date: string): Promise<MaterialNeed[]> {
   const needs = new Map<string, MaterialNeed>()
   const walk = async (b: BomRow, qty: bigint, operationNo: number | null | undefined, depth: number): Promise<void> => {
     if (depth > MAX_DEPTH) throw new ValidationError('Reçete çok derin; fantom reçeteler birbirini içeriyor olabilir.', [])

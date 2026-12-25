@@ -1,0 +1,53 @@
+{{-- Üretim · İhtiyaç planlaması: son planın özeti ve çalıştırma geçmişi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İhtiyaç planlaması', active: true }],
+    groups: [...(canRun ? [{ caption: 'Planlama', items: [{ text: 'Planlamayı çalıştır', icon: 'ti ti-player-play', variant: 'primary', type: 'submit', form: 'run-form' }] }] : []), { caption: 'Sonuç', items: [{ text: 'Planlama önerileri', icon: 'ti ti-bulb', href: links.suggestions }] }]
+  })
+  @!component('ui::components/page_header', { title: 'İhtiyaç planlaması', breadcrumbs: [{ label: 'Üretim' }, { label: 'İhtiyaç planlaması' }], meta: last ? [{ text: 'Son plan ' + last.number + ', ' + last.at }] : [] })
+  @include('manufacturing::partials/_messages')
+  @if(canRun)
+    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+  @end
+  @if(last)
+    <div class="ax-tiles">
+      @each(t in last.tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 12px"></div>
+  @end
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Çalıştırma</th>
+        <th scope="col">Başlatan</th>
+        <th scope="col" class="ax-num">Ürün ve depo</th>
+        <th scope="col" class="ax-num">Üretim</th>
+        <th scope="col" class="ax-num">Satın alma</th>
+        <th scope="col" class="ax-num">Değişiklik</th>
+        <th scope="col" class="ax-num">Geciken sipariş</th>
+        <th scope="col" class="ax-num">Uyarı</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          @each(v in r.cells.slice(3))
+            <td class="ax-num">{{ v }}</td>
+          @end
+          <td>
+            @!component('ui::components/badge', r.current ? { text: 'Güncel', variant: 'success' } : { text: 'Eski', variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-stats', title: 'Planlama henüz çalıştırılmadı', description: 'Planlama; sipariş, tahmin ve iş emirlerinin ihtiyacını stok ve beklenen girişlerle karşılaştırır, eksikler için öneri çıkarır. Siz kabul etmeden belge açılmaz.' })
+  @end
+@end

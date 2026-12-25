@@ -1,0 +1,77 @@
+{{-- Üretim · Tek planlama önerisi: miktar ve tarih düzeltme, kabul, hangi talepten doğduğu --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Planlama önerisi', active: true }],
+    groups: [
+      ...(canDecide ? [{ caption: 'Karar', items: [{ text: acceptText, icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'accept-form' }, { text: 'Yok say', icon: 'ti ti-eye-off', type: 'submit', form: 'ignore-form' }] }] : []),
+      ...(canReopen ? [{ caption: 'Karar', items: [{ text: 'Yeniden bekleyene al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'reopen-form' }] }] : []),
+      { caption: 'İncele', items: [{ text: 'İhtiyaç profili', icon: 'ti ti-timeline', href: links.profile }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Üretim' }, { label: 'Planlama önerileri', url: links.index }, { label: title }] })
+  @include('manufacturing::partials/_messages')
+  <p>
+    @each(b in badges)
+      @!component('ui::components/badge', b)
+    @end
+  </p>
+  @if(result)
+    <p>
+      {{ result.text }}
+      @if(result.href)
+        <a href="{{ result.href }}">{{ result.label }}</a>
+      @else
+        {{ result.label }}
+      @end
+    </p>
+  @end
+  @if(order)
+    <p>
+      @if(order.href)
+        <a href="{{ order.href }}">{{ order.no }}</a>
+      @else
+        {{ order.no }}
+      @end
+      : {{ order.change }}.
+      @if(outside && canDecide)
+        Belgeyi kendi ekranında değiştirin, ardından öneriyi yapıldı olarak işaretleyin.
+      @end
+    </p>
+  @end
+  @if(canDecide)
+    <form id="ignore-form" method="POST" action="{{ links.ignore }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+  @end
+  @if(canReopen)
+    <form id="reopen-form" method="POST" action="{{ links.reopen }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="accept-form" method="POST" action="{{ links.accept }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @if(planned)
+      @component('ui::components/accordion', { title: 'Öneri', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Miktar ve tarih' })
+            @!component('ui::components/input', { name: 'qty', label: 'Miktar', value: values.qty, error: err('qty'), inputmode: 'decimal', required: true, readonly: !editable })
+            @!component('ui::components/datepicker', { name: 'startDate', label: 'Başlangıç', value: values.startDate, error: err('startDate'), disabled: !editable })
+            @!component('ui::components/datepicker', { name: 'dueDate', label: 'Bitiş', value: values.dueDate, error: err('dueDate'), disabled: !editable })
+          @end
+        </div>
+      @end
+    @end
+  </form>
+  @component('ui::components/accordion', { title: 'Plan bilgisi', open: true })
+    @!component('ui::components/kv_list', { items: info })
+  @end
+  @component('ui::components/accordion', { title: 'Bu miktarı kullananlar', open: true })
+    @!component('manufacturing::mrp/_refs', { refs: demands })
+  @end
+  @component('ui::components/accordion', { title: 'Asıl talepler', open: true })
+    @!component('manufacturing::mrp/_refs', { refs: roots })
+  @end
+@end

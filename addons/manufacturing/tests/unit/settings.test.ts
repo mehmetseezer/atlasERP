@@ -5,7 +5,7 @@ import { readSettingsInput, SETTINGS_DEFAULTS } from '../../application/settings
 
 describe('manufacturing · ayarlar', () => {
   it('geçerli girdiyi kabul eder', () => {
-    const r = new InputReader({ consumption: 'backflush', enforceSequence: true, overTolerance: '12,5', overheadRate: '12,5', makeToOrder: 'off' })
+    const r = new InputReader({ consumption: 'backflush', enforceSequence: true, overTolerance: '12,5', overheadRate: '12,5', makeToOrder: 'off', mrpHorizonDays: 3, mrpFreezeDays: 3, mrpLateSupplyDays: 3, mrpBuyLeadDays: 3, mrpProduceLeadDays: 3, mrpSafetyStock: true, mrpActions: true, mrpAdvanceMargin: 3, mrpPostponeMargin: 3, mrpNightly: true })
     readSettingsInput(r)
     expect(r.issues).toEqual([])
   })

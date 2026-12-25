@@ -8,6 +8,10 @@ import type { BomRow } from '../application/bom.ts'
 import type { BomLineRow } from '../application/bom-line.ts'
 import type { WorkOrderRow } from '../application/work-order.ts'
 import type { WoMaterialRow, WoOperationRow, WoReportRow } from '../application/production-rows.ts'
+import type { PlanningRuleRow } from '../application/planning-rule.ts'
+import type { ForecastRow } from '../application/forecast.ts'
+import type { ForecastLineRow } from '../application/forecast-line.ts'
+import type { MrpRequirementRow, MrpRunRow, MrpSuggestionRow } from '../application/mrp-rows.ts'
 // atlas:row-imports
 
 export function manufacturingTables(data: RegisterContext['data']): ManufacturingTables {
@@ -22,6 +26,12 @@ export function manufacturingTables(data: RegisterContext['data']): Manufacturin
     woMaterials: data.table<WoMaterialRow>('manufacturing_wo_materials'),
     woOperations: data.table<WoOperationRow>('manufacturing_wo_operations'),
     woReports: data.table<WoReportRow>('manufacturing_wo_reports'),
+    planningRules: data.table<PlanningRuleRow>('manufacturing_planning_rules'),
+    forecasts: data.table<ForecastRow>('manufacturing_forecasts'),
+    forecastLines: data.table<ForecastLineRow>('manufacturing_forecast_lines'),
+    mrpRuns: data.table<MrpRunRow>('manufacturing_mrp_runs'),
+    mrpSuggestions: data.table<MrpSuggestionRow>('manufacturing_mrp_suggestions'),
+    mrpRequirements: data.table<MrpRequirementRow>('manufacturing_mrp_requirements'),
     // atlas:tables
   }
 }

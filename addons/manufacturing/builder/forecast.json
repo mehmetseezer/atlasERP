@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "name": "forecast",
+  "plural": "forecasts",
+  "label": "Satış tahmini",
+  "pluralLabel": "Satış tahminleri",
+  "icon": "ti ti-chart-line",
+  "fields": [
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Ürün",
+      "target": "product.variant"
+    },
+    {
+      "name": "warehouseId",
+      "type": "relation",
+      "required": true,
+      "label": "Depo",
+      "target": "stock.warehouse"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "lines": {
+    "label": "Aylar",
+    "fields": [
+      {
+        "name": "period",
+        "type": "text",
+        "required": true,
+        "label": "Ay"
+      },
+      {
+        "name": "qty",
+        "type": "decimal",
+        "required": true,
+        "label": "Miktar"
+      }
+    ]
+  },
+  "export": true
+}

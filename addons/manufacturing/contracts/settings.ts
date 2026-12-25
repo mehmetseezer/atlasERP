@@ -27,6 +27,26 @@ export interface ManufacturingSettingsDto {
   readonly overheadRate: string
   /** Onaylanan siparişten iş emri */
   readonly makeToOrder: ManufacturingSettingsMakeToOrder
+  /** Planlama ufku (gün) */
+  readonly mrpHorizonDays: number
+  /** Dondurulan günler */
+  readonly mrpFreezeDays: number
+  /** Geç gelen açık belge için beklenen gün */
+  readonly mrpLateSupplyDays: number
+  /** Varsayılan tedarik süresi (gün) */
+  readonly mrpBuyLeadDays: number
+  /** Rotasız ürünün üretim süresi (gün) */
+  readonly mrpProduceLeadDays: number
+  /** Emniyet stoğu hesaba katılır */
+  readonly mrpSafetyStock: boolean
+  /** Açık belgeler için değişiklik önerilir */
+  readonly mrpActions: boolean
+  /** Öne alma eşiği (gün) */
+  readonly mrpAdvanceMargin: number
+  /** Erteleme eşiği (gün) */
+  readonly mrpPostponeMargin: number
+  /** Her gece otomatik planlanır */
+  readonly mrpNightly: boolean
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

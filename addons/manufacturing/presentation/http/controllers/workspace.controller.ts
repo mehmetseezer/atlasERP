@@ -1,7 +1,7 @@
 /** Üretim · Çalışma alanı: bugünkü, geciken ve eksik malzemeli iş emirleri, iş merkezi doluluğu. */
 import { AuthorizationError } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetProductionOverview, ListWorkOrderLinkChoices, WorkOrderMachine, WorkcenterMachine, type WorkOrderDto } from '../../../contracts/index.ts'
+import { CountMrpSuggestions, GetMrpRun, GetProductionOverview, ListWorkOrderLinkChoices, WorkOrderMachine, WorkcenterMachine, type WorkOrderDto } from '../../../contracts/index.ts'
 // atlas:imports
 
 const MAX_ROWS = 10
@@ -13,6 +13,16 @@ interface Tile {
   color?: string
 }
 const LINKS = [
+  {
+    title: 'Planlama',
+    links: [
+      ['İhtiyaç planlaması', 'mrp-runs.index', 'mrp.read'],
+      ['Planlama önerileri', 'mrp-suggestions.index', 'mrp.read'],
+      ['İhtiyaç profili', 'mrp-profile.show', 'mrp.read'],
+      ['Satış tahminleri', 'forecasts.index', 'forecast.read'],
+      ['Planlama kuralları', 'planning-rules.index', 'planning-rule.read'],
+    ],
+  },
   { title: 'Uygulama', links: [['İş emirleri', 'work-orders.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
   { title: 'Ana veriler', links: [['Ürün reçeteleri', 'boms.index', 'bom.read'], ['Rotalar', 'routings.index', 'routing.read'], ['İş merkezleri', 'workcenters.index', 'workcenter.read']] },
 ] as const
@@ -29,6 +39,12 @@ async function productNames(ctx: HttpRequestContext): Promise<ReadonlyMap<string
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
+  if (await ctx.can('manufacturing.mrp.read')) {
+    const [run, counts] = await Promise.all([ctx.queries.ask(GetMrpRun, {}), ctx.queries.ask(CountMrpSuggestions, {})])
+    const href = ctx.url('mrp-suggestions.index')
+    tiles.push({ title: 'Bekleyen planlama önerisi', value: String(counts.planned + counts.actions), icon: 'ti ti-bulb', href })
+    if (run?.lateCount) tiles.push({ title: 'Planda geciken sipariş', value: String(run.lateCount), icon: 'ti ti-alert-triangle', href: ctx.url('mrp-runs.show', { id: run.id }), color: 'danger' })
+  }
   // atlas:tiles
   const groups = (
     await Promise.all(

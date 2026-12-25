@@ -1,0 +1,27 @@
+{{-- Talep listesi: refs [{ label, no, href, date, qty }] --}}
+@if(refs.length)
+  @component('ui::components/data_table', { columnFilters: false })
+    @slot('header')
+      <th scope="col">Talep</th>
+      <th scope="col">Belge</th>
+      <th scope="col">Tarih</th>
+      <th scope="col" class="ax-num">Miktar</th>
+    @end
+    @each(d in refs)
+      <tr>
+        <td>{{ d.label }}</td>
+        <td>
+          @if(d.href)
+            <a href="{{ d.href }}">{{ d.no || 'Aç' }}</a>
+          @else
+            {{ d.no }}
+          @end
+        </td>
+        <td>{{ d.date }}</td>
+        <td class="ax-num">{{ d.qty }}</td>
+      </tr>
+    @end
+  @end
+@else
+  <p class="ax-muted" style="margin: 0">Bu belgeyi kullanan talep yok.</p>
+@end

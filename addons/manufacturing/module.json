@@ -24,7 +24,8 @@
     "navigation",
     "migrations",
     "events",
-    "extensions"
+    "extensions",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "manufacturing_",
@@ -67,6 +68,30 @@
       },
       {
         "name": "manufacturing_wo_reports",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_planning_rules",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_forecasts",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_forecast_lines",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_mrp_runs",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_mrp_suggestions",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_mrp_requirements",
         "scope": "company"
       }
     ]
@@ -138,6 +163,19 @@
     "manufacturing.work-order.export",
     "manufacturing.work-order.report",
     "manufacturing.shopfloor.operate",
-    "manufacturing.cost.read"
+    "manufacturing.cost.read",
+    "manufacturing.mrp.read",
+    "manufacturing.mrp.run",
+    "manufacturing.mrp.accept",
+    "manufacturing.planning-rule.read",
+    "manufacturing.planning-rule.create",
+    "manufacturing.planning-rule.update",
+    "manufacturing.planning-rule.delete",
+    "manufacturing.planning-rule.export",
+    "manufacturing.forecast.read",
+    "manufacturing.forecast.create",
+    "manufacturing.forecast.update",
+    "manufacturing.forecast.delete",
+    "manufacturing.forecast.export"
   ]
 }

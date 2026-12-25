@@ -39,5 +39,18 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('manufacturing.work-order.report', { label: 'İş emirleri raporlarını görüntüle' })
   permissions.define('manufacturing.shopfloor.operate', { label: 'Operasyon başlat ve bitir, malzeme tüketimi ve üretim bildir' })
   permissions.define('manufacturing.cost.read', { label: 'İş emri maliyetini görüntüle' })
+  permissions.define('manufacturing.planning-rule.read', { label: 'Planlama kuralları kayıtlarını görüntüle' })
+  permissions.define('manufacturing.planning-rule.create', { label: 'Yeni planlama kuralı kaydı aç' })
+  permissions.define('manufacturing.planning-rule.update', { label: 'Planlama kuralı kaydını düzenle' })
+  permissions.define('manufacturing.planning-rule.delete', { label: 'Planlama kuralı kaydını sil' })
+  permissions.define('manufacturing.planning-rule.export', { label: 'Planlama kuralları kayıtlarını dışa aktar (CSV)' })
+  permissions.define('manufacturing.forecast.read', { label: 'Satış tahminleri kayıtlarını görüntüle' })
+  permissions.define('manufacturing.forecast.create', { label: 'Yeni satış tahmini kaydı aç' })
+  permissions.define('manufacturing.forecast.update', { label: 'Satış tahmini kaydını düzenle' })
+  permissions.define('manufacturing.forecast.delete', { label: 'Satış tahmini kaydını sil' })
+  permissions.define('manufacturing.forecast.export', { label: 'Satış tahminleri kayıtlarını dışa aktar (CSV)' })
+  permissions.define('manufacturing.mrp.read', { label: 'İhtiyaç planlaması sonuçlarını ve önerileri görüntüle' })
+  permissions.define('manufacturing.mrp.run', { label: 'İhtiyaç planlamasını çalıştır' })
+  permissions.define('manufacturing.mrp.accept', { label: 'Planlama önerisini kabul et ya da yok say' })
   // atlas:permissions
 }

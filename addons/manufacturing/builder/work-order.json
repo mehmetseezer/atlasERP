@@ -76,6 +76,10 @@
         {
           "value": "sales",
           "label": "Satış siparişi"
+        },
+        {
+          "value": "mrp",
+          "label": "İhtiyaç planlaması"
         }
       ]
     },
