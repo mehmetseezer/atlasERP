@@ -95,6 +95,36 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'finance.instruments',
+        label: 'Çek ve senet',
+        icon: 'ti ti-notes',
+        route: 'instruments.index',
+        permission: 'finance.instrument.read',
+        children: [
+          {
+            id: 'finance.instrument-portfolio',
+            label: 'Portföy',
+            icon: 'ti ti-notes',
+            route: 'instruments.index',
+            permission: 'finance.instrument.read',
+          },
+          {
+            id: 'finance.issued-instruments',
+            label: 'Verilen çek ve senetler',
+            icon: 'ti ti-file-text',
+            route: 'issued-instruments.index',
+            permission: 'finance.instrument.read',
+          },
+          {
+            id: 'finance.instrument-slips',
+            label: 'Bordrolar',
+            icon: 'ti ti-arrows-exchange',
+            route: 'instrument-slips.index',
+            permission: 'finance.instrument.read',
+          },
+        ],
+      },
+      {
         id: 'finance.treasury',
         label: 'Kasa ve banka',
         icon: 'ti ti-building-bank',
@@ -148,6 +178,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-wallet',
             route: 'reports.cash',
             permission: 'finance.cash.read',
+          },
+          {
+            id: 'finance.instrument-report',
+            label: 'Çek ve senet vadeleri',
+            icon: 'ti ti-calendar-due',
+            route: 'reports.instruments',
+            permission: 'finance.instrument.read',
           },
           {
             id: 'finance.dispatch-report',

@@ -11,6 +11,7 @@ import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import {
   CASH_ENTRY_SEQUENCE,
+  INSTRUMENT_SLIP_SEQUENCE,
   INVOICE_RESOURCE,
   PAYMENT_SEQUENCES,
   SEQUENCES,
@@ -25,6 +26,9 @@ import { paymentCommandHandlers, paymentQueryHandlers } from './application/paym
 import { settlementCommandHandlers, settlementQueryHandlers } from './application/settlement.ts'
 import { settingsHandlers } from './application/settings.ts'
 import { cashReportCommandHandlers, cashReportQueryHandlers } from './application/cash-report.ts'
+import { instrumentQueryHandlers } from './application/instruments.ts'
+import { instrumentReminderHandlers, instrumentReminders } from './application/instrument-reminders.ts'
+import { instrumentSlipCommandHandlers, instrumentSlipQueryHandlers } from './application/instrument-slips.ts'
 import { reportQueryHandlers } from './application/reports.ts'
 import {
   CanCancelInvoice,
@@ -52,7 +56,7 @@ export default defineModule({
     }
     const deps: FinanceDeps = {
       t: financeTables(ctx.data),
-      partners: contactsPartners(bus),
+      partners: contactsPartners(bus, commandBus),
       products: productCatalog(bus),
       refs: baseReferences(bus),
       approvals: baseApprovals(commandBus),
@@ -65,7 +69,7 @@ export default defineModule({
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: INVOICE_RESOURCE, label: 'Fatura' })
-    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE])
+    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE])
       ctx.sequences.define(s)
     const settings = settingsHandlers(deps)
     const commandHandlers: unknown[] = [
@@ -76,6 +80,8 @@ export default defineModule({
       ...settlementCommandHandlers(deps),
       ...settings.commands,
       ...cashReportCommandHandlers(deps),
+      ...instrumentSlipCommandHandlers(deps),
+      ...instrumentReminderHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -89,10 +95,14 @@ export default defineModule({
       ...settings.queries,
       ...reportQueryHandlers(deps),
       ...cashReportQueryHandlers(deps),
+      ...instrumentQueryHandlers(deps),
+      ...instrumentSlipQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
+    ctx.jobs.register(instrumentReminders.job as never)
+    ctx.jobs.schedule(instrumentReminders.schedule(process.env.ATLAS_FINANCE_INSTRUMENT_REMINDERS_CRON || '0 8 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },

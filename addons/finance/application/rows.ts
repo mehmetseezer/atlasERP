@@ -6,6 +6,7 @@ import type {
   PaymentDirection,
   PaymentMethod,
 } from '../domain/settlement.ts'
+import type { InstrumentDirection, InstrumentKind, InstrumentState, SlipType } from '../domain/instrument.ts'
 import type { Direction, InvoiceStatus, InvoiceType } from '../domain/invoice.ts'
 
 export type InvoiceRow = {
@@ -112,7 +113,7 @@ export type LedgerRow = {
   partner_id: string
   date: string
   due_date: string
-  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening'
+  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel'
   doc_id: string
   doc_no: string
   description: string
@@ -123,6 +124,8 @@ export type LedgerRow = {
   rate: string
   residual: string
   is_opening: number
+  /** Çek/senet bordrosunun hareketinde evrak */
+  instrument_id: string | null
   created_at: string
 }
 
@@ -259,7 +262,7 @@ export type MoneyMoveRow = {
   account_type: 'cashbox' | 'bank'
   account_id: string
   date: string
-  doc_type: 'payment' | 'payment_cancel' | 'entry' | 'entry_cancel'
+  doc_type: 'payment' | 'payment_cancel' | 'entry' | 'entry_cancel' | 'instrument' | 'instrument_cancel'
   doc_id: string
   doc_no: string
   description: string
@@ -275,8 +278,90 @@ export type SettingsRow = {
   auto_reconcile: number
   allow_negative_cash: number
   invoice_due_days: number
+  instruments_in_risk: number
+  block_on_bounce: number
+  instrument_notice_days: number
+  instrument_owner_user_id: string | null
   version: number
   updated_at: string
+}
+
+export type InstrumentRow = {
+  id: string
+  company_id: string
+  kind: InstrumentKind
+  direction: InstrumentDirection
+  state: InstrumentState
+  state_date: string
+  serial_no: string
+  drawer_name: string
+  drawer_tax_no: string
+  bank_id: string | null
+  branch: string
+  account_no: string
+  qr_data: string
+  due_date: string
+  issue_place: string
+  currency_code: string
+  amount: string
+  rate: string
+  amount_local: string
+  partner_id: string
+  endorsed_to_partner_id: string | null
+  bank_account_id: string | null
+  notes: string
+  duplicate_key: string | null
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type InstrumentSlipRow = {
+  id: string
+  company_id: string
+  number: string | null
+  direction: InstrumentDirection
+  kind: InstrumentKind
+  type: SlipType
+  status: DocumentStatus
+  date: string
+  partner_id: string | null
+  cashbox_id: string | null
+  bank_account_id: string | null
+  currency_code: string
+  notes: string
+  cancel_reason: string
+  posted_at: string
+  posted_by: string | null
+  cancelled_at: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type InstrumentSlipLineRow = {
+  id: string
+  company_id: string
+  slip_id: string
+  instrument_id: string
+}
+
+export type InstrumentMoveRow = {
+  id: string
+  company_id: string
+  instrument_id: string
+  slip_id: string
+  sequence: number
+  date: string
+  from_state: InstrumentState
+  to_state: InstrumentState
+  partner_id: string | null
+  cashbox_id: string | null
+  bank_account_id: string | null
+  note: string
+  cancelled_at: string
+  created_at: string
 }
 
 /** Kalan tutarın sıfır yazılışları (kolon metindir) */

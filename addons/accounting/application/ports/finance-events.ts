@@ -59,8 +59,31 @@ export interface CashEntryDocument {
   readonly description: string
 }
 
+export interface InstrumentSlipDocument {
+  readonly slipId: string
+  readonly slipNo: string
+  readonly direction: 'received' | 'issued'
+  readonly kind: 'cheque' | 'note'
+  readonly type: string
+  readonly date: string
+  readonly cashboxId: string | null
+  readonly bankAccountId: string | null
+  readonly currencyCode: string
+  readonly instruments: ReadonlyArray<{
+    readonly serialNo: string
+    readonly dueDate: string
+    readonly fromState: string
+    readonly toState: string
+    readonly partnerId: string
+    readonly endorsedToPartnerId: string | null
+    readonly rate: string
+    readonly amount: string
+    readonly amountLocal: string
+  }>
+}
+
 export interface SourceDocument {
-  readonly type: 'invoice' | 'payment' | 'cash_entry'
+  readonly type: 'invoice' | 'payment' | 'cash_entry' | 'instrument_slip'
   readonly id: string
   readonly no: string
   /** İptalde ters kaydın tarihi; olayda yoksa boş */
@@ -71,6 +94,7 @@ export type FinanceDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'invoice'; readonly payload: InvoiceDocument }
   | { readonly kind: 'payment'; readonly payload: PaymentDocument }
   | { readonly kind: 'cash_entry'; readonly payload: CashEntryDocument }
+  | { readonly kind: 'instrument_slip'; readonly payload: InstrumentSlipDocument }
   | { readonly kind: 'cancelled'; readonly reason: string }
 )
 

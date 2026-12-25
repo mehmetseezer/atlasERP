@@ -57,7 +57,7 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
    - Satış faturası: 120 (borç, cari) / 600 veya 601 (alacak) / 391 (alacak, KDV). Yurt dışındaki cariye KDV hesaplanmayan satır 601'e yazılır. Tevkifatlı satışta tevkif edilen KDV 120 yerine 136'da izlenir; başka hesap istenirse kuralı değiştirilir.
    - Alış faturası (ticari mal): 153 (borç) / 191 (borç) / 320 (alacak, cari). Hizmet/masraf: 7xx veya 770 (borç). Alıcı olarak tevkifat: 360 (alacak, sorumlu sıfatıyla KDV).
    - Satış iadesi: 610 (borç) / 391 (borç) / 120 (alacak). Alış iadesi: 320 / 153 / 191 ters.
-   - Tahsilat: 100 veya 102 (borç) / 120 (alacak). Ödeme: 320 / 100 veya 102. Çek alındı: 101 / 120; tahsile verildi: alt hesap; tahsil edildi: 102 / 101. Senet: 121. POS hesabı 108, şirket kredi kartı 309, kredi hesabı 300.
+   - Tahsilat: 100 veya 102 (borç) / 120 (alacak). Ödeme: 320 / 100 veya 102. Çek alındı: 101 / 120; tahsile verildi: alt hesap; tahsil edildi: 102 / 101. Senet: 121. Verilen çek 103, verilen senet 321. Portföy, tahsil ve teminat ayrı hesap rolüdür; hepsi aynı hesaptaysa fiş kesilmez (ADR-0021). POS hesabı 108, şirket kredi kartı 309, kredi hesabı 300.
    - Kasa ve banka fişi: 100 veya 102 / karşı hesap; virman: hedef hesap / kaynak hesap. Karşı hesabın varsayılan kuralı yoktur, şirket tanımlar. Sabit kıymet alış ve satış satırında da varsayılan kural yoktur.
    - Kur farkı: 646 (gelir) veya 656 (gider).
    - Stok değerleme (`stock.valuation-posted`): satış çıkışı 621 / 153; sayım farkı 397 veya 197 ile; üretim 710/720/730 → 151/152 (7/A).

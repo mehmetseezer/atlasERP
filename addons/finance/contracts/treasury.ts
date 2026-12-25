@@ -55,7 +55,7 @@ export interface BankAccountInput {
 export interface MoneyMoveDto {
   readonly id: string
   readonly date: string
-  readonly docType: 'payment' | 'payment_cancel' | 'entry' | 'entry_cancel'
+  readonly docType: 'payment' | 'payment_cancel' | 'entry' | 'entry_cancel' | 'instrument' | 'instrument_cancel'
   readonly docId: string
   readonly docNo: string
   readonly description: string
@@ -138,6 +138,14 @@ export interface FinanceSettingsDto {
   readonly allowNegativeCash: boolean
   /** Sevkten sonra fatura düzenleme süresi, gün (iş kuralı 4); 0 uyarıyı kapatır */
   readonly invoiceDueDays: number
+  /** Alınan çek ve senetler cari riskine eklenir (iş kuralı 11) */
+  readonly instrumentsInRisk: boolean
+  /** Karşılıksız çekte müşterinin risk durumu "bloke" yapılır */
+  readonly blockOnBounce: boolean
+  /** Vadeden kaç gün önce bildirim gider; 0 kapatır */
+  readonly instrumentNoticeDays: number
+  /** Çek/senet bildirimlerini alan kullanıcı; boşsa evrakı kaydeden */
+  readonly instrumentOwnerUserId: string | null
   readonly version: number
 }
 
@@ -190,6 +198,11 @@ export const UpdateFinanceSettings = defineCommand<
     readonly autoReconcile?: boolean
     readonly allowNegativeCash?: boolean
     readonly invoiceDueDays?: number
+    readonly instrumentsInRisk?: boolean
+    readonly blockOnBounce?: boolean
+    readonly instrumentNoticeDays?: number
+    /** Boş metin seçimi kaldırır */
+    readonly instrumentOwnerUserId?: string
     readonly version: number
   },
   FinanceSettingsDto

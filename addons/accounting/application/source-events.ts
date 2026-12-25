@@ -1,7 +1,7 @@
 /** Dinlenen finans olaylarının ortak biçimi: hangi belge, hangi tarih, fiş mi ters fiş mi. */
 import type { FinanceDocument } from './ports/finance-events.ts'
 import type { DraftLine } from '../domain/posting.ts'
-import { cashEntryLines, invoiceLines, isInvoiceType, paymentLines } from '../domain/posting.ts'
+import { cashEntryLines, instrumentLines, invoiceLines, isInvoiceType, paymentLines } from '../domain/posting.ts'
 import type { EntryType } from '../domain/entry.ts'
 import type { PartnerRef, ProductRef } from './ports/catalog.ts'
 
@@ -12,23 +12,46 @@ const INVOICE_LABEL = {
   purchase_return: 'Alış iade faturası',
 } as const
 
+const SLIP_LABEL: Record<string, string> = {
+  receive: 'giriş',
+  issue: 'veriş',
+  endorse: 'ciro',
+  to_collection: 'tahsile verme',
+  to_guarantee: 'teminata verme',
+  collected: 'tahsil',
+  bounced: 'karşılıksız',
+  return: 'iade',
+  to_portfolio: 'portföye alma',
+}
+
 export interface EntryDraft {
   readonly type: EntryType
   readonly title: string
   readonly currencyCode: string
   readonly rate: string
-  readonly documentType: 'invoice' | 'receipt' | 'other'
+  readonly documentType: 'invoice' | 'receipt' | 'check' | 'voucher' | 'other'
   readonly documentNo: string
   readonly lines: readonly DraftLine[]
 }
 
-type Posted = Extract<FinanceDocument, { kind: 'invoice' | 'payment' | 'cash_entry' }>
+type Posted = Extract<FinanceDocument, { kind: 'invoice' | 'payment' | 'cash_entry' | 'instrument_slip' }>
 
-/** `partner`: belgenin carisi; kasa fişi ve virmanda yoktur. `products`: fatura satırlarındaki ürünler. */
+/** Belgenin carileri; çek/senet bordrosunda birden çok olabilir, kasa fişi ve virmanda yoktur. */
+export function partnersOf(doc: Posted): string[] {
+  if (doc.kind === 'cash_entry') return []
+  if (doc.kind !== 'instrument_slip') return [doc.payload.partnerId]
+  return [...new Set(doc.payload.instruments.flatMap((i) => [i.partnerId, ...(i.endorsedToPartnerId ? [i.endorsedToPartnerId] : [])]))]
+}
+
+/**
+ * `partner`: belgenin tek carisi; bordroda ve kasa fişinde yoktur. `partners`: belgede geçen bütün cariler.
+ * `products`: fatura satırlarındaki ürünler.
+ */
 export function draftOf(
   doc: Posted,
   partner: PartnerRef | undefined,
-  products: ReadonlyMap<string, ProductRef>
+  products: ReadonlyMap<string, ProductRef>,
+  partners: ReadonlyMap<string, PartnerRef>
 ): EntryDraft {
   if (doc.kind === 'invoice') {
     const p = doc.payload
@@ -67,6 +90,21 @@ export function draftOf(
       documentType: 'receipt',
       documentNo: p.paymentNo,
       lines: paymentLines(p, partner?.roles ?? []),
+    }
+  }
+  if (doc.kind === 'instrument_slip') {
+    const p = doc.payload
+    const cash = p.type === 'collected' && p.cashboxId
+    const action = p.type === 'collected' && p.direction === 'issued' ? 'ödeme' : (SLIP_LABEL[p.type] ?? p.type)
+    return {
+      type: !cash ? 'general' : p.direction === 'received' ? 'receipt' : 'payment',
+      title: `${p.kind === 'cheque' ? 'Çek' : 'Senet'} ${action} bordrosu ${p.slipNo}`,
+      currencyCode: p.currencyCode,
+      // Kur evrak başınadır; satırlar kendi kurunu ve yerel tutarını taşır.
+      rate: p.instruments[0]!.rate,
+      documentType: p.kind === 'cheque' ? 'check' : 'voucher',
+      documentNo: p.slipNo,
+      lines: instrumentLines(p, (id) => partners.get(id)?.roles ?? []),
     }
   }
   const p = doc.payload

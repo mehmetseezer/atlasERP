@@ -57,12 +57,11 @@ import { partnerNames, readSource, partnerSearch } from './invoices.ts'
 import { ZERO, type LedgerRow, type PaymentRow } from './rows.ts'
 import {
   applyMatches,
-  matchesOfEntry,
+  reverseEntry,
   openItems,
   settleFifo,
   settlementsOf,
   toOpenItems,
-  undoMatch,
   type OpenItem,
 } from './settlement.ts'
 import { loadSettings } from './settings.ts'
@@ -393,6 +392,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
     rate: r.rate,
     residual: r.amount,
     is_opening: 0,
+    instrument_id: null,
     created_at: now,
   }
   await deps.t.ledger.insert(entry)
@@ -459,21 +459,9 @@ async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentR
     cancelled_at: now,
     updated_at: now,
   })
-  for (const m of await matchesOfEntry(deps, entry.id)) await undoMatch(deps, ctx, m)
   // İş kuralı 7: hareketler silinmez; ters kayıt yazılır ve iki hareket kapanır.
+  await reverseEntry(deps, ctx, entry, { doc_type: 'payment_cancel', date, description: `${label}: ${input.reason}` })
   await deps.t.payments.update({ id: r.id }, { residual: '0.00' })
-  await deps.t.ledger.update({ id: entry.id }, { residual: '0.00' })
-  await deps.t.ledger.insert({
-    ...entry,
-    id: ctx.newId(),
-    date,
-    due_date: date,
-    doc_type: 'payment_cancel',
-    description: `${label}: ${input.reason}`,
-    ...paymentLedger(r.direction, r.amount_local, true),
-    residual: '0.00',
-    created_at: now,
-  })
   await addMove(deps, ctx, account, {
     direction: r.direction === 'in' ? 'out' : 'in',
     amount: Money.parse(r.amount, r.currency_code),

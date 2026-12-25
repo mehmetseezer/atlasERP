@@ -9,6 +9,7 @@ import { Money, ratio } from '@atlas/kernel'
 import { ID, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetAgingReport, type AgingAmountsDto, type AgingReportDto, type AgingRowDto } from '../contracts/index.ts'
 import { AGING_BUCKETS, bucketOf, daysBetween } from '../domain/aging.ts'
+import { isSettling } from '../domain/settlement.ts'
 import { TYPE_INFO, isReturn, type InvoiceType } from '../domain/invoice.ts'
 import { LEDGER_READ, LOCAL_CURRENCY, today, type FinanceDeps } from './deps.ts'
 import { readDate, validator } from './documents.ts'
@@ -96,12 +97,12 @@ async function installmentsOf(
 }
 
 /**
- * Vadesi geçmiş açık tutar, hareketin yönüyle. Dağıtılmamış tahsilat/ödemenin vadesi yoktur; avans,
+ * Vadesi geçmiş açık tutar, hareketin yönüyle. Dağıtılmamış tahsilat/ödeme ve çekin vadesi yoktur; avans,
  * karşı yönde gecikmiş borç sayılmaz.
  */
 export const overdueOf = (slices: readonly OpenSlice[], date: string): Money =>
   slices
-    .filter((s) => s.entry.doc_type !== 'payment' && s.dueDate < date)
+    .filter((s) => !isSettling(s.entry.doc_type) && s.dueDate < date)
     .reduce((sum, s) => sum.add(s.local), zero())
 
 // --- Yaşlandırma raporu -------------------------------------------------------------------------
@@ -114,7 +115,7 @@ type Side = 'receivable' | 'payable'
  */
 function placeOf(s: OpenSlice, types: ReadonlyMap<string, InvoiceType>): { side: Side; unapplied: boolean } {
   const debit = isDebit(s.entry)
-  if (s.entry.doc_type === 'payment') return { side: debit ? 'payable' : 'receivable', unapplied: true }
+  if (isSettling(s.entry.doc_type)) return { side: debit ? 'payable' : 'receivable', unapplied: true }
   const type = types.get(s.entry.doc_id)
   if (!type) return { side: debit ? 'receivable' : 'payable', unapplied: false }
   return { side: TYPE_INFO[type].role === 'customer' ? 'receivable' : 'payable', unapplied: isReturn(type) }

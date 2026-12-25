@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { ROLES, defaultRules, sameRule, selectRule, withAncestors, type Rule, type RuleContext } from '../../domain/mapping.ts'
-import { cashEntryLines, invoiceLines, paymentLines, toLocal, type DraftLine, type InvoiceSource } from '../../domain/posting.ts'
+import { cashEntryLines, instrumentLines, invoiceLines, paymentLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
 import { chartTemplate } from '../../domain/chart.ts'
 
 const rule = (over: Partial<Rule>): Rule => ({
@@ -152,5 +152,48 @@ describe('belgeden fiş taslağı (iş kuralı 5)', () => {
     expect(local[0]).toBe('33.17')
     expect(local.slice(1).reduce((s, v) => s + Math.round(Number(v) * 100), 0)).toBe(3317)
     expect(() => toLocal([lines[0]!, lines[1]!], '33.5')).toThrow(/tutmuyor/)
+  })
+})
+
+describe('çek/senet bordrosu satırları', () => {
+  const roles = (id: string) => (id === 'sup' ? ['supplier'] : ['customer'])
+  const slip = (from: string, to: string, over: Partial<InstrumentSource> = {}): InstrumentSource => ({
+    direction: 'received',
+    kind: 'cheque',
+    currencyCode: 'TRY',
+    cashboxId: null,
+    bankAccountId: 'b1',
+    instruments: [
+      {
+        serialNo: 'A1',
+        dueDate: '2026-08-01',
+        fromState: from,
+        toState: to,
+        partnerId: 'cus',
+        endorsedToPartnerId: from === 'endorsed' || to === 'endorsed' ? 'sup' : null,
+        rate: '1',
+        amount: '100.00',
+        amountLocal: '100.00',
+      },
+    ],
+    ...over,
+  })
+  const pair = (doc: InstrumentSource) => instrumentLines(doc, roles).map((l) => `${l.side}:${l.role}:${l.partnerId ?? ''}`)
+
+  it('her geçiş değeri eski yerinden yeni yerine taşır', () => {
+    expect(pair(slip('draft', 'portfolio'))).toEqual(['debit:cheque_portfolio:cus', 'credit:customer:cus'])
+    expect(pair(slip('portfolio', 'endorsed'))).toEqual(['debit:supplier:sup', 'credit:cheque_portfolio:cus'])
+    expect(pair(slip('bank_collection', 'paid'))).toEqual(['debit:bank:', 'credit:cheque_collection:cus'])
+    expect(pair(slip('endorsed', 'bounced'))).toEqual(['debit:customer:cus', 'credit:supplier:sup'])
+    expect(pair(slip('bounced', 'returned'))).toEqual([])
+  })
+
+  it('verilen evrakta taraflar terstir', () => {
+    const issued = { direction: 'issued', kind: 'note' } as const
+    expect(pair(slip('draft', 'issued', issued))).toEqual(['debit:customer:cus', 'credit:note_issued:cus'])
+    expect(pair(slip('issued', 'paid', { ...issued, cashboxId: 'k1', bankAccountId: null }))).toEqual([
+      'debit:note_issued:cus',
+      'credit:cash:',
+    ])
   })
 })

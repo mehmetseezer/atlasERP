@@ -290,7 +290,10 @@
         ]
       },
       "7": {
-        "pending": "Çek ve senet v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/finance-instruments.e2e.test.ts::portföydeki çek bankaya tahsile verilir, karşılıksız çıkınca müşteriye borç geri yazılır (kabul 7)",
+          "addons/finance/tests/unit/instrument.test.ts::ciro edilmiş çek karşılıksızsa hem müşteri hem ciro edilen cari düzeltilir"
+        ]
       },
       "8": {
         "tests": [

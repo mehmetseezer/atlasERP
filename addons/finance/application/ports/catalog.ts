@@ -15,6 +15,8 @@ export interface PartnerRef {
   readonly paymentTermCustomerId: string | null
   readonly paymentTermSupplierId: string | null
   readonly isDesignatedBuyer: boolean
+  readonly salesRepUserId: string | null
+  readonly riskStatus: string
   readonly taxProfile: Readonly<Record<string, unknown>>
   /** Kartta türü "fatura" olan adres var mı */
   readonly hasInvoiceAddress: boolean
@@ -33,6 +35,8 @@ export interface Partners {
   get(id: string): Promise<PartnerRef | undefined>
   list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
   names(filter: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Cariyi bloke eder (karşılıksız evrak ayarı); izin cariler modülünde denetlenir. */
+  block(id: string, reason: string): Promise<void>
 }
 
 export interface Products {

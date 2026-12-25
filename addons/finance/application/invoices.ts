@@ -818,6 +818,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     rate: r.rate,
     residual: r.payable,
     is_opening: 0,
+    instrument_id: null,
     created_at: now,
   }
   await deps.t.ledger.insert(entry)
@@ -1463,6 +1464,7 @@ function sideCommands(
         rate: r.rate,
         residual: '0.00',
         is_opening: 0,
+    instrument_id: null,
         created_at: now,
       })
       ctx.publish(InvoiceCancelledV1, {

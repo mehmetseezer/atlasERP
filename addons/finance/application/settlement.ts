@@ -14,7 +14,7 @@ import {
   type OpenItemDto,
   type SettlementDto,
 } from '../contracts/index.ts'
-import { fxDifference, matchSlices, oldestFirst, type OpenSlice, type SliceMatch } from '../domain/settlement.ts'
+import { fxDifference, isSettling, matchSlices, oldestFirst, type OpenSlice, type SliceMatch } from '../domain/settlement.ts'
 import type { InvoiceType } from '../domain/invoice.ts'
 import { INVOICE_RESOURCE, LEDGER_READ, LOCAL_CURRENCY, PAYMENT_RESOURCE, type FinanceDeps } from './deps.ts'
 import { readAmount, readId, validator } from './documents.ts'
@@ -217,8 +217,8 @@ export async function settlementsOf(
 }
 
 /**
- * Tahsilat/ödemenin kalanını karşı taraftaki açık faturalara FIFO ile dağıtır. Diğer tahsilat ve
- * ödemeler otomatik kapanmaz: avansın iadesi ya da mahsup kullanıcının kararıdır.
+ * Tahsilat, ödeme ya da çek/senedin kalanını karşı taraftaki açık kalemlere FIFO ile dağıtır. Diğer
+ * tahsilat ve ödemeler otomatik kapanmaz: avansın iadesi ya da mahsup kullanıcının kararıdır.
  */
 export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow): Promise<ReconciliationRow[]> {
   const own = await entryItems(deps, payment)
@@ -226,7 +226,7 @@ export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow
   const documents = (await openItems(deps, payment.partner_id)).filter(
     (i) =>
       i.side === (debit ? 'credit' : 'debit') &&
-      i.entry.doc_type !== 'payment' &&
+      !isSettling(i.entry.doc_type) &&
       i.entry.currency_code === payment.currency_code
   )
   return applyMatches(deps, ctx, debit ? matchSlices(own, documents) : matchSlices(documents, own), true)
@@ -236,8 +236,37 @@ export async function settleFifo(deps: FinanceDeps, ctx: Ctx, payment: LedgerRow
 export async function settleReturn(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, originalId: string): Promise<void> {
   const original = await deps.t.ledger.findOne({ doc_type: 'invoice', doc_id: originalId })
   if (!original) throw new NotFoundError('Asıl faturanın cari hareketi bulunamadı.')
-  const [own, other] = [await entryItems(deps, entry), await entryItems(deps, original)]
-  await applyMatches(deps, ctx, isDebit(entry) ? matchSlices(own, other) : matchSlices(other, own), true)
+  await settleAgainst(deps, ctx, entry, [original])
+}
+
+/** Hareketi karşı taraftaki belirli hareketlerin açık tutarıyla kapatır. */
+export async function settleAgainst(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, others: readonly LedgerRow[]) {
+  const debit = isDebit(entry)
+  const own = await entryItems(deps, entry)
+  const other: OpenItem[] = []
+  for (const e of others) if (isDebit(e) !== debit) other.push(...(await entryItems(deps, e)))
+  await applyMatches(deps, ctx, debit ? matchSlices(own, other) : matchSlices(other, own), true)
+}
+
+/** Belgenin cari hareketlerini kapatmalarını geri alarak ters çevirir (iş kuralı 7). */
+export async function reverseEntry(
+  deps: FinanceDeps,
+  ctx: Ctx,
+  entry: LedgerRow,
+  reversal: Pick<LedgerRow, 'doc_type' | 'date' | 'description'>
+): Promise<void> {
+  for (const m of await matchesOfEntry(deps, entry.id)) await undoMatch(deps, ctx, m)
+  await deps.t.ledger.update({ id: entry.id }, { residual: '0.00' })
+  await deps.t.ledger.insert({
+    ...entry,
+    ...reversal,
+    id: ctx.newId(),
+    due_date: reversal.date,
+    debit: entry.credit,
+    credit: entry.debit,
+    residual: '0.00',
+    created_at: ctx.now().toISOString(),
+  })
 }
 
 // --- Sorgu ve komutlar --------------------------------------------------------------------------
@@ -266,7 +295,7 @@ export function settlementCommandHandlers(deps: FinanceDeps) {
     validate: validator((r) => ({ partnerId: r.text('partnerId', { required: true, pattern: ID }) ?? '' })),
     async handle(input, ctx) {
       let matched = 0
-      for (const p of (await openItems(deps, input.partnerId)).filter((i) => i.entry.doc_type === 'payment'))
+      for (const p of (await openItems(deps, input.partnerId)).filter((i) => isSettling(i.entry.doc_type)))
         matched += (await settleFifo(deps, ctx, p.entry)).length
       ctx.audit.resource('finance.partner-ledger', input.partnerId, { matched: { after: matched } })
       return { matched }

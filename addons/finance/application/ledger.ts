@@ -17,6 +17,7 @@ import {
 } from '../contracts/index.ts'
 import { openSlicesAt, overdueOf } from './aging.ts'
 import { DATE, LEDGER_READ, LOCAL_CURRENCY, today, type FinanceDeps } from './deps.ts'
+import { instrumentRisk } from './instruments.ts'
 import { partnerNames } from './invoices.ts'
 import type { LedgerRow } from './rows.ts'
 import { isDebit } from './settlement.ts'
@@ -85,7 +86,7 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     handle: (input, ctx) => partnerBalance(deps, input.partnerId, input.date ?? today(ctx)),
   }
 
-  /** İş kuralı 11: açık bakiye + (çek/senet diliminde) risk sayılan müşteri çekleri. */
+  /** İş kuralı 11: açık bakiye + risk sayılan müşteri çek ve senetleri. */
   const exposure: QueryHandlerRegistration<{ partnerId: string }, PartnerExposureDto> = {
     query: GetPartnerExposure,
     access: LEDGER_READ,
@@ -97,8 +98,7 @@ export function ledgerQueryHandlers(deps: FinanceDeps) {
     },
     async handle(input, ctx) {
       const b = await partnerBalance(deps, input.partnerId, '9999-12-31')
-      void ctx
-      const cheques = zero()
+      const cheques = await instrumentRisk(deps, input.partnerId, today(ctx))
       return {
         partnerId: input.partnerId,
         openBalance: b.balance,

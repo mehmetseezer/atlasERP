@@ -1,0 +1,255 @@
+{{-- Finans · Çek/senet bordrosu: başlık, evrak girişi ya da seçimi, kapatmalar, iptal --}}
+@let(err = (key) => failure && failure.fields[key])
+@let(v = values)
+@let(lv = line.values)
+@let(lerr = (key) => line.failure && line.failure.fields[key])
+@let(cheque = v.kind !== 'note')
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Bordro' : 'Yeni bordro', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'slip-form' }, ...(doc ? [{ text: 'Taslağı sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'act-delete' }] : [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }])] }] : []),
+      ...(canPost || canCancel ? [{ caption: 'Süreç', items: canCancel ? [{ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' }] : [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'act-post' }] }] : [])
+    ]
+  })
+  @if(doc)
+    @each(action in ['post', 'delete'])
+      <form id="act-{{ action }}" method="POST" action="{{ links.act(action) }}" data-turbo="false" hidden
+        @if(action === 'delete')
+          data-confirm="Taslak bordro kalıcı olarak silinir." data-confirm-title="Taslağı sil"
+        @end
+      >
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ doc.version }}" />
+      </form>
+    @end
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', {
+      number: doc.number || 'Taslak',
+      title: text.operation,
+      variant: doc.status === 'posted' ? 'primary' : 'neutral',
+      badge: badge,
+      meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-notes', text: doc.count + ' ' + text.kind.toLocaleLowerCase('tr') }, ...(doc.partnerName ? [{ icon: 'ti ti-users', text: doc.partnerName }] : []), ...(doc.accountName ? [{ icon: 'ti ti-wallet', text: doc.accountName }] : [])],
+      figs: [{ label: 'Toplam', value: text.total }]
+    })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni çek/senet bordrosu', breadcrumbs: [{ label: 'Finans' }, { label: 'Çek ve senet bordroları', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('finance::partials/_messages')
+  @if(err('instrumentIds'))
+    @!component('ui::components/alert', { variant: 'danger', message: 'Evrak seçimi: ' + err('instrumentIds'), layout: 'singleline' })
+  @end
+  @if(doc && doc.status === 'cancelled')
+    @!component('ui::components/alert', { variant: 'neutral', message: 'Bordro iptal edildi. Gerekçe: ' + doc.cancelReason, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-workarea__main">
+  <form id="slip-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @if(preset)
+      <input type="hidden" name="pick_{{ preset.id }}" value="1" />
+      @!component('ui::components/alert', { variant: 'info', message: 'Seçili evrak: ' + preset.serialNo + ' · ' + preset.partner + ' · vade ' + preset.due + ' · ' + preset.amount + '. Taslak açılınca başka evrak da ekleyebilirsiniz.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İşlem' })
+          @!component('ui::components/select', { name: 'op', label: 'İşlem', value: v.op, options: options.operations, required: true, disabled: !!doc, error: err('op') })
+          @!component('ui::components/select', { name: 'kind', label: 'Tür', value: v.kind, options: options.kinds, required: true, disabled: !!doc, error: err('kind') })
+          @!component('ui::components/datepicker', { name: 'date', label: 'Bordro tarihi', value: v.date, disabled: !editable, error: err('date'), hint: doc ? '' : 'Boş bırakılırsa bugün.' })
+        @end
+        @component('ui::components/field_group', { title: 'Cari ve hesap' })
+          @if(fields.has(fields.partner))
+            <fieldset data-when="op" data-when-in="{{ fields.partner }}" {{ fields.on(fields.partner) ? "" : "hidden disabled" }}>
+              @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: v.partnerId, options: options.partners, searchable: true, placeholder: 'Cari seçin', disabled: !editable, error: err('partnerId'), hint: 'Evrakı veren ya da alan; ciroda ciro edilen cari.' })
+            </fieldset>
+          @end
+          @if(fields.has(fields.bank))
+            <fieldset data-when="op" data-when-in="{{ fields.bank }}" {{ fields.on(fields.bank) ? "" : "hidden disabled" }}>
+              @!component('ui::components/select', { name: 'bank', label: 'Banka hesabı', value: v.bank, options: options.bankAccounts, searchable: true, placeholder: 'Hesap seçin', disabled: !editable, error: err('bank'), hint: 'Verilen çekte çekin ait olduğu hesap. Verilen senette kullanılmaz.' })
+            </fieldset>
+          @end
+          @if(fields.has(fields.money))
+            <fieldset data-when="op" data-when-in="{{ fields.money }}" {{ fields.on(fields.money) ? "" : "hidden disabled" }}>
+              @!component('ui::components/select', { name: 'account', label: 'Kasa / banka hesabı', value: v.account, options: options.accounts, searchable: true, placeholder: 'Hesap seçin', disabled: !editable, error: err('account'), hint: 'Paranın girdiği ya da çıktığı hesap.' })
+            </fieldset>
+          @end
+          @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, disabled: !editable, error: err('currencyCode'), hint: 'Hesap seçilen işlemde hesabın para birimi geçerlidir.' })
+        @end
+        @component('ui::components/field_group', { title: 'Açıklama' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: v.notes, rows: 2, readonly: !editable, error: err('notes') })
+        @end
+      </div>
+    @end
+  </form>
+  @if(doc)
+    <section id="lines">
+      @component('ui::components/accordion', { title: 'Çek ve senetler', open: true, summary: [{ label: 'Adet', value: String(doc.count) }, { label: 'Toplam', value: text.total }] })
+        @if(editable && !entry)
+          @if(candidates.length)
+            <form method="POST" action="{{ links.choose }}" data-turbo="false">
+              {{ csrfField() }}
+              <input type="hidden" name="version" value="{{ doc.version }}" />
+              @component('ui::components/data_table', { columnFilters: false })
+                @slot('header')
+                  <th scope="col">Seç</th>
+                  <th scope="col">Seri no</th>
+                  <th scope="col">Vade</th>
+                  <th scope="col">Cari</th>
+                  <th scope="col">Keşideci</th>
+                  <th scope="col">Banka</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col" class="ax-num">Tutar</th>
+                @end
+                @each(c in candidates)
+                  <tr>
+                    <td><input type="checkbox" name="pick_{{ c.id }}" value="1" aria-label="{{ c.serialNo }} numaralı evrakı seç" {{ c.checked ? 'checked' : '' }} /></td>
+                    <td style="white-space: nowrap"><a href="{{ c.href }}">{{ c.serialNo }}</a></td>
+                    <td style="white-space: nowrap">{{ c.due }}</td>
+                    <td>{{ c.partner }}</td>
+                    <td>{{ c.drawer }}</td>
+                    <td>{{ c.bank }}</td>
+                    <td>{{ c.state }}</td>
+                    <td class="ax-num" style="white-space: nowrap">{{ c.amount }}</td>
+                  </tr>
+                @end
+              @end
+              <div style="margin-top: 12px">
+                @!component('ui::components/button', { text: 'Seçimi kaydet', icon: 'ti ti-check', variant: 'secondary', type: 'submit' })
+              </div>
+            </form>
+          @else
+            <p class="ax-muted" style="margin: 0">Bu işlemin yapılabileceği evrak yok. Bordro tarihini, cariyi, hesabı ve para birimini kontrol edin.</p>
+          @end
+        @else
+          @if(instruments.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Seri no</th>
+                <th scope="col">Vade</th>
+                <th scope="col">Cari</th>
+                @if(received)
+                  <th scope="col">Keşideci</th>
+                @end
+                <th scope="col">Banka</th>
+                <th scope="col">Durum</th>
+                <th scope="col" class="ax-num">Tutar</th>
+                @if(editable)
+                  <th scope="col" aria-label="İşlem"></th>
+                @end
+              @end
+              @each(i in instruments)
+                <tr>
+                  <td style="white-space: nowrap">
+                    @if(i.href)
+                      <a href="{{ i.href }}">{{ i.serialNo }}</a>
+                    @else
+                      {{ i.serialNo }}
+                    @end
+                  </td>
+                  <td style="white-space: nowrap">{{ i.due }}</td>
+                  <td>{{ i.partner }}</td>
+                  @if(received)
+                    <td>{{ i.drawer }}</td>
+                  @end
+                  <td>{{ i.bank }}</td>
+                  <td>{{ i.state }}</td>
+                  <td class="ax-num" style="white-space: nowrap">{{ i.amount }}</td>
+                  @if(editable)
+                    <td style="text-align: right; white-space: nowrap">
+                      @!component('ui::components/button', { text: 'Düzenle', icon: 'ti ti-pencil', variant: 'subtle', size: 'sm', href: links.self + '?line=' + i.id + '#line-form' })
+                      <form method="POST" action="{{ links.removeLine(i.id) }}" data-turbo="false" style="display: inline">
+                        {{ csrfField() }}
+                        <input type="hidden" name="version" value="{{ doc.version }}" />
+                        @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
+                      </form>
+                    </td>
+                  @end
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0">Henüz evrak eklenmedi.</p>
+          @end
+          @if(editable)
+            <form id="line-form" method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px">
+              {{ csrfField() }}
+              <input type="hidden" name="version" value="{{ doc.version }}" />
+              <input type="hidden" name="instrumentId" value="{{ line.id }}" />
+              @if(line.failure)
+                @!component('ui::components/alert', { variant: 'danger', message: line.failure.message, layout: 'singleline' })
+                <div style="height: 12px"></div>
+              @end
+              <div class="ax-form-grid">
+                @component('ui::components/field_group', { title: line.id ? 'Evrakı düzenle' : (cheque ? 'Yeni çek' : 'Yeni senet') })
+                  @!component('ui::components/input', { name: 'serialNo', label: cheque ? 'Çek no' : 'Senet no', value: lv.serialNo, required: true, error: lerr('serialNo') })
+                  @!component('ui::components/datepicker', { name: 'dueDate', label: 'Vade', value: lv.dueDate, required: true, error: lerr('dueDate') })
+                  @!component('ui::components/input', { name: 'amount', label: 'Tutar (' + doc.currencyCode + ')', value: lv.amount, required: true, error: lerr('amount'), attributes: { inputmode: 'decimal' } })
+                @end
+                @if(received)
+                  @component('ui::components/field_group', { title: cheque ? 'Keşideci' : 'Borçlu' })
+                    @!component('ui::components/input', { name: 'drawerName', label: 'Ad / unvan', value: lv.drawerName, error: lerr('drawerName'), hint: 'Boşsa bordronun carisi yazılır.' })
+                    @!component('ui::components/input', { name: 'drawerTaxNo', label: 'VKN / TCKN', value: lv.drawerTaxNo, error: lerr('drawerTaxNo'), hint: 'Şifreli saklanır.', attributes: { inputmode: 'numeric', autocomplete: 'off' } })
+                    @!component('ui::components/input', { name: 'issuePlace', label: 'Keşide yeri', value: lv.issuePlace, error: lerr('issuePlace') })
+                  @end
+                @end
+                @if(received && cheque)
+                  @component('ui::components/field_group', { title: 'Banka' })
+                    @!component('ui::components/select', { name: 'bankId', label: 'Banka', value: lv.bankId, options: options.banks, searchable: true, placeholder: 'Banka seçin', required: true, error: lerr('bankId') })
+                    @!component('ui::components/input', { name: 'branch', label: 'Şube', value: lv.branch, error: lerr('branch') })
+                    @!component('ui::components/input', { name: 'accountNo', label: 'Hesap no', value: lv.accountNo, error: lerr('accountNo'), hint: 'Şifreli saklanır.', attributes: { autocomplete: 'off' } })
+                    @!component('ui::components/input', { name: 'qrData', label: 'Karekod', value: lv.qrData, error: lerr('qrData'), hint: 'Okuyucudan gelen içerik.' })
+                  @end
+                @end
+                @component('ui::components/field_group', { title: 'Diğer' })
+                  @if(!received)
+                    @!component('ui::components/input', { name: 'issuePlace', label: 'Keşide yeri', value: lv.issuePlace, error: lerr('issuePlace') })
+                  @end
+                  @!component('ui::components/input', { name: 'notes', label: 'Not', value: lv.notes, error: lerr('notes') })
+                @end
+              </div>
+              <div style="margin-top: 8px; display: flex; gap: 8px">
+                @!component('ui::components/button', { text: line.id ? 'Evrakı kaydet' : 'Bordroya ekle', icon: line.id ? 'ti ti-device-floppy' : 'ti ti-plus', variant: 'secondary', type: 'submit' })
+                @if(line.id)
+                  @!component('ui::components/button', { text: 'Vazgeç', variant: 'subtle', href: links.self + '#lines' })
+                @end
+              </div>
+            </form>
+          @end
+        @end
+      @end
+    </section>
+  @end
+  @if(settlements.length)
+    <section id="settlements">
+      @component('ui::components/accordion', { title: 'Kapatılan kalemler', open: true, summary: [{ label: 'Kapatma', value: String(settlements.length) }] })
+        @let(undoUrl = null)
+        @include('finance::partials/_settlements')
+      @end
+    </section>
+  @end
+  @if(canCancel)
+    <section id="cancel">
+      @component('ui::components/accordion', { title: 'Bordroyu iptal et', open: !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Evrak önceki durumuna döner; cari hesaba ve kasa/bankaya ters kayıt yazılır. Evrak sonradan başka bordroda işlem gördüyse önce o bordro iptal edilir.</p>
+        <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'İptal' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'İptal gerekçesi', rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: 'Bordroyu iptal et', icon: 'ti ti-ban', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+  </div>
+@end

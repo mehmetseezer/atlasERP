@@ -1,7 +1,7 @@
 /** Cari hareket sözleşmeleri (Modül Kitapçığı finance, "Sözleşmeler" ve iş kuralları 7, 11). */
 import { defineQuery } from '@atlas/sdk'
 
-export type LedgerDocTypeDto = 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening'
+export type LedgerDocTypeDto = 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel'
 
 export interface PartnerBalanceDto {
   readonly partnerId: string
@@ -17,7 +17,7 @@ export interface PartnerExposureDto {
   readonly partnerId: string
   /** Açık bakiye (yerel, alacağımız pozitif) */
   readonly openBalance: string
-  /** Risk sayılan müşteri çekleri (çek/senet v1.1 diliminde; şimdilik 0) */
+  /** Risk sayılan alınan çek ve senetler (yerel): elimizdekiler ve vadesi gelmemiş ciro; ayarla kapatılırsa 0 */
   readonly cheques: string
   readonly total: string
 }
