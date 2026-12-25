@@ -22,5 +22,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0015](0015-uygulama-katmaninda-sdk.md) | Uygulama katmanında SDK ve kapsamlı tablo erişimi | Öneri |
 | [0016](0016-sayfa-ogelerinin-css-ve-js-kodu.md) | Sayfa öğelerinin CSS ve JS kodu | Kabul edildi |
 | [0017](0017-kimlik-ve-banka-bilgilerinin-sifrelenmesi.md) | Kimlik ve banka bilgilerinin şifrelenmesi | Öneri |
+| [0023](0023-builder-erisim-kurallari-ve-toplu-islem.md) | Builder'da ekip görünürlüğü, izne bağlı alan ve toplu işlem | Öneri |
+| [0024](0024-kayda-bagli-yazisma.md) | Kayda bağlı yazışma platform servisidir | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

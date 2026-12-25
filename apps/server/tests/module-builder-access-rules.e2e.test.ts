@@ -68,7 +68,7 @@ describe('module builder · erişim kuralları, toplu işlem ve yazışma', () =
   let umut: CookieClient
   let kemal: CookieClient
   let companyId = ''
-  let ids = { umut: '', kemal: '', crew: '', other: '' }
+  const ids = { umut: '', kemal: '', crew: '', other: '' }
   const out: string[] = []
   const atlas = (...argv: string[]) => run(argv, { cwd: tmp, out: (l) => out.push(l), err: (l) => out.push(l) })
   const node = (...args: string[]) => {
