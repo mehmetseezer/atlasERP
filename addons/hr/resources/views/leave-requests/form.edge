@@ -1,0 +1,116 @@
+{{-- İnsan kaynakları · İzin talebi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'İzin talebi' : 'Yeni izin talebi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: a.id === 'reject' && a.disabled ? undefined : 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      @if(a.id !== 'reject')
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+      @end
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin talepleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('hr::partials/_messages')
+  @if(approval)
+    @component('ui::components/alert', { variant: approval.variant, layout: 'singleline' })
+      {{ approval.text }}
+      @slot('actions')
+        @if(approval.href)
+          @!component('ui::components/button', { text: 'Onay talebini aç', icon: 'ti ti-arrow-right', variant: 'subtle', size: 'sm', href: approval.href })
+        @end
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(check)
+    @each(w in check.warnings)
+      @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+        {{ w }}
+      @end
+      <div style="height: 12px"></div>
+    @end
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İzin talebi' })
+          @!component('ui::components/input', { name: 'number', label: 'Talep no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'typeId', label: 'İzin türü', value: values.typeId, error: err('typeId'), required: true, options: options.typeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'startDate', label: 'Başlangıç', value: values.startDate, error: err('startDate'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Bitiş (dahil)', value: values.endDate, error: err('endDate'), required: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'halfDay', value: 'true', checked: values.halfDay === 'true', label: 'Yarım gün', disabled: !editable })
+          @!component('ui::components/input', { name: 'documentNo', label: 'Rapor ya da belge no', value: values.documentNo, error: err('documentNo'), hint: 'Bazı izin türü seçimlerinde zorunlu', readonly: !editable })
+        @end
+        @if(record)
+        @component('ui::components/field_group', { title: 'Hesap ve onay' })
+          @!component('ui::components/input', { name: 'days', label: 'İzin günü', value: values.days, inputmode: 'decimal', readonly: true })
+          @!component('ui::components/input', { name: 'approver', label: 'Onaylayan', value: check.approverName, readonly: true })
+          @if(values.rejectReason)
+          @!component('ui::components/input', { name: 'rejectReason', label: 'Ret nedeni', value: values.rejectReason, readonly: true })
+          @end
+        @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'reason', label: 'Açıklama', value: values.reason, error: err('reason'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(check && check.balance)
+    @component('ui::components/accordion', { title: 'Yıllık izin bakiyesi (bu talep hariç)', open: true })
+      @include('hr::partials/_balance')
+    @end
+  @end
+  @if(canReject)
+    @component('ui::components/accordion', { title: 'Reddetme nedeni', open: true })
+      <form id="act-reject" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Reddet' })
+            @!component('ui::components/input', { name: 'rejectReason', label: 'Ret nedeni', error: err('rejectReason'), hint: 'Talebi "Reddet" düğmesiyle sonuçlandırırken personele iletilir' })
+          @end
+        </div>
+      </form>
+    @end
+  @end
+  @if(canShorten)
+    @component('ui::components/accordion', { title: 'İzni kısalt', open: true })
+      <form id="shorten-form" method="POST" action="{{ links.shorten }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Erken dönüş' })
+            @!component('ui::components/datepicker', { name: 'endDate', label: 'Yeni bitiş (dahil)', error: err('endDate') })
+            @!component('ui::components/button', { text: 'Kısalt', icon: 'ti ti-arrow-back-up', type: 'submit' })
+          @end
+        </div>
+      </form>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

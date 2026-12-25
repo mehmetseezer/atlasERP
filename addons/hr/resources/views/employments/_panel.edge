@@ -1,0 +1,19 @@
+{{-- İnsan kaynakları · İstihdam dönemleri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Dönem no</th>
+    <th scope="col">İşe giriş tarihi</th>
+    <th scope="col">Sözleşme türü</th>
+    <th scope="col">Çalışma şekli</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/hr/employments/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

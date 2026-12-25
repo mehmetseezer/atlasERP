@@ -1,0 +1,12 @@
+{{-- check.balance ya da balance: yıllık izin bakiyesi --}}
+@let(b = typeof balance !== 'undefined' && balance ? balance : check.balance)
+<div class="ax-form-grid">
+  @component('ui::components/field_group', { title: 'Hak ediş' })
+    @!component('ui::components/input', { name: 'balance_entitled', label: 'Toplam hak edilen (gün)', value: b.entitled, readonly: true })
+    @!component('ui::components/input', { name: 'balance_used', label: 'Kullanılan (gün)', value: b.used, readonly: true })
+  @end
+  @component('ui::components/field_group', { title: 'Kalan' })
+    @!component('ui::components/input', { name: 'balance_pending', label: 'Onay bekleyen (gün)', value: b.pending, readonly: true })
+    @!component('ui::components/input', { name: 'balance_remaining', label: 'Kalan (gün)', value: b.remaining, readonly: true })
+  @end
+</div>

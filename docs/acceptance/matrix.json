@@ -13,7 +13,9 @@
         ]
       },
       "2": {
-        "tests": ["apps/server/tests/base-identity.e2e.test.ts::aynı kullanıcı iki şirkette farklı rollerle çalışır"]
+        "tests": [
+          "apps/server/tests/base-identity.e2e.test.ts::aynı kullanıcı iki şirkette farklı rollerle çalışır"
+        ]
       },
       "3": {
         "tests": [
@@ -22,7 +24,9 @@
         ]
       },
       "4": {
-        "tests": ["apps/server/tests/base-finance.e2e.test.ts::belge tarihine göre vergi çözülür"]
+        "tests": [
+          "apps/server/tests/base-finance.e2e.test.ts::belge tarihine göre vergi çözülür"
+        ]
       },
       "5": {
         "tests": [
@@ -42,7 +46,9 @@
     "source": "docs/modules/src/11-contacts.md",
     "criteria": {
       "1": {
-        "tests": ["apps/server/tests/contacts.e2e.test.ts::aynı VKN ile ikinci etkin cari açılamaz"]
+        "tests": [
+          "apps/server/tests/contacts.e2e.test.ts::aynı VKN ile ikinci etkin cari açılamaz"
+        ]
       },
       "2": {
         "tests": [
@@ -57,14 +63,20 @@
         ]
       },
       "4": {
-        "tests": ["apps/server/tests/sales.e2e.test.ts::cari birleştirme: açık belgesi olan kart birleştirilemez"]
+        "tests": [
+          "apps/server/tests/sales.e2e.test.ts::cari birleştirme: açık belgesi olan kart birleştirilemez"
+        ]
       },
       "5": {
-        "tests": ["apps/server/tests/contacts-credit.e2e.test.ts::1.000 cari CSV ile içe aktarılır"],
+        "tests": [
+          "apps/server/tests/contacts-credit.e2e.test.ts::1.000 cari CSV ile içe aktarılır"
+        ],
         "note": "Excel uyumlu CSV ile kanıtlanıyor; .xlsx okuma ayrı iş."
       },
       "6": {
-        "tests": ["apps/server/tests/contacts.e2e.test.ts::KVKK: gerçek kişi kartı anonimleştirilir"]
+        "tests": [
+          "apps/server/tests/contacts.e2e.test.ts::KVKK: gerçek kişi kartı anonimleştirilir"
+        ]
       }
     }
   },
@@ -84,7 +96,9 @@
         ]
       },
       "3": {
-        "tests": ["apps/server/tests/product-pricing.e2e.test.ts::kademeli fiyat: 1–9 adet 100,00"]
+        "tests": [
+          "apps/server/tests/product-pricing.e2e.test.ts::kademeli fiyat: 1–9 adet 100,00"
+        ]
       },
       "4": {
         "tests": [
@@ -93,31 +107,70 @@
         ]
       },
       "5": {
-        "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::hareket gören ürünün türü ve takip türü değiştirilemez"]
+        "tests": [
+          "apps/server/tests/stock-transfers.e2e.test.ts::hareket gören ürünün türü ve takip türü değiştirilemez"
+        ]
       },
       "6": {
-        "tests": ["apps/server/tests/product-pricing.e2e.test.ts::maliyet izinle görünür"]
+        "tests": [
+          "apps/server/tests/product-pricing.e2e.test.ts::maliyet izinle görünür"
+        ]
       }
     }
   },
   "stock": {
     "source": "docs/modules/src/13-stock.md",
     "criteria": {
-      "1": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::ortalama maliyet: 100 × 10,00", "apps/server/tests/stock-setup.e2e.test.ts::FIFO: 100 × 10,00", "addons/stock/tests/unit/costing.test.ts::ortalama: 100 × 10"] },
-      "2": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::negatif stok kapalıyken fazla çıkış reddedilir", "apps/server/tests/stock-transfers.e2e.test.ts::negatif stok açıkken eksiye çıkışa izin verilir"] },
-      "3": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::kısmi sevk: 10 adetten 6 doğrulanır"] },
-      "4": { "tests": ["apps/server/tests/stock-transfers.e2e.test.ts::seri takipli üründe aynı seri ikinci kez girilemez"] },
-      "5": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::FEFO: son kullanma tarihi en yakın lot rezerve edilir"] },
-      "6": { "tests": ["apps/server/tests/stock-counts.e2e.test.ts::sayım farkı (+3, −2) için sayım farkı lokasyonuna hareketler"] },
-      "7": { "tests": ["apps/server/tests/stock-orders.e2e.test.ts::aynı kaynak için ikinci komut yeni emir açmaz"] },
-      "8": { "pending": "Stok dönem kilidi kitapçıkta v1.1." }
+      "1": {
+        "tests": [
+          "apps/server/tests/stock-transfers.e2e.test.ts::ortalama maliyet: 100 × 10,00",
+          "apps/server/tests/stock-setup.e2e.test.ts::FIFO: 100 × 10,00",
+          "addons/stock/tests/unit/costing.test.ts::ortalama: 100 × 10"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/stock-transfers.e2e.test.ts::negatif stok kapalıyken fazla çıkış reddedilir",
+          "apps/server/tests/stock-transfers.e2e.test.ts::negatif stok açıkken eksiye çıkışa izin verilir"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/stock-transfers.e2e.test.ts::kısmi sevk: 10 adetten 6 doğrulanır"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/stock-transfers.e2e.test.ts::seri takipli üründe aynı seri ikinci kez girilemez"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/stock-orders.e2e.test.ts::FEFO: son kullanma tarihi en yakın lot rezerve edilir"
+        ]
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/stock-counts.e2e.test.ts::sayım farkı (+3, −2) için sayım farkı lokasyonuna hareketler"
+        ]
+      },
+      "7": {
+        "tests": [
+          "apps/server/tests/stock-orders.e2e.test.ts::aynı kaynak için ikinci komut yeni emir açmaz"
+        ]
+      },
+      "8": {
+        "pending": "Stok dönem kilidi kitapçıkta v1.1."
+      }
     }
   },
   "sales": {
     "source": "docs/modules/src/14-sales.md",
     "criteria": {
       "1": {
-        "tests": ["apps/server/tests/sales.e2e.test.ts::müşteriye özel liste varsayılanın önüne geçer"]
+        "tests": [
+          "apps/server/tests/sales.e2e.test.ts::müşteriye özel liste varsayılanın önüne geçer"
+        ]
       },
       "2": {
         "tests": [
@@ -138,10 +191,14 @@
         ]
       },
       "5": {
-        "tests": ["apps/server/tests/sales-fulfilment.e2e.test.ts::fatura postlanınca 6 faturalanır"]
+        "tests": [
+          "apps/server/tests/sales-fulfilment.e2e.test.ts::fatura postlanınca 6 faturalanır"
+        ]
       },
       "6": {
-        "tests": ["apps/server/tests/sales-fulfilment.e2e.test.ts::Kabul 6: sevki başlamış sipariş iptal edilemez"]
+        "tests": [
+          "apps/server/tests/sales-fulfilment.e2e.test.ts::Kabul 6: sevki başlamış sipariş iptal edilemez"
+        ]
       },
       "7": {
         "tests": [
@@ -150,7 +207,9 @@
         ]
       },
       "8": {
-        "tests": ["apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"]
+        "tests": [
+          "apps/server/tests/sales.e2e.test.ts::temsilci başka temsilcinin siparişini göremez"
+        ]
       }
     }
   },
@@ -361,6 +420,40 @@
       "6": {
         "tests": [
           "apps/server/tests/assets.e2e.test.ts::kabul 6: sabit kıymet satırlı alış faturası"
+        ]
+      }
+    }
+  },
+  "hr": {
+    "source": "docs/modules/src/22-hr.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "addons/hr/tests/unit/leave.test.ts::kabul 1: 6. kıdem yılı",
+          "apps/server/tests/hr.e2e.test.ts::kabul 1: 6. kıdem yılındaki"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/hr.e2e.test.ts::kabul 2: içinde resmî tatil olan"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/hr.e2e.test.ts::kabul 3: onaylanan izin"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/hr.e2e.test.ts::kabul 4: TCKN"
+        ]
+      },
+      "5": {
+        "pending": "Zimmet kayıtları v1.1 diliminde; açık zimmet uyarısı onunla gelir. Çıkışta onay bekleyen ve son günü aşan izinler şimdiden denetlenir."
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/hr.e2e.test.ts::kabul 6: yönetici"
         ]
       }
     }

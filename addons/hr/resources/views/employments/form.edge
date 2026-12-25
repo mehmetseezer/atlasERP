@@ -1,0 +1,65 @@
+{{-- İnsan kaynakları · İstihdam dönemi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'İstihdam dönemi' : 'Yeni istihdam dönemi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İstihdam dönemleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İstihdam dönemi' })
+          @!component('ui::components/input', { name: 'number', label: 'Dönem no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'startDate', label: 'İşe giriş tarihi', value: values.startDate, error: err('startDate'), required: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'departmentId', label: 'Departman', value: values.departmentId, error: err('departmentId'), required: true, options: options.departmentId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'positionId', label: 'Pozisyon', value: values.positionId, error: err('positionId'), required: true, options: options.positionId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'managerId', label: 'Yönetici', value: values.managerId, error: err('managerId'), options: options.managerId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'contractType', label: 'Sözleşme türü', value: values.contractType, error: err('contractType'), required: true, options: options.contractType, disabled: !editable })
+          @!component('ui::components/select', { name: 'workType', label: 'Çalışma şekli', value: values.workType, error: err('workType'), required: true, options: options.workType, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'probationEnd', label: 'Deneme süresi bitişi', value: values.probationEnd, error: err('probationEnd'), disabled: !editable })
+          @!component('ui::components/input', { name: 'sgkWorkplace', label: 'SGK işyeri sicil no', value: values.sgkWorkplace, error: err('sgkWorkplace'), readonly: !editable })
+          @!component('ui::components/input', { name: 'sgkNo', label: 'SGK sicil no', value: values.sgkNo, error: err('sgkNo'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Son çalışma günü', value: values.endDate, error: err('endDate'), disabled: !editable })
+          @!component('ui::components/select', { name: 'terminationCodeId', label: 'Çıkış nedeni', value: values.terminationCodeId, error: err('terminationCodeId'), options: options.terminationCodeId, searchable: true, disabled: !editable })
+        @end
+        @if(record)
+        @component('ui::components/field_group', { title: 'Çıkış' })
+          @!component('ui::components/input', { name: 'remainingLeave', label: 'Çıkışta kalan izin (gün)', value: values.remainingLeave, inputmode: 'decimal', readonly: true })
+        @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'terminationReason', label: 'Çıkış açıklaması', value: values.terminationReason, error: err('terminationReason'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

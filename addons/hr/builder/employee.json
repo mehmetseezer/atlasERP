@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "name": "employee",
+  "plural": "employees",
+  "label": "Personel",
+  "pluralLabel": "Personeller",
+  "icon": "ti ti-users",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Sicil no",
+      "pattern": "PR-{SEQ:5}"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "label": "Ad soyad"
+    },
+    {
+      "name": "firstName",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "lastName",
+      "type": "text",
+      "required": true,
+      "label": "Soyad"
+    },
+    {
+      "name": "stage",
+      "type": "select",
+      "label": "Durum",
+      "options": [
+        {
+          "value": "candidate",
+          "label": "İşe giriş hazırlığı"
+        },
+        {
+          "value": "active",
+          "label": "Çalışıyor"
+        },
+        {
+          "value": "terminated",
+          "label": "Ayrıldı"
+        }
+      ]
+    },
+    {
+      "name": "departmentId",
+      "type": "relation",
+      "label": "Departman",
+      "target": "department"
+    },
+    {
+      "name": "positionId",
+      "type": "relation",
+      "label": "Pozisyon",
+      "target": "position"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Yönetici",
+      "target": "employee"
+    },
+    {
+      "name": "hiredOn",
+      "type": "date",
+      "label": "İşe giriş tarihi"
+    },
+    {
+      "name": "leftOn",
+      "type": "date",
+      "label": "Çıkış tarihi"
+    },
+    {
+      "name": "birthDate",
+      "type": "date",
+      "required": true,
+      "label": "Doğum tarihi"
+    },
+    {
+      "name": "gender",
+      "type": "select",
+      "label": "Cinsiyet",
+      "options": [
+        {
+          "value": "female",
+          "label": "Kadın"
+        },
+        {
+          "value": "male",
+          "label": "Erkek"
+        }
+      ]
+    },
+    {
+      "name": "maritalStatus",
+      "type": "select",
+      "label": "Medeni durum",
+      "options": [
+        {
+          "value": "single",
+          "label": "Bekar"
+        },
+        {
+          "value": "married",
+          "label": "Evli"
+        }
+      ]
+    },
+    {
+      "name": "childrenCount",
+      "type": "int",
+      "label": "Çocuk sayısı"
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "label": "E-posta"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "label": "Telefon"
+    },
+    {
+      "name": "address",
+      "type": "textarea",
+      "label": "Adres"
+    },
+    {
+      "name": "emergencyName",
+      "type": "text",
+      "label": "Acil durumda aranacak kişi"
+    },
+    {
+      "name": "emergencyPhone",
+      "type": "text",
+      "label": "Acil durum telefonu"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "label": "Sistem kullanıcısı",
+      "target": "base.user"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "reports": [
+    {
+      "id": "headcount",
+      "label": "Personel raporu",
+      "date": "hiredOn",
+      "filters": [
+        "stage",
+        "departmentId",
+        "positionId",
+        "managerId"
+      ],
+      "groups": [
+        "departmentId",
+        "positionId",
+        "stage",
+        "month"
+      ],
+      "totals": []
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "userId"
+  },
+  "customFields": true
+}

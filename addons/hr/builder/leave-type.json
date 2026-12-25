@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "leave-type",
+  "plural": "leave-types",
+  "label": "İzin türü",
+  "pluralLabel": "İzin türleri",
+  "icon": "ti ti-category",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "isPaid",
+      "type": "bool",
+      "label": "Ücretli"
+    },
+    {
+      "name": "affectsAnnual",
+      "type": "bool",
+      "label": "Yıllık izin bakiyesinden düşer"
+    },
+    {
+      "name": "requiresDocument",
+      "type": "bool",
+      "label": "Belge ister"
+    },
+    {
+      "name": "calendarDays",
+      "type": "bool",
+      "label": "Takvim günü sayılır (hafta tatili ve resmî tatil düşülmez)"
+    },
+    {
+      "name": "maxDays",
+      "type": "int",
+      "label": "Bir talepte en çok gün"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "YILLIK",
+      "name": "Yıllık ücretli izin",
+      "isActive": "true",
+      "isPaid": "true",
+      "affectsAnnual": "true"
+    },
+    {
+      "code": "MAZERET",
+      "name": "Mazeret izni",
+      "isActive": "true",
+      "isPaid": "true"
+    },
+    {
+      "code": "EVLILIK",
+      "name": "Evlilik izni",
+      "isActive": "true",
+      "isPaid": "true",
+      "maxDays": "3"
+    },
+    {
+      "code": "BABALIK",
+      "name": "Babalık izni",
+      "isActive": "true",
+      "isPaid": "true",
+      "maxDays": "10"
+    },
+    {
+      "code": "OLUM",
+      "name": "Ölüm izni",
+      "isActive": "true",
+      "isPaid": "true",
+      "maxDays": "3"
+    },
+    {
+      "code": "DOGUM",
+      "name": "Doğum izni",
+      "isActive": "true",
+      "calendarDays": "true",
+      "requiresDocument": "true",
+      "maxDays": "168"
+    },
+    {
+      "code": "DOGUM-COGUL",
+      "name": "Doğum izni (çoğul gebelik)",
+      "isActive": "true",
+      "calendarDays": "true",
+      "requiresDocument": "true",
+      "maxDays": "182"
+    },
+    {
+      "code": "RAPOR",
+      "name": "İstirahat raporu",
+      "isActive": "true",
+      "calendarDays": "true",
+      "requiresDocument": "true"
+    },
+    {
+      "code": "UCRETSIZ",
+      "name": "Ücretsiz izin",
+      "isActive": "true",
+      "calendarDays": "true"
+    }
+  ]
+}

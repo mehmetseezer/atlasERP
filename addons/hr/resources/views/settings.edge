@@ -1,0 +1,25 @@
+{{-- İnsan kaynakları · İnsan kaynakları ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İnsan kaynakları ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'İnsan kaynakları ayarları', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İnsan kaynakları ayarları' }] })
+  @include('hr::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İnsan kaynakları ayarları' })
+          @!component('ui::components/switch', { name: 'saturdayWorkday', value: 'true', checked: values.saturdayWorkday === 'true', label: 'Cumartesi iş günüdür (izinden düşer)', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sundayWorkday', value: 'true', checked: values.sundayWorkday === 'true', label: 'Pazar iş günüdür (izinden düşer)', disabled: !editable })
+          @!component('ui::components/switch', { name: 'allowAdvance', value: 'true', checked: values.allowAdvance === 'true', label: 'Bakiye yetmezse avans yıllık izne izin ver', disabled: !editable })
+          @!component('ui::components/input', { name: 'probationMonths', label: 'Deneme süresi (ay)', value: values.probationMonths, error: err('probationMonths'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'accrualFrom', label: 'Kıdem hak edişinin hesaplanacağı ilk tarih', value: values.accrualFrom, error: err('accrualFrom'), disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

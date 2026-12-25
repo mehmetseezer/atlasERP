@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "leave-entitlement",
+  "plural": "leave-entitlements",
+  "label": "İzin hak edişi",
+  "pluralLabel": "İzin hak edişleri",
+  "icon": "ti ti-calendar-stats",
+  "fields": [
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "required": true,
+      "label": "İzin türü",
+      "target": "leave-type"
+    },
+    {
+      "name": "grantedOn",
+      "type": "date",
+      "required": true,
+      "label": "Hak ediş tarihi",
+      "default": "today"
+    },
+    {
+      "name": "days",
+      "type": "decimal",
+      "required": true,
+      "label": "Gün"
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "label": "Kaynak",
+      "options": [
+        {
+          "value": "seniority",
+          "label": "Kıdem"
+        },
+        {
+          "value": "manual",
+          "label": "Elle"
+        },
+        {
+          "value": "carryover",
+          "label": "Devir"
+        },
+        {
+          "value": "payout",
+          "label": "Çıkışta kapanan"
+        }
+      ]
+    },
+    {
+      "name": "seniorityYear",
+      "type": "int",
+      "label": "Kıdem yılı"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "İzin hak edişleri"
+    }
+  ],
+  "export": true
+}

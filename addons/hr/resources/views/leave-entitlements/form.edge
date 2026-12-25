@@ -1,0 +1,36 @@
+{{-- İnsan kaynakları · İzin hak edişi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'İzin hak edişi' : 'Yeni izin hak edişi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin hak edişleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İzin hak edişi' })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'typeId', label: 'İzin türü', value: values.typeId, error: err('typeId'), required: true, options: options.typeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'grantedOn', label: 'Hak ediş tarihi', value: values.grantedOn, error: err('grantedOn'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'days', label: 'Gün', value: values.days, error: err('days'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'source', label: 'Kaynak', value: values.source, error: err('source'), options: options.source, disabled: !editable })
+        @end
+        @if(record)
+        @component('ui::components/field_group', { title: 'Hesap' })
+          @!component('ui::components/input', { name: 'seniorityYear', label: 'Kıdem yılı', value: values.seniorityYear, type: 'number', step: '1', min: '0', readonly: true })
+        @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

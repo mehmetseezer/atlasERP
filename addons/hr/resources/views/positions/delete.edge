@@ -1,0 +1,14 @@
+{{-- İnsan kaynakları · Pozisyon silme onayı (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Sil', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kalıcı olarak sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', { title: title + ' silinsin mi?', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Pozisyonlar' }, { label: title, url: links.show }, { label: 'Sil' }] })
+  @!component('ui::components/alert', { variant: 'warning', message: 'Kayıt kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
+  <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/kv_list', { items: [{ label: 'Kod', value: record.code || '–' }, { label: 'Unvan', value: record.name || '–' }, { label: 'Derece', value: record.grade || '–' }] })
+  </form>
+@end

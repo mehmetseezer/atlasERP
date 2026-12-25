@@ -1,0 +1,30 @@
+{{-- İnsan kaynakları · Personelin kimlik bilgileri (yalnızca hr.employee.sensitive) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.show,
+    tabs: [{ label: 'Kimlik bilgileri', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'identity-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.show }] }]
+  })
+  @!component('ui::components/page_header', { title: record.name, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller', url: links.index }, { label: record.number, url: links.show }, { label: 'Kimlik bilgileri' }] })
+  @include('hr::partials/_messages')
+  @component('ui::components/alert', { variant: 'info', layout: 'singleline' })
+    Bu ekranın her açılışı denetim kaydına yazılır.
+  @end
+  <div style="height: 12px"></div>
+  <form id="identity-form" method="POST" action="{{ links.action }}" data-turbo="false" autocomplete="off">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Kimlik bilgileri', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik ve ödeme' })
+          @!component('ui::components/input', { name: 'nationalId', label: 'TCKN / yabancı kimlik no', value: values.nationalId, error: err('nationalId'), inputmode: 'numeric' })
+          @!component('ui::components/input', { name: 'iban', label: 'IBAN', value: values.iban, error: err('iban') })
+        @end
+        @component('ui::components/field_group', { title: 'Sağlık' })
+          @!component('ui::components/select', { name: 'disabilityDegree', label: 'Engellilik derecesi', value: values.disabilityDegree, error: err('disabilityDegree'), options: options.disabilityDegree })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -1,0 +1,159 @@
+{
+  "id": "hr",
+  "name": "İnsan kaynakları",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "hr_",
+    "tables": [
+      {
+        "name": "hr_departments",
+        "scope": "company"
+      },
+      {
+        "name": "hr_positions",
+        "scope": "company"
+      },
+      {
+        "name": "hr_employees",
+        "scope": "company"
+      },
+      {
+        "name": "hr_termination_codes",
+        "scope": "company"
+      },
+      {
+        "name": "hr_employments",
+        "scope": "company"
+      },
+      {
+        "name": "hr_leave_types",
+        "scope": "company"
+      },
+      {
+        "name": "hr_leave_entitlements",
+        "scope": "company"
+      },
+      {
+        "name": "hr_leave_requests",
+        "scope": "company"
+      },
+      {
+        "name": "hr_holidays",
+        "scope": "company"
+      },
+      {
+        "name": "hr_settings",
+        "scope": "company"
+      },
+      {
+        "name": "hr_employee_identities",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "hr.employee-hired.v1",
+        "realtime": false
+      },
+      {
+        "name": "hr.employee-updated.v1",
+        "realtime": false
+      },
+      {
+        "name": "hr.employee-terminated.v1",
+        "realtime": false
+      },
+      {
+        "name": "hr.leave-approved.v1",
+        "realtime": false
+      },
+      {
+        "name": "hr.leave-cancelled.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1"
+    ]
+  },
+  "permissions": [
+    "hr.workspace.read",
+    "hr.department.read",
+    "hr.department.create",
+    "hr.department.update",
+    "hr.department.delete",
+    "hr.position.read",
+    "hr.position.create",
+    "hr.position.update",
+    "hr.position.delete",
+    "hr.employee.read",
+    "hr.employee.create",
+    "hr.employee.update",
+    "hr.employee.delete",
+    "hr.employee.export",
+    "hr.employee.report",
+    "hr.employee.read-all",
+    "hr.termination-code.read",
+    "hr.termination-code.create",
+    "hr.termination-code.update",
+    "hr.termination-code.delete",
+    "hr.employment.read",
+    "hr.employment.create",
+    "hr.employment.update",
+    "hr.employment.delete",
+    "hr.employment.start",
+    "hr.employment.terminate",
+    "hr.employment.export",
+    "hr.employment.report",
+    "hr.leave-type.read",
+    "hr.leave-type.create",
+    "hr.leave-type.update",
+    "hr.leave-type.delete",
+    "hr.leave-entitlement.read",
+    "hr.leave-entitlement.create",
+    "hr.leave-entitlement.update",
+    "hr.leave-entitlement.delete",
+    "hr.leave-entitlement.export",
+    "hr.leave-request.read",
+    "hr.leave-request.create",
+    "hr.leave-request.update",
+    "hr.leave-request.delete",
+    "hr.leave-request.submit",
+    "hr.leave-request.approve",
+    "hr.leave-request.reject",
+    "hr.leave-request.cancel",
+    "hr.leave-request.export",
+    "hr.leave-request.report",
+    "hr.leave-request.read-all",
+    "hr.holiday.read",
+    "hr.holiday.create",
+    "hr.holiday.update",
+    "hr.holiday.delete",
+    "hr.settings.manage",
+    "hr.employee.sensitive",
+    "hr.overview-page.read"
+  ]
+}

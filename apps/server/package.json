@@ -19,6 +19,7 @@
     "@atlas/addon-assets": "*",
     "@atlas/addon-crm": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-hr": "*",
     "@atlas/addon-purchase": "*",
     "@atlas/addon-stock": "*",
     "@atlas/core-data": "*",

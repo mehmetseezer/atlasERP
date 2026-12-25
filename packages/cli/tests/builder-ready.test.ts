@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { run } from '../src/index.ts'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
-const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'crm', 'assets']
+const MODULES = ['contacts', 'product', 'sales', 'stock', 'purchase', 'finance', 'accounting', 'edocument', 'crm', 'assets', 'hr']
 
 const COMMANDS: string[][] = [
   ['make:entity', 'zz-kart', '--plural', 'zz-kartlar', '--fields', 'code:code!=Kod,name:text!=Ad'],

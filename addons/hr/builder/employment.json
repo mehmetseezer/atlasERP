@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "name": "employment",
+  "plural": "employments",
+  "label": "İstihdam dönemi",
+  "pluralLabel": "İstihdam dönemleri",
+  "icon": "ti ti-file-text",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Dönem no",
+      "pattern": "IST-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "startDate",
+      "type": "date",
+      "required": true,
+      "label": "İşe giriş tarihi",
+      "default": "today"
+    },
+    {
+      "name": "departmentId",
+      "type": "relation",
+      "required": true,
+      "label": "Departman",
+      "target": "department"
+    },
+    {
+      "name": "positionId",
+      "type": "relation",
+      "required": true,
+      "label": "Pozisyon",
+      "target": "position"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Yönetici",
+      "target": "employee"
+    },
+    {
+      "name": "contractType",
+      "type": "select",
+      "required": true,
+      "label": "Sözleşme türü",
+      "default": "indefinite",
+      "options": [
+        {
+          "value": "indefinite",
+          "label": "Belirsiz süreli"
+        },
+        {
+          "value": "fixed",
+          "label": "Belirli süreli"
+        }
+      ]
+    },
+    {
+      "name": "workType",
+      "type": "select",
+      "required": true,
+      "label": "Çalışma şekli",
+      "default": "full",
+      "options": [
+        {
+          "value": "full",
+          "label": "Tam zamanlı"
+        },
+        {
+          "value": "part",
+          "label": "Yarı zamanlı"
+        },
+        {
+          "value": "remote",
+          "label": "Uzaktan"
+        }
+      ]
+    },
+    {
+      "name": "probationEnd",
+      "type": "date",
+      "label": "Deneme süresi bitişi"
+    },
+    {
+      "name": "sgkWorkplace",
+      "type": "text",
+      "label": "SGK işyeri sicil no"
+    },
+    {
+      "name": "sgkNo",
+      "type": "text",
+      "label": "SGK sicil no"
+    },
+    {
+      "name": "endDate",
+      "type": "date",
+      "label": "Son çalışma günü"
+    },
+    {
+      "name": "terminationCodeId",
+      "type": "relation",
+      "label": "Çıkış nedeni",
+      "target": "termination-code"
+    },
+    {
+      "name": "terminationReason",
+      "type": "textarea",
+      "label": "Çıkış açıklaması"
+    },
+    {
+      "name": "remainingLeave",
+      "type": "decimal",
+      "label": "Çıkışta kalan izin (gün)"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Hazırlık"
+    },
+    {
+      "id": "active",
+      "label": "Çalışıyor",
+      "editable": true
+    },
+    {
+      "id": "ended",
+      "label": "Ayrıldı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "İşe başlat",
+      "from": [
+        "draft"
+      ],
+      "to": "active"
+    },
+    {
+      "id": "terminate",
+      "label": "İşten çıkar",
+      "from": [
+        "active"
+      ],
+      "to": "ended",
+      "requireFields": [
+        "endDate",
+        "terminationCodeId"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "İstihdam dönemleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "turnover",
+      "label": "Giriş ve çıkış raporu",
+      "date": "startDate",
+      "filters": [
+        "status",
+        "departmentId",
+        "positionId",
+        "terminationCodeId"
+      ],
+      "groups": [
+        "departmentId",
+        "positionId",
+        "terminationCodeId",
+        "status",
+        "month"
+      ],
+      "totals": []
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}

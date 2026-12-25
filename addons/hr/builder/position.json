@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "name": "position",
+  "plural": "positions",
+  "label": "Pozisyon",
+  "pluralLabel": "Pozisyonlar",
+  "icon": "ti ti-id-badge-2",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Unvan"
+    },
+    {
+      "name": "departmentId",
+      "type": "relation",
+      "label": "Departman",
+      "target": "department"
+    },
+    {
+      "name": "headcount",
+      "type": "int",
+      "label": "Kadro"
+    },
+    {
+      "name": "grade",
+      "type": "text",
+      "label": "Derece"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

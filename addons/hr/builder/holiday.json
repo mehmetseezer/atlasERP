@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "name": "holiday",
+  "plural": "holidays",
+  "label": "Resmî tatil",
+  "pluralLabel": "Resmî tatiller",
+  "icon": "ti ti-calendar",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "date",
+      "type": "date",
+      "required": true,
+      "label": "Tarih"
+    },
+    {
+      "name": "halfDay",
+      "type": "bool",
+      "label": "Yarım gün (öğleden sonra)"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "2026-01-01",
+      "date": "2026-01-01",
+      "name": "Yılbaşı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-03-19",
+      "date": "2026-03-19",
+      "name": "Ramazan Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2026-03-20",
+      "date": "2026-03-20",
+      "name": "Ramazan Bayramı 1. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-03-21",
+      "date": "2026-03-21",
+      "name": "Ramazan Bayramı 2. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-03-22",
+      "date": "2026-03-22",
+      "name": "Ramazan Bayramı 3. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-04-23",
+      "date": "2026-04-23",
+      "name": "Ulusal Egemenlik ve Çocuk Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-01",
+      "date": "2026-05-01",
+      "name": "Emek ve Dayanışma Günü",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-19",
+      "date": "2026-05-19",
+      "name": "Atatürk'ü Anma, Gençlik ve Spor Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-26",
+      "date": "2026-05-26",
+      "name": "Kurban Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2026-05-27",
+      "date": "2026-05-27",
+      "name": "Kurban Bayramı 1. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-28",
+      "date": "2026-05-28",
+      "name": "Kurban Bayramı 2. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-29",
+      "date": "2026-05-29",
+      "name": "Kurban Bayramı 3. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-05-30",
+      "date": "2026-05-30",
+      "name": "Kurban Bayramı 4. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-07-15",
+      "date": "2026-07-15",
+      "name": "Demokrasi ve Milli Birlik Günü",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-08-30",
+      "date": "2026-08-30",
+      "name": "Zafer Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2026-10-28",
+      "date": "2026-10-28",
+      "name": "Cumhuriyet Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2026-10-29",
+      "date": "2026-10-29",
+      "name": "Cumhuriyet Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-01-01",
+      "date": "2027-01-01",
+      "name": "Yılbaşı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-03-08",
+      "date": "2027-03-08",
+      "name": "Ramazan Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2027-03-09",
+      "date": "2027-03-09",
+      "name": "Ramazan Bayramı 1. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-03-10",
+      "date": "2027-03-10",
+      "name": "Ramazan Bayramı 2. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-03-11",
+      "date": "2027-03-11",
+      "name": "Ramazan Bayramı 3. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-04-23",
+      "date": "2027-04-23",
+      "name": "Ulusal Egemenlik ve Çocuk Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-05-01",
+      "date": "2027-05-01",
+      "name": "Emek ve Dayanışma Günü",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-05-15",
+      "date": "2027-05-15",
+      "name": "Kurban Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2027-05-16",
+      "date": "2027-05-16",
+      "name": "Kurban Bayramı 1. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-05-17",
+      "date": "2027-05-17",
+      "name": "Kurban Bayramı 2. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-05-18",
+      "date": "2027-05-18",
+      "name": "Kurban Bayramı 3. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-05-19",
+      "date": "2027-05-19",
+      "name": "Atatürk'ü Anma, Gençlik ve Spor Bayramı / Kurban Bayramı 4. gün",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-07-15",
+      "date": "2027-07-15",
+      "name": "Demokrasi ve Milli Birlik Günü",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-08-30",
+      "date": "2027-08-30",
+      "name": "Zafer Bayramı",
+      "halfDay": "false"
+    },
+    {
+      "code": "2027-10-28",
+      "date": "2027-10-28",
+      "name": "Cumhuriyet Bayramı arifesi",
+      "halfDay": "true"
+    },
+    {
+      "code": "2027-10-29",
+      "date": "2027-10-29",
+      "name": "Cumhuriyet Bayramı",
+      "halfDay": "false"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{{-- İnsan kaynakları · Personel kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Personel' : 'Yeni personel', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(canEmploy || canLeave ? [{ caption: 'Yeni', items: [...(canEmploy ? [{ text: 'İstihdam dönemi', icon: 'ti ti-file-text', href: links.employ }] : []), ...(canLeave ? [{ text: 'İzin talebi', icon: 'ti ti-calendar-event', href: links.leave }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Personel' })
+          @!component('ui::components/input', { name: 'number', label: 'Sicil no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'firstName', label: 'Ad', value: values.firstName, error: err('firstName'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'lastName', label: 'Soyad', value: values.lastName, error: err('lastName'), required: true, readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'birthDate', label: 'Doğum tarihi', value: values.birthDate, error: err('birthDate'), required: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'gender', label: 'Cinsiyet', value: values.gender, error: err('gender'), options: options.gender, disabled: !editable })
+          @!component('ui::components/select', { name: 'maritalStatus', label: 'Medeni durum', value: values.maritalStatus, error: err('maritalStatus'), options: options.maritalStatus, disabled: !editable })
+          @!component('ui::components/input', { name: 'childrenCount', label: 'Çocuk sayısı', value: values.childrenCount, error: err('childrenCount'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'email', label: 'E-posta', value: values.email, error: err('email'), readonly: !editable })
+          @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), readonly: !editable })
+          @!component('ui::components/input', { name: 'emergencyName', label: 'Acil durumda aranacak kişi', value: values.emergencyName, error: err('emergencyName'), readonly: !editable })
+          @!component('ui::components/input', { name: 'emergencyPhone', label: 'Acil durum telefonu', value: values.emergencyPhone, error: err('emergencyPhone'), readonly: !editable })
+          @!component('ui::components/select', { name: 'userId', label: 'Sistem kullanıcısı', value: values.userId, error: err('userId'), options: options.userId, searchable: true, disabled: !editable })
+        @end
+        @if(record)
+        @component('ui::components/field_group', { title: 'İstihdam' })
+          @!component('ui::components/select', { name: 'stage', label: 'Durum', value: values.stage, options: options.stage, disabled: true })
+          @!component('ui::components/select', { name: 'departmentId', label: 'Departman', value: values.departmentId, options: options.departmentId, searchable: true, disabled: true })
+          @!component('ui::components/select', { name: 'positionId', label: 'Pozisyon', value: values.positionId, options: options.positionId, searchable: true, disabled: true })
+          @!component('ui::components/select', { name: 'managerId', label: 'Yönetici', value: values.managerId, options: options.managerId, searchable: true, disabled: true })
+          @!component('ui::components/datepicker', { name: 'hiredOn', label: 'İşe giriş tarihi', value: values.hiredOn, disabled: true })
+          @!component('ui::components/datepicker', { name: 'leftOn', label: 'Çıkış tarihi', value: values.leftOn, disabled: true })
+        @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 3, readonly: !editable })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @if(balance)
+    @component('ui::components/accordion', { title: 'Yıllık izin bakiyesi', open: true })
+      @include('hr::partials/_balance')
+    @end
+  @end
+  @if(identity)
+    @component('ui::components/accordion', { title: 'Kimlik bilgileri', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kimlik ve ödeme' })
+          @!component('ui::components/input', { name: 'masked_national_id', label: 'TCKN', value: identity.nationalId, readonly: true })
+          @!component('ui::components/input', { name: 'masked_iban', label: 'IBAN', value: identity.iban, readonly: true })
+          @if(canSensitive)
+            <form method="POST" action="{{ links.identity }}" data-turbo="false">
+              {{ csrfField() }}
+              @!component('ui::components/button', { text: 'Göster ve düzenle', icon: 'ti ti-lock-open', type: 'submit' })
+            </form>
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

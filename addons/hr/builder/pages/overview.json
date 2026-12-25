@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "id": "overview",
+  "title": "İK panosu",
+  "icon": "ti ti-layout-dashboard",
+  "blocks": [
+    {
+      "type": "section",
+      "columns": 4,
+      "blocks": [
+        {
+          "type": "stat-card",
+          "source": "employee",
+          "title": "Çalışan personel",
+          "where": [
+            {
+              "field": "stage",
+              "is": "in",
+              "values": [
+                "active"
+              ]
+            }
+          ],
+          "icon": "ti ti-users"
+        },
+        {
+          "type": "stat-card",
+          "source": "leave-request",
+          "title": "Onay bekleyen izin",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "submitted",
+                "pending_approval"
+              ]
+            }
+          ],
+          "color": "amber",
+          "icon": "ti ti-hourglass"
+        },
+        {
+          "type": "stat-card",
+          "source": "leave-request",
+          "title": "Bu ay başlayan izin",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "approved"
+              ]
+            },
+            {
+              "field": "startDate",
+              "is": "month"
+            }
+          ],
+          "color": "emerald"
+        },
+        {
+          "type": "stat-card",
+          "source": "employment",
+          "title": "Bu ay ayrılan",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "ended"
+              ]
+            },
+            {
+              "field": "endDate",
+              "is": "month"
+            }
+          ],
+          "color": "rose"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "data-table",
+          "source": "leave-request",
+          "title": "Onay bekleyen izin talepleri",
+          "columns": [
+            "number",
+            "employeeId",
+            "typeId",
+            "startDate",
+            "days"
+          ],
+          "sort": "startDate",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "submitted",
+                "pending_approval"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "chart",
+          "source": "employee",
+          "title": "Departmana göre personel",
+          "group": "departmentId",
+          "where": [
+            {
+              "field": "stage",
+              "is": "in",
+              "values": [
+                "active"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "data-table",
+          "source": "employment",
+          "title": "Deneme süresi bu ay bitenler",
+          "columns": [
+            "employeeId",
+            "positionId",
+            "probationEnd"
+          ],
+          "sort": "probationEnd",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "active"
+              ]
+            },
+            {
+              "field": "probationEnd",
+              "is": "month"
+            }
+          ]
+        },
+        {
+          "type": "data-table",
+          "source": "leave-request",
+          "title": "Bu ay başlayan izinler",
+          "columns": [
+            "employeeId",
+            "typeId",
+            "startDate",
+            "endDate"
+          ],
+          "sort": "startDate",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "approved"
+              ]
+            },
+            {
+              "field": "startDate",
+              "is": "month"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

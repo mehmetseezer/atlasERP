@@ -93,3 +93,59 @@ Aralık 2026'da resmi kaynaklarla karşılaştırıldı:
   [oran tablosuyla](https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2FAmortismanOranlariTablosu.pdf)
   aynıdır. Sonraki değişiklik ayrıca aranmadı. Makinede ömür sektöre göre değişir (hazır değer 10 yıl), binada yapı türüne
   göre (hazır değer beton, kargir ya da çelik).
+
+# İnsan kaynakları (hr)
+
+`addons/hr`, Modül Kitapçığı Bölüm 22'nin MVP kapsamıyla builder'dan üretildi. Tanımlar `addons/hr/builder/`
+altındadır. Kabul kriterleri `apps/server/tests/hr.e2e.test.ts` içinde sınanır.
+
+## Builder'da eksik çıkanlar
+
+Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
+
+| İhtiyaç | Bugünkü durum |
+| --- | --- |
+| Sistemin yazdığı alan (izin günü, personelin durumu, kalan izin) | Her alan formda giriş olarak çıkar; "salt okunur" işareti yok |
+| Düğmenin ek bilgi istemesi (ret nedeni, yeni bitiş tarihi) | Düğme yalnızca sürüm gönderir |
+| "Kendisi ve ekibi" kayıt kuralı | `owner` yalnızca kaydın sahibini tanır |
+| Bir kaydın durumunun başka kayıttan gelmesi (personel ve istihdam) | Olay ya da elle yazılmış kod gerekir |
+| Şifreli ve maskeli alan (TCKN, IBAN) | Alan türü yok |
+| Koşullu benzersizlik (personel başına tek açık dönem) | Migration elle tamamlandı |
+| Personel, İzin, Kurulum gibi menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+
+## Elle yazılan iş kuralları
+
+- Hak ediş, çalışma takvimi ve gün sayımı: `domain/leave.ts`; bakiye ve talep denetimi: `application/leave.ts`.
+- İşe başlatma, görev değişikliği, işten çıkış: `application/employment-rules.ts`.
+- Yönetici zinciri ve ekip görünürlüğü: `application/people.ts`.
+- Kimlik bilgileri: `application/identity.ts`. Açık değer, görüntüleme denetim kaydına yazıldıktan sonra bir dakika okunur.
+- Yıl dönümü hak edişi ve deneme süresi hatırlatması: `application/daily.ts` (`ATLAS_HR_DAILY_CRON`, varsayılan her sabah 06.00).
+
+## Bilinmesi gerekenler
+
+- Ekip kuralı personel ve izin taleplerinde geçerlidir. İstihdam dönemi ve hak ediş listeleri İK ekranıdır; bu izinleri
+  alan kullanıcı şirketin tamamını görür.
+- Onaylayan yöneticinin rolünde `base.approval.read` izni de olmalıdır; onay kuralları bu izinle denetlenir.
+- Cumartesi iş günü sayılmaz ve avans izin kapalıdır; ikisi de modül ayarından değişir.
+
+## Henüz olmayanlar
+
+- Zimmet (kabul 5), belgeler, vardiya, masraf, self-servis ve organizasyon şeması (v1.1).
+- Saatlik izin, vekâlet, yer altı işlerinde dört gün ek izin ve ücretsiz izin süresinin kıdemden düşülmesi.
+- `base` onay kurallarındaki yönetici adımı `hr` yöneticisini kullanmaz.
+- Dini bayramlar her yıl elle eklenir; hazır liste 2026 ve 2027'yi kapsar. Tatili girilmemiş yılda talep ekranı uyarır.
+
+## Mevzuat dayanağı
+
+Aralık 2026'da karşılaştırıldı:
+
+- [4857 sayılı Kanun](https://www.mevzuat.gov.tr/MevzuatMetin/1.5.4857.pdf): md. 53 (14, 20 ve 26 gün; 18 yaş ve altı ile
+  50 yaş ve üstünde en az 20), md. 54 (aynı işverendeki süreler birleşir), md. 56 (tatiller izinden sayılmaz), md. 59
+  (kullanılmayan izin çıkışta ücrete döner), md. 15 (deneme süresi), md. 74 (doğum izni 24, çoğul gebelikte 26 hafta),
+  ek md. 2 (evlilik ve ölüm 3, babalık 10 gün).
+- [2429 sayılı Kanun](https://www.mevzuat.gov.tr/MevzuatMetin/1.5.2429.pdf): resmî tatiller; arife 13.00'ten sonra tatildir.
+- 2026 ve 2027 dini bayram tarihleri haber kaynaklarından alındı
+  ([2026](https://www.islamveihsan.com/2026-dini-gunler.html),
+  [2027](https://www.cnnturk.com/turkiye/2027-resmi-tatiller-takvimi-dini-bayramlar-resmi-tatil-gunler-ne-zaman-2027-ramazan-ve-kurban-bayrami-tarihleri-3447415)).
+- SGK çıkış kodları resmî kaynaktan doğrulanmadı; [ikincil kaynaktan](https://www.muhasebetr.com/sgk-isten-cikis-kodlari/)
+  alındı. Bildirge vermeden önce SGK listesiyle karşılaştırılmalıdır.

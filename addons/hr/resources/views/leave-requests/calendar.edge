@@ -1,0 +1,9 @@
+{{-- İnsan kaynakları · İzin talepleri takvimi (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İzin takvimi', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni izin talebi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'İzin takvimi', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin talepleri' }, { label: 'İzin takvimi' }], meta: [{ text: count + ' kayıt' }] })
+  @!component('ui::components/calendar', { month: month, days: days, today: today, items: items, previous: links.previous, next: links.next, todayHref: links.today })
+@end
