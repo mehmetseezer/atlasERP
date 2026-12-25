@@ -56,6 +56,7 @@ export function buildLines(input: LinesInput, parent: string, header: readonly F
   rejectRecordOnly(fields)
   const reserved = ['sequence', `${parent}Id`, ...(input.amount ? [AMOUNT] : [])]
   for (const f of fields) {
+    if (f.help || f.section) throw new FieldSpecError(`satır alanı "${f.name}": açıklama ve form bölümü yalnızca başlık alanlarında verilir`)
     if (NOT_IN_LINES.includes(f.type))
       throw new FieldSpecError(`satır alanı "${f.name}": ${f.type} türü satırda kullanılamaz`)
     if (reserved.some((name) => name === f.name || column(name) === f.column))

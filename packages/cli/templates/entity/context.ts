@@ -8,6 +8,7 @@ import type { Lines } from '../../src/lines.ts'
 import type { Machine } from '../../src/machine.ts'
 import { pascal, q, snake } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
+import type { Design } from '../../src/design.ts'
 import type { Features } from '../../src/features.ts'
 import type { Output } from '../../src/reports.ts'
 
@@ -41,6 +42,8 @@ export interface EntityContext {
   readonly output: Output
   /** Olay, bildirim, pano gibi kendi yetenekleri; dosyaları features.ts şablonundan gelir. */
   readonly features: Features
+  /** Başlık, liste, benzersizlik ve kopyalama (design.ts) */
+  readonly design: Design
 }
 
 /** `entity`: satır tablosunun adları ve alanları (order → order-line). */

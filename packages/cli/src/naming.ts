@@ -24,8 +24,8 @@ export function plural(kebab: string): string {
   return `${kebab}s`
 }
 
-/** Türkçe etiketi cümle içinde küçük harfle başlatır: "Depo" → "depo" */
-export const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('tr-TR') + s.slice(1)
+/** Türkçe etiketi cümle içinde küçük harfle başlatır: "Depo" → "depo"; kısaltmaya dokunmaz: "DÖF", "AQL tablosu" */
+export const lowerFirst = (s: string) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase('tr-TR') + s.slice(1))
 export const upperFirst = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1)
 
 /** TS ve Edge ifadeleri için tek tırnaklı dize. */

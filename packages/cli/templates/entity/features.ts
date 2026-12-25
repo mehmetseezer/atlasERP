@@ -7,8 +7,9 @@
  *   board       pano ekranı ve kartı taşıma
  *   calendar    takvim ekranı
  */
-import type { Amount, Link, Team, Trigger } from '../../src/features.ts'
-import { fieldAction, inputFields, isTextual, isUser, keyField, titleField, type Field } from '../../src/fields.ts'
+import { MEASURE_OPS, type Amount, type Link, type MeasureOp, type Team, type Trigger } from '../../src/features.ts'
+import { fieldAction, inputFields, isTextual, isUser, keyField, type Field } from '../../src/fields.ts'
+import { titleOf } from '../../src/design.ts'
 import { camel, column, pascal, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import {
@@ -57,7 +58,7 @@ const valuesOf = (l: Link) => `${l.field.name}Values`
 // --- Sözleşme ---------------------------------------------------------------------------------
 
 export const measureMembers = (c: EntityContext): string =>
-  c.features.measures.map((m) => `\n  /** ${m.label}: ${m.left.label} × ${m.right.label}; biri boşsa null */\n  readonly ${m.name}: string | null`).join('')
+  c.features.measures.map((m) => `\n  /** ${m.label}: ${m.left.label} ${MEASURE_OPS[m.op]} ${m.right.label}; biri boşsa null */\n  readonly ${m.name}: string | null`).join('')
 
 export const customMember = (c: EntityContext): string =>
   c.features.customFields ? '\n  /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */\n  readonly custom?: Readonly<Record<string, unknown>>' : ''
@@ -106,9 +107,12 @@ export const ${customFieldsQuery(c)} = defineQuery<{ readonly id?: string }, { d
 const amountColumn = (c: EntityContext, a: Amount) =>
   c.fields.find((f) => f.name === a.name)?.column ?? totalsOf(c).find((t) => t.name === a.name)!.column
 
+const MEASURE_FN: Readonly<Record<MeasureOp, string>> = { times: 'multiplyDecimals', plus: 'addDecimals', minus: 'subtractDecimals' }
+/** Ölçülerin sdk'dan aldığı işlevler */
+export const measureImports = (c: EntityContext): string[] => [...new Set(c.features.measures.map((m) => MEASURE_FN[m.op]))].sort()
 export const measureValues = (c: EntityContext): string =>
   c.features.measures
-    .map((m) => `\n    ${m.name}: multiplyDecimals(r.${amountColumn(c, m.left)}, r.${amountColumn(c, m.right)}${m.percent ? ', { percent: true }' : ''}),`)
+    .map((m) => `\n    ${m.name}: ${MEASURE_FN[m.op]}(r.${amountColumn(c, m.left)}, r.${amountColumn(c, m.right)}${m.percent ? ', { percent: true }' : ''}),`)
     .join('')
 
 /** Bağlı kayıtlara göre dolan ve denetlenen alanlar */
@@ -462,7 +466,7 @@ export const eventFile = (id: string) => `contracts/events/${id}.v1.ts`
 
 /** Bildirimin tanıttığı kayıt: "FR-2026-00001 · Depo raf sistemi" */
 const recordText = (c: EntityContext, row: string, col: (f: Field) => string): string => {
-  const [key, title] = [keyField(c.fields), titleField(c.fields)]
+  const [key, title] = [keyField(c.fields), titleOf(c)]
   const parts = [...new Set([key, title].flatMap((f) => (f ? [f] : [])))]
   if (!parts.length) return q(c.label)
   return parts.length === 1 ? `${row}.${col(parts[0]!)}` : `[${parts.map((f) => `${row}.${col(f)}`).join(', ')}].filter(Boolean).join(' · ')`
@@ -831,7 +835,7 @@ export function boardController(c: EntityContext): string {
   const numeric = rest.some((f) => ['money', 'decimal', 'int'].includes(f.type))
   const dates = !!date || rest.some((f) => f.type === 'date')
   const labelled = b.fields.some((f) => f.type === 'relation' || f.type === 'select')
-  const [key, title] = [keyField(c.fields), titleField(c.fields)]
+  const [key, title] = [keyField(c.fields), titleOf(c)]
   const amount = b.amount
   const states = b.states.length ? b.states : undefined
   const stageLabel = target ? (target.labels.length > 1 ? target.labels.at(-1)! : target.labels[0]!) : ''
@@ -942,7 +946,7 @@ ${viewHead(c, b.label)}
 export function calendarController(c: EntityContext): string {
   const cal = c.features.calendar!
   const { owner } = c.features
-  const title = titleField(c.fields)
+  const title = titleOf(c)
   const select = c.fields.find((f) => f.type === 'select')
   return `/** ${c.module.name} · ${c.pluralLabel}: takvim ekranı (üreten: atlas make:entity). */
 import { localDate, monthGrid, respond, shiftMonth, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'

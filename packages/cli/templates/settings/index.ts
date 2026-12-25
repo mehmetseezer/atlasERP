@@ -2,9 +2,9 @@
  * make:settings şablonları: şirket başına tek satırlık ayarlar. Kalıp accounting "Muhasebe
  * parametreleri" ekranıdır; satır ilk kayıtta açılır, o zamana kadar varsayılanlar okunur (version 0).
  */
-import { dtoType, isTextual, rowType, sqlColumn, type Field } from '../../src/fields.ts'
+import { dtoType, isTextual, rowType, sqlColumn, textFormat, type Field } from '../../src/fields.ts'
 import { pascal, q } from '../../src/naming.ts'
-import { columnValue, formControl, inputEntry, inputHelpers, literal, readLine, sample } from '../entity/index.ts'
+import { columnValue, formControl, formSections, inputEntry, inputHelpers, literal, readLine, sample } from '../entity/index.ts'
 
 export interface SettingsContext {
   readonly module: { readonly id: string; readonly name: string }
@@ -88,7 +88,7 @@ export function application(c: SettingsContext): string {
   return `/** ${c.label}: oku ve güncelle (üreten: atlas make:settings). İş kuralları bu dosyaya eklenir. */
 import { ConflictError } from '@atlas/kernel'
 import {
-  InputReader,
+  InputReader,${c.fields.some(textFormat) ? '\n  TEXT_FORMATS,' : ''}
   type CommandHandlerRegistration,
   type QueryHandlerRegistration,
   type ScopedTable,
@@ -264,9 +264,11 @@ export const view = (c: SettingsContext) => `{{-- ${c.module.name} · ${c.label}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: ${q(c.label)} })
-${c.fields.map((f) => `          ${formControl(f)}`).join('\n')}
-        @end
+${formSections(c.fields, c.label, c.label)
+  .map(([title, fields]) => `        @component('ui::components/field_group', { title: ${q(title)} })
+${fields.map((f) => `          ${formControl(f)}`).join('\n')}
+        @end`)
+  .join('\n')}
       </div>
     @end
   </form>

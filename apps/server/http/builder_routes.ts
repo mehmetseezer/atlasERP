@@ -245,6 +245,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       states: d.states?.length ?? 0,
       seeds: d.seeds?.length ?? 0,
       href: `${base}/entities/${d.name}`,
+      copy: `${base}/entities/new?from=${d.name}`,
       live: live && !changed.has(id) ? `/${id}/${d.plural}` : null,
     })),
     pages: pagesOf({ ...l, module: id }).map((p) => ({
@@ -273,6 +274,10 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
   if (name !== undefined && (!ENTITY.test(name) || !existsSync(path)))
     return notFound(ctx, 'Kayıt türünün tanım dosyası yok.')
   const text = (kind === 'settings' || name !== undefined) && existsSync(path) ? readFileSync(path, 'utf8') : undefined
+  // Yeni kayıt türü var olan bir tasarımdan başlayabilir; hiçbir parçası kayıtlı sayılmaz.
+  const from = kind === 'entity' && name === undefined ? String(ctx.request.input('from') ?? '') : ''
+  const source = from && definitionsOf(l, id).find((d) => d.name === from)
+  if (from && !source) return notFound(ctx, 'Kopyalanacak kayıt türünün tanım dosyası yok.')
   const definition =
     text === undefined ? null : kind === 'entity' ? readDefinition(text) : readSettingsDefinition(text)
   const manifest = manifestOf(l, id)
@@ -285,7 +290,8 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       kind,
       module: id,
       mode: definition ? 'update' : 'create',
-      definition,
+      definition: definition ?? (source || null),
+      copied: Boolean(source),
       types: typeChoices(kind === 'entity' ? [] : NOT_IN_SETTINGS),
       lineTypes: kind === 'entity' ? typeChoices(NOT_IN_LINES) : [],
       relations: kind === 'entity' ? relationChoices({ ...l, module: id }) : [],
