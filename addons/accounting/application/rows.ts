@@ -110,6 +110,7 @@ export type MappingRuleRow = {
   product_category_id: string | null
   tax_id: string | null
   currency_code: string | null
+  cost_center_id: string | null
   account_id: string
   priority: number
   is_active: number

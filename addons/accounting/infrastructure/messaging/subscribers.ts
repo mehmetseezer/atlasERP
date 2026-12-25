@@ -1,7 +1,7 @@
 /**
  * Onay sonuçları elle girilen fişe işlenir (iş kuralı 12).
  *
- * Finans olaylarının tüketicileri: her olay, inbox kaydıyla aynı transaction'da işlenir. Fişin oluşamaması
+ * Finans ve bordro olaylarının tüketicileri: her olay, inbox kaydıyla aynı transaction'da işlenir. Fişin oluşamaması
  * tüketici hatası değildir; olay `failed` olarak kaydedilir ve kullanıcı yeniden işler (iş kuralı 4).
  */
 import type { EventDefinition, SubscriberRegistry } from '@atlas/sdk'
@@ -16,13 +16,13 @@ import {
   parseApprovalRejectedV1,
   parseApprovalWithdrawnV1,
 } from '../adapters/base.ts'
-import { FINANCE_EVENTS } from '../adapters/finance.ts'
+import { SOURCE_EVENTS } from '../adapters/source-events.ts'
 
 /** `finance.invoice-posted.v1` → `accounting.on-invoice-posted` */
-const consumerName = (event: string) => `accounting.on-${event.slice('finance.'.length).replace(/\.v\d+$/, '')}`
+const consumerName = (event: string) => `accounting.on-${event.slice(event.indexOf('.') + 1).replace(/\.v\d+$/, '')}`
 
 export function registerSubscribers(subscribe: SubscriberRegistry): void {
-  for (const event of FINANCE_EVENTS)
+  for (const event of SOURCE_EVENTS)
     subscribe.register({
       name: consumerName(event.name),
       event,

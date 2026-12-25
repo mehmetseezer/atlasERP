@@ -34,7 +34,9 @@
           <fieldset class="ax-when" data-when="kind" data-when-in="deduction" {{ ['deduction'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
             @!component('ui::components/select', { name: 'taxRelief', label: 'Vergi matrahından indirim', value: values.taxRelief, error: err('taxRelief'), options: options.taxRelief, disabled: !editable })
           </fieldset>
-          @!component('ui::components/input', { name: 'accountRole', label: 'Muhasebe rolü', value: values.accountRole, error: err('accountRole'), readonly: !editable })
+          <fieldset class="ax-when" data-when="kind" data-when-in="deduction" {{ ['deduction'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'accountRole', label: 'Muhasebe karşılığı', value: values.accountRole, error: err('accountRole'), options: options.accountRole, hint: 'Muhasebe fişinde kesintinin yazılacağı hesabı belirler. Boşsa diğer kesinti sayılır.', disabled: !editable })
+          </fieldset>
           @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
         @end
       </div>

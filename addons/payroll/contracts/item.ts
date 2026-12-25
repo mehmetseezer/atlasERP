@@ -15,6 +15,15 @@ export const ItemTaxReliefOptions = [
 ] as const
 export type ItemTaxRelief = (typeof ItemTaxReliefOptions)[number]['value']
 
+/** Muhasebe karşılığı seçenekleri */
+export const ItemAccountRoleOptions = [
+  { value: 'union', label: 'Sendika aidatı' },
+  { value: 'insurance', label: 'Sigorta primi' },
+  { value: 'receivable', label: 'Personelden alacak' },
+  { value: 'other', label: 'Diğer kesinti' },
+] as const
+export type ItemAccountRole = (typeof ItemAccountRoleOptions)[number]['value']
+
 export interface ItemDto {
   readonly id: string
   readonly code: string
@@ -25,7 +34,7 @@ export interface ItemDto {
   readonly dvSubject: boolean
   readonly isMeal: boolean
   readonly taxRelief: ItemTaxRelief | null
-  readonly accountRole: string
+  readonly accountRole: ItemAccountRole | null
   readonly isActive: boolean
   readonly version: number
   readonly createdAt: string
@@ -41,7 +50,7 @@ export interface ItemInput {
   readonly dvSubject?: boolean
   readonly isMeal?: boolean
   readonly taxRelief?: ItemTaxRelief
-  readonly accountRole?: string
+  readonly accountRole?: ItemAccountRole
   readonly isActive?: boolean
 }
 
@@ -65,9 +74,9 @@ export const DefaultItems: readonly ItemInput[] = [
   { code: 'IKRAMIYE', name: 'İkramiye', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isActive: true },
   { code: 'YOL', name: 'Yol yardımı (nakit)', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isActive: true },
   { code: 'YEMEK', name: 'Yemek yardımı (nakit)', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isMeal: true, isActive: true },
-  { code: 'SENDIKA', name: 'Sendika aidatı', kind: 'deduction', taxRelief: 'union', isActive: true },
-  { code: 'OZELSAGLIK', name: 'Özel sağlık sigortası', kind: 'deduction', taxRelief: 'insurance', isActive: true },
-  { code: 'DIGERKES', name: 'Diğer kesinti', kind: 'deduction', isActive: true },
+  { code: 'SENDIKA', name: 'Sendika aidatı', kind: 'deduction', taxRelief: 'union', accountRole: 'union', isActive: true },
+  { code: 'OZELSAGLIK', name: 'Özel sağlık sigortası', kind: 'deduction', taxRelief: 'insurance', accountRole: 'insurance', isActive: true },
+  { code: 'DIGERKES', name: 'Diğer kesinti', kind: 'deduction', accountRole: 'other', isActive: true },
 ]
 /** İzin: payroll.item.create. Kodu kayıtlı olanlara dokunmaz. */
 export const LoadDefaultItems = defineCommand<Record<string, never>, { readonly added: number }>('payroll.load-default-items.v1')

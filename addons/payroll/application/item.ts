@@ -18,6 +18,7 @@ import {
   UpdateItem,
   type ItemKind,
   type ItemTaxRelief,
+  type ItemAccountRole,
   DefaultItems,
   LoadDefaultItems,
   type ItemDto,
@@ -35,7 +36,7 @@ export type ItemRow = {
   dv_subject: number
   is_meal: number
   tax_relief: string | null
-  account_role: string
+  account_role: string | null
   is_active: number
   version: number
   created_at: string
@@ -60,7 +61,7 @@ export function toItem(r: ItemRow): ItemDto {
     dvSubject: r.dv_subject === 1,
     isMeal: r.is_meal === 1,
     taxRelief: r.tax_relief as ItemTaxRelief | null,
-    accountRole: r.account_role,
+    accountRole: r.account_role as ItemAccountRole | null,
     isActive: r.is_active === 1,
     version: r.version,
     createdAt: r.created_at,
@@ -79,7 +80,7 @@ export function readItemInput(r: InputReader): ItemInput {
   const dvSubject = r.bool('dvSubject') ?? true
   const isMeal = r.bool('isMeal') ?? false
   const taxRelief = r.text('taxRelief', { pattern: /^(union|insurance)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const accountRole = r.text('accountRole', { max: 200 }) ?? ''
+  const accountRole = r.text('accountRole', { pattern: /^(union|insurance|receivable|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   const isActive = r.bool('isActive') ?? true
   // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
   const shown = {
@@ -88,6 +89,7 @@ export function readItemInput(r: InputReader): ItemInput {
     dvSubject: ['earning'].includes(kind ?? ''),
     isMeal: ['earning'].includes(kind ?? ''),
     taxRelief: ['deduction'].includes(kind ?? ''),
+    accountRole: ['deduction'].includes(kind ?? ''),
   }
   return {
     code,
@@ -98,7 +100,7 @@ export function readItemInput(r: InputReader): ItemInput {
     dvSubject: shown.dvSubject && dvSubject,
     isMeal: shown.isMeal && isMeal,
     ...(shown.taxRelief && taxRelief !== undefined ? { taxRelief: taxRelief as ItemTaxRelief } : {}),
-    accountRole,
+    ...(shown.accountRole && accountRole !== undefined ? { accountRole: accountRole as ItemAccountRole } : {}),
     isActive,
   }
 }
@@ -112,7 +114,7 @@ const columnsOf = (input: ItemInput) => ({
     dv_subject: input.dvSubject ? 1 : 0,
     is_meal: input.isMeal ? 1 : 0,
     tax_relief: input.taxRelief ?? null,
-    account_role: input.accountRole ?? '',
+    account_role: input.accountRole ?? null,
     is_active: input.isActive ? 1 : 0,
 })
 

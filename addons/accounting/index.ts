@@ -3,7 +3,9 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { accountingTables } from './infrastructure/tables.ts'
 import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
-import { readFinanceEvent, registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
+import { registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
+import { registerPayrollExtensions } from './infrastructure/adapters/payroll.ts'
+import { readSourceEvent } from './infrastructure/adapters/source-events.ts'
 import { productCategories } from './infrastructure/adapters/product.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
@@ -48,6 +50,7 @@ export default defineModule({
     registerPartnerChecks(ctx.extensions, deps.t)
     registerFinancePeriodCheck(ctx.extensions)
     registerInvoicePanel(ctx.extensions, entryPanel)
+    registerPayrollExtensions(ctx.extensions, entryPanel)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.sequences.define(ENTRY_SEQUENCE)
@@ -55,7 +58,7 @@ export default defineModule({
     const periods = periodHandlers(deps)
     const entries = entryHandlers(deps)
     const mapping = mappingHandlers(deps)
-    const posting = postingHandlers(deps, readFinanceEvent)
+    const posting = postingHandlers(deps, readSourceEvent)
     const costCenters = costCenterHandlers(deps)
     const settings = settingsHandlers(deps)
     const vatOffsets = vatOffsetHandlers(deps)

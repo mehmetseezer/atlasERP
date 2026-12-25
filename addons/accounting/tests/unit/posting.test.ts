@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { ROLES, defaultRules, sameRule, selectRule, withAncestors, type Rule, type RuleContext } from '../../domain/mapping.ts'
-import { cashEntryLines, instrumentLines, invoiceLines, paymentLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
+import { cashEntryLines, instrumentLines, invoiceLines, paymentLines, payrollLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
 import { chartTemplate } from '../../domain/chart.ts'
 
 const rule = (over: Partial<Rule>): Rule => ({
@@ -12,6 +12,7 @@ const rule = (over: Partial<Rule>): Rule => ({
   categoryId: null,
   taxId: null,
   currencyCode: null,
+  costCenterId: null,
   priority: 0,
   accountCode: '600',
   ...over,
@@ -23,6 +24,7 @@ const context: RuleContext = {
   currencyCode: 'TRY',
   partnerGroups: ['bayi', 'yurtici'],
   categories: ['gomlek', 'giyim'],
+  costCenters: [],
   taxId: null,
 }
 const pick = (rules: Rule[], over: Partial<RuleContext> = {}) => selectRule(rules, { ...context, ...over })?.id
@@ -43,6 +45,13 @@ describe('hesap belirleme kuralı seçimi', () => {
     expect(pick([rule({ currencyCode: 'USD' })])).toBeUndefined()
     expect(pick([rule({ eventType: 'finance.payment-posted.v1' })])).toBeUndefined()
     expect(pick([rule({ categoryId: 'giyim' })], { categories: [] })).toBeUndefined()
+  })
+  it('masraf merkezi koşulu alt merkezleri kapsar; en yakın merkezin kuralı geçerlidir', () => {
+    const wages = (over: Partial<Rule>) => rule({ role: 'payroll_cost_production', accountCode: '730', ...over })
+    const rules = [wages({ id: 'genel' }), wages({ id: 'fabrika', costCenterId: 'fabrika' }), wages({ id: 'hat', costCenterId: 'hat' })]
+    const at = (...costCenters: string[]) => pick(rules, { role: 'payroll_cost_production', costCenters })
+    expect([at(), at('bakim', 'fabrika'), at('hat', 'fabrika')]).toEqual(['genel', 'fabrika', 'hat'])
+    expect(sameRule(rules[1]!, rules[2]!)).toBe(false)
   })
   it('7. sınıf hesabı mali yılın maliyet seçeneğine göre seçilir', () => {
     const rules = [rule({ id: 'a', accountCode: '770' }), rule({ id: 'b', accountCode: '793' })]
@@ -195,5 +204,44 @@ describe('çek/senet bordrosu satırları', () => {
       'debit:note_issued:cus',
       'credit:cash:',
     ])
+  })
+})
+
+describe('bordro satırları', () => {
+  const center = {
+    costCenter: 'URT', gross: '50000.00', sgkEmployee: '7000.00', unemploymentEmployee: '500.00', incomeTax: '2000.00', stampTax: '100.00',
+    deductions: '3000.00', payable: '37400.00', sgkEmployer: '10875.00', unemploymentEmployer: '1000.00', incentive: '2500.00',
+    deductionLines: [{ account: 'advance', amount: '1000.00' }, { account: 'garnishment', amount: '2000.00' }],
+  }
+  const lines = (...costCenters: Array<typeof center>) =>
+    payrollLines({ costCenters }, (code) => (code === 'URT' ? { id: 'urt', type: 'production' } : undefined))
+
+  it('gider brüt ve işveren paylarıdır; teşvik SGK borcundan düşülür ve gelir yazılır; fiş dengelidir', () => {
+    const found = lines(center)
+    expect(found.map((l) => [l.role, l.side, l.amount.toDecimalString()])).toEqual([
+      ['payroll_cost_production', 'debit', '61875.00'],
+      ['payroll_net', 'credit', '37400.00'],
+      ['payroll_income_tax', 'credit', '2000.00'],
+      ['payroll_stamp_tax', 'credit', '100.00'],
+      ['payroll_sgk', 'credit', '15375.00'],
+      ['payroll_unemployment', 'credit', '1500.00'],
+      ['payroll_advance', 'credit', '1000.00'],
+      ['payroll_garnishment', 'credit', '2000.00'],
+      ['payroll_incentive', 'credit', '2500.00'],
+    ])
+    expect(found[0]!.costCenterId).toBe('urt')
+    expect(() => toLocal(found, '1')).not.toThrow()
+  })
+  it('merkezi boş personel yönetim gideridir; sıfır tutar satır üretmez; dökümsüz kesinti diğer kesintidir', () => {
+    const { deductionLines: _, ...plain } = { ...center, costCenter: '', incentive: '0.00', stampTax: '0.00' }
+    const roles = lines(plain as typeof center).map((l) => l.role)
+    expect(roles[0]).toBe('payroll_cost_admin')
+    expect(roles).toContain('payroll_deduction')
+    expect(roles).not.toContain('payroll_incentive')
+    expect(roles).not.toContain('payroll_stamp_tax')
+  })
+  it('kesintilerin karşılıkları tutarı bozarsa fiş dengelenemez; tanınmayan karşılık reddedilir', () => {
+    expect(() => toLocal(lines({ ...center, deductionLines: [{ account: 'advance', amount: '1.00' }] }), '1')).toThrow(/tutmuyor/)
+    expect(() => lines({ ...center, deductionLines: [{ account: 'maas', amount: '1.00' }] })).toThrow(/bilinmeyen/)
   })
 })

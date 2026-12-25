@@ -1,5 +1,5 @@
 /**
- * Finans belgesinden fiş taslağı (Modül Kitapçığı accounting, iş kuralı 5): her satırın tarafı, hesap rolü ve
+ * Kaynak belgeden fiş taslağı (Modül Kitapçığı accounting, iş kuralı 5): her satırın tarafı, hesap rolü ve
  * tutarı. Hesap, kurallardan sonra bulunur. Saf TypeScript: I/O yok.
  */
 import { DomainError, Money, convertMoney } from '@atlas/kernel'
@@ -20,6 +20,7 @@ export interface DraftLine {
   readonly taxId?: string
   readonly cashboxId?: string | null
   readonly bankAccountId?: string | null
+  readonly costCenterId?: string
   /** Satırın carisi belgeninkinden farklı olabiliyorsa (çek/senet bordrosu) */
   readonly partnerId?: string
   /** Satırın kuru belgeninkinden farklıysa */
@@ -240,6 +241,72 @@ export function instrumentLines(
       { ...credit, side: 'credit' as const, ...common },
     ]
   })
+}
+
+export interface PayrollSource {
+  /** Masraf merkezi bazında toplamlar (TL); vergiler istisna düşülmüş, `sgkEmployer` teşvik düşülmemiş tutardır. */
+  readonly costCenters: ReadonlyArray<{
+    readonly costCenter: string
+    readonly gross: string
+    readonly sgkEmployee: string
+    readonly unemploymentEmployee: string
+    readonly incomeTax: string
+    readonly stampTax: string
+    readonly deductions: string
+    readonly payable: string
+    readonly sgkEmployer: string
+    readonly unemploymentEmployer: string
+    readonly incentive: string
+    readonly deductionLines?: ReadonlyArray<{ readonly account: string; readonly amount: string }>
+  }>
+}
+export type CostCenterType = 'production' | 'service' | 'admin' | 'sales'
+
+const DEDUCTION_ROLES: Record<string, AccountRole> = {
+  advance: 'payroll_advance',
+  garnishment: 'payroll_garnishment',
+  pension: 'payroll_pension',
+  union: 'payroll_union',
+  insurance: 'payroll_insurance',
+  receivable: 'payroll_receivable',
+  other: 'payroll_deduction',
+}
+
+/**
+ * Bordro: brüt ve işveren payları masraf merkezinin giderine borç; net ücret (335), vergiler (360), primler (361) ve
+ * kesintiler alacak. SGK teşviki borcu azaltır ve gelir yazılır (ADR-0032). Merkezi boş personel yönetim gideridir.
+ */
+export function payrollLines(
+  doc: PayrollSource,
+  centerOf: (code: string) => { readonly id: string; readonly type: CostCenterType } | undefined
+): DraftLine[] {
+  const money = (text: string) => Money.parse(text, LOCAL_CURRENCY)
+  return doc.costCenters
+    .flatMap((c): DraftLine[] => {
+      const center = centerOf(c.costCenter)
+      const credit = (role: AccountRole, amount: Money): DraftLine => ({ role, side: 'credit', amount })
+      const incentive = money(c.incentive)
+      return [
+        {
+          role: `payroll_cost_${center?.type ?? 'admin'}`,
+          side: 'debit',
+          amount: money(c.gross).add(money(c.sgkEmployer)).add(money(c.unemploymentEmployer)),
+          ...(center ? { costCenterId: center.id } : {}),
+        },
+        credit('payroll_net', money(c.payable)),
+        credit('payroll_income_tax', money(c.incomeTax)),
+        credit('payroll_stamp_tax', money(c.stampTax)),
+        credit('payroll_sgk', money(c.sgkEmployee).add(money(c.sgkEmployer)).subtract(incentive)),
+        credit('payroll_unemployment', money(c.unemploymentEmployee).add(money(c.unemploymentEmployer))),
+        ...(c.deductionLines ?? [{ account: 'other', amount: c.deductions }]).map((d) => {
+          const role = DEDUCTION_ROLES[d.account]
+          if (!role) throw new DomainError(`bilinmeyen kesinti karşılığı: ${d.account}`)
+          return credit(role, money(d.amount))
+        }),
+        credit('payroll_incentive', incentive),
+      ]
+    })
+    .filter((l) => !l.amount.isZero())
 }
 
 export interface LocalLine {

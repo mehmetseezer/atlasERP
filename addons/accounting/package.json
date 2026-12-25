@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Genel muhasebe: Tek Düzen Hesap Planı, mali yıl ve dönem kilidi, yevmiye fişi, finans olaylarından otomatik fiş.",
+  "description": "Genel muhasebe: Tek Düzen Hesap Planı, mali yıl ve dönem kilidi, yevmiye fişi, finans ve bordro olaylarından otomatik fiş.",
   "exports": {
     ".": "./index.ts",
     "./contracts": "./contracts/index.ts"
@@ -12,6 +12,7 @@
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-payroll": "*",
     "@atlas/addon-product": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"

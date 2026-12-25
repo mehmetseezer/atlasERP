@@ -107,8 +107,32 @@
     },
     {
       "name": "accountRole",
-      "type": "text",
-      "label": "Muhasebe rolü"
+      "type": "select",
+      "label": "Muhasebe karşılığı",
+      "options": [
+        {
+          "value": "union",
+          "label": "Sendika aidatı"
+        },
+        {
+          "value": "insurance",
+          "label": "Sigorta primi"
+        },
+        {
+          "value": "receivable",
+          "label": "Personelden alacak"
+        },
+        {
+          "value": "other",
+          "label": "Diğer kesinti"
+        }
+      ],
+      "showWhen": {
+        "field": "kind",
+        "values": [
+          "deduction"
+        ]
+      }
     },
     {
       "name": "isActive",
@@ -160,20 +184,23 @@
       "name": "Sendika aidatı",
       "kind": "deduction",
       "taxRelief": "union",
-      "isActive": "true"
+      "isActive": "true",
+      "accountRole": "union"
     },
     {
       "code": "OZELSAGLIK",
       "name": "Özel sağlık sigortası",
       "kind": "deduction",
       "taxRelief": "insurance",
-      "isActive": "true"
+      "isActive": "true",
+      "accountRole": "insurance"
     },
     {
       "code": "DIGERKES",
       "name": "Diğer kesinti",
       "kind": "deduction",
-      "isActive": "true"
+      "isActive": "true",
+      "accountRole": "other"
     }
   ]
 }

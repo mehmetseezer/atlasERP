@@ -21,7 +21,7 @@ Tek Düzen Muhasebe Sistemi'ne göre çift taraflı kayıt tutar. Kaynak modüll
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`; elle fiş onayı için `base.approval-granted|rejected|withdrawn.v1`. Finance'a sağladığı genişleme noktası: `finance.can-post-on-date` (dönem kilidi).
+Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (ürün kategorisi koşulu), `stock`, `assets`, `payroll`. Komut verdiği modül yoktur. Dinlediği olaylar: `finance.*-posted.v1`, `finance.*-cancelled.v1`, `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1`, `stock.valuation-posted.v1`, `assets.depreciation-posted.v1`, `assets.disposed.v1`, `payroll.payroll-posted.v1`, `payroll.payroll-reversed.v1`; elle fiş onayı için `base.approval-granted|rejected|withdrawn.v1`. Sağladığı genişleme noktaları: `finance.can-post-on-date` ve `payroll.can-post-on-date` (dönem kilidi).
 
 ## Varlıklar
 
@@ -62,7 +62,7 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
    - Kur farkı: 646 (gelir) veya 656 (gider).
    - Stok değerleme (`stock.valuation-posted`): satış çıkışı 621 / 153; sayım farkı 397 veya 197 ile; üretim 710/720/730 → 151/152 (7/A).
    - Amortisman: 770, 760 veya 730 (borç) / 257 (alacak). Sabit kıymet satışı: 102/120, 257 (borç) / 253–255 (alacak), 679 veya 689.
-   - Bordro: 770/760/730 (borç brüt + işveren payı) / 335 (net), 360 (GV, DV), 361 (SGK), 368 (gerekirse).
+   - Bordro: 770/760/730 (borç brüt + işveren payı) / 335 (net), 360 (GV, DV), 361 (SGK), 196 (avans), 369 (icra, BES ve diğer kesintiler), 602 (SGK teşviki), 368 (gerekirse, elle). Gider hesabı masraf merkezinin türünden gelir (ADR-0032).
 6. Olay iptali (`*-cancelled`) orijinal fişin ters fişini üretir; orijinal fiş silinmez. Olaydan üretilen fiş elle ters kaydedilemez, kaynak belge iptal edilir; ters fişin kendisi yeniden ters kaydedilemez.
 7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Yumuşak kilit olayı durdurmaz; belgeyi kesinleştirenin izni kaynak modülde denetlenmiştir. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.
 8. KDV mahsubu ay sonunda yapılır: 391 borç / 191 alacak; fark 360 (ödenecek) veya 190 (devreden) olur. Hesaplanan KDV fazlaysa önce 190'daki önceki dönem devri kullanılır. Bakiye kümülatif olduğundan dönemler sırayla mahsup edilir, sondan başa iptal edilir; mahsuptan sonra döneme KDV kaydı girilirse mahsup iptal edilip yenilenir. Hazırlık tablosu beyanname satırlarını (matrah, oran, vergi, tevkifat kodu bazında) gösterir.
@@ -103,7 +103,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Olay | `accounting.entry-posted.v1` | fiş, kaynak |
 | Olay | `accounting.period-locked.v1`, `accounting.period-reopened.v1` | dönem, modül listesi |
 | Olay | `accounting.fiscal-year-closed.v1` | |
-| Genişleme noktası | `finance.can-post-on-date` (sağlar), `finance.invoice-panel` (sağlar: fatura ekranında muhasebe kaydı) | |
+| Genişleme noktası | `finance.can-post-on-date` (sağlar), `payroll.can-post-on-date` (sağlar), `finance.invoice-panel` ve `payroll.period-panel` (sağlar: belge ekranında muhasebe kaydı) | |
 
 ## İzinler
 

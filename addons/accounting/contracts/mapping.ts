@@ -1,7 +1,7 @@
 /** Hesap belirleme kuralı sözleşmeleri (Modül Kitapçığı accounting, iş kuralları 4 ve 5). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
-export type MappingConditionDto = 'partnerGroup' | 'category' | 'tax' | 'currency'
+export type MappingConditionDto = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
 
 export interface MappingRuleInput {
   /** Satırın hesap rolü, ör. `sales_goods`, `vat_output`, `customer` */
@@ -15,6 +15,8 @@ export interface MappingRuleInput {
   readonly productCategoryId?: string
   readonly taxId?: string
   readonly currencyCode?: string
+  /** Alt merkezler de girer; yalnızca ücret gideri rollerinde */
+  readonly costCenterId?: string
   /** Büyük olan önce; eşitse koşulu çok olan kural geçerlidir. Varsayılan 0 */
   readonly priority?: number
   readonly isActive?: boolean
@@ -32,6 +34,7 @@ export interface MappingRuleDto {
   readonly productCategoryId: string | null
   readonly taxId: string | null
   readonly currencyCode: string | null
+  readonly costCenterId: string | null
   readonly priority: number
   readonly isActive: boolean
   /** 7. sınıf hesapta kuralın geçerli olduğu maliyet seçeneği */
@@ -57,6 +60,7 @@ export interface MappingLookupsDto {
   readonly categories: readonly Named[]
   readonly taxes: readonly Named[]
   readonly currencies: readonly string[]
+  readonly costCenters: readonly Named[]
 }
 
 /** İzin: accounting.mapping.manage */

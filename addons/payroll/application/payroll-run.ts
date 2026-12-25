@@ -4,7 +4,7 @@
  */
 import { ConflictError, DomainError, NotFoundError, ValidationError, type Money } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
-import { CheckPeriod, PayrollPostedV1, PayrollReversedV1, type PeriodCheckDto, type PeriodStatus } from '../contracts/index.ts'
+import { CanPostPayrollOnDate, CheckPeriod, PayrollPostedV1, PayrollReversedV1, type ItemAccountRole, type PayrollDeductionAccount, type PayrollDeductionV1, type PeriodCheckDto, type PeriodStatus } from '../contracts/index.ts'
 import { monthEnd, monthStart } from '../domain/calendar.ts'
 import { max, min, sum, tl, ZERO, type Legal, type ParameterCode } from '../domain/legal.ts'
 import { calculateSlip, minimumTaxBase, MONTH_DAYS, requiredParameters, type Deduction, type Earning, type SgkStatus, type Slip } from '../domain/slip.ts'
@@ -280,6 +280,21 @@ export function costCenters(slips: readonly SlipRow[]) {
     return { costCenter, employees: own.length, ...totals } as { costCenter: string; employees: number } & Record<CostKey, string>
   })
 }
+const LINE_ACCOUNTS: Readonly<Record<string, PayrollDeductionAccount>> = { AVANS: 'advance', ICRA: 'garnishment', NAFAKA: 'garnishment', BES: 'pension' }
+/** Kesintilerin masraf merkezi ve muhasebe karşılığı bazında dökümü; toplamı merkezin `deductions` tutarıdır. */
+async function deductionLines(deps: PayrollDeps, slips: readonly SlipRow[]): Promise<(costCenter: string) => PayrollDeductionV1[]> {
+  const items = new Map((await deps.t.items.find()).map((i) => [i.id, i.account_role as ItemAccountRole | null]))
+  const totals = new Map<string, Map<PayrollDeductionAccount, Money>>()
+  for (const slip of slips) {
+    const own = totals.get(slip.cost_center) ?? new Map<PayrollDeductionAccount, Money>()
+    totals.set(slip.cost_center, own)
+    for (const line of await deps.t.slipLines.find({ slip_id: slip.id, kind: 'deduction' })) {
+      const account = (line.item_id ? items.get(line.item_id) : LINE_ACCOUNTS[line.code]) ?? 'other'
+      own.set(account, (own.get(account) ?? ZERO).add(tl(line.amount)))
+    }
+  }
+  return (costCenter) => [...(totals.get(costCenter) ?? [])].map(([account, amount]) => ({ account, amount: amount.toDecimalString() }))
+}
 export type CostKey = 'gross' | 'sgkEmployee' | 'unemploymentEmployee' | 'incomeTax' | 'stampTax' | 'deductions' | 'payable' | 'sgkEmployer' | 'unemploymentEmployer' | 'incentive' | 'employerCost'
 
 const slipsOf = (deps: PayrollDeps, period: PeriodRow) => deps.t.slips.find({ period_id: period.id }, { orderBy: [['employee_no', 'asc']] })
@@ -305,6 +320,8 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
       return { employee_count: null, gross_total: null, net_total: null, cost_total: null }
     },
     async post(row, ctx) {
+      const date = monthEnd(row.month)
+      await ctx.extensions.require(CanPostPayrollOnDate, { date, periodId: row.id })
       const slips = await slipsOf(deps, row)
       await settleSources(deps, ctx, slips, 1)
       const payments = deps.s.payments()
@@ -319,17 +336,26 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
               dueDate: row.payment_date ?? monthEnd(row.month),
               description: `${row.month} net ücret · ${s.employee_no}`,
             })
-      ctx.publish(PayrollPostedV1, { periodId: row.id, number: row.number, month: row.month, date: monthEnd(row.month), costCenters: costCenters(slips) })
+      const deductions = await deductionLines(deps, slips)
+      ctx.publish(PayrollPostedV1, {
+        periodId: row.id,
+        number: row.number,
+        month: row.month,
+        date,
+        costCenters: costCenters(slips).map((c) => ({ ...c, deductionLines: deductions(c.costCenter) })),
+      })
       return { posted_on: localDate(ctx.now()), reverse_reason: '' }
     },
     async reverse(row, ctx) {
+      const date = monthEnd(row.month)
+      await ctx.extensions.require(CanPostPayrollOnDate, { date, periodId: row.id })
       const later = await t.periods.select({ where: { month: { from: `${row.month}~` }, status: { not: 'open' } } })
       if (later.length) throw new ConflictError(`Sonraki dönem hesaplanmış (${later.map((p) => p.month).join(', ')}); önce o dönemi girişlere geri alın.`)
       const slips = await slipsOf(deps, row)
       const payments = deps.s.payments()
       if (payments) for (const s of slips) if (!tl(s.payable).isZero()) await payments.cancel(s.id)
       await settleSources(deps, ctx, slips, -1)
-      ctx.publish(PayrollReversedV1, { periodId: row.id, number: row.number, month: row.month, reason: row.reverse_reason })
+      ctx.publish(PayrollReversedV1, { periodId: row.id, number: row.number, month: row.month, date, reason: row.reverse_reason })
       return { posted_on: null }
     },
   }

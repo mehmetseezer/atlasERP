@@ -20,4 +20,10 @@ describe('payroll.payroll-posted.v1', () => {
   it('masraf merkezinin eksik tutarını reddeder', () => {
     expect(() => parsePayrollPostedV1({ ...payload, costCenters: [{ ...costCenter, stampTax: undefined }] })).toThrow(/stampTax/)
   })
+
+  it('kesinti dökümü isteğe bağlıdır; tanınmayan karşılığı reddeder', () => {
+    const withLines = (account: string) => ({ ...payload, costCenters: [{ ...costCenter, deductionLines: [{ account, amount: '10.00' }] }] })
+    expect(parsePayrollPostedV1(withLines('advance'))).toEqual(withLines('advance'))
+    expect(() => parsePayrollPostedV1(withLines('maas'))).toThrow(/deductionLines/)
+  })
 })

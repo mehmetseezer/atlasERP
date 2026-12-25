@@ -1,4 +1,4 @@
-{{-- Fatura ekranında "Muhasebe kaydı" paneli (genişleme noktası finance.invoice-panel) --}}
+{{-- Kaynak belge ekranında "Muhasebe kaydı" paneli (genişleme noktaları finance.invoice-panel, payroll.period-panel) --}}
 @each(p in problems)
   <p style="margin: 0 0 12px">
     @!component('ui::components/badge', { text: p.badge.text, variant: p.badge.variant })
@@ -6,7 +6,7 @@
   </p>
 @end
 @if(!entries.length && !problems.length)
-  <p class="ax-muted" style="margin: 0">Bu faturanın muhasebe fişi yok. Yeni kesinleşen faturanın fişi birkaç saniye içinde oluşur.</p>
+  <p class="ax-muted" style="margin: 0">Bu belgenin muhasebe fişi yok. Yeni kesinleşen belgenin fişi birkaç saniye içinde oluşur.</p>
 @end
 @each(e in entries)
   <p style="margin: 0 0 8px">

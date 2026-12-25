@@ -384,7 +384,7 @@ Modül Kitapçığı 23'ün MVP'si. Kayıt türleri builder ile üretildi; tanı
 
 ## Henüz olmayanlar
 
-- Bordronun muhasebe fişi; çıkış ödemesinin finansta ödeme talebi.
+- Çıkış ödemesinin (kıdem, ihbar, izin) muhasebe fişi ve finansta ödeme talebi.
 - SGK ve GİB'e doğrudan gönderim; listeler dosya olarak alınır.
 - Prim tavanını aşan ikramiyenin sonraki aylara devri ve otomatik fark bordrosu.
 - Yöneticinin ekibinin ücretini görmesi, şube bazında kayıt kuralı, hatırlatma bildirimleri.

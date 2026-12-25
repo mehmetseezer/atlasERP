@@ -35,6 +35,7 @@
           @!component('ui::components/select', { name: 'productCategoryId', label: 'Ürün kategorisi', value: v.productCategoryId, options: options.categories, searchable: true, placeholder: 'Bütün ürünler', error: err('productCategoryId'), hint: 'Yalnızca satış, alış ve iade rollerinde. Alt kategoriler de girer.' })
           @!component('ui::components/select', { name: 'taxId', label: 'Vergi', value: v.taxId, options: options.taxes, searchable: true, placeholder: 'Bütün vergiler', error: err('taxId'), hint: 'Yalnızca vergi rollerinde.' })
           @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: v.currencyCode, options: options.currencies, searchable: true, placeholder: 'Bütün para birimleri', error: err('currencyCode') })
+          @!component('ui::components/select', { name: 'costCenterId', label: 'Masraf merkezi', value: v.costCenterId, options: options.costCenters, searchable: true, placeholder: 'Bütün masraf merkezleri', error: err('costCenterId'), hint: 'Yalnızca ücret gideri rollerinde. Alt merkezler de girer.' })
         @end
         @component('ui::components/field_group', { title: 'Geçerlilik' })
           @!component('ui::components/select', { name: 'eventType', label: 'Olay', value: v.eventType, options: options.events, placeholder: 'Rolün geçtiği bütün olaylar', error: err('eventType') })

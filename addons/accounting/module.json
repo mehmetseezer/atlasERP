@@ -15,7 +15,8 @@
       "finance": ">=0.1.0 <2.0.0"
     },
     "optional": {
-      "product": "^1.0.0"
+      "product": "^1.0.0",
+      "payroll": ">=0.1.0 <2.0.0"
     }
   },
   "capabilities": [
@@ -93,6 +94,8 @@
       "finance.bank-transfer-cancelled.v1",
       "finance.instrument-slip-posted.v1",
       "finance.instrument-slip-cancelled.v1",
+      "payroll.payroll-posted.v1",
+      "payroll.payroll-reversed.v1",
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1"

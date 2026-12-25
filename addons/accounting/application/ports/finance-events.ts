@@ -81,22 +81,3 @@ export interface InstrumentSlipDocument {
     readonly amountLocal: string
   }>
 }
-
-export interface SourceDocument {
-  readonly type: 'invoice' | 'payment' | 'cash_entry' | 'instrument_slip'
-  readonly id: string
-  readonly no: string
-  /** İptalde ters kaydın tarihi; olayda yoksa boş */
-  readonly date: string
-}
-
-export type FinanceDocument = { readonly source: SourceDocument } & (
-  | { readonly kind: 'invoice'; readonly payload: InvoiceDocument }
-  | { readonly kind: 'payment'; readonly payload: PaymentDocument }
-  | { readonly kind: 'cash_entry'; readonly payload: CashEntryDocument }
-  | { readonly kind: 'instrument_slip'; readonly payload: InstrumentSlipDocument }
-  | { readonly kind: 'cancelled'; readonly reason: string }
-)
-
-/** Olay içeriğini çözer; biçimi bozuksa hata verir. */
-export type ReadFinanceEvent = (eventType: string, payload: unknown) => FinanceDocument

@@ -22,6 +22,7 @@ const KEYS = [
   'productCategoryId',
   'taxId',
   'currencyCode',
+  'costCenterId',
   'priority',
 ] as const
 type Values = Record<(typeof KEYS)[number], string> & { isActive: boolean }
@@ -36,6 +37,7 @@ function conditionText(r: MappingRuleDto, l: MappingLookupsDto): string {
     ...name(l.categories, r.productCategoryId, 'Kategori'),
     ...name(l.taxes, r.taxId, 'Vergi'),
     ...(r.currencyCode ? [r.currencyCode] : []),
+    ...name(l.costCenters, r.costCenterId, 'Masraf merkezi'),
     ...(r.eventType ? [EVENT_TYPE[r.eventType] ?? r.eventType] : []),
   ].join(' · ')
 }
@@ -110,6 +112,7 @@ async function form(
         categories: named(lookups.categories, values.productCategoryId),
         taxes: named(lookups.taxes, values.taxId),
         currencies: lookups.currencies.map((c) => ({ value: c, label: c })),
+        costCenters: named(lookups.costCenters, values.costCenterId),
       },
       links: {
         index: ctx.url('mapping.index'),
@@ -129,6 +132,7 @@ const valuesOf = (r: MappingRuleDto): Values => ({
   productCategoryId: r.productCategoryId ?? '',
   taxId: r.taxId ?? '',
   currencyCode: r.currencyCode ?? '',
+  costCenterId: r.costCenterId ?? '',
   priority: String(r.priority),
   isActive: r.isActive,
 })
