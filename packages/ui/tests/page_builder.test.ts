@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { registerPageBuilder } from '../js/components/page_builder.js'
 // @ts-expect-error: tarayıcı betiği, tip bildirimi yok
 import { heightOf, listUnder, placeIn } from '../js/components/page_drop.js'
+// @ts-expect-error: tarayıcı betiği, tip bildirimi yok
+import { runPageScripts, stopPageScripts } from '../js/modules/page_scripts.js'
 
 const SOURCES = [
   {
@@ -157,5 +159,39 @@ describe('palet', () => {
   it('arama Türkçe harfleri tanır', () => {
     e.find = 'BAŞLIK'
     expect([e.matches('Başlık'), e.group(['Tablo']), e.group(['Tablo', 'Başlık'])]).toEqual([true, false, true])
+  })
+})
+
+describe('stil ve kod', () => {
+  it('kod yazılan öğe ad alır, kopyası başka adla gelir', () => {
+    const e = open(PAGE)
+    e.at = '0'
+    e.node.css = 'color: red;'
+    e.codeChanged()
+    e.node.style.padding = 'medium'
+    expect(e.block(e.node)).toMatchObject({ name: 'section-1', css: 'color: red;', style: { padding: 'medium' } })
+    e.duplicate()
+    expect([e.at, e.node.name, e.node.css]).toEqual(['1', 'section-2', 'color: red;'])
+    e.node.style.padding = ''
+    expect(e.block(e.node).style).toBeUndefined()
+    expect(e.blocks[0].style.padding).toBe('medium')
+  })
+
+  it('betikler öğesiyle çalışır; biri hata verince öbürleri sürer, çıkınca signal kesilir', async () => {
+    const seen: unknown[] = []
+    const host = { dataset: { pageScript: '/a.js' }, querySelector: (s: string) => (s.includes('yok') ? null : s) }
+    const error = console.error
+    const errors: unknown[] = []
+    console.error = (...args: unknown[]) => errors.push(args[0])
+    let signal: AbortSignal | undefined
+    await runPageScripts(host, async () => ({
+      default: { bozuk: async () => { throw new Error('x') }, yok: async () => seen.push('yok'), ozet: async (el: string, s: AbortSignal) => { signal = s; seen.push(el) } },
+    }))
+    console.error = error
+    expect(seen).toEqual(['[data-el="ozet"]'])
+    expect(errors).toEqual(['"bozuk" öğesinin betiği hata verdi.'])
+    expect(signal!.aborted).toBe(false)
+    stopPageScripts()
+    expect(signal!.aborted).toBe(true)
   })
 })

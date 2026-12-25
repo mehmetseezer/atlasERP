@@ -204,6 +204,9 @@ kaynağın kendi izni denetlenir; kaynağı göremeyen kullanıcıda blok gizlen
 sözleşmedeki adlarıyla listelenir, sayı ve tarih alanı addan tanınır. Blok türleri `packages/ui/registry.json` içindeki
 `page` alanından gelir. Sayfaların neden kaynak kodda durduğu ADR-0014'tedir.
 
+Seçili öğenin "Stil" sekmesinde hazır ayarlar, "Kod" sekmesinde kendi CSS'i ve JS'i vardır. CSS yalnızca o öğeye uygulanır;
+JS `el` ve `signal` ile çalışır ve sayfayı açan herkesin oturumunda koşar, PR'da gözden geçirilmelidir (ADR-0016).
+
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 

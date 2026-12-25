@@ -24,6 +24,7 @@
 @import './components/module_builder.css';
 @import './components/page.css';
 @import './components/page_blocks.css';
+@import './components/page_styles.css';
 
 @theme {
   --font-sans: var(--ax-font);

@@ -11,7 +11,10 @@
 >
   @each(node in nodes)
     @if(design || !node.denied)
-      <div class="ax-page__cell" style="--ax-page-span: {{ Math.min(node.span, $props.get('columns') || 1) }}"
+      <div class="ax-page__cell {{ node.classes || '' }}" style="--ax-page-span: {{ Math.min(node.span, $props.get('columns') || 1) }}"
+        @if(node.name)
+          data-el="{{ node.name }}"
+        @end
         @if(design)
           data-path="{{ node.path }}" data-type="{{ node.type }}"
         @end

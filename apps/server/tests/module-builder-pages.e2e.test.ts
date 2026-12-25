@@ -42,7 +42,7 @@ const PAGE = {
     },
     { type: 'data-table', source: 'job', columns: ['subject', 'partnerId', 'price'], sort: '-price', limit: 2 },
     { type: 'chart', source: 'job', group: 'kind', measure: 'price' },
-    { type: 'static', block: 'alert', props: { variant: 'info', message: 'Fiyatlara vergi dahil değildir.' } },
+    { type: 'static', name: 'not', style: { padding: 'medium' }, css: 'color: red;', js: 'el.dataset.hazir = "1"', block: 'alert', props: { variant: 'info', message: 'Fiyatlara vergi dahil değildir.' } },
   ],
 }
 
@@ -192,6 +192,35 @@ describe('module builder · sayfa tasarımı', () => {
     for (const part of ['Kayıt kartları', 'Halka grafik', 'Metin ve görsel']) expect(harnessView.text).toContain(part)
     expect(from('make:page', 'servis', rich), out.at(-1)).toBe(0)
     expect((await node(join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', join(tmp, 'typecheck.json'))).output).toBe('')
+  }, 60_000)
+
+  it('öğenin CSS ve JS dosyası yalnızca oturum açana verilir; kod silinince dosya da silinir', async () => {
+    const text = (await client.get('/servis/pages/overview')).text
+    expect(text).toContain('data-page="servis.overview"')
+    expect(text).toMatch(/ax-st-padding-medium"[\s\S]*?data-el="not"/)
+    const css = /href="(\/addon-assets\/servis\/pages\/overview\.css\?v=\w+)"/.exec(text)![1]!
+    const js = /data-page-script="([^"]+)"/.exec(text)![1]!
+    expect((await client.get(css)).text).toContain('@scope ([data-page="servis.overview"] [data-el="not"])')
+    const script = await client.get(js)
+    expect(script.text).toContain('el.dataset.hazir')
+    expect(script.headers.get('content-type')).toContain('javascript')
+    expect((await harness.client().get(js)).status).toBe(404)
+    for (const path of ['/addon-assets/servis/pages/yok.css', '/addon-assets/servis/pages/..%2F..%2Fmodule.json']) expect((await client.get(path)).status).toBe(404)
+    // Tuval CSS'i gösterir, betiği çalıştırmaz.
+    const drawn = (await canvas(PAGE)).text
+    expect(drawn).toContain('<style>@scope')
+    expect(drawn).not.toContain('hazir')
+    const bad = async (block: object) => (await canvas({ ...PAGE, blocks: [{ type: 'static', block: 'divider', props: {}, ...block }] })).text
+    expect(await bad({ css: 'color: red' })).toContain('ad verin')
+    expect(await bad({ name: 'x', js: 'const' })).toContain('yazım hatası')
+    expect(await bad({ style: { padding: 'dev' } })).toContain('style.padding')
+    const page = { version: 1, id: 'coded', title: 'Kodlu', blocks: [{ type: 'static', block: 'divider', props: {} }] }
+    const code = file('resources/pages/coded.js')
+    expect(from('make:page', 'servis', page), out.at(-1)).toBe(0)
+    expect(from('make:page', 'servis', { ...page, blocks: [{ ...page.blocks[0], name: 'cizgi', js: 'el.hidden = true' }] }, '--update'), out.at(-1)).toBe(0)
+    expect(existsSync(code)).toBe(true)
+    expect(from('make:page', 'servis', page, '--update'), out.at(-1)).toBe(0)
+    expect(existsSync(code)).toBe(false)
   }, 60_000)
 
   it('tasarım ekranı kaydeder: önizleme, yazma ve elle yazılan kodun korunması', async () => {

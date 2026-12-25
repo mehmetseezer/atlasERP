@@ -59,6 +59,8 @@ function describe(o: Target): Page {
     [`infrastructure/adapters/${id}-page.ts`, tpl.pageAdapter(c)],
     [`presentation/http/pages/${id}.page.ts`, tpl.pageScreen(c)],
     [`tests/unit/${id}-page.test.ts`, tpl.pageTest(c)],
+    ...(c.css ? [[`resources/pages/${id}.css`, tpl.pageCodeFile(c, c.css)] as const] : []),
+    ...(c.js ? [[`resources/pages/${id}.js`, tpl.pageCodeFile(c, c.js)] as const] : []),
   ])
   const label = c.page.title
   return {
@@ -104,8 +106,11 @@ export function updatePageFrom(o: Target): Plan {
   const plan = new Plan(o.root)
   for (const [file, content] of after.files) {
     if (file === pagePath(o.page.id)) plan.edit(join(after.dir, file), () => content)
-    else plan.merge(join(after.dir, file), before.files.get(file)!, content)
+    else if (before.files.has(file)) plan.merge(join(after.dir, file), before.files.get(file)!, content)
+    // Öğelere ilk kez CSS ya da JS yazıldı.
+    else plan.create(join(after.dir, file), content)
   }
+  for (const [file, content] of before.files) if (!after.files.has(file)) plan.remove(join(after.dir, file), content)
   declare(plan, after, [])
   after.blocks.forEach((b, i) => {
     const previous = before.blocks[i]!.lines

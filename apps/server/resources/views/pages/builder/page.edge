@@ -76,7 +76,16 @@
               @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'drop()', 'aria-label': 'Bloğu sil', 'title': 'Bloğu sil', 'data-testid': 'page-drop' } })
               @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'at = ""; mark()', 'aria-label': 'Seçimi bırak', 'title': 'Seçimi bırak' } })
             </div>
-            @include('pages/builder/partials/_block')
+            @!component('ui::components/tabs', { model: 'pane', active: 'settings', variant: 'pill', tabs: [{ id: 'settings', label: 'Ayarlar' }, { id: 'style', label: 'Stil' }, { id: 'code', label: 'Kod' }] })
+            <div x-show="pane === 'settings'" style="display: grid; gap: 10px">
+              @include('pages/builder/partials/_block')
+            </div>
+            <div x-show="pane === 'style'" style="display: grid; gap: 10px" data-testid="page-style">
+              @include('pages/builder/partials/_style')
+            </div>
+            <div x-show="pane === 'code'" style="display: grid; gap: 10px" data-testid="page-code">
+              @include('pages/builder/partials/_code')
+            </div>
           </div>
         </template>
       </aside>

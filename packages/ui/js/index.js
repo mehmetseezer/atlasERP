@@ -30,6 +30,7 @@ import { registerListFactbox } from './components/list_factbox.js'
 import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
 import { registerLineRows } from './components/line_rows.js'
+import { installPageScripts } from './modules/page_scripts.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -68,5 +69,6 @@ registerLoadingStore(Alpine)
 // Document-level lifecycle
 installTurboHooks(Alpine)
 installSubmitGuard(Alpine)
+installPageScripts()
 
 Alpine.start()

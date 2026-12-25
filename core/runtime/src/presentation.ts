@@ -63,6 +63,7 @@ export class PresentationRegistry {
   readonly #navigation = new Map<string, RegisteredNavigation>()
   readonly #views = new Map<string, RegisteredViews>()
   readonly #icons = new Map<string, RegisteredIcon>()
+  readonly #roots = new Map<string, string>()
 
   /** Modül için HttpRegistry üretir; 'routes' kabiliyeti bildirilmemişse her kayıt reddedilir. */
   httpFor(manifest: ModuleManifest): HttpRegistry {
@@ -179,9 +180,18 @@ export class PresentationRegistry {
   /** Modülün kökünde icon.svg varsa kaydeder (isteğe bağlı). */
   registerIcon(manifest: ModuleManifest, moduleDir: string | undefined): void {
     if (!moduleDir) return
+    this.#roots.set(manifest.id, moduleDir)
     const path = join(moduleDir, 'icon.svg')
     if (!existsSync(path) || !statSync(path).isFile()) return
     this.#icons.set(manifest.id, Object.freeze({ owner: manifest.id, path }))
+  }
+
+  /** Tasarlanan sayfanın CSS ya da JS dosyası: <modül>/resources/pages/<sayfa>.css */
+  pageFile(owner: string, file: string): string | undefined {
+    const root = this.#roots.get(owner)
+    if (!root || !/^[a-z][a-z0-9-]*\.(css|js)$/.test(file)) return undefined
+    const path = join(root, 'resources/pages', file)
+    return existsSync(path) ? path : undefined
   }
 
   icon(owner: string): RegisteredIcon | undefined {
@@ -218,6 +228,7 @@ export class PresentationRegistry {
     for (const [id, item] of this.#navigation) if (item.owner === owner) this.#navigation.delete(id)
     this.#views.delete(owner)
     this.#icons.delete(owner)
+    this.#roots.delete(owner)
   }
 }
 

@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
-import { FieldSpecError, MAX_DEPTH, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
+import { FieldSpecError, MAX_DEPTH, PAGE_STYLES, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
 import { AuthorizationError } from '@atlas/kernel'
 import { buildPage, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
 import { atlasApplication } from './atlas_state.ts'
@@ -149,6 +149,7 @@ export function designState(l: ModuleLocation, id: string | undefined) {
     palette,
     groups: paletteGroups(),
     progressColors: PROGRESS_COLORS,
+    styles: PAGE_STYLES,
     colors: STAT_COLORS,
     maxDepth: MAX_DEPTH,
     sources: scan(l).map(({ id: source, label, fields }) => ({ id: source, label, fields })),
@@ -192,5 +193,5 @@ export async function drawCanvas(ctx: HttpContext, l: ModuleLocation) {
     return samples(s)
   }
   const data = Object.fromEntries(await Promise.all(resolved.sources.map(async (s) => [s.id, await load(s)] as const)))
-  return ctx.view.render('pages/builder/canvas', { nodes: buildPage(resolved.page, data).nodes, sampled })
+  return ctx.view.render('pages/builder/canvas', { nodes: buildPage(resolved.page, data).nodes, sampled, css: resolved.css, scope: `${l.module}.${resolved.input.id}` })
 }

@@ -239,6 +239,8 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     // Kaydın ve listenin kendi iznini denetler (record-panel ve list-views.e2e.test.ts)
     platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.hide')
     platformSignedIn.push('views.save', 'views.delete')
+    // Oturumsuz 404 verir (module-builder-pages.e2e.test.ts)
+    platformSignedIn.push('addon.page')
     // Yalnızca Bearer token (api-tokens.e2e.test.ts tokensız 401'i doğrular)
     platformSignedIn.push('api.me', 'api.command', 'api.query')
     const transmit = ['/__transmit/events', '/__transmit/subscribe', '/__transmit/unsubscribe']

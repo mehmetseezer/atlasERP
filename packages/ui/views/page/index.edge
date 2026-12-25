@@ -5,7 +5,17 @@
     groups: filtered ? [{ caption: 'Sayfa', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'page-form', variant: 'primary' }] }] : []
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: module }, { label: title }] })
-  <form id="page-form" method="GET" data-turbo="false">
+  @if(code && code.css)
+    <link rel="stylesheet" href="{{ code.css }}" />
+  @end
+  <form id="page-form" method="GET" data-turbo="false"
+    @if(code)
+      data-page="{{ code.scope }}"
+    @end
+    @if(code && code.js)
+      data-page-script="{{ code.js }}"
+    @end
+  >
     @!component('ui::page/nodes', { nodes: nodes })
   </form>
 @end

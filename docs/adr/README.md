@@ -20,5 +20,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0013](0013-dagitim-modeli.md) | Dağıtım modeli: müşteri başına ayrı kurulum | Kabul edildi |
 | [0014](0014-tasarlanan-sayfalarin-saklanmasi.md) | Tasarlanan sayfaların saklanması | Kabul edildi |
 | [0015](0015-uygulama-katmaninda-sdk.md) | Uygulama katmanında SDK ve kapsamlı tablo erişimi | Öneri |
+| [0016](0016-sayfa-ogelerinin-css-ve-js-kodu.md) | Sayfa öğelerinin CSS ve JS kodu | Kabul edildi |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.
