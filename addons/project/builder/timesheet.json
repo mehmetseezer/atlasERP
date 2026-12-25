@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "timesheet",
+  "plural": "timesheets",
+  "label": "Zaman kaydı",
+  "pluralLabel": "Zaman kayıtları",
+  "icon": "ti ti-clock",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "taskId",
+      "type": "relation",
+      "label": "Görev",
+      "target": "task"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "required": true,
+      "label": "Kişi",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "workDate",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "hours",
+      "type": "decimal",
+      "required": true,
+      "label": "Süre (saat)"
+    },
+    {
+      "name": "billable",
+      "type": "bool",
+      "label": "Faturalanabilir",
+      "default": "true"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "label": "Açıklama"
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "required": true,
+      "label": "Kaynak",
+      "default": "manual",
+      "options": [
+        {
+          "value": "manual",
+          "label": "Elle"
+        },
+        {
+          "value": "helpdesk",
+          "label": "Destek"
+        }
+      ]
+    },
+    {
+      "name": "billRate",
+      "type": "money",
+      "label": "Faturalanan saat ücreti"
+    },
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Fatura"
+    },
+    {
+      "name": "rejectReason",
+      "type": "text",
+      "label": "Ret nedeni"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "submitted",
+      "label": "Onayda"
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı"
+    },
+    {
+      "id": "invoiced",
+      "label": "Faturalandı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "submit",
+      "label": "Onaya gönder",
+      "from": [
+        "draft"
+      ],
+      "to": "submitted"
+    },
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "submitted"
+      ],
+      "to": "approved",
+      "group": "Onay"
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "submitted"
+      ],
+      "to": "draft",
+      "group": "Onay"
+    },
+    {
+      "id": "withdraw",
+      "label": "Geri çek",
+      "from": [
+        "submitted",
+        "approved"
+      ],
+      "to": "draft"
+    },
+    {
+      "id": "invoice",
+      "label": "Faturala",
+      "from": [
+        "approved"
+      ],
+      "to": "invoiced",
+      "group": "Fatura"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Zaman kayıtları"
+    },
+    {
+      "slot": "project.task-panel",
+      "input": "taskId",
+      "field": "taskId",
+      "title": "Zaman kayıtları"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "time",
+      "label": "Zaman raporu",
+      "date": "workDate",
+      "filters": [
+        "status",
+        "projectId",
+        "userId",
+        "billable"
+      ],
+      "groups": [
+        "userId",
+        "projectId",
+        "billable",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "hours"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "userId"
+  },
+  "customFields": true
+}

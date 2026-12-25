@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "name": "task",
+  "plural": "tasks",
+  "label": "Görev",
+  "pluralLabel": "Görevler",
+  "icon": "ti ti-checklist",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Görev no",
+      "pattern": "GRV-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Görev"
+    },
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "parentId",
+      "type": "relation",
+      "label": "Üst görev",
+      "target": "task"
+    },
+    {
+      "name": "statusId",
+      "type": "relation",
+      "label": "Durum",
+      "target": "task-status"
+    },
+    {
+      "name": "assigneeId",
+      "type": "relation",
+      "label": "Atanan",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "required": true,
+      "label": "Öncelik",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "plannedStart",
+      "type": "date",
+      "label": "Planlanan başlangıç"
+    },
+    {
+      "name": "plannedEnd",
+      "type": "date",
+      "label": "Termin"
+    },
+    {
+      "name": "estimateHours",
+      "type": "decimal",
+      "label": "Tahmini süre (saat)"
+    },
+    {
+      "name": "billable",
+      "type": "bool",
+      "label": "Faturalanabilir",
+      "default": "true"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Açıklama"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Görevler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Görev raporu",
+      "date": "plannedEnd",
+      "filters": [
+        "projectId",
+        "assigneeId",
+        "statusId",
+        "priority"
+      ],
+      "groups": [
+        "projectId",
+        "assigneeId",
+        "statusId",
+        "priority",
+        "month"
+      ],
+      "totals": [
+        "estimateHours"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Size yeni görev atandı"
+    },
+    {
+      "id": "reassigned",
+      "on": "change:assigneeId",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Görevin sorumlusu değişti"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "due",
+      "date": "plannedEnd",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Görevin termini yarın",
+      "days": 1
+    },
+    {
+      "id": "overdue",
+      "date": "plannedEnd",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Görevin termini geçti",
+      "days": -1
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "assigneeId"
+  },
+  "board": {
+    "by": "statusId",
+    "order": "sequence",
+    "fields": [
+      "projectId",
+      "plannedEnd",
+      "assigneeId"
+    ],
+    "label": "Görev panosu"
+  },
+  "calendar": {
+    "date": "plannedEnd",
+    "label": "Görev takvimi"
+  },
+  "customFields": true
+}

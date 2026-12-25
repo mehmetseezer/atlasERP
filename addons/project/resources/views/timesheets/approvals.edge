@@ -1,0 +1,47 @@
+{{-- Proje · Zaman onayı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Zaman onayı', active: true }],
+    groups: rows.length ? [{ caption: 'Onay', items: [{ text: 'Seçilenleri onayla', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'approval-form' }, ...(canReject ? [{ text: 'Seçilenleri reddet', icon: 'ti ti-x', type: 'submit', form: 'approval-form', attributes: { formaction: links.reject } }] : [])] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Zaman onayı', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman onayı' }], meta: [{ text: rows.length + ' kayıt bekliyor' }] })
+  @include('project::partials/_messages')
+  @if(rows.length)
+    <form id="approval-form" method="POST" action="{{ links.approve }}" data-turbo="false" x-data>
+      {{ csrfField() }}
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" x-on:change="$el.closest('form').querySelectorAll('input[name^=pick_]').forEach((c) => (c.checked = $el.checked))" /></th>
+          <th scope="col">Tarih</th>
+          <th scope="col">Kişi</th>
+          <th scope="col">Proje</th>
+          <th scope="col">Görev</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col" class="ax-num">Süre (saat)</th>
+          <th scope="col">Faturalanabilir</th>
+        @end
+        @each(r in rows)
+          <tr>
+            <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" name="pick_{{ r.id }}" value="1" aria-label="{{ r.cells[0] + ' ' + r.cells[1] }} seç" {{ r.checked ? html.attrs({ checked: true }) : '' }} /></td>
+            <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+            <td>{{ r.cells[1] }}</td>
+            <td>{{ r.cells[2] }}</td>
+            <td>{{ r.cells[3] }}</td>
+            <td>{{ r.cells[4] }}</td>
+            <td class="ax-num">{{ r.cells[5] }}</td>
+            <td>{{ r.cells[6] }}</td>
+          </tr>
+        @end
+      @end
+      @if(canReject)
+        <div style="max-width: 480px; margin-top: 16px">
+          @!component('ui::components/input', { name: 'rejectReason', label: 'Ret nedeni', value: rejectReason, error: err('rejectReason'), hint: 'Reddederken zorunlu; kaydın sahibine iletilir' })
+        </div>
+      @end
+    </form>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-checks', title: 'Onay bekleyen kayıt yok', description: 'Yöneticisi olduğunuz projelere yazılan zaman onaya gönderilince burada görünür.' })
+  @end
+@end

@@ -1,0 +1,57 @@
+{{-- Proje · Görev kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Görev' : 'Yeni görev', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(links.time ? [{ caption: 'Zaman', items: [{ text: 'Zaman yaz', icon: 'ti ti-clock', href: links.time }] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, figs: figs })
+  @end
+  @include('project::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Görev' })
+          @!component('ui::components/input', { name: 'number', label: 'Görev no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'name', label: 'Görev', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: values.projectId, error: err('projectId'), required: true, options: options.projectId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst görev', value: values.parentId, error: err('parentId'), options: options.parentId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'statusId', label: 'Durum', value: values.statusId, error: err('statusId'), hint: 'Boşsa projenin ilk durumu', options: options.statusId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'assigneeId', label: 'Atanan', value: values.assigneeId, error: err('assigneeId'), hint: 'Projenin ekibinden', options: options.assigneeId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Plan' })
+          @!component('ui::components/select', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), required: true, options: options.priority, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'plannedStart', label: 'Planlanan başlangıç', value: values.plannedStart, error: err('plannedStart'), disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'plannedEnd', label: 'Termin', value: values.plannedEnd, error: err('plannedEnd'), disabled: !editable })
+          @!component('ui::components/input', { name: 'estimateHours', label: 'Tahmini süre (saat)', value: values.estimateHours, error: err('estimateHours'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'billable', value: 'true', checked: values.billable === 'true', label: 'Faturalanabilir', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Açıklama', value: values.description, error: err('description'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

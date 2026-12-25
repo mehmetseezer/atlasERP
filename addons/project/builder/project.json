@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "name": "project",
+  "plural": "projects",
+  "label": "Proje",
+  "pluralLabel": "Projeler",
+  "icon": "ti ti-briefcase",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Proje kodu"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Proje adı"
+    },
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "label": "Müşteri",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "billingType",
+      "type": "select",
+      "required": true,
+      "label": "Sözleşme türü",
+      "default": "time_material",
+      "options": [
+        {
+          "value": "time_material",
+          "label": "Zaman ve malzeme"
+        },
+        {
+          "value": "fixed",
+          "label": "Sabit fiyat"
+        },
+        {
+          "value": "progress",
+          "label": "Hakediş"
+        },
+        {
+          "value": "internal",
+          "label": "İç proje"
+        }
+      ]
+    },
+    {
+      "name": "managerUserId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje yöneticisi",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "privacy",
+      "type": "select",
+      "required": true,
+      "label": "Kimler görür",
+      "default": "team",
+      "options": [
+        {
+          "value": "team",
+          "label": "Yalnızca ekip"
+        },
+        {
+          "value": "company",
+          "label": "Bütün şirket"
+        }
+      ]
+    },
+    {
+      "name": "startDate",
+      "type": "date",
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "endDate",
+      "type": "date",
+      "label": "Bitiş"
+    },
+    {
+      "name": "budgetHours",
+      "type": "decimal",
+      "label": "Bütçe (saat)"
+    },
+    {
+      "name": "budgetAmount",
+      "type": "money",
+      "label": "Bütçe (tutar)"
+    },
+    {
+      "name": "currencyCode",
+      "type": "select",
+      "required": true,
+      "label": "Para birimi",
+      "default": "TRY",
+      "options": [
+        {
+          "value": "TRY",
+          "label": "TRY"
+        },
+        {
+          "value": "USD",
+          "label": "USD"
+        },
+        {
+          "value": "EUR",
+          "label": "EUR"
+        },
+        {
+          "value": "GBP",
+          "label": "GBP"
+        }
+      ]
+    },
+    {
+      "name": "hourlyRate",
+      "type": "money",
+      "label": "Saat ücreti"
+    },
+    {
+      "name": "taxId",
+      "type": "relation",
+      "label": "Fatura vergisi",
+      "target": "base.tax"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Açıklama"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Hazırlık"
+    },
+    {
+      "id": "active",
+      "label": "Sürüyor",
+      "editable": true
+    },
+    {
+      "id": "on_hold",
+      "label": "Beklemede",
+      "editable": true
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "Başlat",
+      "from": [
+        "draft",
+        "on_hold"
+      ],
+      "to": "active"
+    },
+    {
+      "id": "hold",
+      "label": "Beklet",
+      "from": [
+        "active"
+      ],
+      "to": "on_hold"
+    },
+    {
+      "id": "close",
+      "label": "Projeyi kapat",
+      "from": [
+        "active",
+        "on_hold"
+      ],
+      "to": "done"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "draft",
+        "active",
+        "on_hold"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "partnerId",
+      "title": "Projeler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Proje raporu",
+      "date": "startDate",
+      "filters": [
+        "status",
+        "partnerId",
+        "billingType",
+        "managerUserId"
+      ],
+      "groups": [
+        "partnerId",
+        "managerUserId",
+        "billingType",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "budgetHours"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "project-created",
+      "on": "create",
+      "fields": [
+        "code",
+        "name",
+        "partnerId",
+        "managerUserId"
+      ]
+    },
+    {
+      "event": "project-closed",
+      "on": "close",
+      "fields": [
+        "code",
+        "partnerId"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "manager-assigned",
+      "on": "create",
+      "to": [
+        "managerUserId"
+      ],
+      "title": "Size yeni proje verildi"
+    },
+    {
+      "id": "manager-changed",
+      "on": "change:managerUserId",
+      "to": [
+        "managerUserId"
+      ],
+      "title": "Projenin yöneticisi değişti"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "ending",
+      "date": "endDate",
+      "to": [
+        "managerUserId"
+      ],
+      "title": "Projenin bitişine 7 gün kaldı",
+      "days": 7,
+      "states": [
+        "active"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "managerUserId"
+  },
+  "board": {
+    "by": "status",
+    "fields": [
+      "partnerId",
+      "managerUserId",
+      "endDate"
+    ],
+    "states": [
+      "draft",
+      "active",
+      "on_hold"
+    ],
+    "label": "Proje panosu"
+  },
+  "customFields": true
+}

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "member",
+  "plural": "members",
+  "label": "Ekip üyesi",
+  "pluralLabel": "Ekip ve ücretler",
+  "icon": "ti ti-users",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "required": true,
+      "label": "Kullanıcı",
+      "target": "base.user"
+    },
+    {
+      "name": "role",
+      "type": "text",
+      "label": "Projedeki görevi"
+    },
+    {
+      "name": "billRate",
+      "type": "money",
+      "label": "Fatura saat ücreti"
+    },
+    {
+      "name": "costRate",
+      "type": "money",
+      "label": "Saatlik maliyet"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Ekip"
+    }
+  ],
+  "notifies": [
+    {
+      "id": "added",
+      "on": "create",
+      "to": [
+        "userId"
+      ],
+      "title": "Bir proje ekibine eklendiniz"
+    }
+  ],
+  "timeline": true
+}

@@ -1,0 +1,125 @@
+{
+  "id": "project",
+  "name": "Proje",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0"
+    },
+    "optional": {
+      "finance": ">=0.1.0 <2.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events",
+    "jobs"
+  ],
+  "data": {
+    "tablePrefix": "project_",
+    "tables": [
+      {
+        "name": "project_settings",
+        "scope": "company"
+      },
+      {
+        "name": "project_projects",
+        "scope": "company"
+      },
+      {
+        "name": "project_members",
+        "scope": "company"
+      },
+      {
+        "name": "project_task_statuses",
+        "scope": "company"
+      },
+      {
+        "name": "project_tasks",
+        "scope": "company"
+      },
+      {
+        "name": "project_timesheets",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "project.project-created.v1",
+        "realtime": false
+      },
+      {
+        "name": "project.project-closed.v1",
+        "realtime": false
+      },
+      {
+        "name": "project.task-done.v1",
+        "realtime": false
+      },
+      {
+        "name": "project.timesheet-approved.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "finance.invoice-cancelled.v1",
+      "finance.invoice-draft-deleted.v1"
+    ]
+  },
+  "permissions": [
+    "project.workspace.read",
+    "project.settings.manage",
+    "project.project.read",
+    "project.project.create",
+    "project.project.update",
+    "project.project.delete",
+    "project.project.start",
+    "project.project.hold",
+    "project.project.close",
+    "project.project.cancel",
+    "project.project.export",
+    "project.project.report",
+    "project.project.read-all",
+    "project.member.read",
+    "project.member.create",
+    "project.member.update",
+    "project.member.delete",
+    "project.task-status.read",
+    "project.task-status.create",
+    "project.task-status.update",
+    "project.task-status.delete",
+    "project.task.read",
+    "project.task.create",
+    "project.task.update",
+    "project.task.delete",
+    "project.task.export",
+    "project.task.report",
+    "project.task.read-all",
+    "project.timesheet.read",
+    "project.timesheet.create",
+    "project.timesheet.update",
+    "project.timesheet.delete",
+    "project.timesheet.submit",
+    "project.timesheet.approve",
+    "project.timesheet.reject",
+    "project.timesheet.withdraw",
+    "project.timesheet.invoice",
+    "project.timesheet.export",
+    "project.timesheet.report",
+    "project.timesheet.read-all",
+    "project.cost.read",
+    "project.overview-page.read"
+  ]
+}

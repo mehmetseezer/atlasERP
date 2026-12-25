@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "id": "overview",
+  "title": "Proje özeti",
+  "icon": "ti ti-layout-dashboard",
+  "blocks": [
+    {
+      "type": "section",
+      "columns": 4,
+      "blocks": [
+        {
+          "type": "stat-card",
+          "source": "project",
+          "title": "Süren proje",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "active"
+              ]
+            }
+          ],
+          "icon": "ti ti-briefcase",
+          "color": "emerald"
+        },
+        {
+          "type": "stat-card",
+          "source": "project",
+          "title": "Bekleyen proje",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "on_hold"
+              ]
+            }
+          ],
+          "icon": "ti ti-player-pause",
+          "color": "amber"
+        },
+        {
+          "type": "stat-card",
+          "source": "timesheet",
+          "title": "Onay bekleyen zaman kaydı",
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "submitted"
+              ]
+            }
+          ],
+          "icon": "ti ti-hourglass"
+        },
+        {
+          "type": "stat-card",
+          "source": "task",
+          "title": "Bu ay termini olan görev",
+          "where": [
+            {
+              "field": "plannedEnd",
+              "is": "month"
+            }
+          ],
+          "icon": "ti ti-calendar"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "chart",
+          "source": "task",
+          "title": "Duruma göre görev",
+          "group": "statusId"
+        },
+        {
+          "type": "data-table",
+          "source": "task",
+          "title": "Termini bu ay olan görevler",
+          "columns": [
+            "number",
+            "name",
+            "projectId",
+            "statusId",
+            "plannedEnd"
+          ],
+          "sort": "plannedEnd",
+          "limit": 8,
+          "where": [
+            {
+              "field": "plannedEnd",
+              "is": "month"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "columns": 2,
+      "blocks": [
+        {
+          "type": "data-table",
+          "source": "timesheet",
+          "title": "Onay bekleyen zaman",
+          "columns": [
+            "projectId",
+            "userId",
+            "workDate",
+            "hours"
+          ],
+          "sort": "workDate",
+          "limit": 8,
+          "where": [
+            {
+              "field": "status",
+              "is": "in",
+              "values": [
+                "submitted"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "data-table",
+          "source": "project",
+          "title": "Bu ay biten projeler",
+          "columns": [
+            "code",
+            "name",
+            "managerUserId",
+            "endDate"
+          ],
+          "sort": "endDate",
+          "limit": 8,
+          "where": [
+            {
+              "field": "endDate",
+              "is": "month"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

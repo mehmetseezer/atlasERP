@@ -90,6 +90,10 @@
         "realtime": true
       },
       {
+        "name": "finance.invoice-draft-deleted.v1",
+        "realtime": false
+      },
+      {
         "name": "finance.payment-posted.v1",
         "realtime": true
       },

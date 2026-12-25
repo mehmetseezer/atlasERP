@@ -52,6 +52,7 @@ import {
   GetVendorBill,
   GetVendorSourceReturn,
   InvoiceCancelledV1,
+  InvoiceDraftDeletedV1,
   InvoiceNumbering,
   InvoicePostedV1,
   ListInvoices,
@@ -1456,6 +1457,10 @@ function sideCommands(
       await deps.t.invoiceTaxes.delete({ invoice_id: r.id })
       await deps.t.installments.delete({ invoice_id: r.id })
       await deps.t.invoices.delete({ id: r.id })
+      ctx.publish(InvoiceDraftDeletedV1, {
+        invoiceId: r.id,
+        source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
+      })
       ctx.audit.resource(INVOICE_RESOURCE, r.id, { status: { before: r.status } })
     },
   }

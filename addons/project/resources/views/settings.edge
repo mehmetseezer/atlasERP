@@ -1,0 +1,24 @@
+{{-- Proje · Proje ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Proje ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Proje ayarları', breadcrumbs: [{ label: 'Proje' }, { label: 'Proje ayarları' }] })
+  @include('project::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Proje ayarları' })
+          @!component('ui::components/select', { name: 'timeUnit', label: 'Zaman kaydı birimi', value: values.timeUnit, error: err('timeUnit'), required: true, options: options.timeUnit, disabled: !editable })
+          @!component('ui::components/input', { name: 'dailyLimit', label: 'Kişi başına günlük üst sınır (saat)', value: values.dailyLimit, error: err('dailyLimit'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'requireApproval', value: 'true', checked: values.requireApproval === 'true', label: 'Zaman kaydı onay ister', disabled: !editable })
+          @!component('ui::components/input', { name: 'budgetAlert', label: 'Bütçe uyarısı (yüzde)', value: values.budgetAlert, error: err('budgetAlert'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -118,6 +118,7 @@ Modül seçicide **Finans** adıyla görünür.
 | Komut | `CloseCashDay(cashboxId, date, counted, note?)` | gün sonu sayımı |
 | Olay | `finance.invoice-posted.v1` | fatura, yön, tür, cari, satırlar (kaynak satır, miktar, tutar, vergi), vergi dökümü, toplamlar, kur |
 | Olay | `finance.invoice-cancelled.v1` | fatura, kaynak |
+| Olay | `finance.invoice-draft-deleted.v1` | silinen taslak ve kaynağı; project zaman kayıtlarını yeniden faturalanabilir yapar |
 | Olay | `finance.payment-posted.v1` | ödeme/tahsilat, yöntem, kasa/banka, kapatılan faturalar |
 | Olay | `finance.payment-cancelled.v1` | |
 | Olay | `finance.cash-entry-posted.v1`, `finance.bank-transfer-posted.v1` | kasa ve banka hareketleri |
