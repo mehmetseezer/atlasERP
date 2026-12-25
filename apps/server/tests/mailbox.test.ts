@@ -132,4 +132,24 @@ describe('parseIncoming', () => {
     expect(await automatic('Precedence: list', 'List-ID: <destek.acme.test>')).toBe(false)
     expect((await parseIncoming(1, eml(['From: MAILER-DAEMON@acme.test']))).automatic).toBe(true)
   })
+
+  it('yalnız HTML ileti ve kırpılmış ek okunur', async () => {
+    const html = await parseIncoming(1, letter(1, ['Content-Type: text/html; charset=utf-8']))
+    expect(html.text).toBe('Govde 1')
+    const cut = await parseIncoming(1, eml(['From: a@x.test', 'Content-Type: multipart/mixed; boundary=s'], '--s\r\nContent-Type: text/plain\r\n\r\nmetin\r\n--s\r\nContent-Type: application/pdf; name=a.pdf\r\nContent-Disposition: attachment; filename=a.pdf\r\nContent-Transfer-Encoding: base64\r\n\r\nAAAA'))
+    expect(cut).toMatchObject({ text: 'metin', attachments: ['a.pdf'] })
+  })
+
+  it('aşırı iç içe ileti okumayı durdurmaz; başlıkları alınır', async () => {
+    const depth = 400
+    const nested = Array.from({ length: depth }, (_, i) => `--b${i}\r\nContent-Type: multipart/mixed; boundary=b${i + 1}\r\n\r\n`).join('')
+    const mail = await parseIncoming(1, letter(9, ['Content-Type: multipart/mixed; boundary=b0', '', nested]))
+    expect(mail).toMatchObject({ messageId: '<m9@musteri.test>', fromAddress: 'ayse@musteri.test', subject: 'Konu 9', text: '(ileti okunamadı; posta kutusunda açın)' })
+  })
+
+  it('kötü niyetli iç içe HTML makul sürede okunur', async () => {
+    const started = Date.now()
+    await parseIncoming(1, eml(['From: a@x.test', 'Content-Type: text/html'], '<div>'.repeat(200_000)))
+    expect(Date.now() - started).toBeLessThan(3000)
+  })
 })

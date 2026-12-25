@@ -1,9 +1,9 @@
 /**
  * IMAP posta kutusu okuyucusu (L5 composition root). Core yalnızca MailboxReader portunu bilir; imapflow ve
- * mailparser bağımlılığı burada kalır. Kutu salt okunur açılır: iletiler okundu işaretlenmez, silinmez.
+ * postal-mime bağımlılığı burada kalır. Kutu salt okunur açılır: iletiler okundu işaretlenmez, silinmez.
  */
 import { ImapFlow } from 'imapflow'
-import { simpleParser, type ParsedMail } from 'mailparser'
+import PostalMime, { type Email } from 'postal-mime'
 import type { IncomingMail, MailboxAccount, MailboxBatch, MailboxCursor } from '@atlas/sdk'
 import type { MailboxReader } from '@atlas/core-services'
 
@@ -12,29 +12,44 @@ const BATCH = 50
 /** İletinin okunan en çok baytı: gövde baştadır, büyük eklerin tamamı indirilmez. */
 const MAX_BYTES = 1024 * 1024
 
+const MAX_HEADERS = 64 * 1024
+
 const TAG = /<[^<>\s]+>/g
-const tags = (value: string | readonly string[] | undefined): string[] =>
-  value === undefined ? [] : (typeof value === 'string' ? [value] : value).flatMap((v) => v.match(TAG) ?? [])
+const tags = (value: string | undefined): string[] => value?.match(TAG) ?? []
 
 /**
- * mailparser, ekli iletinin yalnız HTML olan gövdesini metne çevirmez (multipart/mixed). Gövde tek başına bir
- * ileti gibi yeniden ayrıştırılınca aynı dönüşümden geçer.
+ * postal-mime yalnız HTML olan gövdeyi metne çevirmez; düz metinle yan yana gelen HTML parçayı çevirir. Gövde boş
+ * bir metin parçasının yanına konup yeniden ayrıştırılınca aynı dönüşümden geçer.
  */
-async function textOf(mail: ParsedMail): Promise<string> {
+async function textOf(mail: Email): Promise<string> {
   if (mail.text?.trim() || !mail.html) return mail.text ?? ''
-  return (await simpleParser(`Content-Type: text/html; charset=utf-8\r\n\r\n${mail.html}`, { skipImageLinks: true })).text ?? ''
+  const part = (type: string, body: string) => `--b\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${body}\r\n`
+  const html = Buffer.from(mail.html).toString('base64').replace(/.{76}/g, '$&\r\n')
+  return (await PostalMime.parse(`Content-Type: multipart/mixed; boundary=b\r\n\r\n${part('text/plain', '')}${part('text/html', html)}--b--\r\n`)).text ?? ''
+}
+
+const UNREADABLE = '(ileti okunamadı; posta kutusunda açın)'
+
+/** Ayrıştırıcının sınırlarını aşan (aşırı iç içe) ileti kutuyu tıkamaz: yalnızca başlıkları okunur. */
+async function parse(source: Buffer): Promise<{ readonly mail: Email; readonly text: string }> {
+  try {
+    const mail = await PostalMime.parse(source)
+    return { mail, text: await textOf(mail) }
+  } catch {
+    const end = source.indexOf('\r\n\r\n')
+    const lines = source.subarray(0, end < 0 ? 0 : Math.min(end, MAX_HEADERS)).toString('latin1').split(/\r\n(?![ \t])/)
+    const kept = lines.filter((l) => /^(message-id|in-reply-to|references|from|subject|auto-submitted|precedence|x-autoreply):/i.test(l))
+    return { mail: await PostalMime.parse(Buffer.from(`${kept.join('\r\n')}\r\n\r\n`, 'latin1')), text: UNREADABLE }
+  }
 }
 
 /** Ham iletiyi (RFC 822) sadeleştirir. */
 export async function parseIncoming(uid: number, source: Buffer): Promise<IncomingMail> {
-  const mail = await simpleParser(source, { skipImageLinks: true, skipTextToHtml: true })
-  const header = (name: string) => {
-    const value = mail.headers.get(name)
-    return typeof value === 'string' ? value.trim().toLowerCase() : ''
-  }
-  const from = mail.from?.value[0]
+  const { mail, text } = await parse(source)
+  const header = (name: string) => mail.headers.find((h) => h.key === name)?.value.trim().toLowerCase()
+  const from = mail.from?.group ? mail.from.group[0] : mail.from
   const fromAddress = (from?.address ?? '').trim().toLowerCase()
-  const submitted = header('auto-submitted')
+  const submitted = header('auto-submitted') ?? ''
   return {
     uid,
     messageId: tags(mail.messageId)[0] ?? '',
@@ -43,15 +58,15 @@ export async function parseIncoming(uid: number, source: Buffer): Promise<Incomi
     fromAddress,
     fromName: (from?.name ?? '').trim(),
     subject: (mail.subject ?? '').replace(/\s+/g, ' ').trim(),
-    text: (await textOf(mail)).replace(/\r\n/g, '\n').trim(),
+    text: text.replace(/\r\n/g, '\n').trim(),
     attachments: mail.attachments.map((a) => a.filename ?? 'adsız dosya'),
     automatic:
       !fromAddress ||
       /^(mailer-daemon|postmaster)@/.test(fromAddress) ||
       (submitted !== '' && submitted !== 'no') ||
       // "list" ve List-ID sayılmaz: destek adresi bir posta grubuysa her iletide bulunur
-      /^(bulk|junk|auto_reply)$/.test(header('precedence')) ||
-      mail.headers.has('x-autoreply'),
+      /^(bulk|junk|auto_reply)$/.test(header('precedence') ?? '') ||
+      header('x-autoreply') !== undefined,
   }
 }
 
