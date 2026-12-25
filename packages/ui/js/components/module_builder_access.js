@@ -53,7 +53,7 @@ export const accessMethods = {
   callSources(leaf) {
     const inList = leaf.path.includes('[]')
     const pick = (list, prefix, title) =>
-      list.filter((f) => f.name && fits(kindOf(f.type), leaf.kind)).map((f) => ({ value: `${prefix}:${f.key}`, label: `${title}: ${f.label || f.name}` }))
+      list.filter((f) => f.name && f.type !== 'secret' && fits(kindOf(f.type), leaf.kind)).map((f) => ({ value: `${prefix}:${f.key}`, label: `${title}: ${f.label || f.name}` }))
     const text = leaf.kind === 'string'
     const extra = (list) => (text ? list.map(([name, label]) => ({ value: `name:${name}`, label })) : [])
     return [
@@ -144,7 +144,7 @@ export const accessMethods = {
   suggest(leaf) {
     const inList = leaf.path.includes('[]')
     const name = words(leaf.path.replace('[]', '')).at(-1)
-    const field = (inList ? this.lineFields : this.fields).find((f) => f.name === name && fits(kindOf(f.type), leaf.kind))
+    const field = (inList ? this.lineFields : this.fields).find((f) => f.name === name && f.type !== 'secret' && fits(kindOf(f.type), leaf.kind))
     return field ? { source: `${inList ? 'line' : 'field'}:${field.key}`, text: '' } : emptyValue()
   },
   /** Satırsız kayıt, satırlı belge açan komutu çağırıyor */
@@ -212,7 +212,7 @@ export const accessMethods = {
     return this.inputsOf(kind, name).find((x) => x.path === path)?.values || []
   },
   settableFields(l) {
-    return this.fields.filter((f) => f.type !== 'number' && (f.type !== 'code' || l.action === 'create'))
+    return this.fields.filter((f) => !['number', 'secret'].includes(f.type) && (f.type !== 'code' || l.action === 'create'))
   },
   matchFields() {
     return this.fields.filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type))

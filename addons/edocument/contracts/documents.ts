@@ -81,6 +81,7 @@ export type InvoicePlanDto =
   /** e-Belge kapsamı dışında: finans serisinden numara alır, gerekçesiyle */
   | { readonly outcome: 'unsupported'; readonly reason: string }
   /** Kesinleştirme engellenir: önce bu eksikler giderilmeli */
+  /** `taxpayerToCheck`: mükellef sorgusu bekleyen carinin kimliği */
   | { readonly outcome: 'blocked'; readonly issues: readonly string[]; readonly taxpayerToCheck: string }
   | {
       readonly outcome: 'document'

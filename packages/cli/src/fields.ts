@@ -5,9 +5,10 @@
  * `kind:select(standard=Standart|cold=Soğuk hava)!=Tür,partnerId:relation(contacts.partner)=Cari`
  * Etiketten önceki `~değer` yeni kayıt formunun varsayılanıdır: `active:bool~true=Etkin`, `openedOn:date~today`.
  * `no:number(TL-{YYYY}-{SEQ:5})=Belge no` numarayı kayıt açılırken seriden alır; elle girilmez.
+ * `nationalId:secret(tckn)=TCKN` şifreli saklanır, maskeli görünür; biçim tckn, iban ya da text'tir (ADR-0017).
  * `!` zorunlu demektir. Tür eşlemesi migration, satır türü, DTO, doğrulama ve form bileşenini belirler.
  */
-import { compareDecimals } from '@atlas/sdk'
+import { compareDecimals, SECRET_FORMATS, type SecretFormat } from '@atlas/sdk'
 import { CAMEL, column, KEBAB, labelProblem, q, upperFirst } from './naming.ts'
 
 export const FIELD_TYPES = [
@@ -22,6 +23,7 @@ export const FIELD_TYPES = [
   'select',
   'relation',
   'number',
+  'secret',
 ] as const
 export type FieldType = (typeof FIELD_TYPES)[number]
 
@@ -52,6 +54,8 @@ export interface Field {
   readonly copyFrom?: string
   /** Yalnızca number: numara serisi biçimi */
   readonly pattern?: string
+  /** Yalnızca secret: denetimi ve maskeyi belirler */
+  readonly format?: SecretFormat
   /** Değerini sistem yazar (düğme, olay, elle yazılan kod): formda okunur, komut girdisinde yoktur */
   readonly readOnly?: boolean
   /** Yalnızca int, decimal, money: noktalı metin, sınırlar dahil */
@@ -146,7 +150,7 @@ function checkRange(at: string, f: Field): void {
 
 function checkReadOnly(at: string, f: Field): void {
   if (!f.readOnly) return
-  if (f.type === 'number' || f.type === 'code') throw new FieldSpecError(`${at}: ${f.type} alanı salt okunur işaretlenmez`)
+  if (['number', 'code', 'secret'].includes(f.type)) throw new FieldSpecError(`${at}: ${f.type} alanı salt okunur işaretlenmez`)
   if (f.required) throw new FieldSpecError(`${at}: salt okunur alan zorunlu olamaz (kullanıcı dolduramaz)`)
   if (f.copyFrom) throw new FieldSpecError(`${at}: salt okunur alan bağlı kayıttan kopyalanmaz; bağlı bilgi (lookups) kullanın`)
   if (f.default === 'today' || f.default === ME) throw new FieldSpecError(`${at}: salt okunur alanın varsayılanı sabit bir değer olmalı`)
@@ -179,11 +183,22 @@ export const ME = 'me'
 function checkDefault(at: string, f: Field): void {
   if (f.default === undefined) return
   if (f.default === ME && isUser(f)) return
-  if (f.type === 'relation' || f.type === 'number')
+  if (f.type === 'relation' || f.type === 'number' || f.type === 'secret')
     throw new FieldSpecError(`${at}: ${f.type} alanı varsayılan değer almaz${f.type === 'relation' ? ' (kullanıcı bağlantısında yalnızca "me")' : ''}`)
   if (f.type === 'date' && f.default === 'today') return
   const problem = valueProblem(f, f.default)
   if (problem) throw new FieldSpecError(`${at}: varsayılan değer "${f.default}" uygun değil (${problem})`)
+}
+
+function checkFormat(at: string, format: string | undefined): SecretFormat {
+  const found = SECRET_FORMATS.find((x) => x === format?.trim())
+  if (!found) throw new FieldSpecError(`${at}: biçim ${SECRET_FORMATS.join(', ')} olmalı (örnek: secret(tckn))`)
+  return found
+}
+
+/** Gizli değer olaya, başka modülün komutuna ya da düğme kutusuna taşınmaz; kayıt kimliği taşınır. */
+export function refuseSecret(at: string, f: Pick<Field, 'name' | 'type'> | undefined): void {
+  if (f?.type === 'secret') throw new FieldSpecError(`${at}: gizli "${f.name}" alanı burada kullanılamaz`)
 }
 
 const PATTERN = /^(?:[A-Za-z0-9/_-]|\{YYYY\}|\{YY\}|\{MM\}|\{SEQ(?::[1-9])?\})+$/
@@ -236,6 +251,8 @@ export interface FieldInput {
   /** relation hedefi: warehouse ya da contacts.partner */
   readonly target?: string
   readonly pattern?: string
+  /** secret biçimi: tckn, iban, text */
+  readonly format?: string
   readonly copyFrom?: string
   readonly readOnly?: boolean
   readonly min?: string
@@ -289,6 +306,8 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
     if (out.some((f) => f.name === name)) throw new FieldSpecError(`"${name}": iki kez tanımlanmış`)
     if (!rules.record && (type === 'number' || input.default !== undefined))
       throw new FieldSpecError(`${at}: numara serisi ve varsayılan değer yalnızca kayıt türü alanlarında kullanılır`)
+    if (!rules.record && type === 'secret')
+      throw new FieldSpecError(`${at}: gizli alan yalnızca kayıt türü alanlarında kullanılır`)
     checkLabel(at, input.label)
     const field: Field = {
       name,
@@ -299,6 +318,7 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
       ...(type === 'select' ? { options: checkOptions(at, input.options) } : {}),
       ...(type === 'relation' ? { target: checkTarget(at, input.target) } : {}),
       ...(type === 'number' ? { pattern: checkPattern(at, input.pattern) } : {}),
+      ...(type === 'secret' ? { format: checkFormat(at, input.format) } : {}),
       ...(input.default !== undefined ? { default: input.default.trim() } : {}),
       ...(input.copyFrom ? { copyFrom: input.copyFrom.trim() } : {}),
       ...(input.readOnly ? { readOnly: true } : {}),
@@ -308,7 +328,8 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
         ? { showWhen: { field: input.showWhen.field, values: [...new Set(input.showWhen.values)], ...(input.showWhen.required ? { required: true } : {}) } }
         : {}),
     }
-    if (out.some((f) => f.column === field.column))
+    const taken = (f: Field) => [f.column, indexColumn(f)]
+    if (out.some((f) => taken(f).some((c) => c && taken(field).includes(c))))
       throw new FieldSpecError(`"${name}": kolon adı (${field.column}) başka bir alanla çakışıyor`)
     checkRange(at, field)
     checkReadOnly(at, field)
@@ -331,7 +352,7 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
     const m = /^([^:=!(]+):([a-z]+)(!?)(?:~([^=]*))?(?:=(.+))?$/s.exec(head)
     if (!m) throw new FieldSpecError(`"${raw}": ad:tür[!][~varsayılan][=Etiket] biçiminde olmalı`)
     const [, name = '', type = '', bang, fallback, label] = m
-    if (arg !== undefined && !['select', 'relation', 'number'].includes(type))
+    if (arg !== undefined && !['select', 'relation', 'number', 'secret'].includes(type))
       throw new FieldSpecError(`"${raw}": ${type} türü parantez almaz`)
     const options = (arg ?? '')
       .split('|')
@@ -350,6 +371,7 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
       ...(type === 'select' ? { options } : {}),
       ...(type === 'relation' && arg !== undefined ? { target: arg } : {}),
       ...(type === 'number' && arg !== undefined ? { pattern: arg } : {}),
+      ...(type === 'secret' && arg !== undefined ? { format: arg } : {}),
     }
   })
   return buildFields(inputs, rules)
@@ -384,6 +406,7 @@ export function sqlColumn(f: Field): string {
     case 'text':
     case 'code':
     case 'textarea':
+    case 'secret':
       return `${f.column} TEXT NOT NULL DEFAULT ''`
     case 'bool':
       return `${f.column} INTEGER NOT NULL DEFAULT 0`
@@ -394,6 +417,9 @@ export function sqlColumn(f: Field): string {
       return f.required ? `${f.column} TEXT NOT NULL` : `${f.column} TEXT`
   }
 }
+
+/** Gizli alanın tam eşitlik araması için kör indeks kolonu; serbest metin aranmaz. */
+export const indexColumn = (f: Field) => (f.type === 'secret' && f.format !== 'text' ? `${f.column}_index` : undefined)
 
 /** Satır (DB) türü */
 export function rowType(f: Field): string {
@@ -420,5 +446,5 @@ export function inputType(f: Field, selectType = unionType(f)): string {
   return 'string'
 }
 
-export const isTextual = (f: Field) => f.type === 'text' || f.type === 'code' || f.type === 'textarea'
+export const isTextual = (f: Field) => f.type === 'text' || f.type === 'code' || f.type === 'textarea' || f.type === 'secret'
 export const isNumeric = (f: Pick<Field, 'type'>) => f.type === 'int' || f.type === 'decimal' || f.type === 'money'

@@ -13,11 +13,11 @@ import type {
 
 export function edocumentTables(data: RegisterContext['data']): EDocumentTables {
   return {
-    documents: data.table<DocumentRow>('edocument_documents'),
-    contents: data.table<ContentRow>('edocument_contents'),
+    documents: data.table<DocumentRow>('edocument_documents', { sealed: { receiver_vkn: { index: 'receiver_vkn_index' } } }),
+    contents: data.table<ContentRow>('edocument_contents', { sealed: { xml: {} } }),
     log: data.table<StatusLogRow>('edocument_status_log'),
     series: data.table<SeriesRow>('edocument_series'),
-    taxpayers: data.table<TaxpayerRow>('edocument_taxpayers'),
+    taxpayers: data.table<TaxpayerRow>('edocument_taxpayers', { sealed: { vkn: { index: 'vkn_index' } } }),
     providers: data.table<ProviderRow>('edocument_providers'),
     settings: data.table<SettingsRow>('edocument_settings'),
     // atlas:tables

@@ -241,7 +241,7 @@ export function reportController(c: EntityContext): string {
     ...c.features.measures.map((m) => ({ ...m, on: true })),
   ].map((f) => {
     const digits = f.type === 'money' ? ', digits: 2' : ['decimal', 'int'].includes(f.type) ? ', digits: 0' : ''
-    const text = ['text', 'code', 'textarea', 'number'].includes(f.type) || totals.some((t) => t.name === f.name) || ('required' in f && f.required && ['money', 'decimal'].includes(f.type)) ? (['int', 'bool', 'select', 'relation', 'date'].includes(f.type) ? value(f) : `d.${f.name}`) : value(f)
+    const text = ['text', 'code', 'textarea', 'number', 'secret'].includes(f.type) || totals.some((t) => t.name === f.name) || ('required' in f && f.required && ['money', 'decimal'].includes(f.type)) ? (['int', 'bool', 'select', 'relation', 'date'].includes(f.type) ? value(f) : `d.${f.name}`) : value(f)
     return `  { label: ${q(f.label)}, listed: ${f.on}${digits}, text: (d) => ${text} },`
   })
   if (c.machine) columns.push(`  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },`)

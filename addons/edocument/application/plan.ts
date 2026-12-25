@@ -135,8 +135,8 @@ export async function planInvoice(deps: EDocumentDeps, ctx: { now(): Date }, inv
   if (use.efatura && receiver.countryCode === 'TR' && /^\d{10,11}$/.test(party.taxId)) {
     const t = await deps.t.taxpayers.findOne({ vkn: party.taxId })
     if (!t?.checked_at) {
-      taxpayerToCheck = party.taxId
-      issues.push(`Alıcının (${party.taxId}) e-Fatura kullanıcısı olup olmadığı henüz sorgulanmadı; mükellef sorgusu bitince yeniden deneyin.`)
+      taxpayerToCheck = receiver.id
+      issues.push(`Alıcının e-Fatura kullanıcısı olup olmadığı henüz sorgulanmadı; mükellef sorgusu bitince yeniden deneyin.`)
     } else {
       isUser = t.is_efatura === 1 && (!t.efatura_since || t.efatura_since <= inv.invoiceDate)
       alias = (JSON.parse(t.aliases) as string[])[0] ?? ''

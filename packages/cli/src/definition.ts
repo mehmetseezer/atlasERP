@@ -4,7 +4,7 @@
  * Biçim denetimi burada, alan ve durum kuralları buildFields ve buildMachine içindedir.
  */
 import type { AccessInput } from './access.ts'
-import { buildFields, checkLabel, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
+import { buildFields, checkLabel, FieldSpecError, refuseSecret, valueProblem, type Field, type FieldInput } from './fields.ts'
 import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
@@ -94,6 +94,7 @@ function checkFieldShapes(fields: unknown, at = 'fields') {
       'options?': 'array',
       'target?': 'string',
       'pattern?': 'string',
+      'format?': 'string',
       'copyFrom?': 'string',
       'readOnly?': 'boolean',
       'min?': 'string',
@@ -295,6 +296,8 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   for (const t of machine?.transitions ?? []) checkAsk(d, t, fields)
   if (machine && fields.some((f) => f.name === 'status'))
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
+  if (fields.some((f) => f.type === 'secret') && machine?.transitions.some((t) => t.id === 'reveal'))
+    throw new FieldSpecError('"reveal": gizli alanı gösteren düğmenin izni ve adresi bu adı kullanır; düğmenin kodunu değiştirin')
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
   const lines = d.lines ? buildLines(d.lines, camel(d.name), fields) : undefined
   if (!lines && machine?.transitions.some((t) => t.requireLines))
@@ -316,6 +319,7 @@ function checkAsk(d: EntityDefinition, t: Machine['transitions'][number], fields
     if (!f) throw new FieldSpecError(`${at}: alan yok`)
     if (seen.has(name)) throw new FieldSpecError(`${at}: iki kez eklenmiş`)
     seen.add(name)
+    refuseSecret(at, f)
     if (f.type === 'number' || f.type === 'code') throw new FieldSpecError(`${at}: ${f.type} alanı düğmeyle değiştirilemez`)
     if (f.showWhen) throw new FieldSpecError(`${at}: koşullu alan sorulamaz; kayıt düzenlenince silinebilir`)
     if (f.target && !f.target.module && f.target.entity === d.name) throw new FieldSpecError(`${at}: kaydın kendisine bağlantı sorulamaz`)
@@ -334,6 +338,7 @@ function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
     for (const [name, value] of Object.entries(seed)) {
       const f = fields.find((x) => x.name === name)
       if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
+      refuseSecret(at, f)
       if (f.readOnly) throw new FieldSpecError(`${at}: salt okunur "${name}" alanı hazır kayıtta verilemez`)
       if (f.type === 'relation' || f.type === 'number')
         throw new FieldSpecError(`${at}: ${f.type} alanı (${name}) hazır kayıtta verilemez`)
@@ -367,6 +372,7 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.options ? { options: f.options } : {}),
   ...(f.target ? { target: [f.target.module, f.target.entity].filter(Boolean).join('.') } : {}),
   ...(f.pattern ? { pattern: f.pattern } : {}),
+  ...(f.format ? { format: f.format } : {}),
   ...(f.copyFrom ? { copyFrom: f.copyFrom } : {}),
   ...(f.readOnly ? { readOnly: true } : {}),
   ...(f.min !== undefined ? { min: f.min } : {}),

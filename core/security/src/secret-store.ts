@@ -135,6 +135,15 @@ export class ProtectionProvider {
     return protectionFor(owner, this.#secrets, this.#cipher)
   }
 
+  /**
+   * Tekrar koruması için saklanan command sonuçları: sonuç, kaydın açık hâlini (TCKN, IBAN) taşıyabilir.
+   * Anahtar yapılandırılmamışsa sonuç olduğu gibi saklanır.
+   */
+  readonly results = {
+    seal: (value: string, field: string) => (this.#cipher.configured ? this.#cipher.encrypt(value, `result:${field}`) : value),
+    open: (value: string, field: string) => (this.#cipher.isEncrypted(value) ? this.#cipher.decrypt(value, `result:${field}`) : value),
+  }
+
   /** Şifreli tablo kolonları için kapı. Henüz şifrelenmemiş eski değer olduğu gibi okunur. */
   columns(owner: string) {
     const cipher = this.#cipher

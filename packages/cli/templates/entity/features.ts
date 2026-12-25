@@ -21,6 +21,7 @@ import {
   hidden,
   machineName,
   relationName,
+  secretFields,
   selectOptions,
   selectType,
   signalName,
@@ -211,11 +212,13 @@ ${links
 `)
   }
   if (timeline) {
-    const audited = [...c.fields.filter((f) => f.type !== 'number').map((f) => f.name), ...(c.machine ? ['status'] : []), ...totalsOf(c).map((t) => t.name)]
+    const audited = [...c.fields.filter((f) => f.type !== 'number' && f.type !== 'secret').map((f) => f.name), ...(c.machine ? ['status'] : []), ...totalsOf(c).map((t) => t.name)]
+    const diff = `auditDiff({ ...to${c.pascal}(before) }, { ...to${c.pascal}(after) }, [${audited.map(q).join(', ')}])`
+    const secrets = secretFields(c)
     out.push(`
 /** Geçmişte görünen alan farkı */
 export const ${changesName(c)} = (before: ${c.pascal}Row, after: ${c.pascal}Row) =>
-  auditDiff({ ...to${c.pascal}(before) }, { ...to${c.pascal}(after) }, [${audited.map(q).join(', ')}])
+  ${secrets.length ? `({ ...${diff}, ...secretChanges(before, after, { ${secrets.map((f) => `${f.name}: ${q(f.column)}`).join(', ')} }) })` : diff}
 `)
   }
   return out.join('')
@@ -470,6 +473,7 @@ export function extrasApplication(c: EntityContext): string {
     [msg(c, 'update'), 'Düzenlendi', 'ti ti-pencil'],
     ...(board?.link ? [[msg(c, 'move'), `${board.link.label} değişti`, 'ti ti-arrows-exchange'] as const] : []),
     ...(c.machine?.transitions ?? []).map((t) => [`${c.module.id}.${t.id}-${c.name}.v1`, t.label, 'ti ti-arrow-right'] as const),
+    ...(secretFields(c).length ? [[msg(c, 'reveal'), 'Gizli alanlar görüntülendi', 'ti ti-lock-open'] as const] : []),
     ...(hasEventCommands(c) ? [[`${c.module.id}.apply-${c.name}-event.v1`, 'Olayla güncellendi', 'ti ti-activity'] as const] : []),
     ...(hasApproval(c) ? [[`${c.module.id}.apply-${c.name}-approval.v1`, 'Onay sonucu işlendi', 'ti ti-circle-check'] as const] : []),
   ]

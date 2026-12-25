@@ -130,6 +130,7 @@ describe('e-Belge · giden faturalar', () => {
   }
 
   let bora: string
+  let ayseTckn: string
   let ayse: string
 
   beforeAll(async () => {
@@ -195,7 +196,8 @@ describe('e-Belge · giden faturalar', () => {
   })
 
   it('e-Fatura kullanıcısına e-Fatura, diğerine e-Arşiv kuyruğa girer (kabul 1)', async () => {
-    ayse = await partner('Ayşe Nur Yılmaz', { kind: 'person', nationalId: tckn() })
+    ayseTckn = tckn()
+    ayse = await partner('Ayşe Nur Yılmaz', { kind: 'person', nationalId: ayseTckn })
     const first = await post(await draft(bora))
     expect(first.number).toBe('ABC2026000000001')
     const second = await post(await draft(ayse))
@@ -418,7 +420,7 @@ describe('e-Belge · giden faturalar', () => {
     })
     const d = await draft(id)
     await expect(post(d)).rejects.toThrow('henüz sorgulanmadı')
-    expect((await web.get(`/finance/invoices/${d.id}`)).text).toContain('/edocument/taxpayers?vkn=')
+    expect((await web.get(`/finance/invoices/${d.id}`)).text).toContain(`/edocument/taxpayers?partner=${id}`)
     await settle()
     expect((await post(d)).number).toMatch(/^ABC2026/)
     await settle()
@@ -428,7 +430,7 @@ describe('e-Belge · giden faturalar', () => {
     const id = await partner('Eski Bilgi A.Ş.')
     const taxNumber = (await ask<{ taxNumber: string }>('contacts.get-partner.v1', { id })).taxNumber
     const db = new Database(harness.dbFile)
-    db.prepare("UPDATE edocument_taxpayers SET is_efatura = 0, checked_at = '2026-01-01T00:00:00.000Z' WHERE vkn = ?").run(taxNumber)
+    db.prepare("UPDATE edocument_taxpayers SET is_efatura = 0, checked_at = '2026-01-01T00:00:00.000Z' WHERE id = ?").run((await q<{ id: string }>('get-taxpayer', { vkn: taxNumber })).id)
     db.close()
     const posted = await post(await draft(id))
     expect(posted.number).toMatch(/^ARS/)
@@ -642,5 +644,18 @@ describe('e-Belge · giden faturalar', () => {
       expect(await docOf(posted.id)).toMatchObject({ status: 'error', statusDetail: expect.stringContaining('modülü kurulu değil') })
       expect((await web.get('/edocument/provider')).text).toContain('Etkin entegratör kurulu değil')
     })
+  })
+
+  it('alıcının TCKN’si belge, mükellef, fatura, olay, iş ve denetim kayıtlarının hiçbirinde açık durmaz', () => {
+    const db = new Database(harness.dbFile, { readonly: true })
+    try {
+      const document = db.prepare("SELECT receiver_vkn FROM edocument_documents WHERE receiver_name LIKE 'Ayşe%'").get() as { receiver_vkn: string }
+      expect(document.receiver_vkn).toMatch(/^enc1:/)
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>
+      const leaks = tables.filter(({ name }) => db.prepare(`SELECT * FROM "${name}"`).all().some((row) => JSON.stringify(row).includes(ayseTckn)))
+      expect(leaks.map((x) => x.name)).toEqual([])
+    } finally {
+      db.close()
+    }
   })
 })

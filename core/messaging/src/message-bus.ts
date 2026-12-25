@@ -65,7 +65,11 @@ export interface MessageBusOptions {
   /** Genişleme noktaları (core-services ExtensionRegistry). */
   extensions?: { accessFor(owner: string, queries: QueryBus): ExtensionAccess }
   /** Sır ve alan şifreleme (core-security ProtectionProvider). */
-  protection?: { for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } }
+  protection?: {
+    for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto }
+    /** Tekrar koruması için saklanan sonuçların şifrelenmesi */
+    readonly results?: { seal(value: string, field: string): string; open(value: string, field: string): string }
+  }
   /** Tarihli parametreler (core-services ParameterStore). */
   parameters?: { access(): ParameterAccess }
   notifications?: { accessFor(owner: string): NotificationAccess }
@@ -384,6 +388,8 @@ export class MessageBus implements CommandBus, QueryBus {
         const companyKey = state.companyId ?? ''
         const hash =
           idempotencyKey === undefined ? '' : createHash('sha256').update(stableJson(validated)).digest('hex')
+        const results = this.#options.protection?.results
+        const resultField = `${name}:${companyKey}:${idempotencyKey ?? ''}`
         if (idempotencyKey !== undefined) {
           const prior = await uow.connection.get<{ request_hash: string; result: string }>(
             'SELECT request_hash, result FROM core_idempotency WHERE command = ? AND company_id = ? AND key = ?',
@@ -395,7 +401,7 @@ export class MessageBus implements CommandBus, QueryBus {
             }
             this.#logger.info('tekrar eden command atlandı', { handler: name })
             replayed = true
-            return JSON.parse(prior.result) as unknown
+            return JSON.parse(results?.open(prior.result, resultField) ?? prior.result) as unknown
           }
         }
         const result = await entry.handle(
@@ -412,9 +418,10 @@ export class MessageBus implements CommandBus, QueryBus {
         // 10) Audit: aynı transaction'da; yazılamazsa command da geri alınır
         await this.#options.audit?.record({ action: name, outcome: 'success', ...annotation })
         if (idempotencyKey !== undefined) {
+          const json = stableJson(result ?? null)
           await uow.connection.run(
             'INSERT INTO core_idempotency (command, company_id, key, request_hash, result, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [name, companyKey, idempotencyKey, hash, stableJson(result ?? null), context.now().toISOString()]
+            [name, companyKey, idempotencyKey, hash, results?.seal(json, resultField) ?? json, context.now().toISOString()]
           )
         }
         return result

@@ -684,11 +684,9 @@ export async function validateTransfer(
     partnerId: t.partner_id,
     doneDate: date,
     carrier: t.carrier,
-    carrierTaxId: t.carrier_tax_id,
     vehiclePlate: t.vehicle_plate,
     trailerPlate: t.trailer_plate,
     driverName: t.driver_name,
-    driverNationalId: t.driver_national_id,
     lines: doneLines.map((d) => ({
       lineId: d.line.id,
       sourceLineId: d.line.source_line_id,

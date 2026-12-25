@@ -31,7 +31,7 @@ export function documentPanel(doc: EDocumentDto | null, plan: InvoicePlanDto): R
             : '',
       issues: plan.outcome === 'blocked' ? plan.issues : [],
       taxpayerHref:
-        plan.outcome === 'blocked' && plan.taxpayerToCheck ? `/edocument/taxpayers?vkn=${plan.taxpayerToCheck}` : '',
+        plan.outcome === 'blocked' && plan.taxpayerToCheck ? `/edocument/taxpayers?partner=${plan.taxpayerToCheck}` : '',
     },
   }
 }

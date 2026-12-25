@@ -31,4 +31,4 @@
 @if(kind === 'entity')
   <label class="ax-check" x-show="isUser(f) && fields.includes(f)"><input type="checkbox" :checked="f.default === 'me'" @change="f.default = $event.target.checked ? 'me' : ''" /><span class="ax-check__text"><span>Oturumdaki kullanıcı</span></span></label>
 @end
-<span class="ax-muted" x-show="['code', 'number'].includes(f.type) || (f.type === 'relation' && !(isUser(f) && fields.includes(f)))">–</span>
+<span class="ax-muted" x-show="['code', 'number', 'secret'].includes(f.type) || (f.type === 'relation' && !(isUser(f) && fields.includes(f)))">–</span>

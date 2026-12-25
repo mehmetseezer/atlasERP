@@ -47,7 +47,7 @@ export const featureMethods = {
     return [
       { value: 'create', label: 'Kayıt açılınca' },
       ...(this.hasMachine ? this.transitions.map((t) => ({ value: `step:${t.key}`, label: `Düğme: ${t.label || t.id}` })) : []),
-      ...this.fields.filter((f) => f.name && f.type !== 'number').map((f) => ({ value: `change:${f.key}`, label: `Değişince: ${f.label || f.name}` })),
+      ...this.fields.filter((f) => f.name && !['number', 'secret'].includes(f.type)).map((f) => ({ value: `change:${f.key}`, label: `Değişince: ${f.label || f.name}` })),
     ]
   },
   triggerFrom(on) {
@@ -63,7 +63,7 @@ export const featureMethods = {
   },
   eventFields() {
     const totals = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]).map((c) => ({ value: `total:${c.key}`, label: this.totals[c.key].label || c.label })) : []
-    return [...totals, ...this.fields.filter((f) => f.name).map((f) => ({ value: `field:${f.key}`, label: f.label || f.name }))]
+    return [...totals, ...this.fields.filter((f) => f.name && f.type !== 'secret').map((f) => ({ value: `field:${f.key}`, label: f.label || f.name }))]
   },
   amounts(withMeasures = true) {
     const totals = this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key]).map((c) => ({ value: `total:${c.key}`, label: this.totals[c.key].label || c.label })) : []

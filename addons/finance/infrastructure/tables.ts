@@ -20,13 +20,13 @@ import type {
 
 export function financeTables(data: RegisterContext['data']): FinanceTables {
   return {
-    invoices: data.table<InvoiceRow>('finance_invoices'),
+    invoices: data.table<InvoiceRow>('finance_invoices', { sealed: { tax_profile_snapshot: {} } }),
     invoiceLines: data.table<InvoiceLineRow>('finance_invoice_lines'),
     invoiceTaxes: data.table<InvoiceTaxRow>('finance_invoice_taxes'),
     installments: data.table<InstallmentRow>('finance_installments'),
     ledger: data.table<LedgerRow>('finance_partner_ledger'),
     cashboxes: data.table<CashboxRow>('finance_cashboxes'),
-    bankAccounts: data.table<BankAccountRow>('finance_bank_accounts'),
+    bankAccounts: data.table<BankAccountRow>('finance_bank_accounts', { sealed: { iban: { index: 'iban_index' }, account_no: {} } }),
     cashEntries: data.table<CashEntryRow>('finance_cash_entries'),
     payments: data.table<PaymentRow>('finance_payments'),
     allocations: data.table<AllocationRow>('finance_payment_allocations'),

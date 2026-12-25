@@ -109,7 +109,7 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 | Düğmenin ek bilgi istemesi (ret nedeni, yeni bitiş tarihi) | Builder'da artık var (düğmede `ask`); bu modülde elle yazılmış hâli duruyor |
 | "Kendisi ve ekibi" kayıt kuralı | `owner` yalnızca kaydın sahibini tanır |
 | Bir kaydın durumunun başka kayıttan gelmesi (personel ve istihdam) | Olay ya da elle yazılmış kod gerekir |
-| Şifreli ve maskeli alan (TCKN, IBAN) | Alan türü yok |
+| Şifreli ve maskeli alan (TCKN, IBAN) | Builder'da artık var (`secret`); bu modülde elle yazılmış hâli duruyor |
 | Koşullu benzersizlik (personel başına tek açık dönem) | Migration elle tamamlandı |
 | Personel, İzin, Kurulum gibi menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
@@ -202,7 +202,7 @@ yazıldı.
 | --- | --- |
 | Kayda bağlı yazışma (yanıt, iç not, ek adı) | Zaman çizelgesi yalnızca değişiklikleri gösterir |
 | Listede başka tablodan hesaplanan sütun (SLA hedefi) ve hazır süzgeçli listeler (Biletlerim, Ekibimin biletleri) | Elle yazılır |
-| Parola alanı | Yok; değer `ctx.secrets` ile elle saklanır |
+| Parola alanı | Yok (`secret` alanı açık okunabildiği için parolaya uygun değildir); değer `ctx.secrets` ile elle saklanır |
 | Saat (SS:DD) ve e-posta biçimi | Düz metin üretilir; denetim elle yazılır |
 | İki alanın birlikte tekilliği (ekip ve kullanıcı) | Üretilmiyor |
 | Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |

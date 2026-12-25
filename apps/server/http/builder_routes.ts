@@ -71,8 +71,9 @@ const TYPE_LABELS: Record<(typeof FIELD_TYPES)[number], string> = {
   select: 'Seçim listesi',
   relation: 'Kayıt bağlantısı',
   number: 'Belge numarası',
+  secret: 'Gizli (şifreli)',
 }
-const NOT_IN_SETTINGS = ['code', 'relation', 'number']
+const NOT_IN_SETTINGS = ['code', 'relation', 'number', 'secret']
 const typeChoices = (without: readonly string[]) =>
   FIELD_TYPES.filter((t) => !without.includes(t)).map((value) => ({ value, label: TYPE_LABELS[value] }))
 
