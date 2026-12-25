@@ -10,7 +10,9 @@ export const CASH_ENTRY_POSTED = 'finance.cash-entry-posted.v1'
 export const TRANSFER_POSTED = 'finance.bank-transfer-posted.v1'
 export const INSTRUMENT_SLIP_POSTED = 'finance.instrument-slip-posted.v1'
 
-export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency'
+export const PAYROLL_POSTED = 'payroll.payroll-posted.v1'
+
+export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
 
 interface RoleInfo {
   readonly label: string
@@ -62,6 +64,15 @@ const counter = (label: string): RoleInfo => ({
   defaults: [],
 })
 
+const payroll = (label: string, defaults: readonly string[], conditions: readonly Condition[] = []): RoleInfo => ({
+  label,
+  events: [PAYROLL_POSTED],
+  conditions,
+  defaults,
+})
+/** Ücret gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
+const wages = (label: string, account: string): RoleInfo => payroll(label, [account, '791'], ['costCenter'])
+
 export const ROLES = {
   customer: partner('Alıcı', '120'),
   supplier: partner('Satıcı', '320'),
@@ -98,6 +109,23 @@ export const ROLES = {
   note_issued: instrument('Verilen senetler', '321'),
   cash_entry_in: counter('Kasa/banka giriş fişi karşı hesabı'),
   cash_entry_out: counter('Kasa/banka çıkış fişi karşı hesabı'),
+  payroll_cost_admin: wages('Ücret gideri (yönetim)', '770'),
+  payroll_cost_sales: wages('Ücret gideri (satış ve pazarlama)', '760'),
+  payroll_cost_production: wages('Ücret gideri (üretim)', '730'),
+  payroll_cost_service: wages('Ücret gideri (hizmet üretimi)', '740'),
+  payroll_net: payroll('Personele ödenecek net ücret', ['335']),
+  payroll_income_tax: payroll('Ücretten kesilen gelir vergisi', ['360']),
+  payroll_stamp_tax: payroll('Ücretten kesilen damga vergisi', ['360']),
+  payroll_sgk: payroll('SGK primi (işçi ve işveren)', ['361']),
+  payroll_unemployment: payroll('İşsizlik sigortası (işçi ve işveren)', ['361']),
+  payroll_incentive: payroll('SGK teşviki', ['602']),
+  payroll_advance: payroll('Personel avansı mahsubu', ['196']),
+  payroll_receivable: payroll('Personelden alacak mahsubu', ['135']),
+  payroll_garnishment: payroll('İcra ve nafaka kesintisi', ['369']),
+  payroll_pension: payroll('Bireysel emeklilik kesintisi', ['369']),
+  payroll_union: payroll('Sendika aidatı kesintisi', ['369']),
+  payroll_insurance: payroll('Sigorta primi kesintisi', ['369']),
+  payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
 } as const satisfies Record<string, RoleInfo>
 
 export type AccountRole = keyof typeof ROLES
@@ -128,6 +156,7 @@ export interface Rule {
   readonly categoryId: string | null
   readonly taxId: string | null
   readonly currencyCode: string | null
+  readonly costCenterId: string | null
   readonly priority: number
   readonly accountCode: string
 }
@@ -140,6 +169,7 @@ export interface RuleContext {
   /** Kaydın kendisi ve üstleri, en yakından uzağa */
   readonly partnerGroups: readonly string[]
   readonly categories: readonly string[]
+  readonly costCenters: readonly string[]
   readonly taxId: string | null
 }
 
@@ -156,9 +186,12 @@ export function selectRule<R extends Rule>(rules: readonly R[], ctx: RuleContext
     if (rule.currencyCode && rule.currencyCode !== ctx.currencyCode) continue
     const group = rule.partnerGroupId ? ctx.partnerGroups.indexOf(rule.partnerGroupId) : 0
     const category = rule.categoryId ? ctx.categories.indexOf(rule.categoryId) : 0
-    if (group < 0 || category < 0) continue
-    const conditions = [rule.partnerGroupId, rule.categoryId, rule.taxId, rule.currencyCode].filter(Boolean).length
-    scored.push({ rule, score: [rule.priority, conditions, -(group + category), rule.eventType ? 1 : 0] })
+    const center = rule.costCenterId ? ctx.costCenters.indexOf(rule.costCenterId) : 0
+    if (group < 0 || category < 0 || center < 0) continue
+    const conditions = [rule.partnerGroupId, rule.categoryId, rule.taxId, rule.currencyCode, rule.costCenterId].filter(
+      Boolean
+    ).length
+    scored.push({ rule, score: [rule.priority, conditions, -(group + category + center), rule.eventType ? 1 : 0] })
   }
   scored.sort((a, b) => {
     const at = a.score.findIndex((v, i) => v !== b.score[i])
@@ -175,6 +208,7 @@ export const sameRule = (a: Rule, b: Rule): boolean =>
   a.categoryId === b.categoryId &&
   a.taxId === b.taxId &&
   a.currencyCode === b.currencyCode &&
+  a.costCenterId === b.costCenterId &&
   a.priority === b.priority &&
   (costSetOf(a.accountCode) === costSetOf(b.accountCode) || !costSetOf(a.accountCode) || !costSetOf(b.accountCode))
 

@@ -20,7 +20,7 @@ import type { AccountRow, MappingRuleRow } from './rows.ts'
 const MANAGE = { permission: 'accounting.mapping.manage' } as const
 const ROLE_ORDER = Object.keys(ROLES)
 const unconditional = (r: MappingRuleRow) =>
-  !r.event_type && !r.partner_group_id && !r.product_category_id && !r.tax_id && !r.currency_code
+  !r.event_type && !r.partner_group_id && !r.product_category_id && !r.tax_id && !r.currency_code && !r.cost_center_id
 
 export const toRule = (r: MappingRuleRow, accountCode: string): Rule => ({
   id: r.id,
@@ -30,6 +30,7 @@ export const toRule = (r: MappingRuleRow, accountCode: string): Rule => ({
   categoryId: r.product_category_id,
   taxId: r.tax_id,
   currencyCode: r.currency_code,
+  costCenterId: r.cost_center_id,
   priority: r.priority,
   accountCode,
 })
@@ -50,6 +51,7 @@ function toDto(r: MappingRuleRow, a: AccountRow): MappingRuleDto {
     productCategoryId: r.product_category_id,
     taxId: r.tax_id,
     currencyCode: r.currency_code,
+    costCenterId: r.cost_center_id,
     priority: r.priority,
     isActive: r.is_active === 1,
     costSet: costSetOf(a.code),
@@ -80,6 +82,7 @@ export async function loadDefaultRules(
       product_category_id: null,
       tax_id: null,
       currency_code: null,
+      cost_center_id: null,
       account_id: account.id,
       priority: 0,
       is_active: 1,
@@ -103,6 +106,7 @@ function readRule(r: InputReader): MappingRuleInput {
     productCategoryId: r.text('productCategoryId', { pattern: ID }),
     taxId: r.text('taxId', { pattern: ID }),
     currencyCode: r.text('currencyCode', { pattern: /^[A-Z]{3}$/, patternMessage: 'üç harfli para birimi kodu' }),
+    costCenterId: r.text('costCenterId', { pattern: ID }),
   }
   if (isRole(role))
     for (const [path, condition] of [
@@ -110,6 +114,7 @@ function readRule(r: InputReader): MappingRuleInput {
       ['productCategoryId', 'category'],
       ['taxId', 'tax'],
       ['currencyCode', 'currency'],
+      ['costCenterId', 'costCenter'],
     ] as const)
       if (optional[path] && !roleInfo(role).conditions.includes(condition))
         r.issues.push({ path, message: `"${roleInfo(role).label}" rolünde kullanılamaz` })
@@ -140,6 +145,7 @@ export function mappingHandlers(deps: AccountingDeps) {
       ...(await missing('currencyCode', input.currencyCode, async () =>
         (await deps.refs.currencies()).map((c) => ({ id: c }))
       )),
+      ...(await missing('costCenterId', input.costCenterId, () => deps.t.costCenters.find({}))),
     ])
     const values = {
       event_type: input.eventType ?? '',
@@ -148,6 +154,7 @@ export function mappingHandlers(deps: AccountingDeps) {
       product_category_id: input.productCategoryId ?? null,
       tax_id: input.taxId ?? null,
       currency_code: input.currencyCode ?? null,
+      cost_center_id: input.costCenterId ?? null,
       account_id: account!.id,
       priority: input.priority ?? 0,
       is_active: input.isActive === false ? 0 : 1,
@@ -213,6 +220,10 @@ export function mappingHandlers(deps: AccountingDeps) {
         categories: named(await visible(deps.products.categories())),
         taxes: named(await visible(deps.refs.taxes())),
         currencies: await visible(deps.refs.currencies()),
+        costCenters: (await deps.t.costCenters.find({}, { orderBy: [['code', 'asc']] })).map((c) => ({
+          id: c.id,
+          name: `${c.code} ${c.name}`,
+        })),
       }
     },
   }

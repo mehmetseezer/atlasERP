@@ -10,6 +10,7 @@ import {
   LoadDefaultItems,
   ItemKindOptions,
   ItemTaxReliefOptions,
+  ItemAccountRoleOptions,
   type ItemDto,
   type ItemInput,
 } from '../../../contracts/index.ts'
@@ -80,6 +81,7 @@ async function form(
       options: {
         kind: ItemKindOptions,
         taxRelief: ItemTaxReliefOptions,
+        accountRole: ItemAccountRoleOptions,
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,
@@ -103,7 +105,7 @@ const valuesOf = (d: ItemDto): Values => ({
   dvSubject: d.dvSubject ? 'true' : '',
   isMeal: d.isMeal ? 'true' : '',
   taxRelief: d.taxRelief ?? '',
-  accountRole: d.accountRole,
+  accountRole: d.accountRole ?? '',
   isActive: d.isActive ? 'true' : '',
 })
 
@@ -134,7 +136,7 @@ const inputOf = (v: Values) =>
     dvSubject: v.dvSubject === 'true',
     isMeal: v.isMeal === 'true',
     ...(v.taxRelief ? { taxRelief: v.taxRelief } : {}),
-    accountRole: v.accountRole,
+    ...(v.accountRole ? { accountRole: v.accountRole } : {}),
     isActive: v.isActive === 'true',
   }) as ItemInput
 

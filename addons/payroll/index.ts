@@ -63,6 +63,7 @@ import { payrollServices, type Buses } from './infrastructure/adapters/services.
 import { registerPeopleEvents } from './infrastructure/adapters/people-events.ts'
 import { PayrollPostedV1, parsePayrollPostedV1 } from './contracts/events/payroll-posted.v1.ts'
 import { PayrollReversedV1, parsePayrollReversedV1 } from './contracts/events/payroll-reversed.v1.ts'
+import { CanPostPayrollOnDate, PayrollPeriodPanel } from './contracts/extensions.ts'
 import { TerminationCalculatedV1, parseTerminationCalculatedV1 } from './contracts/events/termination-calculated.v1.ts'
 // atlas:imports
 
@@ -142,6 +143,8 @@ export default defineModule({
     for (const handler of queries) ctx.queries.register(handler as never)
     ctx.sequences.define(ContractSequence)
     registerContractPanels(ctx.extensions)
+    ctx.extensions.declare(CanPostPayrollOnDate)
+    ctx.extensions.declare(PayrollPeriodPanel)
     ctx.customFields.target({ type: 'payroll.contract', label: 'Ücret tanımı' })
     ctx.sequences.define(PeriodSequence)
     registerPeriodEvents(ctx.events.subscribe)

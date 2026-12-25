@@ -25,14 +25,10 @@ import {
   parsePaymentCancelledV1,
   parsePaymentPostedV1,
 } from '@atlas/addon-finance/contracts'
-import {
-  GetEntriesBySource,
-  IsPeriodOpen,
-  ListPostingEvents,
-  type JournalEntryDetailDto,
-  type PostingEventDto,
-} from '../../contracts/index.ts'
-import type { FinanceDocument, ReadFinanceEvent } from '../../application/ports/finance-events.ts'
+import { IsPeriodOpen } from '../../contracts/index.ts'
+import type { SourceEventDocument } from '../../application/ports/source-documents.ts'
+import { sourceEntries, type PanelView } from './panels.ts'
+import type { SourceEventReader } from './reader.ts'
 
 export function registerFinancePeriodCheck(extensions: ExtensionRegistry): void {
   extensions.decide(CanPostOnDate, async ({ date }, ctx) => {
@@ -40,11 +36,6 @@ export function registerFinancePeriodCheck(extensions: ExtensionRegistry): void 
     return check.open ? allow : deny(check.reason)
   })
 }
-
-type PanelView = (
-  entries: readonly JournalEntryDetailDto[],
-  events: readonly PostingEventDto[]
-) => Readonly<Record<string, unknown>>
 
 /** Kesinleşmemiş faturada panel görünmez. `view`: panel şablonunun verisi (presentation). */
 export function registerInvoicePanel(extensions: ExtensionRegistry, view: PanelView): void {
@@ -56,16 +47,13 @@ export function registerInvoicePanel(extensions: ExtensionRegistry, view: PanelV
     async load({ invoiceId, status }, ctx) {
       if (status !== 'posted' && status !== 'cancelled') return undefined
       const source = { module: 'finance', type: 'invoice', id: invoiceId }
-      const [entries, events] = await Promise.all([
-        ctx.queries.ask(GetEntriesBySource, source),
-        ctx.queries.ask(ListPostingEvents, { source }),
-      ])
+      const { entries, events } = await sourceEntries(ctx.queries, source)
       return view(entries, events)
     },
   })
 }
 
-type Reader = (payload: unknown) => FinanceDocument
+type Reader = (payload: unknown) => SourceEventDocument
 
 const cashEntry: Reader = (raw) => {
   const payload = parseCashEntryPostedV1(raw)
@@ -77,7 +65,8 @@ const cashEntryCancelled: Reader = (raw) => {
   return { kind: 'cancelled', reason, source: { type: 'cash_entry', id, no, date } }
 }
 
-const READERS: ReadonlyArray<readonly [EventDefinition<unknown>, Reader]> = [
+/** Dinlenen finans olayları */
+export const FINANCE_READERS: readonly SourceEventReader[] = [
   [
     InvoicePostedV1 as EventDefinition<unknown>,
     (raw) => {
@@ -128,12 +117,3 @@ const READERS: ReadonlyArray<readonly [EventDefinition<unknown>, Reader]> = [
     },
   ],
 ]
-
-/** Dinlenen finans olayları */
-export const FINANCE_EVENTS = READERS.map(([event]) => event)
-
-export const readFinanceEvent: ReadFinanceEvent = (eventType, payload) => {
-  const reader = READERS.find(([event]) => event.name === eventType)?.[1]
-  if (!reader) throw new Error(`dinlenmeyen olay: ${eventType}`)
-  return reader(payload)
-}

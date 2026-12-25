@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readItemInput } from '../../application/item.ts'
 import { DefaultItems } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek ad', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isMeal: true, taxRelief: 'union', accountRole: 'Örnek muhasebe rolü', isActive: true }
+const VALID = { code: 'A-01', name: 'Örnek ad', kind: 'earning', sgkSubject: true, gvSubject: true, dvSubject: true, isMeal: true, taxRelief: 'union', accountRole: 'union', isActive: true }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)

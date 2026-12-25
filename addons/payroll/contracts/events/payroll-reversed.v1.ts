@@ -8,6 +8,8 @@ export interface PayrollReversedV1Payload {
   readonly periodId: string
   readonly number: string
   readonly month: string
+  /** Kesinleşen bordronun muhasebe tarihi; ters kayıt aynı aya yazılır */
+  readonly date?: string
   readonly reason: string
 }
 
@@ -20,10 +22,12 @@ export function parsePayrollReversedV1(payload: unknown): PayrollReversedV1Paylo
   if (typeof v.number !== 'string' || v.number.length === 0) throw new Error('number boş olmayan metin olmalı')
   if (typeof v.month !== 'string' || v.month.length === 0) throw new Error('month boş olmayan metin olmalı')
   if (typeof v.reason !== 'string' || v.reason.length === 0) throw new Error('reason boş olmayan metin olmalı')
+  if (v.date !== undefined && (typeof v.date !== 'string' || v.date.length === 0)) throw new Error('date boş olmayan metin olmalı')
   return {
     periodId: v.periodId!,
     number: v.number!,
     month: v.month!,
+    ...(v.date ? { date: v.date } : {}),
     reason: v.reason!,
   }
 }

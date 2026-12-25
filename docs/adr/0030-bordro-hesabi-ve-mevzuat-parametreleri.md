@@ -26,7 +26,7 @@ Vergi matrahı aydan aya biriktiği için ayların sırası da sonucu belirler. 
 ## Sonuçlar
 
 - Yeni yılın değerleri girilmeden o yılın bordrosu hesaplanamaz.
-- Muhasebe `payroll.payroll-posted.v1` olayını henüz tüketmez; bordro fişi ayrı bir dilimdir.
+- Bordronun muhasebe fişi ADR-0032'dedir.
 - Geçmiş dönemdeki hata, dönem geri alınarak ya da sonraki ayda ek ödeme/kesintiyle düzeltilir; otomatik fark bordrosu yoktur.
 
 ## Değerlendirilen alternatifler

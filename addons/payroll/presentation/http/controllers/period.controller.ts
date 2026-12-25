@@ -12,6 +12,7 @@ import {
   PostPeriod,
   ReversePeriod,
   PeriodMachine,
+  PayrollPeriodPanel,
   type PeriodDto,
   type PeriodInput,
 } from '../../../contracts/index.ts'
@@ -127,6 +128,7 @@ async function form(
       ...flow,
       approval: record ? approvalState(record) : null,
       detail: record ? await periodDetail(ctx, record) : null,
+      panels: record ? await ctx.panels(PayrollPeriodPanel, { periodId: record.id, status: record.status }) : [],
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),

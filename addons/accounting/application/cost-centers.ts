@@ -139,6 +139,8 @@ export function costCenterHandlers(deps: AccountingDeps) {
         throw new ConflictError('Altında merkez olan masraf merkezi silinemez; önce altındakileri silin.')
       if (await deps.t.lines.count({ cost_center_id: id }))
         throw new ConflictError('Fişlerde kullanılan masraf merkezi silinemez; pasife alın.')
+      if (await deps.t.rules.count({ cost_center_id: id }))
+        throw new ConflictError('Hesap belirleme kuralında kullanılan masraf merkezi silinemez; önce kuralı değiştirin.')
       await costCenters.delete({ id })
       ctx.audit.resource(COST_CENTER_RESOURCE, id, { code: { before: row.code }, name: { before: row.name } })
     },

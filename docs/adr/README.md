@@ -35,5 +35,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0029](0029-muayenenin-kontrol-plani.md) | Muayenenin kontrol planı ve örnekleme | Öneri |
 | [0030](0030-bordro-hesabi-ve-mevzuat-parametreleri.md) | Bordro hesabı, mevzuat parametreleri ve ödeme talebi | Öneri |
 | [0031](0031-filo-surucusu-ve-km-zinciri.md) | Filo sürücüsü, km zinciri ve fatura | Öneri |
+| [0032](0032-bordro-muhasebe-fisi.md) | Bordro muhasebe fişi | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

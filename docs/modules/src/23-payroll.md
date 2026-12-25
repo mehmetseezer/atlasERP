@@ -79,6 +79,7 @@ Modül seçicide **Bordro** adıyla görünür.
 | Olay | `payroll.payroll-reversed.v1` | geri alma |
 | Olay | `payroll.termination-calculated.v1` | çıkış hesabı |
 | Genişleme noktası | `hr.employee-panel` (sağlar) | |
+| Genişleme noktası | `payroll.can-post-on-date`, `payroll.period-panel` (tanımlar) | accounting: dönem kilidi ve muhasebe kaydı paneli |
 
 ## İzinler
 

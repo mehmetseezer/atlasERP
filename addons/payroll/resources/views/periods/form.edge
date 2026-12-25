@@ -105,6 +105,11 @@
       @end
     @end
   @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
   @if(record)
     @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
     @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))

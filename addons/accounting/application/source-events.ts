@@ -1,9 +1,10 @@
-/** Dinlenen finans olaylarının ortak biçimi: hangi belge, hangi tarih, fiş mi ters fiş mi. */
-import type { FinanceDocument } from './ports/finance-events.ts'
+/** Kaynak belgenin fiş taslağı: başlık, belge bilgisi ve satırlar. */
+import type { SourceEventDocument } from './ports/source-documents.ts'
 import type { DraftLine } from '../domain/posting.ts'
-import { cashEntryLines, instrumentLines, invoiceLines, isInvoiceType, paymentLines } from '../domain/posting.ts'
-import type { EntryType } from '../domain/entry.ts'
+import { cashEntryLines, instrumentLines, invoiceLines, isInvoiceType, paymentLines, payrollLines } from '../domain/posting.ts'
+import { LOCAL_CURRENCY, type EntryType } from '../domain/entry.ts'
 import type { PartnerRef, ProductRef } from './ports/catalog.ts'
+import type { CostCenterRow } from './rows.ts'
 
 const INVOICE_LABEL = {
   sale: 'Satış faturası',
@@ -34,24 +35,25 @@ export interface EntryDraft {
   readonly lines: readonly DraftLine[]
 }
 
-type Posted = Extract<FinanceDocument, { kind: 'invoice' | 'payment' | 'cash_entry' | 'instrument_slip' }>
+export type PostedDocument = Exclude<SourceEventDocument, { kind: 'cancelled' }>
 
-/** Belgenin carileri; çek/senet bordrosunda birden çok olabilir, kasa fişi ve virmanda yoktur. */
-export function partnersOf(doc: Posted): string[] {
-  if (doc.kind === 'cash_entry') return []
+/** Belgenin carileri; çek/senet bordrosunda birden çok olabilir, kasa fişi, virman ve bordroda yoktur. */
+export function partnersOf(doc: PostedDocument): string[] {
+  if (doc.kind === 'cash_entry' || doc.kind === 'payroll') return []
   if (doc.kind !== 'instrument_slip') return [doc.payload.partnerId]
   return [...new Set(doc.payload.instruments.flatMap((i) => [i.partnerId, ...(i.endorsedToPartnerId ? [i.endorsedToPartnerId] : [])]))]
 }
 
 /**
  * `partner`: belgenin tek carisi; bordroda ve kasa fişinde yoktur. `partners`: belgede geçen bütün cariler.
- * `products`: fatura satırlarındaki ürünler.
+ * `products`: fatura satırlarındaki ürünler. `centers`: bordrodaki masraf merkezleri, koduyla.
  */
 export function draftOf(
-  doc: Posted,
+  doc: PostedDocument,
   partner: PartnerRef | undefined,
   products: ReadonlyMap<string, ProductRef>,
-  partners: ReadonlyMap<string, PartnerRef>
+  partners: ReadonlyMap<string, PartnerRef>,
+  centers: ReadonlyMap<string, CostCenterRow>
 ): EntryDraft {
   if (doc.kind === 'invoice') {
     const p = doc.payload
@@ -105,6 +107,18 @@ export function draftOf(
       documentType: p.kind === 'cheque' ? 'check' : 'voucher',
       documentNo: p.slipNo,
       lines: instrumentLines(p, (id) => partners.get(id)?.roles ?? []),
+    }
+  }
+  if (doc.kind === 'payroll') {
+    const p = doc.payload
+    return {
+      type: 'general',
+      title: `Ücret bordrosu ${p.month} · ${p.number}`,
+      currencyCode: LOCAL_CURRENCY,
+      rate: '1',
+      documentType: 'other',
+      documentNo: p.number,
+      lines: payrollLines(p, (code) => centers.get(code)),
     }
   }
   const p = doc.payload
