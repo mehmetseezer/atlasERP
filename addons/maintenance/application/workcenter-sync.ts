@@ -5,8 +5,8 @@
 import { AuthorizationError } from '@atlas/kernel'
 import { defineCommand, localDate, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { changeStatus, lockEquipment } from './equipment-status.ts'
-import type { EquipmentRow } from './equipment.ts'
-import type { MaintenanceDeps, WorkcenterState } from './rows.ts'
+import type { EquipmentRow } from './rows.ts'
+import type { MaintenanceDeps, WorkcenterState } from './deps.ts'
 import { noteOrigin, openWorkOrder } from './work-order-open.ts'
 
 export const SyncWorkcenter = defineCommand<{ readonly equipmentId: string }, void>('maintenance.sync-workcenter.v1')

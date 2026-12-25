@@ -35,27 +35,12 @@ import {
 import { READ_ALL_REQUESTS, requestScope, teamPeople, visibleRequest } from './access.ts'
 import { assertInUse, stopFor } from './equipment-status.ts'
 import { notifyReporter } from './request-outcome.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
+import type { RequestRow } from './rows.ts'
 import type { MaintenanceTables } from './tables.ts'
 import { noteOrigin, openWorkOrder } from './work-order-open.ts'
 
-export type RequestRow = {
-  id: string
-  company_id: string
-  number: string
-  equipment_id: string
-  description: string
-  equipment_stopped: number
-  priority: string
-  failure_code_id: string | null
-  reported_by_id: string
-  work_order_id: string | null
-  reject_reason: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+export type { RequestRow }
 
 const READ = { permission: 'maintenance.request.read' } as const
 const CREATE = { permission: 'maintenance.request.create' } as const

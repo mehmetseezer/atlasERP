@@ -28,21 +28,10 @@ import {
 } from '../contracts/index.ts'
 import { totalAfter } from '../domain/meter.ts'
 import { runMeterPlans } from './planning.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
+import type { MeterReadingRow } from './rows.ts'
 
-export type MeterReadingRow = {
-  id: string
-  company_id: string
-  meter_id: string
-  read_on: string
-  value: string
-  replaced: number
-  total_after: string | null
-  note: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+export type { MeterReadingRow }
 
 const READ = { permission: 'maintenance.meter-reading.read' } as const
 const CREATE = { permission: 'maintenance.meter-reading.create' } as const

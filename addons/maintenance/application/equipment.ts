@@ -35,32 +35,10 @@ import {
   type EquipmentInput,
 } from '../contracts/index.ts'
 import { assertManual, changeStatus } from './equipment-status.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
+import type { EquipmentRow } from './rows.ts'
 
-export type EquipmentRow = {
-  id: string
-  company_id: string
-  code: string
-  name: string
-  type_id: string | null
-  parent_id: string | null
-  location: string
-  criticality: string
-  team_id: string | null
-  workcenter_id: string
-  asset_id: string
-  manufacturer: string
-  model: string
-  serial_no: string
-  commissioned_on: string | null
-  warranty_until: string | null
-  down_reason: string
-  notes: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+export type { EquipmentRow }
 
 const READ = { permission: 'maintenance.equipment.read' } as const
 const CREATE = { permission: 'maintenance.equipment.create' } as const

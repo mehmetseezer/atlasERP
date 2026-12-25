@@ -1,7 +1,7 @@
 /** Arıza bildiriminin iş emriyle ilişkisi: iş bitince bildirene haber gider, iptal edilince bildirim yeniden açılır. */
 import type { HandlerContext } from '@atlas/sdk'
-import type { RequestRow } from './request.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { RequestRow } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
 import type { WorkOrderRow } from './work-order-row.ts'
 
 const RESOURCE = 'maintenance.request'

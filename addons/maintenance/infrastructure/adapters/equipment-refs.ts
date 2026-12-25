@@ -1,6 +1,6 @@
 /** Ekipmanlar: bağlı kayıtların varlık denetimi (üreten: atlas make:entity). */
 import type { EquipmentRefs } from '../../application/equipment.ts'
-import type { MaintenanceServices } from '../../application/rows.ts'
+import type { MaintenanceServices } from '../../application/deps.ts'
 import type { MaintenanceTables } from '../../application/tables.ts'
 
 export const equipmentRefs = (t: Pick<MaintenanceTables, 'equipmentTypes' | 'equipmentList' | 'teams'>, s: MaintenanceServices): EquipmentRefs => ({

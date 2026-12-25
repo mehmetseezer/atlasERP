@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetEquipmentCustomFields, GetEquipmentTimeline, type EquipmentTimelineItem } from '../contracts/index.ts'
-import { type EquipmentRow } from './equipment.ts'
+import type { EquipmentRow } from './rows.ts'
 
 const READ = { permission: 'maintenance.equipment.read' } as const
 const RESOURCE = 'maintenance.equipment'

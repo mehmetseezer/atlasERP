@@ -37,7 +37,7 @@ import {
 } from '../contracts/index.ts'
 import { READ_ALL_ORDERS, visibleWorkOrder, workOrderScope } from './access.ts'
 import { assertInUse } from './equipment-status.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
 import type { MaintenanceTables } from './tables.ts'
 import { applyStep } from './work-order-flow.ts'
 import { copyChecklist, openWorkOrder } from './work-order-open.ts'

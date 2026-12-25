@@ -6,7 +6,7 @@ import { ListColleagues } from '@atlas/addon-base/contracts'
 import { DownWorkcenter, GetWorkcenter, ListWorkcenters, MaintainWorkcenter, UpdateWorkcenter, UpWorkcenter } from '@atlas/addon-manufacturing/contracts'
 import { ListVariants } from '@atlas/addon-product/contracts'
 import { ConsumeMaterials, ListWarehouses, ReceiveProduction } from '@atlas/addon-stock/contracts'
-import type { MaintenanceServices, OrderRef, PartStock, Workcenters } from '../../application/rows.ts'
+import type { MaintenanceServices, OrderRef, PartStock, Workcenters } from '../../application/deps.ts'
 
 export interface Buses {
   readonly queries: QueryBus

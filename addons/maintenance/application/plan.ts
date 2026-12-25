@@ -40,7 +40,8 @@ import {
 import { addInterval } from '../domain/schedule.ts'
 import { format, parse, QTY } from '../domain/decimal.ts'
 import { assertInUse } from './equipment-status.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
+import type { PlanRow } from './rows.ts'
 import {
   findPlanLines,
   readPlanLines,
@@ -48,32 +49,7 @@ import {
   type PlanLineRow,
 } from './plan-line.ts'
 
-export type PlanRow = {
-  id: string
-  company_id: string
-  name: string
-  equipment_id: string
-  basis: string
-  interval_count: number | null
-  interval_unit: string | null
-  next_due_on: string | null
-  meter_id: string | null
-  meter_interval: string | null
-  next_due_meter: string | null
-  checklist_id: string | null
-  team_id: string | null
-  technician_id: string | null
-  priority: string
-  estimated_minutes: number | null
-  stops_equipment: number
-  last_done_on: string | null
-  last_done_meter: string | null
-  notes: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
+export type { PlanRow }
 
 const READ = { permission: 'maintenance.plan.read' } as const
 const CREATE = { permission: 'maintenance.plan.create' } as const

@@ -1,5 +1,87 @@
-/** İş emrinin uygulama kayıtları, ekipman duruşları ve kuralların başka modüllerden beklediği işler. */
-import type { MaintenanceTables } from './tables.ts'
+/** Kuralların ortak kullandığı tablo satırları. Başka dosyaya bağlanmaz; döngüsel içe aktarmayı önler. */
+export type EquipmentRow = {
+  id: string
+  company_id: string
+  code: string
+  name: string
+  type_id: string | null
+  parent_id: string | null
+  location: string
+  criticality: string
+  team_id: string | null
+  workcenter_id: string
+  asset_id: string
+  manufacturer: string
+  model: string
+  serial_no: string
+  commissioned_on: string | null
+  warranty_until: string | null
+  down_reason: string
+  notes: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type MeterReadingRow = {
+  id: string
+  company_id: string
+  meter_id: string
+  read_on: string
+  value: string
+  replaced: number
+  total_after: string | null
+  note: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PlanRow = {
+  id: string
+  company_id: string
+  name: string
+  equipment_id: string
+  basis: string
+  interval_count: number | null
+  interval_unit: string | null
+  next_due_on: string | null
+  meter_id: string | null
+  meter_interval: string | null
+  next_due_meter: string | null
+  checklist_id: string | null
+  team_id: string | null
+  technician_id: string | null
+  priority: string
+  estimated_minutes: number | null
+  stops_equipment: number
+  last_done_on: string | null
+  last_done_meter: string | null
+  notes: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type RequestRow = {
+  id: string
+  company_id: string
+  number: string
+  equipment_id: string
+  description: string
+  equipment_stopped: number
+  priority: string
+  failure_code_id: string | null
+  reported_by_id: string
+  work_order_id: string | null
+  reject_reason: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
 
 /** Ekipmanın durduğu aralık. Bir ekipmanın aynı anda tek açık duruşu vardır. */
 export type DowntimeRow = {
@@ -60,47 +142,4 @@ export type WorkOrderLaborRow = {
   cost: string
   note: string
   created_at: string
-}
-
-export interface Choice {
-  readonly value: string
-  readonly label: string
-}
-/** Bakım iş emri; stok hareketinde kaynak belge */
-export interface OrderRef {
-  readonly id: string
-  readonly number: string
-}
-export interface StockIssue {
-  readonly partId: string
-  readonly variantId: string
-  readonly warehouseId: string
-  readonly date: string
-  readonly qty: string
-}
-/** stock kuruluysa parça stoktan düşer (ADR-0026) */
-export interface PartStock {
-  products(): Promise<Choice[]>
-  warehouses(): Promise<Choice[]>
-  issue(order: OrderRef, input: StockIssue): Promise<{ readonly transferNo: string; readonly value: string }>
-  takeBack(order: OrderRef, input: StockIssue & { readonly unitCost: string; readonly lot?: string }): Promise<{ readonly transferNo: string }>
-}
-export type WorkcenterState = 'active' | 'down' | 'maintenance'
-/** manufacturing kuruluysa ekipmanın iş merkezi (ADR-0025) */
-export interface Workcenters {
-  list(): Promise<Choice[]>
-  /** Kapalı iş merkezinde null */
-  state(id: string): Promise<WorkcenterState | null>
-  move(id: string, to: WorkcenterState, reason: string): Promise<void>
-}
-export interface MaintenanceServices {
-  /** Kurulu değilse undefined */
-  stock(): PartStock | undefined
-  workcenters(): Workcenters | undefined
-  assets(): { list(): Promise<Choice[]> } | undefined
-  colleagues(): Promise<ReadonlyMap<string, string>>
-}
-export interface MaintenanceDeps {
-  readonly t: MaintenanceTables
-  readonly s: MaintenanceServices
 }

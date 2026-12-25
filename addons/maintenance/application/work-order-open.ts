@@ -2,7 +2,7 @@
 import type { HandlerContext } from '@atlas/sdk'
 import { WorkOrderMachine, type WorkOrderPriority, type WorkOrderStatus, type WorkOrderType } from '../contracts/index.ts'
 import { assertInUse } from './equipment-status.ts'
-import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceDeps } from './deps.ts'
 import { signalWorkOrder } from './work-order-signals.ts'
 import { RESOURCE, toWorkOrder, WorkOrderSequence, type WorkOrderRow } from './work-order-row.ts'
 

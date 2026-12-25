@@ -4,7 +4,7 @@
  * `read-all` gerekir; başkasının kaydı yokmuş gibi davranılır (404).
  */
 import { matchesAny, type HandlerContext, type TableFilter } from '@atlas/sdk'
-import type { RequestRow } from './request.ts'
+import type { RequestRow } from './rows.ts'
 import type { MaintenanceTables } from './tables.ts'
 import type { WorkOrderRow } from './work-order-row.ts'
 
