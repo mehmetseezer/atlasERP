@@ -6,6 +6,7 @@
 import { sumDecimals } from '@atlas/sdk'
 import {
   dtoType,
+  indexColumn,
   inputFields,
   inputType,
   isNumeric,
@@ -49,6 +50,9 @@ import {
   relationName,
   relationTargets,
   relationVar,
+  revealCommand,
+  secretFields,
+  secretsType,
   seedsName,
   selectOptions,
   selectType,
@@ -117,18 +121,26 @@ const statusType = (c: EntityContext) => `${c.pascal}Status`
 const uniqueIndex = (c: EntityContext, f: Field, partial: boolean) =>
   `CREATE UNIQUE INDEX ${c.table}_${f.column}_uq ON ${c.table} (company_id, ${f.column})${partial ? ` WHERE ${f.column} <> ''` : ''};`
 
+/** Gizli alanın kör indeksi */
+const addIndexColumn = (c: EntityContext, f: Field) => (indexColumn(f) ? [`ALTER TABLE ${c.table} ADD COLUMN ${indexColumn(f)} TEXT;`] : [])
+const secretIndex = (c: EntityContext, f: Field) =>
+  indexColumn(f) ? [`CREATE INDEX ${c.table}_${f.column}_ix ON ${c.table} (company_id, ${indexColumn(f)});`] : []
+
 /** Üretilmiş kayda eklenen kolonlar (updateEntityFrom). */
 export function alterMigration(
   c: EntityContext,
   columns: ReadonlyArray<{ readonly field: Field; readonly sql: string }>,
   status: boolean,
   /** Satır tablosu ve toplam kolonları (lines.ts) */
-  more: readonly string[] = []
+  more: readonly string[] = [],
+  /** Metinden gizliye çevrilen alanlar */
+  sealed: readonly Field[] = []
 ): string {
   const add = (sql: string) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`
   return `-- ${c.module.id} · ${c.pluralLabel}: yeni alanlar (üreten: atlas make:entity --update)
 ${[
   ...columns.map((x) => add(x.sql)),
+  ...[...columns.map((x) => x.field), ...sealed].flatMap((f) => addIndexColumn(c, f)),
   ...(status ? [add(`status TEXT NOT NULL DEFAULT '${c.machine!.initial}'`)] : []),
   ...columns.flatMap(({ field: f }) =>
     f.type === 'code' || f.type === 'number'
@@ -137,6 +149,7 @@ ${[
         ? [`CREATE INDEX ${c.table}_${f.column}_ix ON ${c.table} (company_id, ${f.column});`]
         : []
   ),
+  ...[...columns.map((x) => x.field), ...sealed].flatMap((f) => secretIndex(c, f)),
   ...(status ? [`CREATE INDEX ${c.table}_status_ix ON ${c.table} (company_id, status);`] : []),
   ...more,
 ].join('\n')}
@@ -147,9 +160,9 @@ export function migration(c: EntityContext): string {
   const cols = [
     'id TEXT PRIMARY KEY',
     'company_id TEXT NOT NULL',
-    ...c.fields.map((f) => {
+    ...c.fields.flatMap((f) => {
       const table = c.relations[f.name]?.table
-      return table ? `${sqlColumn(f)} REFERENCES ${table} (id)` : sqlColumn(f)
+      return [table ? `${sqlColumn(f)} REFERENCES ${table} (id)` : sqlColumn(f), ...(indexColumn(f) ? [`${indexColumn(f)} TEXT`] : [])]
     }),
     ...(c.machine ? [`status TEXT NOT NULL DEFAULT '${c.machine.initial}'`] : []),
     ...approvalColumns(c),
@@ -169,16 +182,16 @@ ${cols.map((l) => `  ${l}`).join(',\n')}
 );
 ${index}${c.machine ? `\nCREATE INDEX ${c.table}_status_ix ON ${c.table} (company_id, status);` : ''}${relationFields(c)
     .map((f) => `\nCREATE INDEX ${c.table}_${f.column}_ix ON ${c.table} (company_id, ${f.column});`)
-    .join('')}
+    .join('')}${secretFields(c).flatMap((f) => secretIndex(c, f)).map((l) => `\n${l}`).join('')}
 `
 }
 
 // --- Sözleşmeler ------------------------------------------------------------------------------
 
 export function contracts(c: EntityContext): string {
-  const dto = c.fields.map((f) => `  readonly ${f.name}: ${dtoType(f, selectType(c, f))}`).join('\n')
+  const dto = c.fields.map((f) => `${f.type === 'secret' ? '  /** Maskeli; açık değeri ' + revealCommand(c) + ' verir */\n' : ''}  readonly ${f.name}: ${dtoType(f, selectType(c, f))}`).join('\n')
   const input = inputFields(c.fields)
-    .map((f) => `  readonly ${f.name}${f.required ? '' : '?'}: ${inputType(f, selectType(c, f))}`)
+    .map((f) => `${f.type === 'secret' ? '  /** Güncellemede maskeli değer verilirse kayıttaki korunur */\n' : ''}  readonly ${f.name}${f.required ? '' : '?'}: ${inputType(f, selectType(c, f))}`)
     .join('\n')
   const m = c.machine
   const machine = m
@@ -226,6 +239,16 @@ export type ${selectType(c, f)} = (typeof ${selectOptions(c, f)})[number]['value
 `
     )
     .join('')
+  const secrets = secretFields(c)
+  const reveal = secrets.length
+    ? `/** Gizli alanların açık değerleri */
+export interface ${secretsType(c)} {
+${secrets.map((f) => `  readonly ${f.name}: string`).join('\n')}
+}
+/** İzin: ${perm(c, 'reveal')}. Komuttur: her görüntüleme aynı işlemde denetim kaydına yazılır. */
+export const ${revealCommand(c)} = defineCommand<{ readonly id: string }, ${secretsType(c)}>(${q(msg(c, 'reveal'))})
+`
+    : ''
   const seeds = c.seeds?.length
     ? `
 /** Modülle gelen hazır kayıtlar; "Hazır kayıtları ekle" düğmesi şirkette olmayanları ekler. */
@@ -293,7 +316,7 @@ export const Update${c.pascal} = defineCommand<
 >(${q(msg(c, 'update'))})
 /** İzin: ${perm(c, 'delete')} */
 export const Delete${c.pascal} = defineCommand<{ readonly id: string }, void>(${q(msg(c, 'delete'))})
-${seeds}${machine}${accessContracts(c)}${featureContracts(c)}`
+${reveal}${seeds}${machine}${accessContracts(c)}${featureContracts(c)}`
 }
 
 /** Denetlenmiş metin değerin TS karşılığı. */
@@ -309,6 +332,8 @@ export function readLine(f: Field): string {
   if (${f.name} && !CODE.test(${f.name})) r.issues.push({ path: ${q(f.name)}, message: 'büyük harf, rakam, - ve _' })`
     case 'text':
       return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 200 }) ?? ''`
+    case 'secret':
+      return `const ${f.name} = readSecret(r, ${q(f.name)}, { ${req}format: ${q(f.format!)} })`
     case 'textarea':
       return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 2000 }) ?? ''`
     case 'bool':
@@ -360,6 +385,7 @@ export function inputEntry(f: Field, type = inputType(f)): string {
 }
 
 export function columnValue(f: Field): string {
+  if (f.type === 'secret') return `keepSecret(${q(f.name)}, ${q(f.format!)}, input.${f.name}${f.required ? '' : " ?? ''"}, before?.${f.column})`
   if (isTextual(f)) return `input.${f.name}${f.required ? '' : " ?? ''"}`
   if (f.type === 'bool') return `input.${f.name} ? 1 : 0`
   return f.required ? `input.${f.name}` : `input.${f.name} ?? null`
@@ -406,6 +432,7 @@ interface StepInput {
 
 function dtoValue(c: EntityContext, f: Field): string {
   if (f.type === 'select') return `r.${f.column} as ${dtoType(f, selectType(c, f))}`
+  if (f.type === 'secret') return `maskSecret(r.${f.column}, ${q(f.format!)})`
   return f.type === 'bool' ? `r.${f.column} === 1` : `r.${f.column}`
 }
 
@@ -442,6 +469,10 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
 `
     : ''
   const number = numberField(c)
+  const secrets = secretFields(c)
+  const secretImports = secrets.length
+    ? ['keepSecret', 'maskSecret', ...(paged(c) && searchable(c).some((f) => f.type === 'secret') ? ['normalizeSecret'] : []), 'readSecret', ...(c.features.timeline ? ['secretChanges'] : [])]
+    : []
   const order = number ? `[['created_at', 'desc']]` : key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
   const m = c.machine
   const refs = checkedRelations(c)
@@ -476,6 +507,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
     `Get${c.pascal}`,
     `List${c.pluralPascal}`,
     ...(paged(c) ? [`Page${c.pluralPascal}`] : []),
+    ...(secrets.length ? [revealCommand(c), `type ${secretsType(c)}`] : []),
     `Update${c.pascal}`,
     ...machineImports,
     ...selects(c).map((f) => `type ${selectType(c, f)}`),
@@ -645,7 +677,7 @@ function transition(
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}
+  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}
   type CommandHandlerRegistration,${step || c.features.owner ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
@@ -701,7 +733,7 @@ export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
   }
 }
 
-const columnsOf = (input: ${c.pascal}Input) => ({
+${secrets.length ? '/** Maskeli gelen gizli alanda kayıttaki değer korunur. */\n' : ''}const columnsOf = (input: ${c.pascal}Input${secrets.length ? `, before?: ${c.pascal}Row` : ''}) => ({
 ${columns}
 })
 ${customReader(c)}${unique}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
@@ -770,7 +802,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     async handle(${given}, ctx) {
       const before = await table.lockForUpdate({ id: ${given}.id })
       if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${inputRefs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
-      const patch = { ...columnsOf(input),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input${secrets.length ? ', before' : ''}),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
         hasAfter(c)
           ? `
@@ -807,7 +839,28 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
   }
 
-${moveHandler(c, result)}${
+${
+  secrets.length
+    ? `  const reveal: CommandHandlerRegistration<{ id: string }, ${secretsType(c)}> = {
+    command: ${revealCommand(c)},
+    access: { permission: ${q(perm(c, 'reveal'))} },
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input, ctx) {
+      const row = await table.findOne({ id: input.id })
+      if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
+      ctx.audit.resource(RESOURCE, row.id)
+      return { ${secrets.map((f) => `${f.name}: row.${f.column}`).join(', ')} }
+    },
+  }
+
+`
+    : ''
+}${moveHandler(c, result)}${
   c.seeds?.length
     ? `  const loadDefaults: CommandHandlerRegistration<Record<string, never>, { added: number }> = {
     command: Load${seedsName(c)},
@@ -835,7 +888,7 @@ ${moveHandler(c, result)}${
 
 `
     : ''
-}  return [create, update, remove${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${askedRefs.length ? 'refs, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+}  return [create, update, remove${secrets.length ? ', reveal' : ''}${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${askedRefs.length ? 'refs, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
 }
 `
 }
@@ -985,6 +1038,7 @@ const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
   const grand = totals.find((t) => t.field === 'amount')
   const totalRow = (t: LineTotal) => `{ label: ${q(t.label)}, value: ${totalText(t, `record.${t.name}`)} }`
   const inputs = inputFields(c.fields)
+  const secrets = secretFields(c)
   const defaults = inputs.filter((f) => f.default !== undefined && f.default !== '')
   const today = defaults.some((f) => f.default === 'today')
   const me = defaults.some((f) => f.default === ME && f.type === 'relation')
@@ -1051,6 +1105,7 @@ import {
     `Get${c.pascal}`,
     `${paged(c) ? 'Page' : 'List'}${c.pluralPascal}`,
     `Update${c.pascal}`,
+    ...(secrets.length ? [revealCommand(c)] : []),
     ...(seeds ? [seeds, `Load${seeds}`] : []),
     ...(m ? [...m.transitions.map((t) => transitionCommand(c, t.id)), M] : []),
     ...selects(c).map((f) => selectOptions(c, f)),
@@ -1146,10 +1201,14 @@ async function form(
   ctx: HttpRequestContext,
   record: ${detailType(c)} | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string${asks ? '; asking?: { id: TransitionId; values: Record<string, string> }' : ''} },
+  extra: { failure?: FormFailure; saved?: string${secrets.length ? '; revealed?: boolean' : ''}${asks ? '; asking?: { id: TransitionId; values: Record<string, string> }' : ''} },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)${
+    secrets.length
+      ? `\n  const revealable = !extra.revealed && [${secrets.map((f) => `record?.${f.name}`).join(', ')}].some(Boolean) && (await ctx.can(${q(perm(c, 'reveal'))}))`
+      : ''
+  }${
     targets.length
       ? `\n  const [${targets.map(relationVar).join(', ')}] = await Promise.all([${targets.map((r) => `${relationName(r)}Options(ctx)`).join(', ')}])`
       : ''
@@ -1185,12 +1244,12 @@ async function form(
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-${system.length ? `      system: record ? { ${system.map((f) => `${f.name}: ${displayValue(c, f, `record.${f.name}`)}`).join(', ')} } : {},\n` : ''}${asks ? '      asking: null,\n      askValues: record ? askValues(record) : {},\n' : ''}      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
+${system.length ? `      system: record ? { ${system.map((f) => `${f.name}: ${displayValue(c, f, `record.${f.name}`)}`).join(', ')} } : {},\n` : ''}${asks ? '      asking: null,\n      askValues: record ? askValues(record) : {},\n' : ''}      ${secrets.length ? 'revealable,\n      ' : ''}deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
         action: record ? ctx.url(\`\${PREFIX}.update\`, { id: record.id }) : ctx.url(\`\${PREFIX}.store\`),
-        remove: record ? ctx.url(\`\${PREFIX}.delete\`, { id: record.id }) : '',${
+        remove: record ? ctx.url(\`\${PREFIX}.delete\`, { id: record.id }) : '',${secrets.length ? `\n        reveal: record ? ctx.url(\`\${PREFIX}.reveal\`, { id: record.id }) : '',` : ''}${
           m ? `\n        act: (t: string) => (record ? ctx.url(\`\${PREFIX}.\${t}\`, { id: record.id }) : ''),` : ''
         }
       },
@@ -1251,7 +1310,18 @@ export async function show(ctx: HttpRequestContext): Promise<HttpResponse> {
   return form(ctx, record, valuesOf(record), ctx.query.saved === '1' ? { saved: 'Kaydedildi.' } : {})
 }
 
-export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+${
+  secrets.length
+    ? `/** Gizli alanları açık gösterir. POST'tur: görüntüleme denetim kaydına yazılır, adres geçmişinden yinelenmez. */
+export async function reveal(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })
+  const secrets = await ctx.commands.dispatch(${revealCommand(c)}, { id: record.id })
+  return form(ctx, record, { ...valuesOf(record), ...secrets }, { revealed: true })
+}
+
+`
+    : ''
+}export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })
   const v = ${c.features.customFields ? '{ ...read(ctx), custom: await customInput(ctx) }' : 'read(ctx)'}
   try {
@@ -1323,7 +1393,7 @@ const searchable = (c: EntityContext) =>
   c.fields
     .filter((f) => f.type !== 'textarea')
     .slice(0, 6)
-    .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type))
+    .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type) || indexColumn(f))
 
 /** Listenin hazır görünümleri; hazır kayıtlı listede kaydı açan kişi aranmaz. */
 export function listDefinition(c: EntityContext): string {
@@ -1346,7 +1416,7 @@ function pageHandler(c: EntityContext, order: string): string {
         table,
         { ${owner ? `anyOf: [await ${c.camel}Scope(ctx)], ` : ''}views: { mine: ${mine}${open} }, orderBy: ${order} },
         grid,
-        { ${searchable(c).map((f) => `${f.name}: ${q(f.column)}`).join(', ')} }
+        { ${searchable(c).map((f) => `${f.name}: ${f.type === 'secret' ? `({ term }) => [{ ${f.column}: normalizeSecret(term, ${q(f.format!)}) }]` : q(f.column)}`).join(', ')} }
       )
       return { ...found, rows: ${totals ? `(await with${c.pascal}Totals(lines, found.rows))` : 'found.rows'}.map(to${c.pascal}) }
     },
@@ -1357,7 +1427,7 @@ function pageHandler(c: EntityContext, order: string): string {
 /** Denetleyicideki süzgeç alanları; bağlı kayıtta etiketi eşleşen kayıtlar aranır. */
 const listFields = (c: EntityContext) =>
   searchable(c)
-    .map((f) => `    { value: ${q(f.name)}, label: ${q(f.label)}${f.type === 'relation' ? `, options: ${relationVar(c.relations[f.name]!)}` : ''} },`)
+    .map((f) => `    { value: ${q(f.name)}, label: ${q(f.type === 'secret' ? `${f.label} (tamamı)` : f.label)}${f.type === 'relation' ? `, options: ${relationVar(c.relations[f.name]!)}` : ''} },`)
     .join('\n')
 
 const gridFields = (c: EntityContext) =>
@@ -1486,7 +1556,7 @@ ${asksOf(c, t.id).map((f) => `            ${askControl(t.id, f)}`).join('\n')}
 }
 
 const rangeHint = (f: Field, hint?: string) => {
-  const text = [hint, f.min === undefined && f.max === undefined ? '' : rangeText(f)].filter(Boolean).join('. ')
+  const text = [hint, f.type === 'secret' ? 'Maskeli görünür; değiştirmek için tamamını yazın' : '', f.min === undefined && f.max === undefined ? '' : rangeText(f)].filter(Boolean).join('. ')
   return text ? `, hint: ${q(text)}` : ''
 }
 const intLimits = (f: Field) => `type: 'number', step: '1', min: ${q(f.min ?? '0')}${f.max === undefined ? '' : `, max: ${q(f.max)}`}`
@@ -1524,6 +1594,8 @@ export function formControl(f: Field, hint?: string): string {
     case 'decimal':
     case 'money':
       return `@!component('ui::components/input', { ${common}, inputmode: 'decimal', readonly: !editable })`
+    case 'secret':
+      return `@!component('ui::components/input', { ${common}, autocomplete: 'off', readonly: !editable })`
     case 'code':
       return `@!component('ui::components/input', { ${common}, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })`
     default:
@@ -1552,7 +1624,7 @@ ${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? ${q(c.label)} : ${q(`Yeni ${lowerFirst(c.label)}`)}, active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])${
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])${secretFields(c).length ? ", ...(revealable ? [{ caption: 'Gizlilik', items: [{ text: 'Gizli alanları göster', icon: 'ti ti-lock-open', type: 'submit', form: 'reveal-form' }] }] : [])" : ''}${
       c.machine
         ? `, ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ${
             hasAsks(c)
@@ -1579,7 +1651,16 @@ ${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${
       : `
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)}, url: links.index }, { label: record ? (number || title) : 'Yeni' }] })`
   }
-  @include(${q(`${c.module.id}::partials/_messages`)})${approvalBanner(c)}
+  @include(${q(`${c.module.id}::partials/_messages`)})${approvalBanner(c)}${
+    secretFields(c).length
+      ? `
+  @if(revealable)
+    <form id="reveal-form" method="POST" action="{{ links.reveal }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end`
+      : ''
+  }
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     @if(record)
@@ -1597,7 +1678,7 @@ ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
 
 export function deleteView(c: EntityContext): string {
   const summary = c.fields
-    .filter((f) => (isTextual(f) && f.type !== 'textarea') || f.type === 'number')
+    .filter((f) => (isTextual(f) && f.type !== 'textarea' && f.type !== 'secret') || f.type === 'number')
     .slice(0, 3)
     .map((f) => `{ label: ${q(f.label)}, value: record.${f.name} || '–' }`)
   return `{{-- ${c.module.name} · ${c.label} silme onayı (üreten: atlas make:entity) --}}
@@ -1624,6 +1705,8 @@ export function sample(f: Field): string {
   switch (f.type) {
     case 'code':
       return q('A-01')
+    case 'secret':
+      return q(f.format === 'tckn' ? '10000000146' : f.format === 'iban' ? 'TR33 0006 1005 1978 6457 8413 26' : 'Örnek gizli değer')
     case 'text':
     case 'textarea':
       return q(`Örnek ${lowerFirst(f.label)}`)
@@ -1652,6 +1735,7 @@ export function unitTest(c: EntityContext): string {
   const code = inputs.find((f) => f.type === 'code')
   const decimal = inputs.find((f) => (f.type === 'decimal' || f.type === 'money') && !f.showWhen && !outOfRange('12.5', f))
   const select = inputs.find((f) => f.type === 'select')
+  const secret = inputs.find((f) => indexColumn(f) && !f.showWhen)
   const limited = inputs.find((f) => f.max !== undefined && f.type !== 'int')
   const valid = inputFields(c.fields)
     .map((f) => `${f.name}: ${sample(f)}`)
@@ -1718,6 +1802,15 @@ ${
       ? `
   it('seçim listesinde olmayan değeri reddeder', () => {
     expect(read({ ...VALID, ${select.name}: 'listede-yok!' }).issues.map((i) => i.path)).toContain(${q(select.name)})
+  })
+`
+      : ''
+  }${
+    secret
+      ? `
+  it('gizli alan biçimini denetler, maskeli değeri geçirir', () => {
+    expect(read({ ...VALID, ${secret.name}: '123' }).issues.map((i) => i.path)).toContain(${q(secret.name)})
+    expect(read({ ...VALID, ${secret.name}: '*********46' }).issues).toEqual([])
   })
 `
       : ''

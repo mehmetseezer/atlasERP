@@ -24,15 +24,15 @@
             @!component('ui::components/input', { size: 'sm', attributes: cell('f.name', 'Alan adı', { ':id': 'f.key + "-name"', ':readonly': 'f.existing', 'x-on:input': 'f.auto = false', 'spellcheck': 'false' }) })
           </td>
           <td>
-            @component('ui::components/select', { size: 'sm', attributes: cell('f.type', 'Tür', { ':id': 'f.key + "-type"', ':disabled': 'f.existing', 'x-on:change': 'typeChanged(f)' }) })
-              <template x-for="t in {{ table.rows === 'fields' ? 'types' : 'lineTypes' }}" :key="t.value">
+            @component('ui::components/select', { size: 'sm', attributes: cell('f.type', 'Tür', { ':id': 'f.key + "-type"', ':disabled': 'f.existing && f.stored !== "text"', 'x-on:change': 'typeChanged(f)' }) })
+              <template x-for="t in typesOf(f, {{ table.rows === 'fields' ? 'types' : 'lineTypes' }})" :key="t.value">
                 <option :value="t.value" x-text="t.label" :selected="t.value === f.type"></option>
               </template>
             @end
           </td>
           <td>
             <label class="ax-check">
-              <input type="checkbox" x-model="f.required" aria-label="Zorunlu" :disabled="f.type === 'number' || f.readOnly || f.show.on || (f.existing && !['text', 'textarea', 'bool'].includes(f.type))" />
+              <input type="checkbox" x-model="f.required" aria-label="Zorunlu" :disabled="f.type === 'number' || f.readOnly || f.show.on || (f.existing && !['text', 'textarea', 'bool', 'secret'].includes(f.type))" />
             </label>
           </td>
           <td>
@@ -40,12 +40,12 @@
           </td>
           @if(update)
             <td>
-              <template x-if="!f.existing && !['relation', 'number', 'code'].includes(f.type)">
+              <template x-if="!f.existing && !['relation', 'number', 'code', 'secret'].includes(f.type)">
                 <div>
                   @!component('ui::components/input', { size: 'sm', attributes: cell('f.backfill', 'Mevcut kayıtlara yazılacak değer', { ':id': 'f.key + "-backfill"', ':placeholder': 'f.default && f.default !== "today" && (f.required || f.type === "bool") ? f.default : ({ bool: "true / false", date: "YYYY-AA-GG" }[f.type] || "Boş")' }) })
                 </div>
               </template>
-              <span class="ax-muted" x-show="!f.existing && ['relation', 'number', 'code'].includes(f.type)">Boş kalır</span>
+              <span class="ax-muted" x-show="!f.existing && ['relation', 'number', 'code', 'secret'].includes(f.type)">Boş kalır</span>
             </td>
           @end
           <td class="ax-builder__moves">
@@ -85,6 +85,19 @@
                       <option :value="r.target" x-text="r.blocked ? r.target + ' (isteğe bağlı bağımlılık)' : r.target" :disabled="Boolean(r.blocked)" :title="r.blocked || ''" :selected="r.target === f.target"></option>
                     </template>
                   @end
+                </div>
+              </template>
+              <template x-if="f.type === 'secret'">
+                <div class="ax-builder__detail" style="padding: 0">
+                  <div style="width: 240px">
+                    @component('ui::components/select', { size: 'sm', attributes: cell('f.format', 'Gizli alanın biçimi', { ':id': 'f.key + "-format"', ':disabled': 'f.stored === "secret"' }) })
+                      <option value="tckn">TCKN</option>
+                      <option value="iban">IBAN</option>
+                      <option value="text">Serbest metin (aranmaz)</option>
+                    @end
+                  </div>
+                  <span class="ax-muted">Şifreli saklanır, maskeli görünür. Açık hâlini "gizli alanları açık gör" izni olan görür; her görüntüleme denetim kaydına yazılır.</span>
+                  <span class="ax-muted" x-show="f.stored === 'text'">Kayıtlı metinler sunucu yeniden başlayınca şifrelenir; alan yeniden metne çevrilemez.</span>
                 </div>
               </template>
               <template x-if="f.type === 'number'">

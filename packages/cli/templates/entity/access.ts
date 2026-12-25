@@ -696,7 +696,7 @@ ${expected.map((x) => `    [${x.map((v) => q(v!)).join(', ')}],`).join('\n')}
 
 const panelFields = (c: EntityContext): Field[] => {
   const key = c.fields.find((f) => f.type === 'number') ?? c.fields.find((f) => f.type === 'code')
-  const rest = c.fields.filter((f) => f !== key && !['textarea', 'relation'].includes(f.type))
+  const rest = c.fields.filter((f) => f !== key && !['textarea', 'relation', 'secret'].includes(f.type))
   return [...(key ? [key] : []), ...rest].slice(0, 4)
 }
 const panelQuery = (c: EntityContext) => `Find${c.pluralPascal}ForPanel`

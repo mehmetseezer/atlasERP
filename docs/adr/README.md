@@ -21,5 +21,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0014](0014-tasarlanan-sayfalarin-saklanmasi.md) | Tasarlanan sayfaların saklanması | Kabul edildi |
 | [0015](0015-uygulama-katmaninda-sdk.md) | Uygulama katmanında SDK ve kapsamlı tablo erişimi | Öneri |
 | [0016](0016-sayfa-ogelerinin-css-ve-js-kodu.md) | Sayfa öğelerinin CSS ve JS kodu | Kabul edildi |
+| [0017](0017-kimlik-ve-banka-bilgilerinin-sifrelenmesi.md) | Kimlik ve banka bilgilerinin şifrelenmesi | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

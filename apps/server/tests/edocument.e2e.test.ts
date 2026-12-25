@@ -130,6 +130,7 @@ describe('e-Belge · giden faturalar', () => {
   }
 
   let bora: string
+  let ayseTckn: string
   let ayse: string
 
   beforeAll(async () => {
@@ -195,7 +196,8 @@ describe('e-Belge · giden faturalar', () => {
   })
 
   it('e-Fatura kullanıcısına e-Fatura, diğerine e-Arşiv kuyruğa girer (kabul 1)', async () => {
-    ayse = await partner('Ayşe Nur Yılmaz', { kind: 'person', nationalId: tckn() })
+    ayseTckn = tckn()
+    ayse = await partner('Ayşe Nur Yılmaz', { kind: 'person', nationalId: ayseTckn })
     const first = await post(await draft(bora))
     expect(first.number).toBe('ABC2026000000001')
     const second = await post(await draft(ayse))
@@ -642,5 +644,18 @@ describe('e-Belge · giden faturalar', () => {
       expect(await docOf(posted.id)).toMatchObject({ status: 'error', statusDetail: expect.stringContaining('modülü kurulu değil') })
       expect((await web.get('/edocument/provider')).text).toContain('Etkin entegratör kurulu değil')
     })
+  })
+
+  it('alıcının TCKN’si belge, mükellef, fatura, olay, iş ve denetim kayıtlarının hiçbirinde açık durmaz', () => {
+    const db = new Database(harness.dbFile, { readonly: true })
+    try {
+      const document = db.prepare("SELECT receiver_vkn FROM edocument_documents WHERE receiver_name LIKE 'Ayşe%'").get() as { receiver_vkn: string }
+      expect(document.receiver_vkn).toMatch(/^enc1:/)
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>
+      const leaks = tables.filter(({ name }) => db.prepare(`SELECT * FROM "${name}"`).all().some((row) => JSON.stringify(row).includes(ayseTckn)))
+      expect(leaks.map((x) => x.name)).toEqual([])
+    } finally {
+      db.close()
+    }
   })
 })

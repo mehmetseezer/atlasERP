@@ -46,8 +46,8 @@ export interface Lines {
 }
 
 export const AMOUNT = 'amount'
-/** Kod ve belge numarası şirket içinde benzersizdir; satırda anlamı yoktur. */
-export const NOT_IN_LINES: readonly string[] = ['code', 'number']
+/** Kod ve belge numarası şirket içinde benzersizdir, satırda anlamı yoktur; gizli alan kaydın başlığındadır. */
+export const NOT_IN_LINES: readonly string[] = ['code', 'number', 'secret']
 
 /** `parent`: satırın bağlı olduğu kaydın camelCase adı; `header`: başlık alanları. */
 export function buildLines(input: LinesInput, parent: string, header: readonly Field[]): Lines {

@@ -66,7 +66,7 @@ function describe(o: Target) {
   const fields = buildFields(o.definition.fields, { record: true })
   rejectRecordOnly(fields)
   for (const f of fields) {
-    if (f.type === 'code' || f.type === 'relation' || f.type === 'number')
+    if (f.type === 'code' || f.type === 'relation' || f.type === 'number' || f.type === 'secret')
       throw new PlanError(`"${f.name}": ayarlarda ${f.type} türü kullanılamaz`)
     if (f.default === 'today') throw new PlanError(`"${f.name}": ayarlarda sabit bir tarih verin`)
     if (f.required && f.type !== 'bool' && !f.default)

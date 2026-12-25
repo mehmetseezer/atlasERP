@@ -9,7 +9,7 @@ import * as lineTpl from '../../templates/entity/lines.ts'
 import * as accessTpl from '../../templates/entity/access.ts'
 import * as reportTpl from '../../templates/entity/reports.ts'
 import * as featureTpl from '../../templates/entity/features.ts'
-import { checkedRelations, hasSignals } from '../../templates/entity/context.ts'
+import { checkedRelations, hasSignals, secretFields, tableOptions } from '../../templates/entity/context.ts'
 import { eventContract, eventTest, type EventContext } from '../../templates/parts/index.ts'
 import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
@@ -22,7 +22,7 @@ import {
   type EntityDefinition,
   type Seed,
 } from '../definition.ts'
-import { addedFields, alterColumns, checkMachineChange, type Backfill } from '../evolve.ts'
+import { addedFields, alterColumns, checkMachineChange, sealedLater, type Backfill } from '../evolve.ts'
 import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type Publish } from '../features.ts'
 import { FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
@@ -273,6 +273,7 @@ function describe(o: Target): Entity {
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
     ...(c.output.export ? [{ name: perm('export'), label: `${c.pluralLabel} kayıtlarını dışa aktar (CSV)` }] : []),
     ...(c.output.reports.length ? [{ name: perm('report'), label: `${c.pluralLabel} raporlarını görüntüle` }] : []),
+    ...(secretFields(c).length ? [{ name: perm('reveal'), label: `${c.label}: gizli alanları açık gör` }] : []),
     ...(features.owner ? [{ name: perm('read-all'), label: `${c.pluralLabel}: başkalarının kayıtlarını da gör` }] : []),
   ]
   const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
@@ -545,6 +546,7 @@ function describe(o: Target): Entity {
         r('POST', '/:id', 'update', 'update', 'update'),
         r('GET', '/:id/delete', 'delete', 'delete', 'confirmDelete'),
         r('POST', '/:id/delete', 'destroy', 'delete', 'destroy'),
+        ...(secretFields(c).length ? [r('POST', '/:id/reveal', 'reveal', 'reveal', 'reveal')] : []),
         ...(machine?.transitions.map((t) => r('POST', `/:id/${t.id}`, t.id, t.id, `act(${q(t.id)})`)) ?? []),
         ...(board ? [`['POST', '/${c.plural}/:id/move', '${c.plural}.move', p(${q(perm(board.link ? 'update' : 'read'))}), ${c.camel}Board.move],`] : []),
       ],
@@ -642,7 +644,7 @@ function assertNewTable(e: Entity, table: string): void {
 /** Tablonun sözleşmesini ve tipini modüle bağlar. */
 function bindTable(plan: Plan, e: Entity, x: tpl.EntityContext): void {
   plan.edit(join(e.dir, 'contracts/index.ts'), insertAt('exports', `export * from './${x.name}.ts'`))
-  addTable(plan, e.dir, e.lay, { prop: x.pluralCamel, row: `${x.pascal}Row`, file: x.name, table: x.table })
+  addTable(plan, e.dir, e.lay, { prop: x.pluralCamel, row: `${x.pascal}Row`, file: x.name, table: x.table, options: tableOptions(x) })
 }
 
 const ROUTES = /^([ \t]*)registerRoutes\(ctx\.http\)/m
@@ -714,20 +716,23 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   const lines = lineChanges(before.c, c, lineFill)
   const approval = tpl.approvalColumns(before.c).length ? [] : tpl.approvalColumns(c)
   const more = [...approval.map((sql) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`), ...lines.sql]
-  if (added.length || newMachine || more.length)
+  const sealed = sealedLater(before.c.fields, c.fields)
+  if (added.length || newMachine || more.length || sealed.length)
     plan.create(
       at(`infrastructure/migrations/${nextMigration(at('infrastructure/migrations'))}_update_${c.table}.sql`),
       tpl.alterMigration(
         c,
         alterColumns(added, headerFill, (f) => c.relations[f.name]?.table),
         !!newMachine,
-        more
+        more,
+        sealed
       )
     )
   else alterColumns([], headerFill)
   if (lines.table) assertNewTable(after, lines.table.table)
   declare(plan, after, lines.table ? [lines.table.table] : [])
   if (lines.table) bindTable(plan, after, lines.table)
+  if (tableOptions(c) !== tableOptions(before.c)) plan.edit(at('infrastructure/tables.ts'), sealTable(before.c, c))
   if (hasNumber(c) && !hasNumber(before.c))
     plan.edit(at('index.ts'), (text) => defineSequence(text, tpl.sequenceName(c)))
   after.blocks.forEach((b, i) => {
@@ -736,6 +741,13 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
       plan.edit(at(b.path), (text) => replaceBlock(text, previous, b.lines, insertBlock(b)))
   })
   return plan
+}
+
+/** Tablo bağlantısındaki şifreli kolonları yeniler; satır elle değiştirilmişse söyler. */
+const sealTable = (before: tpl.EntityContext, after: tpl.EntityContext) => (text: string) => {
+  const [old, now] = [before, after].map((c) => `<${c.pascal}Row>(${q(c.table)}${tableOptions(c)})`) as [string, string]
+  if (!text.includes(old)) throw new PlanError(`infrastructure/tables.ts: "data.table${old}" bulunamadı; elle "data.table${now}" yapın.`)
+  return text.replace(old, () => now)
 }
 
 const LINES_PREFIX = 'lines.'
@@ -971,7 +983,7 @@ export function addTable(
   plan: Plan,
   dir: string,
   lay: { readonly tableTypes: string },
-  t: { readonly prop: string; readonly row: string; readonly file: string; readonly table: string }
+  t: { readonly prop: string; readonly row: string; readonly file: string; readonly table: string; readonly options?: string }
 ): void {
   plan.edit(join(dir, lay.tableTypes), (text) =>
     insertAt(
@@ -987,7 +999,7 @@ export function addTable(
   plan.edit(join(dir, 'infrastructure/tables.ts'), (text) =>
     insertAt(
       'tables',
-      `${t.prop}: data.table<${t.row}>(${q(t.table)}),`
+      `${t.prop}: data.table<${t.row}>(${q(t.table)}${t.options ?? ''}),`
     )(insertAt('row-imports', `import type { ${t.row} } from '../application/${t.file}.ts'`)(text))
   )
 }

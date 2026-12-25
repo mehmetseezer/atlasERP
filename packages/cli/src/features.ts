@@ -8,7 +8,7 @@
  *   <düğme>           düğme çalışınca (onaya giden düğmede onaydan sonra)
  *   change:<alan>     alanın değeri değişince (form, pano, düğme ya da olay)
  */
-import { checkLabel, FieldSpecError, isNumeric, isTextual, isUser, type Field, type FieldType } from './fields.ts'
+import { checkLabel, FieldSpecError, isNumeric, isTextual, isUser, refuseSecret, type Field, type FieldType } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { Machine } from './machine.ts'
 import { CAMEL, camel, column, KEBAB, pascal } from './naming.ts'
@@ -224,6 +224,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     if (on === 'create') return { kind: 'create' }
     if (on.startsWith('change:')) {
       const field = fieldOf(at, on.slice(7))
+      refuseSecret(at, field)
       if (field.type === 'number') throw new FieldSpecError(`${at}: "${field.name}" sonradan değişmez`)
       return { kind: 'change', field }
     }
@@ -273,6 +274,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
         const total = totals.find((x) => x.name === name)
         if (total) return base(name, total.type, total.label)
         const f = fieldOf(at, name)
+        refuseSecret(at, f)
         // Boş metin olayda yer almaz.
         return { ...f, required: f.type === 'bool' || f.required }
       }),
