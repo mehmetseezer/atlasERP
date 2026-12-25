@@ -3,17 +3,23 @@ import { AuthorizationError, ValidationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   AdjustReceiptCost,
+  CancelTransferBySource,
   ConsumeMaterials,
   GetMaterialCosts,
   GetPlanningData,
+  GetSubcontractMaterials,
+  GetSubcontractServices,
   ListTransfersBySource,
   ReceiveProduction,
   ReleaseReservation,
   ReportShortage,
   RequestReplenishment,
+  RequestSubcontractService,
   ReserveStock,
+  ReturnFromSubcontractor,
+  ShipToSubcontractor,
 } from '@atlas/addon-stock/contracts'
-import type { Stock } from '../../application/ports.ts'
+import type { Stock, StockLine } from '../../application/ports.ts'
 
 /** Stokun satır hataları iş emri formunda karşılık bulmaz; metinleri mesaj olarak gösterilir. */
 async function asked<T>(run: () => Promise<T>): Promise<T> {
@@ -30,6 +36,8 @@ async function asked<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+const toLines = (lines: readonly StockLine[]) => lines.map((l) => ({ sourceLineId: l.lineId, variantId: l.variantId, qty: l.qty }))
+
 export const stock = (bus: () => QueryBus, commands: () => CommandBus): Stock => ({
   reserve: (source, warehouseId, lines) =>
     asked(async () => {
@@ -40,12 +48,13 @@ export const stock = (bus: () => QueryBus, commands: () => CommandBus): Stock =>
     asked(async () => {
       await commands().dispatch(ReleaseReservation, { source })
     }),
-  consume: (source, warehouseId, date, lines) =>
+  consume: (source, warehouseId, date, lines, subcontractorId) =>
     asked(async () => {
       const r = await commands().dispatch(ConsumeMaterials, {
         source,
         warehouseId,
         date,
+        ...(subcontractorId ? { subcontractorId } : {}),
         lines: lines.map((l) => ({ sourceLineId: l.lineId, variantId: l.variantId, qty: l.qty })),
       })
       return new Map(r.lines.map((l) => [l.sourceLineId, l.value]))
@@ -80,6 +89,18 @@ export const stock = (bus: () => QueryBus, commands: () => CommandBus): Stock =>
     asked(async () => {
       await commands().dispatch(RequestReplenishment, { source, warehouseId, lines: [line] })
     }),
+  ship: ({ lines, ...input }) => asked(() => commands().dispatch(ShipToSubcontractor, { ...input, partner: { id: input.partner.id, code: input.partner.code, name: input.partner.name }, lines: toLines(lines) })),
+  cancelShipments: (source) =>
+    asked(async () => {
+      await commands().dispatch(CancelTransferBySource, { source })
+    }),
+  takeBack: ({ lines, ...input }) =>
+    asked(async () => {
+      await commands().dispatch(ReturnFromSubcontractor, { ...input, lines: toLines(lines) })
+    }),
+  subcontractMaterials: (source) => asked(async () => new Map((await bus().ask(GetSubcontractMaterials, { source })).map((m) => [m.sourceLineId, m]))),
+  requestService: (input) => asked(() => commands().dispatch(RequestSubcontractService, input)),
+  services: (sourceIds, rates) => asked(() => bus().ask(GetSubcontractServices, { sourceIds, rates })),
   async demand(source) {
     const transfers = await bus().ask(ListTransfersBySource, { type: source.type, id: source.id })
     return transfers

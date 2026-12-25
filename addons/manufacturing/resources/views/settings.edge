@@ -30,6 +30,7 @@
           @!component('ui::components/input', { name: 'mrpAdvanceMargin', hint: 'Fark bu kadar günü aşınca "öne al" önerilir', label: 'Öne alma eşiği (gün)', value: values.mrpAdvanceMargin, error: err('mrpAdvanceMargin'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/input', { name: 'mrpPostponeMargin', hint: 'Fark bu kadar günü aşınca "ertele" önerilir', label: 'Erteleme eşiği (gün)', value: values.mrpPostponeMargin, error: err('mrpPostponeMargin'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/switch', { name: 'mrpNightly', value: 'true', checked: values.mrpNightly === 'true', label: 'Her gece otomatik planlanır', disabled: !editable })
+          @!component('ui::components/select', { name: 'shopfloorSignIn', label: 'Atölye ekranında operatör', value: values.shopfloorSignIn, error: err('shopfloorSignIn'), required: true, options: options.shopfloorSignIn, disabled: !editable })
         @end
       </div>
     @end

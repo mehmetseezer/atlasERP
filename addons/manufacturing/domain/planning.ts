@@ -41,12 +41,13 @@ export interface CostParts {
   readonly material: bigint
   readonly operation: bigint
   readonly overhead: bigint
+  readonly subcontract: bigint
   readonly total: bigint
 }
-/** Genel üretim gideri payı işçilik ve makine tutarının yüzdesidir. */
-export function costParts(material: bigint, operation: bigint, overheadRate: string): CostParts {
+/** Genel üretim gideri payı işçilik ve makine tutarının yüzdesidir; fason hizmet bu paya girmez. */
+export function costParts(material: bigint, operation: bigint, overheadRate: string, subcontract = 0n): CostParts {
   const overhead = divRound(operation * parse(overheadRate, COST), HUNDRED)
-  return { material, operation, overhead, total: material + operation + overhead }
+  return { material, operation, overhead, subcontract, total: material + operation + overhead + subcontract }
 }
 
 /** miktar (ölçek 3) × birim maliyet (ölçek 4) → tutar (ölçek 2) */

@@ -1,0 +1,74 @@
+{{--
+  Çizelge panosu: satırlar kaynak (iş merkezi), sütunlar gün; kart başka güne ya da satıra sürüklenir.
+  days: [{ date, label, isToday }]
+  rows: [{ id, label, meta, badge, cells: [{ date, load, level: ''|'busy'|'over'|'off', items: [{ id, title, subtitle, href, editHref, movable, pinned, continued, warnings: [metin] }] }] }]
+  moveUrl boşsa pano salt okunurdur. Bırakılan kart { item, row, date } olarak gönderilir; pano yeniden hesaplanıp yüklenir.
+  Sürüklemeyen kullanıcı kartın editHref bağlantısındaki formu kullanır.
+--}}
+@let(id = $props.get('id') || 'atlas-schedule-board')
+@let(days = $props.get('days') || [])
+@let(rows = $props.get('rows') || [])
+@let(moveUrl = $props.get('moveUrl') || '')
+@let(rowTitle = $props.get('rowTitle') || 'Kaynak')
+<div
+  id="{{ id }}"
+  class="ax-schedule"
+  @if(moveUrl)
+    x-data
+    x-init="$nextTick(() => window.initAtlasScheduleDnd && window.initAtlasScheduleDnd($el, '{{ moveUrl }}'))"
+  @end
+>
+  <table class="ax-schedule__table">
+    <thead>
+      <tr>
+        <th scope="col" class="ax-schedule__row">{{ rowTitle }}</th>
+        @each(day in days)
+          <th scope="col" class="{{ day.isToday ? 'is-today' : '' }}" aria-current="{{ day.isToday ? 'date' : 'false' }}">{{ day.label }}</th>
+        @end
+      </tr>
+    </thead>
+    <tbody>
+      @each(row in rows)
+        <tr data-testid="schedule-{{ row.id }}">
+          <th scope="row" class="ax-schedule__row">
+            <span>{{ row.label }}</span>
+            @if(row.meta)
+              <small>{{ row.meta }}</small>
+            @end
+            @if(row.badge)
+              @!component('ui::components/badge', row.badge)
+            @end
+          </th>
+          @each(cell in row.cells)
+            <td class="{{ cell.level ? 'is-' + cell.level : '' }}">
+              @if(cell.load)
+                <span class="ax-schedule__load">{{ cell.load }}</span>
+              @end
+              <div class="ax-schedule__cell" data-row="{{ row.id }}" data-date="{{ cell.date }}">
+                @each(item in cell.items)
+                  <article
+                    class="ax-schedule__item {{ item.movable && !item.continued && moveUrl ? 'is-movable' : '' }} {{ item.continued ? 'is-continued' : '' }} {{ item.warnings.length ? 'is-warning' : '' }}"
+                    data-item="{{ item.id }}"
+                  >
+                    <a href="{{ item.href }}">{{ item.title }}</a>
+                    <small>{{ item.subtitle }}</small>
+                    @if(!item.continued)
+                      @each(warning in item.warnings)
+                        <small class="ax-schedule__warning">{{ warning }}</small>
+                      @end
+                      @if(item.editHref && moveUrl)
+                        <a class="ax-schedule__edit" href="{{ item.editHref }}" aria-label="{{ item.title }} {{ item.subtitle }} planını değiştir" title="Günü ya da iş merkezini değiştir">
+                          <i class="ti {{ item.pinned ? 'ti-pin' : 'ti-calendar' }}" aria-hidden="true"></i>
+                        </a>
+                      @end
+                    @end
+                  </article>
+                @end
+              </div>
+            </td>
+          @end
+        </tr>
+      @end
+    </tbody>
+  </table>
+</div>

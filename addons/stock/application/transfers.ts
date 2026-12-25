@@ -190,7 +190,7 @@ async function resolve(
   all: Map<string, LocationRow>,
   type: TransferType,
   warehouseId: string,
-  input: Pick<TransferInput, 'fromLocationId' | 'toLocationId' | 'lines'>
+  input: Pick<TransferInput, 'fromLocationId' | 'toLocationId' | 'partnerId' | 'lines'>
 ): Promise<Resolved> {
   const w = await deps.t.warehouses.findOne({ id: warehouseId })
   if (!w) throw invalid([{ path: 'warehouseId', message: 'depo bulunamadı' }])
@@ -204,7 +204,9 @@ async function resolve(
       if (!l || l.system_key === 'virtual') return issues.push({ path: `${side}LocationId`, message: 'lokasyon bulunamadı' }), undefined
       if (kind === 'stock' && (l.warehouse_id !== w.id || !isStock(l))) return issues.push({ path: `${side}LocationId`, message: 'bu deponun lokasyonu olmalı' }), undefined
       if (kind === 'pick' && !isStock(l)) return issues.push({ path: `${side}LocationId`, message: 'depo lokasyonu olmalı' }), undefined
-      if ((kind === 'supplier' || kind === 'customer' || kind === 'production') && isStock(l)) return issues.push({ path: `${side}LocationId`, message: 'karşı taraf sanal lokasyon olmalı' }), undefined
+      // Fason sevki müşteriye değil, bu deponun fasoncu lokasyonunadır: mal şirketin stokunda kalır.
+      const subcontract = kind === 'customer' && l.partner_id !== null && l.partner_id === input.partnerId && l.warehouse_id === w.id
+      if ((kind === 'supplier' || kind === 'customer' || kind === 'production') && isStock(l) && !subcontract) return issues.push({ path: `${side}LocationId`, message: 'karşı taraf sanal lokasyon olmalı' }), undefined
       return l
     }
     if (kind === 'stock') return all.get(w.stock_location_id)
@@ -929,6 +931,7 @@ export function transferCommandHandlers(deps: StockDeps) {
       const t = await load(deps, input.id)
       assertAction('return', t, 'iade belgesi yalnızca tamamlanmış emirden açılır')
       if (isProduction(t.type)) throw new ConflictError(`${t.number} iş emrinin hareketidir; iade belgesi açılmaz.`)
+      if ((await deps.t.locations.findOne({ id: t.to_location_id }))?.partner_id) throw new ConflictError(`${t.number} fason sevkidir; kalan malzemeyi iş emrinden geri alın.`)
       const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
       // Daha önce iade edilen (iptal olmayan iade belgeleri) düşülür.
       const returns = (await deps.t.transfers.find({ return_of_id: t.id })).filter((x) => x.status !== 'cancelled')

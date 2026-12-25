@@ -64,6 +64,12 @@
         "name": "qualityCheck",
         "type": "bool",
         "label": "Kalite kontrolü"
+      },
+      {
+        "name": "serviceVariantId",
+        "type": "relation",
+        "label": "Fason hizmeti",
+        "target": "product.variant"
       }
     ]
   },

@@ -1,7 +1,7 @@
 /** Üretim · Rota kaydındaki satır tablosu: form okuma ve ekran değerleri (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
 import { type HttpRequestContext } from '@atlas/sdk'
-import { ListWorkcenters, type RoutingLineDto, type RoutingLineInput } from '../../../contracts/index.ts'
+import { ListWorkcenters, ListRoutingLinkChoices, type RoutingLineDto, type RoutingLineInput } from '../../../contracts/index.ts'
 import { flag, str } from '../form-errors.ts'
 
 export interface LineValues {
@@ -11,6 +11,7 @@ export interface LineValues {
   setupMinutes: string
   runMinutes: string
   qualityCheck: string
+  serviceVariantId: string
 }
 
 const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
@@ -41,6 +42,8 @@ const workcenterOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListWorkcenters, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id }))
   )
+const productVariantOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListRoutingLinkChoices, { source: 'productVariant' }))
 
 /** Yeni satırın dolu gelen değerleri */
 const blankLine = (): LineValues => ({
@@ -50,6 +53,7 @@ const blankLine = (): LineValues => ({
   setupMinutes: '0',
   runMinutes: '0',
   qualityCheck: '',
+  serviceVariantId: '',
 })
 
 /** Formdaki en büyük satır sırası; silinen satırların yeri boş kalır. */
@@ -70,6 +74,7 @@ export function readLines(ctx: HttpRequestContext): LineValues[] {
       setupMinutes: str(at('setupMinutes')),
       runMinutes: str(at('runMinutes')),
       qualityCheck: flag(at('qualityCheck')) ? 'true' : '',
+      serviceVariantId: str(at('serviceVariantId')),
     }
   }).filter((l) => !untouched(l))
 }
@@ -83,6 +88,7 @@ export const lineInputs = (lines: readonly LineValues[]) =>
     ...(l.setupMinutes ? { setupMinutes: l.setupMinutes } : {}),
     ...(l.runMinutes ? { runMinutes: l.runMinutes } : {}),
     qualityCheck: l.qualityCheck === 'true',
+    ...(l.serviceVariantId ? { serviceVariantId: l.serviceVariantId } : {}),
   })) as RoutingLineInput[]
 
 export const lineValues = (lines: readonly RoutingLineDto[]): LineValues[] =>
@@ -93,6 +99,7 @@ export const lineValues = (lines: readonly RoutingLineDto[]): LineValues[] =>
     setupMinutes: l.setupMinutes,
     runMinutes: l.runMinutes,
     qualityCheck: l.qualityCheck ? 'true' : '',
+    serviceVariantId: l.serviceVariantId ?? '',
   }))
 
 /** Satır tablosunun ekran verisi: düzenlenebilir belgede form satırları, değilse metin hücreleri. */
@@ -102,16 +109,17 @@ export async function lineScreen(
   saved: readonly RoutingLineDto[],
   editable: boolean
 ) {
-  const [workcenterChoices] = await Promise.all([workcenterOptions(ctx)])
+  const [workcenterChoices, productVariantChoices] = await Promise.all([workcenterOptions(ctx), productVariantOptions(ctx)])
   const blank = blankLine()
   // Boş belge bir satırla açılır; sonrakiler "Satır ekle" düğmesiyle gelir.
   const rows = values.length || !editable ? values : [blank]
   return {
     blank,
     rows: rows.map((l) => ({ ...l, amountText: '' })),
-    cells: saved.map((l) => [l.name, optionLabel(withCurrent(workcenterChoices, l.workcenterId), l.workcenterId), num(l.setupMinutes), num(l.runMinutes), l.qualityCheck ? 'Evet' : 'Hayır']),
+    cells: saved.map((l) => [l.name, optionLabel(withCurrent(workcenterChoices, l.workcenterId), l.workcenterId), num(l.setupMinutes), num(l.runMinutes), l.qualityCheck ? 'Evet' : 'Hayır', optionLabel(withCurrent(productVariantChoices, l.serviceVariantId ?? ''), l.serviceVariantId)]),
     options: {
       workcenterId: withCurrent(workcenterChoices, ...values.map((l) => l.workcenterId)),
+      serviceVariantId: withCurrent(productVariantChoices, ...values.map((l) => l.serviceVariantId)),
     },
   }
 }

@@ -16,6 +16,8 @@ export interface ConsumeMaterialsInput {
   readonly source: SourceRef
   readonly warehouseId: string
   readonly date: string
+  /** Fasoncudaki malzeme tüketilir (ADR-0020); boşsa depodan */
+  readonly subcontractorId?: string
   readonly lines: ReadonlyArray<{
     readonly sourceLineId: string
     readonly variantId: string

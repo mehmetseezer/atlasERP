@@ -52,7 +52,7 @@ const demandKind = (f: PlanningFlow): Demand['kind'] => (f.kind === 'reservation
 
 export async function loadPlanning(deps: ProductionDeps, settings: ManufacturingSettingsDto, today: number): Promise<PlanningInput> {
   const { t } = deps
-  const products: Products = { find: memo((id) => deps.products.find(id)), decimals: memo((code) => deps.products.decimals(code)), convert: memo((...a) => deps.products.convert(...a)) }
+  const products: Products = { ...deps.products, find: memo((id) => deps.products.find(id)), decimals: memo((code) => deps.products.decimals(code)), convert: memo((...a) => deps.products.convert(...a)) }
   const [data, boms, bomLines, routingLines, centers, rules, orders] = [
     await deps.stock.planning(),
     await t.boms.find({}, { orderBy: [['is_default', 'desc'], ['updated_at', 'desc']] }),
@@ -88,6 +88,8 @@ export async function loadPlanning(deps: ProductionDeps, settings: Manufacturing
   for (const f of data.flows) {
     // İş emrinin rezervasyonu, malzeme talebinin içindedir.
     if (f.kind === 'reservation' && f.source.type === WORK_ORDER) continue
+    // Fasona doğrulanmamış sevk de öyle.
+    if (f.kind === 'transfer' && f.source.type === 'manufacturing.subcontract') continue
     const to = await item(f.variantId, f.warehouseId)
     const date = f.date ? toDay(f.date) : today
     if (f.direction === 'out') to?.demands.push({ kind: demandKind(f), ref: f.source, date, qty: qty(f.qty) })
@@ -110,7 +112,8 @@ export async function loadPlanning(deps: ProductionDeps, settings: Manufacturing
     for (const m of await t.woMaterials.select({ where: { work_order_id: { in: released } } })) {
       if (m.is_stocked !== 1) continue
       const list = materials.get(m.work_order_id) ?? []
-      list.push({ variantId: m.variant_id, qty: qty(m.qty_required) - qty(m.qty_consumed) })
+      // Fasoncudaki malzeme eldekinde sayılmaz, talebi de karşılanmıştır.
+      list.push({ variantId: m.variant_id, qty: qty(m.qty_required) - qty(m.qty_consumed) - qty(m.qty_at_vendor) })
       materials.set(m.work_order_id, list)
     }
   const bomById = new Map<string, BomRow>(boms.map((b) => [b.id, b]))
@@ -166,12 +169,13 @@ export async function loadPlanning(deps: ProductionDeps, settings: Manufacturing
   const supplierDays = new Map(data.leadDays.map((l) => [l.variantId, l.days]))
   const blocked = new Map<string, Exclude<MrpWarningKind, 'late' | 'overdue'>>()
 
-  /** Rotadaki standart süre, her iş merkezinin günlük kapasitesine bölünür. */
+  /** Rotadaki standart süre, her iş merkezinin günlük kapasitesine bölünür; fasonda fason süresi sayılır. */
   const productionDays = (bom: BomRow | undefined) => {
     const steps = bom?.routing_id ? routingLines.filter((l) => l.routing_id === bom.routing_id) : []
     return (amount: bigint): number => {
       const days = steps.reduce((sum, step) => {
         const center = centers.get(step.workcenter_id)
+        if (center?.supplier_id) return sum + (center.lead_days ?? 0)
         const minutes = standardMinutes({ setup: step.setup_minutes, run: step.run_minutes, efficiency: center?.efficiency ?? '100' }, amount)
         return sum + Number(minutes) / 100 / 60 / (Number(center?.capacity_hours) || 8)
       }, 0)
