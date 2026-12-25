@@ -230,3 +230,44 @@ yazıldı.
 
 - Bilgi bankası, memnuniyet anketi, birleştirme, proje zaman kaydı (kabul 5), satış siparişinden SLA (v1.1).
 - SLA ve temsilci başarım raporu, bilette ilgili sipariş ya da ürün, kişisel veri saklama süresi ayarı.
+
+# Üretim (manufacturing)
+
+İş merkezi, rota, ürün reçetesi ve iş emri kayıt türleri, satırlar, ayarlar, durumlar, olaylar, pano, takvim ve rapor
+builder ile üretildi; tanımlar `addons/manufacturing/builder/` içindedir. Rezervasyon, tüketim, üretim bildirimi, maliyet
+ve siparişe üretim elle yazıldı.
+
+## Builder'da eksik çıkanlar
+
+| İhtiyaç | Bugünkü durum |
+| --- | --- |
+| Sistemin yazdığı alan (kaynak, üretilen miktar, gerçekleşen tarih) | Forma ve komut girdisine de eklenir; elle çıkarıldı |
+| Girdi isteyen düğme (miktar, lot, gerekçe) | Süreç düğmesi yalnızca durumu değiştirir |
+| Durum geçişinde çalışan ek adım (rezervasyon, maliyet) | `transition` elle genişletildi |
+| Kaydın altında başka tablodan gelen bölümler (malzeme, operasyon) | Elle yazılır |
+| Sayı alanında en az ve en çok değer | Denetim elle yazılır |
+| Seçeneği başka alana bağlı liste (ürünün reçeteleri) | Bütün reçeteler listelenir; uyumsuz seçim kaydederken reddedilir |
+| Ürün ekranında reçete paneli | Panel yuvası ürünü verir, reçete varyanta bağlıdır |
+| Menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+
+## Elle yazılan iş kuralları
+
+- Hesaplar: `domain/planning.ts`. Reçete kuralları ve döngü: `application/bom-rules.ts`. Reçete patlatma: `application/explode.ts`.
+- Serbest bırakma, tüketim, bildirim, kapanış ve maliyet: `application/production.ts`. Atölye komutları: `application/shopfloor.ts`.
+- Siparişe üretim ve gelen malzemenin rezervasyonu: `application/make-to-order.ts`.
+- Stok tarafı: `addons/stock/application/production.ts` ("Üretim hareketleri" listesi).
+
+## Bilinmesi gerekenler
+
+- Mamul stoka standart maliyetle girer; iş emri kapanınca giriş maliyeti gerçekleşene çekilir. Genel gider payı, işçilik
+  ve makine tutarının yüzdesidir.
+- Üst sınır (planlanan miktar ve tolerans) sağlam üretime uygulanır; fire bu sınıra girmez ama malzemesi düşer.
+- Atölyede hiç başlatılmayan operasyon, iş emri kapanırken standart süresiyle bitmiş sayılır.
+- Reçetedeki "Operasyon sırası" malzemenin hangi operasyon bitince düşeceğini söyler; boşsa üretim bildiriminde düşer.
+- Eksik malzeme ikmal önerisi olarak satın almaya gider. Üretilen yarı mamulün eksiği için iş emri elle açılır.
+- Atölyede çalışan rolün stok izinleri de olmalıdır; hazır "Üretim operatörü" rolü bunları içerir.
+
+## Henüz olmayanlar
+
+- MRP (kabul 6), planlama tahtası, atölye ekranı, satış tahmini, fason üretim, yan ürün, alternatif malzeme, parti kuralları (v1.1).
+- Üretim değerleme kayıtlarının muhasebe fişine dönüşmesi.

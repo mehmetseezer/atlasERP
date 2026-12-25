@@ -379,7 +379,7 @@ packages/
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
   testing/         test harness: otomatik tenancy testi (@atlas/testing)
-addons/            iş modülleri (crm, assets, hr, project ve helpdesk builder ile üretildi: docs/builder-eksikleri.md)
+addons/            iş modülleri (crm, assets, hr, project, helpdesk ve manufacturing builder ile üretildi: docs/builder-eksikleri.md)
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
 var/               çalışma verisi (git dışı)

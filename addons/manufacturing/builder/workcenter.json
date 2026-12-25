@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "name": "workcenter",
+  "plural": "workcenters",
+  "label": "İş merkezi",
+  "pluralLabel": "İş merkezleri",
+  "icon": "ti ti-building-factory",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "capacityHours",
+      "type": "decimal",
+      "required": true,
+      "label": "Günlük kapasite (saat)",
+      "default": "8"
+    },
+    {
+      "name": "efficiency",
+      "type": "decimal",
+      "required": true,
+      "label": "Verimlilik (%)",
+      "default": "100"
+    },
+    {
+      "name": "costPerHour",
+      "type": "money",
+      "required": true,
+      "label": "Saat maliyeti",
+      "default": "0"
+    },
+    {
+      "name": "downReason",
+      "type": "text",
+      "label": "Arıza nedeni"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "active",
+      "label": "Çalışıyor",
+      "tone": "success"
+    },
+    {
+      "id": "down",
+      "label": "Arızalı",
+      "editable": true,
+      "tone": "danger",
+      "aside": true
+    },
+    {
+      "id": "maintenance",
+      "label": "Bakımda",
+      "editable": true,
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "closed",
+      "label": "Kapalı",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "down",
+      "label": "Arızalı işaretle",
+      "from": [
+        "active",
+        "maintenance"
+      ],
+      "to": "down",
+      "requireFields": [
+        "downReason"
+      ]
+    },
+    {
+      "id": "maintain",
+      "label": "Bakıma al",
+      "from": [
+        "active",
+        "down"
+      ],
+      "to": "maintenance"
+    },
+    {
+      "id": "up",
+      "label": "Yeniden çalıştır",
+      "from": [
+        "down",
+        "maintenance",
+        "closed"
+      ],
+      "to": "active"
+    },
+    {
+      "id": "close",
+      "label": "Kullanımdan kaldır",
+      "from": [
+        "active",
+        "maintenance"
+      ],
+      "to": "closed"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "publishes": [
+    {
+      "event": "workcenter-down",
+      "on": "down",
+      "fields": [
+        "code",
+        "downReason"
+      ]
+    },
+    {
+      "event": "workcenter-up",
+      "on": "up",
+      "fields": [
+        "code"
+      ]
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}

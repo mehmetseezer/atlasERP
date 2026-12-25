@@ -1,0 +1,314 @@
+/**
+ * İş merkezleri: oluştur, güncelle, sil, liste ve kayıt (üreten: atlas make:entity).
+ * İş kuralları bu dosyaya eklenir; şablon yalnızca doğrulama ve kalıcılığı kurar.
+ */
+import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
+import {
+  auditDiff,
+  ID,
+  InputReader,
+  openStates,
+  pageInput,
+  tablePage,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type PageRequest,
+  type PageResult,
+  type QueryHandlerRegistration,
+  type ScopedTable,
+} from '@atlas/sdk'
+import {
+  CreateWorkcenter,
+  DeleteWorkcenter,
+  GetWorkcenter,
+  ListWorkcenters,
+  PageWorkcenters,
+  UpdateWorkcenter,
+  DownWorkcenter,
+  MaintainWorkcenter,
+  UpWorkcenter,
+  CloseWorkcenter,
+  WorkcenterMachine,
+  type WorkcenterStatus,
+  type WorkcenterDto,
+  type WorkcenterInput,
+} from '../contracts/index.ts'
+import type { WorkcenterRow } from './rows.ts'
+import type { ProductionDeps } from './ports.ts'
+import { OPEN } from './production.ts'
+import { signalWorkcenter } from './workcenter-signals.ts'
+
+export type { WorkcenterRow }
+
+const READ = { permission: 'manufacturing.workcenter.read' } as const
+const CREATE = { permission: 'manufacturing.workcenter.create' } as const
+const UPDATE = { permission: 'manufacturing.workcenter.update' } as const
+const DELETE = { permission: 'manufacturing.workcenter.delete' } as const
+const RESOURCE = 'manufacturing.workcenter'
+const CODE = /^[A-Z0-9_-]+$/
+const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
+
+export function toWorkcenter(r: WorkcenterRow): WorkcenterDto {
+  return {
+    id: r.id,
+    code: r.code,
+    name: r.name,
+    capacityHours: r.capacity_hours,
+    efficiency: r.efficiency,
+    costPerHour: r.cost_per_hour,
+    downReason: r.down_reason,
+    notes: r.notes,
+    status: r.status as WorkcenterStatus,
+    version: r.version,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }
+}
+
+/** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
+export function readWorkcenterInput(r: InputReader): WorkcenterInput {
+  const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
+  if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
+  const name = r.text('name', { required: true, max: 200 }) ?? ''
+  const capacityHours = r.text('capacityHours', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const efficiency = r.text('efficiency', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const costPerHour = r.text('costPerHour', { required: true, max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  if (Number(capacityHours) < 0 || Number(capacityHours) > 24) r.issues.push({ path: 'capacityHours', message: '0 ile 24 arasında olmalı' })
+  if (Number(efficiency) <= 0) r.issues.push({ path: 'efficiency', message: 'sıfırdan büyük olmalı' })
+  if (Number(costPerHour) < 0) r.issues.push({ path: 'costPerHour', message: 'eksi olamaz' })
+  const downReason = r.text('downReason', { max: 200 }) ?? ''
+  const notes = r.text('notes', { max: 2000 }) ?? ''
+  return {
+    code,
+    name,
+    capacityHours: capacityHours as string,
+    efficiency: efficiency as string,
+    costPerHour: costPerHour as string,
+    downReason,
+    notes,
+  }
+}
+
+const columnsOf = (input: WorkcenterInput) => ({
+    code: input.code,
+    name: input.name,
+    capacity_hours: input.capacityHours,
+    efficiency: input.efficiency,
+    cost_per_hour: input.costPerHour,
+    down_reason: input.downReason ?? '',
+    notes: input.notes ?? '',
+})
+
+/** Girdideki `custom` nesnesini (alan kodu → değer) taşır; doğrulama Core özel alan servisindedir. */
+function withCustom<T extends WorkcenterInput>(value: T, input: unknown): T {
+  const custom = input && typeof input === 'object' ? (input as { custom?: unknown }).custom : undefined
+  if (custom === undefined) return value
+  if (!custom || typeof custom !== 'object' || Array.isArray(custom))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'custom', message: 'alan kodu → değer nesnesi olmalı' }])
+  return { ...value, custom: custom as Record<string, unknown> }
+}
+
+/** Kod şirket içinde benzersizdir. */
+async function assertUnique(table: ScopedTable<WorkcenterRow>, value: string, selfId?: string) {
+  const clash = await table.findOne({ code: value })
+  if (clash && clash.id !== selfId)
+    throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+}
+
+/** Geçmişte görünen alan farkı */
+export const workcenterChanges = (before: WorkcenterRow, after: WorkcenterRow) =>
+  auditDiff({ ...toWorkcenter(before) }, { ...toWorkcenter(after) }, ['code', 'name', 'capacityHours', 'efficiency', 'costPerHour', 'downReason', 'notes', 'status'])
+
+const statusLabel = (id: string) => WorkcenterMachine.states.find((st) => st.id === id)?.label ?? id
+
+function assertEditable(row: WorkcenterRow) {
+  if (!(WorkcenterMachine.editable as readonly string[]).includes(row.status))
+    throw new ValidationError(`"${statusLabel(row.status)}" durumundaki kayıt değiştirilemez.`, [])
+}
+
+/** Silme yalnızca başlangıç durumunda. */
+function assertDeletable(row: WorkcenterRow) {
+  if (row.status !== WorkcenterMachine.initial)
+    throw new ValidationError(`Yalnızca "${statusLabel(WorkcenterMachine.initial)}" durumundaki kayıt silinebilir (şu an: ${statusLabel(row.status)}).`, [])
+}
+
+/** Düğmeden önce dolu olması gereken alanlar: kolon ve ekrandaki adı */
+const REQUIRED: Partial<Record<(typeof WorkcenterMachine.transitions)[number]['id'], ReadonlyArray<readonly [keyof WorkcenterRow, string]>>> = {
+  'down': [['down_reason', 'Arıza nedeni']],
+}
+/** Düğme için doldurulması gereken alanların adları */
+export const missingWorkcenterFields = (row: WorkcenterRow, id: keyof typeof REQUIRED): string[] =>
+  (REQUIRED[id] ?? []).filter(([column]) => row[column] === null || row[column] === '').map(([, label]) => label)
+function assertFilled(row: WorkcenterRow, id: keyof typeof REQUIRED) {
+  const missing = missingWorkcenterFields(row, id)
+  if (missing.length) throw new ValidationError(`Önce şu alanları doldurup kaydedin: ${missing.join(', ')}.`, [])
+}
+
+/** İş merkezi arızalanınca orada bekleyen operasyonu olan açık iş emirlerine not düşülür (iş kuralı 7). */
+async function warnWorkOrders(deps: ProductionDeps, ctx: HandlerContext, center: WorkcenterRow) {
+  const waiting = await deps.t.woOperations.select({ where: { workcenter_id: center.id, status: { not: 'done' } } })
+  const ids = [...new Set(waiting.map((o) => o.work_order_id))]
+  if (!ids.length) return
+  const open = await deps.t.workOrders.select({ where: { id: { in: ids }, status: { in: OPEN } } })
+  for (const wo of open) await ctx.activity.note('manufacturing.work-order', wo.id, `"${center.name}" iş merkezi arızalı; buradaki operasyonlar gecikebilir.`)
+}
+
+/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+function transition(
+  deps: ProductionDeps,
+  table: ScopedTable<WorkcenterRow>,
+  command: CommandHandlerRegistration<{ id: string; version: number }, WorkcenterDto>['command'],
+  id: (typeof WorkcenterMachine.transitions)[number]['id']
+): CommandHandlerRegistration<{ id: string; version: number }, WorkcenterDto> {
+  const step = WorkcenterMachine.transitions.find((t) => t.id === id)!
+  return {
+    command: command,
+    access: { permission: `manufacturing.workcenter.${id}` },
+    validate(input) {
+      const r = new InputReader(input)
+      const recordId = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      r.done()
+      return { id: recordId, version }
+    },
+    async handle(input, ctx) {
+      const before = await table.lockForUpdate({ id: input.id })
+      if (!before) throw new NotFoundError('İş merkezi bulunamadı.')
+      if (!(step.from as readonly string[]).includes(before.status))
+        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+      assertFilled(before, id)
+      const patch = { status: step.to, updated_at: ctx.now().toISOString() }
+      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: WorkcenterRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id, workcenterChanges(before, after))
+      await signalWorkcenter(ctx, id, toWorkcenter(after), toWorkcenter(before))
+      if (id === 'down') await warnWorkOrders(deps, ctx, after)
+      return toWorkcenter(after)
+    },
+  }
+}
+
+export function workcenterQueryHandlers(table: ScopedTable<WorkcenterRow>) {
+  const list: QueryHandlerRegistration<Record<string, never>, WorkcenterDto[]> = {
+    query: ListWorkcenters,
+    access: READ,
+    async handle() {
+      return (await table.find({}, { orderBy: [['code', 'asc']] })).map(toWorkcenter)
+    },
+  }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<WorkcenterDto>> = {
+    query: PageWorkcenters,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(WorkcenterMachine) } }] }, orderBy: [['code', 'asc']] },
+        grid,
+        { code: 'code', name: 'name', downReason: 'down_reason' }
+      )
+      return { ...found, rows: found.rows.map(toWorkcenter) }
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, WorkcenterDto> = {
+    query: GetWorkcenter,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input) {
+      const row = await table.findOne({ id: input.id })
+      if (!row) throw new NotFoundError('İş merkezi bulunamadı.')
+      return toWorkcenter(row)
+    },
+  }
+  return [list, page, get]
+}
+
+export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, deps: ProductionDeps) {
+  const create: CommandHandlerRegistration<WorkcenterInput, WorkcenterDto> = {
+    command: CreateWorkcenter,
+    access: CREATE,
+    validate(input) {
+      const r = new InputReader(input)
+      const value = withCustom(readWorkcenterInput(r), input)
+      r.done()
+      return value
+    },
+    async handle(input, ctx) {
+      await assertUnique(table, input.code)
+      const now = ctx.now().toISOString()
+      const row: WorkcenterRow = {
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        ...columnsOf(input),
+        status: WorkcenterMachine.initial,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await table.insert(row)
+      if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
+      ctx.audit.resource(RESOURCE, row.id)
+      await signalWorkcenter(ctx, 'create', toWorkcenter(row))
+      return toWorkcenter(row)
+    },
+  }
+
+  const update: CommandHandlerRegistration<WorkcenterInput & { id: string; version: number }, WorkcenterDto> = {
+    command: UpdateWorkcenter,
+    access: UPDATE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const value = withCustom(readWorkcenterInput(r), input)
+      r.done()
+      return { ...value, id, version }
+    },
+    async handle(input, ctx) {
+      const before = await table.lockForUpdate({ id: input.id })
+      if (!before) throw new NotFoundError('İş merkezi bulunamadı.')
+      assertEditable(before)
+      await assertUnique(table, input.code, before.id)
+      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
+      const after: WorkcenterRow = { ...before, ...patch, version }
+      ctx.audit.resource(RESOURCE, after.id, workcenterChanges(before, after))
+      await signalWorkcenter(ctx, 'update', toWorkcenter(after), toWorkcenter(before))
+      return toWorkcenter(after)
+    },
+  }
+
+  const remove: CommandHandlerRegistration<{ id: string }, void> = {
+    command: DeleteWorkcenter,
+    access: DELETE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      r.done()
+      return { id }
+    },
+    async handle(input, ctx) {
+      const row = await table.lockForUpdate({ id: input.id })
+      if (!row) throw new NotFoundError('İş merkezi bulunamadı.')
+      assertDeletable(row)
+      try {
+        await table.delete({ id: row.id })
+      } catch (error) {
+        // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
+        if (error instanceof ConflictError)
+          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
+        throw error
+      }
+      await ctx.customFields.remove(RESOURCE, row.id)
+      ctx.audit.resource(RESOURCE, row.id)
+    },
+  }
+
+  return [create, update, remove, transition(deps, table, DownWorkcenter, 'down'), transition(deps, table, MaintainWorkcenter, 'maintain'), transition(deps, table, UpWorkcenter, 'up'), transition(deps, table, CloseWorkcenter, 'close')]
+}

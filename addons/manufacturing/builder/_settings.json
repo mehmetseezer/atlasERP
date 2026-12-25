@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "label": "Üretim ayarları",
+  "fields": [
+    {
+      "name": "consumption",
+      "type": "select",
+      "required": true,
+      "label": "Malzeme tüketimi",
+      "default": "backflush",
+      "options": [
+        {
+          "value": "backflush",
+          "label": "Reçeteye göre otomatik"
+        },
+        {
+          "value": "manual",
+          "label": "Elle"
+        }
+      ]
+    },
+    {
+      "name": "enforceSequence",
+      "type": "bool",
+      "label": "Operasyonlar sırayla yapılır",
+      "default": "true"
+    },
+    {
+      "name": "overTolerance",
+      "type": "decimal",
+      "required": true,
+      "label": "Üretim fazlası toleransı (%)",
+      "default": "0"
+    },
+    {
+      "name": "overheadRate",
+      "type": "decimal",
+      "required": true,
+      "label": "Genel üretim gideri payı (%)",
+      "default": "0"
+    },
+    {
+      "name": "makeToOrder",
+      "type": "select",
+      "required": true,
+      "label": "Onaylanan siparişten iş emri",
+      "default": "shortage",
+      "options": [
+        {
+          "value": "off",
+          "label": "Açılmaz"
+        },
+        {
+          "value": "shortage",
+          "label": "Stokta eksik kalan miktar için"
+        },
+        {
+          "value": "always",
+          "label": "Siparişin tamamı için"
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ export interface StockProduct {
   readonly type: 'stockable' | 'consumable' | 'service'
   readonly uomCode: string
   readonly tracking: 'none' | 'lot' | 'serial'
+  readonly canBeManufactured: boolean
 }
 
 export interface Catalog {

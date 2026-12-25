@@ -21,6 +21,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'stock.deliveries', label: 'Sevkiyatlar', icon: 'ti ti-truck-delivery', route: 'deliveries.index', permission: 'stock.transfer.read' },
           { id: 'stock.internal', label: 'Depo transferleri', icon: 'ti ti-arrows-exchange', route: 'internal.index', permission: 'stock.transfer.read' },
           { id: 'stock.returns', label: 'İadeler', icon: 'ti ti-arrow-back-up', route: 'returns.index', permission: 'stock.transfer.read' },
+          { id: 'stock.production', label: 'Üretim hareketleri', icon: 'ti ti-building-factory', route: 'production.index', permission: 'stock.transfer.read' },
         ],
       },
       {

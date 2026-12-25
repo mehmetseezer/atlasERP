@@ -1,0 +1,105 @@
+import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
+import * as workspace from './controllers/workspace.controller.ts'
+import * as settings from './controllers/settings.controller.ts'
+import { GetWorkcenter, GetWorkcenterTimeline } from '../../contracts/workcenter.ts'
+import * as workcenter from './controllers/workcenter.controller.ts'
+import * as workcenterReports from './controllers/workcenter-reports.controller.ts'
+import { GetRouting } from '../../contracts/routing.ts'
+import * as routing from './controllers/routing.controller.ts'
+import * as routingReports from './controllers/routing-reports.controller.ts'
+import { GetBom, GetBomTimeline } from '../../contracts/bom.ts'
+import * as bom from './controllers/bom.controller.ts'
+import * as bomReports from './controllers/bom-reports.controller.ts'
+import { GetWorkOrder, GetWorkOrderTimeline } from '../../contracts/work-order.ts'
+import * as workOrder from './controllers/work-order.controller.ts'
+import * as workOrderReports from './controllers/work-order-reports.controller.ts'
+import * as workOrderBoard from './controllers/work-order-board.controller.ts'
+import * as workOrderCalendar from './controllers/work-order-calendar.controller.ts'
+import * as shopfloor from './controllers/shopfloor.controller.ts'
+// atlas:imports
+
+/** Görünüm seçici gösterilen listeler */
+const LISTS: Readonly<Record<string, ListDefinition>> = {
+  'workcenters.index': { mine: true, open: true },
+  'routings.index': { mine: true },
+  'boms.index': { mine: true, open: true },
+  'work-orders.index': { mine: true, open: true },
+  // atlas:lists
+}
+
+/** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
+const RECORDS: Readonly<Record<string, RecordDefinition>> = {
+  'workcenters.show': { type: 'manufacturing.workcenter', read: GetWorkcenter, edit: 'manufacturing.workcenter.update', timeline: GetWorkcenterTimeline },
+  'routings.show': { type: 'manufacturing.routing', read: GetRouting, edit: 'manufacturing.routing.update' },
+  'boms.show': { type: 'manufacturing.bom', read: GetBom, edit: 'manufacturing.bom.update', timeline: GetBomTimeline },
+  'work-orders.show': { type: 'manufacturing.work-order', read: GetWorkOrder, edit: 'manufacturing.work-order.update', timeline: GetWorkOrderTimeline },
+  // atlas:records
+}
+
+/** Üretim ekranları: /manufacturing/... */
+export function registerRoutes(http: HttpRegistry): void {
+  const p = (permission: string): RouteAccess => ({ permission })
+  type Method = 'GET' | 'POST'
+  type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
+  const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
+    ['GET', '/workspace', 'workspace.index', p('manufacturing.workspace.read'), workspace.index],
+    ['GET', '/settings', 'settings.show', p('manufacturing.settings.manage'), settings.show],
+    ['POST', '/settings', 'settings.update', p('manufacturing.settings.manage'), settings.update],
+    ['GET', '/workcenters', 'workcenters.index', p('manufacturing.workcenter.read'), workcenter.index],
+    ['GET', '/workcenters/new', 'workcenters.new', p('manufacturing.workcenter.create'), workcenter.create],
+    ['GET', '/workcenters/export', 'workcenters.export', p('manufacturing.workcenter.export'), workcenterReports.exportAll],
+    ['POST', '/workcenters', 'workcenters.store', p('manufacturing.workcenter.create'), workcenter.store],
+    ['GET', '/workcenters/:id', 'workcenters.show', p('manufacturing.workcenter.read'), workcenter.show],
+    ['POST', '/workcenters/:id', 'workcenters.update', p('manufacturing.workcenter.update'), workcenter.update],
+    ['GET', '/workcenters/:id/delete', 'workcenters.delete', p('manufacturing.workcenter.delete'), workcenter.confirmDelete],
+    ['POST', '/workcenters/:id/delete', 'workcenters.destroy', p('manufacturing.workcenter.delete'), workcenter.destroy],
+    ['POST', '/workcenters/:id/down', 'workcenters.down', p('manufacturing.workcenter.down'), workcenter.act('down')],
+    ['POST', '/workcenters/:id/maintain', 'workcenters.maintain', p('manufacturing.workcenter.maintain'), workcenter.act('maintain')],
+    ['POST', '/workcenters/:id/up', 'workcenters.up', p('manufacturing.workcenter.up'), workcenter.act('up')],
+    ['POST', '/workcenters/:id/close', 'workcenters.close', p('manufacturing.workcenter.close'), workcenter.act('close')],
+    ['GET', '/routings', 'routings.index', p('manufacturing.routing.read'), routing.index],
+    ['GET', '/routings/new', 'routings.new', p('manufacturing.routing.create'), routing.create],
+    ['GET', '/routings/export', 'routings.export', p('manufacturing.routing.export'), routingReports.exportAll],
+    ['POST', '/routings', 'routings.store', p('manufacturing.routing.create'), routing.store],
+    ['GET', '/routings/:id', 'routings.show', p('manufacturing.routing.read'), routing.show],
+    ['POST', '/routings/:id', 'routings.update', p('manufacturing.routing.update'), routing.update],
+    ['GET', '/routings/:id/delete', 'routings.delete', p('manufacturing.routing.delete'), routing.confirmDelete],
+    ['POST', '/routings/:id/delete', 'routings.destroy', p('manufacturing.routing.delete'), routing.destroy],
+    ['GET', '/boms', 'boms.index', p('manufacturing.bom.read'), bom.index],
+    ['GET', '/boms/new', 'boms.new', p('manufacturing.bom.create'), bom.create],
+    ['GET', '/boms/export', 'boms.export', p('manufacturing.bom.export'), bomReports.exportAll],
+    ['POST', '/boms', 'boms.store', p('manufacturing.bom.create'), bom.store],
+    ['GET', '/boms/:id', 'boms.show', p('manufacturing.bom.read'), bom.show],
+    ['POST', '/boms/:id', 'boms.update', p('manufacturing.bom.update'), bom.update],
+    ['GET', '/boms/:id/delete', 'boms.delete', p('manufacturing.bom.delete'), bom.confirmDelete],
+    ['POST', '/boms/:id/delete', 'boms.destroy', p('manufacturing.bom.delete'), bom.destroy],
+    ['POST', '/boms/:id/activate', 'boms.activate', p('manufacturing.bom.activate'), bom.act('activate')],
+    ['POST', '/boms/:id/revise', 'boms.revise', p('manufacturing.bom.revise'), bom.act('revise')],
+    ['POST', '/boms/:id/archive', 'boms.archive', p('manufacturing.bom.archive'), bom.act('archive')],
+    ['GET', '/work-orders', 'work-orders.index', p('manufacturing.work-order.read'), workOrder.index],
+    ['GET', '/work-orders/new', 'work-orders.new', p('manufacturing.work-order.create'), workOrder.create],
+    ['GET', '/work-orders/export', 'work-orders.export', p('manufacturing.work-order.export'), workOrderReports.exportAll],
+    ['GET', '/work-orders/reports/summary', 'work-orders.report-summary', p('manufacturing.work-order.report'), workOrderReports.report('summary')],
+    ['GET', '/work-orders/reports/summary/export', 'work-orders.report-summary-export', p('manufacturing.work-order.export'), workOrderReports.exportReport('summary')],
+    ['GET', '/work-orders/board', 'work-orders.board', p('manufacturing.work-order.read'), workOrderBoard.board],
+    ['GET', '/work-orders/calendar', 'work-orders.calendar', p('manufacturing.work-order.read'), workOrderCalendar.calendar],
+    ['POST', '/work-orders', 'work-orders.store', p('manufacturing.work-order.create'), workOrder.store],
+    ['GET', '/work-orders/:id', 'work-orders.show', p('manufacturing.work-order.read'), workOrder.show],
+    ['POST', '/work-orders/:id', 'work-orders.update', p('manufacturing.work-order.update'), workOrder.update],
+    ['GET', '/work-orders/:id/delete', 'work-orders.delete', p('manufacturing.work-order.delete'), workOrder.confirmDelete],
+    ['POST', '/work-orders/:id/delete', 'work-orders.destroy', p('manufacturing.work-order.delete'), workOrder.destroy],
+    ['POST', '/work-orders/:id/release', 'work-orders.release', p('manufacturing.work-order.release'), workOrder.act('release')],
+    ['POST', '/work-orders/:id/start', 'work-orders.start', p('manufacturing.work-order.start'), workOrder.act('start')],
+    ['POST', '/work-orders/:id/hold', 'work-orders.hold', p('manufacturing.work-order.hold'), workOrder.act('hold')],
+    ['POST', '/work-orders/:id/resume', 'work-orders.resume', p('manufacturing.work-order.resume'), workOrder.act('resume')],
+    ['POST', '/work-orders/:id/complete', 'work-orders.complete', p('manufacturing.work-order.complete'), workOrder.act('complete')],
+    ['POST', '/work-orders/:id/cancel', 'work-orders.cancel', p('manufacturing.work-order.cancel'), workOrder.act('cancel')],
+    ['POST', '/work-orders/:id/move', 'work-orders.move', p('manufacturing.work-order.read'), workOrderBoard.move],
+    ['POST', '/work-orders/:id/operation', 'work-orders.operation', p('manufacturing.shopfloor.operate'), shopfloor.operation],
+    ['POST', '/work-orders/:id/consume', 'work-orders.consume', p('manufacturing.shopfloor.operate'), shopfloor.consume],
+    ['POST', '/work-orders/:id/report-output', 'work-orders.report-output', p('manufacturing.shopfloor.operate'), shopfloor.reportOutput],
+    ['POST', '/work-orders/:id/reserve', 'work-orders.reserve', p('manufacturing.shopfloor.operate'), shopfloor.reserve],
+    // atlas:routes
+  ]
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+}

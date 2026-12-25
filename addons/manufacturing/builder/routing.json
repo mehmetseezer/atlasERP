@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "routing",
+  "plural": "routings",
+  "label": "Rota",
+  "pluralLabel": "Rotalar",
+  "icon": "ti ti-flow",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "lines": {
+    "label": "Operasyonlar",
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "required": true,
+        "label": "Operasyon"
+      },
+      {
+        "name": "workcenterId",
+        "type": "relation",
+        "required": true,
+        "label": "İş merkezi",
+        "target": "workcenter"
+      },
+      {
+        "name": "setupMinutes",
+        "type": "decimal",
+        "required": true,
+        "label": "Hazırlık (dk)",
+        "default": "0"
+      },
+      {
+        "name": "runMinutes",
+        "type": "decimal",
+        "required": true,
+        "label": "Birim süre (dk)",
+        "default": "0"
+      },
+      {
+        "name": "qualityCheck",
+        "type": "bool",
+        "label": "Kalite kontrolü"
+      }
+    ]
+  },
+  "export": true
+}

@@ -1,0 +1,33 @@
+/** product ve base sözleşmeleri: ürün bilgisi, birim ve çevrim. */
+import { AuthorizationError, NotFoundError, ValidationError } from '@atlas/kernel'
+import type { QueryBus } from '@atlas/sdk'
+import { GetUom } from '@atlas/addon-base/contracts'
+import { ConvertProductQuantity, GetProduct } from '@atlas/addon-product/contracts'
+import type { Products } from '../../application/ports.ts'
+
+const explain = (error: unknown) =>
+  error instanceof AuthorizationError
+    ? new AuthorizationError('Üretim işlemleri için rolünüzde "Ürünleri görüntüle" (product.product.read) izni de olmalı.', { cause: error })
+    : error
+
+export const products = (bus: () => QueryBus): Products => ({
+  async find(variantId) {
+    try {
+      const p = await bus().ask(GetProduct, { variantId })
+      return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured }
+    } catch (error) {
+      if (error instanceof NotFoundError) return undefined
+      throw explain(error)
+    }
+  },
+  decimals: async (code) => (await bus().ask(GetUom, { code })).rounding,
+  async convert(variantId, quantity, from, to) {
+    if (from === to) return quantity
+    try {
+      return (await bus().ask(ConvertProductQuantity, { variantId, quantity, from, to })).quantity
+    } catch (error) {
+      if (error instanceof ValidationError) throw new ValidationError(`"${from}" biriminden stok birimine (${to}) çevrim tanımlı değil.`, [])
+      throw explain(error)
+    }
+  },
+})

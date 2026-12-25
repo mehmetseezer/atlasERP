@@ -132,8 +132,8 @@ async function existingFor(
 }
 
 /** Stoklu satırları ayırır; diğerleri kaynak belgeye geri bildirilir. */
-async function split(deps: StockDeps, lines: readonly OrderLineInput[]) {
-  const stocked: OrderLineInput[] = []
+export async function split<L extends { readonly variantId: string; readonly sourceLineId: string }>(deps: StockDeps, lines: readonly L[]) {
+  const stocked: L[] = []
   const skipped: string[] = []
   for (const l of lines) {
     const p = await deps.catalog.product(l.variantId)

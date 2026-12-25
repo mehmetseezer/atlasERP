@@ -34,11 +34,14 @@ export const KINDS = {
   deliveries: { title: 'Sevkiyatlar', one: 'Sevkiyat', fresh: 'Yeni sevkiyat', types: ['delivery'], icon: 'ti ti-truck-delivery' },
   internal: { title: 'Depo transferleri', one: 'Depo transferi', fresh: 'Yeni depo transferi', types: ['internal'], icon: 'ti ti-arrows-exchange' },
   returns: { title: 'İadeler', one: 'İade', fresh: 'Yeni iade', types: ['return_in', 'return_out'], icon: 'ti ti-arrow-back-up' },
+  production: { title: 'Üretim hareketleri', one: 'Üretim hareketi', fresh: '', types: ['production_in', 'production_out'], icon: 'ti ti-building-factory' },
 } as const satisfies Record<string, { title: string; one: string; fresh: string; types: readonly TransferType[]; icon: string }>
 export type Kind = keyof typeof KINDS
+/** Elle açılabilen türler; üretim hareketi iş emrinden doğar */
+export const MANUAL_KINDS: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== 'production')
 
 const kindOf = (type: TransferType): Kind =>
-  type === 'receipt' ? 'receipts' : type === 'delivery' ? 'deliveries' : type === 'internal' ? 'internal' : 'returns'
+  type === 'receipt' ? 'receipts' : type === 'delivery' ? 'deliveries' : type === 'internal' ? 'internal' : type === 'production_in' || type === 'production_out' ? 'production' : 'returns'
 
 export const TYPE_LABEL: Record<TransferType, string> = {
   receipt: 'Mal kabul',
@@ -46,6 +49,8 @@ export const TYPE_LABEL: Record<TransferType, string> = {
   internal: 'Depo transferi',
   return_in: 'Müşteri iadesi',
   return_out: 'Tedarikçiye iade',
+  production_in: 'Üretim girişi',
+  production_out: 'Üretime çıkış',
 }
 export const STATUS_BADGE: Record<TransferStatus, { text: string; variant: string }> = {
   draft: { text: 'Taslak', variant: 'neutral' },
@@ -75,7 +80,7 @@ export function index(kind: Kind) {
     return respond.view('stock::transfers/index', {
       k,
       status: status ?? '',
-      canCreate,
+      canCreate: canCreate && MANUAL_KINDS.includes(kind),
       ...pageGrid(grid, page, FIELDS, (t) => ({
         ...t,
         typeLabel: TYPE_LABEL[t.type],
@@ -88,7 +93,7 @@ export function index(kind: Kind) {
         href: `${ctx.url(`${kind}.index`)}${f.value ? `?status=${f.value}` : ''}`,
         active: f.value === (status ?? ''),
       })),
-      links: { create: ctx.url(`${kind}.new`), show: (id: string) => ctx.url('transfers.show', { id }) },
+      links: { create: MANUAL_KINDS.includes(kind) ? ctx.url(`${kind}.new`) : '', show: (id: string) => ctx.url('transfers.show', { id }) },
     })
   }
 }
@@ -173,7 +178,7 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
     if (s === 'draft' && canConfirm) actions.push({ text: 'Onayla', icon: 'ti ti-check', form: 'act-confirm' })
     if (s === 'waiting' && canConfirm) actions.push({ text: 'Stoku denetle', icon: 'ti ti-refresh', form: 'act-check' })
     if ((s === 'draft' || s === 'waiting' || s === 'ready') && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
-    if (s === 'done' && canCreate) actions.push({ text: 'İade belgesi aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
+    if (s === 'done' && canCreate && kind !== 'production') actions.push({ text: 'İade belgesi aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
   }
   const byId = new Map(locations.map((l) => [l.id, l]))
   const stockOptions = locations.filter((l) => l.warehouseId).map((l) => ({ value: l.id, label: l.path, sublabel: l.name }))
@@ -192,7 +197,7 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
       header,
       editable,
       validating: !!doc && (s === 'ready' || s === 'waiting') && canValidate,
-      incoming: type === 'receipt' || type === 'return_in',
+      incoming: type === 'receipt' || type === 'return_in' || type === 'production_in',
       badge: doc ? STATUS_BADGE[doc.status] : null,
       actions,
       steps: doc

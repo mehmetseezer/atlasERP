@@ -1,0 +1,61 @@
+/** Üretim · İş merkezleri: dışa aktarma (üreten: atlas make:entity). */
+import { localDate, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  ExportWorkcenters,
+  WorkcenterMachine,
+  type WorkcenterDto,
+} from '../../../contracts/index.ts'
+
+const PREFIX = 'workcenters'
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+const labelOf = (options: readonly Option[], value: string | null) =>
+  value ? (options.find((x) => x.value === value)?.label ?? 'Listede olmayan kayıt') : ''
+
+/** Seçenekli alanların etiketleri */
+async function optionsOf(_ctx: HttpRequestContext) {
+  return {
+    status: WorkcenterMachine.states.map((s): Option => ({ value: s.id, label: s.label })),
+  }
+}
+type Options = Awaited<ReturnType<typeof optionsOf>>
+
+interface Column {
+  readonly label: string
+  /** Raporda görünür; CSV'ye bütün kolonlar yazılır */
+  readonly listed: boolean
+  /** Sayıysa ekrandaki en az ondalık basamak */
+  readonly digits?: number
+  readonly text: (d: WorkcenterDto) => string
+}
+const columnsOf = (o: Options): Column[] => [
+  { label: 'Kod', listed: true, text: (d) => d.code },
+  { label: 'Ad', listed: true, text: (d) => d.name },
+  { label: 'Günlük kapasite (saat)', listed: true, digits: 0, text: (d) => d.capacityHours },
+  { label: 'Verimlilik (%)', listed: true, digits: 0, text: (d) => d.efficiency },
+  { label: 'Saat maliyeti', listed: true, digits: 2, text: (d) => d.costPerHour },
+  { label: 'Arıza nedeni', listed: true, text: (d) => d.downReason },
+  { label: 'Notlar', listed: false, text: (d) => d.notes },
+  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
+]
+
+const csvNumber = (v: string) => v.replace('.', ',')
+function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
+  return {
+    kind: 'download',
+    filename: `${name}-${localDate(new Date())}.csv`,
+    contentType: 'text/csv; charset=utf-8',
+    body: toCsv(header, rows),
+  }
+}
+const recordRows = (columns: readonly Column[], records: readonly WorkcenterDto[]) =>
+  records.map((d) => columns.map((x) => (x.digits === undefined ? x.text(d) : csvNumber(x.text(d)))))
+
+/** Bütün kayıtlar, bütün alanlar */
+export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const [records, options] = await Promise.all([ctx.queries.ask(ExportWorkcenters, {}), optionsOf(ctx)])
+  const columns = columnsOf(options)
+  return download(PREFIX, columns.map((x) => x.label), recordRows(columns, records))
+}

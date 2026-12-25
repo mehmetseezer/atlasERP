@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "name": "bom",
+  "plural": "boms",
+  "label": "Ürün reçetesi",
+  "pluralLabel": "Ürün reçeteleri",
+  "icon": "ti ti-hierarchy",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Reçete kodu"
+    },
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Mamul",
+      "target": "product.variant"
+    },
+    {
+      "name": "revision",
+      "type": "text",
+      "required": true,
+      "label": "Sürüm",
+      "default": "1"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "normal",
+      "options": [
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "phantom",
+          "label": "Fantom (iş emrinde açılır)"
+        }
+      ]
+    },
+    {
+      "name": "qty",
+      "type": "decimal",
+      "required": true,
+      "label": "Üretilen miktar",
+      "default": "1"
+    },
+    {
+      "name": "routingId",
+      "type": "relation",
+      "label": "Rota",
+      "target": "routing"
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "label": "Geçerlilik başlangıcı"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Geçerlilik bitişi"
+    },
+    {
+      "name": "isDefault",
+      "type": "bool",
+      "label": "Varsayılan reçete",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "active",
+      "label": "Kullanımda",
+      "tone": "success"
+    },
+    {
+      "id": "archived",
+      "label": "Arşiv",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "activate",
+      "label": "Kullanıma al",
+      "from": [
+        "draft",
+        "archived"
+      ],
+      "to": "active",
+      "requireLines": true
+    },
+    {
+      "id": "revise",
+      "label": "Düzenlemeye aç",
+      "from": [
+        "active"
+      ],
+      "to": "draft"
+    },
+    {
+      "id": "archive",
+      "label": "Arşivle",
+      "from": [
+        "draft",
+        "active"
+      ],
+      "to": "archived"
+    }
+  ],
+  "lines": {
+    "label": "Malzemeler",
+    "fields": [
+      {
+        "name": "variantId",
+        "type": "relation",
+        "required": true,
+        "label": "Malzeme",
+        "target": "product.variant"
+      },
+      {
+        "name": "qty",
+        "type": "decimal",
+        "required": true,
+        "label": "Miktar",
+        "default": "1"
+      },
+      {
+        "name": "uomCode",
+        "type": "text",
+        "label": "Birim (boşsa stok birimi)"
+      },
+      {
+        "name": "scrapPercent",
+        "type": "decimal",
+        "required": true,
+        "label": "Fire (%)",
+        "default": "0"
+      },
+      {
+        "name": "operationNo",
+        "type": "int",
+        "label": "Operasyon sırası"
+      }
+    ]
+  },
+  "export": true,
+  "timeline": true,
+  "customFields": true
+}

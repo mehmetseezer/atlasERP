@@ -3,12 +3,14 @@ import {
   DeliveryDoneV1,
   DeliveryRequestedV1,
   LowStockV1,
+  ReorderSuggestedV1,
   ReceiptDoneV1,
   ReturnReceivedV1,
   TransferCancelledV1,
   ValuationPostedV1,
   parseDeliveryRequestedV1,
   parseLowStockV1,
+  parseReorderSuggestedV1,
   parseTransferCancelledV1,
   parseTransferDoneV1,
   parseValuationPostedV1,
@@ -22,4 +24,5 @@ export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: ValuationPostedV1, validate: parseValuationPostedV1 })
   publish.register({ event: DeliveryRequestedV1, validate: parseDeliveryRequestedV1 })
   publish.register({ event: LowStockV1, validate: parseLowStockV1 })
+  publish.register({ event: ReorderSuggestedV1, validate: parseReorderSuggestedV1 })
 }

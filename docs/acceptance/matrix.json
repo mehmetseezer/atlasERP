@@ -514,5 +514,46 @@
         "pending": "Project zaman kaydı v1.1 diliminde."
       }
     }
+  },
+  "manufacturing": {
+    "source": "docs/modules/src/26-manufacturing.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "addons/manufacturing/tests/unit/planning.test.ts::100 mamul, satırda 2 adet",
+          "apps/server/tests/manufacturing.e2e.test.ts::100 mamul, satırda 2 adet"
+        ]
+      },
+      "2": {
+        "tests": [
+          "addons/manufacturing/tests/unit/planning.test.ts::ürün alt seviyesinde",
+          "apps/server/tests/manufacturing.e2e.test.ts::döngüsel reçete"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/manufacturing.e2e.test.ts::serbest bırakınca malzeme"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/manufacturing.e2e.test.ts::60 ve 40 bildirilince"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/manufacturing.e2e.test.ts::operasyonlar sırayla"
+        ]
+      },
+      "6": {
+        "pending": "MRP v1.1 diliminde."
+      },
+      "7": {
+        "tests": [
+          "apps/server/tests/manufacturing.e2e.test.ts::iş merkezi arızalanınca"
+        ],
+        "note": "Uyarı iş emri ekranında ve geçmişinde görünür; planlama tahtası v1.1 diliminde."
+      }
+    }
   }
 }

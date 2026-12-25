@@ -11,6 +11,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.transfer.validate', { label: 'Transfer emrini doğrula (stok hareketi oluşturur)' })
   permissions.define('stock.transfer.cancel', { label: 'Transfer emrini iptal et' })
   permissions.define('stock.order.request', { label: 'Satış ve satın alma belgesinden sevk/kabul emri ve rezervasyon iste' })
+  permissions.define('stock.production.post', { label: 'İş emrinden malzeme çıkışı ve mamul girişi yap (malzeme maliyetini kullanır)' })
   permissions.define('stock.valuation.read', { label: 'Stok maliyetini ve değerlemeyi görüntüle' })
   permissions.define('stock.valuation.close', { label: 'Maliyet kapanışı yap (ay sonu stok değerini kaydet)' })
   permissions.define('stock.warehouse.manage', { label: 'Depo ve lokasyon tanımla' })

@@ -45,6 +45,17 @@ export async function availableAt(deps: StockDeps, all: Map<string, LocationRow>
   return (await pickable(deps, all, variantId, from)).reduce((s, q) => s + parse(q.qty, QTY) - parse(q.reserved_qty, QTY), 0n)
 }
 
+/** Açık mal kabul ve müşteri iadesi emirlerindeki miktar. */
+export async function incomingQty(deps: StockDeps, variantId: string, warehouseId?: string): Promise<bigint> {
+  const lines = await deps.t.transferLines.find({ variant_id: variantId })
+  const open = new Set(
+    (await deps.t.transfers.select({ where: { id: { in: [...new Set(lines.map((l) => l.transfer_id))] }, ...(warehouseId ? { warehouse_id: warehouseId } : {}) } }))
+      .filter((t) => (t.type === 'receipt' || t.type === 'return_in') && t.status !== 'done' && t.status !== 'cancelled')
+      .map((t) => t.id)
+  )
+  return lines.filter((l) => open.has(l.transfer_id)).reduce((sum, l) => sum + parse(l.qty_demand, QTY) - parse(l.qty_done, QTY), 0n)
+}
+
 export function stockQueryHandlers(deps: StockDeps) {
   const availability: QueryHandlerRegistration<{ variantId: string; warehouseId?: string }, AvailabilityDto> = {
     query: GetAvailability,
@@ -69,15 +80,7 @@ export function stockQueryHandlers(deps: StockDeps) {
         reserved += parse(q.reserved_qty, QTY)
         if (isHeld(l)) blocked += qty
       }
-      let incoming = 0n
-      const open = new Map(
-        (await deps.t.transfers.find())
-          .filter((t) => (t.type === 'receipt' || t.type === 'return_in') && t.status !== 'done' && t.status !== 'cancelled')
-          .filter((t) => !input.warehouseId || t.warehouse_id === input.warehouseId)
-          .map((t) => [t.id, t])
-      )
-      for (const l of await deps.t.transferLines.find({ variant_id: input.variantId }))
-        if (open.has(l.transfer_id)) incoming += parse(l.qty_demand, QTY) - parse(l.qty_done, QTY)
+      const incoming = await incomingQty(deps, input.variantId, input.warehouseId)
       return {
         variantId: input.variantId,
         onHand: format(onHand, QTY),

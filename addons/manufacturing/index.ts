@@ -1,0 +1,111 @@
+/** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { manufacturingTables } from './infrastructure/tables.ts'
+import { registerPermissions } from './registration/permissions.ts'
+import { registerNavigation } from './registration/navigation.ts'
+import { registerRoutes } from './presentation/http/routes.ts'
+import { getSettings, updateSettings } from './application/settings.ts'
+import { workcenterCommandHandlers, workcenterQueryHandlers } from './application/workcenter.ts'
+import { workcenterReportQueryHandlers } from './application/workcenter-reports.ts'
+import { WorkcenterPanel } from './contracts/workcenter.ts'
+import { WorkcenterDownV1, parseWorkcenterDownV1 } from './contracts/events/workcenter-down.v1.ts'
+import { WorkcenterUpV1, parseWorkcenterUpV1 } from './contracts/events/workcenter-up.v1.ts'
+import { workcenterExtraQueryHandlers } from './application/workcenter-extras.ts'
+import { routingCommandHandlers, routingQueryHandlers } from './application/routing.ts'
+import { routingLineRefs } from './infrastructure/adapters/routing-line-refs.ts'
+import { routingReportQueryHandlers } from './application/routing-reports.ts'
+import { bomCommandHandlers, bomQueryHandlers } from './application/bom.ts'
+import { bomRefs } from './infrastructure/adapters/bom-refs.ts'
+import { bomLineRefs } from './infrastructure/adapters/bom-line-refs.ts'
+import { bomLinkQueryHandlers } from './application/bom-links.ts'
+import { bomLinks } from './infrastructure/adapters/bom-links.ts'
+import { bomReportQueryHandlers } from './application/bom-reports.ts'
+import { bomExtraQueryHandlers } from './application/bom-extras.ts'
+import { WorkOrderSequence, workOrderCommandHandlers, workOrderQueryHandlers } from './application/work-order.ts'
+import { workOrderRefs } from './infrastructure/adapters/work-order-refs.ts'
+import { workOrderLinkQueryHandlers } from './application/work-order-links.ts'
+import { workOrderLinks } from './infrastructure/adapters/work-order-links.ts'
+import { workOrderReportQueryHandlers } from './application/work-order-reports.ts'
+import { WorkOrderPanel } from './contracts/work-order.ts'
+import { WorkOrderReleasedV1, parseWorkOrderReleasedV1 } from './contracts/events/work-order-released.v1.ts'
+import { WorkOrderDoneV1, parseWorkOrderDoneV1 } from './contracts/events/work-order-done.v1.ts'
+import { workOrderExtraQueryHandlers } from './application/work-order-extras.ts'
+import { OperationDoneV1, parseOperationDoneV1 } from './contracts/events/operation-done.v1.ts'
+import { explodeQueryHandlers } from './application/explode.ts'
+import { makeToOrderCommandHandlers } from './application/make-to-order.ts'
+import { productionQueryHandlers } from './application/production-queries.ts'
+import { shopfloorCommandHandlers } from './application/shopfloor.ts'
+import { registerEvents } from './infrastructure/adapters/events.ts'
+import { products } from './infrastructure/adapters/products.ts'
+import { stock } from './infrastructure/adapters/stock.ts'
+// atlas:imports
+
+let queryBus: QueryBus | undefined
+let commandBus: CommandBus | undefined
+
+export default defineModule({
+  register(ctx) {
+    // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
+    const bus = () => {
+      if (!queryBus) throw new Error('manufacturing modülü henüz hazır değil')
+      return queryBus
+    }
+    const t = manufacturingTables(ctx.data)
+    const commandsOf = () => {
+      if (!commandBus) throw new Error('manufacturing modülü henüz hazır değil')
+      return commandBus
+    }
+    const deps = { t, products: products(bus), stock: stock(bus, commandsOf) }
+    registerPermissions(ctx.permissions)
+    const commands: unknown[] = [
+      updateSettings(t.settings),
+      ...workcenterCommandHandlers(t.workcenters, deps),
+      ...routingCommandHandlers(t.routings, t.routingLines, routingLineRefs(t)),
+      ...bomCommandHandlers(t.boms, t.bomLines, bomRefs(t, bus), bomLineRefs(bus), deps),
+      ...workOrderCommandHandlers(t.workOrders, workOrderRefs(t, bus), deps),
+      ...shopfloorCommandHandlers(deps),
+      ...makeToOrderCommandHandlers(deps),
+      // atlas:commands
+    ]
+    const queries: unknown[] = [
+      getSettings(t.settings),
+      ...workcenterQueryHandlers(t.workcenters),
+      ...workcenterReportQueryHandlers(t.workcenters),
+      ...workcenterExtraQueryHandlers(t.workcenters),
+      ...routingQueryHandlers(t.routings, t.routingLines),
+      ...routingReportQueryHandlers(t.routings),
+      ...bomQueryHandlers(t.boms, t.bomLines),
+      ...bomLinkQueryHandlers(bomLinks(bus)),
+      ...bomReportQueryHandlers(t.boms),
+      ...bomExtraQueryHandlers(t.boms),
+      ...workOrderQueryHandlers(t.workOrders),
+      ...workOrderLinkQueryHandlers(workOrderLinks(bus)),
+      ...workOrderReportQueryHandlers(t.workOrders),
+      ...workOrderExtraQueryHandlers(t.workOrders),
+      ...explodeQueryHandlers(deps),
+      ...productionQueryHandlers(deps),
+      // atlas:queries
+    ]
+    for (const handler of commands) ctx.commands.register(handler as never)
+    for (const handler of queries) ctx.queries.register(handler as never)
+    ctx.extensions.declare(WorkcenterPanel)
+    ctx.events.publish.register({ event: WorkcenterDownV1, validate: parseWorkcenterDownV1 })
+    ctx.events.publish.register({ event: WorkcenterUpV1, validate: parseWorkcenterUpV1 })
+    ctx.customFields.target({ type: 'manufacturing.workcenter', label: 'İş merkezi' })
+    ctx.customFields.target({ type: 'manufacturing.bom', label: 'Ürün reçetesi' })
+    ctx.sequences.define(WorkOrderSequence)
+    ctx.extensions.declare(WorkOrderPanel)
+    ctx.events.publish.register({ event: WorkOrderReleasedV1, validate: parseWorkOrderReleasedV1 })
+    ctx.events.publish.register({ event: WorkOrderDoneV1, validate: parseWorkOrderDoneV1 })
+    ctx.customFields.target({ type: 'manufacturing.work-order', label: 'İş emri' })
+    ctx.events.publish.register({ event: OperationDoneV1, validate: parseOperationDoneV1 })
+    registerEvents(ctx.events.subscribe)
+    registerRoutes(ctx.http)
+    registerNavigation(ctx.navigation)
+  },
+  boot(ctx) {
+    queryBus = ctx.queries
+    commandBus = ctx.commands
+    ctx.logger.info('manufacturing modülü hazır')
+  },
+})

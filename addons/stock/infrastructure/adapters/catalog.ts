@@ -10,7 +10,7 @@ export function catalog(bus: () => QueryBus): Catalog {
     async product(variantId) {
       try {
         const p = await bus().ask(GetProduct, { variantId })
-        return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking }
+        return { variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured }
       } catch (error) {
         if (error instanceof NotFoundError) return undefined
         throw error
@@ -20,7 +20,7 @@ export function catalog(bus: () => QueryBus): Catalog {
       const rows = await bus().ask(FindProducts, { ...(search ? { search } : {}), limit: 100 })
       return rows
         .filter((p) => p.type === 'stockable')
-        .map((p) => ({ variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking }))
+        .map((p) => ({ variantId: p.variantId, code: p.code, name: p.name, type: p.type, uomCode: p.uomCode, tracking: p.tracking, canBeManufactured: p.canBeManufactured }))
     },
     convert: async (variantId, quantity, from, to) =>
       from === to ? quantity : (await bus().ask(ConvertProductQuantity, { variantId, quantity, from, to })).quantity,

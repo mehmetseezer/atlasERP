@@ -41,7 +41,7 @@ export interface PostedMove {
 }
 
 const roleFrom = (l: LocationRow): Role =>
-  l.usage === 'customer' ? 'cogs' : l.usage === 'inventory_loss' ? 'variance' : l.usage === 'scrap' ? 'scrap' : 'inventory'
+  l.usage === 'customer' ? 'cogs' : l.usage === 'inventory_loss' ? 'variance' : l.usage === 'scrap' ? 'scrap' : l.usage === 'production' ? 'production' : 'inventory'
 
 async function quantOf(deps: StockDeps, variantId: string, locationId: string, lotId: string | null) {
   return deps.t.quants.findOne({ variant_id: variantId, location_id: locationId, lot_id: lotId })

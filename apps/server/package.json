@@ -21,6 +21,7 @@
     "@atlas/addon-finance": "*",
     "@atlas/addon-helpdesk": "*",
     "@atlas/addon-hr": "*",
+    "@atlas/addon-manufacturing": "*",
     "@atlas/addon-project": "*",
     "@atlas/addon-purchase": "*",
     "@atlas/addon-stock": "*",

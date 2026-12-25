@@ -6,8 +6,8 @@
  * kaydı olarak kalır.
  */
 import { ValidationError } from '@atlas/kernel'
-import { ID, InputReader, type CommandHandlerRegistration } from '@atlas/sdk'
-import { AdjustReceiptCost, type AdjustReceiptCostInput, type AdjustReceiptCostResult } from '../contracts/index.ts'
+import { ID, InputReader, localDate, type CommandHandlerRegistration } from '@atlas/sdk'
+import { AdjustReceiptCost, ValuationPostedV1, type AdjustReceiptCostInput, type AdjustReceiptCostResult, type ValuationPostedV1Payload } from '../contracts/index.ts'
 import { revalue } from '../domain/costing.ts'
 import { COST, QTY, VALUE, divRound, format, isDecimal, parse, valueOf } from '../domain/decimal.ts'
 import { ORDER_REQUEST, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
@@ -41,11 +41,12 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
     async handle(input, ctx) {
       const s = await loadSettings(deps)
       const transfers = (await deps.t.transfers.find({ source_type: input.source.type, source_id: input.source.id })).filter(
-        (t) => t.type === 'receipt' && t.status === 'done'
+        (t) => (t.type === 'receipt' || t.type === 'production_in') && t.status === 'done'
       )
-      if (!transfers.length) throw new ValidationError('Kaynağın tamamlanmış mal kabulü yok; maliyet düzeltilemez.', [])
+      if (!transfers.length) throw new ValidationError('Kaynağın tamamlanmış mal kabulü ya da üretim girişi yok; maliyet düzeltilemez.', [])
       const locations = await locationMap(deps)
       const target = parse(input.unitCost, COST)
+      const entries: Array<ValuationPostedV1Payload['entries'][number]> = []
       let adjusted = 0
       let inventory = 0n
       let variance = 0n
@@ -95,9 +96,11 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
             await deps.t.moves.update({ id: m.id }, { unit_cost: format(next, COST), value: format(valueOf(q, next), VALUE) })
             if (whole && line.unit_cost !== null) await deps.t.transferLines.update({ id: line.id }, { unit_cost: format(target, COST) })
             for (const [role, value] of [['inventory', r.inventory], ['variance', r.variance]] as const)
-              if (value !== 0n)
+              if (value !== 0n) {
+                const id = ctx.newId()
+                entries.push({ valuationId: id, moveId: m.id, variantId: m.variant_id, qty: format(0n, QTY), value: format(value, VALUE), accountRole: role })
                 await deps.t.valuations.insert({
-                  id: ctx.newId(),
+                  id,
                   company_id: ctx.companyId!,
                   move_id: m.id,
                   variant_id: m.variant_id,
@@ -107,12 +110,15 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
                   posted: 0,
                   created_at: now,
                 })
+              }
             inventory += r.inventory
             variance += r.variance
             adjusted++
           }
         }
       }
+      if (entries.length)
+        ctx.publish(ValuationPostedV1, { transferId: transfers.length === 1 ? transfers[0]!.id : null, date: localDate(ctx.now()), currencyCode: await deps.catalog.currencyCode(), entries })
       if (adjusted)
         for (const t of transfers)
           await ctx.activity.note(TRANSFER_RESOURCE, t.id, `Maliyet düzeltmesi: ${input.reason ?? 'kaynak belge fiyat farkı'} (birim maliyet ${input.unitCost}).`)

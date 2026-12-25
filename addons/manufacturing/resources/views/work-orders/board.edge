@@ -1,0 +1,13 @@
+{{-- Üretim · İş emirleri panosu (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İş emri panosu', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni iş emri', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'İş emri panosu', breadcrumbs: [{ label: 'Üretim' }, { label: 'İş emirleri' }, { label: 'İş emri panosu' }], meta: [{ text: count + ' kayıt' }] })
+  @if(columns.length)
+    @!component('ui::components/kanban_board', { id: 'work-orders-board', columns: columns, moveUrlTemplate: links.move, moveField: 'status' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Pano için sütun yok', description: 'Kaydın durumları panoda görünmüyor.' })
+  @end
+@end

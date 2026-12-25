@@ -1,7 +1,8 @@
 /** Transfer emri sözleşmeleri (Modül Kitapçığı stock, "Durum makinesi" ve "Sözleşmeler"). */
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
-export type TransferType = 'receipt' | 'delivery' | 'internal' | 'return_in' | 'return_out'
+/** `production_in` ve `production_out` iş emrinden (ReceiveProduction, ConsumeMaterials) doğar; elle açılmaz. */
+export type TransferType = 'receipt' | 'delivery' | 'internal' | 'return_in' | 'return_out' | 'production_in' | 'production_out'
 export type TransferStatus = 'draft' | 'waiting' | 'ready' | 'done' | 'cancelled'
 
 /** Kaynak belge: satış siparişi için `{ type: 'sales.order', id, no }` */
@@ -21,6 +22,8 @@ export interface TransferLineDto {
   readonly uomCode: string
   readonly qtyDemand: string
   readonly qtyDone: string
+  /** Açık emirde rezerve edilen miktar (stok biriminde) */
+  readonly qtyReserved: string
   readonly fromLocationId: string
   readonly toLocationId: string
   readonly sourceLineId: string

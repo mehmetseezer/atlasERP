@@ -1,6 +1,6 @@
 /** stock sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). stock opsiyoneldir. */
 import { AuthorizationError, ValidationError } from '@atlas/kernel'
-import { defineEvent, type CommandBus, type QueryBus } from '@atlas/sdk'
+import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   AdjustReceiptCost,
   CancelTransferBySource,
@@ -91,24 +91,9 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
 }
 
 /** Mal kabul tamamlandı olayı (tüketici bu adaptör üzerinden dinler). */
-export { ReceiptDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+export { ReceiptDoneV1, ReorderSuggestedV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
 
-/**
- * stock.reorder-suggested.v1 (Modül Kitapçığı 15.3 ve Bölüm 20: kritik stok ikmal önerisi). stock
- * yeniden sipariş kuralını v1.1 ile getirir: beklenen biçim burada tanımlıdır ve stock bu biçimde
- * yayımlamalıdır. Uygulama katmanı değişmez.
- */
-export interface ReorderSuggestedV1Payload {
-  readonly variantId: string
-  readonly warehouseId: string
-  readonly qty: string
-  /** buy | manufacture; boşsa buy */
-  readonly route?: string
-  /** Kaynak referansı (ör. iş emri, kural kodu) */
-  readonly originRef?: string
-}
-export const ReorderSuggestedV1 = defineEvent<ReorderSuggestedV1Payload>('stock.reorder-suggested.v1')
-
+/** stock.reorder-suggested.v1 (Modül Kitapçığı 15.3 ve Bölüm 20): iş emrinin eksik malzemesi ve kritik stok önerisi. */
 const REORDER_QTY = /^\d{1,12}(\.\d{1,3})?$/
 export function toInboundReorder(payload: unknown): InboundReorder {
   if (typeof payload !== 'object' || payload === null) throw new Error('payload nesne olmalı')

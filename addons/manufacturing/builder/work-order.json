@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "name": "work-order",
+  "plural": "work-orders",
+  "label": "İş emri",
+  "pluralLabel": "İş emirleri",
+  "icon": "ti ti-clipboard-check",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İş emri no",
+      "pattern": "IE-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Mamul",
+      "target": "product.variant"
+    },
+    {
+      "name": "bomId",
+      "type": "relation",
+      "required": true,
+      "label": "Reçete",
+      "target": "bom"
+    },
+    {
+      "name": "routingId",
+      "type": "relation",
+      "label": "Rota",
+      "target": "routing"
+    },
+    {
+      "name": "qtyPlanned",
+      "type": "decimal",
+      "required": true,
+      "label": "Planlanan miktar",
+      "default": "1"
+    },
+    {
+      "name": "warehouseId",
+      "type": "relation",
+      "required": true,
+      "label": "Depo",
+      "target": "stock.warehouse"
+    },
+    {
+      "name": "plannedStart",
+      "type": "date",
+      "label": "Planlanan başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "plannedEnd",
+      "type": "date",
+      "label": "Termin"
+    },
+    {
+      "name": "lotNo",
+      "type": "text",
+      "label": "Mamul lotu"
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "required": true,
+      "label": "Kaynak",
+      "default": "manual",
+      "options": [
+        {
+          "value": "manual",
+          "label": "Elle"
+        },
+        {
+          "value": "sales",
+          "label": "Satış siparişi"
+        }
+      ]
+    },
+    {
+      "name": "sourceId",
+      "type": "text",
+      "label": "Kaynak kayıt"
+    },
+    {
+      "name": "sourceLineId",
+      "type": "text",
+      "label": "Kaynak satır"
+    },
+    {
+      "name": "sourceNo",
+      "type": "text",
+      "label": "Sipariş no"
+    },
+    {
+      "name": "qtyProduced",
+      "type": "decimal",
+      "label": "Üretilen"
+    },
+    {
+      "name": "qtyScrapped",
+      "type": "decimal",
+      "label": "Fire"
+    },
+    {
+      "name": "actualStart",
+      "type": "date",
+      "label": "Gerçekleşen başlangıç"
+    },
+    {
+      "name": "actualEnd",
+      "type": "date",
+      "label": "Gerçekleşen bitiş"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "planned",
+      "label": "Planlandı"
+    },
+    {
+      "id": "released",
+      "label": "Serbest",
+      "tone": "info"
+    },
+    {
+      "id": "in_progress",
+      "label": "Üretimde",
+      "tone": "info"
+    },
+    {
+      "id": "on_hold",
+      "label": "Beklemede",
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı",
+      "tone": "success"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "release",
+      "label": "Serbest bırak",
+      "from": [
+        "planned"
+      ],
+      "to": "released"
+    },
+    {
+      "id": "start",
+      "label": "Üretime başla",
+      "from": [
+        "released"
+      ],
+      "to": "in_progress"
+    },
+    {
+      "id": "hold",
+      "label": "Beklet",
+      "from": [
+        "in_progress"
+      ],
+      "to": "on_hold"
+    },
+    {
+      "id": "resume",
+      "label": "Devam et",
+      "from": [
+        "on_hold"
+      ],
+      "to": "in_progress"
+    },
+    {
+      "id": "complete",
+      "label": "Tamamla",
+      "from": [
+        "in_progress"
+      ],
+      "to": "done"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "planned",
+        "released",
+        "in_progress",
+        "on_hold"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "İş emri raporu",
+      "date": "plannedEnd",
+      "filters": [
+        "status",
+        "variantId",
+        "warehouseId",
+        "source"
+      ],
+      "groups": [
+        "variantId",
+        "status",
+        "warehouseId",
+        "month"
+      ],
+      "totals": [
+        "qtyPlanned",
+        "qtyProduced",
+        "qtyScrapped"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "work-order-released",
+      "on": "release",
+      "fields": [
+        "number",
+        "variantId",
+        "qtyPlanned",
+        "warehouseId"
+      ]
+    },
+    {
+      "event": "work-order-done",
+      "on": "complete",
+      "fields": [
+        "number",
+        "variantId",
+        "qtyPlanned",
+        "qtyProduced",
+        "qtyScrapped",
+        "warehouseId"
+      ]
+    }
+  ],
+  "timeline": true,
+  "board": {
+    "by": "status",
+    "fields": [
+      "variantId",
+      "qtyPlanned",
+      "plannedEnd"
+    ],
+    "states": [
+      "planned",
+      "released",
+      "in_progress",
+      "on_hold"
+    ],
+    "label": "İş emri panosu"
+  },
+  "calendar": {
+    "date": "plannedEnd",
+    "label": "Üretim takvimi"
+  },
+  "customFields": true
+}

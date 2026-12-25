@@ -228,6 +228,7 @@ export function toInfo(t: TemplateRow, v: VariantRow): ProductInfoDto {
     lifecycle: t.lifecycle,
     canBeSold: t.can_be_sold === 1,
     canBePurchased: t.can_be_purchased === 1,
+    canBeManufactured: t.can_be_manufactured === 1,
     isActive: t.is_active === 1 && v.is_active === 1,
   }
 }

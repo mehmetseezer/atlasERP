@@ -172,7 +172,7 @@ export type ValuationRow = {
   variant_id: string
   qty: string
   value: string
-  account_role: 'inventory' | 'cogs' | 'variance' | 'scrap'
+  account_role: 'inventory' | 'cogs' | 'variance' | 'scrap' | 'production'
   posted: number
   created_at: string
 }

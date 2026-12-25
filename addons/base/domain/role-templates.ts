@@ -129,7 +129,32 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     description: 'Stok hareketleri, sevk, mal kabul ve sayım; ürün okuma.',
     modules: ['stock'],
     allow: [...COMMON, 'contacts.partner.read', 'product.product.read', 'stock.*.*', 'purchase.order.receive'],
-    deny: ['stock.valuation.*', 'stock.order.request'],
+    deny: ['stock.valuation.*', 'stock.order.request', 'stock.production.post'],
+  },
+  {
+    name: 'Üretim planlamacı',
+    description: 'Reçete, rota, iş merkezi ve iş emirleri, üretim maliyeti; ürün ve stok okuma.',
+    modules: ['manufacturing'],
+    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'stock.production.post', 'manufacturing.*.*'],
+  },
+  {
+    name: 'Üretim operatörü',
+    description: 'İş emirlerini görür; operasyon başlatır, malzeme ve üretim bildirir.',
+    modules: ['manufacturing'],
+    allow: [
+      'base.master-data.read',
+      'base.company.read',
+      'product.product.read',
+      'stock.move.read',
+      'stock.order.request',
+      'stock.production.post',
+      'manufacturing.workspace.read',
+      'manufacturing.workcenter.read',
+      'manufacturing.bom.read',
+      'manufacturing.routing.read',
+      'manufacturing.work-order.read',
+      'manufacturing.shopfloor.operate',
+    ],
   },
   {
     name: 'Finans uzmanı',
@@ -209,7 +234,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ]
