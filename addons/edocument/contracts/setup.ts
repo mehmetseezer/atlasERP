@@ -118,6 +118,7 @@ export const TestProviderConnection = defineCommand<
 >('edocument.test-provider-connection.v1')
 
 export interface TaxpayerDto {
+  readonly id: string
   readonly vkn: string
   readonly title: string
   readonly isEInvoiceUser: boolean
@@ -133,9 +134,11 @@ export interface TaxpayerDto {
 export const ListTaxpayers = defineQuery<Record<string, never>, TaxpayerDto[]>('edocument.list-taxpayers.v1')
 /** İzin `ListTaxpayers` gibi. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
 export const PageTaxpayers = defineQuery<{ readonly grid: PageRequest }, PageResult<TaxpayerDto>>('edocument.page-taxpayers.v1')
-export const GetTaxpayer = defineQuery<{ readonly vkn: string }, TaxpayerDto | null>('edocument.get-taxpayer.v1')
+export const GetTaxpayer = defineQuery<{ readonly vkn: string } | { readonly id: string }, TaxpayerDto | null>('edocument.get-taxpayer.v1')
+/** İzin `ListTaxpayers` gibi. Carinin e-belgede kullanılan VKN ya da TCKN'si; yoksa boş. */
+export const GetPartnerTaxId = defineQuery<{ readonly partnerId: string }, string>('edocument.get-partner-tax-id.v1')
 /** Entegratörden sorgu ağ çağrısı olduğu için kuyruğa alınır; sonuç birkaç saniye içinde önbelleğe yazılır. */
-export const RequestTaxpayerCheck = defineCommand<{ readonly vkn: string }, void>('edocument.request-taxpayer-check.v1')
+export const RequestTaxpayerCheck = defineCommand<{ readonly vkn: string }, { readonly id: string }>('edocument.request-taxpayer-check.v1')
 export const SetTaxpayerProfile = defineCommand<
   { readonly vkn: string; readonly profile: InvoiceProfileDto | '' },
   TaxpayerDto

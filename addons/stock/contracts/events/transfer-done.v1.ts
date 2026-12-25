@@ -27,13 +27,14 @@ export interface TransferDoneV1Payload {
   readonly sourceNo: string
   readonly partnerId: string | null
   readonly doneDate: string
-  /** e-İrsaliye için (iş kuralı 10) */
+  /**
+   * e-İrsaliye için (iş kuralı 10). Taşıyıcının vergi numarası ve sürücünün TCKN'si olayda taşınmaz; `GetTransfer`
+   * ile okunur (ADR-0017).
+   */
   readonly carrier: string
-  readonly carrierTaxId: string
   readonly vehiclePlate: string
   readonly trailerPlate: string
   readonly driverName: string
-  readonly driverNationalId: string
   readonly lines: readonly TransferDoneLine[]
 }
 
@@ -57,11 +58,9 @@ export function parseTransferDoneV1(payload: unknown): TransferDoneV1Payload {
     partnerId: nullable(v, 'partnerId'),
     doneDate: text(v, 'doneDate'),
     carrier: optText(v, 'carrier'),
-    carrierTaxId: optText(v, 'carrierTaxId'),
     vehiclePlate: optText(v, 'vehiclePlate'),
     trailerPlate: optText(v, 'trailerPlate'),
     driverName: optText(v, 'driverName'),
-    driverNationalId: optText(v, 'driverNationalId'),
     lines: arr(v, 'lines').map((l) => ({
       lineId: text(l, 'lineId'),
       sourceLineId: optText(l, 'sourceLineId'),

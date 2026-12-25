@@ -24,7 +24,7 @@ export function stockTables(data: RegisterContext['data']): StockTables {
     warehouses: data.table<WarehouseRow>('stock_warehouses'),
     locations: data.table<LocationRow>('stock_locations'),
     settings: data.table<SettingsRow>('stock_settings'),
-    transfers: data.table<TransferRow>('stock_transfers'),
+    transfers: data.table<TransferRow>('stock_transfers', { sealed: { carrier_tax_id: {}, driver_national_id: {} } }),
     transferLines: data.table<TransferLineRow>('stock_transfer_lines'),
     lots: data.table<LotRow>('stock_lots'),
     moves: data.table<MoveRow>('stock_moves'),

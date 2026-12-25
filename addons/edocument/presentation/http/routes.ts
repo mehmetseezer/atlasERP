@@ -43,7 +43,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ]),
     ['GET', '/taxpayers', 'taxpayers.index', p('edocument.taxpayer.query'), taxpayers.index],
     ['POST', '/taxpayers', 'taxpayers.check', p('edocument.taxpayer.query'), taxpayers.check],
-    ['POST', '/taxpayers/:vkn/profile', 'taxpayers.profile', p('edocument.settings.manage'), taxpayers.profile],
+    ['POST', '/taxpayers/:id/profile', 'taxpayers.profile', p('edocument.settings.manage'), taxpayers.profile],
     ['GET', '/settings', 'settings.show', p('edocument.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('edocument.settings.manage'), settings.update],
     ['GET', '/series', 'series.index', p('edocument.settings.manage'), series.index],

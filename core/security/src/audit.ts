@@ -64,7 +64,7 @@ export interface AuditServiceOptions {
 
 const GENESIS = '0'.repeat(64)
 const DEFAULT_REDACT =
-  /pass(word)?|parola|şifre|secret|token|api[-_]?key|private[-_]?key|iban|card|kart|cvv|tckn|kimlik/i
+  /pass(word)?|parola|şifre|secret|token|api[-_]?key|private[-_]?key|iban|card|kart|cvv|tckn|vkn|kimlik|national[-_]?id|identity[-_]?n|account[-_]?no/i
 const MAX_CHANGES = 16_000
 
 interface Row {

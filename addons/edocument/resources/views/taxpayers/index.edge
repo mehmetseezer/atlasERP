@@ -21,7 +21,7 @@
               @!component('ui::components/badge', { text: found.badge.text, variant: found.badge.variant })
             </p>
             @if(found.pending)
-              <p class="ax-muted" style="margin: 0"><a href="{{ links.index }}?vkn={{ found.vkn }}">Sonucu yenile</a></p>
+              <p class="ax-muted" style="margin: 0"><a href="{{ links.index }}?id={{ found.id }}">Sonucu yenile</a></p>
             @else
               @!component('ui::components/kv_list', { items: [{ label: 'Başlangıç', value: found.since || '—' }, { label: 'Posta kutusu', value: found.aliases || '—' }, { label: 'Son sorgu', value: found.checkedAt }] })
             @end

@@ -24,7 +24,7 @@ import {
   TestConnectionJob,
 } from './job-definitions.ts'
 import { GetConnection, RecordConnectionTest, providerContext, providerFailure, type ProviderKey } from './providers.ts'
-import { ListStaleTaxpayers, REFRESH_LIMIT, RecordTaxpayer } from './taxpayers.ts'
+import { GetTaxpayerNumber, ListStaleTaxpayers, REFRESH_LIMIT, RecordTaxpayer } from './taxpayers.ts'
 
 /** İşler tabloya doğrudan erişmez; bağlantıyı sorgudan, şifreleri kasadan alır. `via` verilmezse etkin entegratör. */
 async function connect(ctx: JobContext, via?: ProviderKey): Promise<{ provider: EDocumentProvider; context: ProviderContext }> {
@@ -125,9 +125,11 @@ export function jobHandlers(deps: EDocumentDeps) {
       if (unreachable) throw unreachable
     },
   }
-  const check: JobRegistration<{ vkn: string }> = {
+  const check: JobRegistration<{ taxpayerId: string }> = {
     job: CheckTaxpayerJob,
-    async handle({ vkn }, ctx) {
+    async handle({ taxpayerId }, ctx) {
+      const vkn = await ctx.queries.ask(GetTaxpayerNumber, { id: taxpayerId })
+      if (!vkn) return
       const { provider, context } = await connect(ctx)
       const info = await provider.queryTaxpayer(vkn, context)
       await ctx.commands.dispatch(RecordTaxpayer, { vkn, info })

@@ -418,7 +418,7 @@ describe('e-Belge · giden faturalar', () => {
     })
     const d = await draft(id)
     await expect(post(d)).rejects.toThrow('henüz sorgulanmadı')
-    expect((await web.get(`/finance/invoices/${d.id}`)).text).toContain('/edocument/taxpayers?vkn=')
+    expect((await web.get(`/finance/invoices/${d.id}`)).text).toContain(`/edocument/taxpayers?partner=${id}`)
     await settle()
     expect((await post(d)).number).toMatch(/^ABC2026/)
     await settle()
@@ -428,7 +428,7 @@ describe('e-Belge · giden faturalar', () => {
     const id = await partner('Eski Bilgi A.Ş.')
     const taxNumber = (await ask<{ taxNumber: string }>('contacts.get-partner.v1', { id })).taxNumber
     const db = new Database(harness.dbFile)
-    db.prepare("UPDATE edocument_taxpayers SET is_efatura = 0, checked_at = '2026-01-01T00:00:00.000Z' WHERE vkn = ?").run(taxNumber)
+    db.prepare("UPDATE edocument_taxpayers SET is_efatura = 0, checked_at = '2026-01-01T00:00:00.000Z' WHERE id = ?").run((await q<{ id: string }>('get-taxpayer', { vkn: taxNumber })).id)
     db.close()
     const posted = await post(await draft(id))
     expect(posted.number).toMatch(/^ARS/)

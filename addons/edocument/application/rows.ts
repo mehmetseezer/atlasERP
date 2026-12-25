@@ -40,7 +40,8 @@ export interface DocumentRow extends TableRow {
   updated_at: string
 }
 export interface ContentRow extends TableRow {
-  document_id: string
+  /** Belgenin kimliği */
+  id: string
   company_id: string
   xml: string
   updated_at: string
