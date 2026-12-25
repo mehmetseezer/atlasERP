@@ -194,8 +194,7 @@ export function lineApplication(c: EntityContext): string {
  * ${c.pluralLabel}: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/${c.name}.ts içindedir.
  */
-import { ${refs.length ? 'NotFoundError, ' : ''}ValidationError } from '@atlas/kernel'
-import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
+${refs.length ? "import { NotFoundError, ValidationError } from '@atlas/kernel'\n" : ''}import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { ${contractImports.join(', ')} } from '../contracts/index.ts'
 ${domainImports.length ? `import { ${domainImports.join(', ')} } from '../domain/${c.name}.ts'\n` : ''}
 export type ${e.pascal}Row = {

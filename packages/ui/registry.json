@@ -2483,6 +2483,41 @@
         }
       }
     },
+    "bulk-dialog": {
+      "partial": "ui::components/bulk_dialog",
+      "file": "views/components/bulk_dialog.edge",
+      "label": "Bulk action dialog",
+      "icon": "ti ti-checks",
+      "category": "overlays",
+      "fluent": "Dialog",
+      "builder": false,
+      "slots": ["main"],
+      "js": ["modules/bulk_select.js"],
+      "description": "Listede seçilen kayıtlara toplu işlemin onayı; seçili satırlar forma eklenir",
+      "props": {
+        "id": { "type": "string" },
+        "modal": { "type": "string", "description": "Alpine durum değişkeni adı" },
+        "text": { "type": "string" },
+        "danger": { "type": "boolean", "default": false },
+        "href": { "type": "string" },
+        "back": { "type": "string", "description": "Listenin süzgeci" },
+        "csrf": { "type": "string" }
+      }
+    },
+    "bulk-result": {
+      "partial": "ui::components/bulk_result",
+      "file": "views/components/bulk_result.edge",
+      "label": "Bulk action result",
+      "icon": "ti ti-checks",
+      "category": "feedback",
+      "builder": false,
+      "slots": [],
+      "description": "Toplu işlemde yapılamayan kayıtlar ve nedenleri",
+      "props": {
+        "done": { "type": "number", "default": 0 },
+        "failed": { "type": "array", "shape": { "label": "string", "href": "string", "message": "string" } }
+      }
+    },
     "factbox-pane": {
       "partial": "ui::components/factbox_pane",
       "file": "views/components/factbox_pane.edge",

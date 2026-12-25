@@ -7,7 +7,7 @@
  * Verilmeyen ölçüt, gruplama ve toplam alanları kaydın uygun bütün alanlarından gelir. Vergi ya da maliyet gibi
  * hesaplanan ölçüler iş kuralıdır, üretilmez.
  */
-import { checkLabel, FieldSpecError, isNumeric, type Field, type FieldType } from './fields.ts'
+import { checkLabel, FieldSpecError, isNumeric, openFields, type Field, type FieldType } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { Machine } from './machine.ts'
 import { KEBAB } from './naming.ts'
@@ -67,15 +67,16 @@ interface Target {
 /** Kaydın raporda kullanılabilen alanları; arayüz de bu ayrımı kullanır. */
 export function reportFields(t: Omit<Target, 'label'>) {
   const dimension = (f: Field): Dimension => ({ name: f.name, label: f.label, kind: f.type as Dimension['kind'], field: f })
-  const listed = t.fields.filter((f) => ['select', 'relation', 'bool'].includes(f.type)).map(dimension)
+  const fields = openFields(t.fields)
+  const listed = fields.filter((f) => ['select', 'relation', 'bool'].includes(f.type)).map(dimension)
   const status: Dimension[] = t.machine ? [{ name: STATUS, label: 'Durum', kind: 'status' }] : []
   return {
-    dates: [...t.fields.filter((f) => f.type === 'date').map(({ name, label }) => ({ name, label })), { name: CREATED, label: 'Açılış tarihi' }],
+    dates: [...fields.filter((f) => f.type === 'date').map(({ name, label }) => ({ name, label })), { name: CREATED, label: 'Açılış tarihi' }],
     filters: [...status, ...listed],
-    groups: [...status, ...listed, ...t.fields.filter((f) => f.type === 'text').map(dimension), { name: MONTH, label: 'Ay', kind: 'month' as const }],
+    groups: [...status, ...listed, ...fields.filter((f) => f.type === 'text').map(dimension), { name: MONTH, label: 'Ay', kind: 'month' as const }],
     totals: [
       ...(t.lines?.totals ?? []).map(({ name, label, type }) => ({ name, label, type })),
-      ...t.fields.filter(isNumeric).map(({ name, label, type }) => ({ name, label, type })),
+      ...fields.filter(isNumeric).map(({ name, label, type }) => ({ name, label, type })),
       ...(t.measures ?? []).map(({ name, label, type }) => ({ name, label, type })),
     ],
   }

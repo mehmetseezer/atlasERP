@@ -1,0 +1,24 @@
+{{--
+  Atlas v4 — Listede toplu işlemin onayı (ADR-0023). Seçilen satırları js/modules/bulk_select.js forma ekler.
+  Props: id, modal (Alpine durum adı), text, danger, href, back (listenin süzgeci), csrf (csrfField çıktısı)
+  Slots: main (düğmenin sorduğu alanlar)
+--}}
+@let(id = $props.get('id'))
+@let(modal = $props.get('modal'))
+@let(text = $props.get('text'))
+<div x-data="{ {{ modal }}: false }">
+  @component('ui::components/modal', { id: modal, title: text, mode: 'dialog' })
+    <form id="bulk-{{ id }}" class="ax-form-group" method="POST" action="{{ $props.get('href') }}" data-bulk data-turbo="false">
+      {{{ $props.get('csrf') }}}
+      <input type="hidden" name="back" value="{{ $props.get('back') || '' }}" />
+      <p><b data-bulk-count>0</b> kayıt seçildi. {{ $props.get('danger') ? 'Kayıtlar kalıcı olarak silinir; bu işlem geri alınamaz.' : 'İşlem her kayıtta ayrı ayrı yapılır; yapılamayanlar nedeniyle listelenir.' }}</p>
+      @if($slots.main)
+        {{{ await $slots.main() }}}
+      @end
+    </form>
+    @slot('footer')
+      @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': modal + ' = false' } })
+      @!component('ui::components/button', { text: text, variant: $props.get('danger') ? 'danger-solid' : 'primary', type: 'submit', attributes: { form: 'bulk-' + id } })
+    @end
+  @end
+</div>

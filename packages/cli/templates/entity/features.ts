@@ -7,8 +7,8 @@
  *   board       pano ekranı ve kartı taşıma
  *   calendar    takvim ekranı
  */
-import type { Amount, Link, Trigger } from '../../src/features.ts'
-import { isTextual, isUser, keyField, titleField, type Field } from '../../src/fields.ts'
+import type { Amount, Link, Team, Trigger } from '../../src/features.ts'
+import { fieldAction, inputFields, isTextual, isUser, keyField, titleField, type Field } from '../../src/fields.ts'
 import { camel, column, pascal, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import {
@@ -16,6 +16,7 @@ import {
   askingSteps,
   changesName,
   detailType,
+  guardedFields,
   hasAsks,
   hasSignals,
   hidden,
@@ -24,7 +25,12 @@ import {
   secretFields,
   selectOptions,
   selectType,
+  shownName,
   signalName,
+  teamsArg,
+  teamsImport,
+  teamsParam,
+  teamsType,
   totalsOf,
   transitionsTable,
   visibleName,
@@ -143,11 +149,136 @@ export function linkAdapters(c: EntityContext, ask: (r: Relation, id: string) =>
   })
 }
 
+const guardedInputs = (c: EntityContext) => inputFields(guardedFields(c))
+
+/** application/<kayıt>.ts: izne bağlı alanların okunması ve yazılması. */
+function guardHelpers(c: EntityContext): string {
+  const guarded = guardedFields(c)
+  if (!guarded.length) return ''
+  const groups = [...Map.groupBy(guarded, (f) => f.permission!)]
+  const inputs = guardedInputs(c)
+  const viewer = "Pick<HandlerContext, 'principal' | 'can'>"
+  return `
+/** İzne bağlı alanlar: izin → izni olmayana dönen boş değerler */
+const GUARDED = {
+${groups.map(([id, list]) => `  ${q(perm(c, fieldAction(id)))}: { ${list.map((f) => `${f.name}: ${isTextual(f) ? "''" : 'null'}`).join(', ')} },`).join('\n')}
+} as const satisfies Readonly<Record<string, Partial<${c.pascal}Dto>>>
+
+async function blanks(ctx: ${viewer}): Promise<Partial<${c.pascal}Dto>> {
+  let out: Partial<${c.pascal}Dto> = {}
+  if (ctx.principal?.kind === 'system') return out
+  for (const [permission, values] of Object.entries(GUARDED)) if (!(await ctx.can(permission))) out = { ...out, ...values }
+  return out
+}
+/** Kullanıcının göremediği değerleri boşaltır ve adlarını \`withheld\` içinde bildirir. Kayıt döndüren her sonuç buradan geçer. */
+export async function ${shownName(c)}(ctx: ${viewer}): Promise<<T extends ${c.pascal}Dto>(d: T) => T> {
+  const blank = await blanks(ctx)
+  const withheld = Object.keys(blank)
+  return (d) => (withheld.length ? { ...d, ...blank, withheld } : d)
+}
+${
+  inputs.length
+    ? `
+/** Kayıttaki değerler, girdi biçiminde */
+const KEPT: Readonly<Record<string, (row: ${c.pascal}Row) => Partial<${c.pascal}Input>>> = {
+${inputs.map((f) => `  ${f.name}: (r) => (${isTextual(f) ? `{ ${f.name}: r.${f.column} }` : `r.${f.column} === null ? {} : { ${f.name}: r.${f.column}${f.type === 'select' ? ` as ${selectType(c, f)}` : ''} }`}),`).join('\n')}
+}
+/** Göremediği alana değer yazan kullanıcı reddedilir; boş bıraktığında kayıttaki değer silinmez. */
+async function keepWithheld<T extends ${c.pascal}Input>(ctx: HandlerContext, input: T, before?: ${c.pascal}Row): Promise<T> {
+  const given = new Map<string, unknown>(Object.entries(input))
+  const issues: Array<{ path: string; message: string }> = []
+  let out = input
+  for (const name of Object.keys(await blanks(ctx))) {
+    if ((given.get(name) ?? '') !== '') issues.push({ path: name, message: 'bu alanı değiştirme izniniz yok' })
+    else if (before) out = { ...out, ...KEPT[name]?.(before) }
+  }
+  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  return out
+}
+`
+    : ''
+}`
+}
+
+/** "Kendi ve ekibinin kayıtları" kuralı: okuma koşulu ve kaydı kime vermenin serbest olduğu. */
+function teamHelpers(c: EntityContext, owner: Field, team: Team): string {
+  const { field } = team
+  const group = field ? `input.${field.name}` : 'before?.id'
+  const free = !owner.required && !field?.required
+  return `
+const READ_ALL = ${q(perm(c, 'read-all'))}
+
+/** Kullanıcının üyesi${team.lead ? ' ya da lideri' : ''} olduğu ekipler; composition root bağlar (infrastructure/adapters/${c.name}-teams.ts). */
+export interface ${teamsType(c)} {
+  ofUser(userId: string): Promise<readonly string[]>
+}
+
+/**
+ * Kayıt kuralı "kendi ve ekibinin kayıtları": ${perm(c, 'read-all')} izni olmayan kullanıcı kendisinin ve
+ * ekiplerinin kayıtlarını${free ? `, bir de ${field ? 'sahibi ve ekibi' : 'sahibi'} atanmamış olanları` : ''} görür; öbür kayıtlar yokmuş gibi davranılır (404).
+ */
+async function ${c.camel}Scope(ctx: Pick<HandlerContext, 'principal' | 'can'>${teamsParam(c)}): Promise<Array<TableFilter<${c.pascal}Row>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  if (!me) return []
+  return [{ ${owner.column}: me }, { ${field?.column ?? 'id'}: { in: [...(await teams.ofUser(me))] } }${free ? `, { ${owner.column}: null${field ? `, ${field.column}: null` : ''} }` : ''}]
+}
+/** Aynı kural, okunmuş kayıtta */
+export async function ${visibleName(c)}(ctx: Pick<HandlerContext, 'principal' | 'can'>${teamsParam(c)}): Promise<(row: Pick<${c.pascal}Row, ${q(owner.column)} | ${q(field?.column ?? 'id')}>) => boolean> {
+  const scope = await ${c.camel}Scope(ctx${teamsArg(c)})
+  return (row) => matchesAny<${c.pascal}Row>(scope, row)
+}
+
+/**
+ * Tümünü görme izni olmayan kullanıcı kaydı kendine ya da ortak ekibindeki birine verir${field ? ', yalnızca kendi ekiplerinden birine\n * taşır' : ''}. Sahip boş bırakılırsa ${field ? 'kayıt ekibin sırasında kalır; ekibi de yoksa' : 'yeni kayıt'} kullanıcının olur.
+ */
+async function assignOwner<T extends Pick<${c.pascal}Input, ${q(owner.name)}${field ? ` | ${q(field.name)}` : ''}>>(ctx: HandlerContext${teamsParam(c)}, input: T, before?: ${c.pascal}Row): Promise<T> {
+  const me = ctx.principal?.userId
+  if (!me || ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return input
+  const mine = await teams.ofUser(me)
+  const group = ${group}
+  const owner = input.${owner.name}${
+    field
+      ? `
+  if (group && group !== before?.${field.column} && !mine.includes(group))
+    throw new ValidationError('Geçersiz girdi', [{ path: ${q(field.name)}, message: 'yalnızca kendi ekibinizi seçebilirsiniz' }])`
+      : ''
+  }
+  if (!owner) return ${field ? 'group || ' : ''}(before && !before.${owner.column}) ? input : { ...input, ${owner.name}: me }
+  if (owner === me || owner === before?.${owner.column}) return input
+  if (group && mine.includes(group) && (await teams.ofUser(owner)).includes(group)) return input
+  throw new ValidationError('Geçersiz girdi', [{ path: ${q(owner.name)}, message: 'kaydı yalnızca kendinize ya da ortak ekibinizdeki birine verebilirsiniz' }])
+}
+`
+}
+
+/** infrastructure/adapters/<kayıt>-teams.ts: üyelik satırlarından kullanıcının ekipleri. */
+export function teamsAdapter(c: EntityContext, tables: { readonly type: string; readonly file: string }): string {
+  const { members, lead } = c.features.team!
+  const props = [...new Set([members.tableProp, ...(lead ? [lead.tableProp] : [])])]
+  return `/** ${c.pluralLabel}: kullanıcının ekipleri (üreten: atlas make:entity). Üyelik satırı silinince ekip kayıtları da görünmez olur. */
+import type { ${teamsType(c)} } from '../../application/${c.name}.ts'
+import type { ${tables.type} } from '../../application/${tables.file}'
+
+export const ${c.camel}Teams = (t: Pick<${tables.type}, ${props.map(q).join(' | ')}>): ${teamsType(c)} => ({
+  async ofUser(userId) {${
+    lead
+      ? `
+    const [members, led] = await Promise.all([t.${members.tableProp}.find({ ${members.user}: userId }), t.${lead.tableProp}.find({ ${lead.column}: userId })])
+    return [...new Set([...members.map((m) => m.${members.group}), ...led.map((x) => x.id)])]`
+      : `
+    return [...new Set((await t.${members.tableProp}.find({ ${members.user}: userId })).map((m) => m.${members.group}))]`
+  }
+  },
+})
+`
+}
+
 /** Kayıt işleyicilerinden önceki yardımcılar: görünürlük, sahip atama, bağlı kayıt kuralları, değişiklik farkı. */
 export function featureHelpers(c: EntityContext): string {
-  const { owner, links, timeline } = c.features
+  const { owner, team, links, timeline } = c.features
   const out: string[] = []
-  if (owner)
+  if (owner && !team)
     out.push(`
 const READ_ALL = ${q(perm(c, 'read-all'))}
 
@@ -174,6 +305,8 @@ async function assignOwner<T extends Pick<${c.pascal}Input, ${q(owner.name)}>>(c
   throw new ValidationError('Geçersiz girdi', [{ path: ${q(owner.name)}, message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
 }
 `)
+  if (owner && team) out.push(teamHelpers(c, owner, team))
+  out.push(guardHelpers(c))
   if (links.length) {
     const type = `Pick<${c.pascal}Input, ${linkedFields(c).map((f) => q(f.name)).join(' | ')}>`
     out.push(`
@@ -224,17 +357,25 @@ export const ${changesName(c)} = (before: ${c.pascal}Row, after: ${c.pascal}Row)
   return out.join('')
 }
 
-/** Kural hesabı satır eklemeden önce çalışır: sahip, sonra bağlı kayıt. */
+/** Kural hesabı satır eklemeden önce çalışır: sahip, izne bağlı alan, sonra bağlı kayıt. */
 export const prepareInput = (c: EntityContext, before = ''): string => {
-  const steps = [
-    ...(c.features.owner ? [`await assignOwner(ctx, given${before})`] : []),
-    ...(c.features.links.length ? [`await applyLinks(refs, ${c.features.owner ? 'owned' : 'given'}${before})`] : []),
+  // [ara adım adı, çağrı]; son adımın sonucu `input` olur.
+  const steps: Array<(given: string) => readonly [string, string]> = [
+    ...(c.features.owner ? [(v: string) => ['owned', `await assignOwner(ctx${teamsArg(c)}, ${v}${before})`] as const] : []),
+    ...(guardedInputs(c).length ? [(v: string) => ['kept', `await keepWithheld(ctx, ${v}${before})`] as const] : []),
+    ...(c.features.links.length ? [(v: string) => ['linked', `await applyLinks(refs, ${v}${before})`] as const] : []),
   ]
-  if (!steps.length) return ''
-  return steps.length === 2 ? `\n      const owned = ${steps[0]}\n      const input = ${steps[1]}` : `\n      const input = ${steps[0]}`
+  let last = 'given'
+  return steps
+    .map((step, i) => {
+      const [name, call] = step(last)
+      last = i === steps.length - 1 ? 'input' : name
+      return `\n      const ${last} = ${call}`
+    })
+    .join('')
 }
 /** Girdi önce hazırlanıyorsa işleyicinin parametresi `given` olur. */
-export const givenName = (c: EntityContext) => (c.features.owner || c.features.links.length ? 'given' : 'input')
+export const givenName = (c: EntityContext) => (c.features.owner || guardedInputs(c).length || c.features.links.length ? 'given' : 'input')
 
 export const signalImport = (c: EntityContext): string => (hasSignals(c) ? `import { ${signalName(c)} } from './${c.name}-signals.ts'\n` : '')
 export const saveCustom = (c: EntityContext, id: string): string =>
@@ -476,6 +617,7 @@ export function extrasApplication(c: EntityContext): string {
     ...(secretFields(c).length ? [[msg(c, 'reveal'), 'Gizli alanlar görüntülendi', 'ti ti-lock-open'] as const] : []),
     ...(hasEventCommands(c) ? [[`${c.module.id}.apply-${c.name}-event.v1`, 'Olayla güncellendi', 'ti ti-activity'] as const] : []),
     ...(hasApproval(c) ? [[`${c.module.id}.apply-${c.name}-approval.v1`, 'Onay sonucu işlendi', 'ti ti-circle-check'] as const] : []),
+    ...(c.features.messages ? ([['core.write-message', 'E-posta yazıldı', 'ti ti-mail'], ['core.resend-message', 'E-posta yeniden gönderildi', 'ti ti-send']] as const) : []),
   ]
   const actions = known.filter(([name]) => c.seeds || !name.includes('.load-default-'))
   const labels = [...c.fields.filter((f) => f.type !== 'number'), ...totalsOf(c)].map((f) => `${f.name}: ${q(f.label)}`)
@@ -483,7 +625,7 @@ export function extrasApplication(c: EntityContext): string {
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, ${customFields ? 'type CustomFieldDefinition, type CustomFieldValues, ' : ''}type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { ${[...(customFields ? [customFieldsQuery(c)] : []), ...(timeline ? [timelineQuery(c), `type ${c.pascal}TimelineItem`] : [])].join(', ')} } from '../contracts/index.ts'
-import { ${owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
+import { ${owner ? `${visibleName(c)}, ` : ''}${teamsImport(c)}type ${c.pascal}Row } from './${c.name}.ts'
 
 const READ = { permission: ${q(perm(c, 'read'))} } as const
 const RESOURCE = ${q(`${c.module.id}.${c.name}`)}
@@ -498,7 +640,7 @@ const LABELS: Readonly<Record<string, string>> = { ${labels.join(', ')} }
 `
     : ''
 }
-export function ${c.camel}ExtraQueryHandlers(table: ScopedTable<${c.pascal}Row>) {
+export function ${c.camel}ExtraQueryHandlers(table: ScopedTable<${c.pascal}Row>${teamsParam(c)}) {
   async function assertReadable(id: string, ${owner ? 'ctx' : '_ctx'}: ${owner ? `Parameters<typeof ${visibleName(c)}>[0]` : 'unknown'}) {
     const row = await table.findOne({ id })
     if (!row${hidden(c, 'row')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})

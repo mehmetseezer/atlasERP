@@ -243,8 +243,18 @@
     @end
   @end
 
+  @component('ui::kitchen_sink/block', { key: 'bulk-dialog' })
+    <div x-data>
+      @!component('ui::components/button', { text: 'Toplu işlemi aç', variant: 'secondary', attributes: { 'x-on:click': "$dispatch('open-modal', 'bulk_demo')" } })
+    </div>
+    @!component('ui::components/bulk_dialog', { id: 'demo', modal: 'bulk_demo', text: 'Onayla', href: '#', csrf: '' })
+  @end
+
   {{-- ─── Feedback ────────────────────────────────────────────── --}}
   <h2 class="text-base font-semibold" id="cat-feedback">{{ registry.categories.feedback }}</h2>
+  @component('ui::kitchen_sink/block', { key: 'bulk-result', stack: true })
+    @!component('ui::components/bulk_result', { done: 3, failed: [{ label: 'SF-2026-00012', href: '#', message: 'Kayıt onay bekliyor.' }] })
+  @end
   @component('ui::kitchen_sink/block', { key: 'alert', stack: true })
     @!component('ui::components/alert', { variant: 'info', title: 'Bilgi', message: 'Bu bir bilgi mesajıdır.' })
     @!component('ui::components/alert', { variant: 'success', title: 'Kaydedildi', message: 'Değişiklikler kaydedildi.', dismissible: true })

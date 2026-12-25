@@ -4,7 +4,7 @@
  * Biçim denetimi burada, alan ve durum kuralları buildFields ve buildMachine içindedir.
  */
 import type { AccessInput } from './access.ts'
-import { buildFields, checkLabel, FieldSpecError, refuseSecret, valueProblem, type Field, type FieldInput } from './fields.ts'
+import { buildFields, checkLabel, fieldAction, FieldSpecError, refuseGuarded, valueProblem, type Field, type FieldInput } from './fields.ts'
 import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
@@ -45,6 +45,7 @@ export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInpu
     readonly requireLines?: boolean
     readonly requireFields?: readonly string[]
     readonly ask?: readonly AskInput[]
+    readonly bulk?: boolean
     readonly approval?: ApprovalInput
     readonly call?: CallInput
   }>
@@ -100,6 +101,7 @@ function checkFieldShapes(fields: unknown, at = 'fields') {
       'min?': 'string',
       'max?': 'string',
       'showWhen?': 'object',
+      'permission?': 'string',
     })
     if (field.showWhen)
       checkNames(`${at}[${i}].showWhen`, shape(`${at}[${i}].showWhen`, field.showWhen, { 'field': 'string', 'values': 'array', 'required?': 'boolean' }), ['values'])
@@ -156,6 +158,8 @@ export function readDefinition(text: string): EntityDefinition {
     'measures?': 'array',
     'calendar?': 'object',
     'customFields?': 'boolean',
+    'bulkDelete?': 'boolean',
+    'messages?': 'object',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -170,6 +174,7 @@ export function readDefinition(text: string): EntityDefinition {
       'requireLines?': 'boolean',
       'requireFields?': 'array',
       'ask?': 'array',
+      'bulk?': 'boolean',
       'approval?': 'object',
       'call?': 'object',
     })
@@ -243,7 +248,11 @@ function checkFeatures(d: Record<string, unknown>): void {
     const at = `reminders[${i}]`
     checkNames(at, shape(at, r, { 'id': 'string', 'date': 'string', 'to': 'array', 'title': 'string', 'days?': 'number', 'states?': 'array' }), ['to', 'states'])
   })
-  if (d.ownership) shape('ownership', d.ownership, { 'field': 'string' })
+  if (d.messages) shape('messages', d.messages, { 'email?': 'string' })
+  if (d.ownership) {
+    const { team } = shape('ownership', d.ownership, { 'field': 'string', 'team?': 'object' })
+    if (team) shape('ownership.team', team, { 'field': 'string', 'members': 'string', 'lead?': 'string' })
+  }
   if (d.board) checkNames('board', shape('board', d.board, { 'by': 'string', 'order?': 'string', 'amount?': 'string', 'fields?': 'array', 'states?': 'array', 'label?': 'string' }), ['fields', 'states'])
   if (d.requiredBy) checkTexts('requiredBy.rules', shape('requiredBy', d.requiredBy, { 'field': 'string', 'rules': 'object' }).rules)
   list(d.measures).forEach((m, i) =>
@@ -298,6 +307,9 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
   if (fields.some((f) => f.type === 'secret') && machine?.transitions.some((t) => t.id === 'reveal'))
     throw new FieldSpecError('"reveal": gizli alanı gösteren düğmenin izni ve adresi bu adı kullanır; düğmenin kodunu değiştirin')
+  const guarded = new Set(fields.flatMap((f) => (f.permission ? [fieldAction(f.permission)] : [])))
+  const taken = machine?.transitions.find((t) => guarded.has(t.id))
+  if (taken) throw new FieldSpecError(`"${taken.id}": izne bağlı alanın izni bu adı kullanır; düğmenin kodunu değiştirin`)
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
   const lines = d.lines ? buildLines(d.lines, camel(d.name), fields) : undefined
   if (!lines && machine?.transitions.some((t) => t.requireLines))
@@ -319,11 +331,12 @@ function checkAsk(d: EntityDefinition, t: Machine['transitions'][number], fields
     if (!f) throw new FieldSpecError(`${at}: alan yok`)
     if (seen.has(name)) throw new FieldSpecError(`${at}: iki kez eklenmiş`)
     seen.add(name)
-    refuseSecret(at, f)
+    refuseGuarded(at, f)
     if (f.type === 'number' || f.type === 'code') throw new FieldSpecError(`${at}: ${f.type} alanı düğmeyle değiştirilemez`)
     if (f.showWhen) throw new FieldSpecError(`${at}: koşullu alan sorulamaz; kayıt düzenlenince silinebilir`)
     if (f.target && !f.target.module && f.target.entity === d.name) throw new FieldSpecError(`${at}: kaydın kendisine bağlantı sorulamaz`)
     if (d.ownership?.field === name) throw new FieldSpecError(`${at}: kaydın sahibi düğmeyle değiştirilemez`)
+    if (d.ownership?.team?.field === name) throw new FieldSpecError(`${at}: kaydın ekibi düğmeyle değiştirilemez`)
     if (required && f.type === 'bool') throw new FieldSpecError(`${at}: evet/hayır alanı zorunlu tutulamaz`)
     if (f.required && f.type !== 'bool' && !required) throw new FieldSpecError(`${at}: kayıtta zorunlu olan alan düğmede de zorunlu olmalı`)
   }
@@ -338,7 +351,7 @@ function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
     for (const [name, value] of Object.entries(seed)) {
       const f = fields.find((x) => x.name === name)
       if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
-      refuseSecret(at, f)
+      refuseGuarded(at, f)
       if (f.readOnly) throw new FieldSpecError(`${at}: salt okunur "${name}" alanı hazır kayıtta verilemez`)
       if (f.type === 'relation' || f.type === 'number')
         throw new FieldSpecError(`${at}: ${f.type} alanı (${name}) hazır kayıtta verilemez`)
@@ -378,6 +391,7 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.min !== undefined ? { min: f.min } : {}),
   ...(f.max !== undefined ? { max: f.max } : {}),
   ...(f.showWhen ? { showWhen: f.showWhen } : {}),
+  ...(f.permission ? { permission: f.permission } : {}),
 })
 
 /** Denetlenmiş satır tanımını dosyadaki biçimine çevirir. */

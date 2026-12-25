@@ -1,5 +1,5 @@
 /**
- * Kayıt sayfalarının ortak yan paneli (Modül Kitapçığı 02, "Kurallar" 5): Bilgi, Etkinlik ve Ekler. Kayıt türünü
+ * Kayıt sayfalarının ortak yan paneli (Modül Kitapçığı 02, "Kurallar" 5): Bilgi, Etkinlik, Yazışma ve Ekler. Kayıt türünü
  * modül, kayıt route'undaki `record` ile bildirir; panel ile route aynı izni ister ve kaydı modülün kendi sorgusuyla
  * okur. Kaydı göremeyen kullanıcı yorumunu, ekini ve geçmişini de göremez.
  */
@@ -39,6 +39,7 @@ const VERBS: Readonly<Record<string, readonly [string, string]>> = {
   reverse: ['Ters kaydı alındı', 'ti ti-arrow-back-up'],
   send: ['Gönderildi', 'ti ti-send'],
   resend: ['Yeniden gönderildi', 'ti ti-send'],
+  write: ['E-posta yazıldı', 'ti ti-mail'],
   activate: ['Yürürlüğe alındı', 'ti ti-rocket'],
   award: ['Tedarikçi seçildi', 'ti ti-trophy'],
   convert: ['Belgeye dönüştürüldü', 'ti ti-arrow-right'],
@@ -86,7 +87,16 @@ interface OpenRecord {
   /** Kayıt sayfasının adresi */
   readonly page: string
   readonly canEdit: boolean
+  /** Modülün sorgusunun bu kullanıcıya döndürdüğü kayıt */
+  readonly data: Readonly<Record<string, unknown>>
+  readonly canWrite: boolean
 }
+
+const DELIVERY = {
+  queued: { text: 'Gönderiliyor', variant: 'neutral' },
+  sent: { text: 'Gönderildi', variant: 'success' },
+  failed: { text: 'Gönderilemedi', variant: 'danger' },
+} as const
 
 export function registerRecordRoutes(): void {
   const atlas = atlasApplication()
@@ -104,7 +114,8 @@ export function registerRecordRoutes(): void {
     if ('permission' in access && !(await authorizer.can(principal, access.permission, companyId)))
       throw new AuthorizationError('Bu kayda erişim yetkiniz yok.')
     const id = String(ctx.params.id)
-    if (!(await atlas.bus().ask(record.read as QueryDefinition<Record<string, string>, unknown>, { [record.key ?? 'id']: id }))) throw new NotFoundError('Kayıt bulunamadı.')
+    const data = await atlas.bus().ask(record.read as QueryDefinition<Record<string, string>, Record<string, unknown> | null>, { [record.key ?? 'id']: id })
+    if (!data) throw new NotFoundError('Kayıt bulunamadı.')
     let canEdit = false
     for (const permission of [record.edit].flat()) canEdit ||= await authorizer.can(principal, permission, companyId)
     return {
@@ -113,6 +124,8 @@ export function registerRecordRoutes(): void {
       base: `/records/${route.name}/${encodeURIComponent(id)}`,
       page: route.path.replace(':id', encodeURIComponent(id)),
       canEdit,
+      data,
+      canWrite: record.messages !== undefined && (await authorizer.can(principal, record.messages.permission, companyId)),
     }
   }
 
@@ -148,6 +161,67 @@ export function registerRecordRoutes(): void {
       files: files.map((f) => ({ id: f.id, name: f.file.name, info: [size(f.file.size), f.by, when(f.at)].filter(Boolean).join(' · ') })),
     })
   }
+
+  const correspondence = () => atlas.container.resolve(ServicesTokens.Correspondence)
+
+  /** Yazışması bildirilmemiş kayıtta bu uçlar yoktur. */
+  async function openMessages(ctx: HttpContext, write = false): Promise<OpenRecord> {
+    const r = await open(ctx)
+    if (!r.record.messages) throw new NotFoundError('Bu kayıtta yazışma yok.')
+    if (write && !r.canWrite) throw new AuthorizationError('Bu kayıttan e-posta yazma yetkiniz yok.')
+    return r
+  }
+
+  async function showMessages(ctx: HttpContext, r: OpenRecord, failure?: { values: Record<string, string>; errors: Record<string, string>; error?: string }) {
+    const suggested = r.record.messages?.email ? r.data[r.record.messages.email] : undefined
+    const messages = await correspondence().list(r.record.type, r.id)
+    return ctx.view.render('partials/record_messages', {
+      base: r.base,
+      canWrite: r.canWrite,
+      canSend: correspondence().canSend,
+      values: { recipient: typeof suggested === 'string' ? suggested : '', subject: '', body: '' },
+      errors: {},
+      ...failure,
+      messages: messages.map((m) => ({
+        id: m.id,
+        subject: m.subject,
+        body: m.body,
+        info: [m.recipient, m.authorName, when(m.createdAt)].filter(Boolean).join(' · '),
+        badge: DELIVERY[m.status],
+        error: m.error,
+        failed: m.status === 'failed',
+      })),
+    })
+  }
+
+  router.get(`${BASE}/messages`, async (ctx) => showMessages(ctx, await openMessages(ctx))).as('records.messages')
+
+  router
+    .post(`${BASE}/messages`, async (ctx) => {
+      const r = await openMessages(ctx, true)
+      const values = Object.fromEntries(['recipient', 'subject', 'body'].map((name) => [name, String(ctx.request.input(name) ?? '')]))
+      try {
+        await correspondence().write(r.record.type, r.id, values)
+      } catch (error) {
+        if (!(error instanceof ValidationError)) throw error
+        ctx.response.status(422)
+        return showMessages(ctx, r, {
+          values,
+          errors: Object.fromEntries(error.issues.map((x) => [x.path, x.message])),
+          ...(error.issues.length ? {} : { error: error.message }),
+        })
+      }
+      return ctx.response.redirect().status(303).toPath(`${r.base}/messages`)
+    })
+    .as('records.write')
+
+  router
+    .post(`${BASE}/messages/:message/resend`, async (ctx) => {
+      const r = await openMessages(ctx, true)
+      await correspondence().resend(r.record.type, r.id, String(ctx.params.message))
+      return ctx.response.redirect().status(303).toPath(`${r.base}/messages`)
+    })
+    .as('records.resend')
 
   router
     .get(`${BASE}/info`, async (ctx) => {

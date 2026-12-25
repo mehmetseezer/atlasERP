@@ -39,7 +39,7 @@ Biçimleri README "Görünüm ve otomasyon" başlığındadır.
 
 ## Henüz olmayanlar
 
-- Satış ekipleri, "ekibinin kayıtları" ve hedefler. Kendi kayıtları kuralı bugün "kendi" ya da "hepsi" ayrımını yapar.
+- Satış ekipleri ve hedefler. "Ekibinin kayıtları" kuralı builder'da artık var (`ownership.team`); CRM'de ekip kaydı tanımlanınca açılabilir.
 - Puanlama ve sıcak aday eşiği, satış tahmini, dönüşüm oranı ve kampanya getirisi hesapları.
 - Sıradaki aktivitesi olmayan fırsat uyarısı ve teklif gönderilince geçilecek aşama ayarı.
 - Web formu, e-postadan aday alma ve içe aktarma, e-posta eşitleme, İYS.
@@ -107,7 +107,7 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 | --- | --- |
 | Sistemin yazdığı alan (izin günü, personelin durumu, kalan izin) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
 | Düğmenin ek bilgi istemesi (ret nedeni, yeni bitiş tarihi) | Builder'da artık var (düğmede `ask`); bu modülde elle yazılmış hâli duruyor |
-| "Kendisi ve ekibi" kayıt kuralı | `owner` yalnızca kaydın sahibini tanır |
+| "Kendisi ve ekibi" kayıt kuralı | Üyelik listesine göre ekip artık var (`ownership.team`); buradaki kural yönetici zincirine bakar ve elle yazılıdır |
 | Bir kaydın durumunun başka kayıttan gelmesi (personel ve istihdam) | Olay ya da elle yazılmış kod gerekir |
 | Şifreli ve maskeli alan (TCKN, IBAN) | Builder'da artık var (`secret`); bu modülde elle yazılmış hâli duruyor |
 | Koşullu benzersizlik (personel başına tek açık dönem) | Migration elle tamamlandı |
@@ -162,10 +162,10 @@ ekranları elle yazıldı.
 | --- | --- |
 | Sistemin yazdığı alan (fatura, faturalanan ücret, ret nedeni) | Builder'da artık var (`readOnly`); bu modülde elle yazılmış hâli duruyor |
 | Düğmenin neden sorması ve düğmesiz geçiş ("Faturala" yalnızca faturalama ekranından) | Neden sorma artık var (`ask`); her geçişe hâlâ düğme üretilir |
-| Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
-| İzne bağlı alan (saatlik maliyet) | Alan herkese görünür |
+| Ekip üyeliğine göre görünürlük | Builder'da artık var (`ownership.team`); bu modülde elle yazılmış hâli duruyor |
+| İzne bağlı alan (saatlik maliyet) | Builder'da artık var (alanda `permission`); bu modülde elle yazılmış hâli duruyor |
 | Panoyu bağlı kayda göre süzmek ve projeye özel sütunlar | Pano bütün kayıtları ve durumları gösterir |
-| Satırları birlikte seçip işlem yapmak (toplu onay, faturalama) | Üretilmiyor |
+| Satırları birlikte seçip işlem yapmak (toplu onay, faturalama) | Düğmeyi seçilen kayıtlarda çalıştırmak artık var (`bulk`); seçilenlerden tek belge açmak (faturalama) elle yazılır |
 | İsteğe bağlı modülün komutunu çağırmak (finance) | Bağlayıcı elle yazılır |
 | Var olan simgenin denetimi | Simge kümesinde olmayan ad kabul edilir, ekranda dolu kare çıkar |
 | Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
@@ -200,12 +200,12 @@ yazıldı.
 
 | İhtiyaç | Bugünkü durum |
 | --- | --- |
-| Kayda bağlı yazışma (yanıt, iç not, ek adı) | Zaman çizelgesi yalnızca değişiklikleri gösterir |
+| Kayda bağlı yazışma (yanıt, iç not, ek adı) | Kayıttan e-posta yazmak ve gönderimini izlemek artık var (`messages`); gelen e-posta ve bilet kuralları bu modülde elle yazılıdır |
 | Listede başka tablodan hesaplanan sütun (SLA hedefi) ve hazır süzgeçli listeler (Biletlerim, Ekibimin biletleri) | Elle yazılır |
 | Parola alanı | Yok (`secret` alanı açık okunabildiği için parolaya uygun değildir); değer `ctx.secrets` ile elle saklanır |
 | Saat (SS:DD) ve e-posta biçimi | Düz metin üretilir; denetim elle yazılır |
 | İki alanın birlikte tekilliği (ekip ve kullanıcı) | Üretilmiyor |
-| Ekip üyeliğine göre görünürlük | `owner` yalnızca kaydın sahibini tanır |
+| Ekip üyeliğine göre görünürlük | Builder'da artık var (`ownership.team`); bu modülde elle yazılmış hâli duruyor |
 | Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
 ## Elle yazılan iş kuralları

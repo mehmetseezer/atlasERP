@@ -8,7 +8,7 @@
  *   <düğme>           düğme çalışınca (onaya giden düğmede onaydan sonra)
  *   change:<alan>     alanın değeri değişince (form, pano, düğme ya da olay)
  */
-import { checkLabel, FieldSpecError, isNumeric, isTextual, isUser, refuseSecret, type Field, type FieldType } from './fields.ts'
+import { buildFields, checkLabel, FieldSpecError, isNumeric, isTextual, isUser, openFields, refuseGuarded, type Field, type FieldInput, type FieldType } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { Machine } from './machine.ts'
 import { CAMEL, camel, column, KEBAB, pascal } from './naming.ts'
@@ -68,17 +68,39 @@ export interface MeasureInput {
   /** Sağdaki alan yüzdedir: sonuç yüze bölünür */
   readonly percent?: boolean
 }
+export interface OwnershipInput {
+  /** Kaydın sahibi: kullanıcı bağlantısı */
+  readonly field: string
+  /** Verilirse kaydı sahibinin yanında ekibi de görür */
+  readonly team?: TeamInput
+}
+export interface TeamInput {
+  /** Ekibi gösteren bağlantı alanı; `id` ise kaydın kendisi ekiptir (proje ve üyeleri) */
+  readonly field: string
+  /** Üyelik kaydı: aynı modülde, ekibe ve kullanıcıya birer bağlantısı olan kayıt */
+  readonly members: string
+  /** Ekip kaydındaki lider: kullanıcı bağlantısı. Lider üye olmasa da ekibin kayıtlarını görür */
+  readonly lead?: string
+}
 export interface FeaturesInput {
   readonly publishes?: readonly PublishInput[]
   readonly notifies?: readonly NotifyInput[]
   readonly reminders?: readonly ReminderInput[]
   readonly timeline?: boolean
-  readonly ownership?: { readonly field: string }
+  readonly ownership?: OwnershipInput
   readonly board?: BoardInput
   readonly requiredBy?: RequiredByInput
   readonly measures?: readonly MeasureInput[]
   readonly calendar?: { readonly date: string; readonly label?: string }
   readonly customFields?: boolean
+  /** Listede seçilen kayıtlar birlikte silinir */
+  readonly bulkDelete?: boolean
+  /** Kayıttan e-posta yazılır, gönderimi kayıtta izlenir (ADR-0024) */
+  readonly messages?: MessagesInput
+}
+export interface MessagesInput {
+  /** Alıcı kutusuna önerilen adresin metin alanı */
+  readonly email?: string
 }
 
 // --- Çözülmüş biçim ---------------------------------------------------------------------------
@@ -144,21 +166,40 @@ export interface Link {
   readonly copies: ReadonlyArray<{ readonly field: Field; readonly source: Leaf }>
   readonly rules: ReadonlyArray<{ readonly flag: Leaf; readonly field: Field }>
 }
+export interface Team {
+  readonly input: TeamInput
+  /** Yoksa kaydın kendisi ekiptir */
+  readonly field?: Field
+  /** Üyelik tablosu, ekip ve kullanıcı kolonları */
+  readonly members: { readonly tableProp: string; readonly group: string; readonly user: string }
+  readonly lead?: { readonly tableProp: string; readonly column: string }
+}
 export interface Features {
   readonly publishes: readonly Publish[]
   readonly notifies: readonly Notify[]
   readonly reminders: readonly Reminder[]
   readonly timeline: boolean
   readonly owner?: Field
+  readonly team?: Team
   readonly board?: Board
   readonly links: readonly Link[]
   readonly measures: readonly Measure[]
   readonly calendar?: { readonly field: Field; readonly label: string }
   readonly customFields: boolean
+  /** Listede seçilen kayıtlarda çalışan düğmeler; `delete` silmedir (ADR-0023) */
+  readonly bulk: readonly string[]
+  readonly messages?: { readonly email?: Field }
 }
-export const NO_FEATURES: Features = { publishes: [], notifies: [], reminders: [], timeline: false, links: [], measures: [], customFields: false }
+export const NO_FEATURES: Features = { publishes: [], notifies: [], reminders: [], timeline: false, links: [], measures: [], customFields: false, bulk: [] }
 
+/** Aynı modülde builder ile üretilmiş kayıt */
+export interface OwnEntity {
+  readonly tableProp: string
+  readonly fields: readonly Field[]
+}
 export interface FeatureTarget {
+  readonly tableProp?: string
+  readonly entityOf?: (name: string) => OwnEntity | undefined
   readonly moduleId: string
   readonly name: string
   readonly pluralLabel: string
@@ -168,6 +209,9 @@ export interface FeatureTarget {
   readonly lines?: Lines | undefined
 }
 
+
+/** Yazışma izninin adı */
+export const WRITE_MESSAGE = 'write-message'
 
 /** Düğme ve izin adıyla çakışan rotalar */
 const TAKEN = { board: ['board', 'move'], calendar: ['calendar'] } as const
@@ -180,7 +224,7 @@ function unique(what: string, names: readonly string[]): void {
 /** Kaydın sayı alanları, belge toplamları ve hesaplanan ölçüleri */
 export function amountsOf(t: Pick<FeatureTarget, 'fields' | 'lines'>, measures: readonly Measure[] = []): Amount[] {
   const pick = ({ name, label, type }: Amount) => ({ name, label, type })
-  return [...(t.lines?.totals ?? []).map(pick), ...t.fields.filter(isNumeric).map(pick), ...measures.map(pick)]
+  return [...(t.lines?.totals ?? []).map(pick), ...openFields(t.fields).filter(isNumeric).map(pick), ...measures.map(pick)]
 }
 
 /** Ölçüler raporlardan önce çözülür: rapor toplamında kullanılır. */
@@ -212,19 +256,71 @@ export function resolveMeasures(input: FeaturesInput, t: FeatureTarget): Measure
   return out
 }
 
+/** Düzenleyicide ekip, üyelik ve lider seçenekleri: modülün kayıtları, kendi içindeki bağlantıları ve kullanıcı alanları */
+export interface TeamChoice {
+  readonly name: string
+  readonly label: string
+  readonly links: readonly string[]
+  readonly users: ReadonlyArray<{ readonly name: string; readonly label: string }>
+}
+export function teamChoices(definitions: ReadonlyArray<{ readonly name: string; readonly label?: string; readonly fields: readonly FieldInput[] }>): TeamChoice[] {
+  return definitions.map((d) => {
+    const fields = buildFields(d.fields, { record: true })
+    return {
+      name: d.name,
+      label: d.label ?? d.name,
+      links: fields.flatMap((f) => (f.target && !f.target.module ? [f.target.entity] : [])),
+      users: fields.filter(isUser).map((f) => ({ name: f.name, label: f.label })),
+    }
+  })
+}
+
+function resolveTeam(input: TeamInput, t: FeatureTarget, owner: Field): Team {
+  const at = 'ekip kuralı'
+  const self = input.field === 'id'
+  const field = self ? undefined : t.fields.find((f) => f.name === input.field)
+  const group = self ? t.name : field?.target && !field.target.module ? field.target.entity : undefined
+  if (!group || (field && group === t.name)) throw new FieldSpecError(`${at}: "${input.field}" bu modüldeki bir ekip kaydına bağlantı olmalı (kaydın kendisi ekipse "id")`)
+  if (field && (field.readOnly || field.showWhen || field.copyFrom))
+    throw new FieldSpecError(`${at}: "${field.name}" salt okunur, koşullu ya da kopyalanan bir alan olamaz`)
+  const members = t.entityOf?.(input.members)
+  if (!members) throw new FieldSpecError(`${at}: "${input.members}" bu modülde builder ile üretilmiş bir kayıt değil; önce üyelik kaydını oluşturun`)
+  const only = (what: string, found: readonly Field[]) => {
+    if (found.length !== 1) throw new FieldSpecError(`${at}: "${input.members}" kaydında ${what} tam bir bağlantı olmalı (bulunan: ${found.length})`)
+    return found[0]!.column
+  }
+  const toGroup = (f: Field) => f.target?.entity === group && (!f.target.module || f.target.module === t.moduleId)
+  let lead: Team['lead']
+  if (input.lead) {
+    const home = self ? { tableProp: t.tableProp ?? '', fields: t.fields } : t.entityOf?.(group)
+    const f = home?.fields.find((x) => x.name === input.lead)
+    if (!home || !f || !isUser(f)) throw new FieldSpecError(`${at}: "${input.lead}" ${group} kaydında kullanıcı bağlantısı (base.user) olmalı`)
+    // Kaydın kendisi ekipse sahibi zaten görür.
+    if (f === owner) throw new FieldSpecError(`${at}: kaydın sahibi ayrıca lider olarak verilmez`)
+    lead = { tableProp: home.tableProp, column: f.column }
+  }
+  return {
+    input,
+    ...(field ? { field } : {}),
+    members: { tableProp: members.tableProp, group: only('ekibe', members.fields.filter(toGroup)), user: only('kullanıcıya', members.fields.filter(isUser)) },
+    ...(lead ? { lead } : {}),
+  }
+}
+
 export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures: readonly Measure[]): Features {
   const steps = t.machine?.transitions ?? []
   const states = t.machine?.states.map((s) => s.id) ?? []
   const fieldOf = (at: string, name: string) => {
     const f = t.fields.find((x) => x.name === name)
     if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
+    if (f.permission) refuseGuarded(at, f)
     return f
   }
   const trigger = (at: string, on: string): Trigger => {
     if (on === 'create') return { kind: 'create' }
     if (on.startsWith('change:')) {
       const field = fieldOf(at, on.slice(7))
-      refuseSecret(at, field)
+      refuseGuarded(at, field)
       if (field.type === 'number') throw new FieldSpecError(`${at}: "${field.name}" sonradan değişmez`)
       return { kind: 'change', field }
     }
@@ -274,7 +370,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
         const total = totals.find((x) => x.name === name)
         if (total) return base(name, total.type, total.label)
         const f = fieldOf(at, name)
-        refuseSecret(at, f)
+        refuseGuarded(at, f)
         // Boş metin olayda yer almaz.
         return { ...f, required: f.type === 'bool' || f.required }
       }),
@@ -307,10 +403,12 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     if (f.readOnly || f.showWhen) throw new FieldSpecError(`${at}: "${f.name}" ${f.readOnly ? 'salt okunur' : 'koşullu'} bir alan; burada kullanılamaz`)
   }
   let owner: Field | undefined
+  let team: Team | undefined
   if (input.ownership) {
     owner = fieldOf('kendi kayıtları', input.ownership.field)
     if (!isUser(owner)) throw new FieldSpecError(`kendi kayıtları: "${owner.name}" kullanıcı bağlantısı (base.user) olmalı`)
     always('kendi kayıtları', owner)
+    if (input.ownership.team) team = resolveTeam(input.ownership.team, t, owner)
     if (steps.some((s) => s.id === 'read-all')) throw new FieldSpecError('"read-all": kendi kayıtları kuralının izni bu adı kullanır; düğmenin kodunu değiştirin')
   }
   const reserved = (part: keyof typeof TAKEN) => {
@@ -332,6 +430,7 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     } else {
       link = fieldOf(at, b.by)
       always(at, link)
+      if (link === team?.field) throw new FieldSpecError(`${at}: ekip kuralının "${link.name}" alanı sürüklemeyle değiştirilemez`)
       const relation = t.relations[link.name]
       if (!relation || relation.module) throw new FieldSpecError(`${at}: "${b.by}" bu modüldeki bir kayda bağlantı olmalı (ya da status)`)
       if (relation.key === t.name) throw new FieldSpecError(`${at}: sütunlar kaydın kendisi olamaz`)
@@ -382,6 +481,9 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     if (f.required || !['text', 'textarea', 'int', 'decimal', 'money', 'date', 'relation'].includes(f.type))
       throw new FieldSpecError(`${at}: isteğe bağlı metin, sayı, tarih ya da kayıt bağlantısı alanında kullanılır`)
     const source = leafOf(at, link.relation, path)
+    // Aynı modülün kaydı tablodan okunur; izne bağlı değer açık bir alana kopyalanırsa herkese görünür.
+    const home = link.relation.module ? undefined : t.entityOf?.(link.relation.key)?.fields.find((x) => x.name === path)
+    if (home?.permission && !f.permission) throw new FieldSpecError(`${at}: "${path}" izne bağlı bir alan; kopyalandığı alan da izne bağlı olmalı`)
     const wanted = f.type === 'int' ? 'number' : 'string'
     if (source.shape.kind !== wanted && !(isTextual(f) && source.shape.kind === 'enum')) throw new FieldSpecError(`${at}: "${path}" türü uymuyor`)
     link.copies.push({ field: f, source })
@@ -401,12 +503,28 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     }
   }
 
+  const bulk = [...steps.filter((x) => x.bulk).map((x) => x.id), ...(input.bulkDelete ? ['delete'] : [])]
+  const clash = bulk.length ? steps.find((x) => x.id.startsWith('bulk-')) : undefined
+  if (clash) throw new FieldSpecError(`"${clash.id}": toplu işlemlerin adresi "bulk-" ile başlar; düğmenin kodunu değiştirin`)
+
+  let messages: Features['messages']
+  if (input.messages) {
+    const at = 'yazışma'
+    if (steps.some((s) => s.id === WRITE_MESSAGE)) throw new FieldSpecError(`"${WRITE_MESSAGE}": yazışma izni bu adı kullanır; düğmenin kodunu değiştirin`)
+    const { email } = input.messages
+    const field = email === undefined ? undefined : fieldOf(at, email)
+    if (field) refuseGuarded(at, field)
+    if (field && field.type !== 'text') throw new FieldSpecError(`${at}: "${field.name}" metin alanı olmalı (alıcının e-posta adresi)`)
+    messages = field ? { email: field } : {}
+  }
+
   return {
     publishes,
     notifies,
     reminders,
     timeline: input.timeline === true,
     ...(owner ? { owner } : {}),
+    ...(team ? { team } : {}),
     ...(board ? { board } : {}),
     links: [...links.values()].map((l) => ({
       ...l,
@@ -415,10 +533,12 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     measures,
     ...(calendar ? { calendar } : {}),
     customFields: input.customFields === true,
+    bulk,
+    ...(messages ? { messages } : {}),
   }
 }
 
-const SECTIONS = ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields']
+const SECTIONS = ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields', 'bulkDelete', 'messages']
 
 /** `--features` bayrağı: yanlış yazılan bölüm sessizce atlanmaz. */
 export function readFeatures(value: FeaturesInput | undefined): FeaturesInput | undefined {
@@ -441,6 +561,8 @@ export const featuresInput = (d: FeaturesInput): FeaturesInput => ({
   ...(d.measures?.length ? { measures: d.measures } : {}),
   ...(d.calendar ? { calendar: d.calendar } : {}),
   ...(d.customFields ? { customFields: true } : {}),
+  ...(d.bulkDelete ? { bulkDelete: true } : {}),
+  ...(d.messages ? { messages: d.messages } : {}),
 })
 
 /** Başka modüllerin, rollerin ya da kayıtlı verinin kullandığı bölümler sonradan kaldırılamaz. */
@@ -456,5 +578,9 @@ export function checkFeaturesChange(before: Features, after: Features): void {
   }
   if (before.owner && before.owner.name !== after.owner?.name)
     throw new FieldSpecError('kendi kayıtları kuralı sonradan kaldırılamaz ya da alanı değiştirilemez (gizli kayıtlar herkese açılır). Görmesi gereken rollere "tümünü görme" iznini verin')
+  const { team } = before
+  if (team && (team.input.field !== after.team?.input.field || team.input.members !== after.team.input.members))
+    throw new FieldSpecError('ekip kuralı sonradan kaldırılamaz, ekip alanı ve üyelik kaydı değiştirilemez (kayıtları görenler değişir)')
+  if (before.messages && !after.messages) throw new FieldSpecError('yazışma sonradan kapatılamaz (gönderilmiş iletiler görünmez olur). Yeni ileti yazılmasın istiyorsanız iznini rollerden kaldırın')
   if (before.customFields && !after.customFields) throw new FieldSpecError('özel alanlar sonradan kapatılamaz (şirketler alan tanımlamış olabilir)')
 }

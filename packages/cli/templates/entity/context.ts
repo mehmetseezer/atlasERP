@@ -93,6 +93,17 @@ export function tableOptions(c: EntityContext): string {
   return columns.length ? `, { sealed: { ${columns.join(', ')} } }` : ''
 }
 
+// --- İzne bağlı alanlar (permission) ------------------------------------------------------------
+
+export const guardedFields = (c: EntityContext) => c.fields.filter((f) => f.permission)
+export const hasGuarded = (c: EntityContext) => guardedFields(c).length > 0
+/** Kullanıcının göremediği alanları boşaltan işlev: kayıt döndüren her sorgu ve komut sonucu buradan geçer. */
+export const shownName = (c: EntityContext) => `shown${c.pascal}`
+/** `.map(toClaim)` sonrasına eklenir */
+export const mapShown = (c: EntityContext): string => (hasGuarded(c) ? `.map(await ${shownName(c)}(ctx))` : '')
+/** Controller: ekranda yer almayan alanlar */
+export const withheldName = (c: EntityContext) => `withheld${c.pascal}`
+
 /** Satırdan belgeye kolon: order_id */
 export const parentColumn = (c: EntityContext) => `${snake(c.name)}_id`
 export const totalsOf = (c: EntityContext) => c.lines?.totals ?? []
@@ -162,9 +173,15 @@ export const hasAfter = (c: EntityContext) => hasSignals(c) || c.features.timeli
 export const visibleName = (c: EntityContext) => `visible${c.pascal}`
 export const signalName = (c: EntityContext) => `signal${c.pascal}`
 export const changesName = (c: EntityContext) => `${c.camel}Changes`
+/** Ekip kuralında kullanıcının ekiplerini veren port ve ona işleyicilerden geçen değişken */
+export const teamsType = (c: EntityContext) => `${c.pascal}Teams`
+export const teamsParam = (c: EntityContext): string => (c.features.team ? `, teams: ${teamsType(c)}` : '')
+export const teamsArg = (c: EntityContext): string => (c.features.team ? ', teams' : '')
+/** Görünürlük işlevini içe aktaran dosyanın aldığı ek tür */
+export const teamsImport = (c: EntityContext): string => (c.features.team ? `type ${teamsType(c)}, ` : '')
 /** Kaydı döndüren satırdaki görünürlük koşulu: `row` başkasınınsa kayıt yokmuş gibi davranılır. */
-export const hidden = (c: EntityContext, row: string, ctx = 'ctx'): string => (c.features.owner ? ` || !(await ${visibleName(c)}(${ctx}))(${row})` : '')
-export const visibleRows = (c: EntityContext, rows: string): string => (c.features.owner ? `(${rows}).filter(await ${visibleName(c)}(ctx))` : rows)
+export const hidden = (c: EntityContext, row: string, ctx = 'ctx'): string => (c.features.owner ? ` || !(await ${visibleName(c)}(${ctx}${teamsArg(c)}))(${row})` : '')
+export const visibleRows = (c: EntityContext, rows: string): string => (c.features.owner ? `(${rows}).filter(await ${visibleName(c)}(ctx${teamsArg(c)}))` : rows)
 
 /** Kaydedilen satırın audit farkı ve sinyali; `after` ve `before` satır ifadeleridir. */
 export function afterSave(c: EntityContext, on: string, after: string, before: string | undefined, indent: string, id = `${after}.id`, ctx = 'ctx'): string {

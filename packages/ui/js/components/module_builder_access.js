@@ -58,7 +58,7 @@ export const accessMethods = {
     const extra = (list) => (text ? list.map(([name, label]) => ({ value: `name:${name}`, label })) : [])
     return [
       ...(inList && this.hasLines ? [...pick(this.lineFields, 'line', 'Satır'), ...extra([...(this.amount.on ? [['line.amount', `Satır: ${this.amount.label || 'Tutar'}`]] : []), ['line.id', 'Satır: kimliği']])] : []),
-      ...pick(this.fields, 'field', 'Kayıt'),
+      ...pick(this.fields.filter(this.isOpen), 'field', 'Kayıt'),
       ...(this.hasLines ? extra(this.totalChoices.filter((c) => this.totals[c.key]).map((c) => [this.totalName(c.key), `Kayıt: ${this.totals[c.key].label || c.label}`])) : []),
       ...extra([['today', 'Bugün'], ['id', 'Kayıt: kimliği']]),
     ]
@@ -121,7 +121,7 @@ export const accessMethods = {
   amountChoices() {
     return [
       ...(this.hasLines ? this.totalChoices.filter((c) => this.totals[c.key] && (c.key === 'amount' || this.lineFields.find((f) => f.key === c.key)?.type === 'money')).map((c) => ({ value: `total:${c.key}`, label: this.totals[c.key].label || c.label })) : []),
-      ...this.fields.filter((f) => f.type === 'money').map((f) => ({ value: f.key, label: f.label || f.name })),
+      ...this.fields.filter((f) => f.type === 'money' && this.isOpen(f)).map((f) => ({ value: f.key, label: f.label || f.name })),
     ]
   },
   /** Onay bekleme durumu ilk onaylı düğmeyle eklenir, son onaylı düğmeyle kalkar. */
@@ -144,7 +144,7 @@ export const accessMethods = {
   suggest(leaf) {
     const inList = leaf.path.includes('[]')
     const name = words(leaf.path.replace('[]', '')).at(-1)
-    const field = (inList ? this.lineFields : this.fields).find((f) => f.name === name && f.type !== 'secret' && fits(kindOf(f.type), leaf.kind))
+    const field = (inList ? this.lineFields : this.fields).find((f) => f.name === name && f.type !== 'secret' && this.isOpen(f) && fits(kindOf(f.type), leaf.kind))
     return field ? { source: `${inList ? 'line' : 'field'}:${field.key}`, text: '' } : emptyValue()
   },
   /** Satırsız kayıt, satırlı belge açan komutu çağırıyor */

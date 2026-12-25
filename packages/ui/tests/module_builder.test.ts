@@ -403,3 +403,79 @@ describe('module builder düzenleyicisi · gizli alan', () => {
     expect(e.payload().fields[0]).toMatchObject({ type: 'secret', format: 'tckn' })
   })
 })
+
+describe('module builder düzenleyicisi · erişim, toplu işlem ve yazışma', () => {
+  const ENTITIES = [
+    { name: 'crew', label: 'Ekip', links: [], users: [{ name: 'leadId', label: 'Lider' }] },
+    { name: 'crew-member', label: 'Üye', links: ['crew'], users: [{ name: 'userId', label: 'Kişi' }] },
+    { name: 'visit', label: 'Ziyaret', links: ['crew'], users: [] },
+  ]
+  const DEFINITION = {
+    name: 'job',
+    label: 'İş',
+    pluralLabel: 'İşler',
+    fields: [
+      { name: 'name', type: 'text', required: true, label: 'Ad' },
+      { name: 'ownerId', type: 'relation', label: 'Sorumlu', target: 'base.user' },
+      { name: 'crewId', type: 'relation', label: 'Ekip', target: 'crew' },
+      { name: 'email', type: 'text', label: 'E-posta' },
+      { name: 'cost', type: 'money', label: 'Maliyet', permission: 'cost' },
+    ],
+    states: [{ id: 'open', label: 'Açık' }, { id: 'done', label: 'Bitti' }],
+    transitions: [{ id: 'finish', label: 'Bitir', bulk: true, from: ['open'], to: 'done' }],
+    ownership: { field: 'ownerId', team: { field: 'crewId', members: 'crew-member', lead: 'leadId' } },
+    bulkDelete: true,
+    messages: { email: 'email' },
+  }
+  const open = (definition: object = DEFINITION) => {
+    const e = editor()
+    e.hasLines = false
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', mode: 'update', module: 'saha', definition, entities: ENTITIES }) } }
+    e.init()
+    return e
+  }
+  const plain = { ...DEFINITION, ownership: { field: 'ownerId' }, bulkDelete: undefined, messages: undefined }
+
+  it('açılan tanım değişmeden aynı biçimde kaydedilir; kullanılmayan bölüm yazılmaz', () => {
+    expect(open().payload()).toMatchObject(DEFINITION)
+    const e = open({ ...plain, fields: DEFINITION.fields.slice(0, 4), transitions: [{ ...DEFINITION.transitions[0], bulk: undefined }] })
+    for (const name of ['bulkDelete', 'messages']) expect(e.payload()).not.toHaveProperty(name)
+    expect(e.payload().ownership).toEqual({ field: 'ownerId' })
+    expect(e.payload().transitions[0]).not.toHaveProperty('bulk')
+  })
+
+  it('ekip açılınca uygun alan ve üyelik kaydı seçili gelir', () => {
+    const e = open(plain)
+    e.team.on = true
+    e.teamToggled()
+    expect(e.payload().ownership).toEqual({ field: 'ownerId', team: { field: 'crewId', members: 'crew-member' } })
+    expect(e.leadChoices()).toEqual([{ name: 'leadId', label: 'Lider' }])
+    const crew = open({ name: 'crew', label: 'Ekip', pluralLabel: 'Ekipler', fields: [{ name: 'leadId', type: 'relation', label: 'Lider', target: 'base.user' }] })
+    expect(crew.teamFields()).toEqual([{ value: 'id', label: 'Bu kaydın kendisi ekip' }])
+  })
+
+  it('izne bağlı alan değerin açığa çıkacağı yerlerde sunulmaz', () => {
+    const e = open()
+    const cost = e.fields[4]
+    const offered = [...e.eventFields(), ...e.triggers(), ...e.amounts(), ...e.reportChoices('totals')].map((x: { value: string }) => x.value.split(':')[1])
+    expect(offered).not.toContain(cost.key)
+    expect(e.askable({ asks: [] })).not.toContain(cost)
+    expect(cost.guard.existing).toBe(true)
+    const name = e.fields[0]
+    expect(e.canGuard(name)).toBe(false)
+    const email = e.fields[3]
+    email.guard.on = true
+    email.name = 'privateMail'
+    e.guardToggled(email)
+    expect(e.payload().fields[3].permission).toBe('private-mail')
+  })
+
+  it('yazışma açılınca e-posta alanı bulunur', () => {
+    const e = open(plain)
+    e.messages.on = true
+    e.messagesToggled()
+    expect(e.payload().messages).toEqual({ email: 'email' })
+    e.messages.email = ''
+    expect(e.payload().messages).toEqual({})
+  })
+})

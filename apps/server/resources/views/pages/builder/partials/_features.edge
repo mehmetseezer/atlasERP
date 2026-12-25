@@ -75,6 +75,50 @@
             @end
           </div>
   </div>
+  <template x-if="ownership.on">
+    <div style="display: grid; gap: 12px">
+      <label class="ax-switch">
+        <input type="checkbox" role="switch" x-model="team.on" @change="teamToggled()" :disabled="team.existing || (!team.on && !teamFields().length)" data-testid="builder-team" />
+        <span class="ax-check__text"><span>Ekibin kayıtları</span><span class="ax-check__desc" x-text="teamFields().length || team.on ? 'Kullanıcı üyesi olduğu ekiplerin kayıtlarını da görür. Sonradan kapatılamaz.' : 'Önce bu modülde ekip ve üyelik kayıtlarını oluşturun: üyelik kaydında ekibe ve kullanıcıya (base.user) birer bağlantı olur.'"></span></span>
+      </label>
+      <div class="ax-builder__row" x-show="team.on">
+        <span class="ax-muted ax-builder__lead">Ekip</span>
+        <div style="width: 200px">
+          @component('ui::components/select', { size: 'sm', placeholder: 'Ekip alanı', attributes: cell('team.field', 'Ekip alanı', { ':disabled': 'team.existing', 'x-on:change': 'teamFieldChanged()' }) })
+            <template x-for="x in teamFields()" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === team.field"></option></template>
+          @end
+        </div>
+        <span class="ax-muted">Üyeler</span>
+        <div style="width: 200px">
+          @component('ui::components/select', { size: 'sm', placeholder: 'Üyelik kaydı', attributes: cell('team.members', 'Üyelik kaydı', { ':disabled': 'team.existing' }) })
+            <template x-for="x in memberChoices()" :key="x.name"><option :value="x.name" x-text="x.label" :selected="x.name === team.members"></option></template>
+          @end
+        </div>
+        <span class="ax-muted" x-show="leadChoices().length">Lider</span>
+        <div style="width: 200px" x-show="leadChoices().length">
+          @component('ui::components/select', { size: 'sm', placeholder: 'Lider yok', attributes: cell('team.lead', 'Ekip lideri', {}) })
+            <template x-for="x in leadChoices()" :key="x.name"><option :value="x.name" x-text="x.label" :selected="x.name === team.lead"></option></template>
+          @end
+        </div>
+      </div>
+    </div>
+  </template>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="bulkDelete" data-testid="builder-bulk-delete" />
+    <span class="ax-check__text"><span>Listede toplu silme</span><span class="ax-check__desc">Listede işaretlenen kayıtlar birlikte silinir. Düğmeler için "Listede toplu çalışır" ayarı düğmenin kendisindedir.</span></span>
+  </label>
+  <label class="ax-switch">
+    <input type="checkbox" role="switch" x-model="messages.on" @change="messagesToggled()" :disabled="messages.existing" data-testid="builder-messages" />
+    <span class="ax-check__text"><span>Yazışma</span><span class="ax-check__desc">Kaydın yan panelinden e-posta yazılır, gönderimi kayıtta izlenir. Yazmak ayrı bir izindir; sonradan kapatılamaz.</span></span>
+  </label>
+  <div class="ax-builder__row" x-show="messages.on" x-cloak>
+    <span class="ax-muted ax-builder__lead">Alıcı</span>
+    <div style="width: 200px">
+      @component('ui::components/select', { size: 'sm', placeholder: 'Elle yazılır', attributes: cell('messages.email', 'Alıcının e-posta alanı', {}) })
+        <template x-for="x in emailFields()" :key="x.key"><option :value="x.key" x-text="x.label || x.name" :selected="x.key === messages.email"></option></template>
+      @end
+    </div>
+  </div>
   <label class="ax-switch">
     <input type="checkbox" role="switch" x-model="timeline"  data-testid="builder-timeline" />
     <span class="ax-check__text"><span>Geçmiş</span><span class="ax-check__desc">Kayıt ekranında kimin neyi ne zaman değiştirdiği ve yorumlar görünür.</span></span>

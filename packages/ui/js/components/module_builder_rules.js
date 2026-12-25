@@ -8,7 +8,7 @@ export const fieldRules = (input = {}) => ({
   /** `by` alanın anahtarıdır; adı değişince bağ kopmaz. */
   show: { on: Boolean(input.showWhen), by: '', values: input.showWhen?.values || [], required: Boolean(input.showWhen?.required) },
   /** Ek ayarlar satırı açık */
-  more: Boolean(input.readOnly || input.min || input.max || input.showWhen),
+  more: Boolean(input.readOnly || input.min || input.max || input.showWhen || input.permission),
 })
 
 export const ruleMethods = {
@@ -31,10 +31,10 @@ export const ruleMethods = {
   },
   /** Koşulun bakabileceği alanlar: her zaman görünen seçim listesi ve evet/hayır */
   conditionFields(f) {
-    return this.fields.filter((x) => x !== f && x.name && ['select', 'bool'].includes(x.type) && !x.readOnly && !x.show.on)
+    return this.fields.filter((x) => x !== f && x.name && ['select', 'bool'].includes(x.type) && this.isOpen(x) && !x.readOnly && !x.show.on)
   },
   canCondition(f) {
-    if (['number', 'code'].includes(f.type) || f.copy.on) return false
+    if (['number', 'code'].includes(f.type) || f.copy.on || f.guard.on) return false
     // Başka alanın koşulu olan alan gizlenemez.
     return !this.fields.some((x) => x.show.on && x.show.by === f.key)
   },
@@ -63,6 +63,7 @@ export const ruleMethods = {
     return {
       ...limits,
       readOnly: f.readOnly && this.canReadOnly(f),
+      permission: this.guardText(f),
       showWhen: f.show.on ? { field: this.fieldName(f.show.by), values: f.show.values.filter((v) => known.includes(v)), ...(f.show.required ? { required: true } : {}) } : undefined,
     }
   },
@@ -74,7 +75,7 @@ export const ruleMethods = {
     return { asks: asks.filter((a) => a.field) }
   },
   askable(t) {
-    return this.fields.filter((f) => f.name && !['number', 'code', 'secret'].includes(f.type) && !f.show.on && !(this.ownership.on && this.ownership.field === f.key) && !(f.type === 'relation' && f.target === this.head.name) && !t.asks.some((a) => a.field === f.key))
+    return this.fields.filter((f) => f.name && !['number', 'code', 'secret'].includes(f.type) && !f.show.on && this.isOpen(f) && !(this.ownership.on && this.ownership.field === f.key) && !(f.type === 'relation' && f.target === this.head.name) && !t.asks.some((a) => a.field === f.key))
   },
   addAsk(t, fieldKey) {
     const f = this.fields.find((x) => x.key === fieldKey)

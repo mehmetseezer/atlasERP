@@ -116,6 +116,8 @@ adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar
 | Sayı alanı | `"min": "0"`, `"max": "100"` | Sınırlar dahildir. Satır ve ayar alanlarında da geçerlidir |
 | Alan | `"showWhen": {"field": "kind", "values": ["card"], "required": true}` | Alan yalnızca seçim listesi ya da evet/hayır alanı bu değerdeyken görünür. Görünmeyen alan boş kaydedilir; `required` göründüğünde zorunlu kılar |
 | Düğme | `"ask": [{"field": "reason", "required": true}]` | Basınca iletişim kutusu açılır; yazılanlar durumla birlikte kaydedilir ve düğmenin çağırdığı komutta kullanılabilir. Panoda bu düğme sürüklemeyle çalışmaz |
+| Alan | `"permission": "cost"` | Değeri yalnızca `<modül>.<kayıt>.read-cost` izni olan görür ve değiştirir; izni olmayana sunucudan gönderilmez, kaydı düzenlerse korunur. Zorunlu, kod ya da evet/hayır alanında, raporda, olayda ve düğme kutusunda kullanılmaz. Sonradan kaldırılamaz (ADR-0023) |
+| Düğme | `"bulk": true` | Listede işaretlenen kayıtlarda birlikte çalışır. Her kayıt tekli düğmenin izni ve kurallarıyla, ayrı işlemde ilerler; yapılamayanlar nedeniyle listelenir |
 | Kayıt | `"menu": "Kurulum"` | Kaydın ekranları menüde bu adlı grupta durur; verilmezse "Kayıtlar" |
 
 **Gizli alan.** `nationalId:secret(tckn)=TCKN`, `iban:secret(iban)=IBAN`; pasaport numarası gibi değerler için `secret(text)`.
@@ -185,6 +187,9 @@ npm run atlas -- make:entity service job … --features '{"board":{"by":"status"
 | `reminders` | Tarihten `days` gün önce (eksi değer: sonra) günlük hatırlatma. Her sabah 08.00'de çalışır; `ATLAS_<MODÜL>_<KAYIT>_REMINDERS_CRON` ile değişir. Alanlar saatsiz tarih olduğu için "15 dakika önce" üretilmez |
 | `timeline` | Etkinlik akışını kayıt ekranında gösterir |
 | `ownership` | Kullanıcı yalnızca sahibi olduğu kaydı görür ve değiştirir; liste, rapor, CSV, pano ve doğrudan sorgu aynı kurala uyar. Herkesi görmek için `….read-all` izni gerekir |
+| `ownership.team` | `{"field":"crewId","members":"crew-member","lead":"leadId"}`: kullanıcı üyesi (ya da lideri) olduğu ekibin kayıtlarını da görür. `members`, aynı modülde ekibe ve `base.user`'a birer bağlantısı olan kayıttır; `field` `"id"` ise kaydın kendisi ekiptir. Sonradan eklenir, kaldırılamaz (ADR-0023) |
+| `bulkDelete` | Listede işaretlenen kayıtları birlikte siler |
+| `messages` | Yan panelde "Yazışma" sekmesi: kayıttan e-posta yazılır, gönderimi izlenir. `{"email":"email"}` alıcıyı kaydın metin alanından önerir; yazmak `….write-message` izni ister. Sonradan kapatılamaz (ADR-0024) |
 | `board` | Kanban ekranı. `by: "status"` ise sürüklemek o geçişin düğmesini çalıştırır; aynı modüldeki bir bağlantı verilirse sütunlar o kayıtlardır. Reddedilen kart yerine döner ve nedeni gösterilir |
 | `calendar` | Tarih alanına göre aylık takvim |
 | `measures` | İki sayının çarpımı (`percent` ile yüzdesi); listede, panoda ve raporda toplanır |
@@ -333,7 +338,7 @@ yapar ve kayda götürür. Kullanıcı tür bazında uygulama içi ve e-posta ka
   abonelik deny-by-default, akış kimliği oturuma bağlıdır. Olay kanalı veri taşımaz: sayfa
   `ui::components/realtime` ile Turbo refresh yapar, yani yetki ve şirket kapsamı normal route'ta
   yeniden denetlenir.
-- **E-posta:** `ATLAS_MAIL_TRANSPORT=log|smtp`. Gönderim kuyruktan yapılır (`core.notification-email`);
+- **E-posta:** `ATLAS_MAIL_TRANSPORT=log|smtp`. Gönderim kuyruktan yapılır (bildirim `core.notification-email`, kayıt yazışması `core.send-correspondence`);
   bildirim bu arada uygulamada okunduysa veya kullanıcı pasife alındıysa e-posta gitmez.
 
 ## API token ve JSON API
