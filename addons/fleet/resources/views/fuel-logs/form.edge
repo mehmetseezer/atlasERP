@@ -4,8 +4,13 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Yakıt kaydı' : 'Yeni yakıt kaydı', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(bill && (bill.action || bill.open) ? [{ caption: 'Fatura', items: [...(bill.open ? [{ text: 'Satıcı faturasını aç', icon: 'ti ti-file-invoice', href: bill.open }] : []), ...(bill.action ? [{ text: 'Satıcı faturası taslağı', icon: 'ti ti-file-plus', type: 'submit', form: 'bill-form', attributes: { title: 'Kaydedilmiş tutar ve tedarikçiyle finansta taslak açar' } }] : [])] }] : [])]
   })
+  @if(bill && bill.action)
+    <form id="bill-form" method="POST" action="{{ bill.action }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Yakıt kayıtları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
   @include('fleet::partials/_messages')
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
@@ -23,14 +28,17 @@
           @!component('ui::components/datepicker', { name: 'fueledOn', label: 'Tarih', value: values.fueledOn, error: err('fueledOn'), required: true, disabled: !editable })
           @!component('ui::components/input', { name: 'liters', label: 'Miktar (litre, elektrikte kWh)', value: values.liters, error: err('liters'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'amount', label: 'Tutar, KDV dahil (TL)', value: values.amount, error: err('amount'), required: true, hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
-          @!component('ui::components/input', { name: 'odometer', label: 'Km göstergesi', value: values.odometer, error: err('odometer'), hint: 'En az 0', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'odometer', label: 'Km göstergesi', value: values.odometer, error: err('odometer'), hint: 'Boş bırakılırsa tüketim hesaplanmaz', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/switch', { name: 'fullTank', value: 'true', checked: values.fullTank === 'true', label: 'Depo tam doldu', disabled: !editable })
           @!component('ui::components/input', { name: 'station', label: 'İstasyon', value: values.station, error: err('station'), readonly: !editable })
-          @!component('ui::components/input', { name: 'vendorId', label: 'Tedarikçi', value: values.vendorId, error: err('vendorId'), readonly: !editable })
+          @if(options.vendorId)
+            @!component('ui::components/select', { name: 'vendorId', label: 'Tedarikçi', value: values.vendorId, error: err('vendorId'), options: options.vendorId, searchable: true, hint: 'Satıcı faturası açmak için gerekir.', disabled: !editable })
+          @elseif(values.vendorId)
+            <input type="hidden" name="vendorId" value="{{ values.vendorId }}" />
+          @end
           @!component('ui::components/input', { name: 'cardNo', label: 'Yakıt kartı no', value: values.cardNo, error: err('cardNo'), readonly: !editable })
           @!component('ui::components/input', { name: 'receiptNo', label: 'Fiş no', value: values.receiptNo, error: err('receiptNo'), readonly: !editable })
           @!component('ui::components/input', { name: '', id: 'consumption', label: 'Ortalama tüketim (100 km)', value: system.consumption, readonly: true })
-          @!component('ui::components/input', { name: '', id: 'billId', label: 'Satıcı faturası', value: system.billId, readonly: true })
           @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: err('note'), readonly: !editable })
         @end
       </div>

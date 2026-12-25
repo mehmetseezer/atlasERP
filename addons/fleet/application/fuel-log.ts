@@ -27,6 +27,7 @@ import {
   type FuelLogDto,
   type FuelLogInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type FuelLogRow = {
   id: string
@@ -180,7 +181,7 @@ export function fuelLogQueryHandlers(table: ScopedTable<FuelLogRow>) {
     query: ListFuelLogs,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleFuelLog(ctx)).map(toFuelLog)
+      return (await table.find({}, { orderBy: [['fueled_on', 'desc'], ['created_at', 'desc']] })).filter(await visibleFuelLog(ctx)).map(toFuelLog)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<FuelLogDto>> = {
@@ -190,7 +191,7 @@ export function fuelLogQueryHandlers(table: ScopedTable<FuelLogRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await fuelLogScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await fuelLogScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['fueled_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { number: 'number', vehicleId: 'vehicle_id', driverId: 'driver_id', driverUserId: 'driver_user_id' }
       )
@@ -215,7 +216,32 @@ export function fuelLogQueryHandlers(table: ScopedTable<FuelLogRow>) {
   return [list, page, get]
 }
 
-export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: FuelLogRefs) {
+/** Yakıt kaydını açar; form ve yakıt kartı ekstresi aynı kurallardan geçer. */
+export async function openFuelLog(table: ScopedTable<FuelLogRow>, refs: FuelLogRefs, rules: RecordRules<FuelLogInput, FuelLogRow>, input: FuelLogInput, ctx: HandlerContext): Promise<FuelLogDto> {
+  await assertRefs(refs, input)
+  const derived = await rules.write(input, ctx)
+  const now = ctx.now().toISOString()
+  const row: FuelLogRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(FuelLogSequence.code),
+    ...columnsOf(input),
+    driver_id: null,
+    driver_user_id: null,
+    consumption: null,
+    bill_id: '',
+    ...derived,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await table.insert(row)
+  Object.assign(row, await rules.saved?.(row, ctx))
+  ctx.audit.resource(RESOURCE, row.id)
+  return toFuelLog(row)
+}
+
+export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: FuelLogRefs, rules: RecordRules<FuelLogInput, FuelLogRow>) {
   const create: CommandHandlerRegistration<FuelLogInput, FuelLogDto> = {
     command: CreateFuelLog,
     access: CREATE,
@@ -225,26 +251,7 @@ export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: Fue
       r.done()
       return value
     },
-    async handle(input, ctx) {
-      await assertRefs(refs, input)
-      const now = ctx.now().toISOString()
-      const row: FuelLogRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(FuelLogSequence.code),
-        ...columnsOf(input),
-        driver_id: null,
-        driver_user_id: null,
-        consumption: null,
-        bill_id: '',
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
-      ctx.audit.resource(RESOURCE, row.id)
-      return toFuelLog(row)
-    },
+    handle: (input, ctx) => openFuelLog(table, refs, rules, input, ctx),
   }
 
   const update: CommandHandlerRegistration<FuelLogInput & { id: string; version: number }, FuelLogDto> = {
@@ -262,10 +269,12 @@ export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: Fue
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleFuelLog(ctx))(before)) throw new NotFoundError('Yakıt kaydı bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: FuelLogRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, before.id)
-      return toFuelLog({ ...before, ...patch, version })
+      return toFuelLog(after)
     },
   }
 
@@ -281,6 +290,7 @@ export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: Fue
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleFuelLog(ctx))(row)) throw new NotFoundError('Yakıt kaydı bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -289,6 +299,7 @@ export function fuelLogCommandHandlers(table: ScopedTable<FuelLogRow>, refs: Fue
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

@@ -38,6 +38,8 @@ import {
   type VehicleDto,
   type VehicleInput,
 } from '../contracts/index.ts'
+import { normalizePlate } from '../domain/plate.ts'
+import type { RecordRules } from './rules.ts'
 
 export type VehicleRow = {
   id: string
@@ -115,8 +117,8 @@ export function toVehicle(r: VehicleRow): VehicleDto {
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readVehicleInput(r: InputReader): VehicleInput {
-  const plate = (r.text('plate', { required: true, max: 30 }) ?? '').toUpperCase()
-  if (plate && !CODE.test(plate)) r.issues.push({ path: 'plate', message: 'büyük harf, rakam, - ve _' })
+  const plate = normalizePlate(r.text('plate', { required: true, max: 30 }) ?? '')
+  if (r.text('plate') && !CODE.test(plate)) r.issues.push({ path: 'plate', message: 'harf ve rakam içermeli' })
   const modelId = r.text('modelId', { required: true, pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const year = r.int('year', { min: 1950, max: 2100 })
   const fuelType = r.text('fuelType', { required: true, pattern: /^(diesel|gasoline|lpg|hybrid|electric)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
@@ -200,7 +202,7 @@ function withCustom<T extends VehicleInput>(value: T, input: unknown): T {
 async function assertUnique(table: ScopedTable<VehicleRow>, value: string, selfId?: string) {
   const clash = await table.findOne({ plate: value })
   if (clash && clash.id !== selfId)
-    throw new ValidationError('Geçersiz girdi', [{ path: 'plate', message: 'bu kod kullanılıyor' }])
+    throw new ValidationError('Geçersiz girdi', [{ path: 'plate', message: 'bu plakada araç var' }])
 }
 
 /** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/vehicle-refs.ts). */
@@ -278,10 +280,12 @@ interface StepInput {
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+type Check = (ctx: HandlerContext, before: VehicleRow, asked: Partial<VehicleRow>) => Promise<void>
 function transition(
   table: ScopedTable<VehicleRow>,
   command: CommandHandlerRegistration<StepInput, VehicleDto>['command'],
-  id: (typeof VehicleMachine.transitions)[number]['id']
+  id: (typeof VehicleMachine.transitions)[number]['id'],
+  check?: Check
 ): CommandHandlerRegistration<StepInput, VehicleDto> {
   const step = VehicleMachine.transitions.find((t) => t.id === id)!
   return {
@@ -300,6 +304,7 @@ function transition(
       if (!before || !(await visibleVehicle(ctx))(before)) throw new NotFoundError('Araç bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+      await check?.(ctx, before, input.asked ?? {})
       const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: VehicleRow = { ...before, ...patch, version }
@@ -349,7 +354,7 @@ export function vehicleQueryHandlers(table: ScopedTable<VehicleRow>) {
   return [list, page, get]
 }
 
-export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: VehicleRefs) {
+export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: VehicleRefs, rules: RecordRules<VehicleInput, VehicleRow>, assertSellable: Check) {
   const create: CommandHandlerRegistration<VehicleInput, VehicleDto> = {
     command: CreateVehicle,
     access: CREATE,
@@ -362,6 +367,7 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
     async handle(input, ctx) {
       await assertUnique(table, input.plate)
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: VehicleRow = {
         id: ctx.newId(),
@@ -373,11 +379,13 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
         total_km: null,
         sold_on: null,
         status: VehicleMachine.initial,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
       return toVehicle(row)
@@ -401,10 +409,11 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
       assertEditable(before)
       await assertUnique(table, input.plate, before.id)
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: VehicleRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, after.id, vehicleChanges(before, after))
       return toVehicle(after)
     },
@@ -423,6 +432,7 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleVehicle(ctx))(row)) throw new NotFoundError('Araç bulunamadı.')
       assertDeletable(row)
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -432,9 +442,10 @@ export function vehicleCommandHandlers(table: ScopedTable<VehicleRow>, refs: Veh
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }
 
-  return [create, update, remove, transition(table, ServiceVehicle, 'service'), transition(table, ActivateVehicle, 'activate'), transition(table, DeactivateVehicle, 'deactivate'), transition(table, SellVehicle, 'sell')]
+  return [create, update, remove, transition(table, ServiceVehicle, 'service'), transition(table, ActivateVehicle, 'activate'), transition(table, DeactivateVehicle, 'deactivate'), transition(table, SellVehicle, 'sell', assertSellable)]
 }

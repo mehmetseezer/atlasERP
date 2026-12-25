@@ -1,6 +1,6 @@
 /** Filo · Yasal takip: takvim ekranı (üreten: atlas make:entity). */
 import { localDate, monthGrid, respond, shiftMonth, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListCompliances, ComplianceTypeOptions } from '../../../contracts/index.ts'
+import { ListCompliances, ListVehicles, ComplianceTypeOptions } from '../../../contracts/index.ts'
 import { complianceMine, complianceViews } from './compliance.controller.ts'
 
 const PREFIX = 'compliances'
@@ -9,6 +9,7 @@ const monthOf = (value: unknown, today: string) => (typeof value === 'string' &&
 
 export async function calendar(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [all, canCreate] = await Promise.all([ctx.queries.ask(ListCompliances, {}), ctx.can('fleet.compliance.create')])
+  const plates = new Map((await ctx.can('fleet.vehicle.read')) ? (await ctx.queries.ask(ListVehicles, {})).map((v) => [v.id, v.plate]) : [])
   const today = localDate(new Date())
   const month = monthOf(ctx.query.month, today)
   const days = monthGrid(month)
@@ -20,7 +21,7 @@ export async function calendar(ctx: HttpRequestContext): Promise<HttpResponse> {
     today,
     items: rows.map((d) => ({
       date: d.validTo,
-      title: d.policyNo,
+      title: plates.get(d.vehicleId) || d.number,
       href: ctx.url(`${PREFIX}.show`, { id: d.id }),
       tag: ComplianceTypeOptions.find((o) => o.value === d.type)?.label ?? '',
     })),

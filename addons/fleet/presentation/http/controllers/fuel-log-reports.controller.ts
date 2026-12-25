@@ -14,6 +14,7 @@ import {
   type FuelLogReportId,
   type FuelLogReportInput,
 } from '../../../contracts/index.ts'
+import { outsideLabels } from '../outside.ts'
 
 const PREFIX = 'fuel-logs'
 interface Option {
@@ -47,6 +48,7 @@ async function optionsOf(ctx: HttpRequestContext) {
     readable(() => ctx.queries.ask(ListFuelLogLinkChoices, { source: 'baseUser' })),
   ])
   return {
+    vendorId: await outsideLabels(ctx, 'partner'),
     vehicleId: vehicle,
     driverId: driver,
     driverUserId: baseUser,
@@ -74,11 +76,11 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Km göstergesi', listed: false, digits: 0, text: (d) => String(d.odometer ?? '') },
   { label: 'Depo tam doldu', listed: false, text: (d) => labelOf(o.fullTank, String(d.fullTank)) },
   { label: 'İstasyon', listed: false, text: (d) => d.station },
-  { label: 'Tedarikçi', listed: false, text: (d) => d.vendorId },
+  { label: 'Tedarikçi', listed: false, text: (d) => labelOf(o.vendorId, d.vendorId) },
   { label: 'Yakıt kartı no', listed: false, text: (d) => d.cardNo },
   { label: 'Fiş no', listed: false, text: (d) => d.receiptNo },
   { label: 'Ortalama tüketim (100 km)', listed: false, digits: 0, text: (d) => d.consumption ?? '' },
-  { label: 'Satıcı faturası', listed: false, text: (d) => d.billId },
+  { label: 'Satıcı faturası', listed: false, text: (d) => (d.billId ? 'Var' : '') },
   { label: 'Not', listed: false, text: (d) => d.note },
 ]
 

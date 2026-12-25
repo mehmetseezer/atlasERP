@@ -25,6 +25,7 @@ import {
   type VehicleInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideOptions } from '../outside.ts'
 
 const PREFIX = 'vehicles'
 const can = (ctx: HttpRequestContext) =>
@@ -49,10 +50,6 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
 
 const vehicleModelOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -200,7 +197,7 @@ async function form(
     'fleet::vehicles/form',
     {
       record: record ?? null,
-      title: record ? record.vin : 'Yeni araç',
+      title: record ? optionLabel(vehicleModelChoices, record.modelId) || record.plate : 'Yeni araç',
       number: record ? record.plate : '',
       values,
       options: {
@@ -209,6 +206,9 @@ async function form(
         usage: VehicleUsageOptions,
         ownership: VehicleOwnershipOptions,
         managerId: withCurrent(baseUserChoices, values.managerId),
+        lessorId: await outsideOptions(ctx, 'partner', values.lessorId),
+        assetId: await outsideOptions(ctx, 'asset', values.assetId),
+        departmentId: await outsideOptions(ctx, 'department', values.departmentId),
       },
       editable: record ? canUpdate && open : canCreate,
       system: record ? { driverId: optionLabel(driverChoices, record.driverId), driverUserId: optionLabel(baseUserChoices, record.driverUserId), odometer: record.odometer === null ? '' : String(record.odometer), totalKm: record.totalKm === null ? '' : String(record.totalKm), soldOn: dmy(record.soldOn) } : {},
@@ -301,13 +301,14 @@ const inputOf = (v: Values) =>
   }) as VehicleInput
 
 /** Yeni kayıt formunda dolu gelen değerler */
-const defaults = (): Partial<Values> => ({
+const defaults = (ctx: HttpRequestContext): Partial<Values> => ({
+  managerId: ctx.userId ?? '',
   fuelType: 'diesel',
   usage: 'private',
   ownership: 'owned',
 })
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})
+export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(ctx), {})
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = { ...read(ctx), custom: await customInput(ctx) }
@@ -343,7 +344,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetVehicle, { id: ctx.params.id! })
   return respond.view('fleet::vehicles/delete', {
     record,
-    title: record.vin,
+    title: record.plate,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

@@ -20,5 +20,7 @@ export * from './incident.ts'
 export * from './incident-reports.ts'
 export * from './events/incident-recorded.v1.ts'
 export * from './events/compliance-expiring.v1.ts'
+export * from './statement.ts'
+export * from './operations.ts'
 // atlas:exports
 export {}

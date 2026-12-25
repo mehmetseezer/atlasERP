@@ -218,5 +218,11 @@
   "discount-check": "tag_percent",
   "calendar-dollar": "money_calculator",
   "door-exit": "door_arrow_right",
-  "clock-check": "person_clock"
+  "clock-check": "person_clock",
+  "car": "vehicle_car",
+  "car-crash": "vehicle_car_collision",
+  "gas-station": "gas_pump",
+  "steering-wheel": "vehicle_car_profile_ltr",
+  "shield-check": "shield_checkmark",
+  "shield-x": "shield_dismiss"
 }

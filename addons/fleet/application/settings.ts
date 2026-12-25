@@ -13,6 +13,7 @@ import {
   type FleetSettingsCostCenter,
   type FleetSettingsDto,
 } from '../contracts/index.ts'
+import { parseReminderDays } from '../domain/compliance.ts'
 
 export type SettingsRow = {
   id: string
@@ -69,6 +70,7 @@ type Input = Partial<{ [K in keyof FleetSettingsDto]: NonNullable<FleetSettingsD
 
 export function readSettingsInput(r: InputReader) {
   const reminderDays = r.text('reminderDays', { required: true, max: 200 }) ?? ''
+  if (reminderDays && !parseReminderDays(reminderDays)) r.issues.push({ path: 'reminderDays', message: 'virgülle ayrılmış en çok 10 gün sayısı (örnek: 30,15,1)' })
   const requireFullTank = r.bool('requireFullTank') ?? false
   const consumptionTolerance = r.int('consumptionTolerance', { required: true, min: 1, max: 500 })
   const serviceLeadKm = r.int('serviceLeadKm', { required: true, min: 0, max: 100000 })

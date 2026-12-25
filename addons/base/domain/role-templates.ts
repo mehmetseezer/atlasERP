@@ -184,6 +184,30 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     ],
   },
   {
+    name: 'Filo sorumlusu',
+    description: 'Bütün araçlar, sürücüler, yakıt, yasal takip, servis, ceza ve filo raporları; satıcı faturası taslağı.',
+    modules: ['fleet'],
+    allow: [...COMMON, 'base.company.read', 'contacts.partner.read', 'hr.employee.read', 'hr.department.read', 'assets.asset.read', 'finance.vendor-bill.read', 'finance.vendor-bill.create', 'fleet.*.*'],
+  },
+  {
+    name: 'Sürücü',
+    description: 'Yalnızca kullandığı aracı görür; yakıt ve km girer.',
+    modules: ['fleet'],
+    allow: [
+      'fleet.workspace.read',
+      'fleet.vehicle.read',
+      'fleet.vehicle-model.read',
+      'fleet.service-type.read',
+      'fleet.odometer-log.read',
+      'fleet.odometer-log.create',
+      'fleet.fuel-log.read',
+      'fleet.fuel-log.create',
+      'fleet.compliance.read',
+      'fleet.service.read',
+      'fleet.incident.read',
+    ],
+  },
+  {
     name: 'Kalite sorumlusu',
     description: 'Kontrol planı, muayene, uygunsuzluk kararı, karantina, DÖF ve kalite raporları.',
     modules: ['quality'],
@@ -315,7 +339,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll', 'fleet'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ]

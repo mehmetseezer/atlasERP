@@ -23,9 +23,9 @@ describe('fleet · Araç girdisi', () => {
     expect(issues.map((i) => i.path)).toEqual(expect.arrayContaining(['plate', 'modelId', 'fuelType', 'usage', 'ownership']))
   })
 
-  it('kodu büyük harfe çevirir ve geçersiz karakteri reddeder', () => {
-    expect(read({ ...VALID, plate: 'a-01' }).value.plate).toBe('A-01')
-    expect(read({ ...VALID, plate: 'A 01' }).issues.map((i) => i.path)).toContain('plate')
+  it('plakayı boşluksuz ve büyük harfle saklar; harf ve rakam içermeyeni reddeder', () => {
+    expect(read({ ...VALID, plate: '34 abc-01' }).value.plate).toBe('34ABC01')
+    expect(read({ ...VALID, plate: '--' }).issues.map((i) => i.path)).toContain('plate')
   })
 
   it('seçim listesinde olmayan değeri reddeder', () => {

@@ -105,6 +105,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const page = await ctx.queries.ask(PageCardLines, { grid })
   return respond.view('fleet::card-lines/index', {
     canCreate,
+    importUrl: (await ctx.can('fleet.card-line.import')) ? ctx.url('card-lines.import') : '',
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
       cells: [d.plate, optionLabel(vehicleChoices, d.vehicleId), dmy(d.fueledOn), num(d.liters), money(d.amount), d.odometer === null ? '' : String(d.odometer), statusLabel(d.status)],
@@ -141,7 +142,7 @@ async function form(
     'fleet::card-lines/form',
     {
       record: record ?? null,
-      title: record ? record.station : 'Yeni yakıt kartı satırı',
+      title: record ? `${record.plate} ${dmy(record.fueledOn)}` : 'Yeni yakıt kartı satırı',
       number: record ? record.plate : '',
       values,
       options: {
@@ -242,7 +243,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetCardLine, { id: ctx.params.id! })
   return respond.view('fleet::card-lines/delete', {
     record,
-    title: record.station,
+    title: record.plate,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

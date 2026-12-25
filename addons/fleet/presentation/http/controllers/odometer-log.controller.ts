@@ -39,10 +39,6 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
 
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
-
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListVehicles, {})).map((d) => ({ value: d.id, label: d.plate || d.id }))
@@ -105,7 +101,7 @@ async function form(
     'fleet::odometer-logs/form',
     {
       record: record ?? null,
-      title: record ? record.note : 'Yeni km okuması',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), 'km okuması', dmy(record.readOn)].join(' ') : 'Yeni km okuması',
       number: record ? record.sourceId : '',
       values,
       options: {
@@ -196,7 +192,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetOdometerLog, { id: ctx.params.id! })
   return respond.view('fleet::odometer-logs/delete', {
     record,
-    title: record.note,
+    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), 'km okuması', dmy(record.readOn)].join(' '),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

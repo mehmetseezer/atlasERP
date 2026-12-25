@@ -27,7 +27,7 @@
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Araç' })
-          @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: values.plate, error: err('plate'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'plate', label: 'Plaka', value: values.plate, error: err('plate'), required: true, hint: 'Boşluklu yazılabilir; 34ABC123 olarak saklanır', readonly: !editable })
           @!component('ui::components/select', { name: 'modelId', label: 'Marka ve model', value: values.modelId, error: err('modelId'), required: true, options: options.modelId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'year', label: 'Model yılı', value: values.year, error: err('year'), hint: 'En az 1950, en çok 2100', type: 'number', step: '1', min: '1950', max: '2100', readonly: !editable })
           @!component('ui::components/select', { name: 'fuelType', label: 'Yakıt türü', value: values.fuelType, error: err('fuelType'), required: true, options: options.fuelType, disabled: !editable })
@@ -38,7 +38,11 @@
           @!component('ui::components/datepicker', { name: 'registeredOn', label: 'Tescil tarihi', value: values.registeredOn, error: err('registeredOn'), disabled: !editable })
           @!component('ui::components/select', { name: 'ownership', label: 'Mülkiyet', value: values.ownership, error: err('ownership'), required: true, options: options.ownership, disabled: !editable })
           <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
-            @!component('ui::components/input', { name: 'lessorId', label: 'Kiralayan cari', value: values.lessorId, error: err('lessorId'), readonly: !editable })
+            @if(options.lessorId)
+              @!component('ui::components/select', { name: 'lessorId', label: 'Kiralayan cari', value: values.lessorId, error: err('lessorId'), options: options.lessorId, searchable: true, disabled: !editable })
+            @elseif(values.lessorId)
+              <input type="hidden" name="lessorId" value="{{ values.lessorId }}" />
+            @end
           </fieldset>
           <fieldset class="ax-when" data-when="ownership" data-when-in="rented,leasing" {{ ['rented','leasing'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
             @!component('ui::components/datepicker', { name: 'contractStart', label: 'Sözleşme başlangıcı', value: values.contractStart, error: err('contractStart'), required: true, disabled: !editable })
@@ -50,9 +54,17 @@
             @!component('ui::components/input', { name: 'monthlyRent', label: 'Aylık kira (TL)', value: values.monthlyRent, error: err('monthlyRent'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
           </fieldset>
           <fieldset class="ax-when" data-when="ownership" data-when-in="owned" {{ ['owned'].includes(String(values.ownership || false)) ? '' : 'hidden disabled' }}>
-            @!component('ui::components/input', { name: 'assetId', label: 'Sabit kıymet', value: values.assetId, error: err('assetId'), readonly: !editable })
+            @if(options.assetId)
+              @!component('ui::components/select', { name: 'assetId', label: 'Sabit kıymet', value: values.assetId, error: err('assetId'), options: options.assetId, searchable: true, disabled: !editable })
+            @elseif(values.assetId)
+              <input type="hidden" name="assetId" value="{{ values.assetId }}" />
+            @end
           </fieldset>
-          @!component('ui::components/input', { name: 'departmentId', label: 'Departman', value: values.departmentId, error: err('departmentId'), readonly: !editable })
+          @if(options.departmentId)
+            @!component('ui::components/select', { name: 'departmentId', label: 'Departman', value: values.departmentId, error: err('departmentId'), options: options.departmentId, searchable: true, disabled: !editable })
+          @elseif(values.departmentId)
+            <input type="hidden" name="departmentId" value="{{ values.departmentId }}" />
+          @end
           @!component('ui::components/select', { name: 'managerId', label: 'Filo sorumlusu', value: values.managerId, error: err('managerId'), options: options.managerId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: '', id: 'driverId', label: 'Sürücü', value: system.driverId, readonly: true })
           @!component('ui::components/input', { name: '', id: 'driverUserId', label: 'Sürücünün kullanıcısı', value: system.driverUserId, readonly: true })

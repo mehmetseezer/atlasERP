@@ -14,6 +14,7 @@ import {
   type ServiceReportId,
   type ServiceReportInput,
 } from '../../../contracts/index.ts'
+import { outsideLabels } from '../outside.ts'
 
 const PREFIX = 'services'
 interface Option {
@@ -46,6 +47,7 @@ async function optionsOf(ctx: HttpRequestContext) {
     ),
   ])
   return {
+    vendorId: await outsideLabels(ctx, 'partner'),
     vehicleId: vehicle,
     driverUserId: baseUser,
     typeId: serviceType,
@@ -68,13 +70,13 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Servis türü', listed: true, text: (d) => labelOf(o.typeId, d.typeId) },
   { label: 'Tarih', listed: true, text: (d) => dmy(d.doneOn) },
   { label: 'Km göstergesi', listed: true, digits: 0, text: (d) => String(d.odometer ?? '') },
-  { label: 'Servis carisi', listed: false, text: (d) => d.vendorId },
+  { label: 'Servis carisi', listed: false, text: (d) => labelOf(o.vendorId, d.vendorId) },
   { label: 'Tutar, KDV dahil (TL)', listed: false, digits: 2, text: (d) => d.cost ?? '' },
   { label: 'Yapılan iş', listed: false, text: (d) => d.description },
   { label: 'Sonraki servis (toplam km)', listed: false, digits: 0, text: (d) => String(d.nextDueKm ?? '') },
   { label: 'Sonraki servis tarihi', listed: false, text: (d) => dmy(d.nextDueOn) },
   { label: 'Hatırlatıldı', listed: false, text: (d) => dmy(d.remindedOn) },
-  { label: 'Satıcı faturası', listed: false, text: (d) => d.billId },
+  { label: 'Satıcı faturası', listed: false, text: (d) => (d.billId ? 'Var' : '') },
 ]
 
 const csvNumber = (v: string) => v.replace('.', ',')

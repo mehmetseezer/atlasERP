@@ -10,6 +10,7 @@ import {
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -30,6 +31,7 @@ import {
   type CardLineDto,
   type CardLineInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type CardLineRow = {
   id: string
@@ -170,11 +172,14 @@ interface StepInput {
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+/** Satırdan yakıt kaydı açar; kaydın kimliğini döner. */
+export type PostLine = (ctx: HandlerContext, line: CardLineRow, vehicleId: string) => Promise<string>
 function transition(
   table: ScopedTable<CardLineRow>,
   refs: CardLineRefs,
   command: CommandHandlerRegistration<StepInput, CardLineDto>['command'],
-  id: (typeof CardLineMachine.transitions)[number]['id']
+  id: (typeof CardLineMachine.transitions)[number]['id'],
+  post?: PostLine
 ): CommandHandlerRegistration<StepInput, CardLineDto> {
   const step = CardLineMachine.transitions.find((t) => t.id === id)!
   return {
@@ -194,7 +199,8 @@ function transition(
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       await assertRefs(refs, { vehicleId: input.asked?.vehicle_id ?? null }, before)
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const posted = post ? { fuel_log_id: await post(ctx, before, input.asked!.vehicle_id!), problem: '' } : {}
+      const patch = { ...input.asked, ...posted, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
       return toCardLine({ ...before, ...patch, version })
@@ -207,7 +213,7 @@ export function cardLineQueryHandlers(table: ScopedTable<CardLineRow>) {
     query: ListCardLines,
     access: READ,
     async handle() {
-      return (await table.find({}, { orderBy: [['plate', 'asc']] })).map(toCardLine)
+      return (await table.find({}, { orderBy: [['fueled_on', 'desc'], ['created_at', 'desc']] })).map(toCardLine)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<CardLineDto>> = {
@@ -217,7 +223,7 @@ export function cardLineQueryHandlers(table: ScopedTable<CardLineRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(CardLineMachine) } }] }, orderBy: [['plate', 'asc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }], open: [{ status: { in: openStates(CardLineMachine) } }] }, orderBy: [['fueled_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { plate: 'plate', vehicleId: 'vehicle_id' }
       )
@@ -242,7 +248,7 @@ export function cardLineQueryHandlers(table: ScopedTable<CardLineRow>) {
   return [list, page, get]
 }
 
-export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: CardLineRefs) {
+export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: CardLineRefs, rules: RecordRules<CardLineInput, CardLineRow>, post: PostLine) {
   const create: CommandHandlerRegistration<CardLineInput, CardLineDto> = {
     command: CreateCardLine,
     access: CREATE,
@@ -254,6 +260,7 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: CardLineRow = {
         id: ctx.newId(),
@@ -262,6 +269,7 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
         problem: '',
         statement: '',
         fuel_log_id: null,
+        ...derived,
         status: CardLineMachine.initial,
         version: 1,
         created_at: now,
@@ -289,7 +297,7 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
       if (!before) throw new NotFoundError('Yakıt kartı satırı bulunamadı.')
       assertEditable(before)
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       ctx.audit.resource(RESOURCE, before.id)
       return toCardLine({ ...before, ...patch, version })
@@ -321,5 +329,5 @@ export function cardLineCommandHandlers(table: ScopedTable<CardLineRow>, refs: C
     },
   }
 
-  return [create, update, remove, transition(table, refs, PostCardLine, 'post'), transition(table, refs, IgnoreCardLine, 'ignore'), transition(table, refs, ReopenCardLine, 'reopen')]
+  return [create, update, remove, transition(table, refs, PostCardLine, 'post', post), transition(table, refs, IgnoreCardLine, 'ignore'), transition(table, refs, ReopenCardLine, 'reopen')]
 }

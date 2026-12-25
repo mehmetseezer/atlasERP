@@ -27,6 +27,7 @@ import {
   type AssignmentDto,
   type AssignmentInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type AssignmentRow = {
   id: string
@@ -144,7 +145,7 @@ export function assignmentQueryHandlers(table: ScopedTable<AssignmentRow>) {
     query: ListAssignments,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['note', 'asc']] })).filter(await visibleAssignment(ctx)).map(toAssignment)
+      return (await table.find({}, { orderBy: [['starts_on', 'desc'], ['created_at', 'desc']] })).filter(await visibleAssignment(ctx)).map(toAssignment)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<AssignmentDto>> = {
@@ -154,7 +155,7 @@ export function assignmentQueryHandlers(table: ScopedTable<AssignmentRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await assignmentScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['note', 'asc']] },
+        { anyOf: [await assignmentScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['starts_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { vehicleId: 'vehicle_id', driverId: 'driver_id', driverUserId: 'driver_user_id' }
       )
@@ -179,7 +180,7 @@ export function assignmentQueryHandlers(table: ScopedTable<AssignmentRow>) {
   return [list, page, get]
 }
 
-export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, refs: AssignmentRefs) {
+export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, refs: AssignmentRefs, rules: RecordRules<AssignmentInput, AssignmentRow>) {
   const create: CommandHandlerRegistration<AssignmentInput, AssignmentDto> = {
     command: CreateAssignment,
     access: CREATE,
@@ -191,17 +192,20 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: AssignmentRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
         driver_user_id: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       return toAssignment(row)
     },
@@ -222,10 +226,12 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleAssignment(ctx))(before)) throw new NotFoundError('Sürücü ataması bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: AssignmentRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, before.id)
-      return toAssignment({ ...before, ...patch, version })
+      return toAssignment(after)
     },
   }
 
@@ -241,6 +247,7 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleAssignment(ctx))(row)) throw new NotFoundError('Sürücü ataması bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -249,6 +256,7 @@ export function assignmentCommandHandlers(table: ScopedTable<AssignmentRow>, ref
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

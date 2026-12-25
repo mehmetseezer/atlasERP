@@ -29,6 +29,7 @@ import {
   type IncidentDto,
   type IncidentInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 import { signalIncident } from './incident-signals.ts'
 
 export type IncidentRow = {
@@ -181,7 +182,7 @@ export function incidentQueryHandlers(table: ScopedTable<IncidentRow>) {
     query: ListIncidents,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleIncident(ctx)).map(toIncident)
+      return (await table.find({}, { orderBy: [['occurred_on', 'desc'], ['created_at', 'desc']] })).filter(await visibleIncident(ctx)).map(toIncident)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<IncidentDto>> = {
@@ -191,7 +192,7 @@ export function incidentQueryHandlers(table: ScopedTable<IncidentRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await incidentScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await incidentScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['occurred_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { number: 'number', vehicleId: 'vehicle_id', driverId: 'driver_id', driverUserId: 'driver_user_id' }
       )
@@ -216,7 +217,7 @@ export function incidentQueryHandlers(table: ScopedTable<IncidentRow>) {
   return [list, page, get]
 }
 
-export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: IncidentRefs) {
+export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: IncidentRefs, rules: RecordRules<IncidentInput, IncidentRow>) {
   const create: CommandHandlerRegistration<IncidentInput, IncidentDto> = {
     command: CreateIncident,
     access: CREATE,
@@ -228,6 +229,7 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: IncidentRow = {
         id: ctx.newId(),
@@ -235,11 +237,13 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
         number: await ctx.sequences.next(IncidentSequence.code),
         ...columnsOf(input),
         driver_user_id: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       await signalIncident(ctx, 'create', toIncident(row))
       return toIncident(row)
@@ -261,9 +265,10 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleIncident(ctx))(before)) throw new NotFoundError('Hasar ve ceza bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: IncidentRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, after.id, incidentChanges(before, after))
       await signalIncident(ctx, 'update', toIncident(after), toIncident(before))
       return toIncident(after)
@@ -282,6 +287,7 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleIncident(ctx))(row)) throw new NotFoundError('Hasar ve ceza bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -290,6 +296,7 @@ export function incidentCommandHandlers(table: ScopedTable<IncidentRow>, refs: I
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

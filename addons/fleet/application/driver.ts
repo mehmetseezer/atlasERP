@@ -25,6 +25,7 @@ import {
   type DriverDto,
   type DriverInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type DriverRow = {
   id: string
@@ -156,7 +157,7 @@ export function driverQueryHandlers(table: ScopedTable<DriverRow>) {
   return [list, page, get]
 }
 
-export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: DriverRefs) {
+export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: DriverRefs, rules: RecordRules<DriverInput, DriverRow>) {
   const create: CommandHandlerRegistration<DriverInput, DriverDto> = {
     command: CreateDriver,
     access: CREATE,
@@ -168,16 +169,19 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: DriverRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       return toDriver(row)
     },
@@ -198,10 +202,12 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Sürücü bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: DriverRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, before.id)
-      return toDriver({ ...before, ...patch, version })
+      return toDriver(after)
     },
   }
 
@@ -217,6 +223,7 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError('Sürücü bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -225,6 +232,7 @@ export function driverCommandHandlers(table: ScopedTable<DriverRow>, refs: Drive
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

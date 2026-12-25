@@ -661,5 +661,30 @@
         ]
       }
     }
+  },
+  "fleet": {
+    "source": "docs/modules/src/29-fleet.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/fleet.e2e.test.ts::kabul 1:"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/fleet.e2e.test.ts::kabul 2:"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/fleet.e2e.test.ts::kabul 3:"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/fleet.e2e.test.ts::kabul 4:"
+        ]
+      }
+    }
   }
 }

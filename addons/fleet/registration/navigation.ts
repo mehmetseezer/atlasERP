@@ -30,6 +30,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-adjustments',
             route: 'settings.show',
             permission: 'fleet.settings.manage',
+            menu: 'Kurulum',
           },
           {
             id: 'fleet.vehicle-models',
@@ -88,12 +89,20 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             menu: 'Kayıtlar',
           },
           {
+            id: 'fleet.reports',
+            label: 'Filo raporları',
+            icon: 'ti ti-report-analytics',
+            route: 'reports.index',
+            permission: 'fleet.report.read',
+            menu: 'Raporlar',
+          },
+          {
             id: 'fleet.fuel-logs-report-summary',
             label: 'Yakıt gideri',
             icon: 'ti ti-chart-bar',
             route: 'fuel-logs.report-summary',
             permission: 'fleet.fuel-log.report',
-            menu: 'Kayıtlar',
+            menu: 'Raporlar',
           },
           {
             id: 'fleet.card-lines',
@@ -133,7 +142,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-chart-bar',
             route: 'services.report-summary',
             permission: 'fleet.service.report',
-            menu: 'Kayıtlar',
+            menu: 'Raporlar',
           },
           {
             id: 'fleet.incidents',
@@ -149,7 +158,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-chart-bar',
             route: 'incidents.report-summary',
             permission: 'fleet.incident.report',
-            menu: 'Kayıtlar',
+            menu: 'Raporlar',
           },
           // atlas:navigation
         ],

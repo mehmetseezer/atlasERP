@@ -12,7 +12,12 @@
     "required": {
       "base": "^1.0.0"
     },
-    "optional": {}
+    "optional": {
+      "assets": ">=0.1.0 <2.0.0",
+      "contacts": "^1.0.0",
+      "finance": ">=0.1.0 <2.0.0",
+      "hr": ">=0.1.0 <2.0.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -20,7 +25,8 @@
     "navigation",
     "migrations",
     "extensions",
-    "events"
+    "events",
+    "jobs"
   ],
   "data": {
     "tablePrefix": "fleet_",
@@ -158,6 +164,10 @@
     "fleet.incident.delete",
     "fleet.incident.export",
     "fleet.incident.report",
-    "fleet.incident.read-all"
+    "fleet.incident.read-all",
+    "fleet.card-line.import",
+    "fleet.bill.create",
+    "fleet.compliance.run",
+    "fleet.report.read"
   ]
 }

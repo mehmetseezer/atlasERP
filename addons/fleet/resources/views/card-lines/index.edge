@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Yakıt kartı ekstresi', active: true }],
-    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yakıt kartı satırı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+    groups: canCreate || importUrl ? [{ caption: 'Kayıt', items: [...(importUrl ? [{ text: 'Ekstre içe aktar', icon: 'ti ti-upload', variant: 'primary', href: importUrl }] : []), ...(canCreate ? [{ text: 'Yeni yakıt kartı satırı', icon: 'ti ti-plus', href: links.create }] : [])] }] : []
   })
   @!component('ui::components/page_header', { title: 'Yakıt kartı ekstresi', breadcrumbs: [{ label: 'Filo' }, { label: 'Yakıt kartı ekstresi' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(grid.shown)
@@ -31,6 +31,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-credit-card', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni yakıt kartı satırı" düğmesiyle açın.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-credit-card', title: 'Henüz kayıt yok', description: 'Yakıt kartı firmasından aldığınız CSV dosyasını "Ekstre içe aktar" düğmesiyle yükleyin.' })
   @end
 @end

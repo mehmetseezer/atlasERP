@@ -1,5 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule } from '@atlas/sdk'
 import { fleetTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -65,33 +65,47 @@ import { incidentPanelQueryHandlers } from './application/incident-panels.ts'
 import { registerIncidentPanels } from './infrastructure/adapters/incident-panels.ts'
 import { incidentReportQueryHandlers } from './application/incident-reports.ts'
 import { IncidentRecordedV1, parseIncidentRecordedV1 } from './contracts/events/incident-recorded.v1.ts'
+import { ComplianceExpiringV1, parseComplianceExpiringV1 } from './contracts/events/compliance-expiring.v1.ts'
 import { incidentExtraQueryHandlers } from './application/incident-extras.ts'
+import { statementCommandHandlers, cardLineRules, postCardLine } from './application/statement.ts'
+import { assertSellable, assignmentRules, complianceRules, driverRules, fuelRules, incidentRules, odometerRules, serviceRules, vehicleRules } from './application/record-rules.ts'
+import { lookupQueryHandlers } from './application/lookups.ts'
+import { billingCommandHandlers } from './application/billing.ts'
+import { daily, dailyCommandHandler } from './application/daily.ts'
+import { overviewQueryHandlers } from './application/overview.ts'
+import { fleetReportQueryHandlers } from './application/fleet-reports.ts'
+import { fleetServices, type Buses } from './infrastructure/adapters/services.ts'
 // atlas:imports
 
-let queryBus: QueryBus | undefined
+let buses: Buses | undefined
 
 export default defineModule({
   register(ctx) {
     // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
-    const bus = () => {
-      if (!queryBus) throw new Error('fleet modülü henüz hazır değil')
-      return queryBus
+    const ready = () => {
+      if (!buses) throw new Error('fleet modülü henüz hazır değil')
+      return buses
     }
+    const bus = () => ready().queries
     const t = fleetTables(ctx.data)
+    const deps = { t, s: fleetServices(ready) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
       ...vehicleModelCommandHandlers(t.vehicleModels),
       ...serviceTypeCommandHandlers(t.serviceTypes),
-      ...driverCommandHandlers(t.drivers, driverRefs(bus)),
-      ...vehicleCommandHandlers(t.vehicles, vehicleRefs(t, bus)),
-      ...assignmentCommandHandlers(t.assignments, assignmentRefs(t)),
-      ...odometerLogCommandHandlers(t.odometerLogs, odometerLogRefs(t)),
-      ...fuelLogCommandHandlers(t.fuelLogs, fuelLogRefs(t)),
-      ...cardLineCommandHandlers(t.cardLines, cardLineRefs(t)),
-      ...complianceCommandHandlers(t.compliances, complianceRefs(t)),
-      ...serviceCommandHandlers(t.services, serviceRefs(t)),
-      ...incidentCommandHandlers(t.incidents, incidentRefs(t)),
+      ...driverCommandHandlers(t.drivers, driverRefs(bus), driverRules(deps)),
+      ...vehicleCommandHandlers(t.vehicles, vehicleRefs(t, bus), vehicleRules(deps), assertSellable(deps)),
+      ...assignmentCommandHandlers(t.assignments, assignmentRefs(t), assignmentRules(deps)),
+      ...odometerLogCommandHandlers(t.odometerLogs, odometerLogRefs(t), odometerRules(deps)),
+      ...fuelLogCommandHandlers(t.fuelLogs, fuelLogRefs(t), fuelRules(deps)),
+      ...cardLineCommandHandlers(t.cardLines, cardLineRefs(t), cardLineRules(deps), postCardLine(deps, fuelLogRefs(t))),
+      ...complianceCommandHandlers(t.compliances, complianceRefs(t), complianceRules(deps)),
+      ...serviceCommandHandlers(t.services, serviceRefs(t), serviceRules(deps)),
+      ...incidentCommandHandlers(t.incidents, incidentRefs(t), incidentRules(deps)),
+      ...statementCommandHandlers(deps, fuelLogRefs(t)),
+      ...billingCommandHandlers(deps),
+      dailyCommandHandler(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -131,6 +145,9 @@ export default defineModule({
       ...incidentPanelQueryHandlers(t.incidents),
       ...incidentReportQueryHandlers(t.incidents),
       ...incidentExtraQueryHandlers(t.incidents),
+      ...lookupQueryHandlers(deps),
+      ...overviewQueryHandlers(deps),
+      ...fleetReportQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -149,12 +166,14 @@ export default defineModule({
     ctx.sequences.define(IncidentSequence)
     registerIncidentPanels(ctx.extensions)
     ctx.events.publish.register({ event: IncidentRecordedV1, validate: parseIncidentRecordedV1 })
+    ctx.events.publish.register({ event: ComplianceExpiringV1, validate: parseComplianceExpiringV1 })
+    ctx.jobs.register(daily.job)
+    ctx.jobs.schedule(daily.schedule(process.env.ATLAS_FLEET_DAILY_CRON || '30 6 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
-    void t
   },
   boot(ctx) {
-    queryBus = ctx.queries
+    buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }
     ctx.logger.info('fleet modülü hazır')
   },
 })

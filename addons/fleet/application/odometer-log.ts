@@ -28,6 +28,7 @@ import {
   type OdometerLogDto,
   type OdometerLogInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type OdometerLogRow = {
   id: string
@@ -139,7 +140,7 @@ export function odometerLogQueryHandlers(table: ScopedTable<OdometerLogRow>) {
     query: ListOdometerLogs,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['source_id', 'asc']] })).filter(await visibleOdometerLog(ctx)).map(toOdometerLog)
+      return (await table.find({}, { orderBy: [['read_on', 'desc'], ['created_at', 'desc']] })).filter(await visibleOdometerLog(ctx)).map(toOdometerLog)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<OdometerLogDto>> = {
@@ -149,7 +150,7 @@ export function odometerLogQueryHandlers(table: ScopedTable<OdometerLogRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await odometerLogScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['source_id', 'asc']] },
+        { anyOf: [await odometerLogScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['read_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { vehicleId: 'vehicle_id', driverUserId: 'driver_user_id' }
       )
@@ -174,7 +175,7 @@ export function odometerLogQueryHandlers(table: ScopedTable<OdometerLogRow>) {
   return [list, page, get]
 }
 
-export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, refs: OdometerLogRefs) {
+export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, refs: OdometerLogRefs, rules: RecordRules<OdometerLogInput, OdometerLogRow>) {
   const create: CommandHandlerRegistration<OdometerLogInput, OdometerLogDto> = {
     command: CreateOdometerLog,
     access: CREATE,
@@ -186,6 +187,7 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: OdometerLogRow = {
         id: ctx.newId(),
@@ -195,11 +197,13 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
         total_km: null,
         source: 'manual',
         source_id: '',
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       return toOdometerLog(row)
     },
@@ -220,10 +224,12 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleOdometerLog(ctx))(before)) throw new NotFoundError('Km okuması bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: OdometerLogRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, before.id)
-      return toOdometerLog({ ...before, ...patch, version })
+      return toOdometerLog(after)
     },
   }
 
@@ -239,6 +245,7 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleOdometerLog(ctx))(row)) throw new NotFoundError('Km okuması bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -247,6 +254,7 @@ export function odometerLogCommandHandlers(table: ScopedTable<OdometerLogRow>, r
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

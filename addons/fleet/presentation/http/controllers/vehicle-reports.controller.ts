@@ -12,6 +12,7 @@ import {
   VehicleOwnershipOptions,
   type VehicleDto,
 } from '../../../contracts/index.ts'
+import { outsideLabels } from '../outside.ts'
 
 const PREFIX = 'vehicles'
 interface Option {
@@ -44,6 +45,9 @@ async function optionsOf(ctx: HttpRequestContext) {
     ),
   ])
   return {
+    lessorId: await outsideLabels(ctx, 'partner'),
+    assetId: await outsideLabels(ctx, 'asset'),
+    departmentId: await outsideLabels(ctx, 'department'),
     modelId: vehicleModel,
     fuelType: VehicleFuelTypeOptions,
     usage: VehicleUsageOptions,
@@ -75,12 +79,12 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Ruhsat seri no', listed: false, text: (d) => d.registrationNo },
   { label: 'Tescil tarihi', listed: false, text: (d) => dmy(d.registeredOn) },
   { label: 'Mülkiyet', listed: false, text: (d) => labelOf(o.ownership, d.ownership) },
-  { label: 'Kiralayan cari', listed: false, text: (d) => d.lessorId },
+  { label: 'Kiralayan cari', listed: false, text: (d) => labelOf(o.lessorId, d.lessorId) },
   { label: 'Sözleşme başlangıcı', listed: false, text: (d) => dmy(d.contractStart) },
   { label: 'Sözleşme bitişi', listed: false, text: (d) => dmy(d.contractEnd) },
   { label: 'Aylık kira (TL)', listed: false, digits: 2, text: (d) => d.monthlyRent ?? '' },
-  { label: 'Sabit kıymet', listed: false, text: (d) => d.assetId },
-  { label: 'Departman', listed: false, text: (d) => d.departmentId },
+  { label: 'Sabit kıymet', listed: false, text: (d) => labelOf(o.assetId, d.assetId) },
+  { label: 'Departman', listed: false, text: (d) => labelOf(o.departmentId, d.departmentId) },
   { label: 'Filo sorumlusu', listed: false, text: (d) => labelOf(o.managerId, d.managerId) },
   { label: 'Sürücü', listed: false, text: (d) => labelOf(o.driverId, d.driverId) },
   { label: 'Sürücünün kullanıcısı', listed: false, text: (d) => labelOf(o.driverUserId, d.driverUserId) },

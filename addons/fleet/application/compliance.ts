@@ -29,6 +29,7 @@ import {
   type ComplianceDto,
   type ComplianceInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type ComplianceRow = {
   id: string
@@ -177,7 +178,7 @@ export function complianceQueryHandlers(table: ScopedTable<ComplianceRow>) {
     query: ListCompliances,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleCompliance(ctx)).map(toCompliance)
+      return (await table.find({}, { orderBy: [['valid_from', 'desc'], ['created_at', 'desc']] })).filter(await visibleCompliance(ctx)).map(toCompliance)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<ComplianceDto>> = {
@@ -187,7 +188,7 @@ export function complianceQueryHandlers(table: ScopedTable<ComplianceRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await complianceScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await complianceScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['valid_from', 'desc'], ['created_at', 'desc']] },
         grid,
         { number: 'number', vehicleId: 'vehicle_id', driverUserId: 'driver_user_id' }
       )
@@ -212,7 +213,7 @@ export function complianceQueryHandlers(table: ScopedTable<ComplianceRow>) {
   return [list, page, get]
 }
 
-export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, refs: ComplianceRefs) {
+export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, refs: ComplianceRefs, rules: RecordRules<ComplianceInput, ComplianceRow>) {
   const create: CommandHandlerRegistration<ComplianceInput, ComplianceDto> = {
     command: CreateCompliance,
     access: CREATE,
@@ -224,6 +225,7 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: ComplianceRow = {
         id: ctx.newId(),
@@ -232,11 +234,13 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
         ...columnsOf(input),
         driver_user_id: null,
         reminded_days: null,
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       return toCompliance(row)
     },
@@ -257,9 +261,10 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleCompliance(ctx))(before)) throw new NotFoundError('Yasal takip bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: ComplianceRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, after.id, complianceChanges(before, after))
       return toCompliance(after)
     },
@@ -277,6 +282,7 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleCompliance(ctx))(row)) throw new NotFoundError('Yasal takip bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -285,6 +291,7 @@ export function complianceCommandHandlers(table: ScopedTable<ComplianceRow>, ref
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

@@ -102,6 +102,7 @@ const NO_LIST_VIEWS: readonly string[] = [
   'finance.partners.index',
   'finance.payment-requests.index',
   'finance.returns.index',
+  'fleet.reports.index',
   'hr.leave-balances.index',
   'payroll.reports.index',
   'project.billing.index',

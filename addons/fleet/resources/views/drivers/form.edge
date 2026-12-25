@@ -17,7 +17,11 @@
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Sürücü' })
           @!component('ui::components/input', { name: 'name', label: 'Ad soyad', value: values.name, error: err('name'), required: true, readonly: !editable })
-          @!component('ui::components/input', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), readonly: !editable })
+          @if(options.employeeId)
+            @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), options: options.employeeId, searchable: true, disabled: !editable })
+          @elseif(values.employeeId)
+            <input type="hidden" name="employeeId" value="{{ values.employeeId }}" />
+          @end
           @!component('ui::components/select', { name: 'userId', label: 'Sistem kullanıcısı', value: values.userId, error: err('userId'), options: options.userId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), readonly: !editable })
           @!component('ui::components/select', { name: 'licenseClass', label: 'Ehliyet sınıfı', value: values.licenseClass, error: err('licenseClass'), options: options.licenseClass, disabled: !editable })

@@ -31,6 +31,8 @@ import * as serviceReports from './controllers/service-reports.controller.ts'
 import { GetIncident, GetIncidentTimeline } from '../../contracts/incident.ts'
 import * as incident from './controllers/incident.controller.ts'
 import * as incidentReports from './controllers/incident-reports.controller.ts'
+import * as statement from './controllers/statement.controller.ts'
+import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -137,6 +139,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/card-lines', 'card-lines.index', p('fleet.card-line.read'), cardLine.index],
     ['GET', '/card-lines/new', 'card-lines.new', p('fleet.card-line.create'), cardLine.create],
     ['POST', '/card-lines', 'card-lines.store', p('fleet.card-line.create'), cardLine.store],
+    ['GET', '/card-lines/import', 'card-lines.import', p('fleet.card-line.import'), statement.importForm],
+    ['GET', '/card-lines/import/template', 'card-lines.import-template', p('fleet.card-line.import'), statement.template],
     ['GET', '/card-lines/:id', 'card-lines.show', p('fleet.card-line.read'), cardLine.show],
     ['POST', '/card-lines/:id', 'card-lines.update', p('fleet.card-line.update'), cardLine.update],
     ['GET', '/card-lines/:id/delete', 'card-lines.delete', p('fleet.card-line.delete'), cardLine.confirmDelete],
@@ -173,7 +177,14 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/incidents/:id', 'incidents.update', p('fleet.incident.update'), incident.update],
     ['GET', '/incidents/:id/delete', 'incidents.delete', p('fleet.incident.delete'), incident.confirmDelete],
     ['POST', '/incidents/:id/delete', 'incidents.destroy', p('fleet.incident.delete'), incident.destroy],
+    ['POST', '/fuel-logs/:id/bill', 'fuel-logs.bill', p('fleet.bill.create'), fuelLog.bill],
+    ['POST', '/services/:id/bill', 'services.bill', p('fleet.bill.create'), service.bill],
+    ['GET', '/reports', 'reports.index', p('fleet.report.read'), reports.index],
+    ['GET', '/reports/export', 'reports.export', p('fleet.report.read'), reports.exportCsv],
+    ['POST', '/daily', 'daily.run', p('fleet.compliance.run'), workspace.runDaily],
     // atlas:routes
   ]
+  // /card-lines/:id kalıbından önce bağlanmalı.
+  http.route({ method: 'POST', path: '/card-lines/import', name: 'card-lines.import-store', access: p('fleet.card-line.import'), uploads: true, handle: statement.importStore })
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }

@@ -14,6 +14,7 @@ import {
   type DriverInput,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
+import { outsideLabels, outsideOptions } from '../outside.ts'
 
 const PREFIX = 'drivers'
 const can = (ctx: HttpRequestContext) =>
@@ -49,17 +50,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   const fields = [
     { value: 'name', label: 'Ad soyad' },
-    { value: 'employeeId', label: 'Personel' },
     { value: 'userId', label: 'Sistem kullanıcısı', options: baseUserChoices },
     { value: 'phone', label: 'Telefon' },
   ]
+  const employees = await outsideLabels(ctx, 'employee')
   const grid = pageRequest(ctx.query, fields)
   const page = await ctx.queries.ask(PageDrivers, { grid })
   return respond.view('fleet::drivers/index', {
     canCreate,
     ...pageGrid(grid, page, fields, (d) => ({
       id: d.id,
-      cells: [d.name, d.employeeId, optionLabel(baseUserChoices, d.userId), d.phone, optionLabel(DriverLicenseClassOptions, d.licenseClass), dmy(d.licenseValidTo)],
+      cells: [d.name, optionLabel(employees, d.employeeId), optionLabel(baseUserChoices, d.userId), d.phone, optionLabel(DriverLicenseClassOptions, d.licenseClass), dmy(d.licenseValidTo)],
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
@@ -95,6 +96,7 @@ async function form(
       options: {
         userId: withCurrent(baseUserChoices, values.userId),
         licenseClass: DriverLicenseClassOptions,
+        employeeId: await outsideOptions(ctx, 'employee', values.employeeId),
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,

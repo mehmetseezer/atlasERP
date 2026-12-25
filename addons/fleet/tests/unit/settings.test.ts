@@ -5,7 +5,7 @@ import { readSettingsInput, SETTINGS_DEFAULTS } from '../../application/settings
 
 describe('fleet · ayarlar', () => {
   it('geçerli girdiyi kabul eder', () => {
-    const r = new InputReader({ reminderDays: 'Örnek hatırlatma günleri (virgülle)', requireFullTank: true, consumptionTolerance: 3, serviceLeadKm: 3, serviceLeadDays: 3, openMtv: true, cardColumns: 'auto', costCenter: 'department', vatRate: 3 })
+    const r = new InputReader({ reminderDays: '30,15,1', requireFullTank: true, consumptionTolerance: 3, serviceLeadKm: 3, serviceLeadDays: 3, openMtv: true, cardColumns: 'auto', costCenter: 'department', vatRate: 3 })
     readSettingsInput(r)
     expect(r.issues).toEqual([])
   })

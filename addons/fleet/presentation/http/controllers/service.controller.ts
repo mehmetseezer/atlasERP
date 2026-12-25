@@ -14,6 +14,8 @@ import {
   type ServiceInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { billActions, createBill } from '../billing.ts'
+import { outsideOptions } from '../outside.ts'
 
 const PREFIX = 'services'
 const can = (ctx: HttpRequestContext) =>
@@ -38,10 +40,6 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 /** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
-
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
 
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
@@ -117,16 +115,18 @@ async function form(
     'fleet::services/form',
     {
       record: record ?? null,
-      title: record ? record.vendorId : 'Yeni servis kaydı',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), optionLabel(serviceTypeChoices, record.typeId)].join(' ') : 'Yeni servis kaydı',
       number: record ? record.number : '',
       values,
       options: {
         vehicleId: withCurrent(vehicleChoices, values.vehicleId),
+        vendorId: await outsideOptions(ctx, 'partner', values.vendorId),
         typeId: withCurrent(serviceTypeChoices, values.typeId),
       },
       editable: record ? canUpdate : canCreate,
-      system: record ? { driverUserId: optionLabel(baseUserChoices, record.driverUserId), remindedOn: dmy(record.remindedOn), billId: record.billId } : {},
+      system: record ? { driverUserId: optionLabel(baseUserChoices, record.driverUserId), remindedOn: dmy(record.remindedOn) } : {},
       deletable: !!record && canDelete,
+      ...(await billActions(ctx, record ? ctx.url(`${PREFIX}.bill`, { id: record.id }) : '', record)),
       ...extra,
       links: {
         index: ctx.url(`${PREFIX}.index`),
@@ -216,11 +216,17 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+export async function bill(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const record = await ctx.queries.ask(GetService, { id: ctx.params.id! })
+  const failure = await createBill(ctx, 'service', record.id)
+  return failure ? form(ctx, record, valuesOf(record), { failure }, 422) : respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
+}
+
 export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetService, { id: ctx.params.id! })
   return respond.view('fleet::services/delete', {
     record,
-    title: record.vendorId,
+    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), optionLabel(await serviceTypeOptions(ctx), record.typeId)].join(' '),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),

@@ -186,7 +186,7 @@ npm run atlas -- make:entity service job … --features '{"board":{"by":"status"
 | `notifies` | Aynı anlarda kayıttaki kullanıcı alanlarına bildirim. Sahip değişince eski ve yeni sahip bilgilendirilir |
 | `reminders` | Tarihten `days` gün önce (eksi değer: sonra) günlük hatırlatma. Her sabah 08.00'de çalışır; `ATLAS_<MODÜL>_<KAYIT>_REMINDERS_CRON` ile değişir. Alanlar saatsiz tarih olduğu için "15 dakika önce" üretilmez |
 | `timeline` | Etkinlik akışını kayıt ekranında gösterir |
-| `ownership` | Kullanıcı yalnızca sahibi olduğu kaydı görür ve değiştirir; liste, rapor, CSV, pano ve doğrudan sorgu aynı kurala uyar. Herkesi görmek için `….read-all` izni gerekir |
+| `ownership` | Kullanıcı yalnızca sahibi olduğu kaydı görür ve değiştirir; liste, rapor, CSV, pano ve doğrudan sorgu aynı kurala uyar. Herkesi görmek için `….read-all` izni gerekir. Alan salt okunursa sahibi elle yazılan kural belirler (örnek: aracın sürücüsü); sahipsiz kaydı yalnızca `….read-all` görür |
 | `ownership.team` | `{"field":"crewId","members":"crew-member","lead":"leadId"}`: kullanıcı üyesi (ya da lideri) olduğu ekibin kayıtlarını da görür. `members`, aynı modülde ekibe ve `base.user`'a birer bağlantısı olan kayıttır; `field` `"id"` ise kaydın kendisi ekiptir. Sonradan eklenir, kaldırılamaz (ADR-0023) |
 | `bulkDelete` | Listede işaretlenen kayıtları birlikte siler |
 | `messages` | Yan panelde "Yazışma" sekmesi: kayıttan e-posta yazılır, gönderimi izlenir. `{"email":"email"}` alıcıyı kaydın metin alanından önerir; yazmak `….write-message` izni ister. Sonradan kapatılamaz (ADR-0024) |
@@ -406,7 +406,7 @@ packages/
   ui/              Edge partial kayıt defteri (@atlas/ui)
   cli/             atlas CLI + templates/ (@atlas/cli)
   testing/         test harness: otomatik tenancy testi (@atlas/testing)
-addons/            iş modülleri (crm, assets, hr, project, helpdesk, manufacturing, maintenance, quality ve payroll builder ile üretildi: docs/builder-eksikleri.md)
+addons/            iş modülleri (crm, assets, hr, project, helpdesk, manufacturing, maintenance, quality, payroll ve fleet builder ile üretildi: docs/builder-eksikleri.md)
 docs/adr/          mimari karar kayıtları
 tools/             dependency-cruiser kuralları ve doğrulama fixture'ları
 var/               çalışma verisi (git dışı)

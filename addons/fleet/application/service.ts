@@ -27,6 +27,7 @@ import {
   type ServiceDto,
   type ServiceInput,
 } from '../contracts/index.ts'
+import type { RecordRules } from './rules.ts'
 
 export type ServiceRow = {
   id: string
@@ -169,7 +170,7 @@ export function serviceQueryHandlers(table: ScopedTable<ServiceRow>) {
     query: ListServices,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleService(ctx)).map(toService)
+      return (await table.find({}, { orderBy: [['done_on', 'desc'], ['created_at', 'desc']] })).filter(await visibleService(ctx)).map(toService)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<ServiceDto>> = {
@@ -179,7 +180,7 @@ export function serviceQueryHandlers(table: ScopedTable<ServiceRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await serviceScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await serviceScope(ctx)], views: { mine: [{ driver_user_id: ctx.principal?.userId ?? '' }] }, orderBy: [['done_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { number: 'number', vehicleId: 'vehicle_id', driverUserId: 'driver_user_id', typeId: 'type_id' }
       )
@@ -204,7 +205,7 @@ export function serviceQueryHandlers(table: ScopedTable<ServiceRow>) {
   return [list, page, get]
 }
 
-export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: ServiceRefs) {
+export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: ServiceRefs, rules: RecordRules<ServiceInput, ServiceRow>) {
   const create: CommandHandlerRegistration<ServiceInput, ServiceDto> = {
     command: CreateService,
     access: CREATE,
@@ -216,6 +217,7 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const derived = await rules.write(input, ctx)
       const now = ctx.now().toISOString()
       const row: ServiceRow = {
         id: ctx.newId(),
@@ -225,11 +227,13 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
         driver_user_id: null,
         reminded_on: null,
         bill_id: '',
+        ...derived,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      Object.assign(row, await rules.saved?.(row, ctx))
       ctx.audit.resource(RESOURCE, row.id)
       return toService(row)
     },
@@ -250,10 +254,12 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
       const before = await table.lockForUpdate({ id: input.id })
       if (!before || !(await visibleService(ctx))(before)) throw new NotFoundError('Servis kaydı bulunamadı.')
       await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input), ...(await rules.write(input, ctx, before)), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: ServiceRow = { ...before, ...patch, version }
+      Object.assign(after, await rules.saved?.(after, ctx, before))
       ctx.audit.resource(RESOURCE, before.id)
-      return toService({ ...before, ...patch, version })
+      return toService(after)
     },
   }
 
@@ -269,6 +275,7 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
       if (!row || !(await visibleService(ctx))(row)) throw new NotFoundError('Servis kaydı bulunamadı.')
+      await rules.remove?.(row, ctx)
       try {
         await table.delete({ id: row.id })
       } catch (error) {
@@ -277,6 +284,7 @@ export function serviceCommandHandlers(table: ScopedTable<ServiceRow>, refs: Ser
           throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
         throw error
       }
+      await rules.removed?.(row, ctx)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

@@ -40,10 +40,6 @@ async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
 const withCurrent = (options: Option[], value: string | undefined): Option[] =>
   !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
 
-/** Kullanıcı listesini göremeyen kullanıcı kaydı yine de kendine alabilir. */
-const withMe = (ctx: HttpRequestContext, options: Option[]): Option[] =>
-  !ctx.userId || options.some((o) => o.value === ctx.userId) ? options : [{ value: ctx.userId, label: 'Ben' }, ...options]
-
 const vehicleOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(async () =>
     (await ctx.queries.ask(ListVehicles, {})).map((d) => ({ value: d.id, label: d.plate || d.id }))
@@ -119,7 +115,7 @@ async function form(
     'fleet::incidents/form',
     {
       record: record ?? null,
-      title: record ? record.referenceNo : 'Yeni hasar ve ceza',
+      title: record ? [optionLabel(vehicleChoices, record.vehicleId), optionLabel(IncidentTypeOptions, record.type)].join(' ') : 'Yeni hasar ve ceza',
       number: record ? record.number : '',
       values,
       options: {
@@ -228,7 +224,7 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
   const record = await ctx.queries.ask(GetIncident, { id: ctx.params.id! })
   return respond.view('fleet::incidents/delete', {
     record,
-    title: record.referenceNo,
+    title: [optionLabel(await vehicleOptions(ctx), record.vehicleId), optionLabel(IncidentTypeOptions, record.type)].join(' '),
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),
       destroy: ctx.url(`${PREFIX}.destroy`, { id: record.id }),
