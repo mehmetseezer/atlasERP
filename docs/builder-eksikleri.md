@@ -256,6 +256,9 @@ ve siparişe üretim elle yazıldı.
 - Serbest bırakma, tüketim, bildirim, kapanış ve maliyet: `application/production.ts`. Atölye komutları: `application/shopfloor.ts`.
 - Siparişe üretim ve gelen malzemenin rezervasyonu: `application/make-to-order.ts`.
 - Stok tarafı: `addons/stock/application/production.ts` ("Üretim hareketleri" listesi).
+- İhtiyaç planlaması: hesap `domain/mrp.ts`, veri toplama `application/mrp-data.ts`, çalıştırma `application/mrp.ts`, öneri kabulü
+  `application/mrp-suggestions.ts`. Tarihli talep ve arz stoktan gelir (`addons/stock/contracts/planning.ts`); açık talep ve
+  siparişleri satın alma, stokun "beklenen giriş" noktasından bildirir.
 
 ## Bilinmesi gerekenler
 
@@ -264,10 +267,22 @@ ve siparişe üretim elle yazıldı.
 - Üst sınır (planlanan miktar ve tolerans) sağlam üretime uygulanır; fire bu sınıra girmez ama malzemesi düşer.
 - Atölyede hiç başlatılmayan operasyon, iş emri kapanırken standart süresiyle bitmiş sayılır.
 - Reçetedeki "Operasyon sırası" malzemenin hangi operasyon bitince düşeceğini söyler; boşsa üretim bildiriminde düşer.
-- Eksik malzeme ikmal önerisi olarak satın almaya gider. Üretilen yarı mamulün eksiği için iş emri elle açılır.
+- Eksik malzeme ikmal önerisi olarak satın almaya gider. Üretilen yarı mamulün eksiği için
+  iş emrini ihtiyaç planlaması önerir.
 - Atölyede çalışan rolün stok izinleri de olmalıdır; hazır "Üretim operatörü" rolü bunları içerir.
+- İhtiyaç planlaması her çalıştırmada bekleyen önerileri baştan yazar; kabul edilenler kalır, yok sayılan öneri değişmedikçe
+  yok sayılır. Süreler takvim günüdür, kapasiteye bakılmaz. Şirketin bütün depoları ayrı ayrı planlanır, depolar arası
+  transfer önerilmez.
+- Kitapçıkta olmayıp D365 ana planlamasından alınanlar: kat, en çok ve dönemlik sipariş miktarı, en az / en çok stok seviyesi,
+  dondurulan günler, açık belgeler için öne al, ertele, azalt ve iptal önerileri, gecikme hesabı, ihtiyaç profili.
+- Satın alma önerisi kabul edilince ikmal önerisi arka planda oluşur; hemen ardından yeniden planlanırsa aynı ihtiyaç bir kez
+  daha önerilebilir. Satın alma modülü kurulu değilse kabul edilen öneri arz sayılmaz.
+- Satın alma belgesine ait değişiklik önerisi belgeyi değiştirmez; kabul "yapıldı" işaretidir.
+- Gece planlaması ayardan açılır; saati `ATLAS_MRP_CRON` ile değişir (varsayılan `0 2 * * *`). Sonuç, planlamayı en son elle
+  çalıştıran kullanıcıya bildirilir.
 
 ## Henüz olmayanlar
 
-- MRP (kabul 6), planlama tahtası, atölye ekranı, satış tahmini, fason üretim, yan ürün, alternatif malzeme, parti kuralları (v1.1).
+- Planlama tahtası, atölye ekranı, fason üretim, yan ürün, alternatif malzeme (v1.1).
+- İhtiyaç planlamasında çalışma takvimi, kapasite ve depolar arası transfer önerisi.
 - Üretim değerleme kayıtlarının muhasebe fişine dönüşmesi.
