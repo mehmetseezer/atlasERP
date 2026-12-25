@@ -22,6 +22,16 @@ export type SettingsRow = {
   over_tolerance: string
   overhead_rate: string
   make_to_order: string
+  mrp_horizon_days: number
+  mrp_freeze_days: number
+  mrp_late_supply_days: number
+  mrp_buy_lead_days: number
+  mrp_produce_lead_days: number
+  mrp_safety_stock: number
+  mrp_actions: number
+  mrp_advance_margin: number
+  mrp_postpone_margin: number
+  mrp_nightly: number
   version: number
   updated_at: string
 }
@@ -37,6 +47,16 @@ export const SETTINGS_DEFAULTS: ManufacturingSettingsDto = {
   overTolerance: '0',
   overheadRate: '0',
   makeToOrder: 'shortage',
+  mrpHorizonDays: 90,
+  mrpFreezeDays: 0,
+  mrpLateSupplyDays: 7,
+  mrpBuyLeadDays: 7,
+  mrpProduceLeadDays: 1,
+  mrpSafetyStock: true,
+  mrpActions: true,
+  mrpAdvanceMargin: 0,
+  mrpPostponeMargin: 3,
+  mrpNightly: false,
   version: 0,
 }
 
@@ -50,6 +70,16 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Man
     overTolerance: row.over_tolerance,
     overheadRate: row.overhead_rate,
     makeToOrder: row.make_to_order as ManufacturingSettingsMakeToOrder,
+    mrpHorizonDays: row.mrp_horizon_days,
+    mrpFreezeDays: row.mrp_freeze_days,
+    mrpLateSupplyDays: row.mrp_late_supply_days,
+    mrpBuyLeadDays: row.mrp_buy_lead_days,
+    mrpProduceLeadDays: row.mrp_produce_lead_days,
+    mrpSafetyStock: row.mrp_safety_stock === 1,
+    mrpActions: row.mrp_actions === 1,
+    mrpAdvanceMargin: row.mrp_advance_margin,
+    mrpPostponeMargin: row.mrp_postpone_margin,
+    mrpNightly: row.mrp_nightly === 1,
     version: row.version,
   }
 }
@@ -64,12 +94,32 @@ export function readSettingsInput(r: InputReader) {
   if (Number(overTolerance) < 0) r.issues.push({ path: 'overTolerance', message: 'eksi olamaz' })
   if (Number(overheadRate) < 0) r.issues.push({ path: 'overheadRate', message: 'eksi olamaz' })
   const makeToOrder = r.text('makeToOrder', { required: true, pattern: /^(off|shortage|always)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const mrpHorizonDays = r.int('mrpHorizonDays', { required: true, min: 1, max: 730 })
+  const mrpFreezeDays = r.int('mrpFreezeDays', { required: true, min: 0, max: 365 })
+  const mrpLateSupplyDays = r.int('mrpLateSupplyDays', { required: true, min: 0, max: 365 })
+  const mrpBuyLeadDays = r.int('mrpBuyLeadDays', { required: true, min: 0, max: 365 })
+  const mrpProduceLeadDays = r.int('mrpProduceLeadDays', { required: true, min: 0, max: 365 })
+  const mrpSafetyStock = r.bool('mrpSafetyStock') ?? true
+  const mrpActions = r.bool('mrpActions') ?? true
+  const mrpAdvanceMargin = r.int('mrpAdvanceMargin', { required: true, min: 0, max: 365 })
+  const mrpPostponeMargin = r.int('mrpPostponeMargin', { required: true, min: 0, max: 365 })
+  const mrpNightly = r.bool('mrpNightly') ?? false
   return {
     consumption: consumption as ManufacturingSettingsConsumption,
     enforceSequence,
     overTolerance: overTolerance as string,
     overheadRate: overheadRate as string,
     makeToOrder: makeToOrder as ManufacturingSettingsMakeToOrder,
+    mrpHorizonDays: mrpHorizonDays as number,
+    mrpFreezeDays: mrpFreezeDays as number,
+    mrpLateSupplyDays: mrpLateSupplyDays as number,
+    mrpBuyLeadDays: mrpBuyLeadDays as number,
+    mrpProduceLeadDays: mrpProduceLeadDays as number,
+    mrpSafetyStock,
+    mrpActions,
+    mrpAdvanceMargin: mrpAdvanceMargin as number,
+    mrpPostponeMargin: mrpPostponeMargin as number,
+    mrpNightly,
   }
 }
 
@@ -103,6 +153,16 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         over_tolerance: input.overTolerance,
         overhead_rate: input.overheadRate,
         make_to_order: input.makeToOrder,
+        mrp_horizon_days: input.mrpHorizonDays,
+        mrp_freeze_days: input.mrpFreezeDays,
+        mrp_late_supply_days: input.mrpLateSupplyDays,
+        mrp_buy_lead_days: input.mrpBuyLeadDays,
+        mrp_produce_lead_days: input.mrpProduceLeadDays,
+        mrp_safety_stock: input.mrpSafetyStock ? 1 : 0,
+        mrp_actions: input.mrpActions ? 1 : 0,
+        mrp_advance_margin: input.mrpAdvanceMargin,
+        mrp_postpone_margin: input.mrpPostponeMargin,
+        mrp_nightly: input.mrpNightly ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

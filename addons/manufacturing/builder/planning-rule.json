@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "name": "planning-rule",
+  "plural": "planning-rules",
+  "label": "Planlama kuralı",
+  "pluralLabel": "Planlama kuralları",
+  "icon": "ti ti-adjustments-horizontal",
+  "fields": [
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Ürün",
+      "target": "product.variant"
+    },
+    {
+      "name": "warehouseId",
+      "type": "relation",
+      "label": "Depo",
+      "target": "stock.warehouse"
+    },
+    {
+      "name": "procurement",
+      "type": "select",
+      "required": true,
+      "label": "Tedarik şekli",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Otomatik"
+        },
+        {
+          "value": "produce",
+          "label": "Üretim"
+        },
+        {
+          "value": "buy",
+          "label": "Satın alma"
+        }
+      ]
+    },
+    {
+      "name": "method",
+      "type": "select",
+      "required": true,
+      "label": "Parti kuralı",
+      "default": "lot_for_lot",
+      "options": [
+        {
+          "value": "lot_for_lot",
+          "label": "İhtiyaç kadar"
+        },
+        {
+          "value": "fixed",
+          "label": "Sabit miktar"
+        },
+        {
+          "value": "period",
+          "label": "Dönemlik birleştirme"
+        },
+        {
+          "value": "min_max",
+          "label": "En az / en çok seviye"
+        },
+        {
+          "value": "manual",
+          "label": "Elle planlanır"
+        }
+      ]
+    },
+    {
+      "name": "fixedQty",
+      "type": "decimal",
+      "label": "Sabit miktar"
+    },
+    {
+      "name": "periodDays",
+      "type": "int",
+      "label": "Dönem (gün)"
+    },
+    {
+      "name": "minQty",
+      "type": "decimal",
+      "label": "En az sipariş miktarı"
+    },
+    {
+      "name": "multipleQty",
+      "type": "decimal",
+      "label": "Kat miktarı"
+    },
+    {
+      "name": "maxQty",
+      "type": "decimal",
+      "label": "En çok sipariş miktarı"
+    },
+    {
+      "name": "safetyStock",
+      "type": "decimal",
+      "label": "Emniyet stoğu"
+    },
+    {
+      "name": "maxStock",
+      "type": "decimal",
+      "label": "En çok stok seviyesi"
+    },
+    {
+      "name": "leadDays",
+      "type": "int",
+      "label": "Tedarik süresi (gün)"
+    },
+    {
+      "name": "marginDays",
+      "type": "int",
+      "label": "Güvenlik payı (gün)"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "export": true
+}

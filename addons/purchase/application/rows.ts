@@ -318,6 +318,8 @@ export type ReorderSuggestionRow = {
   target_id: string
   target_line_id: string
   times_suggested: number
+  /** 1: miktarın içinde kabul edilmiş planlama (MRP) önerisi var */
+  planned: number
   version: number
   created_at: string
   updated_at: string

@@ -1,0 +1,99 @@
+{{-- Üretim · İhtiyaç profili: ürünün gün gün öngörülen stoğu ve hangi talebin nereden karşılandığı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.runs,
+    tabs: [{ label: 'İhtiyaç profili', active: true }],
+    groups: planned ? [{ caption: 'Profil', items: [{ text: 'Göster', icon: 'ti ti-refresh', type: 'submit', form: 'profile-form', variant: 'primary' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: product || 'İhtiyaç profili', breadcrumbs: [{ label: 'Üretim' }, { label: 'İhtiyaç profili' }], meta: profile ? [{ text: 'Plan ' + profile.run }] : [] })
+  @if(planned)
+    <form id="profile-form" method="GET" action="{{ links.action }}" data-turbo="false">
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ürün ve depo' })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, options: options.variantId, searchable: true })
+          @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: values.warehouseId, options: options.warehouseId })
+        @end
+      </div>
+    </form>
+    <div style="height: 12px"></div>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-timeline', title: 'Planlanmış ürün yok', description: 'Profil, planlama çalıştırıldıktan sonra görünür.' })
+  @end
+  @if(profile)
+    <div class="ax-tiles">
+      @each(t in profile.tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 12px"></div>
+    @if(profile.days.length)
+      @!component('ui::components/chart', profile.chart)
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: 'Gün gün stok', open: true })
+        <p class="ax-muted">Planlama önerileri kabul edilmiş sayılır. Günü geçmiş hareketler plan gününe yazılır.</p>
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tarih</th>
+            <th scope="col" class="ax-num">Giriş</th>
+            <th scope="col" class="ax-num">Çıkış</th>
+            <th scope="col" class="ax-num">Gün sonu</th>
+          @end
+          @each(d in profile.days)
+            <tr>
+              <td>{{ d.cells[0] }}</td>
+              <td class="ax-num">{{ d.cells[1] }}</td>
+              <td class="ax-num">{{ d.cells[2] }}</td>
+              <td class="ax-num">
+                @if(d.low)
+                  @!component('ui::components/badge', { text: d.cells[3], variant: 'danger' })
+                @else
+                  {{ d.cells[3] }}
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Talep ve karşılığı', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Talep</th>
+          <th scope="col">Talep belgesi</th>
+          <th scope="col">Talep tarihi</th>
+          <th scope="col" class="ax-num">Miktar</th>
+          <th scope="col">Karşılayan</th>
+          <th scope="col">Karşılayan belge</th>
+          <th scope="col">Giriş tarihi</th>
+          <th scope="col">Gecikme</th>
+        @end
+        @each(r in profile.requirements)
+          <tr>
+            @let(d = r.demand || { label: 'Kullanılmayan miktar', no: '', href: '', date: '' })
+            @let(s = r.supply || { label: 'Karşılanmıyor', no: '', href: '', date: '' })
+            <td>{{ d.label }}</td>
+            <td>
+              @if(d.href)
+                <a href="{{ d.href }}">{{ d.no || 'Aç' }}</a>
+              @else
+                {{ d.no }}
+              @end
+            </td>
+            <td>{{ d.date }}</td>
+            <td class="ax-num">{{ r.qty }}</td>
+            <td>{{ s.label }}</td>
+            <td>
+              @if(s.href)
+                <a href="{{ s.href }}">{{ s.no || 'Aç' }}</a>
+              @else
+                {{ s.no }}
+              @end
+            </td>
+            <td>{{ s.date }}</td>
+            <td>{{ r.delay }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

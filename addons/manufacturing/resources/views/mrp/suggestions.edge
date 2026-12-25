@@ -1,0 +1,77 @@
+{{-- Üretim · Planlama önerileri: sekmeler, toplu kabul ve yok sayma. Seçim kutuları süzgeç formuyla iç içe geçmesin diye form dışarıdadır. --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Planlama önerileri', active: true }],
+    groups: [...(selectable && rows.length ? [{ caption: 'Seçilenler', items: [{ text: 'Kabul et', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'pick-form' }, { text: 'Yok say', icon: 'ti ti-eye-off', type: 'submit', form: 'pick-form', attributes: { formaction: links.ignore } }] }] : []), { caption: 'Planlama', items: [{ text: 'İhtiyaç planlaması', icon: 'ti ti-calendar-stats', href: links.runs }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Planlama önerileri', breadcrumbs: [{ label: 'Üretim' }, { label: 'Planlama önerileri' }], meta: [{ text: grid.total + ' öneri' }] })
+  @include('manufacturing::partials/_messages')
+  @!component('ui::components/tabs', { tabs: tabs })
+  <div style="height: 12px"></div>
+  @if(selectable)
+    <form id="pick-form" method="POST" action="{{ links.accept }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="tab" value="{{ tab }}" />
+    </form>
+  @end
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        @if(selectable)
+          <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" x-on:change="$el.closest('table').querySelectorAll('input[name^=pick_]').forEach((c) => (c.checked = $el.checked))" /></th>
+        @end
+        <th scope="col">Öneri</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Depo</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col">Bitiş</th>
+        <th scope="col">Gecikme</th>
+        <th scope="col">Açık belge</th>
+        <th scope="col">Neden</th>
+        @if(tab === 'accepted')
+          <th scope="col">Sonuç</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          @if(selectable)
+            <td class="ax-grid__check">
+              @if(r.pickable)
+                <input type="checkbox" class="ax-native-choice" form="pick-form" name="pick_{{ r.id }}" value="1" aria-label="{{ r.badge.text + ' ' + r.product }} seç" {{ r.checked ? html.attrs({ checked: true }) : '' }} />
+              @end
+            </td>
+          @end
+          <td>
+            @!component('ui::components/badge', r.badge)
+          </td>
+          <td><a href="{{ r.href }}">{{ r.product }}</a></td>
+          <td>{{ r.warehouse }}</td>
+          <td class="ax-num">{{ r.qty }}</td>
+          <td>{{ r.start }}</td>
+          <td>{{ r.due }}</td>
+          <td>{{ r.delay }}</td>
+          <td>
+            @if(r.doc && r.doc.href)
+              <a href="{{ r.doc.href }}">{{ r.doc.no }}</a>
+            @elseif(r.doc)
+              {{ r.doc.no }}
+            @end
+          </td>
+          <td>{{ r.reason }}</td>
+          @if(tab === 'accepted')
+            <td>
+              @if(r.result && r.result.href)
+                <a href="{{ r.result.href }}">{{ r.result.no }}</a>
+              @elseif(r.result)
+                {{ r.result.no }}
+              @end
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-bulb', title: 'Bu sekmede öneri yok', description: 'Öneriler "İhtiyaç planlaması" ekranından planlama çalıştırıldığında oluşur.' })
+  @end
+@end

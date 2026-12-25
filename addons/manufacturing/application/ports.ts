@@ -9,6 +9,7 @@ export interface ProductInfo {
   readonly uomCode: string
   readonly tracking: 'none' | 'lot' | 'serial'
   readonly canBeManufactured: boolean
+  readonly canBePurchased: boolean
 }
 export interface Products {
   /** Ürün yoksa undefined */
@@ -36,6 +37,22 @@ export interface Demand {
   readonly qty: string
   readonly reserved: string
 }
+export interface PlanningFlow {
+  readonly variantId: string
+  readonly warehouseId: string
+  readonly direction: 'in' | 'out'
+  readonly qty: string
+  /** '' olabilir */
+  readonly date: string
+  readonly kind: 'transfer' | 'expected' | 'reservation'
+  readonly source: SourceDocument
+}
+export interface PlanningData {
+  readonly onHand: ReadonlyArray<{ readonly variantId: string; readonly warehouseId: string; readonly qty: string }>
+  readonly flows: readonly PlanningFlow[]
+  readonly shippedThisMonth: ReadonlyArray<{ readonly variantId: string; readonly warehouseId: string; readonly qty: string }>
+  readonly leadDays: ReadonlyArray<{ readonly variantId: string; readonly days: number }>
+}
 export interface Stock {
   /** Satır kimliği → rezerve edilen miktar */
   reserve(order: SourceDocument, warehouseId: string, lines: readonly StockLine[]): Promise<ReadonlyMap<string, string>>
@@ -57,6 +74,10 @@ export interface Stock {
   shortage(order: SourceDocument, warehouseId: string, lines: ReadonlyArray<{ readonly variantId: string; readonly qty: string }>): Promise<void>
   /** Ürün → güncel birim maliyet (ölçek 4) */
   costs(warehouseId: string, variantIds: readonly string[]): Promise<ReadonlyMap<string, string>>
+  /** Eldeki miktar ile tarihli talep ve arz */
+  planning(): Promise<PlanningData>
+  /** Kabul edilen satın alma ihtiyacını ikmal önerisi olarak yayımlar */
+  replenish(source: SourceDocument, warehouseId: string, line: { readonly variantId: string; readonly qty: string; readonly neededBy: string }): Promise<void>
   /** Kaynak belgenin açık sevk emirlerindeki satırlar */
   demand(source: SourceDocument): Promise<readonly Demand[]>
 }

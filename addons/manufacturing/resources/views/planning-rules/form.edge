@@ -1,0 +1,44 @@
+{{-- Üretim · Planlama kuralı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Planlama kuralı' : 'Yeni planlama kuralı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Üretim' }, { label: 'Planlama kuralları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('manufacturing::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Planlama kuralı' })
+          @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), required: true, options: options.variantId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'warehouseId', hint: 'Boşsa bütün depolar', label: 'Depo', value: values.warehouseId, error: err('warehouseId'), options: options.warehouseId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'procurement', hint: 'Otomatik: kullanımda reçetesi varsa üretim, yoksa satın alma', label: 'Tedarik şekli', value: values.procurement, error: err('procurement'), required: true, options: options.procurement, disabled: !editable })
+          @!component('ui::components/select', { name: 'method', label: 'Parti kuralı', value: values.method, error: err('method'), required: true, options: options.method, disabled: !editable })
+          @!component('ui::components/input', { name: 'fixedQty', hint: 'Sabit miktar yönteminde her önerinin miktarı', label: 'Sabit miktar', value: values.fixedQty, error: err('fixedQty'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'periodDays', hint: 'Dönemlik yöntemde birleştirilen gün sayısı', label: 'Dönem (gün)', value: values.periodDays, error: err('periodDays'), type: 'number', step: '1', min: '0', readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Sipariş miktarı' })
+          @!component('ui::components/input', { name: 'minQty', hint: 'Öneri bundan az olmaz', label: 'En az sipariş miktarı', value: values.minQty, error: err('minQty'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'multipleQty', hint: 'Öneri bunun katına yuvarlanır (ör. koli içi)', label: 'Kat miktarı', value: values.multipleQty, error: err('multipleQty'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'maxQty', hint: 'Aşılırsa birden çok öneriye bölünür', label: 'En çok sipariş miktarı', value: values.maxQty, error: err('maxQty'), inputmode: 'decimal', readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Stok seviyesi ve süre' })
+          @!component('ui::components/input', { name: 'safetyStock', hint: 'En az / en çok yönteminde en az seviye', label: 'Emniyet stoğu', value: values.safetyStock, error: err('safetyStock'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'maxStock', hint: 'En az / en çok yönteminde tamamlanacak seviye', label: 'En çok stok seviyesi', value: values.maxStock, error: err('maxStock'), inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'leadDays', hint: 'Boşsa rota ya da tedarikçi süresi', label: 'Tedarik süresi (gün)', value: values.leadDays, error: err('leadDays'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'marginDays', hint: 'Mal ihtiyaçtan bu kadar gün önce hazır olur', label: 'Güvenlik payı (gün)', value: values.marginDays, error: err('marginDays'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

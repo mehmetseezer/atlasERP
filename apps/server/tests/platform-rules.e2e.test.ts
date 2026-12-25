@@ -75,7 +75,7 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query hr.list-absent-users.v1',
 ]
 
-/** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar ve hesap ekstreleri. */
+/** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri ve her planlamada yeniden yazılan öneriler. */
 const NO_RECORD_PANEL: readonly string[] = [
   'accounting.cost-centers.show',
   'accounting.mapping.show',
@@ -83,6 +83,7 @@ const NO_RECORD_PANEL: readonly string[] = [
   'base.banks.show',
   'example.demo.orders.show',
   'finance.partners.show',
+  'manufacturing.mrp-suggestions.show',
   'product.attributes.show',
   'product.categories.show',
   'product.tax-groups.show',

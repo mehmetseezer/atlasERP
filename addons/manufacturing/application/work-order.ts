@@ -266,12 +266,20 @@ const EFFECTS: Partial<Record<(typeof WorkOrderMachine.transitions)[number]['id'
   cancel,
 }
 
+/** Kilitli iş emrinin durumunu değiştirir; planlama önerisi (iptal et) de buradan geçer. */
+export async function moveWorkOrder(deps: ProductionDeps, ctx: HandlerContext, before: WorkOrderRow, id: (typeof WorkOrderMachine.transitions)[number]['id']): Promise<WorkOrderRow> {
+  const step = WorkOrderMachine.transitions.find((t) => t.id === id)!
+  if (!(step.from as readonly string[]).includes(before.status))
+    throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
+  const effect = (await EFFECTS[id]?.(deps, ctx, before)) ?? {}
+  return writeWorkOrder(deps, ctx, before, before.version, { ...effect, status: step.to }, id)
+}
+
 function transition(
   deps: ProductionDeps,
   command: CommandHandlerRegistration<{ id: string; version: number }, WorkOrderDto>['command'],
   id: (typeof WorkOrderMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<{ id: string; version: number }, WorkOrderDto> {
-  const step = WorkOrderMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
     access: { permission: `manufacturing.work-order.${id}` },
@@ -285,11 +293,8 @@ function transition(
     async handle(input, ctx) {
       const before = await deps.t.workOrders.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('İş emri bulunamadı.')
-      if (!(step.from as readonly string[]).includes(before.status))
-        throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       if (before.version !== input.version) throw new ConcurrencyError('İş emri siz çalışırken değişti; sayfayı yenileyin.')
-      const effect = (await EFFECTS[id]?.(deps, ctx, before)) ?? {}
-      return toWorkOrder(await writeWorkOrder(deps, ctx, before, input.version, { ...effect, status: step.to }, id))
+      return toWorkOrder(await moveWorkOrder(deps, ctx, before, id))
     },
   }
 }

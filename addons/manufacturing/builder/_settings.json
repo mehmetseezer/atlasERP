@@ -59,6 +59,72 @@
           "label": "Siparişin tamamı için"
         }
       ]
+    },
+    {
+      "name": "mrpHorizonDays",
+      "type": "int",
+      "required": true,
+      "label": "Planlama ufku (gün)",
+      "default": "90"
+    },
+    {
+      "name": "mrpFreezeDays",
+      "type": "int",
+      "required": true,
+      "label": "Dondurulan günler",
+      "default": "0"
+    },
+    {
+      "name": "mrpLateSupplyDays",
+      "type": "int",
+      "required": true,
+      "label": "Geç gelen açık belge için beklenen gün",
+      "default": "7"
+    },
+    {
+      "name": "mrpBuyLeadDays",
+      "type": "int",
+      "required": true,
+      "label": "Varsayılan tedarik süresi (gün)",
+      "default": "7"
+    },
+    {
+      "name": "mrpProduceLeadDays",
+      "type": "int",
+      "required": true,
+      "label": "Rotasız ürünün üretim süresi (gün)",
+      "default": "1"
+    },
+    {
+      "name": "mrpSafetyStock",
+      "type": "bool",
+      "label": "Emniyet stoğu hesaba katılır",
+      "default": "true"
+    },
+    {
+      "name": "mrpActions",
+      "type": "bool",
+      "label": "Açık belgeler için değişiklik önerilir",
+      "default": "true"
+    },
+    {
+      "name": "mrpAdvanceMargin",
+      "type": "int",
+      "required": true,
+      "label": "Öne alma eşiği (gün)",
+      "default": "0"
+    },
+    {
+      "name": "mrpPostponeMargin",
+      "type": "int",
+      "required": true,
+      "label": "Erteleme eşiği (gün)",
+      "default": "3"
+    },
+    {
+      "name": "mrpNightly",
+      "type": "bool",
+      "label": "Her gece otomatik planlanır"
     }
   ]
 }

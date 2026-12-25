@@ -546,7 +546,10 @@
         ]
       },
       "6": {
-        "pending": "MRP v1.1 diliminde."
+        "tests": [
+          "addons/manufacturing/tests/unit/mrp.test.ts::üç seviyeli reçete",
+          "apps/server/tests/manufacturing-mrp.e2e.test.ts::üç seviyeli ağaçta yarı mamul"
+        ]
       },
       "7": {
         "tests": [

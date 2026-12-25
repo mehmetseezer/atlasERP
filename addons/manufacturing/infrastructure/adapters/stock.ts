@@ -5,10 +5,12 @@ import {
   AdjustReceiptCost,
   ConsumeMaterials,
   GetMaterialCosts,
+  GetPlanningData,
   ListTransfersBySource,
   ReceiveProduction,
   ReleaseReservation,
   ReportShortage,
+  RequestReplenishment,
   ReserveStock,
 } from '@atlas/addon-stock/contracts'
 import type { Stock } from '../../application/ports.ts'
@@ -65,6 +67,18 @@ export const stock = (bus: () => QueryBus, commands: () => CommandBus): Stock =>
     asked(async () => {
       if (!variantIds.length) return new Map()
       return new Map((await bus().ask(GetMaterialCosts, { warehouseId, variantIds })).map((c) => [c.variantId, c.unitCost]))
+    }),
+  async planning() {
+    try {
+      return await bus().ask(GetPlanningData, {})
+    } catch (error) {
+      if (error instanceof AuthorizationError) throw new AuthorizationError('İhtiyaç planlaması stoku okur; rolünüzde "stock.move.read" izni de olmalı.', { cause: error })
+      throw error
+    }
+  },
+  replenish: (source, warehouseId, line) =>
+    asked(async () => {
+      await commands().dispatch(RequestReplenishment, { source, warehouseId, lines: [line] })
     }),
   async demand(source) {
     const transfers = await bus().ask(ListTransfersBySource, { type: source.type, id: source.id })

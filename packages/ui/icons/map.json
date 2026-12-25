@@ -201,5 +201,10 @@
   "book-2": "book_open",
   "file-text": "document_text",
   "hierarchy": "organization",
-  "scale": "scales"
+  "scale": "scales",
+  "chart-line": "data_line",
+  "trending-down": "arrow_trending_down",
+  "bulb": "lightbulb",
+  "player-play": "play",
+  "eye-off": "eye_off"
 }

@@ -1,0 +1,64 @@
+{{-- Üretim · Tek planlama çalıştırması: sayılar, ayarlar ve uyarılar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: title, active: true }],
+    groups: current ? [{ caption: 'Sonuç', items: [{ text: 'Planlama önerileri', icon: 'ti ti-bulb', variant: 'primary', href: links.suggestions }] }] : []
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Üretim' }, { label: 'İhtiyaç planlaması', url: links.index }, { label: title }] })
+  @include('manufacturing::partials/_messages')
+  @if(!current)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bu plan eskidir. Yalnızca özeti ve uyarıları saklanır; öneriler son plana aittir.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-tiles">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  <div style="height: 12px"></div>
+  @component('ui::components/accordion', { title: 'Plan bilgisi', open: true })
+    @!component('ui::components/kv_list', { items: info })
+  @end
+  @component('ui::components/accordion', { title: 'Uyarılar (' + warningCount + ')', open: true })
+    @if(warnings.length)
+      @if(warningCount > warnings.length)
+        <p class="ax-muted">İlk {{ warnings.length }} uyarı gösteriliyor.</p>
+      @end
+      @component('ui::components/data_table', {})
+        @slot('header')
+          <th scope="col">Uyarı</th>
+          <th scope="col">Ürün</th>
+          <th scope="col">Depo</th>
+          <th scope="col">Belge</th>
+          <th scope="col" class="ax-num">Miktar</th>
+          <th scope="col">Tarih</th>
+          <th scope="col">En erken hazır</th>
+          <th scope="col">Açıklama</th>
+        @end
+        @each(w in warnings)
+          <tr>
+            <td>
+              @!component('ui::components/badge', w.badge)
+            </td>
+            <td>
+              @if(w.href)
+                <a href="{{ w.href }}">{{ w.cells[0] }}</a>
+              @else
+                {{ w.cells[0] }}
+              @end
+            </td>
+            <td>{{ w.cells[1] }}</td>
+            <td>{{ w.cells[2] }}</td>
+            <td class="ax-num">{{ w.cells[3] }}</td>
+            <td>{{ w.cells[4] }}</td>
+            <td>{{ w.cells[5] }}</td>
+            <td>{{ w.advice }}</td>
+          </tr>
+        @end
+      @end
+    @else
+      <p class="ax-muted" style="margin: 0">Uyarı yok.</p>
+    @end
+  @end
+@end

@@ -16,6 +16,15 @@ import * as workOrderReports from './controllers/work-order-reports.controller.t
 import * as workOrderBoard from './controllers/work-order-board.controller.ts'
 import * as workOrderCalendar from './controllers/work-order-calendar.controller.ts'
 import * as shopfloor from './controllers/shopfloor.controller.ts'
+import { GetPlanningRule } from '../../contracts/planning-rule.ts'
+import * as planningRule from './controllers/planning-rule.controller.ts'
+import * as planningRuleReports from './controllers/planning-rule-reports.controller.ts'
+import { GetForecast } from '../../contracts/forecast.ts'
+import * as forecast from './controllers/forecast.controller.ts'
+import * as forecastReports from './controllers/forecast-reports.controller.ts'
+import * as mrp from './controllers/mrp.controller.ts'
+import * as mrpSuggestions from './controllers/mrp-suggestions.controller.ts'
+import { GetMrpRun } from '../../contracts/mrp.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -24,6 +33,10 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'routings.index': { mine: true },
   'boms.index': { mine: true, open: true },
   'work-orders.index': { mine: true, open: true },
+  'planning-rules.index': { mine: true },
+  'forecasts.index': { mine: true },
+  'mrp-runs.index': {},
+  'mrp-suggestions.index': {},
   // atlas:lists
 }
 
@@ -33,6 +46,9 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'routings.show': { type: 'manufacturing.routing', read: GetRouting, edit: 'manufacturing.routing.update' },
   'boms.show': { type: 'manufacturing.bom', read: GetBom, edit: 'manufacturing.bom.update', timeline: GetBomTimeline },
   'work-orders.show': { type: 'manufacturing.work-order', read: GetWorkOrder, edit: 'manufacturing.work-order.update', timeline: GetWorkOrderTimeline },
+  'planning-rules.show': { type: 'manufacturing.planning-rule', read: GetPlanningRule, edit: 'manufacturing.planning-rule.update' },
+  'forecasts.show': { type: 'manufacturing.forecast', read: GetForecast, edit: 'manufacturing.forecast.update' },
+  'mrp-runs.show': { type: 'manufacturing.mrp-run', read: GetMrpRun, edit: 'manufacturing.mrp.run' },
   // atlas:records
 }
 
@@ -99,6 +115,33 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/work-orders/:id/consume', 'work-orders.consume', p('manufacturing.shopfloor.operate'), shopfloor.consume],
     ['POST', '/work-orders/:id/report-output', 'work-orders.report-output', p('manufacturing.shopfloor.operate'), shopfloor.reportOutput],
     ['POST', '/work-orders/:id/reserve', 'work-orders.reserve', p('manufacturing.shopfloor.operate'), shopfloor.reserve],
+    ['GET', '/planning-rules', 'planning-rules.index', p('manufacturing.planning-rule.read'), planningRule.index],
+    ['GET', '/planning-rules/new', 'planning-rules.new', p('manufacturing.planning-rule.create'), planningRule.create],
+    ['GET', '/planning-rules/export', 'planning-rules.export', p('manufacturing.planning-rule.export'), planningRuleReports.exportAll],
+    ['POST', '/planning-rules', 'planning-rules.store', p('manufacturing.planning-rule.create'), planningRule.store],
+    ['GET', '/planning-rules/:id', 'planning-rules.show', p('manufacturing.planning-rule.read'), planningRule.show],
+    ['POST', '/planning-rules/:id', 'planning-rules.update', p('manufacturing.planning-rule.update'), planningRule.update],
+    ['GET', '/planning-rules/:id/delete', 'planning-rules.delete', p('manufacturing.planning-rule.delete'), planningRule.confirmDelete],
+    ['POST', '/planning-rules/:id/delete', 'planning-rules.destroy', p('manufacturing.planning-rule.delete'), planningRule.destroy],
+    ['GET', '/forecasts', 'forecasts.index', p('manufacturing.forecast.read'), forecast.index],
+    ['GET', '/forecasts/new', 'forecasts.new', p('manufacturing.forecast.create'), forecast.create],
+    ['GET', '/forecasts/export', 'forecasts.export', p('manufacturing.forecast.export'), forecastReports.exportAll],
+    ['POST', '/forecasts', 'forecasts.store', p('manufacturing.forecast.create'), forecast.store],
+    ['GET', '/forecasts/:id', 'forecasts.show', p('manufacturing.forecast.read'), forecast.show],
+    ['POST', '/forecasts/:id', 'forecasts.update', p('manufacturing.forecast.update'), forecast.update],
+    ['GET', '/forecasts/:id/delete', 'forecasts.delete', p('manufacturing.forecast.delete'), forecast.confirmDelete],
+    ['POST', '/forecasts/:id/delete', 'forecasts.destroy', p('manufacturing.forecast.delete'), forecast.destroy],
+    ['GET', '/mrp-runs', 'mrp-runs.index', p('manufacturing.mrp.read'), mrp.index],
+    ['POST', '/mrp-runs', 'mrp-runs.run', p('manufacturing.mrp.run'), mrp.run],
+    ['GET', '/mrp-runs/:id', 'mrp-runs.show', p('manufacturing.mrp.read'), mrp.show],
+    ['GET', '/mrp-profile', 'mrp-profile.show', p('manufacturing.mrp.read'), mrp.profile],
+    ['GET', '/mrp-suggestions', 'mrp-suggestions.index', p('manufacturing.mrp.read'), mrpSuggestions.index],
+    ['POST', '/mrp-suggestions/accept', 'mrp-suggestions.accept-selected', p('manufacturing.mrp.accept'), mrpSuggestions.decide('accept')],
+    ['POST', '/mrp-suggestions/ignore', 'mrp-suggestions.ignore-selected', p('manufacturing.mrp.accept'), mrpSuggestions.decide('ignore')],
+    ['GET', '/mrp-suggestions/:id', 'mrp-suggestions.show', p('manufacturing.mrp.read'), mrpSuggestions.show],
+    ['POST', '/mrp-suggestions/:id/accept', 'mrp-suggestions.accept', p('manufacturing.mrp.accept'), mrpSuggestions.accept],
+    ['POST', '/mrp-suggestions/:id/ignore', 'mrp-suggestions.ignore', p('manufacturing.mrp.accept'), mrpSuggestions.ignore],
+    ['POST', '/mrp-suggestions/:id/reopen', 'mrp-suggestions.reopen', p('manufacturing.mrp.accept'), mrpSuggestions.reopen],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

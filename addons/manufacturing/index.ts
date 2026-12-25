@@ -38,6 +38,19 @@ import { shopfloorCommandHandlers } from './application/shopfloor.ts'
 import { registerEvents } from './infrastructure/adapters/events.ts'
 import { products } from './infrastructure/adapters/products.ts'
 import { stock } from './infrastructure/adapters/stock.ts'
+import { planningRuleCommandHandlers, planningRuleQueryHandlers } from './application/planning-rule.ts'
+import { planningRuleRefs } from './infrastructure/adapters/planning-rule-refs.ts'
+import { planningRuleLinkQueryHandlers } from './application/planning-rule-links.ts'
+import { planningRuleLinks } from './infrastructure/adapters/planning-rule-links.ts'
+import { planningRuleReportQueryHandlers } from './application/planning-rule-reports.ts'
+import { forecastCommandHandlers, forecastQueryHandlers } from './application/forecast.ts'
+import { forecastRefs } from './infrastructure/adapters/forecast-refs.ts'
+import { forecastLinkQueryHandlers } from './application/forecast-links.ts'
+import { forecastLinks } from './infrastructure/adapters/forecast-links.ts'
+import { forecastReportQueryHandlers } from './application/forecast-reports.ts'
+import { MrpRunSequence, mrpJobs, mrpRunCommandHandlers } from './application/mrp.ts'
+import { mrpSuggestionCommandHandlers } from './application/mrp-suggestions.ts'
+import { mrpQueryHandlers } from './application/mrp-queries.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -65,6 +78,10 @@ export default defineModule({
       ...workOrderCommandHandlers(t.workOrders, workOrderRefs(t, bus), deps),
       ...shopfloorCommandHandlers(deps),
       ...makeToOrderCommandHandlers(deps),
+      ...planningRuleCommandHandlers(t.planningRules, planningRuleRefs(bus)),
+      ...forecastCommandHandlers(t.forecasts, t.forecastLines, forecastRefs(bus)),
+      ...mrpRunCommandHandlers(deps),
+      ...mrpSuggestionCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -84,6 +101,13 @@ export default defineModule({
       ...workOrderExtraQueryHandlers(t.workOrders),
       ...explodeQueryHandlers(deps),
       ...productionQueryHandlers(deps),
+      ...planningRuleQueryHandlers(t.planningRules),
+      ...planningRuleLinkQueryHandlers(planningRuleLinks(bus)),
+      ...planningRuleReportQueryHandlers(t.planningRules),
+      ...forecastQueryHandlers(t.forecasts, t.forecastLines),
+      ...forecastLinkQueryHandlers(forecastLinks(bus)),
+      ...forecastReportQueryHandlers(t.forecasts),
+      ...mrpQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -99,6 +123,11 @@ export default defineModule({
     ctx.events.publish.register({ event: WorkOrderDoneV1, validate: parseWorkOrderDoneV1 })
     ctx.customFields.target({ type: 'manufacturing.work-order', label: 'İş emri' })
     ctx.events.publish.register({ event: OperationDoneV1, validate: parseOperationDoneV1 })
+    ctx.sequences.define(MrpRunSequence)
+    // Gece planlaması 02:00'de (ATLAS_MRP_CRON ile değişir); şirket ayarında açılmadıysa çalışmaz.
+    const nightly = mrpJobs(process.env.ATLAS_MRP_CRON || '0 2 * * *')
+    ctx.jobs.register(nightly.job as never)
+    ctx.jobs.schedule(nightly.schedule)
     registerEvents(ctx.events.subscribe)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)

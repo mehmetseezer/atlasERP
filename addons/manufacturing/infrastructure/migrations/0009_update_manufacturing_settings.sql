@@ -1,0 +1,11 @@
+-- manufacturing · Üretim ayarları: yeni ayarlar (üreten: atlas make:settings --update)
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_horizon_days INTEGER NOT NULL DEFAULT 90;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_freeze_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_late_supply_days INTEGER NOT NULL DEFAULT 7;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_buy_lead_days INTEGER NOT NULL DEFAULT 7;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_produce_lead_days INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_safety_stock INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_actions INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_advance_margin INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_postpone_margin INTEGER NOT NULL DEFAULT 3;
+ALTER TABLE manufacturing_settings ADD COLUMN mrp_nightly INTEGER NOT NULL DEFAULT 0;

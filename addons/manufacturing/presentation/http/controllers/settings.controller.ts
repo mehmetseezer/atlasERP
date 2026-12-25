@@ -17,6 +17,16 @@ interface Values {
   overTolerance: string
   overheadRate: string
   makeToOrder: string
+  mrpHorizonDays: string
+  mrpFreezeDays: string
+  mrpLateSupplyDays: string
+  mrpBuyLeadDays: string
+  mrpProduceLeadDays: string
+  mrpSafetyStock: string
+  mrpActions: string
+  mrpAdvanceMargin: string
+  mrpPostponeMargin: string
+  mrpNightly: string
 }
 
 const valuesOf = (s: ManufacturingSettingsDto): Values => ({
@@ -25,6 +35,16 @@ const valuesOf = (s: ManufacturingSettingsDto): Values => ({
   overTolerance: s.overTolerance ?? '',
   overheadRate: s.overheadRate ?? '',
   makeToOrder: s.makeToOrder ?? '',
+  mrpHorizonDays: s.mrpHorizonDays === null ? '' : String(s.mrpHorizonDays),
+  mrpFreezeDays: s.mrpFreezeDays === null ? '' : String(s.mrpFreezeDays),
+  mrpLateSupplyDays: s.mrpLateSupplyDays === null ? '' : String(s.mrpLateSupplyDays),
+  mrpBuyLeadDays: s.mrpBuyLeadDays === null ? '' : String(s.mrpBuyLeadDays),
+  mrpProduceLeadDays: s.mrpProduceLeadDays === null ? '' : String(s.mrpProduceLeadDays),
+  mrpSafetyStock: s.mrpSafetyStock ? 'true' : '',
+  mrpActions: s.mrpActions ? 'true' : '',
+  mrpAdvanceMargin: s.mrpAdvanceMargin === null ? '' : String(s.mrpAdvanceMargin),
+  mrpPostponeMargin: s.mrpPostponeMargin === null ? '' : String(s.mrpPostponeMargin),
+  mrpNightly: s.mrpNightly ? 'true' : '',
 })
 
 async function page(
@@ -56,6 +76,16 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     overTolerance: str(ctx.body.overTolerance).trim(),
     overheadRate: str(ctx.body.overheadRate).trim(),
     makeToOrder: str(ctx.body.makeToOrder).trim(),
+    mrpHorizonDays: str(ctx.body.mrpHorizonDays).trim(),
+    mrpFreezeDays: str(ctx.body.mrpFreezeDays).trim(),
+    mrpLateSupplyDays: str(ctx.body.mrpLateSupplyDays).trim(),
+    mrpBuyLeadDays: str(ctx.body.mrpBuyLeadDays).trim(),
+    mrpProduceLeadDays: str(ctx.body.mrpProduceLeadDays).trim(),
+    mrpSafetyStock: flag(ctx.body.mrpSafetyStock) ? 'true' : '',
+    mrpActions: flag(ctx.body.mrpActions) ? 'true' : '',
+    mrpAdvanceMargin: str(ctx.body.mrpAdvanceMargin).trim(),
+    mrpPostponeMargin: str(ctx.body.mrpPostponeMargin).trim(),
+    mrpNightly: flag(ctx.body.mrpNightly) ? 'true' : '',
   }
   const version = Number(ctx.body.version)
   try {
@@ -65,6 +95,16 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       ...(v.overTolerance ? { overTolerance: v.overTolerance } : {}),
       ...(v.overheadRate ? { overheadRate: v.overheadRate } : {}),
       ...(v.makeToOrder ? { makeToOrder: v.makeToOrder as ManufacturingSettingsMakeToOrder } : {}),
+      ...(v.mrpHorizonDays ? { mrpHorizonDays: Number(v.mrpHorizonDays) } : {}),
+      ...(v.mrpFreezeDays ? { mrpFreezeDays: Number(v.mrpFreezeDays) } : {}),
+      ...(v.mrpLateSupplyDays ? { mrpLateSupplyDays: Number(v.mrpLateSupplyDays) } : {}),
+      ...(v.mrpBuyLeadDays ? { mrpBuyLeadDays: Number(v.mrpBuyLeadDays) } : {}),
+      ...(v.mrpProduceLeadDays ? { mrpProduceLeadDays: Number(v.mrpProduceLeadDays) } : {}),
+      mrpSafetyStock: v.mrpSafetyStock === 'true',
+      mrpActions: v.mrpActions === 'true',
+      ...(v.mrpAdvanceMargin ? { mrpAdvanceMargin: Number(v.mrpAdvanceMargin) } : {}),
+      ...(v.mrpPostponeMargin ? { mrpPostponeMargin: Number(v.mrpPostponeMargin) } : {}),
+      mrpNightly: v.mrpNightly === 'true',
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)
