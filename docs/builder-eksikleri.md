@@ -82,5 +82,14 @@ Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
 
 ## Mevzuat dayanağı
 
-Azalan bakiyelerde oranın normalin iki katı ve en çok %50 olması ile sınıfların örnek faydalı ömürleri resmi metinden
-doğrulanmadı. Ömürler TÜRMOB'un 2024 listesinden alındı; üst oran ayardan, ömür sınıftan değiştirilir.
+Aralık 2026'da resmi kaynaklarla karşılaştırıldı:
+
+- [VUK](https://www.mevzuat.gov.tr/MevzuatMetin/1.4.213.pdf) mükerrer 315: azalan bakiyelerde oran normalin iki katı, en
+  çok %50; son yıla kalan değer tamamen ayrılır. Yöntem bilanço esasına göre defter tutanlara açıktır; modül bunu denetlemez.
+- VUK 313: doğrudan gider yazma sınırı 2026 için 12.000 TL (588 sıra no.lu tebliğ).
+- VUK 320: binek otomobilde kıst amortisman; ay kesri tam sayılır, kalan tutar son yıla eklenir. Kiralama ya da işletme
+  amacıyla kullanılan otomobiller kapsam dışıdır.
+- Hazır sınıfların ömürleri GİB'in Aralık 2024 tarihli
+  [oran tablosuyla](https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2FAmortismanOranlariTablosu.pdf)
+  aynıdır. Sonraki değişiklik ayrıca aranmadı. Makinede ömür sektöre göre değişir (hazır değer 10 yıl), binada yapı türüne
+  göre (hazır değer beton, kargir ya da çelik).
