@@ -52,7 +52,7 @@ const demandKind = (f: PlanningFlow): Demand['kind'] => (f.kind === 'reservation
 
 export async function loadPlanning(deps: ProductionDeps, settings: ManufacturingSettingsDto, today: number): Promise<PlanningInput> {
   const { t } = deps
-  const products: Products = { find: memo((id) => deps.products.find(id)), decimals: memo((code) => deps.products.decimals(code)), convert: memo((...a) => deps.products.convert(...a)) }
+  const products: Products = { ...deps.products, find: memo((id) => deps.products.find(id)), decimals: memo((code) => deps.products.decimals(code)), convert: memo((...a) => deps.products.convert(...a)) }
   const [data, boms, bomLines, routingLines, centers, rules, orders] = [
     await deps.stock.planning(),
     await t.boms.find({}, { orderBy: [['is_default', 'desc'], ['updated_at', 'desc']] }),

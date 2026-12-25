@@ -1784,6 +1784,49 @@
         }
       }
     },
+    "schedule-board": {
+      "partial": "ui::components/schedule_board",
+      "file": "views/components/schedule_board.edge",
+      "label": "Schedule board",
+      "icon": "ti ti-calendar-time",
+      "category": "data",
+      "builder": false,
+      "slots": [],
+      "description": "Kaynak × gün çizelgesi, sürükle bırak",
+      "props": {
+        "id": {
+          "type": "string",
+          "default": "atlas-schedule-board"
+        },
+        "rowTitle": {
+          "type": "string",
+          "default": "Kaynak"
+        },
+        "days": {
+          "type": "array",
+          "shape": {
+            "date": "string",
+            "label": "string",
+            "isToday": "boolean"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "description": "Satırlar; cells gün sırasıyla",
+          "shape": {
+            "id": "string",
+            "label": "string",
+            "meta": "string",
+            "badge": "object",
+            "cells": "array"
+          }
+        },
+        "moveUrl": {
+          "type": "string",
+          "description": "Boşsa salt okunur"
+        }
+      }
+    },
     "gantt-timeline": {
       "partial": "ui::components/gantt_timeline",
       "file": "views/components/gantt_timeline.edge",

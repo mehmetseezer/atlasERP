@@ -91,11 +91,12 @@ export function productionQueryHandlers(deps: ProductionDeps) {
       const wo = await deps.t.workOrders.findOne({ id: input.id })
       if (!wo) throw new NotFoundError('İş emri bulunamadı.')
       const now = ctx.now().toISOString()
-      const [rows, operations, reports, centers, settings, product] = await Promise.all([
+      const [rows, operations, reports, centers, operators, settings, product] = await Promise.all([
         materialsOf(deps, wo.id),
         operationsOf(deps, wo.id),
         deps.t.woReports.find({ work_order_id: wo.id }, { orderBy: [['created_at', 'desc']] }),
         deps.t.workcenters.find({}),
+        deps.t.operators.find({}),
         loadSettings(deps.t.settings),
         named(wo.variant_id),
       ])
@@ -103,6 +104,7 @@ export function productionQueryHandlers(deps: ProductionDeps) {
       const names = new Map(await Promise.all([...new Set(rows.map((m) => m.variant_id))].map(async (id) => [id, await named(id)] as const)))
       const closed = wo.status === 'done' || wo.status === 'cancelled'
       return {
+        productName: product?.name ?? '',
         uomCode: product?.uomCode ?? '',
         tracking: product?.tracking ?? 'none',
         consumption: settings.consumption,
@@ -136,6 +138,7 @@ export function productionQueryHandlers(deps: ProductionDeps) {
             actualMinutes: format(workedMinutes(o, now), MINUTES),
             qtyDone: o.qty_done,
             qtyScrap: o.qty_scrap,
+            operatorName: operators.find((x) => x.id === o.operator_id)?.name ?? '',
           }
         }),
         reports: reports.map((e) => ({ date: e.date, qty: e.qty, scrap: e.scrap, lotNo: e.lot_no, transferNo: e.transfer_no, note: e.note })),

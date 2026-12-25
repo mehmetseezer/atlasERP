@@ -11,10 +11,12 @@
   "dependencies": {
     "required": {
       "base": "^1.0.0",
+      "contacts": "^1.0.0",
       "product": "^1.0.0",
       "stock": "^0.5.0"
     },
     "optional": {
+      "hr": ">=0.1.0 <2.0.0",
       "sales": ">=0.1.0 <2.0.0"
     }
   },
@@ -71,6 +73,10 @@
         "scope": "company"
       },
       {
+        "name": "manufacturing_op_plans",
+        "scope": "company"
+      },
+      {
         "name": "manufacturing_planning_rules",
         "scope": "company"
       },
@@ -92,6 +98,10 @@
       },
       {
         "name": "manufacturing_mrp_requirements",
+        "scope": "company"
+      },
+      {
+        "name": "manufacturing_operators",
         "scope": "company"
       }
     ]
@@ -162,6 +172,7 @@
     "manufacturing.work-order.cancel",
     "manufacturing.work-order.export",
     "manufacturing.work-order.report",
+    "manufacturing.work-order.schedule",
     "manufacturing.shopfloor.operate",
     "manufacturing.cost.read",
     "manufacturing.mrp.read",
@@ -176,6 +187,10 @@
     "manufacturing.forecast.create",
     "manufacturing.forecast.update",
     "manufacturing.forecast.delete",
-    "manufacturing.forecast.export"
+    "manufacturing.forecast.export",
+    "manufacturing.operator.read",
+    "manufacturing.operator.create",
+    "manufacturing.operator.update",
+    "manufacturing.operator.delete"
   ]
 }

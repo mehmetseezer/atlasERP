@@ -15,7 +15,9 @@ import * as workOrder from './controllers/work-order.controller.ts'
 import * as workOrderReports from './controllers/work-order-reports.controller.ts'
 import * as workOrderBoard from './controllers/work-order-board.controller.ts'
 import * as workOrderCalendar from './controllers/work-order-calendar.controller.ts'
+import * as planningBoard from './controllers/planning-board.controller.ts'
 import * as shopfloor from './controllers/shopfloor.controller.ts'
+import * as terminal from './controllers/shopfloor-terminal.controller.ts'
 import { GetPlanningRule } from '../../contracts/planning-rule.ts'
 import * as planningRule from './controllers/planning-rule.controller.ts'
 import * as planningRuleReports from './controllers/planning-rule-reports.controller.ts'
@@ -25,6 +27,8 @@ import * as forecastReports from './controllers/forecast-reports.controller.ts'
 import * as mrp from './controllers/mrp.controller.ts'
 import * as mrpSuggestions from './controllers/mrp-suggestions.controller.ts'
 import { GetMrpRun } from '../../contracts/mrp.ts'
+import { GetOperator } from '../../contracts/operator.ts'
+import * as operator from './controllers/operator.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -37,6 +41,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'forecasts.index': { mine: true },
   'mrp-runs.index': {},
   'mrp-suggestions.index': {},
+  'operators.index': { mine: true },
   // atlas:lists
 }
 
@@ -49,6 +54,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'planning-rules.show': { type: 'manufacturing.planning-rule', read: GetPlanningRule, edit: 'manufacturing.planning-rule.update' },
   'forecasts.show': { type: 'manufacturing.forecast', read: GetForecast, edit: 'manufacturing.forecast.update' },
   'mrp-runs.show': { type: 'manufacturing.mrp-run', read: GetMrpRun, edit: 'manufacturing.mrp.run' },
+  'operators.show': { type: 'manufacturing.operator', read: GetOperator, edit: 'manufacturing.operator.update' },
   // atlas:records
 }
 
@@ -115,6 +121,15 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/work-orders/:id/consume', 'work-orders.consume', p('manufacturing.shopfloor.operate'), shopfloor.consume],
     ['POST', '/work-orders/:id/report-output', 'work-orders.report-output', p('manufacturing.shopfloor.operate'), shopfloor.reportOutput],
     ['POST', '/work-orders/:id/reserve', 'work-orders.reserve', p('manufacturing.shopfloor.operate'), shopfloor.reserve],
+    ['GET', '/shopfloor', 'shopfloor.show', p('manufacturing.shopfloor.operate'), terminal.list],
+    ['POST', '/shopfloor/scan', 'shopfloor.scan', p('manufacturing.shopfloor.operate'), terminal.scan],
+    ['GET', '/shopfloor/:id', 'shopfloor.job', p('manufacturing.shopfloor.operate'), terminal.job],
+    ['POST', '/shopfloor/:id/operation', 'shopfloor.operation', p('manufacturing.shopfloor.operate'), terminal.act(shopfloor.operationCommand)],
+    ['POST', '/shopfloor/:id/consume', 'shopfloor.consume', p('manufacturing.shopfloor.operate'), terminal.act(shopfloor.consumeCommand)],
+    ['POST', '/shopfloor/:id/report-output', 'shopfloor.report-output', p('manufacturing.shopfloor.operate'), terminal.act(shopfloor.reportCommand)],
+    ['GET', '/planning-board', 'planning-board.show', p('manufacturing.work-order.read'), planningBoard.show],
+    ['POST', '/planning-board/move', 'planning-board.move', p('manufacturing.work-order.schedule'), planningBoard.move],
+    ['POST', '/planning-board', 'planning-board.plan', p('manufacturing.work-order.schedule'), planningBoard.plan],
     ['GET', '/planning-rules', 'planning-rules.index', p('manufacturing.planning-rule.read'), planningRule.index],
     ['GET', '/planning-rules/new', 'planning-rules.new', p('manufacturing.planning-rule.create'), planningRule.create],
     ['GET', '/planning-rules/export', 'planning-rules.export', p('manufacturing.planning-rule.export'), planningRuleReports.exportAll],
@@ -142,6 +157,13 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/mrp-suggestions/:id/accept', 'mrp-suggestions.accept', p('manufacturing.mrp.accept'), mrpSuggestions.accept],
     ['POST', '/mrp-suggestions/:id/ignore', 'mrp-suggestions.ignore', p('manufacturing.mrp.accept'), mrpSuggestions.ignore],
     ['POST', '/mrp-suggestions/:id/reopen', 'mrp-suggestions.reopen', p('manufacturing.mrp.accept'), mrpSuggestions.reopen],
+    ['GET', '/operators', 'operators.index', p('manufacturing.operator.read'), operator.index],
+    ['GET', '/operators/new', 'operators.new', p('manufacturing.operator.create'), operator.create],
+    ['POST', '/operators', 'operators.store', p('manufacturing.operator.create'), operator.store],
+    ['GET', '/operators/:id', 'operators.show', p('manufacturing.operator.read'), operator.show],
+    ['POST', '/operators/:id', 'operators.update', p('manufacturing.operator.update'), operator.update],
+    ['GET', '/operators/:id/delete', 'operators.delete', p('manufacturing.operator.delete'), operator.confirmDelete],
+    ['POST', '/operators/:id/delete', 'operators.destroy', p('manufacturing.operator.delete'), operator.destroy],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

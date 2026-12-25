@@ -43,9 +43,14 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_SERIALS = 1000
 
 type Ref = { id: string; version: number }
-type OperationRef = Ref & { operationId: string }
+type OperationRef = Ref & { operationId: string; operatorId?: string }
 
 const readRef = (r: InputReader): Ref => ({ id: r.text('id', { required: true, pattern: ID }) ?? '', version: r.int('version', { required: true, min: 1 }) ?? 0 })
+
+const readOperator = (r: InputReader): { operatorId?: string } => {
+  const operatorId = r.text('operatorId', { pattern: ID })
+  return operatorId ? { operatorId } : {}
+}
 
 /** Sıfır ya da büyük miktar; boşsa undefined */
 function readQty(r: InputReader, key: string, required = false): string | undefined {
@@ -60,6 +65,10 @@ async function assertUnit(deps: ProductionDeps, uomCode: string, values: Readonl
   const step = 10n ** BigInt(Math.max(0, QTY - decimals))
   const wrong = values.filter((v) => v.qty % step !== 0n)
   if (wrong.length) throw new ValidationError('Geçersiz girdi', wrong.map((v) => ({ path: v.path, message: decimals ? `en çok ${decimals} ondalık` : 'tam sayı olmalı' })))
+}
+
+async function assertOperator(deps: ProductionDeps, operatorId: string | undefined): Promise<void> {
+  if (operatorId && (await deps.t.operators.findOne({ id: operatorId }))?.active !== 1) throw new ValidationError('Operatör bulunamadı ya da etkin değil; kartı yeniden okutun.', [])
 }
 
 /** İş emrini kilitler ve sürümünü denetler; serbest iş emri ilk işlemde üretime geçer. */
@@ -96,22 +105,23 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
     access: OPERATE,
     validate(input) {
       const r = new InputReader(input)
-      const value = { ...readRef(r), operationId: r.text('operationId', { required: true, pattern: ID }) ?? '', ...extra(r) } as I
+      const value = { ...readRef(r), operationId: r.text('operationId', { required: true, pattern: ID }) ?? '', ...readOperator(r), ...extra(r) } as I
       r.done()
       return value
     },
     async handle(input, ctx) {
       const found = await pick(input)
+      await assertOperator(deps, input.operatorId)
       await run(ctx, input, found)
       return toWorkOrder(await writeWorkOrder(deps, ctx, found.wo, input.version, await begin(deps, ctx, found.wo)))
     },
   })
 
-  const startOp = operation<OperationRef>(StartOperation, () => ({}), async (ctx, _input, { op, all }) => {
+  const startOp = operation<OperationRef>(StartOperation, () => ({}), async (ctx, input, { op, all }) => {
     if (op.status === 'in_progress' || op.status === 'done') throw new DomainError(`"${op.name}" operasyonu başlatılamaz (şu an: ${LABELS[op.status]}).`)
     await assertTurn(op, all)
     const now = ctx.now().toISOString()
-    await deps.t.woOperations.update({ id: op.id }, { status: 'in_progress', started_at: op.started_at ?? now, running_since: now, operator_user_id: ctx.principal?.userId ?? null })
+    await deps.t.woOperations.update({ id: op.id }, { status: 'in_progress', started_at: op.started_at ?? now, running_since: now, operator_user_id: ctx.principal?.userId ?? null, operator_id: input.operatorId ?? null })
   })
 
   const pauseOp = operation<OperationRef>(PauseOperation, () => ({}), async (ctx, _input, { op }) => {
@@ -137,7 +147,7 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
       const product = await deps.products.find(wo.variant_id)
       if (product) await assertUnit(deps, product.uomCode, [{ path: 'qtyDone', qty: done }, { path: 'qtyScrap', qty: scrap }])
       await backflush(deps, ctx, wo, done + scrap, (m) => m.operation_no === op.sequence)
-      await closeOperation(deps, ctx, wo, op, done, scrap, workedMinutes(op, ctx.now().toISOString()))
+      await closeOperation(deps, ctx, wo, op, done, scrap, workedMinutes(op, ctx.now().toISOString()), input.operatorId ?? op.operator_id)
     }
   )
 
@@ -224,18 +234,20 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
       const serials = r.list('serials').map((x) => x.trim()).filter(Boolean)
       if (serials.length > MAX_SERIALS) r.issues.push({ path: 'serials', message: `en çok ${MAX_SERIALS} seri numarası girilir` })
       const note = r.text('note', { max: 300 })
+      const operator = readOperator(r)
       r.done()
-      return { ...ref, qty, ...(scrap ? { scrap } : {}), ...(date ? { date } : {}), ...(lotNo ? { lotNo } : {}), ...(serials.length ? { serials } : {}), ...(note ? { note } : {}) }
+      return { ...ref, ...operator, qty, ...(scrap ? { scrap } : {}), ...(date ? { date } : {}), ...(lotNo ? { lotNo } : {}), ...(serials.length ? { serials } : {}), ...(note ? { note } : {}) }
     },
     async handle(input, ctx) {
       const wo = await lock(deps, input)
+      await assertOperator(deps, input.operatorId)
       const qty = parse(input.qty, QTY)
       const scrap = parse(input.scrap ?? '0', QTY)
       const product = await deps.products.find(wo.variant_id)
       if (product) await assertUnit(deps, product.uomCode, [{ path: 'qty', qty }, { path: 'scrap', qty: scrap }])
       const date = input.date ?? localDate(ctx.now())
       if (date > localDate(ctx.now())) throw new ValidationError('Geçersiz girdi', [{ path: 'date', message: 'ileri tarihli bildirim yapılamaz' }])
-      const change = await report(deps, ctx, wo, { qty, scrap, date, lotNo: input.lotNo ?? '', serials: input.serials ?? [], note: input.note ?? '' })
+      const change = await report(deps, ctx, wo, { qty, scrap, date, lotNo: input.lotNo ?? '', serials: input.serials ?? [], note: input.note ?? '', operatorId: input.operatorId ?? null })
       let after = await writeWorkOrder(deps, ctx, wo, input.version, { ...(await begin(deps, ctx, wo)), ...change })
       if (await isFinished(deps, after)) after = await finish(ctx, after, date)
       // Yarı mamul başka iş emrinin malzemesi olabilir.

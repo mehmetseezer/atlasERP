@@ -37,6 +37,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('manufacturing.work-order.cancel', { label: 'İş emri: İptal et' })
   permissions.define('manufacturing.work-order.export', { label: 'İş emirleri kayıtlarını dışa aktar (CSV)' })
   permissions.define('manufacturing.work-order.report', { label: 'İş emirleri raporlarını görüntüle' })
+  permissions.define('manufacturing.work-order.schedule', { label: 'Planlama tahtasında operasyonu güne ve iş merkezine yerleştir' })
   permissions.define('manufacturing.shopfloor.operate', { label: 'Operasyon başlat ve bitir, malzeme tüketimi ve üretim bildir' })
   permissions.define('manufacturing.cost.read', { label: 'İş emri maliyetini görüntüle' })
   permissions.define('manufacturing.planning-rule.read', { label: 'Planlama kuralları kayıtlarını görüntüle' })
@@ -52,5 +53,9 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('manufacturing.mrp.read', { label: 'İhtiyaç planlaması sonuçlarını ve önerileri görüntüle' })
   permissions.define('manufacturing.mrp.run', { label: 'İhtiyaç planlamasını çalıştır' })
   permissions.define('manufacturing.mrp.accept', { label: 'Planlama önerisini kabul et ya da yok say' })
+  permissions.define('manufacturing.operator.read', { label: 'Operatörler kayıtlarını görüntüle' })
+  permissions.define('manufacturing.operator.create', { label: 'Yeni operatör kaydı aç' })
+  permissions.define('manufacturing.operator.update', { label: 'Operatör kaydını düzenle' })
+  permissions.define('manufacturing.operator.delete', { label: 'Operatör kaydını sil' })
   // atlas:permissions
 }

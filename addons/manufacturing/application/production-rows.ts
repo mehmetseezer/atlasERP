@@ -33,6 +33,7 @@ export type WoOperationRow = {
   started_at: string | null
   finished_at: string | null
   operator_user_id: string | null
+  operator_id: string | null
 }
 export type WoReportRow = {
   id: string
@@ -45,5 +46,6 @@ export type WoReportRow = {
   transfer_no: string
   note: string
   user_id: string | null
+  operator_id: string | null
   created_at: string
 }

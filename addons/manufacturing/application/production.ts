@@ -27,7 +27,7 @@ export const operationsOf = (deps: ProductionDeps, id: string) => deps.t.woOpera
 
 export const missingOf = (m: WoMaterialRow): bigint => (m.is_stocked === 1 ? max(qty(m.qty_required) - qty(m.qty_consumed) - qty(m.qty_reserved), 0n) : 0n)
 
-export const planOf = (op: WoOperationRow, output: bigint) => standardMinutes({ setup: op.setup_minutes, run: op.run_minutes, efficiency: op.efficiency }, output)
+export const planOf = (op: Pick<WoOperationRow, 'setup_minutes' | 'run_minutes' | 'efficiency'>, output: bigint) => standardMinutes({ setup: op.setup_minutes, run: op.run_minutes, efficiency: op.efficiency }, output)
 
 /** Eksik malzemeyi rezerve etmeyi dener; yeni rezerve edilen miktar varsa true */
 export async function reserveMissing(deps: ProductionDeps, wo: WorkOrderRow): Promise<boolean> {
@@ -85,9 +85,11 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
 
   const steps = wo.routing_id ? await deps.t.routingLines.find({ routing_id: wo.routing_id }, { orderBy: [['sequence', 'asc']] }) : []
   const centers = new Map((await deps.t.workcenters.find({})).map((w) => [w.id, w]))
+  // Planlama tahtasında seçilen iş merkezi rotadakinin yerine geçer.
+  const chosen = new Map((await deps.t.opPlans.find({ work_order_id: wo.id })).map((p) => [p.sequence, p.workcenter_id]))
   let operation = 0n
   for (const step of steps) {
-    const center = centers.get(step.workcenter_id)!
+    const center = centers.get(chosen.get(step.sequence) ?? step.workcenter_id)!
     const row: WoOperationRow = {
       id: ctx.newId(),
       ...base,
@@ -107,6 +109,7 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
       started_at: null,
       finished_at: null,
       operator_user_id: null,
+      operator_id: null,
     }
     operation += operationCost(planOf(row, planned), row.cost_per_hour)
     await deps.t.woOperations.insert(row)
@@ -167,7 +170,7 @@ export async function backflush(
 }
 
 /** Operasyonu kapatır, olayını yayımlar ve sıradakini hazır yapar. */
-export async function closeOperation(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow, op: WoOperationRow, done: bigint, scrap: bigint, minutes: bigint): Promise<void> {
+export async function closeOperation(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow, op: WoOperationRow, done: bigint, scrap: bigint, minutes: bigint, operatorId = op.operator_id): Promise<void> {
   const now = ctx.now().toISOString()
   await deps.t.woOperations.update(
     { id: op.id },
@@ -180,6 +183,7 @@ export async function closeOperation(deps: ProductionDeps, ctx: HandlerContext, 
       started_at: op.started_at ?? now,
       finished_at: now,
       operator_user_id: ctx.principal?.userId ?? null,
+      operator_id: operatorId,
     }
   )
   const next = (await operationsOf(deps, wo.id)).find((o) => o.status !== 'done')
@@ -202,7 +206,7 @@ export async function closeOperation(deps: ProductionDeps, ctx: HandlerContext, 
 }
 
 /** O ana kadar çalışılan süre */
-export const workedMinutes = (op: WoOperationRow, now: string): bigint =>
+export const workedMinutes = (op: Pick<WoOperationRow, 'duration_minutes' | 'running_since'>, now: string): bigint =>
   parse(op.duration_minutes, MINUTES) + (op.running_since ? elapsedMinutes(op.running_since, now) : 0n)
 
 /** Süren operasyonları durdurur (iş emri bekletilince). */
@@ -269,6 +273,7 @@ export interface ProductionReport {
   readonly lotNo: string
   readonly serials: readonly string[]
   readonly note: string
+  readonly operatorId: string | null
 }
 
 /** Üretim bildirimi (iş kuralı 5): malzeme düşülür, mamul standart maliyetle stoka girer. */
@@ -313,6 +318,7 @@ export async function report(deps: ProductionDeps, ctx: HandlerContext, wo: Work
     transfer_no: transferNo,
     note: input.note,
     user_id: ctx.principal?.userId ?? null,
+    operator_id: input.operatorId,
     created_at: ctx.now().toISOString(),
   })
   return { qty_produced: format(produced, QTY), qty_scrapped: format(scrapped, QTY) }

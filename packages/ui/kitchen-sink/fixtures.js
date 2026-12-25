@@ -152,6 +152,26 @@ export function kitchenSinkFixtures() {
       },
       { id: 'won', title: 'Kazanıldı', dotHex: '#107c10', totalLabel: '0 kayıt', items: [] },
     ],
+    scheduleBoard: {
+      rowTitle: 'İş merkezi',
+      days: [
+        { date: '2026-12-14', label: '14 Ara Pzt', isToday: true },
+        { date: '2026-12-15', label: '15 Ara Sal' },
+        { date: '2026-12-16', label: '16 Ara Çar' },
+      ],
+      rows: [
+        {
+          id: 'torna',
+          label: 'Torna',
+          meta: '8 sa/gün',
+          cells: [
+            { date: '2026-12-14', load: '9,5 / 8 sa', level: 'over', items: [{ id: '1:10', title: 'IE-0001', subtitle: '10 Tornalama', href: '#', movable: true, pinned: true, warnings: ['Malzeme eksik'] }] },
+            { date: '2026-12-15', load: '2 / 8 sa', items: [{ id: '1:10', title: 'IE-0001', subtitle: '10 Tornalama', href: '#', continued: true, warnings: [] }] },
+            { date: '2026-12-16', load: '', level: 'off', items: [] },
+          ],
+        },
+      ],
+    },
     calendar: {
       month: '2026-12',
       days: Array.from({ length: 35 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10)),

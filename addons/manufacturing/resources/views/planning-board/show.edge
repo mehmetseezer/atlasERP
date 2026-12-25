@@ -1,0 +1,47 @@
+{{-- Üretim · Planlama tahtası --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Planlama tahtası', active: true }],
+    groups: [
+      { caption: 'Tarih', items: [{ text: 'Önceki', icon: 'ti ti-chevron-left', href: links.previous }, { text: 'Bugün', icon: 'ti ti-calendar', href: links.today }, { text: 'Sonraki', icon: 'ti ti-chevron-right', href: links.next }] },
+      { caption: 'Görünüm', items: links.ranges }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Planlama tahtası', breadcrumbs: [{ label: 'Üretim' }, { label: 'Planlama' }, { label: 'Planlama tahtası' }] })
+  @include('manufacturing::partials/_messages')
+  @if(!holidaysKnown)
+    @!component('ui::components/alert', { variant: 'info', message: 'Resmî tatiller hesaba katılmadı: İK modülü kurulu değil ya da tatilleri görme izniniz yok.' })
+  @end
+  @if(plan)
+    <form id="plan" method="POST" action="{{ plan.action }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="item" value="{{ plan.item }}" />
+      @component('ui::components/field_group', { title: plan.title })
+        @!component('ui::components/datepicker', { name: 'startDate', label: 'Başlangıç günü', value: plan.startDate, error: failure && failure.fields.startDate, hint: 'Önceki operasyon bitmeden başlamaz; gerekirse ileri kayar.' })
+        @!component('ui::components/select', { name: 'workcenterId', label: 'İş merkezi', value: plan.workcenterId, options: plan.workcenters })
+        <div style="display: flex; gap: 8px">
+          @!component('ui::components/button', { type: 'submit', text: 'Planla', attributes: { name: 'action', value: 'pin' } })
+          @if(plan.pinned)
+            @!component('ui::components/button', { type: 'submit', variant: 'secondary', text: 'Sabit günü kaldır', attributes: { name: 'action', value: 'unpin' } })
+          @end
+          @!component('ui::components/button', { variant: 'subtle', text: 'Vazgeç', href: links.close })
+        </div>
+      @end
+    </form>
+  @end
+  @if(rows.length)
+    @!component('ui::components/schedule_board', { id: 'planning-board', rowTitle: 'İş merkezi', days: days, rows: rows, moveUrl: links.move })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-time', title: 'İş merkezi yok', description: 'Tahta, iş merkezi tanımlanınca dolar.' })
+  @end
+  @if(undated.length)
+    @component('ui::components/accordion', { title: 'Tarihi olmayan iş emirleri', open: true })
+      <p class="ax-muted" style="margin: 0 0 8px">Planlanan başlangıç ya da termin girilince tahtaya yerleşir.</p>
+      <ul>
+        @each(o in undated)
+          <li><a href="{{ o.href }}">{{ o.number }}</a> {{ o.product }}</li>
+        @end
+      </ul>
+    @end
+  @end
+@end

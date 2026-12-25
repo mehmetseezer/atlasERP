@@ -7,6 +7,12 @@ export type WorkcenterRow = {
   capacity_hours: string
   efficiency: string
   cost_per_hour: string
+  /** five | six | seven: haftada kaç gün çalışır (pazartesiden başlayarak) */
+  work_week: string
+  /** Doluysa fason: operasyonu bu cari yapar */
+  supplier_id: string | null
+  /** Fasonda işin geri dönüş süresi */
+  lead_days: number | null
   down_reason: string
   notes: string
   status: string

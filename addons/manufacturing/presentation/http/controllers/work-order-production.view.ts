@@ -8,7 +8,7 @@ const money = (v: string, digits = 2) => Number(v).toLocaleString('tr-TR', { min
 const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const minutes = (v: string) => `${num(v, 1)} dk`
 
-const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = {
+export const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = {
   pending: { text: 'Sırada', variant: 'neutral' },
   ready: { text: 'Hazır', variant: 'info' },
   in_progress: { text: 'Sürüyor', variant: 'info' },
@@ -37,6 +37,7 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
     working,
     preview: p.preview,
     uomCode: p.uomCode,
+    productName: p.productName,
     tracking: p.tracking,
     missing,
     consumptionHint:

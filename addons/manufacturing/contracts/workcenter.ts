@@ -1,6 +1,14 @@
 /** İş merkezleri sözleşmeleri (üreten: atlas make:entity). */
 import { defineCommand, definePanelSlot, defineQuery, type StateTone, type CustomFieldDefinition, type CustomFieldValues, type PageRequest, type PageResult } from '@atlas/sdk'
 
+/** Çalışma haftası seçenekleri */
+export const WorkcenterWorkWeekOptions = [
+  { value: 'five', label: 'Pazartesi - Cuma' },
+  { value: 'six', label: 'Pazartesi - Cumartesi' },
+  { value: 'seven', label: 'Her gün' },
+] as const
+export type WorkcenterWorkWeek = (typeof WorkcenterWorkWeekOptions)[number]['value']
+
 export interface WorkcenterDto {
   readonly id: string
   readonly code: string
@@ -8,6 +16,9 @@ export interface WorkcenterDto {
   readonly capacityHours: string
   readonly efficiency: string
   readonly costPerHour: string
+  readonly workWeek: WorkcenterWorkWeek
+  readonly supplierId: string | null
+  readonly leadDays: number | null
   readonly downReason: string
   readonly notes: string
   readonly status: WorkcenterStatus
@@ -22,6 +33,10 @@ export interface WorkcenterInput {
   readonly capacityHours: string
   readonly efficiency: string
   readonly costPerHour: string
+  /** Boşsa pazartesi - cuma */
+  readonly workWeek?: WorkcenterWorkWeek
+  readonly supplierId?: string
+  readonly leadDays?: number
   readonly downReason?: string
   readonly notes?: string
   /** Özel alanlar: alan kodu → değer; verilirse zorunlu olanların hepsi denetlenir */
@@ -92,6 +107,11 @@ export const UpWorkcenter = defineCommand<{ readonly id: string; readonly versio
 export const CloseWorkcenter = defineCommand<{ readonly id: string; readonly version: number }, WorkcenterDto>(
   'manufacturing.close-workcenter.v1'
 )
+/** İzin: manufacturing.workcenter.read. Başka modüldeki bağlı kayıtların seçim listesi. */
+export const ListWorkcenterLinkChoices = defineQuery<
+  { readonly source: 'contactsPartner' },
+  Array<{ readonly value: string; readonly label: string }>
+>('manufacturing.list-workcenter-link-choices.v1')
 /** İş merkezi ekranında başka modüllerin paneli. */
 export const WorkcenterPanel = definePanelSlot<{ readonly workcenterId: string; readonly status: string }>(
   'manufacturing.workcenter-panel'

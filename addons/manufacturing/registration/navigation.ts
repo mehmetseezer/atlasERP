@@ -30,6 +30,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         icon: 'ti ti-calendar-stats',
         route: 'workspace.index',
         children: [
+          item('planning-board', 'Planlama tahtası', 'calendar-time', 'planning-board.show', 'work-order.read'),
           item('mrp-runs', 'İhtiyaç planlaması', 'calendar-stats', 'mrp-runs.index', 'mrp.read'),
           item('mrp-suggestions', 'Planlama önerileri', 'bulb', 'mrp-suggestions.index', 'mrp.read'),
           item('mrp-profile', 'İhtiyaç profili', 'timeline', 'mrp-profile.show', 'mrp.read'),
@@ -42,6 +43,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         icon: 'ti ti-clipboard-check',
         route: 'workspace.index',
         children: [
+          item('shopfloor', 'Atölye ekranı', 'device-mobile', 'shopfloor.show', 'shopfloor.operate'),
           item('work-orders', 'İş emirleri', 'clipboard-check', 'work-orders.index', 'work-order.read'),
           item('work-orders-board', 'İş emri panosu', 'layout-kanban', 'work-orders.board', 'work-order.read'),
           item('work-orders-calendar', 'Üretim takvimi', 'calendar', 'work-orders.calendar', 'work-order.read'),
@@ -56,6 +58,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           item('boms', 'Ürün reçeteleri', 'hierarchy', 'boms.index', 'bom.read'),
           item('routings', 'Rotalar', 'flow', 'routings.index', 'routing.read'),
           item('workcenters', 'İş merkezleri', 'building-factory', 'workcenters.index', 'workcenter.read'),
+          item('operators', 'Operatörler', 'user-check', 'operators.index', 'operator.read'),
           // atlas:navigation
         ],
       },

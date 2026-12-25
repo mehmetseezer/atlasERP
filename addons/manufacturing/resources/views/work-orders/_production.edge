@@ -11,6 +11,7 @@
         <th scope="col" class="ax-num">Gerçekleşen</th>
         <th scope="col" class="ax-num">Biten</th>
         <th scope="col" class="ax-num">Fire</th>
+        <th scope="col">Operatör</th>
         @if(production.working)
           <th scope="col">İşlem</th>
         @end
@@ -32,6 +33,7 @@
           <td class="ax-num">{{ o.actual }}</td>
           <td class="ax-num">{{ o.done }}</td>
           <td class="ax-num">{{ o.scrap }}</td>
+          <td>{{ o.operatorName }}</td>
           @if(production.working)
             <td style="white-space: nowrap">
               @if(o.canStart || o.canFinish)

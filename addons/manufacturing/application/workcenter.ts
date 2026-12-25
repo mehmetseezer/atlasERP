@@ -30,6 +30,7 @@ import {
   CloseWorkcenter,
   WorkcenterMachine,
   type WorkcenterStatus,
+  type WorkcenterWorkWeek,
   type WorkcenterDto,
   type WorkcenterInput,
 } from '../contracts/index.ts'
@@ -56,6 +57,9 @@ export function toWorkcenter(r: WorkcenterRow): WorkcenterDto {
     capacityHours: r.capacity_hours,
     efficiency: r.efficiency,
     costPerHour: r.cost_per_hour,
+    workWeek: r.work_week as WorkcenterWorkWeek,
+    supplierId: r.supplier_id,
+    leadDays: r.lead_days,
     downReason: r.down_reason,
     notes: r.notes,
     status: r.status as WorkcenterStatus,
@@ -76,6 +80,9 @@ export function readWorkcenterInput(r: InputReader): WorkcenterInput {
   if (Number(capacityHours) < 0 || Number(capacityHours) > 24) r.issues.push({ path: 'capacityHours', message: '0 ile 24 arasında olmalı' })
   if (Number(efficiency) <= 0) r.issues.push({ path: 'efficiency', message: 'sıfırdan büyük olmalı' })
   if (Number(costPerHour) < 0) r.issues.push({ path: 'costPerHour', message: 'eksi olamaz' })
+  const workWeek = r.text('workWeek', { pattern: /^(five|six|seven)$/, patternMessage: 'listeden bir değer seçin' }) || 'five'
+  const supplierId = r.text('supplierId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
+  const leadDays = r.int('leadDays', { min: 0, max: 365 })
   const downReason = r.text('downReason', { max: 200 }) ?? ''
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
@@ -84,6 +91,9 @@ export function readWorkcenterInput(r: InputReader): WorkcenterInput {
     capacityHours: capacityHours as string,
     efficiency: efficiency as string,
     costPerHour: costPerHour as string,
+    workWeek: workWeek as WorkcenterWorkWeek,
+    ...(supplierId !== undefined ? { supplierId } : {}),
+    ...(leadDays !== undefined ? { leadDays } : {}),
     downReason,
     notes,
   }
@@ -95,6 +105,9 @@ const columnsOf = (input: WorkcenterInput) => ({
     capacity_hours: input.capacityHours,
     efficiency: input.efficiency,
     cost_per_hour: input.costPerHour,
+    work_week: input.workWeek ?? 'five',
+    supplier_id: input.supplierId ?? null,
+    lead_days: input.leadDays ?? null,
     down_reason: input.downReason ?? '',
     notes: input.notes ?? '',
 })
@@ -115,9 +128,31 @@ async function assertUnique(table: ScopedTable<WorkcenterRow>, value: string, se
     throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
 }
 
+/** Bağlı kaydı kimliğiyle bulur; composition root bağlar (infrastructure/adapters/workcenter-refs.ts). */
+export interface WorkcenterRefs {
+  supplierId(id: string): Promise<unknown>
+}
+
+/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
+async function assertRefs(refs: WorkcenterRefs, input: WorkcenterInput, before?: WorkcenterRow) {
+  const links = [
+    { path: 'supplierId', value: input.supplierId, old: before?.supplier_id, find: refs.supplierId },
+  ]
+  const issues: Array<{ path: string; message: string }> = []
+  for (const { path, value, old, find } of links) {
+    if (!value || value === old) continue
+    const found = await find(value).catch((error: unknown) => {
+      if (error instanceof NotFoundError) return undefined
+      throw error
+    })
+    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+  }
+  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+}
+
 /** Geçmişte görünen alan farkı */
 export const workcenterChanges = (before: WorkcenterRow, after: WorkcenterRow) =>
-  auditDiff({ ...toWorkcenter(before) }, { ...toWorkcenter(after) }, ['code', 'name', 'capacityHours', 'efficiency', 'costPerHour', 'downReason', 'notes', 'status'])
+  auditDiff({ ...toWorkcenter(before) }, { ...toWorkcenter(after) }, ['code', 'name', 'capacityHours', 'efficiency', 'costPerHour', 'workWeek', 'supplierId', 'leadDays', 'downReason', 'notes', 'status'])
 
 const statusLabel = (id: string) => WorkcenterMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -228,7 +263,7 @@ export function workcenterQueryHandlers(table: ScopedTable<WorkcenterRow>) {
   return [list, page, get]
 }
 
-export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, deps: ProductionDeps) {
+export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, refs: WorkcenterRefs, deps: ProductionDeps) {
   const create: CommandHandlerRegistration<WorkcenterInput, WorkcenterDto> = {
     command: CreateWorkcenter,
     access: CREATE,
@@ -240,6 +275,7 @@ export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, dep
     },
     async handle(input, ctx) {
       await assertUnique(table, input.code)
+      await assertRefs(refs, input)
       const now = ctx.now().toISOString()
       const row: WorkcenterRow = {
         id: ctx.newId(),
@@ -274,6 +310,7 @@ export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, dep
       if (!before) throw new NotFoundError('İş merkezi bulunamadı.')
       assertEditable(before)
       await assertUnique(table, input.code, before.id)
+      await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })

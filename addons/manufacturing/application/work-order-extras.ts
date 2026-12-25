@@ -17,6 +17,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'manufacturing.resume-work-order.v1': ['Devam et', 'ti ti-arrow-right'],
   'manufacturing.complete-work-order.v1': ['Tamamla', 'ti ti-arrow-right'],
   'manufacturing.cancel-work-order.v1': ['İptal et', 'ti ti-arrow-right'],
+  'manufacturing.schedule-operation.v1': ['Operasyon planlandı', 'ti ti-calendar'],
   'manufacturing.start-operation.v1': ['Operasyon başlatıldı', 'ti ti-tool'],
   'manufacturing.pause-operation.v1': ['Operasyon duraklatıldı', 'ti ti-player-pause'],
   'manufacturing.finish-operation.v1': ['Operasyon bitti', 'ti ti-check'],

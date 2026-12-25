@@ -52,6 +52,8 @@ export interface WorkOrderOperationDto {
   readonly actualMinutes: string
   readonly qtyDone: string
   readonly qtyScrap: string
+  /** Atölye ekranında kartıyla tanınan operatör; yoksa boş */
+  readonly operatorName: string
 }
 export interface WorkOrderReportEntryDto {
   readonly date: string
@@ -74,6 +76,8 @@ export interface WorkOrderCostDto {
   readonly final: boolean
 }
 export interface WorkOrderProductionDto {
+  /** Mamulün adı; ürünü görme izni yoksa boş */
+  readonly productName: string
   readonly uomCode: string
   readonly tracking: 'none' | 'lot' | 'serial'
   readonly consumption: 'backflush' | 'manual'
@@ -111,7 +115,11 @@ interface WorkOrderRef {
   /** İş emrinin sürümü */
   readonly version: number
 }
-type OperationRef = WorkOrderRef & { readonly operationId: string }
+/** Atölye ekranında kartıyla tanınan operatör (ADR-0018); boşsa işi yapan, oturumdaki kullanıcıdır */
+interface ByOperator {
+  readonly operatorId?: string
+}
+type OperationRef = WorkOrderRef & ByOperator & { readonly operationId: string }
 
 /** İzin: manufacturing.shopfloor.operate. İlk operasyon iş emrini üretime alır. */
 export const StartOperation = defineCommand<OperationRef, WorkOrderDto>('manufacturing.start-operation.v1')
@@ -135,7 +143,7 @@ export interface ConsumeWorkOrderMaterialsInput extends WorkOrderRef {
 /** İzin: manufacturing.shopfloor.operate. Malzemeyi elle tüketir. */
 export const ConsumeWorkOrderMaterials = defineCommand<ConsumeWorkOrderMaterialsInput, WorkOrderDto>('manufacturing.consume-work-order-materials.v1')
 
-export interface ReportProductionInput extends WorkOrderRef {
+export interface ReportProductionInput extends WorkOrderRef, ByOperator {
   readonly qty: string
   readonly scrap?: string
   /** Boşsa bugün */

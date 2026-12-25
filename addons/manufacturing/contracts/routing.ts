@@ -45,3 +45,8 @@ export const UpdateRouting = defineCommand<
 >('manufacturing.update-routing.v1')
 /** İzin: manufacturing.routing.delete */
 export const DeleteRouting = defineCommand<{ readonly id: string }, void>('manufacturing.delete-routing.v1')
+/** İzin: manufacturing.routing.read. Başka modüldeki bağlı kayıtların seçim listesi. */
+export const ListRoutingLinkChoices = defineQuery<
+  { readonly source: 'productVariant' },
+  Array<{ readonly value: string; readonly label: string }>
+>('manufacturing.list-routing-link-choices.v1')

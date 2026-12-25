@@ -1,4 +1,5 @@
 /** Üretimin başka modüllerden istedikleri; infrastructure/adapters/ bağlar. */
+import type { Holidays } from '../domain/schedule.ts'
 import type { ManufacturingTables } from './tables.ts'
 
 export interface ProductInfo {
@@ -14,6 +15,8 @@ export interface ProductInfo {
 export interface Products {
   /** Ürün yoksa undefined */
   find(variantId: string): Promise<ProductInfo | undefined>
+  /** Barkod tanımsızsa undefined */
+  findByBarcode(barcode: string): Promise<ProductInfo | undefined>
   /** Birimin ondalık basamağı */
   decimals(uomCode: string): Promise<number>
   /** Birimler arası çevrim tanımlı değilse hata verir */
@@ -82,8 +85,14 @@ export interface Stock {
   demand(source: SourceDocument): Promise<readonly Demand[]>
 }
 
+export interface Calendar {
+  /** `known: false` ise tatil bilgisi okunamadı */
+  holidays(): Promise<{ readonly known: boolean; readonly days: Holidays }>
+}
+
 export interface ProductionDeps {
   readonly t: ManufacturingTables
   readonly products: Products
   readonly stock: Stock
+  readonly calendar: Calendar
 }

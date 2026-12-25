@@ -16,6 +16,7 @@ const LINKS = [
   {
     title: 'Planlama',
     links: [
+      ['Planlama tahtası', 'planning-board.show', 'work-order.read'],
       ['İhtiyaç planlaması', 'mrp-runs.index', 'mrp.read'],
       ['Planlama önerileri', 'mrp-suggestions.index', 'mrp.read'],
       ['İhtiyaç profili', 'mrp-profile.show', 'mrp.read'],
@@ -23,8 +24,8 @@ const LINKS = [
       ['Planlama kuralları', 'planning-rules.index', 'planning-rule.read'],
     ],
   },
-  { title: 'Uygulama', links: [['İş emirleri', 'work-orders.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
-  { title: 'Ana veriler', links: [['Ürün reçeteleri', 'boms.index', 'bom.read'], ['Rotalar', 'routings.index', 'routing.read'], ['İş merkezleri', 'workcenters.index', 'workcenter.read']] },
+  { title: 'Uygulama', links: [['Atölye ekranı', 'shopfloor.show', 'shopfloor.operate'], ['İş emirleri', 'work-orders.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
+  { title: 'Ana veriler', links: [['Ürün reçeteleri', 'boms.index', 'bom.read'], ['Rotalar', 'routings.index', 'routing.read'], ['İş merkezleri', 'workcenters.index', 'workcenter.read'], ['Operatörler', 'operators.index', 'operator.read']] },
 ] as const
 
 async function productNames(ctx: HttpRequestContext): Promise<ReadonlyMap<string, string>> {

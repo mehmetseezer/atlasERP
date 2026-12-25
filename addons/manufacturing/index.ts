@@ -6,6 +6,9 @@ import { registerNavigation } from './registration/navigation.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { workcenterCommandHandlers, workcenterQueryHandlers } from './application/workcenter.ts'
+import { workcenterRefs } from './infrastructure/adapters/workcenter-refs.ts'
+import { workcenterLinkQueryHandlers } from './application/workcenter-links.ts'
+import { workcenterLinks } from './infrastructure/adapters/workcenter-links.ts'
 import { workcenterReportQueryHandlers } from './application/workcenter-reports.ts'
 import { WorkcenterPanel } from './contracts/workcenter.ts'
 import { WorkcenterDownV1, parseWorkcenterDownV1 } from './contracts/events/workcenter-down.v1.ts'
@@ -13,6 +16,8 @@ import { WorkcenterUpV1, parseWorkcenterUpV1 } from './contracts/events/workcent
 import { workcenterExtraQueryHandlers } from './application/workcenter-extras.ts'
 import { routingCommandHandlers, routingQueryHandlers } from './application/routing.ts'
 import { routingLineRefs } from './infrastructure/adapters/routing-line-refs.ts'
+import { routingLinkQueryHandlers } from './application/routing-links.ts'
+import { routingLinks } from './infrastructure/adapters/routing-links.ts'
 import { routingReportQueryHandlers } from './application/routing-reports.ts'
 import { bomCommandHandlers, bomQueryHandlers } from './application/bom.ts'
 import { bomRefs } from './infrastructure/adapters/bom-refs.ts'
@@ -35,7 +40,10 @@ import { explodeQueryHandlers } from './application/explode.ts'
 import { makeToOrderCommandHandlers } from './application/make-to-order.ts'
 import { productionQueryHandlers } from './application/production-queries.ts'
 import { shopfloorCommandHandlers } from './application/shopfloor.ts'
+import { shopfloorQueryHandlers } from './application/shopfloor-queries.ts'
 import { registerEvents } from './infrastructure/adapters/events.ts'
+import { calendar } from './infrastructure/adapters/calendar.ts'
+import { planningBoardCommandHandlers, planningBoardQueryHandlers } from './application/planning-board.ts'
 import { products } from './infrastructure/adapters/products.ts'
 import { stock } from './infrastructure/adapters/stock.ts'
 import { planningRuleCommandHandlers, planningRuleQueryHandlers } from './application/planning-rule.ts'
@@ -51,10 +59,12 @@ import { forecastReportQueryHandlers } from './application/forecast-reports.ts'
 import { MrpRunSequence, mrpJobs, mrpRunCommandHandlers } from './application/mrp.ts'
 import { mrpSuggestionCommandHandlers } from './application/mrp-suggestions.ts'
 import { mrpQueryHandlers } from './application/mrp-queries.ts'
+import { operatorCommandHandlers, operatorQueryHandlers } from './application/operator.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
 let commandBus: CommandBus | undefined
+let available: ((id: string) => boolean) | undefined
 
 export default defineModule({
   register(ctx) {
@@ -68,28 +78,32 @@ export default defineModule({
       if (!commandBus) throw new Error('manufacturing modülü henüz hazır değil')
       return commandBus
     }
-    const deps = { t, products: products(bus), stock: stock(bus, commandsOf) }
+    const deps = { t, products: products(bus), stock: stock(bus, commandsOf), calendar: calendar(bus, (id) => available?.(id) ?? false) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
-      ...workcenterCommandHandlers(t.workcenters, deps),
-      ...routingCommandHandlers(t.routings, t.routingLines, routingLineRefs(t)),
+      ...workcenterCommandHandlers(t.workcenters, workcenterRefs(bus), deps),
+      ...routingCommandHandlers(t.routings, t.routingLines, routingLineRefs(t, bus)),
       ...bomCommandHandlers(t.boms, t.bomLines, bomRefs(t, bus), bomLineRefs(bus), deps),
       ...workOrderCommandHandlers(t.workOrders, workOrderRefs(t, bus), deps),
       ...shopfloorCommandHandlers(deps),
+      ...planningBoardCommandHandlers(deps),
       ...makeToOrderCommandHandlers(deps),
       ...planningRuleCommandHandlers(t.planningRules, planningRuleRefs(bus)),
       ...forecastCommandHandlers(t.forecasts, t.forecastLines, forecastRefs(bus)),
       ...mrpRunCommandHandlers(deps),
       ...mrpSuggestionCommandHandlers(deps),
+      ...operatorCommandHandlers(t.operators),
       // atlas:commands
     ]
     const queries: unknown[] = [
       getSettings(t.settings),
       ...workcenterQueryHandlers(t.workcenters),
+      ...workcenterLinkQueryHandlers(workcenterLinks(bus)),
       ...workcenterReportQueryHandlers(t.workcenters),
       ...workcenterExtraQueryHandlers(t.workcenters),
       ...routingQueryHandlers(t.routings, t.routingLines),
+      ...routingLinkQueryHandlers(routingLinks(bus)),
       ...routingReportQueryHandlers(t.routings),
       ...bomQueryHandlers(t.boms, t.bomLines),
       ...bomLinkQueryHandlers(bomLinks(bus)),
@@ -101,6 +115,8 @@ export default defineModule({
       ...workOrderExtraQueryHandlers(t.workOrders),
       ...explodeQueryHandlers(deps),
       ...productionQueryHandlers(deps),
+      ...planningBoardQueryHandlers(deps),
+      ...shopfloorQueryHandlers(deps),
       ...planningRuleQueryHandlers(t.planningRules),
       ...planningRuleLinkQueryHandlers(planningRuleLinks(bus)),
       ...planningRuleReportQueryHandlers(t.planningRules),
@@ -108,6 +124,7 @@ export default defineModule({
       ...forecastLinkQueryHandlers(forecastLinks(bus)),
       ...forecastReportQueryHandlers(t.forecasts),
       ...mrpQueryHandlers(deps),
+      ...operatorQueryHandlers(t.operators),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -135,6 +152,7 @@ export default defineModule({
   boot(ctx) {
     queryBus = ctx.queries
     commandBus = ctx.commands
+    available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('manufacturing modülü hazır')
   },
 })
