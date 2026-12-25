@@ -18,6 +18,7 @@ import type {
   ReturnLineRow,
   ReturnRow,
   SettingsRow,
+  SubcontractRow,
   SupplierPriceRow,
   SupplierScoreRow,
 } from './rows.ts'
@@ -43,5 +44,6 @@ export interface PurchaseTables {
   agreements: ScopedTable<AgreementRow>
   agreementLines: ScopedTable<AgreementLineRow>
   reorderSuggestions: ScopedTable<ReorderSuggestionRow>
+  subcontracts: ScopedTable<SubcontractRow>
   // atlas:table-types
 }

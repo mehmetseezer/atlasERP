@@ -91,7 +91,7 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
 }
 
 /** Mal kabul tamamlandı olayı (tüketici bu adaptör üzerinden dinler). */
-export { ExpectedSupply, ReceiptDoneV1, ReorderSuggestedV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+export { ExpectedSupply, ReceiptDoneV1, ReorderSuggestedV1, SubcontractChangedV1, SubcontractService, parseSubcontractChangedV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
 
 /** stock.reorder-suggested.v1 (Modül Kitapçığı 15.3 ve Bölüm 20): iş emrinin eksik malzemesi ve kritik stok önerisi. */
 const REORDER_QTY = /^\d{1,12}(\.\d{1,3})?$/

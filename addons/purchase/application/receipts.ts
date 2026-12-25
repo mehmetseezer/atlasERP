@@ -205,8 +205,10 @@ export function receiptHooks(): OrderHooks {
       if (r.transferNo) await ctx.activity.note(ORDER_RESOURCE, o.id, `Mal kabul emri ${r.transferNo} açıldı.`)
       if (!r.skippedLineIds.length) return
       // Stoklu olmayan satırlar (hizmet, sarf) kabul adımı olmadan kabul edilmiş sayılır.
+      // Fason hizmet, iş fasondan teslim alındıkça kabul edilir (subcontracts.ts).
+      const subcontracted = new Set((await deps.t.subcontracts.find({ order_id: o.id })).map((s) => s.variant_id))
       const skipped = new Set(r.skippedLineIds)
-      for (const l of lines.filter((x) => skipped.has(x.id)))
+      for (const l of lines.filter((x) => skipped.has(x.id) && !subcontracted.has(x.variant_id)))
         await upsertMove(deps, ctx, {
           order_id: o.id,
           order_line_id: l.id,

@@ -454,7 +454,7 @@ async function markConfirmed(deps: PurchaseDeps, ctx: HandlerContext, id: string
   await hooks.confirmed?.(deps, ctx, { ...o, status: 'confirmed' }, lines)
 }
 
-async function notifyBuyer(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, title: string, body?: string) {
+export async function notifyBuyer(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, title: string, body?: string) {
   if (!o.buyer_user_id) return
   await ctx.notifications.notify([o.buyer_user_id], {
     kind: 'purchase.order-status',
@@ -663,6 +663,12 @@ export async function setDraftLineQty(
   })
   await writeLines(deps, ctx, o.id, built.lines)
   return true
+}
+
+/** Kaynağı ortadan kalkan taslağı iptal eder; onaya ya da tedarikçiye gitmediği için olayı ve stok adımı yoktur. */
+export async function cancelDraft(deps: PurchaseDeps, ctx: Ctx, o: OrderRow, reason: string): Promise<void> {
+  await deps.t.orders.updateVersioned({ id: o.id }, o.version, { status: 'cancelled', cancel_reason: reason, updated_at: ctx.now().toISOString() })
+  ctx.audit.resource(ORDER_RESOURCE, o.id, { status: { before: o.status, after: 'cancelled' }, reason: { after: reason } })
 }
 
 export function orderCommandHandlers(deps: PurchaseDeps, hooks: OrderHooks = {}) {

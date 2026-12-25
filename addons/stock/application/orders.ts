@@ -108,6 +108,7 @@ async function quarantineOf(deps: StockDeps, ctx: Ctx, w: WarehouseRow): Promise
     name: 'Karantina',
     usage: 'quarantine',
     system_key: 'quarantine',
+    partner_id: null,
     is_blocked: 0,
     barcode: '',
     is_active: 1,
@@ -265,9 +266,9 @@ export function orderCommandHandlers(deps: StockDeps) {
   return [delivery, receipt, cancel, reserveStock, releaseStock]
 }
 
-/** Kaynağın emre bağlanmamış rezervasyonlarını çözer (emre bağlı olanlar emirle yaşar). */
-async function releaseUnbound(deps: StockDeps, ctx: Ctx, source: SourceRef): Promise<number> {
-  const rows = (await deps.t.reservations.find({ source_type: source.type, source_id: source.id, status: 'active' })).filter((r) => !r.transfer_line_id)
+/** Kaynağın (verilirse yalnızca seçilen satırlarının) emre bağlanmamış rezervasyonlarını çözer; emre bağlı olanlar emirle yaşar. */
+export async function releaseUnbound(deps: StockDeps, ctx: Ctx, source: SourceRef, lineIds?: ReadonlySet<string>): Promise<number> {
+  const rows = (await deps.t.reservations.find({ source_type: source.type, source_id: source.id, status: 'active' })).filter((r) => !r.transfer_line_id && (!lineIds || lineIds.has(r.source_line_id)))
   const now = ctx.now().toISOString()
   for (const r of rows) {
     const q = await deps.t.quants.findOne({ variant_id: r.variant_id, location_id: r.location_id, lot_id: r.lot_id })

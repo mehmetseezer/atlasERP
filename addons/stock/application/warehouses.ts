@@ -148,6 +148,7 @@ export function warehouseCommandHandlers(deps: StockDeps) {
         name: input.name,
         usage: 'internal',
         system_key: 'stock',
+        partner_id: null,
         is_blocked: 0,
         barcode: '',
         is_active: 1,

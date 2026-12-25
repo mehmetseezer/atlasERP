@@ -15,8 +15,9 @@ import { APPROVAL_ORDER } from '../../application/deps.ts'
 import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
 import { RecordStockReceipt } from '../../application/receipts.ts'
 import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
-import { ReceiptDoneV1, ReorderSuggestedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
+import { ReceiptDoneV1, ReorderSuggestedV1, SubcontractChangedV1, parseSubcontractChangedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
 import { RecordReorderSuggestion } from '../../application/reorder.ts'
+import { RecordSubcontract } from '../../application/subcontracts.ts'
 import { RecordQualityScore } from '../../application/scores.ts'
 import { SupplierScoreUpdatedV1, toInboundQualityScore } from '../adapters/quality.ts'
 import { InvoiceCancelledV1, InvoicePostedV1, toInboundBill, toInboundBillCancel } from '../adapters/finance.ts'
@@ -111,6 +112,13 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
     event: ReorderSuggestedV1,
     async handle(envelope, ctx) {
       await ctx.commands.dispatch(RecordReorderSuggestion, toInboundReorder(envelope.payload))
+    },
+  })
+  subscribe.register({
+    name: 'purchase.subcontract-changed',
+    event: SubcontractChangedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordSubcontract, parseSubcontractChangedV1(envelope.payload))
     },
   })
   subscribe.register({
