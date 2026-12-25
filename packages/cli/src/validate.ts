@@ -309,6 +309,14 @@ export function validateModule(id: string, o: ValidateOptions): ModuleReport {
       const sql = stripSqlComments(raw)
       for (const t of sqlTableRefs(sql)) if (!touched.has(t)) touched.set(t, rel)
       for (const t of sqlCreatedTables(sql, rel)) created.set(t.name, t)
+      // SQLite CHECK değiştiremez: tablo geçici adla yeniden kurulup eski adını alır. Geçici ad bildirilmez.
+      for (const [, from, to] of sql.matchAll(/\bALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/gi)) {
+        const t = created.get(from!)
+        if (!t || !declaredTables.has(to!) || declaredTables.has(from!) || !from!.startsWith(prefix)) continue
+        created.delete(from!)
+        created.set(to!, { ...t, name: to! })
+        touched.delete(from!)
+      }
       indexes.push(...sqlIndexes(sql))
     } else {
       const code = stripComments(raw)

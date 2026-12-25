@@ -1,0 +1,52 @@
+{{-- Finans · Çek ve senet vade raporu (Modül Kitapçığı finance, "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Çek ve senet vadeleri', active: true }], groups: [] })
+  @!component('ui::components/page_header', {
+    title: 'Çek ve senet vadeleri',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Çek ve senet vadeleri' }],
+    meta: [{ text: asOf + ' itibarıyla' }, { text: 'Tutarlar TRY' }]
+  })
+  @if(empty)
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-due', title: 'Açık çek ya da senet yok', description: 'Portföydeki, bankadaki ve verilen evrak burada vadesine göre toplanır.' })
+  @else
+    @component('ui::components/accordion', { title: 'Vade dağılımı', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Vade</th>
+          <th scope="col" class="ax-num">Tahsil edilecek (adet)</th>
+          <th scope="col" class="ax-num">Tahsil edilecek</th>
+          <th scope="col" class="ax-num">Ödenecek (adet)</th>
+          <th scope="col" class="ax-num">Ödenecek</th>
+        @end
+        @each(b in buckets)
+          <tr>
+            <td style="{{ b.late ? 'color: var(--ax-danger)' : '' }}">{{ b.label }}</td>
+            <td class="ax-num">{{ b.receivable.count }}</td>
+            <td class="ax-num">{{ b.receivable.amount }}</td>
+            <td class="ax-num">{{ b.payable.count }}</td>
+            <td class="ax-num">{{ b.payable.amount }}</td>
+          </tr>
+        @end
+      @end
+      <p class="ax-muted" style="margin: 12px 0 0">Tahsil edilecek: portföydeki, tahsildeki ve teminattaki evrak. Dövizli evrak alış ya da veriş günündeki kurla TRY'ye çevrilir.</p>
+    @end
+    @component('ui::components/accordion', { title: 'Duruma göre', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Yön</th>
+          <th scope="col">Durum</th>
+          <th scope="col" class="ax-num">Adet</th>
+          <th scope="col" class="ax-num">Tutar</th>
+        @end
+        @each(s in states)
+          <tr>
+            <td>{{ s.direction }}</td>
+            <td><a href="{{ s.href }}">{{ s.state }}</a></td>
+            <td class="ax-num">{{ s.count }}</td>
+            <td class="ax-num">{{ s.amount }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

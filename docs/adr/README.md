@@ -25,5 +25,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0018](0018-planlama-tahtasi.md) | Planlama tahtası: hesaplanan çizelge | Öneri |
 | [0019](0019-atolye-ekrani-operator.md) | Atölye ekranında operatör kimliği | Öneri |
 | [0020](0020-fason-uretim.md) | Fason üretim ve hizmet siparişi | Öneri |
+| [0021](0021-cek-ve-senet-bordro-modeli.md) | Çek ve senet bordro modeli | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

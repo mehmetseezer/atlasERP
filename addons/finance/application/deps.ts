@@ -59,6 +59,15 @@ export const CASH_ENTRY_SEQUENCE = {
   label: 'Kasa ve banka fişi',
 } as const
 
+export const INSTRUMENT_RESOURCE = 'finance.instrument'
+export const INSTRUMENT_SLIP_RESOURCE = 'finance.instrument-slip'
+export const INSTRUMENT_SLIP_SEQUENCE = {
+  code: 'finance.instrument-slip',
+  pattern: 'CS-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Çek/senet bordrosu',
+} as const
+
 type Caller = Pick<HandlerContext, 'principal' | 'can'>
 /** Handler içi ek izin (sistem işlemleri serbest). */
 export const allowed = async (ctx: Caller, permission: string) =>

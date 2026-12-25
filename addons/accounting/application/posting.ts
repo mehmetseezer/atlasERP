@@ -27,7 +27,7 @@ import {
   type ReprocessResultDto,
 } from '../contracts/index.ts'
 import { LOCAL_CURRENCY } from '../domain/entry.ts'
-import { roleInfo, selectRule, withAncestors, type AccountRole } from '../domain/mapping.ts'
+import { INSTRUMENT_SLIP_POSTED, roleInfo, rolesOf, selectRule, withAncestors, type AccountRole } from '../domain/mapping.ts'
 import { toLocal, type DraftLine } from '../domain/posting.ts'
 import { accountIssue } from './accounts.ts'
 import {
@@ -46,7 +46,7 @@ import { eventPeriodIssue, findPeriod } from './periods.ts'
 import type { PartnerRef, ProductRef } from './ports/catalog.ts'
 import type { FinanceDocument, ReadFinanceEvent } from './ports/finance-events.ts'
 import type { AccountRow, EntryRow, PeriodRow, PostingLogRow } from './rows.ts'
-import { draftOf, type EntryDraft } from './source-events.ts'
+import { draftOf, partnersOf, type EntryDraft } from './source-events.ts'
 
 const MODULE = 'finance'
 const READ = { permission: 'accounting.entry.read' } as const
@@ -61,6 +61,9 @@ export const RecordSourceEvent = defineCommand<
 type Outcome =
   | { readonly status: 'posted'; readonly entryId: string }
   | { readonly status: 'failed' | 'skipped'; readonly error: string }
+
+/** Satırın carisi: satırda verilmişse o, yoksa belgenin carisi */
+type LinePartner = (line: DraftLine) => PartnerRef | undefined
 
 type SourceEvent = Pick<PostingLogRow, 'event_type' | 'occurred_at' | 'actor_id'> & { readonly doc: FinanceDocument }
 
@@ -85,7 +88,7 @@ async function resolveAccounts(
   deps: AccountingDeps,
   event: SourceEvent,
   draft: EntryDraft,
-  partner: PartnerRef | undefined,
+  partnerOf: LinePartner,
   products: ReadonlyMap<string, ProductRef>,
   period: PeriodRow
 ): Promise<{ accounts: AccountRow[]; problems: string[] }> {
@@ -95,19 +98,20 @@ async function resolveAccounts(
     ...toRule(r, byId.get(r.account_id)!.code),
     account: byId.get(r.account_id)!,
   }))
-  const partnerGroups = partner?.groupId ? withAncestors(partner.groupId, await deps.partners.groups()) : []
+  const groups = draft.lines.some((l) => partnerOf(l)?.groupId) ? await deps.partners.groups() : []
   const tree = draft.lines.some((l) => l.variantId) ? await deps.products.categories() : []
 
   const accounts: AccountRow[] = []
   const problems = new Set<string>()
   for (const l of draft.lines) {
+    const partner = partnerOf(l)
     const path = l.variantId ? withAncestors(products.get(l.variantId)?.categoryId ?? null, tree) : []
     const rule = selectRule(rules, {
       eventType: event.event_type,
       role: l.role,
       costSet,
       currencyCode: draft.currencyCode,
-      partnerGroups,
+      partnerGroups: partner?.groupId ? withAncestors(partner.groupId, groups) : [],
       categories: path,
       taxId: l.taxId ?? null,
     })
@@ -139,15 +143,17 @@ const PARTNER_ROLES: readonly AccountRole[] = ['customer', 'supplier']
 function buildLines(
   draft: EntryDraft,
   accounts: readonly AccountRow[],
-  partner: PartnerRef | undefined,
+  partnerOf: LinePartner,
   documentDate: string
 ): NewLine[] {
   const merged = new Map<string, { line: DraftLine; account: AccountRow }>()
   for (const [i, line] of draft.lines.entries()) {
     const account = accounts[i]!
-    const key = [account.id, line.side, line.role, line.taxId, line.cashboxId, line.bankAccountId].join('|')
-    const same = merged.get(key)
-    merged.set(key, same ? { account, line: { ...same.line, amount: same.line.amount.add(line.amount) } } : { account, line })
+    const { role, side, taxId, cashboxId, bankAccountId, partnerId, rate, note } = line
+    const key = [account.id, side, role, taxId, cashboxId, bankAccountId, partnerId, rate, note].join('|')
+    const same = merged.get(key)?.line
+    const local = same?.local && line.local ? { local: same.local.add(line.local) } : {}
+    merged.set(key, { account, line: same ? { ...same, amount: same.amount.add(line.amount), ...local } : line })
   }
   // Defter düzeni: önce borçlar.
   const items = [...merged.values()].sort((a, b) => Number(a.line.side === 'credit') - Number(b.line.side === 'credit'))
@@ -159,6 +165,7 @@ function buildLines(
   return items.flatMap(({ line, account }, i) => {
     const amount = local[i]!
     if (amount.isZero()) return []
+    const partner = partnerOf(line)
     const owner = PARTNER_ROLES.includes(line.role) || account.requires_partner ? partner : undefined
     const text = amount.toDecimalString()
     return [
@@ -168,11 +175,11 @@ function buildLines(
         credit: line.side === 'credit' ? text : zero,
         currency_code: draft.currencyCode,
         amount_currency: line.amount.toDecimalString(),
-        rate: draft.currencyCode === LOCAL_CURRENCY ? '1' : draft.rate,
+        rate: draft.currencyCode === LOCAL_CURRENCY ? '1' : (line.rate ?? draft.rate),
         partner_id: owner?.id ?? null,
         partner_code: owner?.code ?? '',
         partner_name: owner?.name ?? '',
-        description: roleInfo(line.role).label,
+        description: line.note ? `${roleInfo(line.role).label}: ${line.note}` : roleInfo(line.role).label,
         document_type: draft.documentType,
         document_no: draft.documentNo,
         document_date: documentDate,
@@ -184,6 +191,17 @@ function buildLines(
   })
 }
 
+const SAME_ACCOUNT = 'evrakın hesabı değişmedi; fiş gerekmez'
+/** Evrakın iki satırı da aynı hesaba düşüyorsa (tahsile verilen çek yine 101'de) o evrak fişe yazılmaz. */
+function movedOnly(draft: EntryDraft, accounts: readonly AccountRow[]): [EntryDraft, AccountRow[]] {
+  const inside = (n: number) => !PARTNER_ROLES.includes(draft.lines[n]!.role)
+  const keep = (n: number) => {
+    const pair = n ^ 1
+    return !(inside(n) && inside(pair) && accounts[n]!.id === accounts[pair]!.id)
+  }
+  return [{ ...draft, lines: draft.lines.filter((_, n) => keep(n)) }, accounts.filter((_, n) => keep(n))]
+}
+
 async function postDocument(
   deps: AccountingDeps,
   ctx: HandlerContext,
@@ -191,25 +209,42 @@ async function postDocument(
   doc: Exclude<FinanceDocument, { kind: 'cancelled' }>
 ): Promise<Outcome> {
   const { source } = doc
-  const partnerId = doc.kind === 'cash_entry' ? undefined : doc.payload.partnerId
-  const partner = partnerId ? await deps.partners.get(partnerId) : undefined
-  if (partnerId && !partner) return { status: 'failed', error: 'belgenin carisi bulunamadı' }
+  const partners = new Map<string, PartnerRef>()
+  for (const id of partnersOf(doc)) {
+    const found = await deps.partners.get(id)
+    if (!found) return { status: 'failed', error: 'belgenin carisi bulunamadı' }
+    partners.set(id, found)
+  }
+  const partner = partners.size === 1 ? [...partners.values()][0] : undefined
+  const partnerOf: LinePartner = (l) => (l.partnerId ? partners.get(l.partnerId) : partner)
   const products = new Map<string, ProductRef>()
   if (doc.kind === 'invoice')
     for (const { variantId } of doc.payload.lines) {
       const product = variantId && !products.has(variantId) ? await deps.products.find(variantId) : undefined
       if (product) products.set(variantId!, product)
     }
-  const draft = draftOf(doc, partner, products)
-  if (!draft.lines.length) return { status: 'skipped', error: 'belgenin tutarı sıfır; fiş gerekmez' }
+  const draft = draftOf(doc, partner, products, partners)
+  if (!draft.lines.length)
+    return {
+      status: 'skipped',
+      error: doc.kind === 'instrument_slip' ? SAME_ACCOUNT : 'belgenin tutarı sıfır; fiş gerekmez',
+    }
   const period = await findPeriod(deps, source.date)
   const closed = eventPeriodIssue(source.date, period, MODULE)
   if (closed) return { status: 'failed', error: closed }
   // İlk dilimden kalan şirkette mali yıl, kurallar gelmeden açılmıştır.
   if (!(await deps.t.rules.count({}))) await loadDefaultRules(deps, ctx)
-  const { accounts, problems } = await resolveAccounts(deps, event, draft, partner, products, period!)
+  // Kuralları çek/senetten önce yüklenmiş şirkette bu roller eksiktir.
+  if (doc.kind === 'instrument_slip') {
+    const roles = rolesOf(INSTRUMENT_SLIP_POSTED)
+    if (!(await deps.t.rules.select({ where: { account_role: { in: roles } }, limit: 1 })).length)
+      await loadDefaultRules(deps, ctx, roles)
+  }
+  const { accounts, problems } = await resolveAccounts(deps, event, draft, partnerOf, products, period!)
   if (problems.length) return { status: 'failed', error: problems.join('; ') }
-  const lines = buildLines(draft, accounts, partner, source.date)
+  const [entryDraft, used] = doc.kind === 'instrument_slip' ? movedOnly(draft, accounts) : [draft, accounts]
+  const lines = buildLines(entryDraft, used, partnerOf, source.date)
+  if (!lines.length) return { status: 'skipped', error: SAME_ACCOUNT }
 
   const now = ctx.now().toISOString()
   const entry: EntryRow = {

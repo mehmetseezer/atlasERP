@@ -46,9 +46,10 @@ Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fatura satırında ürün se�
 | `finance_bank_rules` | Eşleştirme kuralı | `pattern`, `field`, `partner_id`, `account_role`, `priority` |
 | **`finance_payments`** | Tahsilat / ödeme | `number`, `direction` (`in`, `out`), `partner_id`, `date`, `method` (`cash`, `bank`, `credit_card`, `cheque`, `note`, `offset`), `cashbox_id`, `bank_account_id`, `amount`, `currency_code`, `rate`, `is_advance`, `status`, `source` |
 | `finance_payment_allocations` | Fatura kapatma | `payment_id`, `invoice_id`, `installment_id`, `amount` |
-| **`finance_instruments`** | Çek / senet | `kind` (`cheque`, `note`), `direction` (`received`, `issued`), `serial_no`, `drawer_name`, `drawer_tax_no`, `bank_id`, `branch`, `account_no`, `due_date`, `issue_place`, `amount`, `currency_code`, `partner_id`, `current_holder` (`portfolio`, `bank_collection`, `bank_guarantee`, `endorsed`, `returned`, `paid`, `bounced`), `endorsed_to_partner_id`, `bank_account_id` |
-| `finance_instrument_moves` | Çek/senet hareketi | `instrument_id`, `date`, `from_state`, `to_state`, `slip_id`, `partner_id`, `bank_account_id`, `note` |
-| `finance_instrument_slips` | Bordro | `number`, `type` (`receive`, `issue`, `endorse`, `to_collection`, `to_guarantee`, `collected`, `bounced`, `return`), `date`, `partner_id`, `bank_account_id`, `status` |
+| **`finance_instruments`** | Çek / senet | `kind` (`cheque`, `note`), `direction` (`received`, `issued`), `serial_no`, `drawer_name`, `drawer_tax_no`, `bank_id`, `branch`, `account_no`, `due_date`, `issue_place`, `amount`, `currency_code`, `partner_id`, `state` (`draft`, `portfolio`, `bank_collection`, `bank_guarantee`, `endorsed`, `issued`, `paid`, `bounced`, `returned`, `cancelled`), `rate`, `amount_local`, `endorsed_to_partner_id`, `bank_account_id` |
+| `finance_instrument_moves` | Çek/senet hareketi | `instrument_id`, `date`, `from_state`, `to_state`, `slip_id`, `partner_id`, `bank_account_id`, `note`, `cancelled_at` |
+| `finance_instrument_slips` | Bordro | `number`, `direction`, `kind`, `type` (`receive`, `issue`, `endorse`, `to_collection`, `to_guarantee`, `collected`, `bounced`, `return`, `to_portfolio`), `date`, `partner_id`, `cashbox_id`, `bank_account_id`, `currency_code`, `status` |
+| `finance_instrument_slip_lines` | Bordro satırı | `slip_id`, `instrument_id` |
 | `finance_fx_revaluations` | Kur değerlemesi | `date`, `currency_code`, `rate`, `status`, `lines` |
 | `finance_payment_runs` | Ödeme önerisi | `date`, `bank_account_id`, `due_until`, `status`, `file_id` |
 
@@ -67,7 +68,7 @@ Fatura:
 
 Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi aynı. Banka ekstresi: `imported` → `reconciling` → `done`.
 
-Çek/senet (alınan): `portfolio` → `endorsed` (ciro) · `bank_collection` → `paid` veya `bounced` · `bank_guarantee` → `portfolio` (iade) veya `paid` · `bounced` → `returned` (müşteriye iade) veya `portfolio` (yeniden). Verilen: `issued` → `paid` · `bounced`. Her geçiş bir bordroyla yapılır ve cari/banka hareketi üretir.
+Çek/senet (alınan): `portfolio` → `endorsed` (ciro) · `bank_collection` → `paid` veya `bounced` · `bank_guarantee` → `portfolio` (iade) veya `paid` · `bounced` → `returned` (müşteriye iade) veya `portfolio` (yeniden). Verilen: `issued` → `paid` · `bounced`. Her geçiş bir bordroyla yapılır ve cari/banka hareketi üretir. Portföyden doğrudan tahsil, bankadan ya da cirodan portföye geri alma ve verilen evrakın iadesi de bordroyladır (ADR-0021).
 
 ## İş kuralları
 
@@ -122,7 +123,7 @@ Modül seçicide **Finans** adıyla görünür.
 | Olay | `finance.payment-posted.v1` | ödeme/tahsilat, yöntem, kasa/banka, kapatılan faturalar |
 | Olay | `finance.payment-cancelled.v1` | |
 | Olay | `finance.cash-entry-posted.v1`, `finance.bank-transfer-posted.v1` | kasa ve banka hareketleri |
-| Olay | `finance.instrument-moved.v1` | çek/senet, eski/yeni durum, bordro |
+| Olay | `finance.instrument-slip-posted.v1`, `finance.instrument-slip-cancelled.v1` | bordro; her çek/senedin eski/yeni durumu, tutarı ve carisi |
 | Olay | `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1` | kur farkı |
 | Olay | `finance.invoice-overdue.v1` | günlük iş: vadesi geçen faturalar (bildirim ve portal için) |
 | Genişleme noktası | `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.can-post-on-date`, `finance.can-post-invoice` (kaynak satırın faturalanabilir miktarı), `finance.uninvoiced-dispatches` (faturası kesinleşmemiş sevkler), `finance.invoice-panel` | edocument, accounting, purchase, sales panelleri |
