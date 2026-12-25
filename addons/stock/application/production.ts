@@ -3,6 +3,7 @@
  * çıkışı, mamul girişi ve eksik malzemenin ikmal önerisi. Hareketler transfer emriyle aynı yoldan geçer; lot
  * seçimi, maliyet ve değerleme kuralları ortaktır.
  */
+import { ConflictError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ConsumeMaterials,
@@ -28,7 +29,7 @@ import { createTransfer, validateTransfer } from './transfers.ts'
 type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-function readSource(r: InputReader, input: unknown, key: string): SourceRef {
+export function readSource(r: InputReader, input: unknown, key: string): SourceRef {
   const sr = new InputReader((input as Record<string, unknown> | null)?.[key] ?? {})
   const type = sr.text('type', { required: true, max: 60, pattern: /^[a-z]+\.[a-z-]+$/ }) ?? ''
   const id = sr.text('id', { required: true, max: 64 }) ?? ''
@@ -37,7 +38,7 @@ function readSource(r: InputReader, input: unknown, key: string): SourceRef {
   return { type, id, no }
 }
 
-const readQty = (r: InputReader) => {
+export const readQty = (r: InputReader) => {
   const qty = r.text('qty', { required: true }) ?? ''
   if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) r.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
   return qty
@@ -61,7 +62,7 @@ function readLots(r: InputReader, input: unknown): { lots?: ProductionLot[] } {
   return lots.length ? { lots } : {}
 }
 
-function readLines<T>(r: InputReader, input: unknown, read: (lr: InputReader, raw: unknown) => T): T[] {
+export function readLines<T>(r: InputReader, input: unknown, read: (lr: InputReader, raw: unknown) => T): T[] {
   const raw = (input as { lines?: unknown } | null)?.lines
   if (!Array.isArray(raw) || !raw.length) {
     r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
@@ -105,6 +106,7 @@ export function productionCommandHandlers(deps: StockDeps) {
       const source = readSource(r, input, 'source')
       const warehouseId = r.text('warehouseId', { required: true, pattern: ID }) ?? ''
       const date = r.text('date', { required: true, pattern: DATE }) ?? ''
+      const subcontractorId = r.text('subcontractorId', { pattern: ID })
       const lines = readLines(r, input, (lr, raw) => ({
         sourceLineId: lr.text('sourceLineId', { required: true, max: 64 }) ?? '',
         variantId: lr.text('variantId', { required: true, pattern: ID }) ?? '',
@@ -112,22 +114,26 @@ export function productionCommandHandlers(deps: StockDeps) {
         ...readLots(lr, raw),
       }))
       r.done()
-      return { source, warehouseId, date, lines }
+      return { source, warehouseId, date, lines, ...(subcontractorId ? { subcontractorId } : {}) }
     },
     async handle(input, ctx) {
       const { stocked, skipped } = await split(deps, input.lines)
       const none = skipped.map((sourceLineId) => ({ sourceLineId, value: format(0n, VALUE) }))
       if (!stocked.length) return { transferNo: null, lines: none }
+      const from = input.subcontractorId ? await deps.t.locations.findOne({ warehouse_id: input.warehouseId, partner_id: input.subcontractorId }) : undefined
+      if (input.subcontractorId && !from) throw new ConflictError('Malzeme bu fasoncuya gönderilmemiş.')
       const t = await createTransfer(deps, ctx, {
         type: 'production_out',
         warehouseId: input.warehouseId,
+        ...(from ? { fromLocationId: from.id } : {}),
         scheduledDate: input.date,
         source: input.source,
         lines: stocked.map((l) => ({ variantId: l.variantId, qty: l.qty, sourceLineId: l.sourceLineId })),
       })
       await deps.t.transfers.update({ id: t.id }, { status: 'ready' })
       const rows = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })
-      for (const row of rows) await bindReservation(deps, ctx, input.source, row.source_line_id, row.id, parse(row.qty_demand, QTY))
+      // Fasoncudaki malzemenin rezervasyonu yoktur; depodaki rezervasyon, henüz gönderilmemiş kısımdır.
+      if (!from) for (const row of rows) await bindReservation(deps, ctx, input.source, row.source_line_id, row.id, parse(row.qty_demand, QTY))
       await validateTransfer(deps, ctx, {
         id: t.id,
         date: input.date,

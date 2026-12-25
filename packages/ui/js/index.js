@@ -15,6 +15,7 @@ import { installIconResolver } from './behaviors/icon_resolver.js'
 import { installCsvExport } from './behaviors/csv_export.js'
 import { installShareLink } from './behaviors/share_link.js'
 import { installKanbanDnd } from './behaviors/kanban_dnd.js'
+import { installScheduleDnd } from './behaviors/schedule_dnd.js'
 import { initFluentConfirmDialog } from './modules/confirm_dialog.js'
 import { initWorkspaceTabs } from './modules/workspace_tabs.js'
 import { initRealtime } from './modules/realtime.js'
@@ -44,6 +45,7 @@ window.Sortable = Sortable
 installIconResolver()
 installCsvExport()
 installKanbanDnd()
+installScheduleDnd()
 installShareLink()
 
 // Legacy modules

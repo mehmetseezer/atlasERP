@@ -8,7 +8,7 @@ const money = (v: string, digits = 2) => Number(v).toLocaleString('tr-TR', { min
 const dmy = (iso: string) => iso.split('-').reverse().join('.')
 const minutes = (v: string) => `${num(v, 1)} dk`
 
-const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = {
+export const OPERATION: Readonly<Record<OperationStatus, { text: string; variant: string }>> = {
   pending: { text: 'Sırada', variant: 'neutral' },
   ready: { text: 'Hazır', variant: 'info' },
   in_progress: { text: 'Sürüyor', variant: 'info' },
@@ -28,8 +28,13 @@ export interface ProductionValues {
 }
 
 export async function productionView(ctx: HttpRequestContext, record: WorkOrderDto, given: ProductionValues = {}) {
-  const [p, canOperate] = await Promise.all([ctx.queries.ask(GetWorkOrderProduction, { id: record.id }), ctx.can('manufacturing.shopfloor.operate')])
-  const working = canOperate && (record.status === 'released' || record.status === 'in_progress')
+  const [p, canOperate, canSubcontract] = await Promise.all([
+    ctx.queries.ask(GetWorkOrderProduction, { id: record.id }),
+    ctx.can('manufacturing.shopfloor.operate'),
+    ctx.can('manufacturing.subcontract.manage'),
+  ])
+  const running = record.status === 'released' || record.status === 'in_progress'
+  const working = canOperate && running
   const left = Math.max(0, Number(record.qtyPlanned) - Number(record.qtyProduced ?? 0))
   const url = (name: string) => ctx.url(`${PREFIX}.${name}`, { id: record.id })
   const missing = p.materials.filter((m) => Number(m.missing) > 0).length
@@ -37,6 +42,7 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
     working,
     preview: p.preview,
     uomCode: p.uomCode,
+    productName: p.productName,
     tracking: p.tracking,
     missing,
     consumptionHint:
@@ -51,18 +57,46 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
       required: num(m.required),
       reserved: num(m.reserved),
       consumed: num(m.consumed),
+      outside: Number(m.shipping) + Number(m.atVendor) > 0 ? num(String(Number(m.shipping) + Number(m.atVendor))) : '',
       missing: Number(m.missing) > 0 ? num(m.missing) : '',
     })),
+    outside: p.operations.some((o) => o.subcontract),
+    subcontracts: p.operations.flatMap((o) => {
+      if (!o.subcontract) return []
+      const own = p.materials.filter((m) => m.operationNo === o.sequence)
+      const some = (of: (m: (typeof own)[number]) => string) => own.some((m) => Number(of(m)) > 0)
+      const [shipping, atVendor] = [some((m) => m.shipping), some((m) => m.atVendor)]
+      const unsent = own.some((m) => m.reserved !== '' && Number(m.required) - Number(m.consumed) - Number(m.shipping) - Number(m.atVendor) > 0)
+      const active = canSubcontract && running && o.status !== 'done'
+      const rest = Math.max(0, Number(record.qtyPlanned) - Number(o.qtyDone) - Number(o.qtyScrap))
+      return [
+        {
+          id: o.id,
+          title: `${o.sequence}. ${o.name}`,
+          items: [
+            { label: 'Fasoncu', value: o.workcenterName },
+            { label: 'Durum', value: o.status === 'done' ? 'Teslim alındı' : !o.subcontract.sent ? 'Gönderilmedi' : shipping ? 'Sevk emri depoda doğrulanmayı bekliyor' : 'Fasoncuda' },
+            { label: 'Dönen / fire', value: `${num(o.qtyDone)} / ${num(o.qtyScrap)}` },
+            { label: 'Hizmet siparişi', value: o.subcontract.serviceOrderNo || 'Yok' },
+          ],
+          hint: own.length ? '' : 'Reçetede bu operasyona bağlı malzeme yok; gönderince yalnızca iş gönderilmiş sayılır. Malzeme sevki için reçete satırında operasyon numarasını girin.',
+          canSend: active && (!o.subcontract.sent || unsent),
+          canReceive: active,
+          canTakeBack: canSubcontract && running && (shipping || atVendor),
+          rest: String(rest),
+        },
+      ]
+    }),
     operations: p.operations.map((o) => ({
       ...o,
       badge: OPERATION[o.status],
       standard: minutes(o.standardMinutes),
       actual: Number(o.actualMinutes) > 0 ? minutes(o.actualMinutes) : '',
-      done: o.status === 'done' ? num(o.qtyDone) : '',
-      scrap: o.status === 'done' ? num(o.qtyScrap) : '',
-      canStart: working && ['pending', 'ready', 'paused'].includes(o.status),
-      canPause: working && o.status === 'in_progress',
-      canFinish: working && ['in_progress', 'paused'].includes(o.status),
+      done: o.status === 'done' || o.subcontract ? num(o.qtyDone) : '',
+      scrap: o.status === 'done' || o.subcontract ? num(o.qtyScrap) : '',
+      canStart: working && !o.subcontract && ['pending', 'ready', 'paused'].includes(o.status),
+      canPause: working && !o.subcontract && o.status === 'in_progress',
+      canFinish: working && !o.subcontract && ['in_progress', 'paused'].includes(o.status),
     })),
     planned: String(Number(record.qtyPlanned)),
     reports: p.reports.map((r) => ({ date: dmy(r.date), qty: num(r.qty), scrap: num(r.scrap), lotNo: r.lotNo, transferNo: r.transferNo, note: r.note })),
@@ -72,6 +106,7 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
         { label: 'Malzeme', value: money(p.cost.materialCost) },
         { label: 'İşçilik ve makine', value: money(p.cost.operationCost) },
         { label: 'Genel üretim gideri', value: money(p.cost.overheadCost) },
+        ...(Number(p.cost.subcontractCost) > 0 || p.operations.some((o) => o.subcontract) ? [{ label: 'Fason hizmet', value: money(p.cost.subcontractCost) }] : []),
         { label: 'Toplam', value: money(p.cost.totalCost) },
         { label: 'Standart birim maliyet', value: money(p.cost.standardUnitCost, 4) },
         { label: 'Gerçekleşen birim maliyet', value: p.cost.actualUnitCost ? money(p.cost.actualUnitCost, 4) : 'İş emri kapanınca hesaplanır' },
@@ -86,6 +121,6 @@ export async function productionView(ctx: HttpRequestContext, record: WorkOrderD
       note: given.note ?? '',
       reason: given.reason ?? '',
     },
-    links: { report: url('report-output'), consume: url('consume'), reserve: url('reserve'), operation: url('operation') },
+    links: { report: url('report-output'), consume: url('consume'), reserve: url('reserve'), operation: url('operation'), subcontract: url('subcontract') },
   }
 }

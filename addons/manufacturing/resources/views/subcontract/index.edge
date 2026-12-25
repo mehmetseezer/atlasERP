@@ -1,0 +1,45 @@
+{{-- Üretim · Açık fason işler --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Fason işler', breadcrumbs: [{ label: 'Üretim' }, { label: 'Uygulama' }, { label: 'Fason işler' }] })
+  @if(jobs.length)
+    @component('ui::components/data_table')
+      @slot('header')
+        <th scope="col">İş emri</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Operasyon</th>
+        <th scope="col">Fasoncu</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Planlanan</th>
+        <th scope="col" class="ax-num">Dönen</th>
+        <th scope="col" class="ax-num">Fire</th>
+        <th scope="col">Gönderim</th>
+        <th scope="col">Beklenen dönüş</th>
+        <th scope="col">Hizmet siparişi</th>
+      @end
+      @each(j in jobs)
+        <tr>
+          <td><a href="{{ j.href }}">{{ j.number }}</a></td>
+          <td>{{ j.product }}</td>
+          <td>{{ j.operationName }}</td>
+          <td>{{ j.workcenterName }}</td>
+          <td>
+            @!component('ui::components/badge', j.badge)
+          </td>
+          <td class="ax-num">{{ j.planned }}</td>
+          <td class="ax-num">{{ j.done }}</td>
+          <td class="ax-num">{{ j.scrap }}</td>
+          <td>{{ j.sent }}</td>
+          <td>
+            {{ j.due }}
+            @if(j.late)
+              @!component('ui::components/badge', { text: 'Gecikti', variant: 'danger' })
+            @end
+          </td>
+          <td>{{ j.serviceOrderNo }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-truck-delivery', title: 'Açık fason iş yok', description: 'Fasoncusu olan bir iş merkezinin operasyonu, iş emri serbest bırakılınca burada görünür.' })
+  @end
+@end

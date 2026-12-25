@@ -1,4 +1,5 @@
 /** Üretim · İş merkezleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
+import { AuthorizationError } from '@atlas/kernel'
 import { pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWorkcenter,
@@ -11,6 +12,8 @@ import {
   UpWorkcenter,
   CloseWorkcenter,
   WorkcenterMachine,
+  WorkcenterWorkWeekOptions,
+  ListWorkcenterLinkChoices,
   GetWorkcenterCustomFields,
   WorkcenterPanel,
   type WorkcenterDto,
@@ -24,6 +27,28 @@ const can = (ctx: HttpRequestContext) =>
 const money = (v: string | null) =>
   v === null ? '' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 const num = (v: string | null) => (v === null ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+interface Option {
+  readonly value: string
+  readonly label: string
+}
+const optionLabel = (options: readonly Option[], value: string | null) =>
+  options.find((o) => o.value === value)?.label ?? ''
+/** Bağlı kaydı görme izni olmayan kullanıcıda liste boş kalır; ekran yine açılır. */
+async function readable(load: () => Promise<Option[]>): Promise<Option[]> {
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof AuthorizationError) return []
+    throw error
+  }
+}
+
+/** Kayıtlı bağlantı listede yoksa (pasif ya da izinsiz) kaybolmasın diye seçenek olarak eklenir. */
+const withCurrent = (options: Option[], value: string | undefined): Option[] =>
+  !value || options.some((o) => o.value === value) ? options : [...options, { value, label: 'Listede olmayan kayıt' }]
+
+const contactsPartnerOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
+  readable(() => ctx.queries.ask(ListWorkcenterLinkChoices, { source: 'contactsPartner' }))
 const statusLabel = (id: string) => WorkcenterMachine.states.find((st) => st.id === id)?.label ?? id
 const TRANSITIONS = {
   'down': DownWorkcenter,
@@ -92,7 +117,6 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
 const FIELDS = [
   { value: 'code', label: 'Kod' },
   { value: 'name', label: 'Ad' },
-  { value: 'downReason', label: 'Arıza nedeni' },
 ]
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -107,7 +131,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     reports,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
-      cells: [d.code, d.name, num(d.capacityHours), num(d.efficiency), money(d.costPerHour), d.downReason, statusLabel(d.status)],
+      cells: [d.code, d.name, num(d.capacityHours), num(d.efficiency), money(d.costPerHour), optionLabel(WorkcenterWorkWeekOptions, d.workWeek), statusLabel(d.status)],
       tone: stateTone(WorkcenterMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -120,6 +144,9 @@ interface Values {
   capacityHours: string
   efficiency: string
   costPerHour: string
+  workWeek: string
+  supplierId: string
+  leadDays: string
   downReason: string
   notes: string
   custom?: Record<string, unknown> | undefined
@@ -133,6 +160,7 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
+  const [contactsPartnerChoices] = await Promise.all([contactsPartnerOptions(ctx)])
   const open = !record || (WorkcenterMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   const panels = record ? await ctx.panels(WorkcenterPanel, { workcenterId: record.id, status: record.status }) : []
@@ -143,6 +171,10 @@ async function form(
       title: record ? record.name : 'Yeni iş merkezi',
       number: record ? record.code : '',
       values,
+      options: {
+        workWeek: WorkcenterWorkWeekOptions,
+        supplierId: withCurrent(contactsPartnerChoices, values.supplierId),
+      },
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === WorkcenterMachine.initial,
       ...flow,
@@ -166,6 +198,9 @@ const valuesOf = (d: WorkcenterDto): Values => ({
   capacityHours: d.capacityHours ?? '',
   efficiency: d.efficiency ?? '',
   costPerHour: d.costPerHour ?? '',
+  workWeek: d.workWeek ?? '',
+  supplierId: d.supplierId ?? '',
+  leadDays: d.leadDays === null ? '' : String(d.leadDays),
   downReason: d.downReason,
   notes: d.notes,
 })
@@ -176,6 +211,9 @@ const read = (ctx: HttpRequestContext): Values => ({
   capacityHours: str(ctx.body.capacityHours),
   efficiency: str(ctx.body.efficiency),
   costPerHour: str(ctx.body.costPerHour),
+  workWeek: str(ctx.body.workWeek),
+  supplierId: str(ctx.body.supplierId),
+  leadDays: str(ctx.body.leadDays),
   downReason: str(ctx.body.downReason),
   notes: str(ctx.body.notes),
 })
@@ -191,6 +229,9 @@ const inputOf = (v: Values) =>
     ...(v.capacityHours ? { capacityHours: v.capacityHours } : {}),
     ...(v.efficiency ? { efficiency: v.efficiency } : {}),
     ...(v.costPerHour ? { costPerHour: v.costPerHour } : {}),
+    ...(v.workWeek ? { workWeek: v.workWeek } : {}),
+    ...(v.supplierId ? { supplierId: v.supplierId } : {}),
+    ...(v.leadDays ? { leadDays: Number(v.leadDays) } : {}),
     downReason: v.downReason,
     notes: v.notes,
     ...(v.custom ? { custom: v.custom } : {}),
@@ -201,6 +242,8 @@ const defaults = (): Partial<Values> => ({
   capacityHours: '8',
   efficiency: '100',
   costPerHour: '0',
+  workWeek: 'five',
+  leadDays: '0',
 })
 
 export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})

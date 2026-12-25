@@ -255,6 +255,9 @@ ve siparişe üretim elle yazıldı.
 - Hesaplar: `domain/planning.ts`. Reçete kuralları ve döngü: `application/bom-rules.ts`. Reçete patlatma: `application/explode.ts`.
 - Serbest bırakma, tüketim, bildirim, kapanış ve maliyet: `application/production.ts`. Atölye komutları: `application/shopfloor.ts`.
 - Siparişe üretim ve gelen malzemenin rezervasyonu: `application/make-to-order.ts`.
+- Planlama tahtası: hesap `domain/schedule.ts`, `application/planning-board.ts` (ADR-0018). Atölye ekranı ve operatör kartı:
+  `application/shopfloor-queries.ts` (ADR-0019).
+- Fason: `application/subcontract.ts` ve `subcontract-rules.ts`; stokta ve satın almada aynı adlı dosyalar (ADR-0020).
 - Stok tarafı: `addons/stock/application/production.ts` ("Üretim hareketleri" listesi).
 - İhtiyaç planlaması: hesap `domain/mrp.ts`, veri toplama `application/mrp-data.ts`, çalıştırma `application/mrp.ts`, öneri kabulü
   `application/mrp-suggestions.ts`. Tarihli talep ve arz stoktan gelir (`addons/stock/contracts/planning.ts`); açık talep ve
@@ -283,6 +286,8 @@ ve siparişe üretim elle yazıldı.
 
 ## Henüz olmayanlar
 
-- Planlama tahtası, atölye ekranı, fason üretim, yan ürün, alternatif malzeme (v1.1).
+- OEE raporu, yan ürün, alternatif malzeme (v1.1).
+- Atölye ekranında PIN ile giriş; bugün oturum açan kullanıcı ya da operatör kartı.
+- Planlama tahtasında sonlu kapasite: aşım gösterilir, iş otomatik kaydırılmaz.
 - İhtiyaç planlamasında çalışma takvimi, kapasite ve depolar arası transfer önerisi.
 - Üretim değerleme kayıtlarının muhasebe fişine dönüşmesi.

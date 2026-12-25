@@ -22,7 +22,7 @@
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`, `product`. Opsiyonel: `stock`, `finance`. Komut verdiği: `stock` (`CreateReceiptOrder`, `CreateDeliveryOrder` iade için, `CancelTransferBySource`, `AdjustReceiptCost`), `finance` (`CreateVendorBillDraft`). Dinlediği olaylar: `stock.receipt-done.v1`, `stock.reorder-suggested.v1`, `finance.invoice-posted.v1` (satıcı faturası: faturalanan miktar ve fiyat farkı), `finance.invoice-cancelled.v1`.
+Zorunlu: `base`, `contacts`, `product`. Opsiyonel: `stock`, `finance`. Komut verdiği: `stock` (`CreateReceiptOrder`, `CreateDeliveryOrder` iade için, `CancelTransferBySource`, `AdjustReceiptCost`), `finance` (`CreateVendorBillDraft`). Dinlediği olaylar: `stock.receipt-done.v1`, `stock.subcontract-changed.v1` (fason hizmet siparişi, ADR-0020), `stock.reorder-suggested.v1`, `finance.invoice-posted.v1` (satıcı faturası: faturalanan miktar ve fiyat farkı), `finance.invoice-cancelled.v1`.
 
 ## Varlıklar
 

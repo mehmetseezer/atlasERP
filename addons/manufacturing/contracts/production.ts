@@ -37,6 +37,9 @@ export interface WorkOrderMaterialDto {
   readonly consumed: string
   /** Rezerve edilemeyen miktar; stok tutulmayan malzemede sıfır */
   readonly missing: string
+  /** Fasona sevk emrinde ve fasoncuda duran */
+  readonly shipping: string
+  readonly atVendor: string
 }
 export interface WorkOrderOperationDto {
   readonly id: string
@@ -52,6 +55,10 @@ export interface WorkOrderOperationDto {
   readonly actualMinutes: string
   readonly qtyDone: string
   readonly qtyScrap: string
+  /** Atölye ekranında kartıyla tanınan operatör; yoksa boş */
+  readonly operatorName: string
+  /** Fason değilse null */
+  readonly subcontract: { readonly sent: boolean; readonly serviceOrderNo: string } | null
 }
 export interface WorkOrderReportEntryDto {
   readonly date: string
@@ -67,6 +74,7 @@ export interface WorkOrderCostDto {
   readonly materialCost: string
   readonly operationCost: string
   readonly overheadCost: string
+  readonly subcontractCost: string
   readonly totalCost: string
   /** Üretilen miktar yoksa null */
   readonly actualUnitCost: string | null
@@ -74,6 +82,8 @@ export interface WorkOrderCostDto {
   readonly final: boolean
 }
 export interface WorkOrderProductionDto {
+  /** Mamulün adı; ürünü görme izni yoksa boş */
+  readonly productName: string
   readonly uomCode: string
   readonly tracking: 'none' | 'lot' | 'serial'
   readonly consumption: 'backflush' | 'manual'
@@ -111,7 +121,11 @@ interface WorkOrderRef {
   /** İş emrinin sürümü */
   readonly version: number
 }
-type OperationRef = WorkOrderRef & { readonly operationId: string }
+/** Atölye ekranında kartıyla tanınan operatör (ADR-0019); boşsa işi yapan, oturumdaki kullanıcıdır */
+interface ByOperator {
+  readonly operatorId?: string
+}
+type OperationRef = WorkOrderRef & ByOperator & { readonly operationId: string }
 
 /** İzin: manufacturing.shopfloor.operate. İlk operasyon iş emrini üretime alır. */
 export const StartOperation = defineCommand<OperationRef, WorkOrderDto>('manufacturing.start-operation.v1')
@@ -135,7 +149,7 @@ export interface ConsumeWorkOrderMaterialsInput extends WorkOrderRef {
 /** İzin: manufacturing.shopfloor.operate. Malzemeyi elle tüketir. */
 export const ConsumeWorkOrderMaterials = defineCommand<ConsumeWorkOrderMaterialsInput, WorkOrderDto>('manufacturing.consume-work-order-materials.v1')
 
-export interface ReportProductionInput extends WorkOrderRef {
+export interface ReportProductionInput extends WorkOrderRef, ByOperator {
   readonly qty: string
   readonly scrap?: string
   /** Boşsa bugün */

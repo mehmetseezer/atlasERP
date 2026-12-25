@@ -16,7 +16,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'manufacturing.up-workcenter.v1': ['Yeniden çalıştır', 'ti ti-arrow-right'],
   'manufacturing.close-workcenter.v1': ['Kullanımdan kaldır', 'ti ti-arrow-right'],
 }
-const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', capacityHours: 'Günlük kapasite (saat)', efficiency: 'Verimlilik (%)', costPerHour: 'Saat maliyeti', downReason: 'Arıza nedeni', notes: 'Notlar' }
+const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', capacityHours: 'Günlük kapasite (saat)', efficiency: 'Verimlilik (%)', costPerHour: 'Saat maliyeti', workWeek: 'Çalışma haftası', supplierId: 'Fasoncu', leadDays: 'Fason süresi (gün)', downReason: 'Arıza nedeni', notes: 'Notlar' }
 
 export function workcenterExtraQueryHandlers(table: ScopedTable<WorkcenterRow>) {
   async function assertReadable(id: string, _ctx: unknown) {

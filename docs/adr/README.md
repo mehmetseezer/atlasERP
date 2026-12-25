@@ -22,6 +22,9 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0015](0015-uygulama-katmaninda-sdk.md) | Uygulama katmanında SDK ve kapsamlı tablo erişimi | Öneri |
 | [0016](0016-sayfa-ogelerinin-css-ve-js-kodu.md) | Sayfa öğelerinin CSS ve JS kodu | Kabul edildi |
 | [0017](0017-kimlik-ve-banka-bilgilerinin-sifrelenmesi.md) | Kimlik ve banka bilgilerinin şifrelenmesi | Öneri |
+| [0018](0018-planlama-tahtasi.md) | Planlama tahtası: hesaplanan çizelge | Öneri |
+| [0019](0019-atolye-ekrani-operator.md) | Atölye ekranında operatör kimliği | Öneri |
+| [0020](0020-fason-uretim.md) | Fason üretim ve hizmet siparişi | Öneri |
 | [0023](0023-builder-erisim-kurallari-ve-toplu-islem.md) | Builder'da ekip görünürlüğü, izne bağlı alan ve toplu işlem | Öneri |
 | [0024](0024-kayda-bagli-yazisma.md) | Kayda bağlı yazışma platform servisidir | Öneri |
 

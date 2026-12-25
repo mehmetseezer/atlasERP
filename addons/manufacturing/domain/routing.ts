@@ -10,6 +10,7 @@ export interface RoutingLineValues {
   readonly setupMinutes: string
   readonly runMinutes: string
   readonly qualityCheck?: boolean
+  readonly serviceVariantId?: string | null | undefined
 }
 
 /**

@@ -8,6 +8,7 @@ export interface RoutingLineDto {
   readonly setupMinutes: string
   readonly runMinutes: string
   readonly qualityCheck: boolean
+  readonly serviceVariantId: string | null
 }
 
 export interface RoutingLineInput {
@@ -18,4 +19,5 @@ export interface RoutingLineInput {
   readonly setupMinutes: string
   readonly runMinutes: string
   readonly qualityCheck?: boolean
+  readonly serviceVariantId?: string
 }

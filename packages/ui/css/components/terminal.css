@@ -1,0 +1,99 @@
+/* Atölye ekranı gibi dokunmatik, tam ekran sayfalar: menü gizlenir, denetimler büyür */
+.ax-root:has(.ax-terminal) .ax-side,
+.ax-root:has(.ax-terminal) .ax-header,
+.ax-root:has(.ax-terminal) .ax-wtabs {
+  display: none;
+}
+.ax-terminal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.ax-terminal .ax-btn {
+  min-height: 48px;
+}
+.ax-terminal .ax-input {
+  min-height: 48px;
+  font: var(--ax-subtitle2);
+}
+.ax-terminal__bar,
+.ax-terminal__scan,
+.ax-terminal__filter,
+.ax-terminal__actions,
+.ax-terminal__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ax-terminal__scan {
+  flex: 1 1 320px;
+}
+.ax-terminal__scan .ax-input {
+  flex: 1;
+}
+.ax-terminal__who {
+  font: var(--ax-body1-strong);
+}
+.ax-terminal__row {
+  justify-content: space-between;
+}
+.ax-terminal__jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.ax-terminal__job,
+.ax-terminal__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  text-decoration: none;
+}
+.ax-terminal__job:hover {
+  background: var(--ax-hover);
+}
+.ax-terminal__job small,
+.ax-terminal__material small {
+  display: block;
+  color: var(--ax-fg-2);
+}
+.ax-terminal h1,
+.ax-terminal h2 {
+  margin: 0;
+  font: var(--ax-subtitle2);
+}
+.ax-terminal__head p,
+.ax-terminal__panel p {
+  margin: 4px 0;
+}
+.ax-terminal__actions label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 140px;
+}
+.ax-terminal__actions label.is-wide {
+  flex: 1 1 280px;
+}
+.ax-terminal__actions {
+  align-items: flex-end;
+}
+.ax-terminal__material {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-terminal__material .ax-input {
+  width: 140px;
+}
