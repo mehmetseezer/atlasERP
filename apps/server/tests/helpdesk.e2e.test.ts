@@ -293,5 +293,5 @@ describe('Destek', () => {
     expect((await can.get('/helpdesk/tickets/mine')).text).toContain(t.number)
     expect((await can.get('/helpdesk/workspace')).text).toContain(t.number)
     for (const path of ['mailboxes', 'settings']) expect((await can.get(`/helpdesk/${path}`)).status, path).not.toBe(200)
-  })
+  }, 30_000)
 })

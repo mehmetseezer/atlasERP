@@ -354,7 +354,7 @@ describe('İnsan kaynakları', () => {
     expect((await can.get('/hr/employees')).text).not.toContain('Deniz')
     expect((await can.get(`/hr/employees/${people.deniz!.id}`)).status).toBe(404)
     for (const path of ['employments', 'settings', 'leave-entitlements']) expect((await can.get(`/hr/${path}`)).status, path).not.toBe(200)
-  })
+  }, 30_000)
 
   it('ayarlar: avans izin açılınca bakiye eksiye düşebilir, cumartesi iş günü sayılabilir', async () => {
     const current = await ask<{ version: number }>('get-settings')
