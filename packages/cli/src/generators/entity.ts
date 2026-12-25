@@ -23,7 +23,7 @@ import {
   type Seed,
 } from '../definition.ts'
 import { addedFields, alterColumns, checkMachineChange, sealedLater, type Backfill } from '../evolve.ts'
-import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type OwnEntity, type Publish } from '../features.ts'
+import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type OwnEntity, type Publish, WRITE_MESSAGE } from '../features.ts'
 import { buildFields, fieldAction, FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
 import { parseMachine, type ApprovalInput, type CallInput } from '../machine.ts'
@@ -282,6 +282,7 @@ function describe(o: Target): Entity {
     ...(c.output.reports.length ? [{ name: perm('report'), label: `${c.pluralLabel} raporlarını görüntüle` }] : []),
     ...[...Map.groupBy(guardedFields(c), (f) => f.permission!)].map(([id, list]) => ({ name: perm(fieldAction(id)), label: `${c.label}: ${list.map((f) => f.label).join(', ')} bilgisini gör ve değiştir` })),
     ...(secretFields(c).length ? [{ name: perm('reveal'), label: `${c.label}: gizli alanları açık gör` }] : []),
+    ...(features.messages ? [{ name: perm(WRITE_MESSAGE), label: `${c.label}: kayıttan e-posta yaz` }] : []),
     ...(features.owner ? [{ name: perm('read-all'), label: `${c.pluralLabel}: başkalarının kayıtlarını da gör` }] : []),
   ]
   const other = (modules: readonly string[]) => [...new Set(modules)].filter((m) => m !== manifest.id)
@@ -536,7 +537,7 @@ function describe(o: Target): Entity {
       path: 'presentation/http/routes.ts',
       marker: 'records',
       lines: [
-        `'${c.plural}.show': { type: ${q(`${c.module.id}.${c.name}`)}, read: Get${c.pascal}, edit: ${q(perm('update'))}${features.timeline ? `, timeline: ${featureTpl.timelineQuery(c)}` : ''} },`,
+        `'${c.plural}.show': { type: ${q(`${c.module.id}.${c.name}`)}, read: Get${c.pascal}, edit: ${q(perm('update'))}${features.timeline ? `, timeline: ${featureTpl.timelineQuery(c)}` : ''}${features.messages ? `, messages: { permission: ${q(perm(WRITE_MESSAGE))}${features.messages.email ? `, email: ${q(features.messages.email.name)}` : ''} }` : ''} },`,
       ],
     },
     {

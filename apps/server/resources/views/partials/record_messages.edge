@@ -1,0 +1,45 @@
+{{-- Kayıt paneli · Yazışma. Veri: base, canWrite, canSend, values, errors, error, messages [{ id, subject, body, info, badge, error, failed }] --}}
+<turbo-frame id="record-messages">
+  @if(canWrite && canSend)
+    <div class="ax-ctxp__sec">
+      <form method="POST" action="{{ base }}/messages" style="display: grid; gap: 8px">
+        {{ csrfField() }}
+        @!component('ui::components/input', { name: 'recipient', id: 'record-message-recipient', label: 'Alıcı', type: 'email', value: values.recipient, error: errors.recipient, required: true })
+        @!component('ui::components/input', { name: 'subject', id: 'record-message-subject', label: 'Konu', value: values.subject, error: errors.subject, required: true })
+        @!component('ui::components/textarea', { name: 'body', id: 'record-message-body', label: 'İleti', rows: 6, value: values.body, error: errors.body, required: true })
+        @if(error)
+          <p class="ax-field__error" role="alert">{{ error }}</p>
+        @end
+        <div>
+          @!component('ui::components/button', { text: 'E-posta gönder', type: 'submit', variant: 'primary', size: 'sm', icon: 'ti ti-send' })
+        </div>
+        <p class="ax-muted">Yanıtlar kendi e-posta adresinize gelir.</p>
+      </form>
+    </div>
+  @elseif(canWrite)
+    <div class="ax-ctxp__sec ax-muted">Bu kurulumda e-posta gönderimi kapalı.</div>
+  @end
+  <div class="ax-ctxp__sec">
+    @each(m in messages)
+      <article style="padding: 8px 0; overflow-wrap: anywhere">
+        <div style="display: flex; gap: 8px; align-items: flex-start; justify-content: space-between">
+          <strong>{{ m.subject }}</strong>
+          @!component('ui::components/badge', m.badge)
+        </div>
+        <div class="ax-muted">{{ m.info }}</div>
+        <p style="white-space: pre-line; margin: 4px 0 0">{{ m.body }}</p>
+        @if(m.failed)
+          <p class="ax-field__error">{{ m.error }}</p>
+          @if(canWrite && canSend)
+            <form method="POST" action="{{ base }}/messages/{{ m.id }}/resend">
+              {{ csrfField() }}
+              @!component('ui::components/button', { text: 'Yeniden gönder', type: 'submit', variant: 'subtle', size: 'sm', icon: 'ti ti-refresh' })
+            </form>
+          @end
+        @end
+      </article>
+    @else
+      <span class="ax-muted">Henüz yazışma yok.</span>
+    @end
+  </div>
+</turbo-frame>

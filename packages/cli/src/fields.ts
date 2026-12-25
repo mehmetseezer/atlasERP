@@ -197,6 +197,8 @@ function checkPermission(fields: readonly Field[]): void {
     if (by) throw new FieldSpecError(`${at}: "${by.name}" alanının görünürlüğü bu alana bağlı; değer dolaylı görünür`)
     if (fields.some((x) => x.name === 'withheld')) throw new FieldSpecError('"withheld": izne bağlı alanı olan kayıtta bu ad ayrılmış')
   }
+  if (fields.some((f) => f.permission) && !fields.some((f) => !f.permission && !['textarea', 'secret'].includes(f.type)))
+    throw new FieldSpecError('izne bağlı olmayan en az bir alan gerekli (listede kaydı tanıtan sütun)')
 }
 
 /** Oturumdaki kullanıcı varsayılanı ve bildirim alıcısı olabilen alan */

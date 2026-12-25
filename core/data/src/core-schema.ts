@@ -410,6 +410,29 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX IF NOT EXISTS core_api_tokens_hash_uq ON core_api_tokens (token_hash);
       CREATE INDEX IF NOT EXISTS core_api_tokens_user_idx ON core_api_tokens (user_id, company_id);`,
   },
+  {
+    // Kayda bağlı yazışma (ADR-0024): kayıttan yazılan e-postalar ve gönderim durumları. message_id, gelen
+    // yanıtın iletiye bağlanabilmesi için saklanır.
+    id: '0022_core_messages',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_messages (
+        id TEXT PRIMARY KEY NOT NULL,
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        recipient TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        body TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('queued','sent','failed')),
+        error TEXT,
+        message_id TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        sent_at TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS core_messages_message_uq ON core_messages (message_id);
+      CREATE INDEX IF NOT EXISTS core_messages_resource_idx ON core_messages (company_id, resource_type, resource_id, created_at);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -424,6 +447,7 @@ export const CORE_TABLES = [
   'core_audit_log',
   'core_files',
   'core_activity',
+  'core_messages',
   'core_followers',
   'core_custom_fields',
   'core_custom_values',

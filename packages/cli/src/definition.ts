@@ -159,6 +159,7 @@ export function readDefinition(text: string): EntityDefinition {
     'calendar?': 'object',
     'customFields?': 'boolean',
     'bulkDelete?': 'boolean',
+    'messages?': 'object',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -247,6 +248,7 @@ function checkFeatures(d: Record<string, unknown>): void {
     const at = `reminders[${i}]`
     checkNames(at, shape(at, r, { 'id': 'string', 'date': 'string', 'to': 'array', 'title': 'string', 'days?': 'number', 'states?': 'array' }), ['to', 'states'])
   })
+  if (d.messages) shape('messages', d.messages, { 'email?': 'string' })
   if (d.ownership) {
     const { team } = shape('ownership', d.ownership, { 'field': 'string', 'team?': 'object' })
     if (team) shape('ownership.team', team, { 'field': 'string', 'members': 'string', 'lead?': 'string' })

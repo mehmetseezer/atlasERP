@@ -95,6 +95,12 @@ export interface FeaturesInput {
   readonly customFields?: boolean
   /** Listede seçilen kayıtlar birlikte silinir */
   readonly bulkDelete?: boolean
+  /** Kayıttan e-posta yazılır, gönderimi kayıtta izlenir (ADR-0024) */
+  readonly messages?: MessagesInput
+}
+export interface MessagesInput {
+  /** Alıcı kutusuna önerilen adresin metin alanı */
+  readonly email?: string
 }
 
 // --- Çözülmüş biçim ---------------------------------------------------------------------------
@@ -182,6 +188,7 @@ export interface Features {
   readonly customFields: boolean
   /** Listede seçilen kayıtlarda çalışan düğmeler; `delete` silmedir (ADR-0023) */
   readonly bulk: readonly string[]
+  readonly messages?: { readonly email?: Field }
 }
 export const NO_FEATURES: Features = { publishes: [], notifies: [], reminders: [], timeline: false, links: [], measures: [], customFields: false, bulk: [] }
 
@@ -202,6 +209,9 @@ export interface FeatureTarget {
   readonly lines?: Lines | undefined
 }
 
+
+/** Yazışma izninin adı */
+export const WRITE_MESSAGE = 'write-message'
 
 /** Düğme ve izin adıyla çakışan rotalar */
 const TAKEN = { board: ['board', 'move'], calendar: ['calendar'] } as const
@@ -478,6 +488,17 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
   const clash = bulk.length ? steps.find((x) => x.id.startsWith('bulk-')) : undefined
   if (clash) throw new FieldSpecError(`"${clash.id}": toplu işlemlerin adresi "bulk-" ile başlar; düğmenin kodunu değiştirin`)
 
+  let messages: Features['messages']
+  if (input.messages) {
+    const at = 'yazışma'
+    if (steps.some((s) => s.id === WRITE_MESSAGE)) throw new FieldSpecError(`"${WRITE_MESSAGE}": yazışma izni bu adı kullanır; düğmenin kodunu değiştirin`)
+    const { email } = input.messages
+    const field = email === undefined ? undefined : fieldOf(at, email)
+    if (field) refuseGuarded(at, field)
+    if (field && field.type !== 'text') throw new FieldSpecError(`${at}: "${field.name}" metin alanı olmalı (alıcının e-posta adresi)`)
+    messages = field ? { email: field } : {}
+  }
+
   return {
     publishes,
     notifies,
@@ -494,10 +515,11 @@ export function resolveFeatures(input: FeaturesInput, t: FeatureTarget, measures
     ...(calendar ? { calendar } : {}),
     customFields: input.customFields === true,
     bulk,
+    ...(messages ? { messages } : {}),
   }
 }
 
-const SECTIONS = ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields', 'bulkDelete']
+const SECTIONS = ['publishes', 'notifies', 'reminders', 'timeline', 'ownership', 'board', 'requiredBy', 'measures', 'calendar', 'customFields', 'bulkDelete', 'messages']
 
 /** `--features` bayrağı: yanlış yazılan bölüm sessizce atlanmaz. */
 export function readFeatures(value: FeaturesInput | undefined): FeaturesInput | undefined {
@@ -521,6 +543,7 @@ export const featuresInput = (d: FeaturesInput): FeaturesInput => ({
   ...(d.calendar ? { calendar: d.calendar } : {}),
   ...(d.customFields ? { customFields: true } : {}),
   ...(d.bulkDelete ? { bulkDelete: true } : {}),
+  ...(d.messages ? { messages: d.messages } : {}),
 })
 
 /** Başka modüllerin, rollerin ya da kayıtlı verinin kullandığı bölümler sonradan kaldırılamaz. */
@@ -539,5 +562,6 @@ export function checkFeaturesChange(before: Features, after: Features): void {
   const { team } = before
   if (team && (team.input.field !== after.team?.input.field || team.input.members !== after.team.input.members))
     throw new FieldSpecError('ekip kuralı sonradan kaldırılamaz, ekip alanı ve üyelik kaydı değiştirilemez (kayıtları görenler değişir)')
+  if (before.messages && !after.messages) throw new FieldSpecError('yazışma sonradan kapatılamaz (gönderilmiş iletiler görünmez olur). Yeni ileti yazılmasın istiyorsanız iznini rollerden kaldırın')
   if (before.customFields && !after.customFields) throw new FieldSpecError('özel alanlar sonradan kapatılamaz (şirketler alan tanımlamış olabilir)')
 }

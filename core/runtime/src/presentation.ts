@@ -109,12 +109,12 @@ export class PresentationRegistry {
         if (definition.list && (definition.method !== 'GET' || path.includes(':')))
           throw new ValidationError(`${owner}: "${definition.name}" liste sayfası parametresiz bir GET route’u olmalı.`)
         if (definition.record) {
-          const { type, edit } = definition.record
+          const { type, edit, messages } = definition.record
           if (definition.method !== 'GET' || !path.endsWith('/:id'))
             throw new ValidationError(`${owner}: "${definition.name}" kayıt sayfası "/:id" ile biten bir GET route’u olmalı.`)
           // Noktasız tür base'in kendi denetim adıdır (`company`, `user`).
           if (type.includes('.') && !type.startsWith(`${owner}.`)) throw new ValidationError(`${owner}: "${definition.name}" yalnızca kendi kayıt türünü gösterebilir: ${type}`)
-          for (const permission of [edit].flat())
+          for (const permission of [edit, messages?.permission ?? []].flat())
             if (!declaredPermissions.has(permission))
               throw new ValidationError(`${owner}: "${definition.name}" manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
         }
