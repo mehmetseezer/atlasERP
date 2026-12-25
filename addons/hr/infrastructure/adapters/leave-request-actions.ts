@@ -26,7 +26,7 @@ export const leaveRequestActions = (commands: () => CommandBus): LeaveRequestAct
           documentType,
           documentId: record.id,
           documentNo: record.number,
-          title: `İzin talebi: ${record.documentNo}`.slice(0, 200),
+          title: `İzin talebi: ${record.startDate} - ${record.endDate}, ${record.days ?? '0'} gün`,
           link: `/hr/leave-requests/${record.id}`,
         })
     )

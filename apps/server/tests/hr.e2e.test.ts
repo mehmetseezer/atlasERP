@@ -332,6 +332,9 @@ describe('İnsan kaynakları', () => {
     expect((await web.get(`/hr/employees/${people.deniz!.id}`)).text).toContain('Yıllık izin bakiyesi')
     const screen = (await web.get(`/hr/leave-requests/${sent.id}`)).text
     expect(screen).toContain('Reddetme nedeni')
+    // Takvimde izin, sürdüğü her günde personelin adıyla görünür.
+    const month = (await web.get('/hr/leave-requests/calendar?month=2026-06')).text
+    expect(month.match(/class="ax-month__item[^>]*title="Can Yılmaz"/g)).toHaveLength(2)
     expect((await web.post(`/hr/leave-requests/${sent.id}/reject`, { version: String(sent.version), rejectReason: '' })).status).toBe(422)
     expect((await web.post(`/hr/leave-requests/${sent.id}/reject`, { version: String(sent.version), rejectReason: 'Sayım var' })).status).toBe(303)
     expect((await web.get(`/hr/leave-requests/${sent.id}`)).text).toContain('Sayım var')
