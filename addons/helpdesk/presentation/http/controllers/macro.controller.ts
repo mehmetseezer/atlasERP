@@ -1,5 +1,5 @@
 /** Destek · Yanıt şablonları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateMacro,
   DeleteMacro,
@@ -29,10 +29,16 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('helpdesk::macros/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.name, optionLabel(MacroNextStatusOptions, d.nextStatus), d.active ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.name, optionLabel(MacroNextStatusOptions, d.nextStatus), d.active ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'name', label: 'Şablon adı', text: (r) => r.cells[0]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

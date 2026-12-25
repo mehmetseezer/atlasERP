@@ -1,5 +1,5 @@
 /** İnsan kaynakları · Resmî tatiller: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateHoliday,
   DeleteHoliday,
@@ -27,10 +27,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     // Kodu listede olmayan hazır kayıt varsa düğme görünür.
     loadable: canCreate && DefaultHolidays.some((s) => !rows.some((d) => d.code === s.code)),
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, dmy(d.date), d.halfDay ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, dmy(d.date), d.halfDay ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

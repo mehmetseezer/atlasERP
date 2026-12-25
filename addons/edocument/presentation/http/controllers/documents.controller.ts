@@ -1,6 +1,6 @@
 /** e-Belge · Giden: e-Fatura ve e-Arşiv listeleri, belge kaydı ve işlemleri. */
 import { AuthorizationError, NotFoundError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ConfirmPortalCancellation,
   GetEDocument,
@@ -51,18 +51,26 @@ async function listPage(
       active: view.label,
       views: VIEWS.map((v) => ({ label: v.label, href: v.key ? `${base}?view=${v.key}` : base, active: v === view })),
       canResend: canResend && all.some((d) => d.actions.includes('resend')),
-      rows: rows.map((d) => ({
-        no: d.documentNo,
-        date: dmy(d.issueDate),
-        receiver: d.receiverName,
-        vkn: d.receiverVkn,
-        profile: PROFILE[d.profile],
-        type: INVOICE_TYPE[d.invoiceType],
-        total: `${trMoney(d.total)} ${d.currencyCode}`,
-        badge: DOCUMENT_STATUS[d.status],
-        detail: d.statusDetail,
-        href: ctx.url(`${d.kind}.show`, { id: d.id }),
-      })),
+      ...gridPage(
+        ctx.query,
+        rows.map((d) => ({
+          no: d.documentNo,
+          date: dmy(d.issueDate),
+          receiver: d.receiverName,
+          vkn: d.receiverVkn,
+          profile: PROFILE[d.profile],
+          type: INVOICE_TYPE[d.invoiceType],
+          total: `${trMoney(d.total)} ${d.currencyCode}`,
+          badge: DOCUMENT_STATUS[d.status],
+          detail: d.statusDetail,
+          href: ctx.url(`${d.kind}.show`, { id: d.id }),
+        })),
+        [
+          { value: 'no', label: 'Belge no' },
+          { value: 'receiver', label: 'Alıcı' },
+          { value: 'vkn', label: 'VKN / TCKN' },
+        ]
+      ),
       links: { resend: ctx.url('documents.resend-pending') },
     },
     status

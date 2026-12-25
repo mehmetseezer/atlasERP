@@ -1,9 +1,9 @@
 {{-- Satın alma · İadeler --}}
 @component('ui::components/layout')
   @!component('ui::components/action_pane', { tabs: [{ label: 'Satın alma iadeleri', active: true }], groups: [] })
-  @!component('ui::components/page_header', { title: 'Satın alma iadeleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'İadeler' }], meta: [{ text: rows.length + ' iade' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Satın alma iadeleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'İadeler' }], meta: [{ text: grid.total + ' iade' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Sipariş</th>

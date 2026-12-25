@@ -1,6 +1,6 @@
 /** Destek · Ekip üyeleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTeamMember,
   DeleteTeamMember,
@@ -53,10 +53,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('helpdesk::team-members/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.userId), d.takesTickets ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.userId), d.takesTickets ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'teamId', label: 'Ekip', text: (r) => r.cells[0]! },
+        { value: 'userId', label: 'Kullanıcı', text: (r) => r.cells[1]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

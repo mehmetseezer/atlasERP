@@ -66,7 +66,7 @@ export function readTeamInput(r: InputReader): TeamInput {
   const workStart = r.text('workStart', { required: true, pattern: TIME, patternMessage: 'SS:DD biçiminde saat (ör. 09:00)' }) ?? ''
   const workEnd = r.text('workEnd', { required: true, pattern: TIME, patternMessage: 'SS:DD biçiminde saat (ör. 18:00)' }) ?? ''
   if (TIME.test(workStart) && TIME.test(workEnd) && workEnd <= workStart) r.issues.push({ path: 'workEnd', message: 'başlangıçtan sonra olmalı' })
-  const active = r.bool('active') ?? false
+  const active = r.bool('active') ?? true
   return {
     name,
     ...(leadUserId !== undefined ? { leadUserId } : {}),

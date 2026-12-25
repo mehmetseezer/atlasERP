@@ -13,6 +13,8 @@
 @let(moveUrlTemplate = $props.get('moveUrlTemplate') || '')
 @let(moveField = $props.get('moveField') || 'status')
 @let(customClass = $props.get('class') || '')
+{{-- Kapanan kayıtlar birikir: sütunda ilk N kart çizilir, sayaç ve toplam bütün kayıtları gösterir --}}
+@let(cardLimit = $props.get('cardLimit') || 100)
 
 <div class="atlas-card rounded-lg overflow-hidden {{ customClass }}">
   @if($slots.toolbar)
@@ -32,7 +34,9 @@
     >
       @if(columns)
         @each(col in columns)
-          @let(colItems = col.items || [])
+          @let(allItems = col.items || [])
+          @let(colItems = allItems.slice(0, cardLimit))
+          @let(hiddenItems = allItems.slice(cardLimit))
           <section class="crm-kanban-col atlas-kanban-col flex-1 min-w-[260px] flex flex-col rounded-lg border border-black/[0.07] bg-[var(--ax-hover)]/70">
             <header class="px-3.5 py-3 border-b border-black/[0.06]">
               <div class="flex items-center justify-between gap-2">
@@ -49,7 +53,7 @@
                     data-col-count
                     class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-black/[0.06] text-[var(--ax-fg-2)] tabular-nums"
                   >
-                    {{ colItems.length }}
+                    {{ allItems.length }}
                   </span>
                 </div>
                 @if(col.addHref)
@@ -77,6 +81,8 @@
               class="crm-kanban-list flex-1 p-2.5 space-y-2.5 min-h-[260px]"
               data-stage-value="{{ col.id }}"
               data-stage-name="{{ col.title }}"
+              data-hidden-count="{{ hiddenItems.length }}"
+              data-hidden-amount="{{ hiddenItems.reduce((sum, x) => sum + Number(x.amount || 0), 0) }}"
             >
               @each(item in colItems)
                 <article
@@ -141,7 +147,7 @@
                         {{ item.initials || '?' }}
                       </span>
                       <span class="truncate {{ item.isOverdue ? 'text-[var(--ax-danger)] font-semibold' : '' }}">
-                        {{ item.dateLabel || 'Tarih yok' }}
+                        {{ item.dateLabel === undefined ? (item.ownerName || 'Atanmamış') : (item.dateLabel || 'Tarih yok') }}
                       </span>
                     </div>
                     @if(item.footerMeta)
@@ -154,6 +160,9 @@
                 </article>
               @end
             </div>
+            @if(hiddenItems.length)
+              <p class="px-3.5 pb-3 text-[11.5px] text-[var(--ax-fg-2)]">İlk {{ cardLimit }} kart gösteriliyor; {{ hiddenItems.length }} kayıt daha listede.</p>
+            @end
           </section>
         @end
       @else
@@ -175,7 +184,8 @@
       <span>{{ moveUrlTemplate ? 'Kartları sütunlar arasında sürükleyip bırakarak aşamayı anında güncelleyebilirsiniz.' : 'Pano görünümü aktif' }}</span>
       <button
         type="button"
-        onclick="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
+        x-data
+        @click="window.atlasExportKanbanCsv && window.atlasExportKanbanCsv('{{ id }}', '{{ exportFilename }}')"
         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-[11px] font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-file-spreadsheet text-xs"></i>

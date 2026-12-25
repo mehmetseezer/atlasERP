@@ -1,5 +1,5 @@
 /** Satın alma · Talepler (Modül Kitapçığı 15.7): liste, kayıt, süreç düğmeleri ve siparişe aktarma. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ApprovePurchaseRequisition,
   CancelPurchaseRequisition,
@@ -64,17 +64,25 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
           : {}
   const rows = await ctx.queries.ask(ListPurchaseRequisitions, filter)
   return respond.view('purchase::requisitions/index', {
-    rows: rows.map((r) => ({
-      id: r.id,
-      number: r.number,
-      requester: r.requestedByName || '–',
-      department: r.department,
-      neededBy: dmy(r.neededBy),
-      source: SOURCE[r.source] ?? r.source,
-      lines: `${r.orderedLineCount}/${r.lineCount}`,
-      total: r.estimatedTotal === '0.00' ? '' : trMoney(r.estimatedTotal),
-      badge: REQUISITION_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({
+        id: r.id,
+        number: r.number,
+        requester: r.requestedByName || '–',
+        department: r.department,
+        neededBy: dmy(r.neededBy),
+        source: SOURCE[r.source] ?? r.source,
+        lines: `${r.orderedLineCount}/${r.lineCount}`,
+        total: r.estimatedTotal === '0.00' ? '' : trMoney(r.estimatedTotal),
+        badge: REQUISITION_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'requester', label: 'Talep eden' },
+        { value: 'department', label: 'Departman' },
+      ]
+    ),
     statusLabel:
       status === 'to-order'
         ? 'Siparişe aktarılacak'

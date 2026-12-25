@@ -60,11 +60,13 @@
     {
       "id": "active",
       "label": "Yayında",
-      "editable": true
+      "editable": true,
+      "tone": "info"
     },
     {
       "id": "done",
-      "label": "Bitti"
+      "label": "Bitti",
+      "tone": "success"
     }
   ],
   "transitions": [

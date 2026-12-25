@@ -1,5 +1,5 @@
 /** Aktiviteler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Tür seçenekleri */
 export const ActivityKindOptions = [
@@ -62,15 +62,15 @@ export type ActivityStatus = 'planned' | 'done'
 export const ActivityMachine = {
   initial: 'planned',
   states: [
-    { id: 'planned', label: 'Planlandı' },
-    { id: 'done', label: 'Yapıldı' },
+    { id: 'planned', label: 'Planlandı', tone: 'info' },
+    { id: 'done', label: 'Yapıldı', tone: 'success' },
   ],
   transitions: [
     { id: 'complete', label: 'Yapıldı', from: ['planned'], to: 'done', group: 'Süreç' },
   ],
 } as const satisfies {
   initial: ActivityStatus
-  states: ReadonlyArray<{ id: ActivityStatus; label: string }>
+  states: ReadonlyArray<{ id: ActivityStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ActivityStatus[]; to: ActivityStatus; group: string }>
 }
 

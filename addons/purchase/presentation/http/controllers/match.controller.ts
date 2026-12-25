@@ -1,5 +1,5 @@
 /** Satın alma · Eşleştirme farkları (Modül Kitapçığı 15.7 "Eşleştirme"): liste, kabul ve ret. */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListMatchExceptions, ResolveMatchException, type MatchStatusDto } from '../../../contracts/index.ts'
 import { dmy, formFailure, str, trPrice, trQty, type FormFailure } from '../form-errors.ts'
 
@@ -18,23 +18,32 @@ async function page(ctx: HttpRequestContext, extra: { saved?: string; failure?: 
   return respond.view(
     'purchase::match/index',
     {
-      rows: rows.map((e) => ({
-        id: e.id,
-        version: e.version,
-        orderNo: e.orderNo,
-        orderUrl: ctx.url('orders.show', { id: e.orderId }),
-        supplier: e.supplierName,
-        line: `${e.lineSequence} · ${e.description}`,
-        code: e.variantCode,
-        billNo: e.billNo,
-        type: TYPE[e.type] ?? e.type,
-        expected: e.type === 'price' ? `${trPrice(e.expected)} ${e.currencyCode}` : trQty(e.expected),
-        actual: e.type === 'price' ? `${trPrice(e.actual)} ${e.currencyCode}` : trQty(e.actual),
-        date: dmy(e.createdAt),
-        note: e.note,
-        open: e.status === 'open',
-        badge: STATUS[e.status] ?? { text: e.status, variant: 'neutral' },
-      })),
+      ...gridPage(
+        ctx.query,
+        rows.map((e) => ({
+          id: e.id,
+          version: e.version,
+          orderNo: e.orderNo,
+          orderUrl: ctx.url('orders.show', { id: e.orderId }),
+          supplier: e.supplierName,
+          line: `${e.lineSequence} · ${e.description}`,
+          code: e.variantCode,
+          billNo: e.billNo,
+          type: TYPE[e.type] ?? e.type,
+          expected: e.type === 'price' ? `${trPrice(e.expected)} ${e.currencyCode}` : trQty(e.expected),
+          actual: e.type === 'price' ? `${trPrice(e.actual)} ${e.currencyCode}` : trQty(e.actual),
+          date: dmy(e.createdAt),
+          note: e.note,
+          open: e.status === 'open',
+          badge: STATUS[e.status] ?? { text: e.status, variant: 'neutral' },
+        })),
+        [
+          { value: 'orderNo', label: 'Sipariş' },
+          { value: 'supplier', label: 'Tedarikçi' },
+          { value: 'billNo', label: 'Fatura' },
+          { value: 'code', label: 'Ürün kodu' },
+        ]
+      ),
       canResolve,
       filter,
       filters: [

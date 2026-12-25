@@ -1,5 +1,5 @@
 /** Amortisman çalıştırmaları sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
 
 export interface DepreciationRunDto {
   readonly id: string
@@ -43,14 +43,14 @@ export const DepreciationRunMachine = {
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
-    { id: 'posted', label: 'Kesinleşti' },
+    { id: 'posted', label: 'Kesinleşti', tone: 'success' },
   ],
   transitions: [
     { id: 'post', label: 'Kesinleştir', from: ['draft'], to: 'posted', group: 'Süreç' },
   ],
 } as const satisfies {
   initial: DepreciationRunStatus
-  states: ReadonlyArray<{ id: DepreciationRunStatus; label: string }>
+  states: ReadonlyArray<{ id: DepreciationRunStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly DepreciationRunStatus[]; to: DepreciationRunStatus; group: string }>
 }
 

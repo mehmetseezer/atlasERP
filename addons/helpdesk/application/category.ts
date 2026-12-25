@@ -61,7 +61,7 @@ export function readCategoryInput(r: InputReader): CategoryInput {
   const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const defaultTeamId = r.text('defaultTeamId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const defaultPriority = r.text('defaultPriority', { pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const active = r.bool('active') ?? false
+  const active = r.bool('active') ?? true
   return {
     name,
     ...(parentId !== undefined ? { parentId } : {}),

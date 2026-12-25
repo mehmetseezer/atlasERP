@@ -1,6 +1,6 @@
 /** Destek · Ekipler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTeam,
   DeleteTeam,
@@ -49,10 +49,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('helpdesk::teams/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.name, optionLabel(baseUserChoices, d.leadUserId), optionLabel(TeamAssignmentOptions, d.assignment), d.workStart, d.workEnd, d.active ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.name, optionLabel(baseUserChoices, d.leadUserId), optionLabel(TeamAssignmentOptions, d.assignment), d.workStart, d.workEnd, d.active ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'name', label: 'Ekip adı', text: (r) => r.cells[0]! },
+        { value: 'leadUserId', label: 'Ekip lideri', text: (r) => r.cells[1]! },
+        { value: 'workStart', label: 'Mesai başlangıcı', text: (r) => r.cells[3]! },
+        { value: 'workEnd', label: 'Mesai bitişi', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

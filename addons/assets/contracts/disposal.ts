@@ -1,5 +1,5 @@
 /** Elden çıkarmalar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
 
 /** Tür seçenekleri */
 export const DisposalKindOptions = [
@@ -68,14 +68,14 @@ export const DisposalMachine = {
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
-    { id: 'done', label: 'Tamamlandı' },
+    { id: 'done', label: 'Tamamlandı', tone: 'success' },
   ],
   transitions: [
     { id: 'complete', label: 'Elden çıkar', from: ['draft'], to: 'done', group: 'Süreç' },
   ],
 } as const satisfies {
   initial: DisposalStatus
-  states: ReadonlyArray<{ id: DisposalStatus; label: string }>
+  states: ReadonlyArray<{ id: DisposalStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly DisposalStatus[]; to: DisposalStatus; group: string }>
 }
 

@@ -16,6 +16,7 @@ import {
   updateUserHandler,
 } from './application/commands/users.ts'
 import { createRoleHandler, updateRoleHandler } from './application/commands/roles.ts'
+import { businessRoleHandlers } from './application/business-roles.ts'
 import { setupInstallationHandler } from './application/commands/setup.ts'
 import { queryHandlers } from './application/queries/index.ts'
 import { masterDataCommandHandlers, masterDataQueryHandlers, type MasterDataDeps } from './application/master-data.ts'
@@ -72,6 +73,9 @@ export default defineModule({
       ctx.commands.register(handler as never)
     }
     for (const handler of queryHandlers(deps)) ctx.queries.register(handler as never)
+    const business = businessRoleHandlers(deps, () => ctx.permissions.list().map((p) => p.name))
+    ctx.queries.register(business.list)
+    ctx.commands.register(business.add)
 
     const master: MasterDataDeps = { m: masterDataTables(ctx.data) }
     for (const handler of masterDataCommandHandlers(master)) ctx.commands.register(handler as never)

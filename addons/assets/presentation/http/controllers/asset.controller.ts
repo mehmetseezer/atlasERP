@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Sabit kıymetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAsset,
   DeleteAsset,
@@ -70,14 +70,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: AssetDto) {
-  const index = AssetMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(AssetMachine.transitions.map((t) => ctx.can(`assets.asset.${t.id}`)))
   return {
-    steps: AssetMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === AssetMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(AssetMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(AssetMachine, record.status) },
     actions: AssetMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -147,10 +143,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('assets::assets/index', {
     canCreate,
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, optionLabel(assetClassChoices, d.classId), dmy(d.acquisitionDate), dmy(d.inServiceDate), money(d.acquisitionCost), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, optionLabel(assetClassChoices, d.classId), dmy(d.acquisitionDate), dmy(d.inServiceDate), money(d.acquisitionCost), statusLabel(d.status)],
+        tone: stateTone(AssetMachine, d.status),
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+        { value: 'classId', label: 'Sınıf', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

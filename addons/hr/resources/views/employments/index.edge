@@ -4,9 +4,9 @@
     tabs: [{ label: 'İstihdam dönemleri', active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni istihdam dönemi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
-  @!component('ui::components/page_header', { title: 'İstihdam dönemleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İstihdam dönemleri' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'İstihdam dönemleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İstihdam dönemleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Dönem no</th>
         <th scope="col">Personel</th>
@@ -25,7 +25,7 @@
           <td>{{ r.cells[4] }}</td>
           <td>{{ r.cells[5] }}</td>
           <td>
-            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
           </td>
         </tr>
       @end

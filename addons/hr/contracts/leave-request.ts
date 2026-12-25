@@ -1,5 +1,5 @@
 /** İzin talepleri sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 export interface LeaveRequestDto {
   readonly id: string
@@ -60,11 +60,11 @@ export const LeaveRequestMachine = {
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
-    { id: 'submitted', label: 'Yönetici onayında' },
-    { id: 'pending_approval', label: 'Onay bekliyor' },
-    { id: 'approved', label: 'Onaylandı' },
-    { id: 'rejected', label: 'Reddedildi' },
-    { id: 'cancelled', label: 'İptal' },
+    { id: 'submitted', label: 'Yönetici onayında', tone: 'warning' },
+    { id: 'pending_approval', label: 'Onay bekliyor', tone: 'warning', aside: true },
+    { id: 'approved', label: 'Onaylandı', tone: 'success' },
+    { id: 'rejected', label: 'Reddedildi', tone: 'danger', aside: true },
+    { id: 'cancelled', label: 'İptal', aside: true },
   ],
   transitions: [
     { id: 'submit', label: 'Onaya gönder', from: ['draft'], to: 'submitted', group: 'Süreç' },
@@ -74,7 +74,7 @@ export const LeaveRequestMachine = {
   ],
 } as const satisfies {
   initial: LeaveRequestStatus
-  states: ReadonlyArray<{ id: LeaveRequestStatus; label: string }>
+  states: ReadonlyArray<{ id: LeaveRequestStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly LeaveRequestStatus[]; to: LeaveRequestStatus; group: string }>
 }
 

@@ -91,15 +91,18 @@
     },
     {
       "id": "submitted",
-      "label": "Onayda"
+      "label": "Onayda",
+      "tone": "warning"
     },
     {
       "id": "approved",
-      "label": "Onaylandı"
+      "label": "Onaylandı",
+      "tone": "info"
     },
     {
       "id": "invoiced",
-      "label": "Faturalandı"
+      "label": "Faturalandı",
+      "tone": "success"
     }
   ],
   "transitions": [

@@ -7,9 +7,9 @@
       { caption: 'Durum', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
     ]
   })
-  @!component('ui::components/page_header', { title: k.title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'İşlemler' }, { label: k.title }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: k.title, breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'İşlemler' }, { label: k.title }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Tür</th>

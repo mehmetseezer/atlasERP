@@ -107,7 +107,7 @@ export function registerModuleBuilder(Alpine) {
       this.autoName = this.autoPlural = false
       for (const k of ['label', 'pluralLabel', 'name', 'plural', 'icon']) this.head[k] = d[k] || ''
       this.fields = d.fields.map((f) => fieldFrom(f, true))
-      this.states = (d.states || []).map((x) => ({ key: key(), existing: true, auto: false, id: x.id, label: x.label || x.id, editable: Boolean(x.editable) }))
+      this.states = (d.states || []).map((x) => ({ key: key(), existing: true, auto: false, id: x.id, label: x.label || x.id, editable: Boolean(x.editable), tone: x.tone || '', aside: Boolean(x.aside) }))
       // Düğmenin tutar ve komut değerleri satır alanlarına da bağlanabilir.
       if (d.lines) this.loadLines(d.lines)
       const stateKey = (id) => this.states.find((x) => x.id === id)?.key || ''
@@ -262,15 +262,15 @@ export function registerModuleBuilder(Alpine) {
     machineToggled() {
       if (!this.hasMachine || this.states.length) return
       this.states = [
-        { key: key(), existing: false, auto: false, id: 'draft', label: 'Taslak' },
-        { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı' },
+        { key: key(), existing: false, auto: false, id: 'draft', label: 'Taslak', editable: false, tone: '', aside: false },
+        { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı', editable: false, tone: 'success', aside: false },
       ]
       this.transitions = [
         { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, requires: [], requiring: false, ...this.stepFrom() },
       ]
     },
     addState() {
-      this.states.push({ key: key(), existing: false, auto: true, id: '', label: '', editable: false })
+      this.states.push({ key: key(), existing: false, auto: true, id: '', label: '', editable: false, tone: '', aside: false })
     },
     removeState(index) {
       const [gone] = this.states.splice(index, 1)
@@ -348,7 +348,7 @@ export function registerModuleBuilder(Alpine) {
         ...(this.hasLines ? { lines: this.linesPayload() } : {}),
         ...(this.hasMachine
           ? {
-              states: this.states.map((s, i) => ({ id: s.id.trim(), ...compact({ label: s.label.trim(), editable: i > 0 && Boolean(s.editable) }) })),
+              states: this.states.map((s, i) => ({ id: s.id.trim(), ...compact({ label: s.label.trim(), editable: i > 0 && Boolean(s.editable), tone: s.tone, aside: i > 0 && Boolean(s.aside) }) })),
               transitions: this.transitions.map((t) => ({
                 id: t.id.trim(),
                 ...compact({ label: t.label.trim(), group: t.group.trim(), requireLines: this.hasLines && t.requireLines }),

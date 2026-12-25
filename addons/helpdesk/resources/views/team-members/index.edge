@@ -4,9 +4,9 @@
     tabs: [{ label: 'Ekip üyeleri', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ekip üyesi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Ekip üyeleri', breadcrumbs: [{ label: 'Destek' }, { label: 'Ekip üyeleri' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Ekip üyeleri', breadcrumbs: [{ label: 'Destek' }, { label: 'Ekip üyeleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Ekip</th>
         <th scope="col">Kullanıcı</th>

@@ -59,15 +59,18 @@
   "states": [
     {
       "id": "pending",
-      "label": "Bekliyor"
+      "label": "Bekliyor",
+      "tone": "warning"
     },
     {
       "id": "carded",
-      "label": "Karta dönüştürüldü"
+      "label": "Karta dönüştürüldü",
+      "tone": "success"
     },
     {
       "id": "ignored",
-      "label": "Yok sayıldı"
+      "label": "Yok sayıldı",
+      "aside": true
     }
   ],
   "transitions": [

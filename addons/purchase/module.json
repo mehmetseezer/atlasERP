@@ -19,7 +19,7 @@
       "finance": ">=0.1.0 <2.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "extensions"],
   "data": {
     "tablePrefix": "purchase_",
     "tables": [

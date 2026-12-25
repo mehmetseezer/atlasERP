@@ -4,9 +4,9 @@
     tabs: [{ label: title, active: true }],
     groups: [{ caption: 'Kayıt', items: canManage ? [{ text: active === 'Virman' ? 'Yeni virman' : 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: title }], meta: [{ text: rows.length + ' fiş' }], view: { label: active, items: views } })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: title }], meta: [{ text: grid.total + ' fiş' }], view: { label: active, items: views } })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Tarih</th>

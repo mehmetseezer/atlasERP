@@ -4,7 +4,7 @@
     tabs: [{ label: title, active: true }],
     groups: canResend ? [{ caption: 'İşlem', items: [{ text: 'Hatalıları yeniden gönder', icon: 'ti ti-refresh', type: 'submit', form: 'resend-form' }] }] : []
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: title }], meta: [{ text: rows.length + ' belge' }], view: { label: active, items: views } })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: title }], meta: [{ text: grid.total + ' belge' }], view: { label: active, items: views } })
   @include('edocument::partials/_messages')
   @if(canResend)
     <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden data-confirm="Hatalı ve gönderilemeyen bütün e-Fatura ve e-Arşiv faturalar, güncel cari ve şirket bilgileriyle yeniden kuyruğa alınır." data-confirm-title="Hatalı belgeleri yeniden gönder">
@@ -12,8 +12,8 @@
       <input type="hidden" name="kind" value="{{ kind }}" />
     </form>
   @end
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Belge no</th>
         <th scope="col">Tarih</th>

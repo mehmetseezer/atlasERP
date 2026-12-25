@@ -4,9 +4,9 @@
     tabs: [{ label: 'Yanıt şablonları', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yanıt şablonu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Yanıt şablonları', breadcrumbs: [{ label: 'Destek' }, { label: 'Yanıt şablonları' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Yanıt şablonları', breadcrumbs: [{ label: 'Destek' }, { label: 'Yanıt şablonları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Şablon adı</th>
         <th scope="col">Yanıttan sonra durum</th>

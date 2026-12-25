@@ -1,5 +1,5 @@
 /** Projeler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
 export const ProjectBillingTypeOptions = [
@@ -93,10 +93,10 @@ export const ProjectMachine = {
   editable: ['draft', 'active', 'on_hold'],
   states: [
     { id: 'draft', label: 'Hazırlık' },
-    { id: 'active', label: 'Sürüyor' },
-    { id: 'on_hold', label: 'Beklemede' },
-    { id: 'done', label: 'Tamamlandı' },
-    { id: 'cancelled', label: 'İptal' },
+    { id: 'active', label: 'Sürüyor', tone: 'info' },
+    { id: 'on_hold', label: 'Beklemede', tone: 'warning', aside: true },
+    { id: 'done', label: 'Tamamlandı', tone: 'success' },
+    { id: 'cancelled', label: 'İptal', aside: true },
   ],
   transitions: [
     { id: 'start', label: 'Başlat', from: ['draft', 'on_hold'], to: 'active', group: 'Süreç' },
@@ -107,7 +107,7 @@ export const ProjectMachine = {
 } as const satisfies {
   initial: ProjectStatus
   editable: readonly ProjectStatus[]
-  states: ReadonlyArray<{ id: ProjectStatus; label: string }>
+  states: ReadonlyArray<{ id: ProjectStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly ProjectStatus[]; to: ProjectStatus; group: string }>
 }
 

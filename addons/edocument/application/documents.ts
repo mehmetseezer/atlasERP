@@ -135,7 +135,8 @@ export function documentHandlers(deps: EDocumentDeps) {
     ...(canConfirmPortalCancel(d.kind, d.status) ? (['confirm-portal'] as const) : []),
   ]
   const toDocument = async (d: Doc): Promise<EDocumentDto> => {
-    const hasXml = (await contents.count({ document_id: d.id })) > 0
+    // XML yalnızca kuyruktaki belgenin düğmesini etkiler; liste her satır için sorgu yapmaz.
+    const hasXml = d.status === 'queued' && (await contents.count({ document_id: d.id })) > 0
     return {
       id: d.id,
       kind: d.kind,

@@ -3,7 +3,7 @@
  * liste (avans süzgeciyle), kayıt (kimlik bandı, Genel, fatura dağıtımı, kapatmalar) ve süreç
  * düğmeleri. İki yön aynı denetleyiciyi paylaşır.
  */
-import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelPayment,
   CreatePayment,
@@ -132,17 +132,26 @@ export function paymentController(direction: 'in' | 'out') {
       views,
       active: views.find((x) => x.active)!.label,
       filtered: !!query,
-      rows: rows.map((p) => ({
-        id: p.id,
-        number: p.number || 'Taslak',
-        partner: p.partnerName || p.partnerId,
-        partnerCode: p.partnerCode,
-        date: dmy(p.date),
-        account: p.accountName,
-        amount: `${trMoney(p.amount)} ${p.currencyCode}`,
-        residual: Number(p.residual) > 0 ? `${trMoney(p.residual)} ${p.currencyCode}` : '–',
-        badge: STATUS[p.status],
-      })),
+      ...gridPage(
+        ctx.query,
+        rows.map((p) => ({
+          id: p.id,
+          number: p.number || 'Taslak',
+          partner: p.partnerName || p.partnerId,
+          partnerCode: p.partnerCode,
+          date: dmy(p.date),
+          account: p.accountName,
+          amount: `${trMoney(p.amount)} ${p.currencyCode}`,
+          residual: Number(p.residual) > 0 ? `${trMoney(p.residual)} ${p.currencyCode}` : '–',
+          badge: STATUS[p.status],
+        })),
+        [
+          { value: 'number', label: 'Numara' },
+          { value: 'partner', label: 'Cari' },
+          { value: 'partnerCode', label: 'Cari kodu' },
+          { value: 'account', label: 'Kasa / banka' },
+        ]
+      ),
       links: {
         create: url(ctx, 'new'),
         all,

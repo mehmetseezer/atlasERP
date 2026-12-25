@@ -64,6 +64,9 @@ export async function checkTenantIsolation(options: TenancyCheckOptions): Promis
       tx.transaction(async (uow) => {
         // FK'ler commit anında denetlenir; transaction hep geri alındığı için sahte satırlar kalıcı olmaz.
         await uow.connection.run('PRAGMA defer_foreign_keys = ON')
+        // Sahte değerler CHECK kısıtlarına uymaz; burada sınanan kısıt değil şirket yalıtımıdır.
+        await uow.connection.run('PRAGMA ignore_check_constraints = ON')
+        try {
         for (const table of tables) {
           const gateway = new TableGateway({ table: table.name, scope: 'company', tx, context })
           const columns = await uow.connection.all<ColumnInfo>(`SELECT name, type, "notnull", dflt_value, pk FROM pragma_table_info(?)`, [table.name])
@@ -77,22 +80,27 @@ export async function checkTenantIsolation(options: TenancyCheckOptions): Promis
               if (c.pk || (c.notnull && c.dflt_value === null)) row[c.name] = dummyValue(c, id)
             }
           }
-          const key = { [pk]: row[pk] ?? id } as Row
+          // Şirket başına tek satırlı tabloda (ayarlar) anahtar company_id'dir; onu geçit kendisi süzer.
+          const single = pk === 'company_id'
+          const other = columns.find((c) => !c.pk && c.name !== 'company_id' && c.name !== 'version')?.name
+          const key: Row = single ? (other ? { [other]: row[other] ?? null } : {}) : { [pk]: row[pk] ?? id }
           await context.fork({ companyId: b }, () => gateway.insert(row))
           const found: string[] = []
           await context.fork({ companyId: a }, async () => {
             if (await gateway.findOne(key)) found.push('findOne')
-            if ((await gateway.find()).some((r) => r[pk] === key[pk])) found.push('find')
+            if ((await gateway.find()).some((r) => single || r[pk] === key[pk])) found.push('find')
             if ((await gateway.count(key)) > 0) found.push('count')
             if (await gateway.lockForUpdate(key)) found.push('lockForUpdate')
-            const firstOther = columns.find((c) => !c.pk && c.name !== 'company_id' && c.name !== 'version')
-            if (firstOther && (await gateway.update(key, { [firstOther.name]: row[firstOther.name] ?? null } as Row)) > 0) found.push('update')
+            if (other && (await gateway.update(key, { [other]: row[other] ?? null } as Row)) > 0) found.push('update')
             if ((await gateway.delete(key)) > 0) found.push('delete')
           })
           // B kendi satırını görmeli; aksi halde test anlamsızdır
           const visibleToB = await context.fork({ companyId: b }, () => gateway.findOne(key))
           if (!visibleToB) found.push('B kendi satırını göremiyor')
           if (found.length > 0) leaks.push({ table: table.name, leaks: found })
+        }
+        } finally {
+          await uow.connection.run('PRAGMA ignore_check_constraints = OFF')
         }
         throw new Rollback()
       })

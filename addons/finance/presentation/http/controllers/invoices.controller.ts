@@ -4,7 +4,7 @@
  * cari bakiye ve kaynak belge) ve süreç düğmeleri. Satış ve satın alma tarafı aynı denetleyiciyi
  * paylaşır; iade faturası, tarafının kayıt ekranını kullanır ve ortak "İade faturaları" listesindedir.
  */
-import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInvoice,
   CancelVendorBill,
@@ -242,18 +242,27 @@ export function invoiceController(side: 'sales' | 'purchase') {
       statusLabel: status ? INVOICE_STATUS[status]!.text : '',
       canCreate,
       canExport,
-      rows: docs.map((d) => ({
-        id: d.id,
-        number: d.number || 'Taslak',
-        partner: d.partnerName || d.partnerId,
-        partnerCode: d.partnerCode,
-        supplierNo: d.supplierInvoiceNo,
-        date: dmy(d.invoiceDate),
-        due: dmy(d.dueDate),
-        total: `${trMoney(d.totals.payable)} ${d.currencyCode}`,
-        residual: d.status === 'posted' ? `${trMoney(d.residual)} ${d.currencyCode}` : '–',
-        ...badges(d),
-      })),
+      ...gridPage(
+        ctx.query,
+        docs.map((d) => ({
+          id: d.id,
+          number: d.number || 'Taslak',
+          partner: d.partnerName || d.partnerId,
+          partnerCode: d.partnerCode,
+          supplierNo: d.supplierInvoiceNo,
+          date: dmy(d.invoiceDate),
+          due: dmy(d.dueDate),
+          total: `${trMoney(d.totals.payable)} ${d.currencyCode}`,
+          residual: d.status === 'posted' ? `${trMoney(d.residual)} ${d.currencyCode}` : '–',
+          ...badges(d),
+        })),
+        [
+          { value: 'number', label: 'Numara' },
+          { value: 'partner', label: 'Cari' },
+          { value: 'partnerCode', label: 'Cari kodu' },
+          { value: 'supplierNo', label: 'Tedarikçi fatura no' },
+        ]
+      ),
       statusFilters: Object.entries(INVOICE_STATUS).map(([value, l]) => ({
         value,
         text: l.text,

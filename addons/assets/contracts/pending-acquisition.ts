@@ -1,5 +1,5 @@
 /** Bekleyen edinimler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
 
 export interface PendingAcquisitionDto {
   readonly id: string
@@ -44,9 +44,9 @@ export type PendingAcquisitionStatus = 'pending' | 'carded' | 'ignored'
 export const PendingAcquisitionMachine = {
   initial: 'pending',
   states: [
-    { id: 'pending', label: 'Bekliyor' },
-    { id: 'carded', label: 'Karta dönüştürüldü' },
-    { id: 'ignored', label: 'Yok sayıldı' },
+    { id: 'pending', label: 'Bekliyor', tone: 'warning' },
+    { id: 'carded', label: 'Karta dönüştürüldü', tone: 'success' },
+    { id: 'ignored', label: 'Yok sayıldı', aside: true },
   ],
   transitions: [
     { id: 'card', label: 'Karta dönüştür', from: ['pending'], to: 'carded', group: 'Süreç' },
@@ -55,7 +55,7 @@ export const PendingAcquisitionMachine = {
   ],
 } as const satisfies {
   initial: PendingAcquisitionStatus
-  states: ReadonlyArray<{ id: PendingAcquisitionStatus; label: string }>
+  states: ReadonlyArray<{ id: PendingAcquisitionStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly PendingAcquisitionStatus[]; to: PendingAcquisitionStatus; group: string }>
 }
 

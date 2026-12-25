@@ -57,7 +57,7 @@ export function readTerminationCodeInput(r: InputReader): TerminationCodeInput {
   const code = (r.text('code', { required: true, max: 30 }) ?? '').toUpperCase()
   if (code && !CODE.test(code)) r.issues.push({ path: 'code', message: 'büyük harf, rakam, - ve _' })
   const name = r.text('name', { required: true, max: 200 }) ?? ''
-  const isActive = r.bool('isActive') ?? false
+  const isActive = r.bool('isActive') ?? true
   return {
     code,
     name,

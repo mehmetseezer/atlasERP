@@ -4,9 +4,9 @@
     tabs: [{ label: 'Görevler', active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni görev', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
-  @!component('ui::components/page_header', { title: 'Görevler', breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Görevler', breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Görev no</th>
         <th scope="col">Görev</th>

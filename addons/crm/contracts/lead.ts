@@ -1,5 +1,5 @@
 /** Adaylar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 export interface LeadDto {
   readonly id: string
@@ -72,11 +72,11 @@ export const LeadMachine = {
   /** Bu durumlarda da düzenlenir; silme yalnızca ilk durumda. */
   editable: ['new', 'contacted', 'qualified'],
   states: [
-    { id: 'new', label: 'Yeni' },
-    { id: 'contacted', label: 'Görüşüldü' },
-    { id: 'qualified', label: 'Nitelikli' },
-    { id: 'converted', label: 'Dönüştürüldü' },
-    { id: 'disqualified', label: 'Elendi' },
+    { id: 'new', label: 'Yeni', tone: 'info' },
+    { id: 'contacted', label: 'Görüşüldü', tone: 'info' },
+    { id: 'qualified', label: 'Nitelikli', tone: 'info' },
+    { id: 'converted', label: 'Dönüştürüldü', tone: 'success' },
+    { id: 'disqualified', label: 'Elendi', tone: 'danger', aside: true },
   ],
   transitions: [
     { id: 'contact', label: 'Görüşüldü', from: ['new'], to: 'contacted', group: 'Süreç' },
@@ -87,7 +87,7 @@ export const LeadMachine = {
 } as const satisfies {
   initial: LeadStatus
   editable: readonly LeadStatus[]
-  states: ReadonlyArray<{ id: LeadStatus; label: string }>
+  states: ReadonlyArray<{ id: LeadStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly LeadStatus[]; to: LeadStatus; group: string }>
 }
 

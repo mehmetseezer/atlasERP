@@ -9,9 +9,9 @@
       {{ csrfField() }}
     </form>
   @end
-  @!component('ui::components/page_header', { title: 'Kayıp nedenleri', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kayıp nedenleri' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Kayıp nedenleri', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Kayıp nedenleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Kod</th>
         <th scope="col">Ad</th>

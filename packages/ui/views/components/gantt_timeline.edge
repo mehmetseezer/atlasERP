@@ -192,7 +192,8 @@
       <span>Toplam <strong class="text-[var(--ax-fg)] font-mono">{{ data.totalItems }}</strong> kayıt zaman çizelgesinde gösteriliyor</span>
       <button
         type="button"
-        onclick="window.atlasExportGanttCsv && window.atlasExportGanttCsv('{{ id }}', '{{ exportFilename }}')"
+        x-data
+        @click="window.atlasExportGanttCsv && window.atlasExportGanttCsv('{{ id }}', '{{ exportFilename }}')"
         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--ax-success-bg)] text-[var(--ax-success)] hover:bg-[var(--ax-success)] hover:text-white border border-[var(--ax-success-stroke)] text-[11px] font-semibold transition-colors cursor-pointer"
       >
         <i class="ti ti-file-spreadsheet text-xs"></i>

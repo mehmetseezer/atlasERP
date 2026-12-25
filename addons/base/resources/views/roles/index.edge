@@ -2,8 +2,13 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Roller', active: true }],
-    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni rol', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni rol', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...(templates.length ? [{ text: 'Hazır rolleri ekle', icon: 'ti ti-download', type: 'submit', form: 'templates-form' }] : [])] }] : []
   })
+  @if(templates.length)
+    <form id="templates-form" method="POST" action="{{ links.templates }}" data-turbo="false" hidden data-confirm="Kurulu modüllere göre şu roller açılır: {{ templates.join(', ') }}. İzinlerini sonra değiştirebilirsiniz." data-confirm-title="Hazır rolleri ekle">
+      {{ csrfField() }}
+    </form>
+  @end
   @!component('ui::components/page_header', {
     title: 'Roller',
     breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Roller' }],

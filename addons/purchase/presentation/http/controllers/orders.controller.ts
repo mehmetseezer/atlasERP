@@ -2,7 +2,7 @@
  * Satın alma siparişi ekranları (Modül Kitapçığı 15.7): liste, kayıt (kimlik bandı, Genel,
  * Satırlar, toplamlar, bağlam paneli) ve süreç düğmeleri.
  */
-import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseOrder,
   CancelPurchaseOrder,
@@ -65,18 +65,26 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     statusLabel: status ? ORDER_STATUS[status]!.text : '',
     canCreate,
     canExport,
-    rows: docs.map((d) => ({
-      id: d.id,
-      number: d.number,
-      supplier: d.supplierName || d.supplierId,
-      supplierCode: d.supplierCode,
-      date: dmy(d.orderDate),
-      expected: dmy(d.expectedDate),
-      total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
-      receipt: LEVEL[d.receiptStatus] ?? d.receiptStatus,
-      bill: LEVEL[d.billStatus] ?? d.billStatus,
-      badge: ORDER_STATUS[d.status] ?? { text: d.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      docs.map((d) => ({
+        id: d.id,
+        number: d.number,
+        supplier: d.supplierName || d.supplierId,
+        supplierCode: d.supplierCode,
+        date: dmy(d.orderDate),
+        expected: dmy(d.expectedDate),
+        total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
+        receipt: LEVEL[d.receiptStatus] ?? d.receiptStatus,
+        bill: LEVEL[d.billStatus] ?? d.billStatus,
+        badge: ORDER_STATUS[d.status] ?? { text: d.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'supplier', label: 'Tedarikçi' },
+        { value: 'supplierCode', label: 'Tedarikçi kodu' },
+      ]
+    ),
     statusFilters: Object.entries(ORDER_STATUS).map(([value, l]) => ({
       value,
       text: l.text,

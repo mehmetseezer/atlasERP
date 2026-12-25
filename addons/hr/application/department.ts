@@ -64,7 +64,7 @@ export function readDepartmentInput(r: InputReader): DepartmentInput {
   const parentId = r.text('parentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const managerId = r.text('managerId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const costCenter = r.text('costCenter', { max: 200 }) ?? ''
-  const isActive = r.bool('isActive') ?? false
+  const isActive = r.bool('isActive') ?? true
   return {
     code,
     name,

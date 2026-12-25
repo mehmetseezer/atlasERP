@@ -36,7 +36,8 @@
     },
     {
       "id": "posted",
-      "label": "Kesinleşti"
+      "label": "Kesinleşti",
+      "tone": "success"
     }
   ],
   "transitions": [

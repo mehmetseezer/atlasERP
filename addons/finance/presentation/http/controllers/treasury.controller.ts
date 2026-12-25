@@ -1,6 +1,6 @@
 /** Kasalar, banka hesapları, kasa ve banka fişleri, virman ve finans ayarları (Modül Kitapçığı finance). */
 import { formatIban } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCashEntry,
   CreateBankAccount,
@@ -219,16 +219,24 @@ export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
       })),
     ],
     active: type ? TYPE[type] : 'Tümü',
-    rows: rows.map((e) => ({
-      number: e.number || 'Taslak',
-      date: dmy(e.date),
-      type: TYPE[e.type],
-      account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
-      description: e.description,
-      amount: `${trMoney(e.amount)} ${e.currencyCode}`,
-      badge: STATUS[e.status],
-      href: entryUrl(ctx, 'show', { id: e.id }),
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((e) => ({
+        number: e.number || 'Taslak',
+        date: dmy(e.date),
+        type: TYPE[e.type],
+        account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
+        description: e.description,
+        amount: `${trMoney(e.amount)} ${e.currencyCode}`,
+        badge: STATUS[e.status],
+        href: entryUrl(ctx, 'show', { id: e.id }),
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'account', label: 'Hesap' },
+        { value: 'description', label: 'Açıklama' },
+      ]
+    ),
     links: { create: `${entryUrl(ctx, 'new')}${type ? `?type=${type}` : ''}` },
   })
 }

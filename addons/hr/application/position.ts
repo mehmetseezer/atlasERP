@@ -64,7 +64,7 @@ export function readPositionInput(r: InputReader): PositionInput {
   const departmentId = r.text('departmentId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const headcount = r.int('headcount', { min: 0 })
   const grade = r.text('grade', { max: 200 }) ?? ''
-  const isActive = r.bool('isActive') ?? false
+  const isActive = r.bool('isActive') ?? true
   return {
     code,
     name,

@@ -55,7 +55,7 @@ export function readSettingsInput(r: InputReader) {
   const defaultPriority = r.text('defaultPriority', { required: true, pattern: /^(low|normal|high|urgent)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   const reopenDays = r.int('reopenDays', { required: true, min: 0 })
   const autoCloseDays = r.int('autoCloseDays', { required: true, min: 0 })
-  const notifyResolved = r.bool('notifyResolved') ?? false
+  const notifyResolved = r.bool('notifyResolved') ?? true
   return {
     defaultPriority: defaultPriority as HelpdeskSettingsDefaultPriority,
     reopenDays: reopenDays as number,

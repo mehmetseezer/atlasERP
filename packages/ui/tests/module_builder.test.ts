@@ -219,7 +219,7 @@ describe('module builder düzenleyicisi · durum kuralları', () => {
       { name: 'reason', type: 'textarea', label: 'Neden' },
       { name: 'orderId', type: 'text', label: 'Belge' },
     ],
-    states: [{ id: 'new', label: 'Yeni' }, { id: 'open', label: 'Açık', editable: true }, { id: 'closed', label: 'Kapalı' }],
+    states: [{ id: 'new', label: 'Yeni' }, { id: 'open', label: 'Açık', editable: true }, { id: 'closed', label: 'Kapalı', tone: 'danger', aside: true }],
     transitions: [
       { id: 'start', label: 'Başlat', from: ['new'], to: 'open', call: { command: 'sales.create.v1', input: { 'title': '$name', 'roles[]': 'customer' }, result: 'orderId', once: true } },
       { id: 'close', label: 'Kapat', from: ['open'], to: 'closed', requireFields: ['reason'] },
@@ -239,9 +239,9 @@ describe('module builder düzenleyicisi · durum kuralları', () => {
     return e
   }
 
-  it('düzenlenebilir durum, zorunlu alan ve "doluysa açma" değişmeden döner', () => {
+  it('düzenlenebilir durum, rozet rengi, yan durum, zorunlu alan ve "doluysa açma" değişmeden döner', () => {
     expect(open().payload()).toMatchObject({ states: DEFINITION.states, transitions: DEFINITION.transitions })
-    expect(open().payload().states[0]).not.toHaveProperty('editable')
+    expect(open().payload().states[0]).toEqual({ id: 'new', label: 'Yeni' })
     expect(open().payload().transitions[0]).not.toHaveProperty('requireFields')
   })
 

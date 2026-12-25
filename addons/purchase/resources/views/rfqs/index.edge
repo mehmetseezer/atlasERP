@@ -4,9 +4,9 @@
     tabs: [{ label: 'Teklif istekleri', active: true }],
     groups: [{ caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni teklif isteği', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]
   })
-  @!component('ui::components/page_header', { title: 'Teklif istekleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Teklif istekleri' }], meta: [{ text: rows.length + ' teklif isteği' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Teklif istekleri', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Teklif istekleri' }], meta: [{ text: grid.total + ' teklif isteği' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Tedarikçiler</th>

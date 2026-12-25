@@ -1,5 +1,5 @@
 /** Kampanyalar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Kanal seçenekleri */
 export const CampaignChannelOptions = [
@@ -59,8 +59,8 @@ export const CampaignMachine = {
   editable: ['planned', 'active'],
   states: [
     { id: 'planned', label: 'Planlandı' },
-    { id: 'active', label: 'Yayında' },
-    { id: 'done', label: 'Bitti' },
+    { id: 'active', label: 'Yayında', tone: 'info' },
+    { id: 'done', label: 'Bitti', tone: 'success' },
   ],
   transitions: [
     { id: 'start', label: 'Başlat', from: ['planned'], to: 'active', group: 'Süreç' },
@@ -69,7 +69,7 @@ export const CampaignMachine = {
 } as const satisfies {
   initial: CampaignStatus
   editable: readonly CampaignStatus[]
-  states: ReadonlyArray<{ id: CampaignStatus; label: string }>
+  states: ReadonlyArray<{ id: CampaignStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly CampaignStatus[]; to: CampaignStatus; group: string }>
 }
 

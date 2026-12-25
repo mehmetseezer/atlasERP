@@ -8,9 +8,9 @@ interface Badge {
   readonly text: string
   readonly variant: 'danger' | 'warning' | 'success' | 'neutral' | 'info'
 }
-/** Listedeki tek rozet: sıradaki hedef. İlk yanıt verilmediyse o, sonra çözüm. */
-export function slaBadge(sla: TicketSlaDto | undefined, now = new Date()): Badge | null {
-  if (!sla?.policyName) return null
+/** Listedeki tek rozet: sıradaki hedef. İlk yanıt verilmediyse o, sonra çözüm. İptal edilen bilette hedef kalmaz. */
+export function slaBadge(sla: TicketSlaDto | undefined, status: string, now = new Date()): Badge | null {
+  if (!sla?.policyName || status === 'cancelled') return null
   if (sla.firstResponseBreached || sla.resolutionBreached) return { text: 'Süre aşıldı', variant: 'danger' }
   if (sla.resolvedAt) return { text: 'Süresinde', variant: 'success' }
   if (sla.paused) return { text: 'Duraklatıldı', variant: 'neutral' }

@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Bekleyen edinimler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError, Money, Quantity } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPendingAcquisition,
   ListPendingAcquisitions,
@@ -48,14 +48,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: PendingAcquisitionDto) {
-  const index = PendingAcquisitionMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(PendingAcquisitionMachine.transitions.map((t) => ctx.can(`assets.pending-acquisition.${t.id}`)))
   return {
-    steps: PendingAcquisitionMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === PendingAcquisitionMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(PendingAcquisitionMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(PendingAcquisitionMachine, record.status) },
     // "Karta dönüştür" düğmesi ekrandaki kart formunu gönderir.
     actions: PendingAcquisitionMachine.transitions
       .filter((t, i) => allowed[i] && t.id !== 'card')
@@ -85,10 +81,18 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const rows = await ctx.queries.ask(ListPendingAcquisitions, {})
   return respond.view('assets::pending-acquisitions/index', {
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.invoiceNo, dmy(d.invoiceDate), d.description, num(d.qty), money(d.amount), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.invoiceNo, dmy(d.invoiceDate), d.description, num(d.qty), money(d.amount), statusLabel(d.status)],
+        tone: stateTone(PendingAcquisitionMachine, d.status),
+      })),
+      [
+        { value: 'invoiceNo', label: 'Fatura no', text: (r) => r.cells[0]! },
+        { value: 'description', label: 'Açıklama', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

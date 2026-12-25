@@ -3,7 +3,7 @@
  * kayıt (kimlik bandı, Genel, Satırlar, toplamlar) ve süreç düğmeleri. İki belge aynı kalıbı
  * paylaşır; farklar `KINDS` tablosundadır.
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesOrder,
   CloseSalesOrder,
@@ -145,16 +145,24 @@ export function index(kind: Kind) {
       statusLabel: status ? (labels[status]?.text ?? status) : '',
       canCreate,
       canExport,
-      rows: docs.map((d) => ({
-        id: d.id,
-        number: d.number,
-        customer: d.customerName || d.customerId,
-        customerCode: d.customerCode,
-        date: dmy(d.documentDate),
-        extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(d.requestedDate),
-        total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
-        badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
-      })),
+      ...gridPage(
+        ctx.query,
+        docs.map((d) => ({
+          id: d.id,
+          number: d.number,
+          customer: d.customerName || d.customerId,
+          customerCode: d.customerCode,
+          date: dmy(d.documentDate),
+          extraDate: 'validUntil' in d ? dmy(d.validUntil) : dmy(d.requestedDate),
+          total: `${trMoney(d.totals.total)} ${d.currencyCode}`,
+          badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
+        })),
+        [
+          { value: 'number', label: 'Numara' },
+          { value: 'customer', label: 'Müşteri' },
+          { value: 'customerCode', label: 'Müşteri kodu' },
+        ]
+      ),
       statusFilters: Object.entries(labels)
         .filter(([s]) => s !== 'superseded' && s !== 'pending_approval')
         .map(([value, l]) => ({ value, text: l.text, href: `${ctx.url(`${k.prefix}.index`)}?status=${value}` })),

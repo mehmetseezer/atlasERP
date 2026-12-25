@@ -4,9 +4,9 @@
     tabs: [{ label: 'Yerler', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yer', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Yerler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Yerler' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Yerler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Yerler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Kod</th>
         <th scope="col">Ad</th>

@@ -19,5 +19,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0012](0012-ucuncu-taraf-modul-izolasyonu.md) | Üçüncü taraf modül izolasyonu | Açık — kapsam dışı (v1) |
 | [0013](0013-dagitim-modeli.md) | Dağıtım modeli: müşteri başına ayrı kurulum | Kabul edildi |
 | [0014](0014-tasarlanan-sayfalarin-saklanmasi.md) | Tasarlanan sayfaların saklanması | Kabul edildi |
+| [0015](0015-uygulama-katmaninda-sdk.md) | Uygulama katmanında SDK ve kapsamlı tablo erişimi | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

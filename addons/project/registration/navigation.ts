@@ -103,6 +103,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'timesheets.approvals',
             permission: 'project.timesheet.approve',
           },
+        ],
+      },
+      {
+        id: 'hr.billing',
+        label: 'Faturalama',
+        icon: 'ti ti-receipt',
+        route: 'workspace.index',
+        children: [
           {
             id: 'project.billing',
             label: 'Zaman faturalama',

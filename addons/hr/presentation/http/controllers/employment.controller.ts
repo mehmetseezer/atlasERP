@@ -1,6 +1,6 @@
 /** İnsan kaynakları · İstihdam dönemleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateEmployment,
   DeleteEmployment,
@@ -72,14 +72,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: EmploymentDto) {
-  const index = EmploymentMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(EmploymentMachine.transitions.map((t) => ctx.can(`hr.employment.${t.id}`)))
   return {
-    steps: EmploymentMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === EmploymentMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(EmploymentMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(EmploymentMachine, record.status) },
     actions: EmploymentMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -151,10 +147,21 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('hr::employments/index', {
     canCreate,
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, optionLabel(employeeChoices, d.employeeId), dmy(d.startDate), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), optionLabel(employeeChoices, d.managerId), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, optionLabel(employeeChoices, d.employeeId), dmy(d.startDate), optionLabel(departmentChoices, d.departmentId), optionLabel(positionChoices, d.positionId), optionLabel(employeeChoices, d.managerId), statusLabel(d.status)],
+        tone: stateTone(EmploymentMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'Dönem no', text: (r) => r.cells[0]! },
+        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[1]! },
+        { value: 'departmentId', label: 'Departman', text: (r) => r.cells[3]! },
+        { value: 'positionId', label: 'Pozisyon', text: (r) => r.cells[4]! },
+        { value: 'managerId', label: 'Yönetici', text: (r) => r.cells[5]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

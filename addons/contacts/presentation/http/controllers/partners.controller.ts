@@ -3,6 +3,7 @@
  */
 import { AuthorizationError } from '@atlas/kernel'
 import {
+  gridPage,
   respond,
   type CustomFieldDefinition,
   type CustomFieldValue,
@@ -95,12 +96,21 @@ async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Prom
     empty: meta.empty,
     role: role ?? null,
     includeInactive,
-    partners: rows.map((p) => ({
-      ...p,
-      groupName: p.groupId ? (groupName.get(p.groupId) ?? '') : '',
-      cityName: cityName.get(p.cityCode) ?? '',
-      roleBadges: p.roles.map((r) => ({ text: ROLE_LABELS[r], variant: ROLE_BADGES[r] })),
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((p) => ({
+        ...p,
+        groupName: p.groupId ? (groupName.get(p.groupId) ?? '') : '',
+        cityName: cityName.get(p.cityCode) ?? '',
+        roleBadges: p.roles.map((r) => ({ text: ROLE_LABELS[r], variant: ROLE_BADGES[r] })),
+      })),
+      [
+        { value: 'name', label: 'Unvan' },
+        { value: 'code', label: 'Kod' },
+        { value: 'taxId', label: 'VKN / TCKN' },
+        { value: 'phone', label: 'Telefon' },
+      ]
+    ),
     riskLabels: RISK_LABELS,
     riskBadges: RISK_BADGES,
     kindLabels: KIND_LABELS,

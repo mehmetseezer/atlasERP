@@ -1,7 +1,7 @@
 /**
  * Şablon roller (base kabul kriteri 1). Her yeni şirkete sistem yöneticisinin yanında yüklenir;
- * şirket bunları düzenleyebilir ya da silebilir. Yalnızca base izinlerini içerir; iş modülleri
- * kurulduğunda kendi izinlerini rollere yönetici ekler.
+ * şirket bunları düzenleyebilir. Yalnızca base izinlerini içerir; iş modüllerinin rolleri aşağıdaki
+ * `businessRoles` ile, modüller kurulduktan sonra eklenir.
  */
 export interface RoleTemplate {
   readonly key: string
@@ -55,3 +55,182 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [...READ, 'base.approval.read'],
   },
 ]
+
+/**
+ * İş rolleri (Modül Kitapçığı 03, "Rol şablonları"). Kurulu modüllerin izinlerinden üretilir ve Roller ekranındaki
+ * "Hazır rolleri ekle" düğmesiyle açılır; şirket açılırken iş modülleri henüz kurulmamış olabilir. `*` tek bölümün
+ * yerini tutar: `crm.*.read`. `read-all` verilmeyen rol yalnızca kendi kayıtlarını görür.
+ */
+interface BusinessRole {
+  readonly name: string
+  readonly description: string
+  /** Rol, bu modüllerden biri kuruluysa önerilir */
+  readonly modules: readonly string[]
+  readonly allow: readonly string[]
+  readonly deny?: readonly string[]
+}
+
+const COMMON = ['base.master-data.read', 'base.currency.read', 'base.tax.read']
+const PARTNER_EDIT = ['contacts.partner.read', 'contacts.partner.create', 'contacts.partner.update']
+const CATALOG_READ = ['product.product.read', 'product.pricelist.read']
+const STOCK_READ = ['stock.workspace.read', 'stock.move.read']
+/** Yalnızca sistemin çağırdığı ya da modül yöneticisine kalan izinler */
+const INTERNAL = ['*.settings.manage', 'edocument.provider.manage', '*.*.record', 'sales.order.record-fulfilment']
+
+const BUSINESS_ROLES: readonly BusinessRole[] = [
+  {
+    name: 'Satış temsilcisi',
+    description: 'Kendi aday, fırsat, teklif ve siparişleri; cari ve ürün okuma, stok uygunluğu.',
+    modules: ['sales', 'crm'],
+    allow: [
+      ...COMMON,
+      ...PARTNER_EDIT,
+      ...CATALOG_READ,
+      ...STOCK_READ,
+      'crm.*.read',
+      'crm.lead.*',
+      'crm.opportunity.*',
+      'crm.activity.*',
+      'sales.quotation.*',
+      'sales.order.read',
+      'sales.order.create',
+      'sales.order.update',
+      'sales.return.read',
+    ],
+    deny: ['*.*.read-all', '*.*.delete', '*.*.export', '*.*.report'],
+  },
+  {
+    name: 'Satış yöneticisi',
+    description: 'Bütün satış ve CRM kayıtları, sipariş onayı, fiyat değiştirme, blokaj kaldırma ve raporlar.',
+    modules: ['sales', 'crm'],
+    allow: [
+      ...COMMON,
+      ...PARTNER_EDIT,
+      ...CATALOG_READ,
+      ...STOCK_READ,
+      'contacts.partner.read-all',
+      'contacts.partner.export',
+      'product.pricelist.manage',
+      'product.cost.read',
+      'crm.*.*',
+      'sales.*.*',
+      'base.approval.read',
+    ],
+  },
+  {
+    name: 'Satın alma uzmanı',
+    description: 'Talep, teklif isteği, sipariş ve tedarikçi fiyatları; tedarikçi kartı güncelleme.',
+    modules: ['purchase'],
+    allow: [...COMMON, ...PARTNER_EDIT, ...CATALOG_READ, ...STOCK_READ, 'purchase.*.*'],
+    deny: ['purchase.requisition.approve', 'purchase.*.delete', 'purchase.match.resolve', 'purchase.agreement.manage'],
+  },
+  {
+    name: 'Depo sorumlusu',
+    description: 'Stok hareketleri, sevk, mal kabul ve sayım; ürün okuma.',
+    modules: ['stock'],
+    allow: [...COMMON, 'contacts.partner.read', 'product.product.read', 'stock.*.*', 'purchase.order.receive'],
+    deny: ['stock.valuation.*', 'stock.order.request'],
+  },
+  {
+    name: 'Finans uzmanı',
+    description: 'Fatura, tahsilat, ödeme, kasa ve banka; e-Belge gönderimi.',
+    modules: ['finance'],
+    allow: [
+      ...COMMON,
+      ...CATALOG_READ,
+      ...PARTNER_EDIT,
+      'contacts.partner.read-all',
+      'contacts.partner.risk',
+      'finance.*.*',
+      'edocument.*.*',
+    ],
+  },
+  {
+    name: 'Muhasebeci',
+    description: 'Fiş, dönem, KDV mahsubu ve sabit kıymet; finans kayıtlarını okuma.',
+    modules: ['accounting'],
+    allow: [
+      ...COMMON,
+      ...CATALOG_READ,
+      'contacts.partner.read',
+      'contacts.partner.read-all',
+      'accounting.*.*',
+      'assets.*.*',
+      'finance.*.read',
+      'finance.*.read-all',
+      'edocument.*.read',
+    ],
+  },
+  {
+    name: 'İK uzmanı',
+    description: 'Personel, istihdam dönemi ve izin kayıtlarının tamamı.',
+    modules: ['hr'],
+    allow: [...COMMON, 'hr.*.*'],
+  },
+  {
+    name: 'Proje yöneticisi',
+    description: 'Yönettiği projeler, görevler, ekip ve zaman onayı.',
+    modules: ['project'],
+    allow: [...COMMON, 'contacts.partner.read', 'project.*.*'],
+    deny: ['project.*.read-all', 'project.task-status.create', 'project.task-status.update', 'project.task-status.delete'],
+  },
+  {
+    name: 'Destek temsilcisi',
+    description: 'Kendi ve ekibinin biletleri; cari okuma.',
+    modules: ['helpdesk'],
+    allow: [...COMMON, 'contacts.partner.read', 'helpdesk.*.read', 'helpdesk.ticket.*'],
+    deny: ['helpdesk.ticket.read-all', 'helpdesk.ticket.delete', 'helpdesk.ticket.export', 'helpdesk.mailbox.read'],
+  },
+  {
+    name: 'Çalışan (self servis)',
+    description: 'Kendi izin talebi ve kendi zaman kaydı.',
+    modules: ['hr', 'project'],
+    allow: [
+      'hr.workspace.read',
+      'hr.employee.read',
+      'hr.leave-type.read',
+      'hr.holiday.read',
+      'hr.leave-request.read',
+      'hr.leave-request.create',
+      'hr.leave-request.update',
+      'hr.leave-request.submit',
+      'hr.leave-request.cancel',
+      'project.workspace.read',
+      'project.project.read',
+      'project.task.read',
+      'project.task-status.read',
+      'project.timesheet.read',
+      'project.timesheet.create',
+      'project.timesheet.update',
+      'project.timesheet.submit',
+      'project.timesheet.withdraw',
+    ],
+  },
+  {
+    name: 'Denetçi (salt okuma)',
+    description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk'],
+    allow: ['*.*.read', '*.*.read-all', '*.*.report'],
+  },
+]
+
+const matches = (pattern: string, permission: string) => {
+  const [a, b] = [pattern.split('.'), permission.split('.')]
+  return a.length <= b.length && a.every((part, i) => part === '*' || part === b[i])
+}
+
+export interface RoleProposal {
+  readonly name: string
+  readonly description: string
+  readonly permissions: readonly string[]
+}
+
+/** Kurulu modüllerin izinlerinden açılabilecek iş rolleri */
+export function businessRoles(installed: readonly string[]): RoleProposal[] {
+  return BUSINESS_ROLES.flatMap(({ name, description, modules, allow, deny = [] }) => {
+    if (!installed.some((p) => modules.includes(p.split('.')[0]!))) return []
+    const denied = [...deny, ...INTERNAL]
+    const permissions = installed.filter((p) => allow.some((x) => matches(x, p)) && !denied.some((x) => matches(x, p)))
+    return [{ name, description, permissions }]
+  })
+}

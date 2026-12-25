@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Yerler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLocation,
   DeleteLocation,
@@ -23,10 +23,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('assets::locations/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name],
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

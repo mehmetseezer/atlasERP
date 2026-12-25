@@ -140,6 +140,8 @@ export const CreateRole = defineCommand<
   },
   RoleDto
 >('base.create-role.v1')
+/** Kurulu modüllerin, şirkette henüz açılmamış hazır iş rollerini açar; açılanların adlarını döner. İzin: base.role.manage */
+export const AddBusinessRoles = defineCommand<Record<string, never>, readonly string[]>('base.add-business-roles.v1')
 export const UpdateRole = defineCommand<
   {
     readonly id: string
@@ -185,6 +187,8 @@ export interface ColleagueDto {
 }
 export const ListColleagues = defineQuery<Record<string, never>, ColleagueDto[]>('base.list-colleagues.v1')
 export const GetUser = defineQuery<{ readonly id: string }, UserDetailDto>('base.get-user.v1')
+/** Açılabilecek hazır iş rollerinin adları. İzin: base.role.manage */
+export const ListMissingBusinessRoles = defineQuery<Record<string, never>, readonly string[]>('base.list-missing-business-roles.v1')
 export const ListRoles = defineQuery<Record<string, never>, RoleDto[]>('base.list-roles.v1')
 export const GetRole = defineQuery<{ readonly id: string }, RoleDto>('base.get-role.v1')
 

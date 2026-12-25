@@ -3,7 +3,7 @@
  * iade açma, taslak iadeyi düzenleme, onaylama ve iptal. İade edilebilir miktar sevk edilen
  * miktardan önceki onaylı iadeler düşülerek bulunur; sınır komutta denetlenir.
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesReturn,
   ConfirmSalesReturn,
@@ -54,17 +54,25 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   return respond.view('sales::returns/index', {
     status,
     statusLabel: status ? (RETURN_STATUS[status]?.text ?? status) : '',
-    rows: rows.map((r) => ({
-      id: r.id,
-      number: r.number,
-      order: r.orderNumber,
-      orderId: r.orderId,
-      customer: r.customerName || r.customerId,
-      customerCode: r.customerCode,
-      date: dmy(r.returnDate),
-      refund: REFUND[r.refundMethod],
-      badge: RETURN_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({
+        id: r.id,
+        number: r.number,
+        order: r.orderNumber,
+        orderId: r.orderId,
+        customer: r.customerName || r.customerId,
+        customerCode: r.customerCode,
+        date: dmy(r.returnDate),
+        refund: REFUND[r.refundMethod],
+        badge: RETURN_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'order', label: 'Sipariş' },
+        { value: 'customer', label: 'Müşteri' },
+      ]
+    ),
     statusFilters: Object.entries(RETURN_STATUS).map(([value, l]) => ({
       value,
       text: l.text,

@@ -5,12 +5,12 @@
   @!component('ui::components/page_header', {
     title: 'Eşleştirme farkları',
     breadcrumbs: [{ label: 'Satın alma' }, { label: 'Eşleştirme farkları' }],
-    meta: [{ text: rows.length + ' kayıt' }],
+    meta: [{ text: grid.total + ' kayıt' }],
     view: { label: filters.find((f) => f.active) ? filters.find((f) => f.active).label : 'Açık', items: filters }
   })
   @include('purchase::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Sipariş</th>
         <th scope="col">Tedarikçi</th>

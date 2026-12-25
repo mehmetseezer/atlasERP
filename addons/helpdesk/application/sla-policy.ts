@@ -81,8 +81,8 @@ export function readSlaPolicyInput(r: InputReader): SlaPolicyInput {
   const resolutionMinutes = r.int('resolutionMinutes', { required: true, min: 1, max: MAX_MINUTES })
   if (firstResponseMinutes && resolutionMinutes && resolutionMinutes < firstResponseMinutes) r.issues.push({ path: 'resolutionMinutes', message: 'ilk yanıt süresinden kısa olamaz' })
   const aroundTheClock = r.bool('aroundTheClock') ?? false
-  const pauseOnPending = r.bool('pauseOnPending') ?? false
-  const active = r.bool('active') ?? false
+  const pauseOnPending = r.bool('pauseOnPending') ?? true
+  const active = r.bool('active') ?? true
   return {
     code,
     name,

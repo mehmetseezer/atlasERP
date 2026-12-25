@@ -92,7 +92,7 @@ export const sweep: JobRegistration<void> = {
   },
 }
 
-export const schedules: readonly ScheduleRegistration[] = [
-  { name: 'helpdesk.fetch-mail', job: FetchMailJob, cron: process.env.ATLAS_HELPDESK_MAIL_CRON || '*/2 * * * *' },
-  { name: 'helpdesk.sweep', job: SweepJob, cron: process.env.ATLAS_HELPDESK_SLA_CRON || '*/5 * * * *' },
+export const schedules = (crons: { readonly mail: string; readonly sla: string }): readonly ScheduleRegistration[] => [
+  { name: 'helpdesk.fetch-mail', job: FetchMailJob, cron: crons.mail },
+  { name: 'helpdesk.sweep', job: SweepJob, cron: crons.sla },
 ]

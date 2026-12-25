@@ -1,5 +1,5 @@
 /** Müşteri ilişkileri · Kampanyalar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateCampaign,
   DeleteCampaign,
@@ -37,14 +37,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: CampaignDto) {
-  const index = CampaignMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(CampaignMachine.transitions.map((t) => ctx.can(`crm.campaign.${t.id}`)))
   return {
-    steps: CampaignMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === CampaignMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(CampaignMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(CampaignMachine, record.status) },
     actions: CampaignMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -91,10 +87,17 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   ])
   return respond.view('crm::campaigns/index', {
     canCreate,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.name, optionLabel(CampaignChannelOptions, d.channel), dmy(d.startsOn), dmy(d.endsOn), money(d.budget), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.name, optionLabel(CampaignChannelOptions, d.channel), dmy(d.startsOn), dmy(d.endsOn), money(d.budget), statusLabel(d.status)],
+        tone: stateTone(CampaignMachine, d.status),
+      })),
+      [
+        { value: 'name', label: 'Ad', text: (r) => r.cells[0]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

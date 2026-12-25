@@ -3,6 +3,7 @@
   Props: headers [{ label, align, class, filterable }], pagination, exportable, columnFilters (varsayılan true),
          quickFilter { fields: [{ value, label }], placeholder } (sunucu tarafı önek araması), comfortable, title,
          chips [{ label, value, removeHref }] (uygulanmış filtreler), density (true → Kompakt/Rahat seçici),
+         emptyText (satır yokken gösterilen metin),
          summary { selected, range, totals: [{ label, value }] } (alt bilgi: seçim ve toplamlar)
   Slots: toolbar, tools (sağ uç araçları), header (<th> listesi), main (<tr> satırları), footer
   Sütun filtreleri ve sıralama yalnızca ekrandaki sayfada çalışır; büyük listelerde quickFilter kullanın.
@@ -73,6 +74,9 @@
       @end
       <tbody>
         {{{ await $slots.main() }}}
+        @if($props.get('emptyText'))
+          <tr><td colspan="100" class="ax-muted" style="text-align: center; padding: 24px">{{ $props.get('emptyText') }}</td></tr>
+        @end
       </tbody>
     </table>
   </div>

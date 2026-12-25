@@ -9,9 +9,9 @@
       {{ csrfField() }}
     </form>
   @end
-  @!component('ui::components/page_header', { title: 'Çıkış nedenleri (SGK)', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Çıkış nedenleri (SGK)' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Çıkış nedenleri (SGK)', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Çıkış nedenleri (SGK)' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">SGK çıkış kodu</th>
         <th scope="col">Açıklama</th>

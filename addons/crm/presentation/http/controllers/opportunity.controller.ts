@@ -1,6 +1,6 @@
 /** Müşteri ilişkileri · Fırsatlar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateOpportunity,
   DeleteOpportunity,
@@ -85,14 +85,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: OpportunityDetailDto) {
-  const index = OpportunityMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(OpportunityMachine.transitions.map((t) => ctx.can(`crm.opportunity.${t.id}`)))
   return {
-    steps: OpportunityMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === OpportunityMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(OpportunityMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(OpportunityMachine, record.status) },
     actions: OpportunityMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -183,10 +179,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: opportunityViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(stageChoices, d.stageId), money(d.expectedRevenue), dmy(d.expectedClose), money(d.amountTotal), statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(stageChoices, d.stageId), money(d.expectedRevenue), dmy(d.expectedClose), money(d.amountTotal), statusLabel(d.status)],
+        tone: stateTone(OpportunityMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'Fırsat no', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+        { value: 'partnerId', label: 'Cari', text: (r) => r.cells[2]! },
+        { value: 'stageId', label: 'Aşama', text: (r) => r.cells[3]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

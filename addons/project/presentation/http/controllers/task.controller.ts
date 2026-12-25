@@ -1,6 +1,6 @@
 /** Proje · Görevler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTask,
   DeleteTask,
@@ -138,10 +138,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: taskViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.name, optionLabel(projectChoices, d.projectId), optionLabel(taskStatusChoices, d.statusId), optionLabel(baseUserChoices, d.assigneeId), optionLabel(TaskPriorityOptions, d.priority), dmy(d.plannedEnd)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.name, optionLabel(projectChoices, d.projectId), optionLabel(taskStatusChoices, d.statusId), optionLabel(baseUserChoices, d.assigneeId), optionLabel(TaskPriorityOptions, d.priority), dmy(d.plannedEnd)],
+      })),
+      [
+        { value: 'number', label: 'Görev no', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Görev', text: (r) => r.cells[1]! },
+        { value: 'projectId', label: 'Proje', text: (r) => r.cells[2]! },
+        { value: 'statusId', label: 'Durum', text: (r) => r.cells[3]! },
+        { value: 'assigneeId', label: 'Atanan', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

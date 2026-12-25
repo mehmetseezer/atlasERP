@@ -1,5 +1,5 @@
 /** Stok yönetimi · Stok · Lot ve seriler: liste ve lot kaydı (eldeki miktar, hareketler, ek bilgiler). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetLot, ListLotsOverview, SaveLotCustomFields } from '../../../contracts/index.ts'
 import { formFailure, list, type FormFailure } from '../form-errors.ts'
 
@@ -15,7 +15,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   return respond.view('stock::stock/lots', {
     search,
-    rows: rows.map((r) => ({ ...r, expiry: trDate(r.expiryDate), href: ctx.url('lots.show', { id: r.id }) })),
+    ...gridPage(
+      ctx.query,
+      rows.map((r) => ({ ...r, expiry: trDate(r.expiryDate), href: ctx.url('lots.show', { id: r.id }) })),
+      // Lotun kendi araması tedarikçi lotuna da bakar; ikinci bir süzgeç gösterilmez.
+      []
+    ),
     filters: [
       { text: 'Eldekiler', href: href({}), variant: all ? undefined : 'primary' },
       { text: 'Tümü', href: href({ all: '1' }), variant: all ? 'primary' : undefined },

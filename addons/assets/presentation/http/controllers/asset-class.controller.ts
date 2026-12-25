@@ -1,5 +1,5 @@
 /** Sabit kıymetler · Kıymet sınıfları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAssetClass,
   DeleteAssetClass,
@@ -57,10 +57,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     // Kodu listede olmayan hazır kayıt varsa düğme görünür.
     loadable: canCreate && DefaultClasses.some((s) => !rows.some((d) => d.code === s.code)),
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.code, d.name, d.defaultLifeMonths === null ? '' : String(d.defaultLifeMonths), optionLabel(AssetClassDefaultMethodOptions, d.defaultMethod), d.accountRoleSet, d.isIntangible ? 'Evet' : 'Hayır'],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.code, d.name, d.defaultLifeMonths === null ? '' : String(d.defaultLifeMonths), optionLabel(AssetClassDefaultMethodOptions, d.defaultMethod), d.accountRoleSet, d.isIntangible ? 'Evet' : 'Hayır'],
+      })),
+      [
+        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
+        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
+        { value: 'accountRoleSet', label: 'Muhasebe hesap grubu', text: (r) => r.cells[4]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), defaults: ctx.url(`${PREFIX}.defaults`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

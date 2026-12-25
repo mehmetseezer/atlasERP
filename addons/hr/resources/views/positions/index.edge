@@ -4,9 +4,9 @@
     tabs: [{ label: 'Pozisyonlar', active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni pozisyon', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
   })
-  @!component('ui::components/page_header', { title: 'Pozisyonlar', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Pozisyonlar' }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: 'Pozisyonlar', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Pozisyonlar' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Kod</th>
         <th scope="col">Unvan</th>

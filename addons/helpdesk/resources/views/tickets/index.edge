@@ -4,9 +4,9 @@
     tabs: [{ label: title, active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bilet', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
   })
-  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: title }], meta: [{ text: rows.length + ' kayıt' }] })
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: title }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Bilet no</th>
         <th scope="col">Konu</th>
@@ -31,7 +31,7 @@
             @end
           </td>
           <td>
-            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
           </td>
         </tr>
       @end

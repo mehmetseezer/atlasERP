@@ -1,5 +1,5 @@
 /** Zaman kayıtları sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
 export const TimesheetSourceOptions = [
@@ -66,9 +66,9 @@ export const TimesheetMachine = {
   initial: 'draft',
   states: [
     { id: 'draft', label: 'Taslak' },
-    { id: 'submitted', label: 'Onayda' },
-    { id: 'approved', label: 'Onaylandı' },
-    { id: 'invoiced', label: 'Faturalandı' },
+    { id: 'submitted', label: 'Onayda', tone: 'warning' },
+    { id: 'approved', label: 'Onaylandı', tone: 'info' },
+    { id: 'invoiced', label: 'Faturalandı', tone: 'success' },
   ],
   transitions: [
     { id: 'submit', label: 'Onaya gönder', from: ['draft'], to: 'submitted', group: 'Süreç' },
@@ -79,7 +79,7 @@ export const TimesheetMachine = {
   ],
 } as const satisfies {
   initial: TimesheetStatus
-  states: ReadonlyArray<{ id: TimesheetStatus; label: string }>
+  states: ReadonlyArray<{ id: TimesheetStatus; label: string; tone?: StateTone; aside?: boolean }>
   transitions: ReadonlyArray<{ id: string; label: string; from: readonly TimesheetStatus[]; to: TimesheetStatus; group: string }>
 }
 

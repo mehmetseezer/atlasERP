@@ -17,7 +17,7 @@
       <span><b class="ax-num">{{ startItem }}–{{ endItem }}</b> / <b class="ax-num">{{ total }}</b> kayıt</span>
       <label class="ax-pager__size">
         <span>Sayfa başına</span>
-        <select onchange="window.location.href = this.value">
+        <select x-data @change="window.location.href = $el.value">
           @each(size in [15, 25, 50, 100])
             <option value="{{ paginationUrl(baseUrl, qs, 1, size) }}" {{ perPage === size ? 'selected' : '' }}>{{ size }}</option>
           @end

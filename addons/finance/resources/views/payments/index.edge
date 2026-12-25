@@ -12,12 +12,12 @@
   @!component('ui::components/page_header', {
     title: k.plural,
     breadcrumbs: [{ label: 'Finans' }, { label: k.plural }],
-    meta: [{ text: rows.length + ' kayıt' }, ...(filtered ? [{ text: active }] : [])],
+    meta: [{ text: grid.total + ' kayıt' }, ...(filtered ? [{ text: active }] : [])],
     view: { label: active, items: views }
   })
   @include('finance::partials/_messages')
-  @if(rows.length)
-    @component('ui::components/data_table', {})
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
       @slot('header')
         <th scope="col">Numara</th>
         <th scope="col">Cari</th>

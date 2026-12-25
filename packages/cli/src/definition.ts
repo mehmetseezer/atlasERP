@@ -33,7 +33,7 @@ export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInpu
   readonly pluralLabel?: string
   readonly icon?: string
   readonly fields: readonly FieldInput[]
-  readonly states?: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean }>
+  readonly states?: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean; readonly tone?: string; readonly aside?: boolean }>
   readonly transitions?: ReadonlyArray<{
     readonly id: string
     readonly label?: string
@@ -148,7 +148,7 @@ export function readDefinition(text: string): EntityDefinition {
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
-  list(d.states).forEach((s, i) => shape(`states[${i}]`, s, { 'id': 'string', 'label?': 'string', 'editable?': 'boolean' }))
+  list(d.states).forEach((s, i) => shape(`states[${i}]`, s, { 'id': 'string', 'label?': 'string', 'editable?': 'boolean', 'tone?': 'string', 'aside?': 'boolean' }))
   list(d.transitions).forEach((t, i) => {
     const step = shape(`transitions[${i}]`, t, {
       'id': 'string',

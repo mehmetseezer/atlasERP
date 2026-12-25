@@ -72,7 +72,7 @@ export function readLeaveTypeInput(r: InputReader): LeaveTypeInput {
   const requiresDocument = r.bool('requiresDocument') ?? false
   const calendarDays = r.bool('calendarDays') ?? false
   const maxDays = r.int('maxDays', { min: 0 })
-  const isActive = r.bool('isActive') ?? false
+  const isActive = r.bool('isActive') ?? true
   return {
     code,
     name,

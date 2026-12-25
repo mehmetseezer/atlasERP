@@ -1,6 +1,6 @@
 /** İnsan kaynakları · İzin talepleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLeaveRequest,
   DeleteLeaveRequest,
@@ -68,14 +68,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: LeaveRequestDto) {
-  const index = LeaveRequestMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(LeaveRequestMachine.transitions.map((t) => ctx.can(`hr.leave-request.${t.id}`)))
   return {
-    steps: LeaveRequestMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === LeaveRequestMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(LeaveRequestMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(LeaveRequestMachine, record.status) },
     actions: LeaveRequestMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -173,10 +169,19 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: leaveRequestViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.startDate), dmy(d.endDate), d.days ?? '', statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.startDate), dmy(d.endDate), d.days ?? '', statusLabel(d.status)],
+        tone: stateTone(LeaveRequestMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'Talep no', text: (r) => r.cells[0]! },
+        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[1]! },
+        { value: 'typeId', label: 'İzin türü', text: (r) => r.cells[2]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

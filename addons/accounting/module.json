@@ -23,7 +23,8 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "accounting_",

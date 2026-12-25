@@ -1,6 +1,6 @@
 /** Destek · Biletler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTicket,
   DeleteTicket,
@@ -92,14 +92,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: TicketDto) {
-  const index = TicketMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(TicketMachine.transitions.map((t) => ctx.can(`helpdesk.ticket.${t.id}`)))
   return {
-    steps: TicketMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === TicketMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(TicketMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(TicketMachine, record.status) },
     actions: TicketMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -209,11 +205,22 @@ async function list(ctx: HttpRequestContext, name: Scope): Promise<HttpResponse>
     canCreate,
     views: name === 'all' ? ticketViews(ctx, 'index') : [{ text: 'Tüm biletler', icon: 'ti ti-list', href: ctx.url(`${PREFIX}.index`) }, { text: 'Bilet panosu', icon: 'ti ti-layout-kanban', href: ctx.url(`${PREFIX}.board`) }],
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.subject, optionLabel(contactsPartnerChoices, d.partnerId) || d.requesterName || d.requesterEmail, optionLabel(TicketPriorityOptions, d.priority), optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.assigneeId), statusLabel(d.status)],
-      sla: slaBadge(sla.get(d.id)),
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.subject, optionLabel(contactsPartnerChoices, d.partnerId) || d.requesterName || d.requesterEmail, optionLabel(TicketPriorityOptions, d.priority), optionLabel(teamChoices, d.teamId), optionLabel(baseUserChoices, d.assigneeId), statusLabel(d.status)],
+        tone: stateTone(TicketMachine, d.status),
+        sla: slaBadge(sla.get(d.id), d.status),
+      })),
+      [
+        { value: 'number', label: 'Bilet no', text: (r) => r.cells[0]! },
+        { value: 'subject', label: 'Konu', text: (r) => r.cells[1]! },
+        { value: 'partnerId', label: 'Müşteri', text: (r) => r.cells[2]! },
+        { value: 'teamId', label: 'Ekip', text: (r) => r.cells[4]! },
+        { value: 'assigneeId', label: 'Atanan', text: (r) => r.cells[5]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

@@ -1,6 +1,6 @@
 /** Müşteri ilişkileri · Adaylar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLead,
   DeleteLead,
@@ -83,14 +83,10 @@ type TransitionId = keyof typeof TRANSITIONS
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: LeadDto) {
-  const index = LeadMachine.states.findIndex((st) => st.id === record.status)
   const allowed = await Promise.all(LeadMachine.transitions.map((t) => ctx.can(`crm.lead.${t.id}`)))
   return {
-    steps: LeadMachine.states.map((st, i) => ({
-      label: st.label,
-      state: i < index ? 'done' : i === index ? 'current' : 'todo',
-    })),
-    badge: { text: statusLabel(record.status), variant: record.status === LeadMachine.initial ? 'info' : 'neutral' },
+    steps: processSteps(LeadMachine, record.status),
+    badge: { text: statusLabel(record.status), variant: stateTone(LeadMachine, record.status) },
     actions: LeadMachine.transitions
       .filter((_t, i) => allowed[i])
       .map((t) => {
@@ -177,10 +173,22 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     canCreate,
     views: leadViews(ctx, 'index'),
     reports,
-    rows: rows.map((d) => ({
-      id: d.id,
-      cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
-    })),
+    ...gridPage(
+      ctx.query,
+      rows.map((d) => ({
+        id: d.id,
+        cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
+        tone: stateTone(LeadMachine, d.status),
+      })),
+      [
+        { value: 'number', label: 'Aday no', text: (r) => r.cells[0]! },
+        { value: 'title', label: 'Konu', text: (r) => r.cells[1]! },
+        { value: 'companyName', label: 'Şirket', text: (r) => r.cells[2]! },
+        { value: 'contactName', label: 'Kişi', text: (r) => r.cells[3]! },
+        { value: 'email', label: 'E-posta', text: (r) => r.cells[4]! },
+        { value: 'phone', label: 'Telefon', text: (r) => r.cells[5]! },
+      ]
+    ),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

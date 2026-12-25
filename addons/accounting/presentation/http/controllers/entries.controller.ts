@@ -1,5 +1,5 @@
 /** Genel muhasebe · Yevmiye fişleri: liste, satır tablosuyla fiş girişi, kesinleştirme ve ters kayıt. */
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateJournalEntry,
   DeleteJournalEntry,
@@ -63,19 +63,27 @@ async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promis
             active: status === value,
           })),
         ],
-    rows: entries.map((e) => ({
-      number: e.number || 'Taslak',
-      date: dmy(e.date),
-      type: ENTRY_TYPE[e.type],
-      description: e.description,
-      original: e.reversalOf?.number ?? '',
-      source: e.source?.no ?? 'Elle',
-      debit: trMoney(e.totalDebit),
-      credit: trMoney(e.totalCredit),
-      unbalanced: !e.isBalanced,
-      badge: e.approvalRequestId ? PENDING_APPROVAL : ENTRY_STATUS[e.status],
-      href: ctx.url('entries.show', { id: e.id }),
-    })),
+    ...gridPage(
+      ctx.query,
+      entries.map((e) => ({
+        number: e.number || 'Taslak',
+        date: dmy(e.date),
+        type: ENTRY_TYPE[e.type],
+        description: e.description,
+        original: e.reversalOf?.number ?? '',
+        source: e.source?.no ?? 'Elle',
+        debit: trMoney(e.totalDebit),
+        credit: trMoney(e.totalCredit),
+        unbalanced: !e.isBalanced,
+        badge: e.approvalRequestId ? PENDING_APPROVAL : ENTRY_STATUS[e.status],
+        href: ctx.url('entries.show', { id: e.id }),
+      })),
+      [
+        { value: 'number', label: 'Numara' },
+        { value: 'source', label: 'Kaynak' },
+        { value: 'description', label: 'Açıklama' },
+      ]
+    ),
     links: { create: ctx.url('entries.new') },
   })
 }
