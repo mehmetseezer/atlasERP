@@ -1,11 +1,10 @@
 /** Sabit kıymetler · Sabit kıymetler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateAsset,
   DeleteAsset,
   GetAsset,
-  ListAssets,
   UpdateAsset,
   CommissionAsset,
   AssetMachine,
@@ -18,6 +17,7 @@ import {
   GetAssetTimeline,
   AssetPanel,
   GetAssetSchedule,
+  PageAssets,
   type AssetDto,
   type DepreciationLineDto,
   type AssetInput,
@@ -134,28 +134,26 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports, assetClassChoices] = await Promise.all([
-    ctx.queries.ask(ListAssets, {}),
+  const [[canCreate], reports, assetClassChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     assetClassOptions(ctx),
   ])
+  const fields = [
+    { value: 'code', label: 'Kod' },
+    { value: 'name', label: 'Ad' },
+    { value: 'classId', label: 'Sınıf', options: assetClassChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageAssets, { grid })
   return respond.view('assets::assets/index', {
     canCreate,
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.code, d.name, optionLabel(assetClassChoices, d.classId), dmy(d.acquisitionDate), dmy(d.inServiceDate), money(d.acquisitionCost), statusLabel(d.status)],
-        tone: stateTone(AssetMachine, d.status),
-      })),
-      [
-        { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
-        { value: 'classId', label: 'Sınıf', text: (r) => r.cells[2]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.code, d.name, optionLabel(assetClassChoices, d.classId), dmy(d.acquisitionDate), dmy(d.inServiceDate), money(d.acquisitionCost), statusLabel(d.status)],
+      tone: stateTone(AssetMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

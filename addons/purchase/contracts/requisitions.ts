@@ -1,5 +1,5 @@
 /** Satın alma talebi (Modül Kitapçığı 15.4, 15.5 "Talep", 15.6 iş kuralı 2, 15.8). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type RequisitionStatusDto =
   'draft' | 'submitted' | 'approved' | 'rejected' | 'in_progress' | 'done' | 'cancelled'
@@ -108,6 +108,10 @@ type Ref = { readonly id: string; readonly version: number }
 /** İzin: purchase.requisition.read (kayıt kuralı "kendi talepleri": read-all yoksa yalnızca kendi talepleri) */
 export const ListPurchaseRequisitions = defineQuery<PurchaseRequisitionFilter, PurchaseRequisitionDto[]>(
   'purchase.list-requisitions.v1'
+)
+/** İzin: purchase.requisition.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePurchaseRequisitions = defineQuery<PurchaseRequisitionFilter & { readonly grid: PageRequest }, PageResult<PurchaseRequisitionDto>>(
+  'purchase.page-requisitions.v1'
 )
 /** İzin: purchase.requisition.read */
 export const GetPurchaseRequisition = defineQuery<{ readonly id: string }, PurchaseRequisitionDetailDto>(

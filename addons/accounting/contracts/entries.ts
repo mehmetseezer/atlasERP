@@ -1,5 +1,5 @@
 /** Yevmiye fişi sözleşmeleri. */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type EntryTypeDto = 'general' | 'receipt' | 'payment' | 'opening' | 'closing' | 'adjustment'
 export type EntryStatusDto = 'draft' | 'posted' | 'reversed'
@@ -94,6 +94,11 @@ export const ListJournalEntries = defineQuery<
   { readonly status?: EntryStatusDto; readonly reversalsOnly?: boolean },
   JournalEntryDto[]
 >('accounting.list-journal-entries.v1')
+/** İzin: accounting.entry.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageJournalEntries = defineQuery<
+  { readonly status?: EntryStatusDto; readonly reversalsOnly?: boolean; readonly grid: PageRequest },
+  PageResult<JournalEntryDto>
+>('accounting.page-journal-entries.v1')
 export const GetJournalEntry = defineQuery<{ readonly id: string }, JournalEntryDetailDto>(
   'accounting.get-journal-entry.v1'
 )

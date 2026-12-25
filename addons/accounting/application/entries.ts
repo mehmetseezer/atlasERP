@@ -4,12 +4,16 @@
  */
 import { ConflictError, DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'
 import {
+  defineCommand,
   ID,
   InputReader,
-  defineCommand,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -23,6 +27,7 @@ import {
   PostJournalEntry,
   ReverseJournalEntry,
   UpdateJournalEntry,
+  PageJournalEntries,
   type JournalEntryDetailDto,
   type JournalEntryDto,
   type JournalEntryInput,
@@ -460,6 +465,32 @@ export function entryHandlers(deps: AccountingDeps) {
       return kept.map((r) => toEntry(r, numbers))
     },
   }
+  const page: QueryHandlerRegistration<{ status?: EntryStatus; reversalsOnly?: boolean; grid: PageRequest }, PageResult<JournalEntryDto>> = {
+    query: PageJournalEntries,
+    access: READ,
+    validate: validator((r) => {
+      const status = (r.text('status') || undefined) as EntryStatus | undefined
+      if (status && !['draft', 'posted', 'reversed'].includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      return { reversalsOnly: r.bool('reversalsOnly') ?? false, ...(status ? { status } : {}), grid: readPageRequest(r) }
+    }),
+    async handle({ status, reversalsOnly, grid }) {
+      const found = await tablePage<EntryRow>(
+        deps.t.entries,
+        {
+          where: { ...(status ? { status } : {}), ...(reversalsOnly ? { reversal_of_id: { not: null } } : {}) },
+          orderBy: [
+            ['date', 'desc'],
+            ['created_at', 'desc'],
+          ],
+        },
+        grid,
+        { number: 'number', source: 'source_no', description: 'description' }
+      )
+      const originals = await deps.t.entries.select({ where: { id: { in: found.rows.flatMap((r) => r.reversal_of_id ?? []) } } })
+      const numbers = new Map(originals.map((r) => [r.id, r.number ?? '']))
+      return { ...found, rows: found.rows.map((r) => toEntry(r, numbers)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, JournalEntryDetailDto> = {
     query: GetJournalEntry,
     access: READ,
@@ -693,5 +724,5 @@ export function entryHandlers(deps: AccountingDeps) {
       return entryDetail(deps, reversal.id)
     },
   }
-  return { queries: [list, get, bySource, lookups], commands: [create, update, remove, post, reverse, applyApproval] }
+  return { queries: [list, page, get, bySource, lookups], commands: [create, update, remove, post, reverse, applyApproval] }
 }

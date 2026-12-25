@@ -7,7 +7,11 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -20,6 +24,7 @@ import {
   IgnorePendingAcquisition,
   RestorePendingAcquisition,
   PendingAcquisitionMachine,
+  PagePendingAcquisitions,
   type PendingAcquisitionStatus,
   type PendingAcquisitionDto,
   type CardPendingAcquisitionInput,
@@ -222,6 +227,20 @@ export function pendingAcquisitionQueryHandlers(table: ScopedTable<PendingAcquis
       return (await table.find({}, { orderBy: [['invoice_no', 'asc']] })).map(toPendingAcquisition)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<PendingAcquisitionDto>> = {
+    query: PagePendingAcquisitions,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(
+        table,
+        { orderBy: [['invoice_no', 'asc']] },
+        grid,
+        { invoiceNo: 'invoice_no', description: 'description' }
+      )
+      return { ...found, rows: found.rows.map(toPendingAcquisition) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, PendingAcquisitionDto> = {
     query: GetPendingAcquisition,
     access: READ,
@@ -244,7 +263,7 @@ export function pendingAcquisitionQueryHandlers(table: ScopedTable<PendingAcquis
       return { directExpenseLimit: (await loadSettings(settings)).directExpenseLimit }
     },
   }
-  return [list, get, limit]
+  return [list, page, get, limit]
 }
 
 export function pendingAcquisitionCommandHandlers(table: ScopedTable<PendingAcquisitionRow>, refs: PendingAcquisitionRefs, cards: AcquisitionCards) {

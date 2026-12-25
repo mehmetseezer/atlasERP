@@ -3,7 +3,7 @@
  * liste (avans süzgeciyle), kayıt (kimlik bandı, Genel, fatura dağıtımı, kapatmalar) ve süreç
  * düğmeleri. İki yön aynı denetleyiciyi paylaşır.
  */
-import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelPayment,
   CreatePayment,
@@ -14,10 +14,10 @@ import {
   GetTreasuryLookups,
   GetVendorBill,
   ListPaymentPartners,
-  ListPayments,
   PostPayment,
   UndoReconciliation,
   UpdatePayment,
+  PagePayments,
   type PaymentAllocationInput,
   type PaymentDetailDto,
   type PaymentInput,
@@ -90,6 +90,14 @@ function withAllocationFields(failure: FormFailure, keys: readonly string[]): Fo
   return { ...failure, fields }
 }
 
+
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'partner', label: 'Cari' },
+  { value: 'partnerCode', label: 'Cari kodu' },
+  { value: 'account', label: 'Kasa / banka' },
+]
 export function paymentController(direction: 'in' | 'out') {
   const k = KINDS[direction]
   const url = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
@@ -111,8 +119,9 @@ export function paymentController(direction: 'in' | 'out') {
 
   async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const filter = filterOf(ctx)
-    const [rows, canCreate] = await Promise.all([
-      ctx.queries.ask(ListPayments, filter),
+    const grid = pageRequest(ctx.query, FIELDS)
+    const [page, canCreate] = await Promise.all([
+      ctx.queries.ask(PagePayments, { ...filter, grid }),
       ctx.can('finance.payment.create'),
     ])
     const all = url(ctx, 'index')
@@ -132,26 +141,17 @@ export function paymentController(direction: 'in' | 'out') {
       views,
       active: views.find((x) => x.active)!.label,
       filtered: !!query,
-      ...gridPage(
-        ctx.query,
-        rows.map((p) => ({
-          id: p.id,
-          number: p.number || 'Taslak',
-          partner: p.partnerName || p.partnerId,
-          partnerCode: p.partnerCode,
-          date: dmy(p.date),
-          account: p.accountName,
-          amount: `${trMoney(p.amount)} ${p.currencyCode}`,
-          residual: Number(p.residual) > 0 ? `${trMoney(p.residual)} ${p.currencyCode}` : '–',
-          badge: STATUS[p.status],
-        })),
-        [
-          { value: 'number', label: 'Numara' },
-          { value: 'partner', label: 'Cari' },
-          { value: 'partnerCode', label: 'Cari kodu' },
-          { value: 'account', label: 'Kasa / banka' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (p) => ({
+        id: p.id,
+        number: p.number || 'Taslak',
+        partner: p.partnerName || p.partnerId,
+        partnerCode: p.partnerCode,
+        date: dmy(p.date),
+        account: p.accountName,
+        amount: `${trMoney(p.amount)} ${p.currencyCode}`,
+        residual: Number(p.residual) > 0 ? `${trMoney(p.residual)} ${p.currencyCode}` : '–',
+        badge: STATUS[p.status],
+      })),
       links: {
         create: url(ctx, 'new'),
         all,

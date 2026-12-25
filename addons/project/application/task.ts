@@ -7,7 +7,11 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -16,13 +20,14 @@ import {
   GetTask,
   ListTasks,
   UpdateTask,
-  type TaskPriority,
   MoveTask,
+  PageTasks,
+  type TaskPriority,
   type TaskDto,
   type TaskInput,
 } from '../contracts/index.ts'
 import { signalTask } from './task-signals.ts'
-import { visibleTask } from './access.ts'
+import { visibleTask, taskScope } from './access.ts'
 import { assertRules, statusesOf, withStatus } from './task-rules.ts'
 import { isClosed } from './time.ts'
 import type { ProjectAppTables, TaskRow } from './rows.ts'
@@ -157,6 +162,20 @@ export function taskQueryHandlers(t: ProjectAppTables) {
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleTask(ctx, t)).map(toTask)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<TaskDto>> = {
+    query: PageTasks,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await taskScope(ctx, t), ...(grid.mine ? [[{ assignee_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', name: 'name', projectId: 'project_id', statusId: 'status_id', assigneeId: 'assignee_id' }
+      )
+      return { ...found, rows: found.rows.map(toTask) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, TaskDto> = {
     query: GetTask,
     access: READ,
@@ -172,7 +191,7 @@ export function taskQueryHandlers(t: ProjectAppTables) {
       return toTask(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {

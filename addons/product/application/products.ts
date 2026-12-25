@@ -4,13 +4,17 @@
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
-  ID,
   foldTr,
+  ID,
   InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type CustomFieldDefinition,
   type CustomFieldValues,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -37,6 +41,7 @@ import {
   SetProductAttributes,
   UpdateProduct,
   UpdateVariant,
+  PageProducts,
   type BarcodeDto,
   type BarcodeTypeDto,
   type ProductDetailDto,
@@ -481,9 +486,9 @@ export function newVariant(
 // --- Sorgular --------------------------------------------------------------------------------
 
 export function productQueryHandlers(deps: ProductDeps) {
-  const activeCounts = async () => {
+  const activeCounts = async (templateIds?: readonly string[]) => {
     const counts = new Map<string, number>()
-    for (const v of await deps.t.variants.find({ is_active: 1 }))
+    for (const v of await deps.t.variants.select({ where: { is_active: 1, ...(templateIds ? { template_id: { in: templateIds } } : {}) } }))
       counts.set(v.template_id, (counts.get(v.template_id) ?? 0) + 1)
     return counts
   }
@@ -518,6 +523,46 @@ export function productQueryHandlers(deps: ProductDeps) {
         )
         .sort((a, b) => a.code.localeCompare(b.code, 'tr'))
         .map((t) => toSummary(t, counts.get(t.id) ?? 0))
+    },
+  }
+
+  const page: QueryHandlerRegistration<
+    { type?: ProductTypeDto; categoryId?: string; includeInactive?: boolean; grid: PageRequest },
+    PageResult<ProductSummaryDto>
+  > = {
+    query: PageProducts,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const type = r.text('type')
+      if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
+      const categoryId = r.text('categoryId', { pattern: ID })
+      const includeInactive = r.bool('includeInactive')
+      const grid = readPageRequest(r)
+      r.done()
+      return {
+        ...opt('type', type as ProductTypeDto),
+        ...opt('categoryId', categoryId),
+        ...(includeInactive ? { includeInactive } : {}),
+        grid,
+      }
+    },
+    async handle(input) {
+      const found = await tablePage<TemplateRow>(
+        deps.t.templates,
+        {
+          where: {
+            ...(input.includeInactive ? {} : { is_active: 1 }),
+            ...(input.type ? { type: input.type } : {}),
+            ...(input.categoryId ? { category_id: input.categoryId } : {}),
+          },
+          orderBy: [['code', 'asc', 'text']],
+        },
+        input.grid,
+        { code: 'code', name: 'name' }
+      )
+      const counts = await activeCounts(found.rows.map((t) => t.id))
+      return { ...found, rows: found.rows.map((t) => toSummary(t, counts.get(t.id) ?? 0)) }
     },
   }
 
@@ -686,7 +731,7 @@ export function productQueryHandlers(deps: ProductDeps) {
     },
   }
 
-  return [list, get, variants, customFields, getProduct, find, byBarcode, convert, units]
+  return [list, page, get, variants, customFields, getProduct, find, byBarcode, convert, units]
 }
 
 // --- Komutlar --------------------------------------------------------------------------------

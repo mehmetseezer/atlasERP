@@ -1,5 +1,5 @@
 /** Teklif isteği (RFQ), tedarikçi teklifleri ve karşılaştırma (Modül Kitapçığı 15.4, 15.5, iş kuralı 3). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type RfqStatusDto = 'draft' | 'sent' | 'bids_received' | 'awarded' | 'cancelled'
 
@@ -140,6 +140,8 @@ type Ref = { readonly id: string; readonly version: number }
 
 /** İzin: purchase.rfq.read */
 export const ListRfqs = defineQuery<{ readonly status?: RfqStatusDto }, RfqDto[]>('purchase.list-rfqs.v1')
+/** İzin: purchase.rfq.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageRfqs = defineQuery<{ readonly status?: RfqStatusDto; readonly grid: PageRequest }, PageResult<RfqDto>>('purchase.page-rfqs.v1')
 /** İzin: purchase.rfq.read */
 export const GetRfq = defineQuery<{ readonly id: string }, RfqDetailDto>('purchase.get-rfq.v1')
 /** İzin: purchase.rfq.read */

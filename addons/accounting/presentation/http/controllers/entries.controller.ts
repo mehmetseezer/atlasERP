@@ -1,15 +1,15 @@
 /** Genel muhasebe · Yevmiye fişleri: liste, satır tablosuyla fiş girişi, kesinleştirme ve ters kayıt. */
-import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateJournalEntry,
   DeleteJournalEntry,
   GetEntryLookups,
   GetJournalEntry,
   ListFiscalYears,
-  ListJournalEntries,
   PostJournalEntry,
   ReverseJournalEntry,
   UpdateJournalEntry,
+  PageJournalEntries,
   type JournalEntryDetailDto,
   type JournalEntryInput,
   type JournalLineInput,
@@ -40,10 +40,18 @@ const blank = (): LineValues => Object.fromEntries(LINE_KEYS.map((k) => [k, ''])
 
 // --- Liste --------------------------------------------------------------------------------------
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'source', label: 'Kaynak' },
+  { value: 'description', label: 'Açıklama' },
+]
+
 async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promise<HttpResponse> {
   const status = !reversalsOnly && ENTRY_STATUS[str(ctx.query.status)] ? str(ctx.query.status) : ''
-  const [entries, canCreate] = await Promise.all([
-    ctx.queries.ask(ListJournalEntries, { reversalsOnly, ...(status ? { status: status as 'draft' } : {}) }),
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, canCreate] = await Promise.all([
+    ctx.queries.ask(PageJournalEntries, { reversalsOnly, ...(status ? { status: status as 'draft' } : {}), grid }),
     ctx.can('accounting.entry.create'),
   ])
   const all = ctx.url('entries.index')
@@ -63,27 +71,19 @@ async function listPage(ctx: HttpRequestContext, reversalsOnly: boolean): Promis
             active: status === value,
           })),
         ],
-    ...gridPage(
-      ctx.query,
-      entries.map((e) => ({
-        number: e.number || 'Taslak',
-        date: dmy(e.date),
-        type: ENTRY_TYPE[e.type],
-        description: e.description,
-        original: e.reversalOf?.number ?? '',
-        source: e.source?.no ?? 'Elle',
-        debit: trMoney(e.totalDebit),
-        credit: trMoney(e.totalCredit),
-        unbalanced: !e.isBalanced,
-        badge: e.approvalRequestId ? PENDING_APPROVAL : ENTRY_STATUS[e.status],
-        href: ctx.url('entries.show', { id: e.id }),
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'source', label: 'Kaynak' },
-        { value: 'description', label: 'Açıklama' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (e) => ({
+      number: e.number || 'Taslak',
+      date: dmy(e.date),
+      type: ENTRY_TYPE[e.type],
+      description: e.description,
+      original: e.reversalOf?.number ?? '',
+      source: e.source?.no ?? 'Elle',
+      debit: trMoney(e.totalDebit),
+      credit: trMoney(e.totalCredit),
+      unbalanced: !e.isBalanced,
+      badge: e.approvalRequestId ? PENDING_APPROVAL : ENTRY_STATUS[e.status],
+      href: ctx.url('entries.show', { id: e.id }),
+    })),
     links: { create: ctx.url('entries.new') },
   })
 }

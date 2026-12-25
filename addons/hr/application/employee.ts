@@ -8,8 +8,12 @@ import {
   ID,
   InputReader,
   localDate,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -19,6 +23,7 @@ import {
   GetEmployee,
   ListEmployees,
   UpdateEmployee,
+  PageEmployees,
   type EmployeeStage,
   type EmployeeGender,
   type EmployeeMaritalStatus,
@@ -26,7 +31,7 @@ import {
   type EmployeeInput,
 } from '../contracts/index.ts'
 import { isDate } from '../domain/leave.ts'
-import { visibleEmployee } from './people.ts'
+import { visibleEmployee, employeeScope } from './people.ts'
 import type { EmployeeIdentityRow, EmployeeRow, PeopleTables } from './rows.ts'
 
 export type { EmployeeRow } from './rows.ts'
@@ -175,6 +180,20 @@ export function employeeQueryHandlers(t: PeopleTables) {
       return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleEmployee(ctx, t)).map(toEmployee)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<EmployeeDto>> = {
+    query: PageEmployees,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await employeeScope(ctx, t), ...(grid.mine ? [[{ user_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['created_at', 'desc']] },
+        grid,
+        { number: 'number', name: 'name', departmentId: 'department_id', positionId: 'position_id' }
+      )
+      return { ...found, rows: found.rows.map(toEmployee) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, EmployeeDto> = {
     query: GetEmployee,
     access: READ,
@@ -190,7 +209,7 @@ export function employeeQueryHandlers(t: PeopleTables) {
       return toEmployee(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function employeeCommandHandlers(t: PeopleTables & { readonly employeeIdentities: ScopedTable<EmployeeIdentityRow> }, refs: EmployeeRefs) {

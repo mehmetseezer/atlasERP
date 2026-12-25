@@ -7,7 +7,11 @@ import {
   auditDiff,
   ID,
   InputReader,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
 } from '@atlas/sdk'
@@ -20,6 +24,7 @@ import {
   CommissionAsset,
   FindAssets,
   AssetMachine,
+  PageAssets,
   type AssetStatus,
   type AssetMethod,
   type AssetDto,
@@ -274,6 +279,20 @@ export function assetQueryHandlers(table: ScopedTable<AssetRow>) {
       return (await table.find({}, { orderBy: [['code', 'asc']] })).map(toAsset)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<AssetDto>> = {
+    query: PageAssets,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }) {
+      const found = await tablePage(
+        table,
+        { orderBy: [['code', 'asc']] },
+        grid,
+        { code: 'code', name: 'name', classId: 'class_id' }
+      )
+      return { ...found, rows: found.rows.map(toAsset) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, AssetDto> = {
     query: GetAsset,
     access: READ,
@@ -306,7 +325,7 @@ export function assetQueryHandlers(table: ScopedTable<AssetRow>) {
       return rows.filter((a) => !text || [a.code, a.name, a.serial_no].some((v) => lower(v).includes(lower(text)))).map(toAsset)
     },
   }
-  return [list, get, search]
+  return [list, page, get, search]
 }
 
 export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {

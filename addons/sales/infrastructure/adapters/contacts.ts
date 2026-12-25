@@ -4,9 +4,9 @@ import { allow, deny, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   GetContactsSettings,
   GetPartner,
-  ListPartners,
   PartnerDeleteCheck,
   PartnerMergeCheck,
+  ListPartnerNames,
 } from '@atlas/addon-contacts/contracts'
 import type { Partners } from '../../application/ports/catalog.ts'
 import type { SalesTables } from '../../application/rows.ts'
@@ -47,8 +47,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
         throw error
       }
     },
-    customers: async () =>
-      (await bus().ask(ListPartners, {})).filter((p) => canBuy(p.roles)).map((p) => ({ id: p.id, code: p.code, name: p.name })),
+    customers: (filter) => bus().ask(ListPartnerNames, { roles: ['customer', 'prospect'], ...filter }),
     financeUsers: async () => [...(await bus().ask(GetContactsSettings, {})).riskNotifyUserIds],
   }
 }

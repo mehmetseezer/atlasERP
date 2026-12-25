@@ -1,6 +1,6 @@
 /** Kasalar, banka hesapları, kasa ve banka fişleri, virman ve finans ayarları (Modül Kitapçığı finance). */
 import { formatIban } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelCashEntry,
   CreateBankAccount,
@@ -13,13 +13,13 @@ import {
   GetFinanceSettings,
   GetTreasuryLookups,
   ListBankAccounts,
-  ListCashEntries,
   ListCashboxes,
   PostCashEntry,
   UpdateBankAccount,
   UpdateCashEntry,
   UpdateCashbox,
   UpdateFinanceSettings,
+  PageCashEntries,
   type AccountMovementsDto,
   type BankAccountDetailDto,
   type BankAccountInput,
@@ -200,10 +200,18 @@ const entryUrl = (ctx: HttpRequestContext, name: string, params?: Record<string,
 const canManageEntries = async (ctx: HttpRequestContext) =>
   (await ctx.can('finance.cash.manage')) || (await ctx.can('finance.bank.manage'))
 
+/** Hızlı süzgecin alanları */
+const ENTRY_FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'account', label: 'Hesap' },
+  { value: 'description', label: 'Açıklama' },
+]
+
 export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
   const type = TYPE[str(ctx.query.type)] ? str(ctx.query.type) : ''
-  const [rows, canManage] = await Promise.all([
-    ctx.queries.ask(ListCashEntries, type ? { type: type as 'in' } : {}),
+  const grid = pageRequest(ctx.query, ENTRY_FIELDS)
+  const [page, canManage] = await Promise.all([
+    ctx.queries.ask(PageCashEntries, { ...(type ? { type: type as 'in' } : {}), grid }),
     canManageEntries(ctx),
   ])
   const all = entryUrl(ctx, 'index')
@@ -219,24 +227,16 @@ export async function entries(ctx: HttpRequestContext): Promise<HttpResponse> {
       })),
     ],
     active: type ? TYPE[type] : 'Tümü',
-    ...gridPage(
-      ctx.query,
-      rows.map((e) => ({
-        number: e.number || 'Taslak',
-        date: dmy(e.date),
-        type: TYPE[e.type],
-        account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
-        description: e.description,
-        amount: `${trMoney(e.amount)} ${e.currencyCode}`,
-        badge: STATUS[e.status],
-        href: entryUrl(ctx, 'show', { id: e.id }),
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'account', label: 'Hesap' },
-        { value: 'description', label: 'Açıklama' },
-      ]
-    ),
+    ...pageGrid(grid, page, ENTRY_FIELDS, (e) => ({
+      number: e.number || 'Taslak',
+      date: dmy(e.date),
+      type: TYPE[e.type],
+      account: e.targetName ? `${e.accountName} → ${e.targetName}` : e.accountName,
+      description: e.description,
+      amount: `${trMoney(e.amount)} ${e.currencyCode}`,
+      badge: STATUS[e.status],
+      href: entryUrl(ctx, 'show', { id: e.id }),
+    })),
     links: { create: `${entryUrl(ctx, 'new')}${type ? `?type=${type}` : ''}` },
   })
 }

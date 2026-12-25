@@ -4,7 +4,7 @@
  * lot/seri girilip doğrulanır.
  */
 import { Quantity } from '@atlas/kernel'
-import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelTransfer,
   CheckTransferAvailability,
@@ -14,12 +14,12 @@ import {
   TransferPanel,
   ListLocations,
   ListStockProducts,
-  ListTransfers,
   ListWarehouses,
   RecordTransferPrint,
   ReturnTransfer,
   UpdateTransfer,
   ValidateTransfer,
+  PageTransfers,
   type TransferDto,
   type TransferInput,
   type TransferLineInput,
@@ -57,32 +57,32 @@ export const STATUS_BADGE: Record<TransferStatus, { text: string; variant: strin
 const STATUSES: readonly TransferStatus[] = ['draft', 'waiting', 'ready', 'done', 'cancelled']
 const trDate = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '')
 
+
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'sourceNo', label: 'Kaynak belge' },
+]
 export function index(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const k = KINDS[kind]
     const status = STATUSES.find((s) => s === ctx.query.status)
-    const [rows, canCreate] = await Promise.all([
-      ctx.queries.ask(ListTransfers, { types: k.types, ...(status ? { status } : {}) }),
+    const grid = pageRequest(ctx.query, FIELDS)
+    const [page, canCreate] = await Promise.all([
+      ctx.queries.ask(PageTransfers, { types: k.types, ...(status ? { status } : {}), grid }),
       ctx.can('stock.transfer.create'),
     ])
     return respond.view('stock::transfers/index', {
       k,
       status: status ?? '',
       canCreate,
-      ...gridPage(
-        ctx.query,
-        rows.map((t) => ({
-          ...t,
-          typeLabel: TYPE_LABEL[t.type],
-          badge: STATUS_BADGE[t.status],
-          scheduled: trDate(t.scheduledDate),
-          done: trDate(t.doneDate),
-        })),
-        [
-          { value: 'number', label: 'Numara' },
-          { value: 'sourceNo', label: 'Kaynak belge' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (t) => ({
+        ...t,
+        typeLabel: TYPE_LABEL[t.type],
+        badge: STATUS_BADGE[t.status],
+        scheduled: trDate(t.scheduledDate),
+        done: trDate(t.doneDate),
+      })),
       filters: [{ value: '', label: 'Tümü' }, ...STATUSES.map((s) => ({ value: s, label: STATUS_BADGE[s].text }))].map((f) => ({
         ...f,
         href: `${ctx.url(`${kind}.index`)}${f.value ? `?status=${f.value}` : ''}`,

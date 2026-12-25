@@ -1,5 +1,5 @@
 /** Transfer emri sözleşmeleri (Modül Kitapçığı stock, "Durum makinesi" ve "Sözleşmeler"). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type TransferType = 'receipt' | 'delivery' | 'internal' | 'return_in' | 'return_out'
 export type TransferStatus = 'draft' | 'waiting' | 'ready' | 'done' | 'cancelled'
@@ -128,6 +128,8 @@ export interface TransferFilter {
 
 /** İzin: stock.transfer.read */
 export const ListTransfers = defineQuery<TransferFilter, TransferSummaryDto[]>('stock.list-transfers.v1')
+/** İzin: stock.transfer.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTransfers = defineQuery<TransferFilter & { readonly grid: PageRequest }, PageResult<TransferSummaryDto>>('stock.page-transfers.v1')
 /** İzin: stock.transfer.read */
 export const GetTransfer = defineQuery<{ readonly id: string }, TransferDto>('stock.get-transfer.v1')
 /** İzin: stock.transfer.read. Kaynak belgeden sevk durumunu görmek için. */

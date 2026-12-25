@@ -1,5 +1,13 @@
 /** İstihdam dönemleri sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Sözleşme türü seçenekleri */
 export const EmploymentContractTypeOptions = [
@@ -59,6 +67,8 @@ export interface EmploymentInput {
 
 /** İzin: hr.employment.read */
 export const ListEmployments = defineQuery<Record<string, never>, EmploymentDto[]>('hr.list-employments.v1')
+/** İzin: hr.employment.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageEmployments = defineQuery<{ readonly grid: PageRequest }, PageResult<EmploymentDto>>('hr.page-employments.v1')
 /** İzin: hr.employment.read */
 export const GetEmployment = defineQuery<{ readonly id: string }, EmploymentDto>('hr.get-employment.v1')
 /** İzin: hr.employment.create */

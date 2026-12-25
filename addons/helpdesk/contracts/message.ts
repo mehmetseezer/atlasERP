@@ -75,7 +75,7 @@ export interface TicketSlaDto {
   readonly paused: boolean
 }
 /** İzin: helpdesk.ticket.read. Görülebilen biletlerin SLA durumu. */
-export const ListTicketSlas = defineQuery<{ readonly ticketId?: string }, TicketSlaDto[]>('helpdesk.list-ticket-slas.v1')
+export const ListTicketSlas = defineQuery<{ readonly ticketId?: string; readonly ticketIds?: readonly string[] }, TicketSlaDto[]>('helpdesk.list-ticket-slas.v1')
 
 /** İzin: helpdesk.ticket.read. Carinin biletleri, en yeni önce. */
 export const ListTicketsByPartner = defineQuery<{ readonly partnerId: string; readonly openOnly?: boolean }, TicketDto[]>('helpdesk.list-tickets-by-partner.v1')

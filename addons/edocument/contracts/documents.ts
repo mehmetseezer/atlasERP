@@ -1,5 +1,5 @@
 /** Giden e-belge sözleşmeleri (Modül Kitapçığı edocument, "Sözleşmeler"). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type DocumentKindDto = 'efatura' | 'earsiv'
 export type InvoiceProfileDto = 'TEMELFATURA' | 'TICARIFATURA'
@@ -93,6 +93,18 @@ type Ref = { readonly id: string; readonly version: number }
 
 /** İzin: edocument.document.read */
 export const ListEDocuments = defineQuery<EDocumentFilter, EDocumentDto[]>('edocument.list-documents.v1')
+export interface EDocumentPageFilter {
+  readonly kind: DocumentKindDto
+  /** Boşsa bütün durumlar */
+  readonly statuses?: readonly DocumentStatusDto[]
+  readonly grid: PageRequest
+}
+export interface EDocumentPageDto extends PageResult<EDocumentDto> {
+  /** Bu türde yeniden gönderilebilecek belge sayısı; süzgeçten bağımsız */
+  readonly resendable: number
+}
+/** İzin: edocument.document.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageEDocuments = defineQuery<EDocumentPageFilter, EDocumentPageDto>('edocument.page-documents.v1')
 export const GetEDocument = defineQuery<{ readonly id: string }, EDocumentDetailDto>('edocument.get-document.v1')
 export const GetEDocumentXml = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly xml: string }>(
   'edocument.get-document-xml.v1'

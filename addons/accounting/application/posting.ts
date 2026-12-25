@@ -5,11 +5,15 @@
  */
 import { AuthorizationError, ConflictError, DomainError, Money, NotFoundError } from '@atlas/kernel'
 import {
-  ID,
   defineCommand,
+  ID,
   localDate,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -17,6 +21,7 @@ import {
   ListPostingEvents,
   ReprocessPostingEvents,
   SkipPostingEvent,
+  PagePostingEvents,
   type PostingEventDto,
   type PostingStatusDto,
   type ReprocessResultDto,
@@ -369,6 +374,24 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadFinanceEven
       return rows.map(toEvent)
     },
   }
+  const page: QueryHandlerRegistration<{ status: PostingStatusDto; grid: PageRequest }, PageResult<PostingEventDto>> = {
+    query: PagePostingEvents,
+    access: READ,
+    validate: validator((r) => {
+      const status = (r.text('status', { required: true }) ?? '') as PostingStatusDto
+      if (!['posted', 'failed', 'skipped'].includes(status)) r.issues.push({ path: 'status', message: 'geçersiz' })
+      return { status, grid: readPageRequest(r) }
+    }),
+    async handle({ status, grid }) {
+      const found = await tablePage<PostingLogRow>(
+        deps.t.postingLog,
+        { where: { status }, orderBy: [['occurred_at', 'desc']] },
+        grid,
+        { document: 'source_no', event: 'event_type' }
+      )
+      return { ...found, rows: found.rows.map(toEvent) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, PostingEventDto> = {
     query: GetPostingEvent,
     access: READ,
@@ -440,5 +463,5 @@ export function postingHandlers(deps: AccountingDeps, readEvent: ReadFinanceEven
       return toEvent({ ...row, ...patch, version })
     },
   }
-  return { queries: [list, get], commands: [record, reprocess, skip] }
+  return { queries: [list, page, get], commands: [record, reprocess, skip] }
 }

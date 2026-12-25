@@ -2,7 +2,7 @@
  * Satış sözleşmeleri (Modül Kitapçığı sales, "Sözleşmeler"): teklif, sipariş, müşteri ticari
  * ayarı, kayıp nedeni ve ayarlar. Tutarlar belge para biriminde ondalık metindir.
  */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type QuotationStatusDto = 'draft' | 'sent' | 'won' | 'lost' | 'expired' | 'superseded'
 export type OrderStatusDto = 'draft' | 'pending_approval' | 'on_hold' | 'confirmed' | 'done' | 'cancelled'
@@ -260,8 +260,16 @@ export interface ListFilter {
 
 /** `source`: yalnızca bu kayıttan açılan teklifler (CRM fırsatı) */
 export const ListQuotations = defineQuery<ListFilter & { readonly source?: string }, QuotationDto[]>('sales.list-quotations.v1')
+/** İzin: sales.quotation.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageQuotations = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<QuotationDto>>(
+  'sales.page-quotations.v1'
+)
 export const GetQuotation = defineQuery<{ readonly id: string }, QuotationDetailDto>('sales.get-quotation.v1')
 export const ListSalesOrders = defineQuery<ListFilter, SalesOrderDto[]>('sales.list-orders.v1')
+/** İzin: sales.order.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageSalesOrders = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<SalesOrderDto>>(
+  'sales.page-orders.v1'
+)
 export const GetSalesOrder = defineQuery<{ readonly id: string }, SalesOrderDetailDto>('sales.get-order.v1')
 /** İzin: sales.order.read. "Faturala" düğmesinin durumu (iş kuralı 8). */
 export const GetOrderInvoicing = defineQuery<{ readonly id: string }, OrderInvoicingDto>('sales.get-order-invoicing.v1')

@@ -6,11 +6,15 @@
 import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   draftNumber,
-  issueNumber,
   ID,
   InputReader,
+  issueNumber,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -21,16 +25,17 @@ import {
   GetPurchaseReturn,
   ListPurchaseReturns,
   UpdatePurchaseReturn,
+  PagePurchaseReturns,
   type PurchaseReturnDetailDto,
   type PurchaseReturnDto,
   type PurchaseReturnInput,
 } from '../contracts/index.ts'
 import { normalizeQty, qty, qtyText } from '../domain/purchase.ts'
 import { DATE, today, type PurchaseDeps } from './deps.ts'
-import { assertStatus, loadOrder, orderLines, orderScope } from './orders.ts'
+import { assertStatus, loadOrder, orderLines, orderScope, orderRule } from './orders.ts'
 import { recompute } from './receipts.ts'
 import type { OrderLineRow, ReturnLineRow, ReturnRow } from './rows.ts'
-import { supplierNames, variantNames } from './supplier-prices.ts'
+import { supplierNames, variantNames, supplierSearch, orderSearch } from './supplier-prices.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 export const RETURN_SEQUENCE = {
@@ -208,12 +213,42 @@ export function returnQueryHandlers(deps: PurchaseDeps) {
         .map((r) => toReturn(r, orders.get(r.order_id)!.number, names.get(r.supplier_id)?.name ?? ''))
     },
   }
+  const page: QueryHandlerRegistration<object & { grid: PageRequest }, PageResult<PurchaseReturnDto>> = {
+    query: PagePurchaseReturns,
+    access: R_READ,
+    async handle(input, ctx) {
+      // İade, siparişinin kayıt kuralına uyar; bütün siparişleri gören kullanıcıda süzgeç gerekmez.
+      const rule = await orderRule(ctx)
+      const open = rule.some((filter) => Object.keys(filter).length === 0)
+      const found = await tablePage<ReturnRow>(
+        deps.t.returns,
+        {
+          where: open ? {} : { order_id: { in: (await deps.t.orders.select({ anyOf: [rule] })).map((o) => o.id) } },
+          orderBy: [
+            ['return_date', 'desc'],
+            ['number', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', orderNo: orderSearch(deps), supplier: supplierSearch(deps).supplier }
+      )
+      const [names, orders] = await Promise.all([
+        supplierNames(deps, found.rows.map((r) => r.supplier_id)),
+        deps.t.orders.select({ where: { id: { in: found.rows.map((r) => r.order_id) } } }),
+      ])
+      const numbers = new Map(orders.map((o) => [o.id, o.number]))
+      return {
+        ...found,
+        rows: found.rows.map((r) => toReturn(r, numbers.get(r.order_id) ?? '', names.get(r.supplier_id)?.name ?? '')),
+      }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, PurchaseReturnDetailDto> = {
     query: GetPurchaseReturn,
     access: R_READ,
     handle: (input, ctx) => detail(deps, ctx, input.id),
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function returnCommandHandlers(deps: PurchaseDeps) {

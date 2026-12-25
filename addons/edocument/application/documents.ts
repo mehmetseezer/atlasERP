@@ -7,9 +7,12 @@
 import { randomUUID } from 'node:crypto'
 import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
 import {
-  ID,
   defineCommand,
   defineQuery,
+  ID,
+  InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type NotificationInput,
@@ -29,6 +32,7 @@ import {
   ResendDocument,
   ResendPendingDocuments,
   SendDocument,
+  PageEDocuments,
   type DocumentActionDto,
   type DocumentSourceDto,
   type EDocumentDetailDto,
@@ -38,6 +42,8 @@ import {
   type InvoicePlanDto,
   type OutgoingDocument,
   type ProviderStatus,
+  type EDocumentPageDto,
+  type EDocumentPageFilter,
 } from '../contracts/index.ts'
 import {
   MAX_ATTEMPTS,
@@ -621,6 +627,26 @@ export function documentHandlers(deps: EDocumentDeps) {
       return Promise.all(rows.map(toDocument))
     },
   }
+  const page: QueryHandlerRegistration<EDocumentPageFilter, EDocumentPageDto> = {
+    query: PageEDocuments,
+    access: READ,
+    async handle({ kind, statuses, ...input }) {
+      const found = await tablePage<Doc>(
+        documents,
+        {
+          where: { kind, ...(statuses?.length ? { status: { in: statuses } } : {}) },
+          orderBy: [
+            ['issue_date', 'desc'],
+            ['document_no', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { no: 'document_no', receiver: 'receiver_name', vkn: 'receiver_vkn' }
+      )
+      const resendable = await documents.total({ where: { kind, status: { in: [...RESENDABLE] } } })
+      return { ...found, rows: await Promise.all(found.rows.map(toDocument)), resendable }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, EDocumentDetailDto> = {
     query: GetEDocument,
     access: READ,
@@ -648,7 +674,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   }
 
   return {
-    queries: [plan, checkCancel, cancelRequest, list, get, xml, bySource],
+    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, bySource],
     commands: [
       assign,
       prepare,

@@ -1,5 +1,14 @@
 /** Fırsatlar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 import type { OpportunityLineDto, OpportunityLineInput } from './opportunity-line.ts'
 
 export interface OpportunityDto {
@@ -54,6 +63,8 @@ export interface OpportunityDocumentInput extends OpportunityInput {
 
 /** İzin: crm.opportunity.read */
 export const ListOpportunities = defineQuery<Record<string, never>, OpportunityDto[]>('crm.list-opportunities.v1')
+/** İzin: crm.opportunity.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageOpportunities = defineQuery<{ readonly grid: PageRequest }, PageResult<OpportunityDto>>('crm.page-opportunities.v1')
 /** İzin: crm.opportunity.read */
 export const GetOpportunity = defineQuery<{ readonly id: string }, OpportunityDetailDto>('crm.get-opportunity.v1')
 /** İzin: crm.opportunity.create */

@@ -151,10 +151,15 @@ const READ_ALL = ${q(perm(c, 'read-all'))}
  * Kayıt kuralı "kendi kayıtları": ${perm(c, 'read-all')} izni olmayan kullanıcı yalnızca kendisinin ve
  * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
+async function ${c.camel}Scope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<${c.pascal}Row>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [${owner.required ? '' : `{ ${owner.column}: null }, `}...(me ? [{ ${owner.column}: me }] : [])]
+}
+/** Aynı kural, okunmuş kayıtta */
 export async function ${visibleName(c)}(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<${c.pascal}Row, ${q(owner.column)}>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => ${owner.required ? '' : `row.${owner.column} === null || `}row.${owner.column} === me
+  const scope = await ${c.camel}Scope(ctx)
+  return (row) => matchesAny<${c.pascal}Row>(scope, row)
 }
 
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
@@ -631,7 +636,7 @@ export function ${c.camel}Views(ctx: HttpRequestContext, current: 'index' | 'boa
     ...views.filter((v) => v.name !== current).map((v) => ({ text: v.text, icon: v.icon, href: href(v.name, mine) })),${owner ? "\n    { text: mine ? 'Tümünü göster' : 'Yalnızca benimkiler', icon: mine ? 'ti ti-users' : 'ti ti-user', href: href(current, !mine) }," : ''}
   ]
 }
-${owner ? `/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */\nexport const ${c.camel}Mine = <T extends { readonly ${owner.name}: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>\n  ctx.query.mine === '1' ? rows.filter((d) => d.${owner.name} === ctx.userId) : rows\n` : ''}`
+${owner && (board || calendar || c.seeds?.length) ? `/** Süzgeç açıksa yalnızca oturumdaki kullanıcının kayıtları */\nexport const ${c.camel}Mine = <T extends { readonly ${owner.name}: string | null }>(ctx: HttpRequestContext, rows: T[]): T[] =>\n  ctx.query.mine === '1' ? rows.filter((d) => d.${owner.name} === ctx.userId) : rows\n` : ''}`
 }
 
 // --- Pano ve takvim -----------------------------------------------------------------------------

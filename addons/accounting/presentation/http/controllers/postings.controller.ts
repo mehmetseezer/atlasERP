@@ -1,11 +1,11 @@
 /** Genel muhasebe · Fişler · Eşlenemeyen olaylar: gerekçe, yeniden işleme ve kapsam dışı bırakma. */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetPostingEvent,
-  ListPostingEvents,
   ReprocessPostingEvents,
   SkipPostingEvent,
+  PagePostingEvents,
   type PostingEventDto,
   type PostingStatusDto,
 } from '../../../contracts/index.ts'
@@ -15,6 +15,12 @@ import { EVENT_TYPE, POSTING_STATUS } from '../labels.ts'
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'document', label: 'Belge' },
+  { value: 'event', label: 'Olay', options: Object.entries(EVENT_TYPE).map(([value, label]) => ({ value, label })) },
+]
+
 async function listPage(
   ctx: HttpRequestContext,
   extra: { saved?: string; failure?: FormFailure },
@@ -22,8 +28,9 @@ async function listPage(
 ): Promise<HttpResponse> {
   const requested = str(ctx.query.status)
   const status = (POSTING_STATUS[requested] ? requested : 'failed') as PostingStatusDto
-  const [events, canManage] = await Promise.all([
-    ctx.queries.ask(ListPostingEvents, { status }),
+  const grid = pageRequest(ctx.query, FIELDS)
+  const [page, canManage] = await Promise.all([
+    ctx.queries.ask(PagePostingEvents, { status, grid }),
     ctx.can('accounting.mapping.manage'),
   ])
   const all = ctx.url('postings.index')
@@ -32,7 +39,7 @@ async function listPage(
     {
       ...extra,
       status,
-      canReprocess: canManage && status === 'failed' && events.length > 0,
+      canReprocess: canManage && status === 'failed' && (page.total > 0 || !!grid.term),
       canRules: canManage,
       active: POSTING_STATUS[status]!.text,
       views: Object.entries(POSTING_STATUS).map(([value, b]) => ({
@@ -40,21 +47,14 @@ async function listPage(
         href: `${all}?status=${value}`,
         active: value === status,
       })),
-      ...gridPage(
-        ctx.query,
-        events.map((e) => ({
-          document: e.source.no,
-          event: EVENT_TYPE[e.eventType] ?? e.eventType,
-          date: dmy(e.date),
-          error: e.error,
-          href: ctx.url('postings.show', { id: e.id }),
-          entry: e.entryId ? ctx.url('entries.show', { id: e.entryId }) : '',
-        })),
-        [
-          { value: 'document', label: 'Belge' },
-          { value: 'event', label: 'Olay' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (e) => ({
+        document: e.source.no,
+        event: EVENT_TYPE[e.eventType] ?? e.eventType,
+        date: dmy(e.date),
+        error: e.error,
+        href: ctx.url('postings.show', { id: e.id }),
+        entry: e.entryId ? ctx.url('entries.show', { id: e.entryId }) : '',
+      })),
       links: { reprocess: ctx.url('postings.reprocess-all'), rules: ctx.url('mapping.index') },
     },
     httpStatus

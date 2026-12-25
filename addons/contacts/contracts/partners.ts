@@ -8,6 +8,8 @@ import {
   defineQuery,
   type CustomFieldDefinition,
   type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
 } from '@atlas/sdk'
 
 export type PartnerKindDto = 'company' | 'person'
@@ -222,6 +224,24 @@ export const ListPartners = defineQuery<
   { readonly role?: PartnerRoleDto; readonly includeInactive?: boolean },
   PartnerSummaryDto[]
 >('contacts.list-partners.v1')
+/** İzin: contacts.partner.read. Liste ekranının bir sayfası, unvana göre */
+export const PagePartners = defineQuery<
+  { readonly role?: PartnerRoleDto; readonly includeInactive?: boolean; readonly grid: PageRequest },
+  PageResult<PartnerSummaryDto>
+>('contacts.page-partners.v1')
+export interface PartnerNameDto {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+}
+/**
+ * İzin: contacts.partner.read. Belge listelerinde cariyi adıyla göstermek (`ids`) ve adı ya da koduyla aramak
+ * (`name`, `code`: "ile başlar") için. Bu süzgeçler pasif cariyi de getirir; süzgeçsiz listede yalnızca etkin cariler vardır.
+ */
+export const ListPartnerNames = defineQuery<
+  { readonly roles?: readonly PartnerRoleDto[]; readonly ids?: readonly string[]; readonly name?: string; readonly code?: string },
+  PartnerNameDto[]
+>('contacts.list-partner-names.v1')
 export const GetPartner = defineQuery<{ readonly id: string }, PartnerDetailDto>('contacts.get-partner.v1')
 /** Lookup: kod veya unvanı metinle başlayan etkin cariler (kural 8: pasif cari seçilemez) */
 export const FindPartners = defineQuery<

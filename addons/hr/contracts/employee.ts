@@ -1,5 +1,13 @@
 /** Personeller sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+} from '@atlas/sdk'
 
 /** Durum seçenekleri */
 export const EmployeeStageOptions = [
@@ -71,6 +79,8 @@ export interface EmployeeInput {
 
 /** İzin: hr.employee.read */
 export const ListEmployees = defineQuery<Record<string, never>, EmployeeDto[]>('hr.list-employees.v1')
+/** İzin: hr.employee.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageEmployees = defineQuery<{ readonly grid: PageRequest }, PageResult<EmployeeDto>>('hr.page-employees.v1')
 /** İzin: hr.employee.read */
 export const GetEmployee = defineQuery<{ readonly id: string }, EmployeeDto>('hr.get-employee.v1')
 /** İzin: hr.employee.create */

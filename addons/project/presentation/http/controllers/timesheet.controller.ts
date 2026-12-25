@@ -1,11 +1,10 @@
 /** Proje · Zaman kayıtları: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTimesheet,
   DeleteTimesheet,
   GetTimesheet,
-  ListTimesheets,
   UpdateTimesheet,
   SubmitTimesheet,
   ApproveTimesheet,
@@ -17,6 +16,7 @@ import {
   ListTimesheetLinkChoices,
   GetTimesheetCustomFields,
   GetTimesheetTimeline,
+  PageTimesheets,
   type TimesheetDto,
   type TimesheetInput,
 } from '../../../contracts/index.ts'
@@ -154,32 +154,29 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, projectChoices, taskChoices, baseUserChoices] = await Promise.all([
-    ctx.queries.ask(ListTimesheets, {}),
+  const [[canCreate], reports, projectChoices, taskChoices, baseUserChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     projectOptions(ctx),
     taskOptions(ctx),
     baseUserOptions(ctx),
   ])
-  const rows = timesheetMine(ctx, all)
+  const fields = [
+    { value: 'projectId', label: 'Proje', options: projectChoices },
+    { value: 'taskId', label: 'Görev', options: taskChoices },
+    { value: 'userId', label: 'Kişi', options: baseUserChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageTimesheets, { grid })
   return respond.view('project::timesheets/index', {
     canCreate,
     views: timesheetViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
-        tone: stateTone(TimesheetMachine, d.status),
-      })),
-      [
-        { value: 'projectId', label: 'Proje', text: (r) => r.cells[0]! },
-        { value: 'taskId', label: 'Görev', text: (r) => r.cells[1]! },
-        { value: 'userId', label: 'Kişi', text: (r) => r.cells[2]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [optionLabel(projectChoices, d.projectId), optionLabel(taskChoices, d.taskId), optionLabel(baseUserChoices, d.userId), dmy(d.workDate), num(d.hours), d.billable ? 'Evet' : 'Hayır', statusLabel(d.status)],
+      tone: stateTone(TimesheetMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

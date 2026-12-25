@@ -3,7 +3,7 @@
  * iade açma, taslak iadeyi düzenleme, onaylama ve iptal. İade edilebilir miktar sevk edilen
  * miktardan önceki onaylı iadeler düşülerek bulunur; sınır komutta denetlenir.
  */
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelSalesReturn,
   ConfirmSalesReturn,
@@ -15,8 +15,8 @@ import {
   InvoiceSalesReturn,
   ListReturnReasons,
   ListReturnableLines,
-  ListSalesReturns,
   UpdateSalesReturn,
+  PageSalesReturns,
   type SalesReturnDetailDto,
   type SalesReturnInput,
 } from '../../../contracts/index.ts'
@@ -45,34 +45,34 @@ const SAVED: Record<string, string> = {
   invoice: 'Sipariş birden çok faturaya bölündüğü için her fatura için ayrı bir iade faturası taslağı açıldı.',
 }
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'order', label: 'Sipariş' },
+  { value: 'customer', label: 'Müşteri' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const status = typeof ctx.query.status === 'string' ? ctx.query.status : ''
-  const rows = await ctx.queries.ask(
-    ListSalesReturns,
-    status === 'draft' || status === 'confirmed' || status === 'cancelled' ? { status } : {}
-  )
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PageSalesReturns, {
+    ...(status === 'draft' || status === 'confirmed' || status === 'cancelled' ? { status } : {}),
+    grid,
+  })
   return respond.view('sales::returns/index', {
     status,
     statusLabel: status ? (RETURN_STATUS[status]?.text ?? status) : '',
-    ...gridPage(
-      ctx.query,
-      rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        order: r.orderNumber,
-        orderId: r.orderId,
-        customer: r.customerName || r.customerId,
-        customerCode: r.customerCode,
-        date: dmy(r.returnDate),
-        refund: REFUND[r.refundMethod],
-        badge: RETURN_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'order', label: 'Sipariş' },
-        { value: 'customer', label: 'Müşteri' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (r) => ({
+      id: r.id,
+      number: r.number,
+      order: r.orderNumber,
+      orderId: r.orderId,
+      customer: r.customerName || r.customerId,
+      customerCode: r.customerCode,
+      date: dmy(r.returnDate),
+      refund: REFUND[r.refundMethod],
+      badge: RETURN_STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+    })),
     statusFilters: Object.entries(RETURN_STATUS).map(([value, l]) => ({
       value,
       text: l.text,

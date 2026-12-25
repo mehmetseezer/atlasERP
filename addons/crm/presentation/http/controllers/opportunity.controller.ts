@@ -1,11 +1,10 @@
 /** Müşteri ilişkileri · Fırsatlar: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateOpportunity,
   DeleteOpportunity,
   GetOpportunity,
-  ListOpportunities,
   UpdateOpportunity,
   QuoteOpportunity,
   WinOpportunity,
@@ -20,6 +19,7 @@ import {
   GetOpportunityCustomFields,
   GetOpportunityTimeline,
   OpportunityPanel,
+  PageOpportunities,
   type OpportunityDetailDto,
   type OpportunityDocumentInput,
 } from '../../../contracts/index.ts'
@@ -167,32 +167,29 @@ const timelineOf = async (ctx: HttpRequestContext, id: string) =>
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, contactsPartnerChoices, stageChoices] = await Promise.all([
-    ctx.queries.ask(ListOpportunities, {}),
+  const [[canCreate], reports, contactsPartnerChoices, stageChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     contactsPartnerOptions(ctx),
     stageOptions(ctx),
   ])
-  const rows = opportunityMine(ctx, all)
+  const fields = [
+    { value: 'number', label: 'Fırsat no' },
+    { value: 'name', label: 'Ad' },
+    { value: 'partnerId', label: 'Cari', options: contactsPartnerChoices },
+    { value: 'stageId', label: 'Aşama', options: stageChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageOpportunities, { grid })
   return respond.view('crm::opportunities/index', {
     canCreate,
     views: opportunityViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [d.number, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(stageChoices, d.stageId), money(d.expectedRevenue), dmy(d.expectedClose), money(d.amountTotal), statusLabel(d.status)],
-        tone: stateTone(OpportunityMachine, d.status),
-      })),
-      [
-        { value: 'number', label: 'Fırsat no', text: (r) => r.cells[0]! },
-        { value: 'name', label: 'Ad', text: (r) => r.cells[1]! },
-        { value: 'partnerId', label: 'Cari', text: (r) => r.cells[2]! },
-        { value: 'stageId', label: 'Aşama', text: (r) => r.cells[3]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [d.number, d.name, optionLabel(contactsPartnerChoices, d.partnerId), optionLabel(stageChoices, d.stageId), money(d.expectedRevenue), dmy(d.expectedClose), money(d.amountTotal), statusLabel(d.status)],
+      tone: stateTone(OpportunityMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

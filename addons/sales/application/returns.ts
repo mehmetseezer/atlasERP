@@ -6,13 +6,17 @@
  */
 import { DomainError, NotFoundError, ValidationError, type Quantity } from '@atlas/kernel'
 import {
+  defineCommand,
   draftNumber,
-  issueNumber,
   ID,
   InputReader,
-  defineCommand,
+  issueNumber,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -27,6 +31,7 @@ import {
   ReturnConfirmedV1,
   SaveReturnReason,
   UpdateSalesReturn,
+  PageSalesReturns,
   type ReturnReasonDto,
   type ReturnStatusDto,
   type ReturnableLineDto,
@@ -35,7 +40,7 @@ import {
   type SalesReturnInput,
 } from '../contracts/index.ts'
 import { qty, qtyText } from '../domain/fulfilment.ts'
-import { DATE, assertStatus, assertVisible, customerNames, documentScope, today, variantCodes } from './documents.ts'
+import { DATE, assertStatus, assertVisible, customerNames, documentScope, today, variantCodes, documentRule, customerSearch } from './documents.ts'
 import { O_FULFIL, SETTINGS, type SalesDeps } from './deps.ts'
 import { recompute } from './fulfilment.ts'
 import type { InboundDelivery } from './ports/inbound.ts'
@@ -244,6 +249,37 @@ export function returnQueryHandlers(deps: SalesDeps) {
       return rows.filter(scope).map((r) => toReturn(r, orderNo.get(r.order_id) ?? '', names))
     },
   }
+  const page: QueryHandlerRegistration<{ status?: ReturnRow['status'] } & { grid: PageRequest }, PageResult<SalesReturnDto>> = {
+    query: PageSalesReturns,
+    access: R_READ,
+    async handle(input, ctx) {
+      const found = await tablePage<ReturnRow>(
+        deps.t.returns,
+        {
+          where: input.status ? { status: input.status } : {},
+          anyOf: [await documentRule(ctx)],
+          orderBy: [
+            ['return_date', 'desc'],
+            ['number', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        {
+          number: 'number',
+          customer: customerSearch(deps).customer,
+          order: async ({ term }) => [
+            { order_id: { in: (await deps.t.orders.select({ where: { number: { startsWith: term } } })).map((o) => o.id) } },
+          ],
+        }
+      )
+      const [names, orders] = await Promise.all([
+        customerNames(deps, found.rows.map((r) => r.customer_id)),
+        deps.t.orders.select({ where: { id: { in: found.rows.map((r) => r.order_id) } } }),
+      ])
+      const orderNo = new Map(orders.map((o) => [o.id, o.number]))
+      return { ...found, rows: found.rows.map((r) => toReturn(r, orderNo.get(r.order_id) ?? '', names)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, SalesReturnDetailDto> = {
     query: GetSalesReturn,
     access: R_READ,
@@ -283,7 +319,7 @@ export function returnQueryHandlers(deps: SalesDeps) {
         .filter((r) => input?.includeInactive || r.is_active === 1)
         .map(toReason),
   }
-  return [list, get, returnableLines, reasons]
+  return [list, page, get, returnableLines, reasons]
 }
 
 export function returnCommandHandlers(deps: SalesDeps) {

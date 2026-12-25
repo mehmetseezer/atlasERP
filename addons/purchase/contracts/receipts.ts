@@ -1,5 +1,5 @@
 /** Mal kabul ve fatura hareketleri, satın alma iadesi (Modül Kitapçığı 15.4, 15.6 iş kuralları 4, 5, 8). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 /** Kaynak belge × sipariş satırı: mal kabul (stock veya elle) ya da satıcı faturası. */
 export interface PurchaseMoveDto {
@@ -87,6 +87,8 @@ export const ListPurchaseReturns = defineQuery<
   { readonly orderId?: string; readonly status?: string },
   PurchaseReturnDto[]
 >('purchase.list-returns.v1')
+/** İzin: purchase.return.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePurchaseReturns = defineQuery<{ readonly grid: PageRequest }, PageResult<PurchaseReturnDto>>('purchase.page-returns.v1')
 /** İzin: purchase.return.read */
 export const GetPurchaseReturn = defineQuery<{ readonly id: string }, PurchaseReturnDetailDto>('purchase.get-return.v1')
 /** İzin: purchase.return.create. İade, kabul edilmiş miktar kadar yapılabilir (iş kuralı 8). */

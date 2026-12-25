@@ -1,6 +1,6 @@
 /** Satın alma · İadeler (Modül Kitapçığı 15.7): liste, kayıt ve süreç düğmeleri. */
 import { Quantity } from '@atlas/kernel'
-import { gridPage, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   BillPurchaseReturn,
   CancelPurchaseReturn,
@@ -10,8 +10,8 @@ import {
   GetPurchaseOrder,
   GetPurchaseReturn,
   GetPurchaseReturnBilling,
-  ListPurchaseReturns,
   UpdatePurchaseReturn,
+  PagePurchaseReturns,
   type PurchaseOrderDetailDto,
   type PurchaseReturnDetailDto,
 } from '../../../contracts/index.ts'
@@ -30,27 +30,27 @@ const INVOICE_STATUS: Record<string, { text: string; variant: string }> = {
   cancelled: { text: 'İptal', variant: 'neutral' },
 }
 
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'orderNo', label: 'Sipariş' },
+  { value: 'supplier', label: 'Tedarikçi' },
+]
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const rows = await ctx.queries.ask(ListPurchaseReturns, {})
+  const grid = pageRequest(ctx.query, FIELDS)
+  const page = await ctx.queries.ask(PagePurchaseReturns, { grid })
   return respond.view('purchase::returns/index', {
-    ...gridPage(
-      ctx.query,
-      rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        orderNo: r.orderNo,
-        supplier: r.supplierName,
-        date: dmy(r.returnDate),
-        reason: r.reason,
-        transferNo: r.transferNo,
-        badge: STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
-      })),
-      [
-        { value: 'number', label: 'Numara' },
-        { value: 'orderNo', label: 'Sipariş' },
-        { value: 'supplier', label: 'Tedarikçi' },
-      ]
-    ),
+    ...pageGrid(grid, page, FIELDS, (r) => ({
+      id: r.id,
+      number: r.number,
+      orderNo: r.orderNo,
+      supplier: r.supplierName,
+      date: dmy(r.returnDate),
+      reason: r.reason,
+      transferNo: r.transferNo,
+      badge: STATUS[r.status] ?? { text: r.status, variant: 'neutral' },
+    })),
     links: { show: (id: string) => ctx.url('returns.show', { id }), orders: ctx.url('orders.index') },
   })
 }

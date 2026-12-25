@@ -4,7 +4,7 @@
  * cari bakiye ve kaynak belge) ve süreç düğmeleri. Satış ve satın alma tarafı aynı denetleyiciyi
  * paylaşır; iade faturası, tarafının kayıt ekranını kullanır ve ortak "İade faturaları" listesindedir.
  */
-import { gridPage, localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, toCsv, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CancelInvoice,
   CancelVendorBill,
@@ -31,6 +31,8 @@ import {
   SaveVendorReturnLines,
   UpdateInvoice,
   UpdateVendorBill,
+  PageInvoices,
+  PageVendorBills,
   type InvoiceDetailDto,
   type InvoiceDto,
   type InvoiceInput,
@@ -77,6 +79,7 @@ const KINDS = {
     single: 'Satış faturası',
     partner: 'Müşteri',
     list: ListInvoices,
+    page: PageInvoices,
     get: GetInvoice,
     export: ExportInvoices,
     create: CreateInvoice,
@@ -106,6 +109,7 @@ const KINDS = {
     single: 'Alış faturası',
     partner: 'Tedarikçi',
     list: ListVendorBills,
+    page: PageVendorBills,
     get: GetVendorBill,
     export: ExportVendorBills,
     create: CreateVendorBill,
@@ -221,6 +225,14 @@ const listStatus = (ctx: HttpRequestContext) => {
   return INVOICE_STATUS[status] ? (status as InvoiceDto['status']) : undefined
 }
 
+
+/** Hızlı süzgecin alanları */
+const FIELDS = [
+  { value: 'number', label: 'Numara' },
+  { value: 'partner', label: 'Cari' },
+  { value: 'partnerCode', label: 'Cari kodu' },
+  { value: 'supplierNo', label: 'Tedarikçi fatura no' },
+]
 export function invoiceController(side: 'sales' | 'purchase') {
   const k: Kind = KINDS[side]
   const url = (ctx: HttpRequestContext, name: string, params?: Record<string, string>) =>
@@ -231,8 +243,9 @@ export function invoiceController(side: 'sales' | 'purchase') {
 
   async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const status = listStatus(ctx) ?? ''
-    const [docs, canCreate, canExport] = await Promise.all([
-      ctx.queries.ask(k.list, { type: k.type, ...(status ? { status } : {}) }),
+    const grid = pageRequest(ctx.query, FIELDS)
+    const [page, canCreate, canExport] = await Promise.all([
+      ctx.queries.ask(k.page, { type: k.type, ...(status ? { status } : {}), grid }),
       ctx.can(k.perm.create),
       ctx.can(k.perm.export),
     ])
@@ -242,27 +255,18 @@ export function invoiceController(side: 'sales' | 'purchase') {
       statusLabel: status ? INVOICE_STATUS[status]!.text : '',
       canCreate,
       canExport,
-      ...gridPage(
-        ctx.query,
-        docs.map((d) => ({
-          id: d.id,
-          number: d.number || 'Taslak',
-          partner: d.partnerName || d.partnerId,
-          partnerCode: d.partnerCode,
-          supplierNo: d.supplierInvoiceNo,
-          date: dmy(d.invoiceDate),
-          due: dmy(d.dueDate),
-          total: `${trMoney(d.totals.payable)} ${d.currencyCode}`,
-          residual: d.status === 'posted' ? `${trMoney(d.residual)} ${d.currencyCode}` : '–',
-          ...badges(d),
-        })),
-        [
-          { value: 'number', label: 'Numara' },
-          { value: 'partner', label: 'Cari' },
-          { value: 'partnerCode', label: 'Cari kodu' },
-          { value: 'supplierNo', label: 'Tedarikçi fatura no' },
-        ]
-      ),
+      ...pageGrid(grid, page, FIELDS, (d) => ({
+        id: d.id,
+        number: d.number || 'Taslak',
+        partner: d.partnerName || d.partnerId,
+        partnerCode: d.partnerCode,
+        supplierNo: d.supplierInvoiceNo,
+        date: dmy(d.invoiceDate),
+        due: dmy(d.dueDate),
+        total: `${trMoney(d.totals.payable)} ${d.currencyCode}`,
+        residual: d.status === 'posted' ? `${trMoney(d.residual)} ${d.currencyCode}` : '–',
+        ...badges(d),
+      })),
       statusFilters: Object.entries(INVOICE_STATUS).map(([value, l]) => ({
         value,
         text: l.text,

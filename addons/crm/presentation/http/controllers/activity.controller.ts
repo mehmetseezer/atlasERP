@@ -1,11 +1,10 @@
 /** Müşteri ilişkileri · Aktiviteler: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, processSteps, respond, stateTone, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateActivity,
   DeleteActivity,
   GetActivity,
-  ListActivities,
   UpdateActivity,
   CompleteActivity,
   ActivityMachine,
@@ -14,6 +13,7 @@ import {
   ListLeads,
   ListActivityLinkChoices,
   GetActivityCustomFields,
+  PageActivities,
   type ActivityDto,
   type ActivityInput,
 } from '../../../contracts/index.ts'
@@ -137,33 +137,30 @@ async function customSection(ctx: HttpRequestContext, id: string | undefined, gi
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [all, [canCreate], reports, baseUserChoices, opportunityChoices, leadChoices] = await Promise.all([
-    ctx.queries.ask(ListActivities, {}),
+  const [[canCreate], reports, baseUserChoices, opportunityChoices, leadChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     baseUserOptions(ctx),
     opportunityOptions(ctx),
     leadOptions(ctx),
   ])
-  const rows = activityMine(ctx, all)
+  const fields = [
+    { value: 'subject', label: 'Konu' },
+    { value: 'ownerId', label: 'Sahip', options: baseUserChoices },
+    { value: 'opportunityId', label: 'Fırsat', options: opportunityChoices },
+    { value: 'leadId', label: 'Aday', options: leadChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageActivities, { grid })
   return respond.view('crm::activities/index', {
     canCreate,
     views: activityViews(ctx, 'index'),
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, dmy(d.dueOn), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
-        tone: stateTone(ActivityMachine, d.status),
-      })),
-      [
-        { value: 'subject', label: 'Konu', text: (r) => r.cells[1]! },
-        { value: 'ownerId', label: 'Sahip', text: (r) => r.cells[3]! },
-        { value: 'opportunityId', label: 'Fırsat', text: (r) => r.cells[4]! },
-        { value: 'leadId', label: 'Aday', text: (r) => r.cells[5]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [optionLabel(ActivityKindOptions, d.kind), d.subject, dmy(d.dueOn), optionLabel(baseUserChoices, d.ownerId), optionLabel(opportunityChoices, d.opportunityId), optionLabel(leadChoices, d.leadId), statusLabel(d.status)],
+      tone: stateTone(ActivityMachine, d.status),
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

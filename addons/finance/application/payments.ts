@@ -8,9 +8,13 @@ import { ConflictError, DomainError, Money, NotFoundError, ValidationError } fro
 import {
   ID,
   InputReader,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
   type InputIssue,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -27,6 +31,7 @@ import {
   PostPayment,
   RegisterPayment,
   UpdatePayment,
+  PagePayments,
   type InvoiceSourceDto,
   type PaymentAllocationInput,
   type PaymentDetailDto,
@@ -45,10 +50,10 @@ import {
   type PaymentMethod,
   type SliceMatch,
 } from '../domain/settlement.ts'
-import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate } from './accounts.ts'
+import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, accountSearch } from './accounts.ts'
 import { PAYMENT_RESOURCE, PAYMENT_SEQUENCES, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
-import { partnerNames, readSource } from './invoices.ts'
+import { partnerNames, readSource, partnerSearch } from './invoices.ts'
 import type { LedgerRow, PaymentRow } from './rows.ts'
 import {
   applyMatches,
@@ -494,6 +499,9 @@ async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentR
 
 // --- Sorgular -----------------------------------------------------------------------------------
 
+/** Dağıtılmamış tutarı kalmayan ödeme; tutar para biriminin basamağıyla yazılır */
+const ZERO = ['0', '0.0', '0.00', '0.000']
+
 async function listOf(deps: FinanceDeps, ctx: Ctx, input: PaymentFilter): Promise<PaymentDto[]> {
   const [rows, partners, name, hidden] = await Promise.all([
     deps.t.payments.find(
@@ -538,6 +546,37 @@ export function paymentQueryHandlers(deps: FinanceDeps) {
     access: READ,
     validate: filter,
     handle: (input, ctx) => listOf(deps, ctx, input),
+  }
+  const page: QueryHandlerRegistration<PaymentFilter & { grid: PageRequest }, PageResult<PaymentDto>> = {
+    query: PagePayments,
+    access: READ,
+    validate: (input) => {
+      const { grid, ...rest } = input as { grid: unknown }
+      return { ...filter(rest), grid: readPageRequest(new InputReader({ grid })) }
+    },
+    async handle(input, ctx) {
+      const [name, hidden] = await Promise.all([accountNames(deps), hiddenCashboxes(deps, ctx)])
+      const found = await tablePage<PaymentRow>(
+        deps.t.payments,
+        {
+          where: {
+            direction: input.direction,
+            ...(input.partnerId ? { partner_id: input.partnerId } : {}),
+            ...(input.status ? { status: input.status } : {}),
+            ...(input.open ? { residual: { notIn: ZERO } } : {}),
+            cashbox_id: { notIn: [...hidden] },
+          },
+          orderBy: [
+            ['date', 'desc'],
+            ['created_at', 'desc'],
+          ],
+        },
+        input.grid,
+        { number: 'number', ...partnerSearch(deps), account: ({ term }) => accountSearch(deps, term) }
+      )
+      const partners = await partnerNames(deps, found.rows.map((r) => r.partner_id))
+      return { ...found, rows: found.rows.map((r) => toPayment(r, partners, name)) }
+    },
   }
   const get: QueryHandlerRegistration<{ id: string }, PaymentDetailDto> = {
     query: GetPayment,
@@ -588,7 +627,7 @@ export function paymentQueryHandlers(deps: FinanceDeps) {
     access: READ,
     handle: () => deps.partners.list(),
   }
-  return [list, get, exportList, partners]
+  return [list, page, get, exportList, partners]
 }
 
 // --- Komutlar -----------------------------------------------------------------------------------

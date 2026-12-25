@@ -21,10 +21,18 @@ export interface PartnerRef {
   readonly invoiceAddress: Readonly<Record<string, unknown>>
 }
 
+/** `ids` ya da adı/kodu ile başlayan cariler */
+export interface NameFilter {
+  readonly ids?: readonly string[]
+  readonly name?: string
+  readonly code?: string
+}
+
 export interface Partners {
   /** Kayıt kuralı cariler modülünde uygulanır: görme yetkisi yoksa hata döner. */
   get(id: string): Promise<PartnerRef | undefined>
   list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
+  names(filter: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
 }
 
 export interface Products {

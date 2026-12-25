@@ -17,6 +17,21 @@ export type SqlValue = string | number | bigint | null
 export type TableRow = Record<string, SqlValue>
 export type TableWhere<R extends TableRow> = Partial<{ [K in keyof R]: R[K] }>
 
+/** Tek kolon koşulu: eşitlik, listeden biri, hiçbiri (boş değer uyar), eşit değil, aralık (alt sınır dahil, üst sınır hariç) ya da "ile başlar" (Türkçe büyük/küçük harf ayrılmaz) */
+export type ColumnCondition<V> = V | { readonly in: readonly V[] } | { readonly notIn: readonly V[] } | { readonly not: V } | { readonly from?: V; readonly before?: V } | { readonly startsWith: string }
+export type TableFilter<R extends TableRow> = { readonly [K in keyof R]?: ColumnCondition<R[K]> }
+
+/** Liste ekranının sorgusu: süzgeç, sıralama ve sayfa veritabanında uygulanır. */
+export interface TableQuery<R extends TableRow> {
+  readonly where?: TableFilter<R>
+  /** Her grup için süzgeçlerden en az biri tutmalı (kayıt görme kuralı gibi); boş grup hiçbir satırla eşleşmez */
+  readonly anyOf?: ReadonlyArray<ReadonlyArray<TableFilter<R>>>
+  /** Üçüncü değer `text` ise Türkçe alfabeye göre sıralanır */
+  readonly orderBy?: ReadonlyArray<readonly [keyof R & string, 'asc' | 'desc', 'text'?]>
+  readonly limit?: number
+  readonly offset?: number
+}
+
 /**
  * Modülün kendi tablosuna kapsamlı erişim (PDF 7.6; Lucid query builder
  * üzerinde). Company kapsamlı tablolarda company_id bağlamdan gelir; yazma
@@ -35,6 +50,10 @@ export interface ScopedTable<R extends TableRow> {
   ): Promise<R[]>
   findOne(where: TableWhere<R>): Promise<R | undefined>
   count(where?: TableWhere<R>): Promise<number>
+  /** Eşitlik dışındaki koşullarla okuma (liste ekranları; `tablePage` ile sayfalanır) */
+  select(query: TableQuery<R>): Promise<R[]>
+  /** `select` koşullarına uyan satır sayısı; sıralama ve sayfa sayılmaz */
+  total(query: TableQuery<R>): Promise<number>
   insert(row: R): Promise<void>
   update(where: TableWhere<R>, patch: Partial<R>): Promise<number>
   /**

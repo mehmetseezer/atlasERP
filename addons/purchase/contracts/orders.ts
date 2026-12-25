@@ -1,5 +1,5 @@
 /** Satın alma siparişi (Modül Kitapçığı 15.4 purchase_orders, 15.5, 15.8). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { PurchaseMoveDto } from './receipts.ts'
 
 export type PurchaseOrderStatusDto = 'draft' | 'pending_approval' | 'confirmed' | 'done' | 'cancelled'
@@ -127,6 +127,10 @@ type Ref = { readonly id: string; readonly version: number }
 
 /** İzin: purchase.order.read. Kayıt kuralı "kendi siparişleri" (buyer_user_id). */
 export const ListPurchaseOrders = defineQuery<PurchaseOrderFilter, PurchaseOrderDto[]>('purchase.list-orders.v1')
+/** İzin: purchase.order.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePurchaseOrders = defineQuery<{ readonly status?: string; readonly grid: PageRequest }, PageResult<PurchaseOrderDto>>(
+  'purchase.page-orders.v1'
+)
 /** İzin: purchase.order.read */
 export const GetPurchaseOrder = defineQuery<{ readonly id: string }, PurchaseOrderDetailDto>('purchase.get-order.v1')
 /** İzin: purchase.order.read. "Alış faturası aç" düğmesinin durumu. */

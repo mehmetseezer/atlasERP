@@ -6,10 +6,16 @@ import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  matchesAny,
+  pageInput,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
   type ScopedTable,
+  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreateActivity,
@@ -19,6 +25,7 @@ import {
   UpdateActivity,
   CompleteActivity,
   ActivityMachine,
+  PageActivities,
   type ActivityStatus,
   type ActivityKind,
   type ActivityDto,
@@ -142,10 +149,15 @@ const READ_ALL = 'crm.activity.read-all'
  * Kayıt kuralı "kendi kayıtları": crm.activity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
  * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
+async function activityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<ActivityRow>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+}
+/** Aynı kural, okunmuş kayıtta */
 export async function visibleActivity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<ActivityRow, 'owner_id'>) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.owner_id === null || row.owner_id === me
+  const scope = await activityScope(ctx)
+  return (row) => matchesAny<ActivityRow>(scope, row)
 }
 
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
@@ -220,6 +232,20 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
       return (await table.find({}, { orderBy: [['subject', 'asc']] })).filter(await visibleActivity(ctx)).map(toActivity)
     },
   }
+  const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<ActivityDto>> = {
+    query: PageActivities,
+    access: READ,
+    validate: pageInput,
+    async handle({ grid }, ctx) {
+      const found = await tablePage(
+        table,
+        { anyOf: [await activityScope(ctx), ...(grid.mine ? [[{ owner_id: ctx.principal?.userId ?? '' }]] : [])], orderBy: [['subject', 'asc']] },
+        grid,
+        { subject: 'subject', ownerId: 'owner_id', opportunityId: 'opportunity_id', leadId: 'lead_id' }
+      )
+      return { ...found, rows: found.rows.map(toActivity) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, ActivityDto> = {
     query: GetActivity,
     access: READ,
@@ -235,7 +261,7 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
       return toActivity(row)
     },
   }
-  return [list, get]
+  return [list, page, get]
 }
 
 export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: ActivityRefs) {

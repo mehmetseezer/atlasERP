@@ -1,5 +1,13 @@
 /** İzin talepleri sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 export interface LeaveRequestDto {
   readonly id: string
@@ -38,6 +46,8 @@ export interface LeaveRequestInput {
 
 /** İzin: hr.leave-request.read */
 export const ListLeaveRequests = defineQuery<Record<string, never>, LeaveRequestDto[]>('hr.list-leave-requests.v1')
+/** İzin: hr.leave-request.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageLeaveRequests = defineQuery<{ readonly grid: PageRequest }, PageResult<LeaveRequestDto>>('hr.page-leave-requests.v1')
 /** İzin: hr.leave-request.read */
 export const GetLeaveRequest = defineQuery<{ readonly id: string }, LeaveRequestDto>('hr.get-leave-request.v1')
 /** İzin: hr.leave-request.create */

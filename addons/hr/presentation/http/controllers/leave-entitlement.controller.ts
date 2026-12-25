@@ -1,17 +1,17 @@
 /** İnsan kaynakları · İzin hak edişleri: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { gridPage, localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateLeaveEntitlement,
   DeleteLeaveEntitlement,
   GetLeaveEntitlement,
-  ListLeaveEntitlements,
   UpdateLeaveEntitlement,
   LeaveEntitlementSourceOptions,
   ListEmployees,
   ListLeaveBalances,
   RunDaily,
   ListLeaveTypes,
+  PageLeaveEntitlements,
   type LeaveEntitlementDto,
   type LeaveEntitlementInput,
 } from '../../../contracts/index.ts'
@@ -62,29 +62,27 @@ async function outputs(ctx: HttpRequestContext) {
 
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [rows, [canCreate], reports, employeeChoices, leaveTypeChoices] = await Promise.all([
-    ctx.queries.ask(ListLeaveEntitlements, {}),
+  const [[canCreate], reports, employeeChoices, leaveTypeChoices] = await Promise.all([
     can(ctx),
     outputs(ctx),
     employeeOptions(ctx),
     leaveTypeOptions(ctx),
   ])
+  const fields = [
+    { value: 'employeeId', label: 'Personel', options: employeeChoices },
+    { value: 'typeId', label: 'İzin türü', options: leaveTypeChoices },
+  ]
+  const grid = pageRequest(ctx.query, fields)
+  const page = await ctx.queries.ask(PageLeaveEntitlements, { grid })
   return respond.view('hr::leave-entitlements/index', {
     canCreate,
     calculate: canCreate ? ctx.url(`${PREFIX}.calculate`) : '',
     saved: ctx.query.calculated ? `${Number(ctx.query.calculated) || 0} hak ediş eklendi.` : undefined,
     reports,
-    ...gridPage(
-      ctx.query,
-      rows.map((d) => ({
-        id: d.id,
-        cells: [optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.grantedOn), num(d.days), optionLabel(LeaveEntitlementSourceOptions, d.source), d.seniorityYear === null ? '' : String(d.seniorityYear)],
-      })),
-      [
-        { value: 'employeeId', label: 'Personel', text: (r) => r.cells[0]! },
-        { value: 'typeId', label: 'İzin türü', text: (r) => r.cells[1]! },
-      ]
-    ),
+    ...pageGrid(grid, page, fields, (d) => ({
+      id: d.id,
+      cells: [optionLabel(employeeChoices, d.employeeId), optionLabel(leaveTypeChoices, d.typeId), dmy(d.grantedOn), num(d.days), optionLabel(LeaveEntitlementSourceOptions, d.source), d.seniorityYear === null ? '' : String(d.seniorityYear)],
+    })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
   })
 }

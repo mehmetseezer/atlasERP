@@ -48,8 +48,19 @@ export function toSupplierPrice(r: SupplierPriceRow, suppliers: Names, variants:
   }
 }
 
-export const supplierNames = async (deps: PurchaseDeps): Promise<Names> =>
-  new Map((await deps.partners.suppliers()).map((s) => [s.id, s]))
+export const supplierNames = async (deps: PurchaseDeps, ids?: readonly string[]): Promise<Names> =>
+  new Map((await deps.partners.suppliers(ids ? { ids } : undefined)).map((s) => [s.id, s]))
+/** Liste süzgeci: adı ya da kodu metinle başlayan tedarikçilerin belgeleri */
+export const supplierSearch = (deps: PurchaseDeps) => {
+  const by = (key: 'name' | 'code') => async ({ term }: { readonly term: string }) => [
+    { supplier_id: { in: (await deps.partners.suppliers({ [key]: term })).map((s) => s.id) } },
+  ]
+  return { supplier: by('name'), supplierCode: by('code') }
+}
+/** Liste süzgeci: numarası metinle başlayan siparişin belgeleri */
+export const orderSearch = (deps: PurchaseDeps) => async ({ term }: { readonly term: string }) => [
+  { order_id: { in: (await deps.t.orders.select({ where: { number: { startsWith: term } } })).map((o) => o.id) } },
+]
 export const variantNames = async (deps: PurchaseDeps): Promise<Names> =>
   new Map((await deps.products.variants()).map((v) => [v.id, v]))
 

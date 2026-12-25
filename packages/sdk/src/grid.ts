@@ -44,16 +44,25 @@ export function gridPage<R extends object>(
   const currentPage = Math.min(Math.max(1, Number.isFinite(page) ? page : 1), lastPage)
   return {
     rows: found.slice((currentPage - 1) * perPage, currentPage * perPage),
-    grid: {
-      total,
-      shown: total > 0 || term !== '',
-      quickFilter: fields.length ? { fields: fields.map(({ value, label }) => ({ value, label })) } : undefined,
-      // Tek küçük sayfaya sığan listede sayfalama çubuğu gösterilmez.
-      pagination:
-        total > GRID_PAGE_SIZES[0]
-          ? { total, perPage, currentPage, lastPage, hasPrevPage: currentPage > 1, hasNextPage: currentPage < lastPage }
-          : undefined,
-      emptyText: total ? '' : 'Filtreye uyan kayıt yok.',
-    },
+    grid: gridOf({ total, page: currentPage, perPage, filtered: term !== '' }, fields),
+  }
+}
+
+/** Süzülmüş ve sayfalanmış listenin tablo bileşenine giden durumu */
+export function gridOf(
+  { total, page, perPage, filtered }: { total: number; page: number; perPage: number; filtered: boolean },
+  fields: ReadonlyArray<{ readonly value: string; readonly label: string }>
+): Grid {
+  const lastPage = Math.max(1, Math.ceil(total / perPage))
+  return {
+    total,
+    shown: total > 0 || filtered,
+    quickFilter: fields.length ? { fields: fields.map(({ value, label }) => ({ value, label })) } : undefined,
+    // Tek küçük sayfaya sığan listede sayfalama çubuğu gösterilmez.
+    pagination:
+      total > GRID_PAGE_SIZES[0]
+        ? { total, perPage, currentPage: page, lastPage, hasPrevPage: page > 1, hasNextPage: page < lastPage }
+        : undefined,
+    emptyText: total ? '' : 'Filtreye uyan kayıt yok.',
   }
 }

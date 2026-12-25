@@ -6,11 +6,15 @@
 import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   draftNumber,
-  issueNumber,
   ID,
   InputReader,
+  issueNumber,
+  readPageRequest,
+  tablePage,
   type CommandHandlerRegistration,
   type HandlerContext,
+  type PageRequest,
+  type PageResult,
   type QueryHandlerRegistration,
 } from '@atlas/sdk'
 import {
@@ -28,6 +32,7 @@ import {
   OrderDoneV1,
   SaveSalesOrderLines,
   UpdateSalesOrder,
+  PageSalesOrders,
   type ListFilter,
   type SalesLineInput,
   type SalesOrderDetailDto,
@@ -50,6 +55,8 @@ import {
   toTotals,
   totalsPatch,
   variantCodes,
+  documentRule,
+  customerSearch,
 } from './documents.ts'
 import {
   LOCAL_CURRENCY,
@@ -253,6 +260,27 @@ export function orderQueryHandlers(deps: SalesDeps) {
       return rows.filter(scope).map((o) => toOrder(o, names))
     },
   }
+  const page: QueryHandlerRegistration<{ status?: string } & { grid: PageRequest }, PageResult<SalesOrderDto>> = {
+    query: PageSalesOrders,
+    access: O_READ,
+    async handle(input, ctx) {
+      const found = await tablePage<OrderRow>(
+        deps.t.orders,
+        {
+          where: input.status ? { status: input.status as OrderRow['status'] } : {},
+          anyOf: [await documentRule(ctx)],
+          orderBy: [
+            ['document_date', 'desc'],
+            ['number', 'desc'],
+          ],
+        },
+        readPageRequest(new InputReader(input)),
+        { number: 'number', ...customerSearch(deps) }
+      )
+      const names = await customerNames(deps, found.rows.map((o) => o.customer_id))
+      return { ...found, rows: found.rows.map((o) => toOrder(o, names)) }
+    },
+  }
   const get: QueryHandlerRegistration<{ id: string }, SalesOrderDetailDto> = {
     query: GetSalesOrder,
     access: O_READ,
@@ -336,7 +364,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
       }
     },
   }
-  return [list, get, open, exposure, exportOrders]
+  return [list, page, get, open, exposure, exportOrders]
 }
 
 export function orderCommandHandlers(deps: SalesDeps) {

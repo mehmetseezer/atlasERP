@@ -1,5 +1,5 @@
 /** Tahsilat, ödeme ve kapatma sözleşmeleri (Modül Kitapçığı finance, "Sözleşmeler" ve iş kuralı 8). */
-import { defineCommand, defineQuery } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { InvoiceSourceDto, InvoiceTypeDto } from './invoices.ts'
 import type { SettlementDto } from './ledger.ts'
 
@@ -108,6 +108,8 @@ type Ref = { readonly id: string; readonly version: number }
 
 /** İzin: finance.payment.read */
 export const ListPayments = defineQuery<PaymentFilter, PaymentDto[]>('finance.list-payments.v1')
+/** İzin: finance.payment.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PagePayments = defineQuery<PaymentFilter & { readonly grid: PageRequest }, PageResult<PaymentDto>>('finance.page-payments.v1')
 export const GetPayment = defineQuery<{ readonly id: string }, PaymentDetailDto>('finance.get-payment.v1')
 export const ExportPayments = defineQuery<
   PaymentFilter,

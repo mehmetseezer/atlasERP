@@ -2,7 +2,7 @@
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ListTicketSlas, RunSweep, type TicketSlaDto } from '../contracts/index.ts'
 import { alertsOf } from '../domain/sla.ts'
-import { visibleTicket } from './access.ts'
+import { ticketScope } from './access.ts'
 import { raiseAlerts } from './clock.ts'
 import { changeTicket, type HelpdeskDeps } from './flow.ts'
 import { loadSettings } from './settings.ts'
@@ -10,20 +10,22 @@ import { loadSettings } from './settings.ts'
 const DAY = 86_400_000
 
 export function slaQueryHandlers({ t }: HelpdeskDeps) {
-  const list: QueryHandlerRegistration<{ ticketId?: string }, TicketSlaDto[]> = {
+  const list: QueryHandlerRegistration<{ ticketId?: string; ticketIds?: readonly string[] }, TicketSlaDto[]> = {
     query: ListTicketSlas,
     access: { permission: 'helpdesk.ticket.read' },
     validate(input) {
       const r = new InputReader(input)
       const ticketId = r.text('ticketId', { pattern: ID })
+      const ticketIds = r.has('ticketIds') ? r.list('ticketIds', { pattern: ID }) : undefined
       r.done()
-      return ticketId ? { ticketId } : {}
+      return { ...(ticketId ? { ticketId } : {}), ...(ticketIds ? { ticketIds } : {}) }
     },
-    async handle({ ticketId }, ctx) {
-      const visible = await visibleTicket(ctx, t)
-      const ids = new Set((await t.tickets.find(ticketId ? { id: ticketId } : {})).filter(visible).map((x) => x.id))
+    async handle({ ticketId, ticketIds }, ctx) {
+      const wanted = ticketId ? [ticketId] : ticketIds
+      const tickets = await t.tickets.select({ where: wanted ? { id: { in: wanted } } : {}, anyOf: [await ticketScope(ctx, t)] })
+      const ids = new Set(tickets.map((x) => x.id))
       const names = new Map((await t.slaPolicies.find({})).map((p) => [p.id, p.name]))
-      return (await t.clocks.find(ticketId ? { ticket_id: ticketId } : {}))
+      return (await t.clocks.select({ where: wanted ? { ticket_id: { in: wanted } } : {} }))
         .filter((c) => ids.has(c.ticket_id))
         .map((c) => ({
           ticketId: c.ticket_id,

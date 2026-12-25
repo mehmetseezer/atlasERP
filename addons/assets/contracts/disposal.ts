@@ -1,5 +1,5 @@
 /** Elden çıkarmalar sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type StateTone } from '@atlas/sdk'
+import { defineCommand, defineQuery, type PageRequest, type PageResult, type StateTone } from '@atlas/sdk'
 
 /** Tür seçenekleri */
 export const DisposalKindOptions = [
@@ -40,6 +40,8 @@ export interface DisposalInput {
 
 /** İzin: assets.disposal.read */
 export const ListDisposals = defineQuery<Record<string, never>, DisposalDto[]>('assets.list-disposals.v1')
+/** İzin: assets.disposal.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageDisposals = defineQuery<{ readonly grid: PageRequest }, PageResult<DisposalDto>>('assets.page-disposals.v1')
 /** İzin: assets.disposal.read */
 export const GetDisposal = defineQuery<{ readonly id: string }, DisposalDto>('assets.get-disposal.v1')
 /** İzin: assets.disposal.create */

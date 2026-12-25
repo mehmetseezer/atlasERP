@@ -3,7 +3,7 @@
  * denetimi, kur, kayıt kuralı "kendi kayıtları" ve DTO dönüşümleri.
  */
 import { AuthorizationError, DomainError, Money, ValidationError, convertMoney } from '@atlas/kernel'
-import { localDate, ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
+import { localDate, ID, InputReader, matchesAny, type HandlerContext, type InputIssue, type TableFilter } from '@atlas/sdk'
 import type { DocumentHeaderInput, DocumentTotalsDto, OrderLineDto, SalesLineDto } from '../contracts/index.ts'
 import { chainDiscount, parsePercent, percentText, type DocumentTotals } from '../domain/sales.ts'
 import { invoiceableQty, qtyText } from '../domain/fulfilment.ts'
@@ -161,10 +161,15 @@ type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
 /** Kayıt kuralının baktığı tek alan: belgenin satış temsilcisi. */
 type Owned = { readonly sales_rep_user_id: string | null }
 
+export async function documentRule(ctx: ScopeCtx): Promise<Array<TableFilter<Owned>>> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
+  const me = ctx.principal?.userId
+  return [{ sales_rep_user_id: null }, ...(me ? [{ sales_rep_user_id: me }] : [])]
+}
+/** Aynı kural, okunmuş belgede */
 export async function documentScope(ctx: ScopeCtx): Promise<(row: Owned) => boolean> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return () => true
-  const me = ctx.principal?.userId ?? null
-  return (row) => row.sales_rep_user_id === null || row.sales_rep_user_id === me
+  const rule = await documentRule(ctx)
+  return (row) => matchesAny<Owned>(rule, row)
 }
 
 export async function assertVisible<R extends Owned>(ctx: ScopeCtx, row: R, what: string): Promise<R> {
@@ -232,8 +237,15 @@ export async function variantCodes(deps: SalesDeps): Promise<Map<string, string>
 }
 
 /** Müşteri adları (liste ekranları için tek sorgu). */
-export async function customerNames(deps: SalesDeps): Promise<Map<string, { code: string; name: string }>> {
-  return new Map((await deps.partners.customers()).map((c) => [c.id, { code: c.code, name: c.name }]))
+export async function customerNames(deps: SalesDeps, ids?: readonly string[]): Promise<Map<string, { code: string; name: string }>> {
+  return new Map((await deps.partners.customers(ids ? { ids } : undefined)).map((c) => [c.id, { code: c.code, name: c.name }]))
+}
+/** Liste süzgeci: adı ya da kodu metinle başlayan müşterilerin belgeleri */
+export const customerSearch = (deps: SalesDeps) => {
+  const by = (key: 'name' | 'code') => async ({ term }: { readonly term: string }) => [
+    { customer_id: { in: (await deps.partners.customers({ [key]: term })).map((c) => c.id) } },
+  ]
+  return { customer: by('name'), customerCode: by('code') }
 }
 
 export const zeroMoney = (currency: string) => Money.zero(currency)

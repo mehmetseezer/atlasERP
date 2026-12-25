@@ -1,5 +1,14 @@
 /** Biletler sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, definePanelSlot, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  definePanelSlot,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Kanal seçenekleri */
 export const TicketChannelOptions = [
@@ -59,6 +68,12 @@ export interface TicketInput {
 
 /** İzin: helpdesk.ticket.read */
 export const ListTickets = defineQuery<Record<string, never>, TicketDto[]>('helpdesk.list-tickets.v1')
+/** Menüdeki hazır listeler: tümü, bana atanan, ekiplerim, atanmamış */
+export type TicketListName = 'all' | 'mine' | 'team' | 'unassigned'
+/** İzin: helpdesk.ticket.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTickets = defineQuery<{ readonly list: TicketListName; readonly grid: PageRequest }, PageResult<TicketDto>>(
+  'helpdesk.page-tickets.v1'
+)
 /** İzin: helpdesk.ticket.read */
 export const GetTicket = defineQuery<{ readonly id: string }, TicketDto>('helpdesk.get-ticket.v1')
 /** İzin: helpdesk.ticket.create */

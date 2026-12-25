@@ -1,5 +1,13 @@
 /** Zaman kayıtları sözleşmeleri (üreten: atlas make:entity). */
-import { defineCommand, defineQuery, type CustomFieldDefinition, type CustomFieldValues, type StateTone } from '@atlas/sdk'
+import {
+  defineCommand,
+  defineQuery,
+  type CustomFieldDefinition,
+  type CustomFieldValues,
+  type PageRequest,
+  type PageResult,
+  type StateTone,
+} from '@atlas/sdk'
 
 /** Kaynak seçenekleri */
 export const TimesheetSourceOptions = [
@@ -44,6 +52,8 @@ export interface TimesheetInput {
 
 /** İzin: project.timesheet.read */
 export const ListTimesheets = defineQuery<Record<string, never>, TimesheetDto[]>('project.list-timesheets.v1')
+/** İzin: project.timesheet.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
+export const PageTimesheets = defineQuery<{ readonly grid: PageRequest }, PageResult<TimesheetDto>>('project.page-timesheets.v1')
 /** İzin: project.timesheet.read */
 export const GetTimesheet = defineQuery<{ readonly id: string }, TimesheetDto>('project.get-timesheet.v1')
 /** İzin: project.timesheet.create */

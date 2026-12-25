@@ -58,4 +58,31 @@ describe('TableGateway (Scoped Repository tabanı)', () => {
       await expect(items.insert({ id: '1', name: 'x' })).rejects.toThrow(/Unit of Work/)
     })
   })
+
+  it('select: süzgeç, Türkçe önek, sıralama ve sayfa; başka şirketin satırı koşulla da açılmaz', async () => {
+    const names = ['Zeytin', 'Çelik', 'ışık', 'IŞIN', 'İnci', 'inci 2', 'Cam', 'Şeker', 'Su', 'a*b', 'ab']
+    await asCompany('A', () =>
+      env.tx.transaction(async () => {
+        for (const [i, name] of names.entries()) await items.insert({ id: String(i), name })
+      })
+    )
+    await asCompany('B', () => env.tx.transaction(() => items.insert({ id: 'b', name: 'İnci B' })))
+    await asCompany('A', async () => {
+      const list = async (q: Parameters<typeof items.select>[0]) => (await items.select({ orderBy: [['name', 'asc', 'text']], ...q })).map((r) => r.name)
+      expect(await list({})).toEqual(['a*b', 'ab', 'Cam', 'Çelik', 'ışık', 'IŞIN', 'İnci', 'inci 2', 'Su', 'Şeker', 'Zeytin'])
+      expect(await list({ limit: 2, offset: 2 })).toEqual(['Cam', 'Çelik'])
+      expect(await list({ where: { name: { startsWith: 'IŞI' } } })).toEqual(['ışık', 'IŞIN'])
+      expect(await list({ where: { name: { startsWith: 'inci' } } })).toEqual(['İnci', 'inci 2'])
+      expect(await list({ where: { name: { startsWith: 'a*' } } })).toEqual(['a*b'])
+      expect(await list({ where: { id: { in: ['0', '6', 'b'] } } })).toEqual(['Cam', 'Zeytin'])
+      expect(await list({ where: { id: { in: [] } } })).toEqual([])
+      expect(await list({ anyOf: [[{ id: '0' }, { name: { startsWith: 's' } }]] })).toEqual(['Su', 'Zeytin'])
+      expect(await list({ anyOf: [[]] })).toEqual([])
+      expect(await list({ where: { id: { notIn: names.map((_, i) => String(i)).slice(1) } } })).toEqual(['Zeytin'])
+      expect(await list({ where: { id: { from: '8', before: '9' } } })).toEqual(['Su'])
+      expect(await items.total({ where: { id: { not: '0' } }, anyOf: [[{}, { id: '1' }]], limit: 2 })).toBe(10)
+      await expect(items.select({ where: { company_id: 'B' } })).rejects.toThrow(/bağlamdan gelir/)
+      await expect(items.select({ anyOf: [[{ company_id: 'B' }]] })).rejects.toThrow(/bağlamdan gelir/)
+    })
+  })
 })
