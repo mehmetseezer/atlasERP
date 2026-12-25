@@ -1,0 +1,13 @@
+{{-- Destek · Biletler panosu (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bilet panosu', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bilet', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
+  })
+  @!component('ui::components/page_header', { title: 'Bilet panosu', breadcrumbs: [{ label: 'Destek' }, { label: 'Biletler' }, { label: 'Bilet panosu' }], meta: [{ text: count + ' kayıt' }] })
+  @if(columns.length)
+    @!component('ui::components/kanban_board', { id: 'tickets-board', columns: columns, moveUrlTemplate: links.move, moveField: 'status' })
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-kanban', title: 'Pano için sütun yok', description: 'Kaydın durumları panoda görünmüyor.' })
+  @end
+@end

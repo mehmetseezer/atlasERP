@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/addon-helpdesk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Destek modülü.",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-hr": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "name": "macro",
+  "plural": "macros",
+  "label": "Yanıt şablonu",
+  "pluralLabel": "Yanıt şablonları",
+  "icon": "ti ti-message-forward",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Şablon adı"
+    },
+    {
+      "name": "body",
+      "type": "textarea",
+      "required": true,
+      "label": "Yanıt metni"
+    },
+    {
+      "name": "nextStatus",
+      "type": "select",
+      "label": "Yanıttan sonra durum",
+      "options": [
+        {
+          "value": "pending_customer",
+          "label": "Müşteri bekleniyor"
+        },
+        {
+          "value": "resolved",
+          "label": "Çözüldü"
+        }
+      ]
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

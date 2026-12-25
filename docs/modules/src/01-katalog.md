@@ -96,7 +96,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 | `hr` | base | yok | yok | yok |
 | `payroll` | base, hr | finance | finance | hr.employee-hired, hr.employee-terminated, hr.leave-approved |
 | `project` | base, contacts | hr, sales, finance | finance | sales.order-confirmed, hr.leave-approved, finance.invoice-cancelled |
-| `helpdesk` | base, contacts | sales, project | project | sales.order-confirmed |
+| `helpdesk` | base, contacts | hr, sales, project | project | sales.order-confirmed |
 | `manufacturing` | base, product, stock | sales | stock | stock.receipt-done, sales.order-confirmed |
 | `maintenance` | base | stock, assets, manufacturing | stock, manufacturing | manufacturing.workcenter-down |
 | `quality` | base, product | stock, purchase, manufacturing | stock | stock.receipt-done, manufacturing.operation-done, stock.delivery-requested |

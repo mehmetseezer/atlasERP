@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "name": "team-member",
+  "plural": "team-members",
+  "label": "Ekip üyesi",
+  "pluralLabel": "Ekip üyeleri",
+  "icon": "ti ti-user-check",
+  "fields": [
+    {
+      "name": "teamId",
+      "type": "relation",
+      "required": true,
+      "label": "Ekip",
+      "target": "team"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "required": true,
+      "label": "Kullanıcı",
+      "target": "base.user"
+    },
+    {
+      "name": "takesTickets",
+      "type": "bool",
+      "label": "Otomatik atamaya dahil",
+      "default": "true"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "helpdesk.team-panel",
+      "input": "teamId",
+      "field": "teamId",
+      "title": "Ekip üyeleri"
+    }
+  ]
+}

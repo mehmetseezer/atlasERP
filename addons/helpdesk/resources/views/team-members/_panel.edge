@@ -1,0 +1,11 @@
+{{-- Destek · Ekip üyeleri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Otomatik atamaya dahil</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/helpdesk/team-members/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+    </tr>
+  @end
+@end

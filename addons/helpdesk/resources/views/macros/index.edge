@@ -1,0 +1,26 @@
+{{-- Destek · Yanıt şablonları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yanıt şablonları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yanıt şablonu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Yanıt şablonları', breadcrumbs: [{ label: 'Destek' }, { label: 'Yanıt şablonları' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Şablon adı</th>
+        <th scope="col">Yanıttan sonra durum</th>
+        <th scope="col">Etkin</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-message-forward', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni yanıt şablonu" düğmesiyle açın.' })
+  @end
+@end

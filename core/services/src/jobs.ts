@@ -11,6 +11,7 @@ import type {
   CacheAccess,
   SecretAccess,
   JobContext,
+  MailAccess,
   JobDefinition,
   JobQueueAccess,
   JobRegistration,
@@ -292,6 +293,7 @@ export interface JobWorkerOptions {
   parameters?: { access(): ParameterAccess }
   notifications?: { accessFor(owner: string): NotificationAccess }
   cache?: { accessFor(owner: string): CacheAccess }
+  mail?: { accessFor(owner: string): MailAccess }
   /** Tamamlanmış işlerin saklama temizliği (en çok intervalMs'de bir). */
   retention?: { doneMs: number; intervalMs: number }
 }
@@ -309,7 +311,7 @@ export interface JobRunResult {
  * azami denemeden sonra dead olur.
  */
 export class JobWorker {
-  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache'>> & Pick<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache'>
+  readonly #o: Required<Omit<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache' | 'mail'>> & Pick<JobWorkerOptions, 'retention' | 'protection' | 'parameters' | 'notifications' | 'cache' | 'mail'>
   #lastPurgeAt: number | undefined
   readonly #logger: Logger
   #timer: ReturnType<typeof setTimeout> | undefined
@@ -444,6 +446,7 @@ export class JobWorker {
       parameters: this.#o.parameters?.access() ?? { get: notConfigured, require: notConfigured },
       notifications: this.#o.notifications?.accessFor(owner) ?? { notify: notConfigured },
       cache: this.#o.cache?.accessFor(owner) ?? { get: () => undefined, set: () => {}, delete: () => {}, getOrSet: (_k, _t, load) => load() },
+      mail: this.#o.mail?.accessFor(owner) ?? noMail,
     }
   }
 
@@ -482,6 +485,8 @@ export class JobWorker {
 const notConfigured = (): never => {
   throw new InfrastructureError('Sır ve alan şifreleme yapılandırılmamış.')
 }
+const mailMissing = () => Promise.reject(new InfrastructureError('E-posta erişimi yapılandırılmamış.'))
+const noMail: MailAccess = { canSend: false, send: mailMissing, receive: mailMissing }
 const unprotected = {
   secrets: { get: notConfigured, set: notConfigured },
   crypto: { encrypt: notConfigured, decrypt: notConfigured, blindIndex: notConfigured },

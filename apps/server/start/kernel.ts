@@ -70,6 +70,7 @@ import {
   JobWorker,
   CacheService,
   LocalBlobStore,
+  MailGateway,
   NotificationMailer,
   NotificationService,
   ParameterStore,
@@ -81,6 +82,7 @@ import {
   type MailTransport,
 } from '@atlas/core-services'
 import { createMailTransport } from './mail.ts'
+import { ImapMailboxReader } from './mailbox.ts'
 import { appConfigSchema } from '../config/atlas.ts'
 
 export type AppConfig = ConfigValues<typeof appConfigSchema>
@@ -366,6 +368,13 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       const notifications = new NotificationService({ tx, context, ids })
       // Bildirim e-postası (Modül Kitapçığı 02): iş her profilde kayıtlı olmalı (kuyruğa alma da kaydı arar)
       const mailTransport = options.mailTransport ?? createMailTransport(config, logger)
+      container.register(ServicesTokens.Mail, {
+        useValue: new MailGateway({
+          ...(mailTransport ? { transport: mailTransport } : {}),
+          reader: new ImapMailboxReader(),
+          allowed: (owner) => container.resolve(RuntimeTokens.Modules).registry.get(owner)?.manifest?.capabilities.includes('mail') ?? false,
+        }),
+      })
       if (mailTransport) {
         const identity = container.resolve(SecurityTokens.IdentityBridge)
         const mailer = new NotificationMailer({
@@ -536,6 +545,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         parameters: container.resolve(ServicesTokens.Parameters),
         notifications: container.resolve(ServicesTokens.Notifications),
         cache: container.resolve(ServicesTokens.Cache),
+        mail: container.resolve(ServicesTokens.Mail),
         protection: new ProtectionProvider(
           container.resolve(SecurityTokens.Secrets),
           container.resolve(SecurityTokens.Cipher)

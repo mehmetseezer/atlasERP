@@ -1,0 +1,42 @@
+{{-- Destek · Biletler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: title, active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bilet', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }, ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: title }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Bilet no</th>
+        <th scope="col">Konu</th>
+        <th scope="col">Müşteri</th>
+        <th scope="col">Öncelik</th>
+        <th scope="col">Ekip</th>
+        <th scope="col">Atanan</th>
+        <th scope="col">SLA hedefi</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+          <td style="white-space: nowrap">
+            @if(r.sla)
+              @!component('ui::components/badge', { text: r.sla.text, variant: r.sla.variant })
+            @end
+          </td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-headset', title: 'Bilet yok', description: 'Destek adresine gelen e-postalar ve "Yeni bilet" düğmesiyle açılan kayıtlar burada görünür.' })
+  @end
+@end

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "name": "team",
+  "plural": "teams",
+  "label": "Ekip",
+  "pluralLabel": "Ekipler",
+  "icon": "ti ti-users-group",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ekip adı"
+    },
+    {
+      "name": "leadUserId",
+      "type": "relation",
+      "label": "Ekip lideri",
+      "target": "base.user"
+    },
+    {
+      "name": "assignment",
+      "type": "select",
+      "required": true,
+      "label": "Atama",
+      "default": "manual",
+      "options": [
+        {
+          "value": "manual",
+          "label": "Elle"
+        },
+        {
+          "value": "round_robin",
+          "label": "Sırayla"
+        },
+        {
+          "value": "least_loaded",
+          "label": "En az yüklü"
+        }
+      ]
+    },
+    {
+      "name": "workStart",
+      "type": "text",
+      "required": true,
+      "label": "Mesai başlangıcı",
+      "default": "09:00"
+    },
+    {
+      "name": "workEnd",
+      "type": "text",
+      "required": true,
+      "label": "Mesai bitişi",
+      "default": "18:00"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "panelSlot": true
+}

@@ -1,0 +1,40 @@
+{{-- Destek · E-posta adresi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'E-posta adresi' : 'Yeni e-posta adresi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: 'E-posta adresleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('helpdesk::partials/_messages')
+  @if(status)
+    <p>
+      @!component('ui::components/badge', { text: status.text, variant: status.variant })
+      {{ status.detail }}
+    </p>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'E-posta adresi' })
+          @!component('ui::components/input', { name: 'address', label: 'Destek adresi', value: values.address, error: err('address'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'displayName', label: 'Gönderen adı', value: values.displayName, error: err('displayName'), readonly: !editable })
+          @!component('ui::components/select', { name: 'teamId', label: 'Bilet açılacak ekip', value: values.teamId, error: err('teamId'), options: options.teamId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'imapHost', label: 'IMAP sunucusu', value: values.imapHost, error: err('imapHost'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'imapPort', label: 'IMAP kapısı', value: values.imapPort, error: err('imapPort'), hint: '993 TLS; öbür kapılarda STARTTLS gerekir', required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'imapUser', label: 'IMAP kullanıcısı', value: values.imapUser, error: err('imapUser'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'password', label: 'IMAP parolası', type: 'password', value: '', error: err('password'), autocomplete: 'new-password', hint: record ? 'Boş bırakılırsa değişmez' : 'Şifreli saklanır', readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'signature', label: 'İmza', value: values.signature, error: err('signature'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

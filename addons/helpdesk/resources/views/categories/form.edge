@@ -1,0 +1,28 @@
+{{-- Destek · Kategori kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Kategori' : 'Yeni kategori', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: 'Kategoriler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('helpdesk::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kategori' })
+          @!component('ui::components/input', { name: 'name', label: 'Kategori', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'parentId', label: 'Üst kategori', value: values.parentId, error: err('parentId'), options: options.parentId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'defaultTeamId', label: 'Varsayılan ekip', value: values.defaultTeamId, error: err('defaultTeamId'), options: options.defaultTeamId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'defaultPriority', label: 'Varsayılan öncelik', value: values.defaultPriority, error: err('defaultPriority'), options: options.defaultPriority, disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

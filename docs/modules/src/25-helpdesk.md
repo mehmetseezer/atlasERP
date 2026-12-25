@@ -21,7 +21,7 @@ Müşterilerden ve iç kullanıcılardan gelen talepleri (bilet) tek kuyrukta to
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`. Opsiyonel: `sales`, `project`. Komut verdiği: `project` (`LogTime`). Dinlediği olay: `sales.order-confirmed.v1` (destek paketi içeren siparişte müşteriye SLA politikası atanır).
+Zorunlu: `base`, `contacts`. Opsiyonel: `hr` (çalışma takvimi, izinli kullanıcılar), `sales`, `project`. Komut verdiği: `project` (`LogTime`). Dinlediği olay: `sales.order-confirmed.v1` (destek paketi içeren siparişte müşteriye SLA politikası atanır).
 
 ## Varlıklar
 

@@ -1,0 +1,143 @@
+{
+  "id": "helpdesk",
+  "name": "Destek",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "contacts": "^1.0.0"
+    },
+    "optional": {
+      "hr": ">=0.1.0 <2.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events",
+    "jobs",
+    "mail"
+  ],
+  "data": {
+    "tablePrefix": "helpdesk_",
+    "tables": [
+      {
+        "name": "helpdesk_settings",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_teams",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_team_members",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_categories",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_sla_policies",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_macros",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_mailboxes",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_tickets",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_messages",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_ticket_clocks",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_mailbox_states",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "helpdesk.ticket-created.v1",
+        "realtime": false
+      },
+      {
+        "name": "helpdesk.ticket-resolved.v1",
+        "realtime": false
+      },
+      {
+        "name": "helpdesk.ticket-closed.v1",
+        "realtime": false
+      },
+      {
+        "name": "helpdesk.sla-breached.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "helpdesk.workspace.read",
+    "helpdesk.settings.manage",
+    "helpdesk.team.read",
+    "helpdesk.team.create",
+    "helpdesk.team.update",
+    "helpdesk.team.delete",
+    "helpdesk.team-member.read",
+    "helpdesk.team-member.create",
+    "helpdesk.team-member.update",
+    "helpdesk.team-member.delete",
+    "helpdesk.category.read",
+    "helpdesk.category.create",
+    "helpdesk.category.update",
+    "helpdesk.category.delete",
+    "helpdesk.sla-policy.read",
+    "helpdesk.sla-policy.create",
+    "helpdesk.sla-policy.update",
+    "helpdesk.sla-policy.delete",
+    "helpdesk.macro.read",
+    "helpdesk.macro.create",
+    "helpdesk.macro.update",
+    "helpdesk.macro.delete",
+    "helpdesk.mailbox.read",
+    "helpdesk.mailbox.create",
+    "helpdesk.mailbox.update",
+    "helpdesk.mailbox.delete",
+    "helpdesk.ticket.read",
+    "helpdesk.ticket.create",
+    "helpdesk.ticket.update",
+    "helpdesk.ticket.delete",
+    "helpdesk.ticket.take",
+    "helpdesk.ticket.wait",
+    "helpdesk.ticket.resume",
+    "helpdesk.ticket.resolve",
+    "helpdesk.ticket.reopen",
+    "helpdesk.ticket.close",
+    "helpdesk.ticket.cancel",
+    "helpdesk.ticket.export",
+    "helpdesk.ticket.report",
+    "helpdesk.ticket.read-all",
+    "helpdesk.ticket.assign",
+    "helpdesk.ticket.reply"
+  ]
+}

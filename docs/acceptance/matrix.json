@@ -484,5 +484,35 @@
         ]
       }
     }
+  },
+  "helpdesk": {
+    "source": "docs/modules/src/25-helpdesk.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "addons/helpdesk/tests/unit/sla.test.ts::kabul 1: cuma",
+          "apps/server/tests/helpdesk.e2e.test.ts::kabul 1: cuma"
+        ]
+      },
+      "2": {
+        "tests": [
+          "addons/helpdesk/tests/unit/sla.test.ts::kabul 2: beklemede",
+          "apps/server/tests/helpdesk.e2e.test.ts::kabul 2: müşteri"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/helpdesk.e2e.test.ts::kabul 3: iç not"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/helpdesk.e2e.test.ts::kabul 4: tanınan"
+        ]
+      },
+      "5": {
+        "pending": "Project zaman kaydı v1.1 diliminde."
+      }
+    }
   }
 }

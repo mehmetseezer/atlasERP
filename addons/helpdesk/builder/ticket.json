@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "name": "ticket",
+  "plural": "tickets",
+  "label": "Bilet",
+  "pluralLabel": "Biletler",
+  "icon": "ti ti-headset",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Bilet no",
+      "pattern": "DST-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "label": "Açıklama"
+    },
+    {
+      "name": "channel",
+      "type": "select",
+      "required": true,
+      "label": "Kanal",
+      "default": "phone",
+      "options": [
+        {
+          "value": "email",
+          "label": "E-posta"
+        },
+        {
+          "value": "phone",
+          "label": "Telefon"
+        },
+        {
+          "value": "portal",
+          "label": "Portal"
+        },
+        {
+          "value": "web",
+          "label": "Web formu"
+        }
+      ]
+    },
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "label": "Müşteri",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "requesterName",
+      "type": "text",
+      "label": "Talep eden"
+    },
+    {
+      "name": "requesterEmail",
+      "type": "text",
+      "label": "Talep edenin e-postası"
+    },
+    {
+      "name": "categoryId",
+      "type": "relation",
+      "label": "Kategori",
+      "target": "category"
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "label": "Öncelik",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Ekip",
+      "target": "team"
+    },
+    {
+      "name": "assigneeId",
+      "type": "relation",
+      "label": "Atanan",
+      "target": "base.user"
+    },
+    {
+      "name": "tags",
+      "type": "text",
+      "label": "Etiketler"
+    },
+    {
+      "name": "relatedTicketId",
+      "type": "relation",
+      "label": "İlişkili bilet",
+      "target": "ticket"
+    }
+  ],
+  "states": [
+    {
+      "id": "new",
+      "label": "Yeni"
+    },
+    {
+      "id": "open",
+      "label": "Açık",
+      "editable": true
+    },
+    {
+      "id": "pending_customer",
+      "label": "Müşteri bekleniyor",
+      "editable": true
+    },
+    {
+      "id": "resolved",
+      "label": "Çözüldü",
+      "editable": true
+    },
+    {
+      "id": "closed",
+      "label": "Kapandı"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "take",
+      "label": "Üstlen",
+      "from": [
+        "new"
+      ],
+      "to": "open"
+    },
+    {
+      "id": "wait",
+      "label": "Müşteri bekleniyor",
+      "from": [
+        "new",
+        "open"
+      ],
+      "to": "pending_customer"
+    },
+    {
+      "id": "resume",
+      "label": "Devam et",
+      "from": [
+        "pending_customer"
+      ],
+      "to": "open"
+    },
+    {
+      "id": "resolve",
+      "label": "Çözüldü",
+      "from": [
+        "new",
+        "open",
+        "pending_customer"
+      ],
+      "to": "resolved"
+    },
+    {
+      "id": "reopen",
+      "label": "Yeniden aç",
+      "from": [
+        "resolved"
+      ],
+      "to": "open"
+    },
+    {
+      "id": "close",
+      "label": "Kapat",
+      "from": [
+        "resolved"
+      ],
+      "to": "closed"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "new",
+        "open",
+        "pending_customer"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "partnerId",
+      "title": "Destek biletleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Bilet raporu",
+      "date": "createdAt",
+      "filters": [
+        "channel",
+        "categoryId",
+        "teamId",
+        "assigneeId",
+        "priority",
+        "status",
+        "partnerId"
+      ],
+      "groups": [
+        "channel",
+        "categoryId",
+        "teamId",
+        "assigneeId",
+        "priority",
+        "status",
+        "partnerId",
+        "month"
+      ],
+      "totals": []
+    }
+  ],
+  "publishes": [
+    {
+      "event": "ticket-created",
+      "on": "create",
+      "fields": [
+        "number",
+        "channel",
+        "partnerId",
+        "priority"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Size yeni bilet atandı"
+    },
+    {
+      "id": "reassigned",
+      "on": "change:assigneeId",
+      "to": [
+        "assigneeId"
+      ],
+      "title": "Biletin sorumlusu değişti"
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "assigneeId"
+  },
+  "board": {
+    "by": "status",
+    "fields": [
+      "partnerId",
+      "priority",
+      "assigneeId"
+    ],
+    "label": "Bilet panosu"
+  },
+  "customFields": true
+}
