@@ -330,3 +330,32 @@ Modül Kitapçığı 27'nin MVP'si ile v1.1'den sayaç planı, iş merkezi eşle
 - Hazır İSG kontrol listeleri. Yasal periyotlar doğrulanmadığı için şablon konmadı.
 - Parça rezervasyonu ve eksik parçanın satın alma önerisine dönüşmesi.
 - Bakım maliyetinin muhasebe fişi.
+
+---
+
+# Kalite (quality)
+
+Modül Kitapçığı 28'in MVP'si ile v1.1'den proses ve çıkış kontrolü, AQL, tedarikçi puanı ve kalibrasyon. Kayıt türleri builder ile
+üretildi; tanımlar `addons/quality/builder/` içindedir. Kararlar: ADR-0028, 0029.
+
+## Builder'da eksik çıkanlar
+
+- İsteğe bağlı modüle bağlantı alanı kurulamıyor; depo ve iş merkezi yine elle bağlandı (`presentation/http/outside.ts`).
+- Kısaltmayla başlayan adların ilk harfi küçülüyor: "Yeni aQL tablosu", "Yeni dÖF".
+- Kaydın durumuna göre kilitlenen alan tanımlanamıyor; belgeden gelen malın alanları elle kilitlendi.
+- Başlık alanı seçilemiyor; muayenede lot no başlık oluyordu.
+- Başka kaydın satırlarından üretilen ölçüm tablosu gibi tablo girişi yok.
+
+## Elle yazılan iş kuralları
+
+- Hesaplar: `domain/` (plan eşleme, örnekleme, ölçüm değerlendirme, karar).
+- Muayene: `application/inspection-open.ts`, `inspection-sheet.ts`, `inspection-flow.ts`.
+- Uygunsuzluk ve DÖF: `application/ncr-flow.ts`, `capa-flow.ts`. Karantina: `application/goods.ts`.
+- Tedarikçi red oranı: `application/supplier-scores.ts`.
+- Stok ve üretim bağlantısı: `infrastructure/adapters/`.
+
+## Henüz olmayanlar
+
+- Ölçüm dağılımı, Cpk ve SPC grafikleri.
+- Doküman yönetimi ve iç denetim planlaması.
+- İade kararından satın alma iadesini otomatik açmak.

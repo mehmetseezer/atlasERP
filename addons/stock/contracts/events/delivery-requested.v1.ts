@@ -11,7 +11,14 @@ export interface DeliveryRequestedV1Payload {
   readonly sourceNo: string
   readonly partnerId: string | null
   readonly scheduledDate: string
-  readonly lines: ReadonlyArray<{ readonly lineId: string; readonly variantId: string; readonly qty: string; readonly uomCode: string }>
+  readonly lines: ReadonlyArray<{
+    readonly lineId: string
+    readonly variantId: string
+    readonly qty: string
+    readonly uomCode: string
+    /** Aynı miktar stok biriminde (stock 0.7.0) */
+    readonly stockQty?: string
+  }>
 }
 
 export const DeliveryRequestedV1 = defineEvent<DeliveryRequestedV1Payload>('stock.delivery-requested.v1')
@@ -32,6 +39,7 @@ export function parseDeliveryRequestedV1(payload: unknown): DeliveryRequestedV1P
       variantId: text(l, 'variantId'),
       qty: decimal(l, 'qty'),
       uomCode: text(l, 'uomCode'),
+      ...(l['stockQty'] === undefined ? {} : { stockQty: decimal(l, 'stockQty') }),
     })),
   }
 }

@@ -1,0 +1,70 @@
+{{-- Kalite · Uygunsuzluklar raporu: ölçütler, grafik, tablo ve toplamlar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      ...(links.export ? [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'Uygunsuzluklar' }, { label: title }], meta: [{ text: count + ' kayıt' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: dateLabel + ', başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: dateLabel + ', bitiş', value: values.to })
+        @end
+        @if(filters.length)
+          @component('ui::components/field_group', { title: 'Süzgeç' })
+            @each(f in filters)
+              @!component('ui::components/select', { name: f.name, label: f.label, value: f.value, options: [{ value: '', label: 'Tümü' }, ...f.options], searchable: f.options.length > 10 })
+            @end
+          @end
+        @end
+        @if(groups.length)
+          @component('ui::components/field_group', { title: 'Gruplama' })
+            @!component('ui::components/select', { name: 'group', label: 'Grupla', value: values.group, options: [{ value: '', label: 'Gruplama yok' }, ...groups] })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @if(totals.length)
+      <div class="ax-tiles">
+        @each(t in totals)
+          @!component('ui::components/stat_card', { title: t.label, value: t.value, icon: 'ti ti-sum' })
+        @end
+      </div>
+      <div style="height: 12px"></div>
+    @end
+    @if(chart)
+      @!component('ui::components/chart', chart)
+      <div style="height: 12px"></div>
+    @end
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        @each(h in heads)
+          <th scope="col" class="{{ h.num ? 'ax-num' : '' }}">{{ h.label }}</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          @each((v, i) in r.cells)
+            <td class="{{ heads[i].num ? 'ax-num' : '' }}">
+              @if(i === 0 && r.href)
+                <a href="{{ r.href }}">{{ v || 'Aç' }}</a>
+              @else
+                {{ v }}
+              @end
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu ölçütlerle kayıt yok', description: 'Dönemi genişletin ya da süzgeçleri kaldırıp "Uygula" düğmesine basın.' })
+  @end
+@end

@@ -1,0 +1,64 @@
+{{-- Kalite · Kontrol planı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Kontrol planı' : 'Yeni kontrol planı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Kalite' }, { label: 'Kontrol planları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('quality::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kontrol planı' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'trigger', label: 'Kontrol noktası', value: values.trigger, error: err('trigger'), required: true, options: options.trigger, disabled: !editable })
+          @!component('ui::components/select', { name: 'productId', label: 'Ürün', value: values.productId, error: err('productId'), options: options.productId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'categoryId', label: 'Ürün kategorisi', value: values.categoryId, error: err('categoryId'), options: options.categoryId, searchable: true, disabled: !editable })
+          <fieldset class="ax-when" data-when="trigger" data-when-in="receipt,manual" {{ ['receipt','manual'].includes(String(values.trigger || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'supplierId', label: 'Tedarikçi', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="trigger" data-when-in="operation" {{ ['operation'].includes(String(values.trigger || false)) ? '' : 'hidden disabled' }}>
+            @if(options.workcenterId)
+              @!component('ui::components/select', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, error: err('workcenterId'), hint: 'Boşsa bütün iş merkezleri', options: options.workcenterId, disabled: !editable })
+            @end
+          </fieldset>
+          @!component('ui::components/select', { name: 'sampling', label: 'Örnekleme', value: values.sampling, error: err('sampling'), required: true, options: options.sampling, disabled: !editable })
+          <fieldset class="ax-when" data-when="sampling" data-when-in="fixed,percent" {{ ['fixed','percent'].includes(String(values.sampling || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'sampleValue', label: 'Numune (adet ya da %)', value: values.sampleValue, error: err('sampleValue'), required: true, hint: 'En az 0.001', inputmode: 'decimal', readonly: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="sampling" data-when-in="aql" {{ ['aql'].includes(String(values.sampling || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'aqlTableId', label: 'AQL tablosu', value: values.aqlTableId, error: err('aqlTableId'), required: true, options: options.aqlTableId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="trigger" data-when-in="delivery" {{ String(values.trigger) === 'delivery' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'blocksShipment', value: 'true', checked: values.blocksShipment === 'true', label: 'Muayene geçmeden sevk edilemez', disabled: !editable })
+          </fieldset>
+          @!component('ui::components/select', { name: 'inspectorId', label: 'Kontrolcü', value: values.inspectorId, error: err('inspectorId'), options: options.inspectorId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'rejectNotifyId', label: 'Ret bildirimi alacak kişi', value: values.rejectNotifyId, error: err('rejectNotifyId'), options: options.rejectNotifyId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'certificateNo', label: 'TSE belge no', value: values.certificateNo, error: err('certificateNo'), readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Talimat', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+    @include('quality::plans/_lines')
+  </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

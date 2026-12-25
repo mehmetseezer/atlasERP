@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "instrument",
+  "plural": "instruments",
+  "label": "Ölçüm aleti",
+  "pluralLabel": "Ölçüm aletleri",
+  "icon": "ti ti-ruler-measure",
+  "menu": "Ana veriler",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "serialNo",
+      "type": "text",
+      "label": "Seri no"
+    },
+    {
+      "name": "location",
+      "type": "text",
+      "label": "Yeri"
+    },
+    {
+      "name": "intervalDays",
+      "type": "int",
+      "required": true,
+      "label": "Kalibrasyon aralığı (gün)",
+      "default": "365",
+      "min": "1",
+      "max": "3650"
+    },
+    {
+      "name": "calibratedOn",
+      "type": "date",
+      "label": "Son kalibrasyon"
+    },
+    {
+      "name": "certificateNo",
+      "type": "text",
+      "label": "Sertifika no"
+    },
+    {
+      "name": "nextDueOn",
+      "type": "date",
+      "label": "Sonraki kalibrasyon",
+      "readOnly": true
+    },
+    {
+      "name": "responsibleId",
+      "type": "relation",
+      "label": "Sorumlu",
+      "target": "base.user"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "export": true,
+  "reminders": [
+    {
+      "id": "due",
+      "date": "nextDueOn",
+      "to": [
+        "responsibleId"
+      ],
+      "title": "Kalibrasyon tarihi yaklaşıyor",
+      "days": 7
+    }
+  ],
+  "timeline": true
+}

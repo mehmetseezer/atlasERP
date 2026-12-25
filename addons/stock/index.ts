@@ -17,6 +17,7 @@ import { transferCommandHandlers, transferQueryHandlers } from './application/tr
 import { stockQueryHandlers } from './application/stock-queries.ts'
 import { orderCommandHandlers } from './application/orders.ts'
 import { productionCommandHandlers, productionQueryHandlers } from './application/production.ts'
+import { quarantineCommandHandlers } from './application/quarantine.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
 import { subcontractCommandHandlers, subcontractQueryHandlers } from './application/subcontract.ts'
 import { costAdjustCommandHandlers } from './application/cost-adjust.ts'
@@ -60,6 +61,7 @@ export default defineModule({
       ...orderCommandHandlers(deps),
       ...costAdjustCommandHandlers(deps),
       ...productionCommandHandlers(deps),
+      ...quarantineCommandHandlers(deps),
       ...planningCommandHandlers(),
       ...subcontractCommandHandlers(deps),
       ...countCommandHandlers(deps),

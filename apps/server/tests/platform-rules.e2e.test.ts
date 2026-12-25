@@ -73,6 +73,8 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query edocument.is-einvoice-user.v1',
   'query hr.get-work-calendar.v1',
   'query hr.list-absent-users.v1',
+  'query quality.find-shipment-hold.v1',
+  'query quality.needs-receipt-inspection.v1',
 ]
 
 /** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri ve her planlamada yeniden yazılan öneriler. */

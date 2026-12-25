@@ -31,5 +31,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0025](0025-ekipman-durusu-ve-is-merkezi.md) | Ekipman duruşu ve iş merkeziyle eşleme | Öneri |
 | [0026](0026-bakim-planinin-hedefi.md) | Bakım planının hedefi ve iş emri açması | Öneri |
 | [0027](0027-bakim-parcasinin-stoktan-cikisi.md) | Bakım parçasının stoktan çıkışı | Öneri |
+| [0028](0028-kalite-karari-ve-karantina.md) | Kalite kararı ve karantina hareketi | Öneri |
+| [0029](0029-muayenenin-kontrol-plani.md) | Muayenenin kontrol planı ve örnekleme | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

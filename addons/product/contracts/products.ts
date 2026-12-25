@@ -226,6 +226,8 @@ export const ListVariants = defineQuery<
   Array<VariantDto & { readonly type: ProductTypeDto }>
 >('product.list-variants.v1')
 export const ListCategories = defineQuery<Record<string, never>, CategoryDto[]>('product.list-categories.v1')
+/** İzin: product.product.read. Kategoriye bağlanan modüller için. */
+export const GetCategory = defineQuery<{ readonly id: string }, CategoryDto>('product.get-category.v1')
 export const ListAttributes = defineQuery<Record<string, never>, AttributeDto[]>('product.list-attributes.v1')
 export const ListProductUnits = defineQuery<Record<string, never>, ProductUnitDto[]>('product.list-units.v1')
 /** Ürün kartının "Ek bilgiler" bölümü. */

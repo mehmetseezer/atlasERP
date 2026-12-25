@@ -1,0 +1,66 @@
+{{-- Kalite · Kontrol planı satırları (üreten: atlas make:entity). Satır ekleme ve silme: axLineRows (packages/ui/js) --}}
+@component('ui::components/accordion', { title: 'Özellikler', open: true, summary: editable ? [] : [{ label: 'Satır', value: String(lines.cells.length) }] })
+  @if(err('lines'))
+    @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+  @end
+  @if(editable)
+    <div x-data="axLineRows()" @input="touched = true" @change="touched = true" data-testid="document-lines">
+      <input type="hidden" name="lineCount" value="{{ lines.rows.length }}" x-ref="count" />
+      @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+        @slot('header')
+          <th scope="col" style="min-width: 180px">Özellik <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 150px">Tür <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 180px">Birim</th>
+          <th scope="col" class="ax-num" style="min-width: 110px">Nominal</th>
+          <th scope="col" class="ax-num" style="min-width: 110px">Alt sınır</th>
+          <th scope="col" class="ax-num" style="min-width: 110px">Üst sınır</th>
+          <th scope="col" style="min-width: 180px">Seçenekler</th>
+          <th scope="col" style="min-width: 180px">Kabul edilen seçenekler</th>
+          <th scope="col">Kritik</th>
+          <th scope="col"><span class="sr-only">İşlemler</span></th>
+        @end
+        @each((l, i) in lines.rows)
+          @include('quality::plans/_line')
+        @end
+      @end
+      <template x-ref="blank">
+        @each(l in [lines.blank])
+          @let(i = '__i__')
+          @include('quality::plans/_line')
+        @end
+      </template>
+      <div style="margin-top: 8px">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Satır ekle', attributes: { '@click': 'addLine()', 'data-testid': 'add-line' } })
+      </div>
+    </div>
+  @elseif(lines.cells.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+          <th scope="col">Özellik</th>
+          <th scope="col">Tür</th>
+          <th scope="col">Birim</th>
+          <th scope="col" class="ax-num">Nominal</th>
+          <th scope="col" class="ax-num">Alt sınır</th>
+          <th scope="col" class="ax-num">Üst sınır</th>
+          <th scope="col">Seçenekler</th>
+          <th scope="col">Kabul edilen seçenekler</th>
+          <th scope="col">Kritik</th>
+      @end
+      @each(cells in lines.cells)
+        <tr>
+          <td>{{ cells[0] }}</td>
+          <td>{{ cells[1] }}</td>
+          <td>{{ cells[2] }}</td>
+          <td class="ax-num">{{ cells[3] }}</td>
+          <td class="ax-num">{{ cells[4] }}</td>
+          <td class="ax-num">{{ cells[5] }}</td>
+          <td>{{ cells[6] }}</td>
+          <td>{{ cells[7] }}</td>
+          <td>{{ cells[8] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Satır yok.</p>
+  @end
+@end

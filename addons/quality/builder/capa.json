@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "name": "capa",
+  "plural": "capas",
+  "label": "DÖF",
+  "pluralLabel": "DÖF kayıtları",
+  "icon": "ti ti-refresh-alert",
+  "menu": "DÖF",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "DÖF no",
+      "pattern": "DOF-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "type",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "corrective",
+      "options": [
+        {
+          "value": "corrective",
+          "label": "Düzeltici"
+        },
+        {
+          "value": "preventive",
+          "label": "Önleyici"
+        }
+      ]
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "required": true,
+      "label": "Sorumlu",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "label": "Termin"
+    },
+    {
+      "name": "problem",
+      "type": "textarea",
+      "required": true,
+      "label": "Problem"
+    },
+    {
+      "name": "analysisMethod",
+      "type": "select",
+      "required": true,
+      "label": "Analiz yöntemi",
+      "default": "five_why",
+      "options": [
+        {
+          "value": "five_why",
+          "label": "5 Neden"
+        },
+        {
+          "value": "fishbone",
+          "label": "Balık kılçığı"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "why1",
+      "type": "text",
+      "label": "1. neden",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "five_why"
+        ]
+      }
+    },
+    {
+      "name": "why2",
+      "type": "text",
+      "label": "2. neden",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "five_why"
+        ]
+      }
+    },
+    {
+      "name": "why3",
+      "type": "text",
+      "label": "3. neden",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "five_why"
+        ]
+      }
+    },
+    {
+      "name": "why4",
+      "type": "text",
+      "label": "4. neden",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "five_why"
+        ]
+      }
+    },
+    {
+      "name": "why5",
+      "type": "text",
+      "label": "5. neden",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "five_why"
+        ]
+      }
+    },
+    {
+      "name": "causePeople",
+      "type": "textarea",
+      "label": "İnsan",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "causeMethod",
+      "type": "textarea",
+      "label": "Yöntem",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "causeMachine",
+      "type": "textarea",
+      "label": "Makine",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "causeMaterial",
+      "type": "textarea",
+      "label": "Malzeme",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "causeMeasurement",
+      "type": "textarea",
+      "label": "Ölçüm",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "causeEnvironment",
+      "type": "textarea",
+      "label": "Ortam",
+      "showWhen": {
+        "field": "analysisMethod",
+        "values": [
+          "fishbone"
+        ]
+      }
+    },
+    {
+      "name": "rootCause",
+      "type": "textarea",
+      "label": "Kök neden"
+    },
+    {
+      "name": "checkOn",
+      "type": "date",
+      "label": "Etkinlik kontrol tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "effective",
+      "type": "select",
+      "label": "Etkinlik",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Etkili"
+        },
+        {
+          "value": "no",
+          "label": "Etkisiz"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "checkNote",
+      "type": "textarea",
+      "label": "Etkinlik değerlendirmesi",
+      "readOnly": true
+    },
+    {
+      "name": "closedOn",
+      "type": "date",
+      "label": "Kapanış tarihi",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Açık",
+      "tone": "warning"
+    },
+    {
+      "id": "analysis",
+      "label": "Analiz",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "action",
+      "label": "Aksiyon",
+      "editable": true,
+      "tone": "info"
+    },
+    {
+      "id": "verification",
+      "label": "Doğrulama",
+      "tone": "warning"
+    },
+    {
+      "id": "closed",
+      "label": "Kapandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "analyze",
+      "label": "Analize başla",
+      "from": [
+        "open"
+      ],
+      "to": "analysis"
+    },
+    {
+      "id": "act",
+      "label": "Aksiyona geç",
+      "from": [
+        "analysis"
+      ],
+      "to": "action",
+      "requireFields": [
+        "rootCause"
+      ]
+    },
+    {
+      "id": "verify",
+      "label": "Doğrulamaya gönder",
+      "from": [
+        "action"
+      ],
+      "to": "verification",
+      "ask": [
+        {
+          "field": "checkOn"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "label": "Etkili, kapat",
+      "from": [
+        "verification"
+      ],
+      "to": "closed",
+      "ask": [
+        {
+          "field": "checkNote"
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "label": "Etkisiz, aksiyona dön",
+      "from": [
+        "verification"
+      ],
+      "to": "action",
+      "ask": [
+        {
+          "field": "checkNote",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "DÖF durumu",
+      "date": "createdAt",
+      "filters": [
+        "type",
+        "ownerId",
+        "effective",
+        "status"
+      ],
+      "groups": [
+        "ownerId",
+        "type",
+        "status",
+        "effective",
+        "month"
+      ],
+      "totals": []
+    }
+  ],
+  "publishes": [
+    {
+      "event": "capa-closed",
+      "on": "close",
+      "fields": [
+        "number",
+        "type",
+        "rootCause"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "assigned",
+      "on": "create",
+      "to": [
+        "ownerId"
+      ],
+      "title": "Size DÖF atandı"
+    },
+    {
+      "id": "reassigned",
+      "on": "change:ownerId",
+      "to": [
+        "ownerId"
+      ],
+      "title": "DÖF sorumlusu değişti"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "due",
+      "date": "dueOn",
+      "to": [
+        "ownerId"
+      ],
+      "title": "DÖF termini yaklaşıyor",
+      "days": 3,
+      "states": [
+        "open",
+        "analysis",
+        "action"
+      ]
+    },
+    {
+      "id": "check",
+      "date": "checkOn",
+      "to": [
+        "ownerId"
+      ],
+      "title": "DÖF etkinlik kontrolü bugün",
+      "states": [
+        "verification"
+      ]
+    }
+  ],
+  "timeline": true,
+  "board": {
+    "by": "status",
+    "fields": [
+      "type",
+      "ownerId",
+      "dueOn"
+    ],
+    "label": "DÖF panosu"
+  },
+  "customFields": true
+}

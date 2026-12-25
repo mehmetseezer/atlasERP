@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "name": "ncr-type",
+  "plural": "ncr-types",
+  "label": "Uygunsuzluk türü",
+  "pluralLabel": "Uygunsuzluk türleri",
+  "icon": "ti ti-tag",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "OLCU",
+      "name": "Ölçü dışı",
+      "active": "true"
+    },
+    {
+      "code": "GORUNUM",
+      "name": "Görünüm kusuru",
+      "active": "true"
+    },
+    {
+      "code": "MALZEME",
+      "name": "Yanlış ya da uygunsuz malzeme",
+      "active": "true"
+    },
+    {
+      "code": "MIKTAR",
+      "name": "Eksik ya da fazla miktar",
+      "active": "true"
+    },
+    {
+      "code": "AMBALAJ",
+      "name": "Ambalaj hasarı",
+      "active": "true"
+    },
+    {
+      "code": "ISLEV",
+      "name": "Çalışmıyor",
+      "active": "true"
+    },
+    {
+      "code": "BELGE",
+      "name": "Belge ya da etiket hatası",
+      "active": "true"
+    }
+  ]
+}

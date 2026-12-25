@@ -206,5 +206,10 @@
   "trending-down": "arrow_trending_down",
   "bulb": "lightbulb",
   "player-play": "play",
-  "eye-off": "eye_off"
+  "eye-off": "eye_off",
+  "alert-octagon": "important",
+  "clipboard-list": "text_bullet_list_square",
+  "refresh-alert": "arrow_sync_circle",
+  "ruler-measure": "ruler",
+  "zoom-check": "clipboard_search"
 }

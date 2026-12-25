@@ -1,0 +1,20 @@
+{
+  "name": "@atlas/addon-quality",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kontrol planı, muayene, uygunsuzluk ve DÖF",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-contacts": "*",
+    "@atlas/addon-manufacturing": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-stock": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

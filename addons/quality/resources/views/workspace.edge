@@ -1,0 +1,54 @@
+{{-- Kalite · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kalite', active: true }], groups: create ? [{ caption: 'Kayıt', items: [{ text: 'Uygunsuzluk bildir', icon: 'ti ti-alert-octagon', href: create, variant: 'primary' }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Kalite', breadcrumbs: [{ label: 'Kalite' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @each(s in sections)
+        <section>
+          <h2 class="ax-ws__title">{{ s.title }}</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              @each(h in s.heads)
+                <th scope="col" class="{{ h.num ? 'ax-num' : '' }}">{{ h.text }}</th>
+              @end
+            @end
+            @each(r in s.rows)
+              <tr>
+                @each((c, i) in r.cells)
+                  <td class="{{ s.heads[i].num ? 'ax-num' : '' }}">
+                    @if(i === 0)
+                      <a href="{{ r.href }}">{{ c }}</a>
+                    @elseif(r.late && i === r.cells.length - 1)
+                      @!component('ui::components/badge', { text: c + ' gecikti', variant: 'danger' })
+                    @else
+                      {{ c }}
+                    @end
+                  </td>
+                @end
+              </tr>
+            @end
+          @end
+          @if(s.more)
+            <p style="margin: 8px 0 0"><a href="{{ s.more.href }}">{{ s.more.text }}</a></p>
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

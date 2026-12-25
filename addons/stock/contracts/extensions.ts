@@ -12,7 +12,8 @@ export interface CanShipInput {
   readonly sourceType: string
   readonly sourceId: string
   readonly partnerId: string | null
-  readonly lines: ReadonlyArray<{ readonly variantId: string; readonly qty: string }>
+  /** `qty` satırın biriminde, `stockQty` stok birimindedir */
+  readonly lines: ReadonlyArray<{ readonly variantId: string; readonly qty: string; readonly stockQty?: string }>
 }
 
 /** Sevk emri doğrulanmadan önce sorulur; bir katkı "hayır" derse gerekçesiyle durur. */
@@ -37,9 +38,10 @@ export interface ReceiptDestinationInput {
 }
 
 /**
- * Mal kabulde satırın hedef lokasyonunu değiştirir (giriş kontrolü varsa karantina). Dönen lokasyon
- * aynı deponun stok lokasyonu olmalı; değilse yok sayılır. Satırda elle seçilen hedef korunur.
+ * Dönen lokasyon aynı deponun stok lokasyonu olmalı; değilse yok sayılır. `quarantine` deponun karantina
+ * lokasyonunu seçer; lokasyon yoksa stok açar, katkı veren modül lokasyon bilmek zorunda kalmaz.
  */
-export const ReceiptDestination = defineProviderPoint<ReceiptDestinationInput, { readonly locationId: string }>(
-  'stock.receipt-destination'
-)
+export type ReceiptDestinationAnswer = { readonly locationId: string } | { readonly quarantine: true }
+
+/** Mal kabulde satırın hedef lokasyonunu değiştirir (giriş kontrolü varsa karantina). Satırda elle seçilen hedef korunur. */
+export const ReceiptDestination = defineProviderPoint<ReceiptDestinationInput, ReceiptDestinationAnswer>('stock.receipt-destination')

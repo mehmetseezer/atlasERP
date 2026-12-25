@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "name": "plan",
+  "plural": "plans",
+  "label": "Kontrol planı",
+  "pluralLabel": "Kontrol planları",
+  "icon": "ti ti-clipboard-list",
+  "menu": "Ana veriler",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "trigger",
+      "type": "select",
+      "required": true,
+      "label": "Kontrol noktası",
+      "default": "receipt",
+      "options": [
+        {
+          "value": "receipt",
+          "label": "Mal kabul"
+        },
+        {
+          "value": "operation",
+          "label": "Operasyon"
+        },
+        {
+          "value": "delivery",
+          "label": "Sevkiyat"
+        },
+        {
+          "value": "manual",
+          "label": "Elle"
+        }
+      ]
+    },
+    {
+      "name": "productId",
+      "type": "relation",
+      "label": "Ürün",
+      "target": "product.product"
+    },
+    {
+      "name": "categoryId",
+      "type": "relation",
+      "label": "Ürün kategorisi",
+      "target": "product.category"
+    },
+    {
+      "name": "supplierId",
+      "type": "relation",
+      "label": "Tedarikçi",
+      "target": "contacts.partner",
+      "showWhen": {
+        "field": "trigger",
+        "values": [
+          "receipt",
+          "manual"
+        ]
+      }
+    },
+    {
+      "name": "workcenterId",
+      "type": "text",
+      "label": "İş merkezi",
+      "showWhen": {
+        "field": "trigger",
+        "values": [
+          "operation"
+        ]
+      }
+    },
+    {
+      "name": "sampling",
+      "type": "select",
+      "required": true,
+      "label": "Örnekleme",
+      "default": "fixed",
+      "options": [
+        {
+          "value": "all",
+          "label": "Tamamı"
+        },
+        {
+          "value": "fixed",
+          "label": "Sabit adet"
+        },
+        {
+          "value": "percent",
+          "label": "Yüzde"
+        },
+        {
+          "value": "aql",
+          "label": "AQL tablosu"
+        }
+      ]
+    },
+    {
+      "name": "sampleValue",
+      "type": "decimal",
+      "label": "Numune (adet ya da %)",
+      "min": "0.001",
+      "showWhen": {
+        "field": "sampling",
+        "values": [
+          "fixed",
+          "percent"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "aqlTableId",
+      "type": "relation",
+      "label": "AQL tablosu",
+      "target": "aql-table",
+      "showWhen": {
+        "field": "sampling",
+        "values": [
+          "aql"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "blocksShipment",
+      "type": "bool",
+      "label": "Muayene geçmeden sevk edilemez",
+      "default": "true"
+    },
+    {
+      "name": "inspectorId",
+      "type": "relation",
+      "label": "Kontrolcü",
+      "target": "base.user"
+    },
+    {
+      "name": "rejectNotifyId",
+      "type": "relation",
+      "label": "Ret bildirimi alacak kişi",
+      "target": "base.user"
+    },
+    {
+      "name": "certificateNo",
+      "type": "text",
+      "label": "TSE belge no"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Talimat"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "lines": {
+    "label": "Özellikler",
+    "fields": [
+      {
+        "name": "name",
+        "type": "text",
+        "required": true,
+        "label": "Özellik"
+      },
+      {
+        "name": "kind",
+        "type": "select",
+        "required": true,
+        "label": "Tür",
+        "default": "pass_fail",
+        "options": [
+          {
+            "value": "measure",
+            "label": "Ölçüm"
+          },
+          {
+            "value": "pass_fail",
+            "label": "Uygun / uygun değil"
+          },
+          {
+            "value": "select",
+            "label": "Seçim"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "type": "text",
+        "label": "Birim"
+      },
+      {
+        "name": "nominal",
+        "type": "decimal",
+        "label": "Nominal"
+      },
+      {
+        "name": "lowerLimit",
+        "type": "decimal",
+        "label": "Alt sınır"
+      },
+      {
+        "name": "upperLimit",
+        "type": "decimal",
+        "label": "Üst sınır"
+      },
+      {
+        "name": "choices",
+        "type": "text",
+        "label": "Seçenekler"
+      },
+      {
+        "name": "accepted",
+        "type": "text",
+        "label": "Kabul edilen seçenekler"
+      },
+      {
+        "name": "critical",
+        "type": "bool",
+        "label": "Kritik"
+      }
+    ]
+  },
+  "panelSlot": true,
+  "export": true,
+  "timeline": true,
+  "customFields": true
+}

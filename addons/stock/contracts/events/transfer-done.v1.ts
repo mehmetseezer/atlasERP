@@ -11,9 +11,13 @@ export interface TransferDoneLine {
   /** Kaynak belgenin satırı (satış siparişi satırı vb.) */
   readonly sourceLineId: string
   readonly variantId: string
-  /** Stok biriminde yapılan miktar */
+  /** Satırın biriminde (`uomCode`) yapılan miktar */
   readonly qty: string
   readonly uomCode: string
+  /** Aynı miktar stok biriminde; lot miktarları da stok birimindedir (stock 0.7.0) */
+  readonly stockQty?: string
+  /** Mal karantina lokasyonuna girdi (stock 0.7.0) */
+  readonly quarantined?: boolean
   readonly lots: ReadonlyArray<{ readonly code: string; readonly qty: string }>
 }
 
@@ -67,6 +71,8 @@ export function parseTransferDoneV1(payload: unknown): TransferDoneV1Payload {
       variantId: text(l, 'variantId'),
       qty: decimal(l, 'qty'),
       uomCode: text(l, 'uomCode'),
+      ...(l['stockQty'] === undefined ? {} : { stockQty: decimal(l, 'stockQty') }),
+      ...(l['quarantined'] === true ? { quarantined: true } : {}),
       lots: arr(l, 'lots').map((x) => ({ code: text(x, 'code'), qty: decimal(x, 'qty') })),
     })),
   }
