@@ -1,4 +1,4 @@
-/** Fason operasyonun malzemesi ve hizmeti (ADR-0019); serbest bırakma, kapanış ve fason komutları buradan geçer. */
+/** Fason operasyonun malzemesi ve hizmeti (ADR-0020); serbest bırakma, kapanış ve fason komutları buradan geçer. */
 import { ValidationError } from '@atlas/kernel'
 import { COST, QTY, format, max, parse } from '../domain/decimal.ts'
 import { amountOf } from '../domain/planning.ts'

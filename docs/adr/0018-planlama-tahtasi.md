@@ -1,4 +1,4 @@
-# ADR-0017: Planlama tahtasında çizelge hesaplanır, yalnızca planlamacının kararı saklanır
+# ADR-0018: Planlama tahtasında çizelge hesaplanır, yalnızca planlamacının kararı saklanır
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-25

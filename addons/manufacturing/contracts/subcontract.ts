@@ -1,4 +1,4 @@
-/** Fason operasyon (ADR-0019): malzemenin sevki, işin teslim alınması ve kalan malzemenin geri alınması. */
+/** Fason operasyon (ADR-0020): malzemenin sevki, işin teslim alınması ve kalan malzemenin geri alınması. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { WorkOrderDto } from './work-order.ts'
 

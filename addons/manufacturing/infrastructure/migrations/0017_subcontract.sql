@@ -1,4 +1,4 @@
--- manufacturing · Fason operasyon ve fasoncudaki malzeme (elle yazıldı, ADR-0019)
+-- manufacturing · Fason operasyon ve fasoncudaki malzeme (elle yazıldı, ADR-0020)
 -- Doluysa operasyon fasondur; değerler serbest bırakırken iş merkezinden ve rotadan kopyalanır
 ALTER TABLE manufacturing_wo_operations ADD COLUMN supplier_id TEXT;
 ALTER TABLE manufacturing_wo_operations ADD COLUMN service_variant_id TEXT;

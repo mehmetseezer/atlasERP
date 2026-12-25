@@ -36,7 +36,7 @@ export type WoOperationRow = {
   finished_at: string | null
   operator_user_id: string | null
   operator_id: string | null
-  /** Doluysa fason (ADR-0019) */
+  /** Doluysa fason (ADR-0020) */
   supplier_id: string | null
   service_variant_id: string | null
   service_unit_cost: string

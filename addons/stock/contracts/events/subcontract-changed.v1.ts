@@ -1,5 +1,5 @@
 /**
- * stock.subcontract-changed.v1: fason hizmet ihtiyacının son durumu (ADR-0019). Yük her seferinde toplam durumu taşır;
+ * stock.subcontract-changed.v1: fason hizmet ihtiyacının son durumu (ADR-0020). Yük her seferinde toplam durumu taşır;
  * olayın tekrar gelmesi sonucu değiştirmez. purchase taslak hizmet siparişini ve hizmetin kabulünü bundan üretir.
  */
 import { defineEvent } from '@atlas/sdk'

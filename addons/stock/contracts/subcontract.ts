@@ -1,5 +1,5 @@
 /**
- * Fason üretimin stok sözleşmeleri (ADR-0019): malzemenin fasoncu lokasyonuna sevki ve geri alınması, fasoncudaki
+ * Fason üretimin stok sözleşmeleri (ADR-0020): malzemenin fasoncu lokasyonuna sevki ve geri alınması, fasoncudaki
  * miktarların okunması, hizmet siparişinin istenmesi ve fiyatının geri okunması. Tüketim ConsumeMaterials iledir.
  */
 import { defineCommand, defineProviderPoint, defineQuery } from '@atlas/sdk'

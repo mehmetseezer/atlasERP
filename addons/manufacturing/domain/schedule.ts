@@ -1,5 +1,5 @@
 /**
- * Planlama tahtasının çizelgesi (ADR-0017): iş emrinin operasyonları iş merkezlerinin günlük kapasitesine dağıtılır.
+ * Planlama tahtasının çizelgesi (ADR-0018): iş emrinin operasyonları iş merkezlerinin günlük kapasitesine dağıtılır.
  * Kapasite sonsuzdur; başka iş emirlerinin yükü hesaba girmez, aşım tahtada görünür. Süreler dakika, ölçek 2.
  */
 import { fromDay, toDay } from './mrp.ts'

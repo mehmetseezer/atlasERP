@@ -1,4 +1,4 @@
--- purchase · Fason hizmet siparişinin üretimdeki kaynağı (elle yazıldı, ADR-0019)
+-- purchase · Fason hizmet siparişinin üretimdeki kaynağı (elle yazıldı, ADR-0020)
 CREATE TABLE purchase_subcontracts (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

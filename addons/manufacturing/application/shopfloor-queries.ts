@@ -1,4 +1,4 @@
-/** Atölye ekranının okuması: açık operasyonlar, operatör ve okutulan kodun ne olduğu (ADR-0018). */
+/** Atölye ekranının okuması: açık operasyonlar, operatör ve okutulan kodun ne olduğu (ADR-0019). */
 import { AuthorizationError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import {

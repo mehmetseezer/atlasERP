@@ -1,4 +1,4 @@
-/** Fason üretim (ADR-0019): malzeme, deponun altındaki fasoncu lokasyonuna sevk edilir; satın almaya hizmet ihtiyacı bildirilir. */
+/** Fason üretim (ADR-0020): malzeme, deponun altındaki fasoncu lokasyonuna sevk edilir; satın almaya hizmet ihtiyacı bildirilir. */
 import { ConflictError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {

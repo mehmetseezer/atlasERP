@@ -1,4 +1,4 @@
-/** Atölye ekranı (ADR-0018): açık operasyonlar, operatörün tanınması ve barkod okutma. İşlemler production.ts komutlarıdır. */
+/** Atölye ekranı (ADR-0019): açık operasyonlar, operatörün tanınması ve barkod okutma. İşlemler production.ts komutlarıdır. */
 import { defineQuery } from '@atlas/sdk'
 import type { OperationStatus } from './production.ts'
 

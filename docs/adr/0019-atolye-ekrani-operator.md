@@ -1,4 +1,4 @@
-# ADR-0018: Atölye ekranı kullanıcı oturumunda çalışır, operatör kartla tanınır
+# ADR-0019: Atölye ekranı kullanıcı oturumunda çalışır, operatör kartla tanınır
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-25

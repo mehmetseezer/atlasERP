@@ -1,4 +1,4 @@
-# ADR-0019: Fason operasyon, fasoncu lokasyonu ve stok üzerinden hizmet siparişi
+# ADR-0020: Fason operasyon, fasoncu lokasyonu ve stok üzerinden hizmet siparişi
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-25

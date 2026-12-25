@@ -98,7 +98,7 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
 | Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
 | Komut | `ConsumeMaterials(workOrder, lines)`, `ReceiveProduction(workOrder, lines)` | manufacturing |
-| Komut | `ShipToSubcontractor(source, reservedFor, partner, lines)`, `ReturnFromSubcontractor(source, lines)`, `RequestSubcontractService(source, serviceVariant, qty, qtyReceived)` | manufacturing; fason (ADR-0019). `ConsumeMaterials` fasoncu verilince onun lokasyonundan düşer |
+| Komut | `ShipToSubcontractor(source, reservedFor, partner, lines)`, `ReturnFromSubcontractor(source, lines)`, `RequestSubcontractService(source, serviceVariant, qty, qtyReceived)` | manufacturing; fason (ADR-0020). `ConsumeMaterials` fasoncu verilince onun lokasyonundan düşer |
 | Komut | `AdjustReceiptCost(receiptLineId, newUnitCost, reason)` | purchase; fatura fiyat farkı |
 | Komut | `MoveToQuarantine(lines, reason)`, `ReleaseFromQuarantine(lines)`, `ScrapStock(lines, reason)` | quality, maintenance |
 | Sorgu | `GetAvailability(variantId, warehouseId?, date?)` | Eldeki, rezerve, kullanılabilir, gelecek |

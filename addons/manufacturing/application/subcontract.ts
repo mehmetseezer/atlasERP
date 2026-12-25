@@ -1,4 +1,4 @@
-/** Fason komutları (ADR-0019): gönder, teslim al, kalan malzemeyi geri al; stok olayından fasoncudaki miktarın güncellenmesi. */
+/** Fason komutları (ADR-0020): gönder, teslim al, kalan malzemeyi geri al; stok olayından fasoncudaki miktarın güncellenmesi. */
 import { DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, localDate, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import {

@@ -1,4 +1,4 @@
-/** Planlama tahtası (ADR-0017): iş merkezi × gün; operasyonların günleri her okumada hesaplanır. */
+/** Planlama tahtası (ADR-0018): iş merkezi × gün; operasyonların günleri her okumada hesaplanır. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { OperationStatus } from './production.ts'
 import type { WorkOrderDto, WorkOrderStatus } from './work-order.ts'

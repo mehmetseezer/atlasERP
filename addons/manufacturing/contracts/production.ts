@@ -121,7 +121,7 @@ interface WorkOrderRef {
   /** İş emrinin sürümü */
   readonly version: number
 }
-/** Atölye ekranında kartıyla tanınan operatör (ADR-0018); boşsa işi yapan, oturumdaki kullanıcıdır */
+/** Atölye ekranında kartıyla tanınan operatör (ADR-0019); boşsa işi yapan, oturumdaki kullanıcıdır */
 interface ByOperator {
   readonly operatorId?: string
 }

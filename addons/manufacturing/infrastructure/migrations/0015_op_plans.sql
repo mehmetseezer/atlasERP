@@ -1,4 +1,4 @@
--- manufacturing · Planlama tahtasında planlamacının kararı (elle yazıldı, ADR-0017). Çizelgenin kendisi saklanmaz.
+-- manufacturing · Planlama tahtasında planlamacının kararı (elle yazıldı, ADR-0018). Çizelgenin kendisi saklanmaz.
 CREATE TABLE manufacturing_op_plans (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

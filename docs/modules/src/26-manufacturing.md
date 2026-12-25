@@ -22,7 +22,7 @@
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts` (fasoncu), `product`, `stock`. Opsiyonel: `sales`, `hr` (resmî tatiller). Komut verdiği: `stock` (`ReserveStock`, `ReleaseReservation`, `ConsumeMaterials`, `ReceiveProduction`, fason için `ShipToSubcontractor`, `ReturnFromSubcontractor`, `RequestSubcontractService`; ADR-0019). Dinlediği olaylar: `stock.receipt-done.v1` (gelen malzemenin rezervasyonu), `stock.delivery-done.v1` ve `stock.transfer-cancelled.v1` (fason sevk), `sales.order-confirmed.v1` (siparişe üretim).
+Zorunlu: `base`, `contacts` (fasoncu), `product`, `stock`. Opsiyonel: `sales`, `hr` (resmî tatiller). Komut verdiği: `stock` (`ReserveStock`, `ReleaseReservation`, `ConsumeMaterials`, `ReceiveProduction`, fason için `ShipToSubcontractor`, `ReturnFromSubcontractor`, `RequestSubcontractService`; ADR-0020). Dinlediği olaylar: `stock.receipt-done.v1` (gelen malzemenin rezervasyonu), `stock.delivery-done.v1` ve `stock.transfer-cancelled.v1` (fason sevk), `sales.order-confirmed.v1` (siparişe üretim).
 
 ## Varlıklar
 
@@ -78,8 +78,8 @@ Modül seçicide **Üretim** adıyla görünür.
 | Komut | `MarkWorkcenterDown(id, reason)`, `MarkWorkcenterUp(id)` | maintenance de kullanabilir (manufacturing'e opsiyonel bağımlıdır) |
 | Sorgu | `GetBom(variantId, date?)`, `ExplodeBom(variantId, qty)` | product maliyet simülasyonu, quality |
 | Sorgu | `GetWorkcenter(id)`, `ListWorkcenters()` | maintenance ekipman eşleşmesi |
-| Komut | `ScheduleOperation(...)` | planlama tahtası; operasyonu güne sabitler ya da iş merkezini değiştirir (ADR-0017) |
-| Komut | `SendToSubcontractor`, `ReceiveFromSubcontractor`, `TakeBackFromSubcontractor` | fason operasyon (ADR-0019) |
+| Komut | `ScheduleOperation(...)` | planlama tahtası; operasyonu güne sabitler ya da iş merkezini değiştirir (ADR-0018) |
+| Komut | `SendToSubcontractor`, `ReceiveFromSubcontractor`, `TakeBackFromSubcontractor` | fason operasyon (ADR-0020) |
 | Olay | `manufacturing.work-order-released.v1`, `manufacturing.work-order-done.v1` | |
 | Olay | `manufacturing.operation-done.v1` | iş emri, operasyon, miktar, kalite kontrol gerekli mi |
 | Olay | `manufacturing.workcenter-down.v1`, `manufacturing.workcenter-up.v1` | |

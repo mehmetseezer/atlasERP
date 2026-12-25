@@ -1,4 +1,4 @@
-/** Üretim · Planlama tahtası: iş merkezi × gün; kart sürüklenerek ya da formdan planlanır (ADR-0017). */
+/** Üretim · Planlama tahtası: iş merkezi × gün; kart sürüklenerek ya da formdan planlanır (ADR-0018). */
 import { AuthorizationError } from '@atlas/kernel'
 import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetPlanningBoard, ListWorkOrderLinkChoices, ScheduleOperation, WorkcenterMachine, type PlannedOperationDto } from '../../../contracts/index.ts'

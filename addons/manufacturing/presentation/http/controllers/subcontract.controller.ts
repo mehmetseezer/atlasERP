@@ -1,4 +1,4 @@
-/** Üretim · Fason: iş emri ekranındaki gönder, teslim al, geri al düğmeleri ve açık fason işler listesi (ADR-0019). */
+/** Üretim · Fason: iş emri ekranındaki gönder, teslim al, geri al düğmeleri ve açık fason işler listesi (ADR-0020). */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListSubcontractJobs, ReceiveFromSubcontractor, SendToSubcontractor, TakeBackFromSubcontractor, type SubcontractJobDto } from '../../../contracts/index.ts'
 import { str } from '../form-errors.ts'

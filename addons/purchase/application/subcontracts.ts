@@ -1,5 +1,5 @@
 /**
- * Fason hizmet siparişi (ADR-0019): üretimin istediği hizmet için taslak sipariş açılır. Hizmet satırı onayda değil,
+ * Fason hizmet siparişi (ADR-0020): üretimin istediği hizmet için taslak sipariş açılır. Hizmet satırı onayda değil,
  * iş fasondan teslim alındıkça kabul edilir; faturalanabilir miktar buradan doğar. Olay toplam durumu taşır, tekrarı zararsızdır.
  */
 import { UnitPrice, divideRounded } from '@atlas/kernel'

@@ -1,4 +1,4 @@
-/** Planlama tahtası (ADR-0017): çizelge okunurken hesaplanır; yalnızca sabitlenen gün ve değiştirilen iş merkezi saklanır. */
+/** Planlama tahtası (ADR-0018): çizelge okunurken hesaplanır; yalnızca sabitlenen gün ve değiştirilen iş merkezi saklanır. */
 import { ConcurrencyError, DomainError, NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, localDate, openStates, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {

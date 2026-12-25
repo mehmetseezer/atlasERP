@@ -1,4 +1,4 @@
-/** manufacturing v1.1: fason üretim (ADR-0019), satın alma kurulu ve kurulu değilken. */
+/** manufacturing v1.1: fason üretim (ADR-0020), satın alma kurulu ve kurulu değilken. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CookieClient, startHttpApp, type HttpHarness } from './http-harness.ts'
 

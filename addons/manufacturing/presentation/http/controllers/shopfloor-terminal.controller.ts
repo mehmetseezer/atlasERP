@@ -1,4 +1,4 @@
-/** Üretim · Atölye ekranı: dokunmatik iş listesi ve iş emri; işlemler iş emri ekranıyla aynı komutlardır (ADR-0018). */
+/** Üretim · Atölye ekranı: dokunmatik iş listesi ve iş emri; işlemler iş emri ekranıyla aynı komutlardır (ADR-0019). */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetShopfloor, GetShopfloorOperator, GetWorkOrder, ResolveShopfloorScan, type ShopfloorOperatorDto, type WorkOrderDto } from '../../../contracts/index.ts'
 import { str, type FormFailure } from '../form-errors.ts'

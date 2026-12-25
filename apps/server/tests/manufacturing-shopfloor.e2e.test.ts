@@ -1,4 +1,4 @@
-/** manufacturing v1.1: planlama tahtası (ADR-0017) ve atölye ekranı (ADR-0018). */
+/** manufacturing v1.1: planlama tahtası (ADR-0018) ve atölye ekranı (ADR-0019). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CookieClient, startHttpApp, type HttpHarness } from './http-harness.ts'
 
