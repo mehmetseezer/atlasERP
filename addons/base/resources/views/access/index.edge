@@ -1,0 +1,42 @@
+{{-- Sistem yönetimi · Yetki yönetimi: kullanıcıların modül erişimi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Yetki yönetimi', href: links.index, active: true }] })
+  @!component('ui::components/page_header', {
+    title: 'Yetki yönetimi',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Yetki yönetimi' }],
+    view: { label: module ? module.name : 'Tüm modüller', items: views },
+    meta: [{ text: users.length + ' kullanıcı' }]
+  })
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Kullanıcı</th>
+      <th scope="col">E-posta</th>
+      <th scope="col">Roller</th>
+      @if(module)
+        <th scope="col">{{ module.name }}</th>
+      @end
+      <th scope="col">Erişebildiği modüller</th>
+      <th scope="col">Kişiye özel izin</th>
+      <th scope="col">Yetki dağıtabildiği modüller</th>
+      <th scope="col">Durum</th>
+    @end
+    @each(u in users)
+      <tr>
+        <td><a href="{{ u.href }}">{{ u.name }}</a></td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.roles.join(', ') || '–' }}</td>
+        @if(module)
+          <td>
+            @!component('ui::components/badge', levels[u.level])
+          </td>
+        @end
+        <td title="{{ u.openNames }}">{{ u.open }} / {{ total }}</td>
+        <td>{{ u.isSystemAdmin ? 'Bütün izinler' : (u.overrides || '–') }}</td>
+        <td>{{ u.isSystemAdmin ? 'Tüm modüller' : (u.delegatedText || '–') }}</td>
+        <td>
+          @!component('ui::components/badge', { text: u.isActive ? 'Etkin' : 'Pasif', variant: u.isActive ? 'success' : 'neutral' })
+        </td>
+      </tr>
+    @end
+  @end
+@end

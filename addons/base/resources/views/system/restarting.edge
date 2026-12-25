@@ -1,0 +1,12 @@
+{{-- Sistem yönetimi · Yeniden başlatılıyor (davranış: packages/ui/js/modules/restart_watch.js) --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Yeniden başlatılıyor', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Modüller', url: links.index }, { label: 'Yeniden başlatma' }] })
+  <div data-restart-watch="{{ links.status }}" data-restart-from="{{ from }}" data-restart-next="{{ links.done }}" aria-live="polite">
+    <div data-restart-waiting>
+      @!component('ui::components/alert', { variant: 'info', message: 'Modül değişiklikleri uygulanıyor. Hazır olunca Modüller ekranı kendiliğinden açılır.' })
+    </div>
+    <div data-restart-late hidden>
+      @!component('ui::components/alert', { variant: 'warning', message: 'Sunucu iki dakikada açılmadı. Sunucu kayıtlarına bakın.' })
+    </div>
+  </div>
+@end

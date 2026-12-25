@@ -77,11 +77,12 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query quality.needs-receipt-inspection.v1',
 ]
 
-/** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri ve her planlamada yeniden yazılan öneriler. */
+/** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri her planlamada yeniden yazılan öneriler ve kullanıcı kaydının yetki sayfası. */
 const NO_RECORD_PANEL: readonly string[] = [
   'accounting.cost-centers.show',
   'accounting.mapping.show',
   'accounting.vat-offsets.show',
+  'base.access.show',
   'base.banks.show',
   'example.demo.orders.show',
   'finance.partners.show',
@@ -93,6 +94,7 @@ const NO_RECORD_PANEL: readonly string[] = [
 /** Görünüm seçicisi olmayan `.index` sayfaları: çalışma alanı, ayar, hesaplama ve rapor ekranları. */
 const NO_LIST_VIEWS: readonly string[] = [
   'accounting.periods.index',
+  'base.access.index',
   'base.audit.index',
   'base.geo.index',
   'base.modules.index',

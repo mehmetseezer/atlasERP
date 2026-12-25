@@ -64,6 +64,8 @@ Zorunlu ve opsiyonel bağımlılığı yoktur. Hiçbir modüle komut vermez, hi�
 | `base_user_companies` (global) | Kullanıcının yetkili olduğu şirketler | `user_id`, `company_id`, `is_default` |
 | **`base_roles`** | Rol | `name`, `description`, `template_key` (şablondan geliyorsa) |
 | `base_role_permissions` | Role atanmış izinler | `role_id`, `permission` |
+| `base_user_permissions` | Kişiye verilen ya da kişiden alınan izinler (ADR-0034) | `user_id`, `company_id`, `permission`, `effect` |
+| `base_access_delegates` | Kullanıcının yetkilerini dağıtabildiği modüller | `user_id`, `company_id`, `module` (`*` hepsi) |
 | `base_user_roles` | Kullanıcı–rol (şirket bazında) | `user_id`, `role_id` |
 | `base_record_rules` | Kayıt düzeyi kısıt | `role_id`, `resource`, `rule` (`own`, `department`, `warehouses:[…]`) |
 | `base_countries`, `base_cities`, `base_districts` (global) | Coğrafi liste | ISO 3166 kodu, plaka kodu |
@@ -110,11 +112,11 @@ Modül seçicide **Sistem yönetimi** adıyla görünür.
 |---|---|---|
 | — | Sistem yönetimi çalışma alanı (kullanıcı sayısı, bekleyen onaylar, kur güncelleme durumu, kurulu modüller) | Çalışma alanı |
 | Kuruluş | Şirketler, Şubeler | Liste, Kayıt |
-| Kullanıcılar ve yetki | Kullanıcılar, Roller, Kayıt kuralları, Vekâletler | Liste, Kayıt |
+| Kullanıcılar ve yetki | Kullanıcılar, Roller, Yetki yönetimi (kullanıcının modül yetkileri, yetki dağıtma hakkı), Kayıt kuralları, Vekâletler | Liste, Kayıt |
 | Onay | Onay kuralları, Onay talepleri (tümü), Onayımı bekleyenler | Liste, Kayıt |
 | Finansal ana veri | Para birimleri, Döviz kurları, Vergiler, Ödeme koşulları, Teslim koşulları | Liste, Kayıt |
 | Genel ana veri | Ülkeler ve iller, Vergi daireleri, Bankalar, Ölçü birimleri, Analitik boyutlar, Etiketler | Liste |
-| Kurulum | Numara serileri, Şirket ayarları, Modüller (kurulu modüller ve sürümleri, salt okuma), Denetim kaydı | Liste, Kayıt |
+| Kurulum | Numara serileri, Şirket ayarları, Modüller (kurma, açma, kapatma ve yeniden başlatma), Denetim kaydı | Liste, Kayıt |
 
 Ana sayfadaki "Onayımı bekleyenler" kutucuğu bütün modüllerin onay taleplerini tek listede toplar.
 
@@ -141,7 +143,7 @@ Ana sayfadaki "Onayımı bekleyenler" kutucuğu bütün modüllerin onay taleple
 
 ## İzinler
 
-`base.company.read|manage`, `base.user.read|manage`, `base.role.read|manage`, `base.approval-rule.manage`, `base.approval.read` (kendi talepleri), `base.approval.read-all`, `base.currency.read|manage`, `base.tax.read|manage`, `base.master-data.manage` (ülke, birim, banka, vergi dairesi, ödeme ve teslim koşulu, boyut, etiket), `base.sequence.manage`, `base.settings.manage`, `base.audit.read`.
+`base.company.read|manage`, `base.user.read|manage`, `base.role.read|manage`, `base.access.manage` (rolle verilmez, kişiye modül seçilerek verilir), `base.module.manage` (yalnızca sistem yöneticisi verir), `base.approval-rule.manage`, `base.approval.read` (kendi talepleri), `base.approval.read-all`, `base.currency.read|manage`, `base.tax.read|manage`, `base.master-data.manage` (ülke, birim, banka, vergi dairesi, ödeme ve teslim koşulu, boyut, etiket), `base.sequence.manage`, `base.settings.manage`, `base.audit.read`.
 
 ## Ayarlar
 
@@ -171,6 +173,8 @@ TCMB kurları; vergi dairesi listesi; il/ilçe ve plaka kodları; VKN/TCKN doğr
 4. Geçmiş tarihli belge için eski KDV oranı (%18), yeni tarihli belge için yeni oran (%20) seçilir.
 5. Tutar sınırlı onay kuralı: 100.000 TRY altı satış siparişi onaysız, üstü satış müdürü onayına düşer; oluşturan kişi kendi belgesini onaylayamaz; vekil onayı akışta "vekâleten" görünür.
 6. Son sistem yöneticisinin rolü kaldırılamaz.
+7. Yetki dağıtma hakkı olan kullanıcı yalnızca kendisine verilen modüllerde, yalnızca başkalarının yetkisini değiştirir.
+8. Kapatılan modül, ona zorunlu bağlı modüllerle birlikte kapanır; verisi silinmez ve yeniden açılınca kaldığı yerden sürer.
 
 ## Sürüm aşamaları
 

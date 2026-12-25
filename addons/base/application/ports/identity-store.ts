@@ -66,6 +66,11 @@ export type UserRoleRow = {
   role_id: string
 }
 
+/** Kişiye verilen (`allow`) ya da kişiden alınan (`deny`) izin. */
+export type UserPermissionRow = { user_id: string; company_id: string; permission: string; effect: string }
+/** Kullanıcının yetkilerini dağıtabildiği modül (`*` hepsi). */
+export type AccessDelegateRow = { user_id: string; company_id: string; module: string }
+
 export interface BaseTables {
   readonly companies: ScopedTable<CompanyRow>
   readonly users: ScopedTable<UserRow>
@@ -73,6 +78,8 @@ export interface BaseTables {
   readonly roles: ScopedTable<RoleRow>
   readonly rolePermissions: ScopedTable<RolePermissionRow>
   readonly userRoles: ScopedTable<UserRoleRow>
+  readonly userPermissions: ScopedTable<UserPermissionRow>
+  readonly accessDelegates: ScopedTable<AccessDelegateRow>
 }
 
 /** Kimlik sağlayıcının handler'lara açılan yüzü: izin önbelleği ve izin sorgusu. */

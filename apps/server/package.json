@@ -62,7 +62,7 @@
     "vite": "^8.4.4"
   },
   "scripts": {
-    "dev": "node --import=hot-hook/register bin/dev.ts",
+    "dev": "node bin/dev.ts",
     "start": "node bin/server.ts",
     "build:assets": "vite build -c vite.config.ts",
     "console": "node bin/console.ts"

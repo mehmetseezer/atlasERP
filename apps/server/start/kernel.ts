@@ -108,6 +108,8 @@ export interface CreateApplicationOptions {
   devLogin?: { userId: string; companyId: string }
   /** Bildirim e-postası taşıyıcısı (testler bellek taşıyıcısı verir); verilmezse config'ten kurulur. */
   mailTransport?: MailTransport
+  /** Süreci yeniden başlatır (bin/supervise.ts altında); modül aç/kapat ekranı kullanır. */
+  restart?: () => void
 }
 
 export interface Application {
@@ -481,6 +483,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
           return db.backup(resolve(fromRoot(config.backupDir), `${basename(db.filename, '.db')}-${label}-${stamp}.db`))
         },
         shutdownTimeoutMs: config.shutdownTimeoutMs,
+        ...(options.restart ? { restart: options.restart } : {}),
       })
       container.register(RuntimeTokens.Modules, { useValue: runtime })
       health.register({

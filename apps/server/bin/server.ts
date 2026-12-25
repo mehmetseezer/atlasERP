@@ -3,32 +3,43 @@
  * sunucusu. AdonisJS Ignitor HTTP adaptörünü açar; Atlas Kernel AtlasProvider
  * içinde READY olduktan sonra dinlemeye başlanır. SIGTERM: yeni istek alma →
  * HTTP drain → modül shutdown (ters topolojik) → DB kapat (PDF 3.3).
+ *
+ * Doğrudan çalıştırılınca gözetmen olur ve sunucuyu alt süreçte açar (bin/supervise.ts).
  */
-const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
-// Node'un yerel TypeScript desteğiyle çalışıyoruz; adonisrc derlenmiş .js olarak aranmasın diye doğrudan verilir.
-const { default: rcContents } = await import('../adonisrc.ts')
+import { fileURLToPath } from 'node:url'
+import { isSupervised, stopWithSupervisor, supervise } from './supervise.ts'
 
-const APP_ROOT = new URL('../', import.meta.url)
+if (isSupervised()) await serve()
+else supervise(fileURLToPath(import.meta.url))
 
-const IMPORTER = (filePath: string) => {
-  if (filePath.startsWith('./') || filePath.startsWith('../')) {
-    return import(new URL(filePath, APP_ROOT).href)
+async function serve() {
+  const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
+  // Node'un yerel TypeScript desteğiyle çalışıyoruz; adonisrc derlenmiş .js olarak aranmasın diye doğrudan verilir.
+  const { default: rcContents } = await import('../adonisrc.ts')
+
+  const APP_ROOT = new URL('../', import.meta.url)
+
+  const IMPORTER = (filePath: string) => {
+    if (filePath.startsWith('./') || filePath.startsWith('../')) {
+      return import(new URL(filePath, APP_ROOT).href)
+    }
+    return import(filePath)
   }
-  return import(filePath)
-}
 
-new Ignitor(APP_ROOT, { importer: IMPORTER })
-  .tap((app) => {
-    app.rcContents(rcContents)
-    app.booting(async () => {
-      await import('../start/env.ts')
+  new Ignitor(APP_ROOT, { importer: IMPORTER })
+    .tap((app) => {
+      app.rcContents(rcContents)
+      app.booting(async () => {
+        await import('../start/env.ts')
+      })
+      app.listen('SIGTERM', () => app.terminate())
+      app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
+      stopWithSupervisor(() => app.terminate())
     })
-    app.listen('SIGTERM', () => app.terminate())
-    app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
-  })
-  .httpServer()
-  .start()
-  .catch((error) => {
-    process.exitCode = 1
-    void prettyPrintError(error)
-  })
+    .httpServer()
+    .start()
+    .catch((error) => {
+      process.exitCode = 1
+      void prettyPrintError(error)
+    })
+}

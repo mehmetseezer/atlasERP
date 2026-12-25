@@ -1,4 +1,5 @@
 import type { IdentityCompany, IdentityProvider, IdentityUser } from '@atlas/sdk'
+import { ACCESS_MANAGE, effectivePermissions, type Effect } from '../../domain/access.ts'
 import {
   normalizeEmail,
   type BaseTables,
@@ -91,7 +92,7 @@ export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
     const key = `${userId}|${companyId}`
     const cached = this.#permissions.get(key)
     if (cached && Date.now() - cached.at < this.#ttlMs) return cached.list
-    const permissions = new Set<string>()
+    let permissions = new Set<string>()
     if (await this.isMember(userId, companyId)) {
       for (const link of await this.#t.userRoles.find({
         user_id: userId,
@@ -107,6 +108,15 @@ export class BaseIdentityProvider implements IdentityProvider, PermissionCache {
           role_id: role.id,
         }))
           permissions.add(p.permission)
+      }
+      // Sistem yöneticisi kişi bazında kısıtlanamaz.
+      if (!permissions.has(ALL_PERMISSIONS)) {
+        const own = { user_id: userId, company_id: companyId }
+        const overrides = await this.#t.userPermissions.find(own)
+        permissions = effectivePermissions(permissions, new Map(overrides.map((r) => [r.permission, r.effect as Effect])))
+        // Yetki dağıtma hakkı rolden gelmez, yalnızca kişiye verilen modüllerden doğar.
+        if ((await this.#t.accessDelegates.count(own)) > 0) permissions.add(ACCESS_MANAGE)
+        else permissions.delete(ACCESS_MANAGE)
       }
     }
     const list = Object.freeze([...permissions].sort())
