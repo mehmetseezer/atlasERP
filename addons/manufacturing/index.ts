@@ -40,6 +40,8 @@ import { explodeQueryHandlers } from './application/explode.ts'
 import { makeToOrderCommandHandlers } from './application/make-to-order.ts'
 import { productionQueryHandlers } from './application/production-queries.ts'
 import { shopfloorCommandHandlers } from './application/shopfloor.ts'
+import { subcontractCommandHandlers, subcontractQueryHandlers } from './application/subcontract.ts'
+import { partners, registerPartnerChecks } from './infrastructure/adapters/partners.ts'
 import { shopfloorQueryHandlers } from './application/shopfloor-queries.ts'
 import { registerEvents } from './infrastructure/adapters/events.ts'
 import { calendar } from './infrastructure/adapters/calendar.ts'
@@ -78,8 +80,9 @@ export default defineModule({
       if (!commandBus) throw new Error('manufacturing modülü henüz hazır değil')
       return commandBus
     }
-    const deps = { t, products: products(bus), stock: stock(bus, commandsOf), calendar: calendar(bus, (id) => available?.(id) ?? false) }
+    const deps = { t, products: products(bus), stock: stock(bus, commandsOf), calendar: calendar(bus, (id) => available?.(id) ?? false), partners: partners(bus) }
     registerPermissions(ctx.permissions)
+    registerPartnerChecks(ctx.extensions, t)
     const commands: unknown[] = [
       updateSettings(t.settings),
       ...workcenterCommandHandlers(t.workcenters, workcenterRefs(bus), deps),
@@ -88,6 +91,7 @@ export default defineModule({
       ...workOrderCommandHandlers(t.workOrders, workOrderRefs(t, bus), deps),
       ...shopfloorCommandHandlers(deps),
       ...planningBoardCommandHandlers(deps),
+      ...subcontractCommandHandlers(deps),
       ...makeToOrderCommandHandlers(deps),
       ...planningRuleCommandHandlers(t.planningRules, planningRuleRefs(bus)),
       ...forecastCommandHandlers(t.forecasts, t.forecastLines, forecastRefs(bus)),
@@ -117,6 +121,7 @@ export default defineModule({
       ...productionQueryHandlers(deps),
       ...planningBoardQueryHandlers(deps),
       ...shopfloorQueryHandlers(deps),
+      ...subcontractQueryHandlers(deps),
       ...planningRuleQueryHandlers(t.planningRules),
       ...planningRuleLinkQueryHandlers(planningRuleLinks(bus)),
       ...planningRuleReportQueryHandlers(t.planningRules),

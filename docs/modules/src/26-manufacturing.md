@@ -22,7 +22,7 @@
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `product`, `stock`. Opsiyonel: `sales`. Komut verdiği: `stock` (`ReserveStock`, `ReleaseReservation`, `ConsumeMaterials`, `ReceiveProduction`, `CreateDeliveryOrder` fason sevk için). Dinlediği olaylar: `stock.receipt-done.v1` (fasondan dönen mamul), `sales.order-confirmed.v1` (siparişe üretim).
+Zorunlu: `base`, `contacts` (fasoncu), `product`, `stock`. Opsiyonel: `sales`, `hr` (resmî tatiller). Komut verdiği: `stock` (`ReserveStock`, `ReleaseReservation`, `ConsumeMaterials`, `ReceiveProduction`, fason için `ShipToSubcontractor`, `ReturnFromSubcontractor`, `RequestSubcontractService`; ADR-0019). Dinlediği olaylar: `stock.receipt-done.v1` (gelen malzemenin rezervasyonu), `stock.delivery-done.v1` ve `stock.transfer-cancelled.v1` (fason sevk), `sales.order-confirmed.v1` (siparişe üretim).
 
 ## Varlıklar
 
@@ -66,8 +66,8 @@ Modül seçicide **Üretim** adıyla görünür.
 |---|---|---|
 | — | Üretim çalışma alanı (bugünkü iş emirleri, eksik malzemeli iş emirleri, geciken iş emirleri, iş merkezi doluluk, MRP önerileri) | Çalışma alanı |
 | Planlama | MRP çalıştır, MRP önerileri, Satış tahmini, Planlama tahtası | Kayıt, Liste, takvim/Gantt |
-| Uygulama | İş emirleri, Atölye ekranı | Liste, Kanban, Kayıt; atölye ekranı tam ekran, büyük düğmeler, dokunmatik |
-| Ana veriler | Ürün ağaçları, Rotalar, İş merkezleri | Liste, Kayıt (ağaç görünümü) |
+| Uygulama | İş emirleri, Atölye ekranı, Fason işler | Liste, Kanban, Kayıt; atölye ekranı tam ekran, büyük düğmeler, dokunmatik |
+| Ana veriler | Ürün ağaçları, Rotalar, İş merkezleri, Operatörler | Liste, Kayıt (ağaç görünümü) |
 | Raporlar | Bölüm "Raporlar" | Rapor |
 | Kurulum | Üretim parametreleri, Parti kuralları | Kayıt |
 
@@ -78,13 +78,15 @@ Modül seçicide **Üretim** adıyla görünür.
 | Komut | `MarkWorkcenterDown(id, reason)`, `MarkWorkcenterUp(id)` | maintenance de kullanabilir (manufacturing'e opsiyonel bağımlıdır) |
 | Sorgu | `GetBom(variantId, date?)`, `ExplodeBom(variantId, qty)` | product maliyet simülasyonu, quality |
 | Sorgu | `GetWorkcenter(id)`, `ListWorkcenters()` | maintenance ekipman eşleşmesi |
+| Komut | `ScheduleOperation(...)` | planlama tahtası; operasyonu güne sabitler ya da iş merkezini değiştirir (ADR-0017) |
+| Komut | `SendToSubcontractor`, `ReceiveFromSubcontractor`, `TakeBackFromSubcontractor` | fason operasyon (ADR-0019) |
 | Olay | `manufacturing.work-order-released.v1`, `manufacturing.work-order-done.v1` | |
 | Olay | `manufacturing.operation-done.v1` | iş emri, operasyon, miktar, kalite kontrol gerekli mi |
 | Olay | `manufacturing.workcenter-down.v1`, `manufacturing.workcenter-up.v1` | |
 
 ## İzinler
 
-`manufacturing.bom.read|manage`, `manufacturing.routing.manage`, `manufacturing.workcenter.manage`, `manufacturing.work-order.read|create|release|cancel|close`, `manufacturing.shopfloor.operate`, `manufacturing.mrp.run|accept`, `manufacturing.cost.read`, `manufacturing.report`, `manufacturing.settings.manage`.
+`manufacturing.bom.read|manage`, `manufacturing.routing.manage`, `manufacturing.workcenter.manage`, `manufacturing.work-order.read|create|release|cancel|close`, `manufacturing.work-order.schedule`, `manufacturing.subcontract.manage`, `manufacturing.operator.read|manage`, `manufacturing.shopfloor.operate`, `manufacturing.mrp.run|accept`, `manufacturing.cost.read`, `manufacturing.report`, `manufacturing.settings.manage`.
 
 ## Ayarlar
 

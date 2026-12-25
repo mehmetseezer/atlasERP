@@ -45,6 +45,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [
           item('shopfloor', 'Atölye ekranı', 'device-mobile', 'shopfloor.show', 'shopfloor.operate'),
           item('work-orders', 'İş emirleri', 'clipboard-check', 'work-orders.index', 'work-order.read'),
+          item('subcontract-jobs', 'Fason işler', 'truck-delivery', 'subcontract-jobs.index', 'work-order.read'),
           item('work-orders-board', 'İş emri panosu', 'layout-kanban', 'work-orders.board', 'work-order.read'),
           item('work-orders-calendar', 'Üretim takvimi', 'calendar', 'work-orders.calendar', 'work-order.read'),
         ],

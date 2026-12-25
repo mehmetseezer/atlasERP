@@ -1,7 +1,7 @@
 {
   "id": "manufacturing",
   "name": "Üretim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -13,7 +13,7 @@
       "base": "^1.0.0",
       "contacts": "^1.0.0",
       "product": "^1.0.0",
-      "stock": "^0.5.0"
+      "stock": ">=0.6.0 <2.0.0"
     },
     "optional": {
       "hr": ">=0.1.0 <2.0.0",
@@ -131,6 +131,8 @@
     ],
     "subscribes": [
       "stock.receipt-done.v1",
+      "stock.delivery-done.v1",
+      "stock.transfer-cancelled.v1",
       "sales.order-confirmed.v1",
       "sales.order-cancelled.v1"
     ]
@@ -173,6 +175,7 @@
     "manufacturing.work-order.export",
     "manufacturing.work-order.report",
     "manufacturing.work-order.schedule",
+    "manufacturing.subcontract.manage",
     "manufacturing.shopfloor.operate",
     "manufacturing.cost.read",
     "manufacturing.mrp.read",

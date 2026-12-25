@@ -12,6 +12,7 @@ import { explode, findBom } from './explode.ts'
 import type { ProductionDeps, SourceDocument } from './ports.ts'
 import type { WoMaterialRow, WoOperationRow } from './production-rows.ts'
 import { loadSettings } from './settings.ts'
+import { assertReturned, clearVendor, isSubcontract, reportService, settleServices } from './subcontract-rules.ts'
 import type { WorkOrderRow } from './rows.ts'
 
 export type WorkOrderPatch = Partial<WorkOrderRow>
@@ -25,7 +26,8 @@ const today = (ctx: HandlerContext) => localDate(ctx.now())
 export const materialsOf = (deps: ProductionDeps, id: string) => deps.t.woMaterials.find({ work_order_id: id }, { orderBy: [['sequence', 'asc']] })
 export const operationsOf = (deps: ProductionDeps, id: string) => deps.t.woOperations.find({ work_order_id: id }, { orderBy: [['sequence', 'asc']] })
 
-export const missingOf = (m: WoMaterialRow): bigint => (m.is_stocked === 1 ? max(qty(m.qty_required) - qty(m.qty_consumed) - qty(m.qty_reserved), 0n) : 0n)
+/** Hiçbir yerde karşılığı olmayan miktar: rezerve edilen, fasona yolda olan ve fasoncuda duran düşülür */
+export const missingOf = (m: WoMaterialRow): bigint => (m.is_stocked === 1 ? max(qty(m.qty_required) - qty(m.qty_consumed) - qty(m.qty_reserved) - qty(m.qty_shipping) - qty(m.qty_at_vendor), 0n) : 0n)
 
 export const planOf = (op: Pick<WoOperationRow, 'setup_minutes' | 'run_minutes' | 'efficiency'>, output: bigint) => standardMinutes({ setup: op.setup_minutes, run: op.run_minutes, efficiency: op.efficiency }, output)
 
@@ -81,6 +83,8 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
       qty_reserved: format(0n, QTY),
       qty_consumed: format(0n, QTY),
       value_consumed: format(0n, VALUE),
+      qty_shipping: format(0n, QTY),
+      qty_at_vendor: format(0n, QTY),
     })
 
   const steps = wo.routing_id ? await deps.t.routingLines.find({ routing_id: wo.routing_id }, { orderBy: [['sequence', 'asc']] }) : []
@@ -88,8 +92,10 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
   // Planlama tahtasında seçilen iş merkezi rotadakinin yerine geçer.
   const chosen = new Map((await deps.t.opPlans.find({ work_order_id: wo.id })).map((p) => [p.sequence, p.workcenter_id]))
   let operation = 0n
+  let service = 0n
   for (const step of steps) {
     const center = centers.get(chosen.get(step.sequence) ?? step.workcenter_id)!
+    const unitCost = center.supplier_id ? await serviceRate(deps, step, center.supplier_id, wo.qty_planned) : 0n
     const row: WoOperationRow = {
       id: ctx.newId(),
       ...base,
@@ -99,7 +105,8 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
       setup_minutes: step.setup_minutes,
       run_minutes: step.run_minutes,
       efficiency: center.efficiency,
-      cost_per_hour: center.cost_per_hour,
+      // Fasonun maliyeti süreden değil, hizmet siparişindendir.
+      cost_per_hour: center.supplier_id ? '0' : center.cost_per_hour,
       quality_check: step.quality_check,
       status: step === steps[0] ? 'ready' : 'pending',
       qty_done: format(0n, QTY),
@@ -110,19 +117,32 @@ export async function release(deps: ProductionDeps, ctx: HandlerContext, wo: Wor
       finished_at: null,
       operator_user_id: null,
       operator_id: null,
+      supplier_id: center.supplier_id,
+      service_variant_id: center.supplier_id ? step.service_variant_id : null,
+      service_unit_cost: format(unitCost, COST),
     }
     operation += operationCost(planOf(row, planned), row.cost_per_hour)
+    service += amountOf(planned, unitCost)
     await deps.t.woOperations.insert(row)
+    if (isSubcontract(row)) await reportService(deps, wo, row, 0n)
   }
 
   const { overheadRate } = await loadSettings(deps.t.settings)
   const costs = await deps.stock.costs(wo.warehouse_id, [...new Set(needs.map((n) => n.product.variantId))])
   const material = needs.reduce((sum, n) => sum + amountOf(n.qty, parse(costs.get(n.product.variantId) ?? '0', COST)), 0n)
-  const standard = costParts(material, operation, overheadRate)
+  const standard = costParts(material, operation, overheadRate, service)
 
   await reserveMissing(deps, wo)
   await reportShortage(deps, wo)
   return { overhead_rate: overheadRate, standard_unit_cost: format(unitCostOf(standard.total, planned), COST) }
+}
+
+/** Fason hizmetin liste fiyatı (ölçek 4); satın alma ya da fiyat yoksa sıfır, sipariş açılınca güncellenir. */
+async function serviceRate(deps: ProductionDeps, step: { readonly name: string; readonly service_variant_id: string | null }, partnerId: string, planned: string): Promise<bigint> {
+  const service = step.service_variant_id ? await deps.products.find(step.service_variant_id) : undefined
+  if (service?.type !== 'service') throw new ValidationError(`"${step.name}" fason operasyonu için rotada türü hizmet olan bir "Fason hizmeti" ürünü seçin.`, [])
+  const { rates } = await deps.stock.services([], [{ partnerId, variantId: service.variantId, qty: planned }])
+  return parse(rates[0]?.unitCost || '0', COST)
 }
 
 export interface Consumption {
@@ -134,33 +154,39 @@ export interface Consumption {
 export async function consume(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow, items: readonly Consumption[], date = today(ctx)): Promise<void> {
   const used = items.filter((i) => i.qty > 0n)
   if (!used.length) return
-  const values = await deps.stock.consume(
-    orderRef(wo),
-    wo.warehouse_id,
-    date,
-    used.map(({ row, qty: q }) => ({ lineId: row.id, variantId: row.variant_id, qty: format(q, QTY) }))
-  )
+  // Fason operasyonun malzemesi fasoncudan, diğerleri depodan düşer.
+  const vendors = new Map((await operationsOf(deps, wo.id)).filter(isSubcontract).map((o) => [o.sequence, o.supplier_id]))
+  const vendorOf = (row: WoMaterialRow) => (row.is_stocked === 1 && row.operation_no !== null ? vendors.get(row.operation_no) : undefined)
+  for (const { row, qty: q } of used)
+    if (vendorOf(row) && q > qty(row.qty_at_vendor))
+      throw new ValidationError(`Fasoncuda yeterli malzeme yok (${(await deps.products.find(row.variant_id))?.name ?? ''}: ${show(qty(row.qty_at_vendor))} var, ${show(q)} gerekli). Önce sevk emrini depoda doğrulayın.`, [])
+  const values = new Map<string, string>()
+  for (const vendor of new Set(used.map((i) => vendorOf(i.row)))) {
+    const lines = used.filter((i) => vendorOf(i.row) === vendor).map(({ row, qty: q }) => ({ lineId: row.id, variantId: row.variant_id, qty: format(q, QTY) }))
+    for (const [id, value] of await deps.stock.consume(orderRef(wo), wo.warehouse_id, date, lines, vendor)) values.set(id, value)
+  }
   for (const { row, qty: q } of used)
     await deps.t.woMaterials.update(
       { id: row.id },
       {
         qty_consumed: format(qty(row.qty_consumed) + q, QTY),
-        qty_reserved: format(qty(row.qty_reserved) - min(qty(row.qty_reserved), q), QTY),
+        ...(vendorOf(row) ? { qty_at_vendor: format(qty(row.qty_at_vendor) - q, QTY) } : { qty_reserved: format(qty(row.qty_reserved) - min(qty(row.qty_reserved), q), QTY) }),
         value_consumed: format(parse(row.value_consumed, VALUE) + parse(values.get(row.id) ?? '0', VALUE), VALUE),
       }
     )
 }
 
-/** Reçeteye göre otomatik tüketim; elle tüketim ayarında bir şey yapmaz. */
+/** Reçeteye göre otomatik tüketim; elle tüketim ayarında yalnızca `always` ile (fason) çalışır. */
 export async function backflush(
   deps: ProductionDeps,
   ctx: HandlerContext,
   wo: WorkOrderRow,
   progress: bigint,
   applies: (m: WoMaterialRow) => boolean,
-  date?: string
+  date?: string,
+  always = false
 ): Promise<void> {
-  if ((await loadSettings(deps.t.settings)).consumption !== 'backflush') return
+  if (!always && (await loadSettings(deps.t.settings)).consumption !== 'backflush') return
   const items: Consumption[] = []
   for (const row of (await materialsOf(deps, wo.id)).filter(applies)) {
     const decimals = await deps.products.decimals(row.uom_code)
@@ -212,7 +238,7 @@ export const workedMinutes = (op: Pick<WoOperationRow, 'duration_minutes' | 'run
 /** Süren operasyonları durdurur (iş emri bekletilince). */
 export async function pauseRunning(deps: ProductionDeps, ctx: HandlerContext, wo: WorkOrderRow): Promise<WorkOrderPatch> {
   const now = ctx.now().toISOString()
-  for (const op of (await operationsOf(deps, wo.id)).filter((o) => o.status === 'in_progress'))
+  for (const op of (await operationsOf(deps, wo.id)).filter((o) => o.status === 'in_progress' && !isSubcontract(o)))
     await deps.t.woOperations.update({ id: op.id }, { status: 'paused', duration_minutes: format(workedMinutes(op, now), MINUTES), running_since: null })
   return {}
 }
@@ -225,7 +251,10 @@ export async function complete(deps: ProductionDeps, ctx: HandlerContext, wo: Wo
   const output = produced + qty(wo.qty_scrapped)
   if (output === 0n) throw new ValidationError('Önce üretim ya da fire bildirin; hiç üretim yoksa iş emrini iptal edin.', [])
   const now = ctx.now().toISOString()
-  for (const op of (await operationsOf(deps, wo.id)).filter((o) => o.status !== 'done')) {
+  const open = (await operationsOf(deps, wo.id)).filter((o) => o.status !== 'done')
+  const outside = open.find(isSubcontract)
+  if (outside) throw new ValidationError(`"${outside.name}" fasondan teslim alınmadı; kalan gelmeyecekse "Son teslimat" ile kapatın.`, [])
+  for (const op of open) {
     // Atölyede hiç başlatılmamış operasyonun süresi standart süredir.
     const minutes = op.started_at ? workedMinutes(op, now) : planOf(op, output)
     await closeOperation(deps, ctx, wo, op, produced, qty(wo.qty_scrapped), minutes)
@@ -233,12 +262,15 @@ export async function complete(deps: ProductionDeps, ctx: HandlerContext, wo: Wo
   await backflush(deps, ctx, wo, output, () => true, date)
 
   const materials = await materialsOf(deps, wo.id)
+  const operations = await operationsOf(deps, wo.id)
+  await clearVendor(deps, wo, operations, materials)
   await freeReservation(deps, wo, materials)
-  const operation = (await operationsOf(deps, wo.id)).reduce((sum, o) => sum + operationCost(parse(o.duration_minutes, MINUTES), o.cost_per_hour), 0n)
+  const operation = operations.reduce((sum, o) => sum + operationCost(parse(o.duration_minutes, MINUTES), o.cost_per_hour), 0n)
   const cost = costParts(
     materials.reduce((sum, m) => sum + parse(m.value_consumed, VALUE), 0n),
     operation,
-    wo.overhead_rate
+    wo.overhead_rate,
+    await settleServices(deps, operations)
   )
   const actual = format(unitCostOf(cost.total, produced), COST)
   if (produced > 0n && actual !== wo.standard_unit_cost) await deps.stock.adjust(orderRef(wo), actual)
@@ -248,6 +280,7 @@ export async function complete(deps: ProductionDeps, ctx: HandlerContext, wo: Wo
     material_cost: format(cost.material, VALUE),
     operation_cost: format(cost.operation, VALUE),
     overhead_cost: format(cost.overhead, VALUE),
+    subcontract_cost: format(cost.subcontract, VALUE),
   }
 }
 
@@ -262,6 +295,10 @@ export async function cancel(deps: ProductionDeps, _ctx: HandlerContext, wo: Wor
   const materials = await materialsOf(deps, wo.id)
   if (materials.some((m) => qty(m.qty_consumed) > 0n) || qty(wo.qty_produced) + qty(wo.qty_scrapped) > 0n)
     throw new ValidationError('Malzeme tüketilmiş ya da üretim bildirilmiş iş emri iptal edilemez; "Tamamla" ile kapatın.', [])
+  const operations = await operationsOf(deps, wo.id)
+  if (operations.some((o) => qty(o.qty_done) + qty(o.qty_scrap) > 0n && isSubcontract(o))) throw new ValidationError('Fasondan iş teslim alınmış iş emri iptal edilemez; "Tamamla" ile kapatın.', [])
+  await clearVendor(deps, wo, operations, materials)
+  for (const op of operations.filter(isSubcontract)) await reportService(deps, wo, op, 0n, true)
   await freeReservation(deps, wo, materials)
   return {}
 }
@@ -286,6 +323,7 @@ export async function report(deps: ProductionDeps, ctx: HandlerContext, wo: Work
   if (produced > limit)
     throw new ValidationError('Geçersiz girdi', [{ path: 'qty', message: `en çok ${show(limit - qty(wo.qty_produced))} bildirilebilir (planlanan ${show(planned)}, tolerans %${show(parse(overTolerance, QTY))})` }])
 
+  assertReturned(await operationsOf(deps, wo.id), produced + scrapped, show)
   // Operasyona bağlı malzeme operasyon bitince düşer; bağlı olmayan burada.
   await backflush(deps, ctx, wo, produced + scrapped, (m) => m.operation_no === null, input.date)
   let transferNo = ''

@@ -56,12 +56,17 @@ export interface PlanningData {
   readonly shippedThisMonth: ReadonlyArray<{ readonly variantId: string; readonly warehouseId: string; readonly qty: string }>
   readonly leadDays: ReadonlyArray<{ readonly variantId: string; readonly days: number }>
 }
+export interface ServiceRate {
+  readonly partnerId: string
+  readonly variantId: string
+  readonly qty: string
+}
 export interface Stock {
   /** Satır kimliği → rezerve edilen miktar */
   reserve(order: SourceDocument, warehouseId: string, lines: readonly StockLine[]): Promise<ReadonlyMap<string, string>>
   release(order: SourceDocument): Promise<void>
   /** Satır kimliği → çıkan malın maliyeti (ölçek 2) */
-  consume(order: SourceDocument, warehouseId: string, date: string, lines: readonly StockLine[]): Promise<ReadonlyMap<string, string>>
+  consume(order: SourceDocument, warehouseId: string, date: string, lines: readonly StockLine[], subcontractorId?: string): Promise<ReadonlyMap<string, string>>
   receive(input: {
     readonly order: SourceDocument
     readonly warehouseId: string
@@ -81,8 +86,42 @@ export interface Stock {
   planning(): Promise<PlanningData>
   /** Kabul edilen satın alma ihtiyacını ikmal önerisi olarak yayımlar */
   replenish(source: SourceDocument, warehouseId: string, line: { readonly variantId: string; readonly qty: string; readonly neededBy: string }): Promise<void>
+  /** Fasoncu lokasyonuna sevk emri; satırların `reservedFor` rezervasyonu emre geçer */
+  ship(input: {
+    readonly source: SourceDocument
+    readonly reservedFor: SourceDocument
+    readonly warehouseId: string
+    readonly partner: { readonly id: string; readonly code: string; readonly name: string }
+    readonly date: string
+    readonly lines: readonly StockLine[]
+  }): Promise<{ readonly transferNo: string; readonly status: 'ready' | 'waiting' }>
+  /** Doğrulanmamış sevk emirlerini iptal eder */
+  cancelShipments(source: SourceDocument): Promise<void>
+  takeBack(input: { readonly source: SourceDocument; readonly warehouseId: string; readonly partnerId: string; readonly date: string; readonly lines: readonly StockLine[] }): Promise<void>
+  /** Satır kimliği → sevk emrindeki ve (iadeler düşülmüş) sevk edilmiş miktar */
+  subcontractMaterials(source: SourceDocument): Promise<ReadonlyMap<string, { readonly shipping: string; readonly delivered: string }>>
+  requestService(input: {
+    readonly source: SourceDocument
+    readonly warehouseId: string
+    readonly partnerId: string
+    readonly serviceVariantId: string
+    readonly qty: string
+    readonly qtyReceived: string
+    readonly neededBy?: string
+    readonly cancelled: boolean
+  }): Promise<void>
+  /** Fason hizmet siparişleri ve liste fiyatları; satın alma kurulu değilse boş */
+  services(operationIds: readonly string[], rates: readonly ServiceRate[]): Promise<{
+    readonly orders: ReadonlyArray<{ readonly sourceId: string; readonly orderNo: string; readonly unitCost: string }>
+    readonly rates: ReadonlyArray<{ readonly partnerId: string; readonly variantId: string; readonly unitCost: string }>
+  }>
   /** Kaynak belgenin açık sevk emirlerindeki satırlar */
   demand(source: SourceDocument): Promise<readonly Demand[]>
+}
+
+export interface Partners {
+  /** Cari yoksa undefined */
+  find(id: string): Promise<{ readonly id: string; readonly code: string; readonly name: string; readonly isSupplier: boolean } | undefined>
 }
 
 export interface Calendar {
@@ -95,4 +134,5 @@ export interface ProductionDeps {
   readonly products: Products
   readonly stock: Stock
   readonly calendar: Calendar
+  readonly partners: Partners
 }

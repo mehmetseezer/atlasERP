@@ -24,7 +24,7 @@ const LINKS = [
       ['Planlama kuralları', 'planning-rules.index', 'planning-rule.read'],
     ],
   },
-  { title: 'Uygulama', links: [['Atölye ekranı', 'shopfloor.show', 'shopfloor.operate'], ['İş emirleri', 'work-orders.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
+  { title: 'Uygulama', links: [['Atölye ekranı', 'shopfloor.show', 'shopfloor.operate'], ['İş emirleri', 'work-orders.index', 'work-order.read'], ['Fason işler', 'subcontract-jobs.index', 'work-order.read'], ['İş emri panosu', 'work-orders.board', 'work-order.read'], ['Üretim takvimi', 'work-orders.calendar', 'work-order.read']] },
   { title: 'Ana veriler', links: [['Ürün reçeteleri', 'boms.index', 'bom.read'], ['Rotalar', 'routings.index', 'routing.read'], ['İş merkezleri', 'workcenters.index', 'workcenter.read'], ['Operatörler', 'operators.index', 'operator.read']] },
 ] as const
 

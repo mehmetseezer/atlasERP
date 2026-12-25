@@ -37,6 +37,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('manufacturing.work-order.cancel', { label: 'İş emri: İptal et' })
   permissions.define('manufacturing.work-order.export', { label: 'İş emirleri kayıtlarını dışa aktar (CSV)' })
   permissions.define('manufacturing.work-order.report', { label: 'İş emirleri raporlarını görüntüle' })
+  permissions.define('manufacturing.subcontract.manage', { label: 'Fason işi gönder, teslim al ve malzemeyi geri al' })
   permissions.define('manufacturing.work-order.schedule', { label: 'Planlama tahtasında operasyonu güne ve iş merkezine yerleştir' })
   permissions.define('manufacturing.shopfloor.operate', { label: 'Operasyon başlat ve bitir, malzeme tüketimi ve üretim bildir' })
   permissions.define('manufacturing.cost.read', { label: 'İş emri maliyetini görüntüle' })

@@ -35,6 +35,7 @@ import {
   type WorkOrderPatch,
 } from './production.ts'
 import { loadSettings } from './settings.ts'
+import { isSubcontract } from './subcontract-rules.ts'
 import { toWorkOrder, writeWorkOrder, type WorkOrderRow } from './work-order.ts'
 
 const OPERATE = { permission: 'manufacturing.shopfloor.operate' } as const
@@ -45,7 +46,7 @@ const MAX_SERIALS = 1000
 type Ref = { id: string; version: number }
 type OperationRef = Ref & { operationId: string; operatorId?: string }
 
-const readRef = (r: InputReader): Ref => ({ id: r.text('id', { required: true, pattern: ID }) ?? '', version: r.int('version', { required: true, min: 1 }) ?? 0 })
+export const readRef = (r: InputReader): Ref => ({ id: r.text('id', { required: true, pattern: ID }) ?? '', version: r.int('version', { required: true, min: 1 }) ?? 0 })
 
 const readOperator = (r: InputReader): { operatorId?: string } => {
   const operatorId = r.text('operatorId', { pattern: ID })
@@ -53,14 +54,14 @@ const readOperator = (r: InputReader): { operatorId?: string } => {
 }
 
 /** Sıfır ya da büyük miktar; boşsa undefined */
-function readQty(r: InputReader, key: string, required = false): string | undefined {
+export function readQty(r: InputReader, key: string, required = false): string | undefined {
   const text = r.text(key, { required, max: 20 })?.replace(',', '.') || undefined
   if (text !== undefined && (!isDecimal(text, QTY) || parse(text, QTY) < 0n)) r.issues.push({ path: key, message: 'en çok 3 ondalıklı, eksi olmayan sayı' })
   return text
 }
 
 /** Miktarın birimin ondalık basamağına uyduğunu denetler (adette kesirli bildirim olmaz). */
-async function assertUnit(deps: ProductionDeps, uomCode: string, values: ReadonlyArray<{ readonly path: string; readonly qty: bigint }>) {
+export async function assertUnit(deps: ProductionDeps, uomCode: string, values: ReadonlyArray<{ readonly path: string; readonly qty: bigint }>) {
   const decimals = await deps.products.decimals(uomCode)
   const step = 10n ** BigInt(Math.max(0, QTY - decimals))
   const wrong = values.filter((v) => v.qty % step !== 0n)
@@ -72,16 +73,22 @@ async function assertOperator(deps: ProductionDeps, operatorId: string | undefin
 }
 
 /** İş emrini kilitler ve sürümünü denetler; serbest iş emri ilk işlemde üretime geçer. */
-async function lock(deps: ProductionDeps, input: Ref): Promise<WorkOrderRow> {
+export async function lock(deps: ProductionDeps, input: Ref): Promise<WorkOrderRow> {
   const row = await deps.t.workOrders.lockForUpdate({ id: input.id })
   if (!row) throw new NotFoundError('İş emri bulunamadı.')
   if (row.version !== input.version) throw new ConcurrencyError('İş emri siz çalışırken değişti; sayfayı yenileyin.')
   assertWorking(row)
   return row
 }
-const begin = async (deps: ProductionDeps, ctx: HandlerContext, row: WorkOrderRow): Promise<WorkOrderPatch> => ({ ...(await start(deps, ctx, row)), status: 'in_progress' })
+export const begin = async (deps: ProductionDeps, ctx: HandlerContext, row: WorkOrderRow): Promise<WorkOrderPatch> => ({ ...(await start(deps, ctx, row)), status: 'in_progress' })
 
 const LABELS: Readonly<Record<string, string>> = { pending: 'sırada', ready: 'hazır', in_progress: 'sürüyor', paused: 'duraklatıldı', done: 'bitti' }
+
+/** Sıra zorunluysa önceki operasyonlar bitmiş olmalı (iş kuralı 6). */
+export async function assertTurn(deps: ProductionDeps, op: WoOperationRow, all: readonly WoOperationRow[]) {
+  const previous = all.find((o) => o.sequence < op.sequence && o.status !== 'done')
+  if (previous && (await loadSettings(deps.t.settings)).enforceSequence) throw new DomainError(`Önce "${previous.name}" operasyonu bitmeli.`)
+}
 
 export function shopfloorCommandHandlers(deps: ProductionDeps) {
   async function pick(input: OperationRef): Promise<{ wo: WorkOrderRow; op: WoOperationRow; all: WoOperationRow[] }> {
@@ -89,12 +96,8 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
     const all = await operationsOf(deps, wo.id)
     const op = all.find((o) => o.id === input.operationId)
     if (!op) throw new NotFoundError('Operasyon bulunamadı.')
+    if (isSubcontract(op)) throw new DomainError(`"${op.name}" fason operasyondur; iş emrinin Fason bölümünden gönderilir ve teslim alınır.`)
     return { wo, op, all }
-  }
-  /** Sıra zorunluysa önceki operasyonlar bitmiş olmalı (iş kuralı 6). */
-  async function assertTurn(op: WoOperationRow, all: readonly WoOperationRow[]) {
-    const previous = all.find((o) => o.sequence < op.sequence && o.status !== 'done')
-    if (previous && (await loadSettings(deps.t.settings)).enforceSequence) throw new DomainError(`Önce "${previous.name}" operasyonu bitmeli.`)
   }
   const operation = <I extends OperationRef>(
     command: CommandHandlerRegistration<I, WorkOrderDto>['command'],
@@ -119,7 +122,7 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
 
   const startOp = operation<OperationRef>(StartOperation, () => ({}), async (ctx, input, { op, all }) => {
     if (op.status === 'in_progress' || op.status === 'done') throw new DomainError(`"${op.name}" operasyonu başlatılamaz (şu an: ${LABELS[op.status]}).`)
-    await assertTurn(op, all)
+    await assertTurn(deps, op, all)
     const now = ctx.now().toISOString()
     await deps.t.woOperations.update({ id: op.id }, { status: 'in_progress', started_at: op.started_at ?? now, running_since: now, operator_user_id: ctx.principal?.userId ?? null, operator_id: input.operatorId ?? null })
   })
@@ -138,7 +141,7 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
     },
     async (ctx, input, { wo, op, all }) => {
       if (op.status !== 'in_progress' && op.status !== 'paused') throw new DomainError(`"${op.name}" operasyonu bitirilemez (şu an: ${LABELS[op.status]}).`)
-      await assertTurn(op, all)
+      await assertTurn(deps, op, all)
       const done = parse(input.qtyDone ?? wo.qty_planned, QTY)
       const scrap = parse(input.qtyScrap ?? '0', QTY)
       const { overTolerance } = await loadSettings(deps.t.settings)
@@ -199,6 +202,8 @@ export function shopfloorCommandHandlers(deps: ProductionDeps) {
             qty_reserved: format(0n, QTY),
             qty_consumed: format(0n, QTY),
             value_consumed: format(0n, VALUE),
+            qty_shipping: format(0n, QTY),
+            qty_at_vendor: format(0n, QTY),
           } satisfies WoMaterialRow
           rows.push(row)
           await deps.t.woMaterials.insert(row)

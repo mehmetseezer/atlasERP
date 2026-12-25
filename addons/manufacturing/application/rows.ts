@@ -78,6 +78,7 @@ export type WorkOrderRow = {
   material_cost: string | null
   operation_cost: string | null
   overhead_cost: string | null
+  subcontract_cost: string | null
   status: string
   version: number
   created_at: string

@@ -214,6 +214,7 @@ export async function openWorkOrder(deps: ProductionDeps, ctx: HandlerContext, g
     material_cost: null,
     operation_cost: null,
     overhead_cost: null,
+    subcontract_cost: null,
     status: WorkOrderMachine.initial,
     version: 1,
     created_at: now,

@@ -79,7 +79,7 @@ export const consumeCommand: ReadShopfloorCommand = (ctx) => {
 }
 
 /** İş emri ekranından gelen işlem; hata aynı ekranda, girilen değerlerle birlikte gösterilir. */
-const onWorkOrder = (read: ReadShopfloorCommand) => async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+export const onWorkOrder = (read: ReadShopfloorCommand) => async (ctx: HttpRequestContext): Promise<HttpResponse> => {
   const id = ctx.params.id!
   const command = read(ctx)
   try {

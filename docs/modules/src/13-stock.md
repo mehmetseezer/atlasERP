@@ -98,16 +98,19 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
 | Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
 | Komut | `ConsumeMaterials(workOrder, lines)`, `ReceiveProduction(workOrder, lines)` | manufacturing |
+| Komut | `ShipToSubcontractor(source, reservedFor, partner, lines)`, `ReturnFromSubcontractor(source, lines)`, `RequestSubcontractService(source, serviceVariant, qty, qtyReceived)` | manufacturing; fason (ADR-0019). `ConsumeMaterials` fasoncu verilince onun lokasyonundan düşer |
 | Komut | `AdjustReceiptCost(receiptLineId, newUnitCost, reason)` | purchase; fatura fiyat farkı |
 | Komut | `MoveToQuarantine(lines, reason)`, `ReleaseFromQuarantine(lines)`, `ScrapStock(lines, reason)` | quality, maintenance |
 | Sorgu | `GetAvailability(variantId, warehouseId?, date?)` | Eldeki, rezerve, kullanılabilir, gelecek |
 | Sorgu | `GetLots(variantId, warehouseId)` | Lot/seri ve SKT |
 | Sorgu | `GetTransfer(id)`, `ListTransfersBySource(source)` | Kaynak belgeden sevk durumunu görmek için |
+| Sorgu | `GetSubcontractMaterials(source)`, `GetSubcontractServices(sourceIds, rates)` | Fasoncuya giden malzeme; hizmet siparişi ve fiyatı (purchase `stock.subcontract-service` ile verir) |
 | Sorgu | `GetUnitCost(variantId, warehouseId?)` | Ortalama veya standart maliyet (`product.cost.read` gerekir) |
 | Olay | `stock.delivery-done.v1` | transfer, kaynak, satır bazında sevk edilen miktar, lot/seri, araç ve sürücü bilgisi |
 | Olay | `stock.receipt-done.v1` | transfer, kaynak, satır bazında kabul miktarı, lot |
 | Olay | `stock.return-received.v1` | müşteri iadesi girişi |
 | Olay | `stock.transfer-cancelled.v1` | kaynak |
+| Olay | `stock.subcontract-changed.v1` | fason hizmet ihtiyacının toplam durumu: fasoncu, hizmet, miktar, teslim alınan, iptal |
 | Olay | `stock.valuation-posted.v1` | değerleme kayıtları (hesap rolü, tutar) |
 | Olay | `stock.reorder-suggested.v1` | varyant, depo, miktar, rota |
 | Olay | `stock.delivery-requested.v1` | sevk emri oluştu (quality çıkış kontrolü için) |

@@ -18,6 +18,7 @@ import type { ProductInfo, ProductionDeps } from './ports.ts'
 import type { WoMaterialRow, WoOperationRow } from './production-rows.ts'
 import { OPEN, materialsOf, missingOf, operationsOf, planOf, workedMinutes } from './production.ts'
 import { loadSettings } from './settings.ts'
+import { isSubcontract, serviceCost } from './subcontract-rules.ts'
 import { toWorkOrder, type WorkOrderRow } from './work-order.ts'
 
 const READ = { permission: 'manufacturing.work-order.read' } as const
@@ -25,19 +26,21 @@ const READ = { permission: 'manufacturing.work-order.read' } as const
 function costOf(wo: WorkOrderRow, materials: readonly WoMaterialRow[], operations: readonly WoOperationRow[], now: string): WorkOrderCostDto {
   const final = wo.material_cost !== null
   const cost = final
-    ? { material: parse(wo.material_cost ?? '0', VALUE), operation: parse(wo.operation_cost ?? '0', VALUE), overhead: parse(wo.overhead_cost ?? '0', VALUE) }
+    ? { material: parse(wo.material_cost ?? '0', VALUE), operation: parse(wo.operation_cost ?? '0', VALUE), overhead: parse(wo.overhead_cost ?? '0', VALUE), subcontract: parse(wo.subcontract_cost ?? '0', VALUE) }
     : costParts(
         materials.reduce((sum, m) => sum + parse(m.value_consumed, VALUE), 0n),
         operations.reduce((sum, o) => sum + operationCost(workedMinutes(o, now), o.cost_per_hour), 0n),
-        wo.overhead_rate
+        wo.overhead_rate,
+        operations.reduce((sum, o) => sum + serviceCost(o.qty_done, o.service_unit_cost), 0n)
       )
-  const total = cost.material + cost.operation + cost.overhead
+  const total = cost.material + cost.operation + cost.overhead + cost.subcontract
   const produced = parse(wo.qty_produced ?? '0', QTY)
   return {
     standardUnitCost: wo.standard_unit_cost ?? '0.0000',
     materialCost: format(cost.material, VALUE),
     operationCost: format(cost.operation, VALUE),
     overheadCost: format(cost.overhead, VALUE),
+    subcontractCost: format(cost.subcontract, VALUE),
     totalCost: format(total, VALUE),
     actualUnitCost: final && produced > 0n ? format(unitCostOf(total, produced), COST) : null,
     final,
@@ -70,6 +73,8 @@ export function productionQueryHandlers(deps: ProductionDeps) {
         reserved: format(0n, QTY),
         consumed: format(0n, QTY),
         missing: format(0n, QTY),
+        shipping: format(0n, QTY),
+        atVendor: format(0n, QTY),
       }))
     } catch (error) {
       // Reçetenin sorunu serbest bırakırken bildirilir; kayıt yine açılmalı.
@@ -101,6 +106,9 @@ export function productionQueryHandlers(deps: ProductionDeps) {
         named(wo.variant_id),
       ])
       const planned = wo.status === 'planned'
+      const outside = operations.filter(isSubcontract).map((o) => o.id)
+      // Sipariş numarası ek bilgidir; stok izni olmayan kullanıcıda boş kalır.
+      const serviceOrders = new Map(outside.length && (await ctx.can('stock.production.post')) ? (await deps.stock.services(outside, [])).orders.map((o) => [o.sourceId, o.orderNo]) : [])
       const names = new Map(await Promise.all([...new Set(rows.map((m) => m.variant_id))].map(async (id) => [id, await named(id)] as const)))
       const closed = wo.status === 'done' || wo.status === 'cancelled'
       return {
@@ -122,6 +130,8 @@ export function productionQueryHandlers(deps: ProductionDeps) {
               reserved: m.qty_reserved,
               consumed: m.qty_consumed,
               missing: format(closed ? 0n : missingOf(m), QTY),
+              shipping: m.qty_shipping,
+              atVendor: m.qty_at_vendor,
             })),
         operations: operations.map((o) => {
           const center = centers.find((w) => w.id === o.workcenter_id)
@@ -138,6 +148,7 @@ export function productionQueryHandlers(deps: ProductionDeps) {
             actualMinutes: format(workedMinutes(o, now), MINUTES),
             qtyDone: o.qty_done,
             qtyScrap: o.qty_scrap,
+            subcontract: isSubcontract(o) ? { sent: o.started_at !== null, serviceOrderNo: serviceOrders.get(o.id) ?? '' } : null,
             operatorName: operators.find((x) => x.id === o.operator_id)?.name ?? '',
           }
         }),

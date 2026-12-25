@@ -37,6 +37,9 @@ export interface WorkOrderMaterialDto {
   readonly consumed: string
   /** Rezerve edilemeyen miktar; stok tutulmayan malzemede sıfır */
   readonly missing: string
+  /** Fasona sevk emrinde ve fasoncuda duran */
+  readonly shipping: string
+  readonly atVendor: string
 }
 export interface WorkOrderOperationDto {
   readonly id: string
@@ -54,6 +57,8 @@ export interface WorkOrderOperationDto {
   readonly qtyScrap: string
   /** Atölye ekranında kartıyla tanınan operatör; yoksa boş */
   readonly operatorName: string
+  /** Fason değilse null */
+  readonly subcontract: { readonly sent: boolean; readonly serviceOrderNo: string } | null
 }
 export interface WorkOrderReportEntryDto {
   readonly date: string
@@ -69,6 +74,7 @@ export interface WorkOrderCostDto {
   readonly materialCost: string
   readonly operationCost: string
   readonly overheadCost: string
+  readonly subcontractCost: string
   readonly totalCost: string
   /** Üretilen miktar yoksa null */
   readonly actualUnitCost: string | null

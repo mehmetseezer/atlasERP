@@ -19,7 +19,7 @@
       @each(o in production.operations)
         <tr data-testid="operation-{{ o.sequence }}">
           <td class="ax-num">{{ o.sequence }}</td>
-          <td>{{ o.name }}{{ o.qualityCheck ? ' (kalite kontrollü)' : '' }}</td>
+          <td>{{ o.name }}{{ o.qualityCheck ? ' (kalite kontrollü)' : '' }}{{ o.subcontract ? ' (fason)' : '' }}</td>
           <td>
             {{ o.workcenterName }}
             @if(o.workcenterStopped && o.status !== 'done')
@@ -62,6 +62,42 @@
   @end
 @end
 
+@each(s in production.subcontracts)
+  @component('ui::components/accordion', { title: 'Fason: ' + s.title, open: true })
+    @!component('ui::components/kv_list', { items: s.items })
+    @if(s.hint && s.canSend)
+      <p class="ax-muted" style="margin: 12px 0 0">{{ s.hint }}</p>
+    @end
+    @if(s.canSend || s.canReceive || s.canTakeBack)
+      <form method="POST" action="{{ production.links.subcontract }}" data-turbo="false" style="margin-top: 12px">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        <input type="hidden" name="operationId" value="{{ s.id }}" />
+        @if(s.canReceive)
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Teslim alma' })
+              @!component('ui::components/input', { name: 'qtyDone', id: 'qtyDone-' + s.id, label: 'Sağlam miktar', value: s.rest, inputmode: 'decimal', hint: 'Fasoncudaki malzeme reçeteye göre tüketilir.' })
+              @!component('ui::components/input', { name: 'qtyScrap', id: 'qtyScrap-' + s.id, label: 'Fire', value: '', inputmode: 'decimal' })
+              <label class="ax-check"><input type="checkbox" name="last" value="true" /> Son teslimat (kalan miktar gelmeyecek)</label>
+            @end
+          </div>
+        @end
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px">
+          @if(s.canReceive)
+            @!component('ui::components/button', { type: 'submit', icon: 'ti ti-package', text: 'Fasondan teslim al', attributes: { name: 'action', value: 'receive' } })
+          @end
+          @if(s.canSend)
+            @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-truck-delivery', text: 'Fasona gönder', attributes: { name: 'action', value: 'send' } })
+          @end
+          @if(s.canTakeBack)
+            @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-arrow-back-up', text: 'Kalan malzemeyi geri al', attributes: { name: 'action', value: 'take-back' } })
+          @end
+        </div>
+      </form>
+    @end
+  @end
+@end
+
 @component('ui::components/accordion', { title: production.preview ? 'Gerekecek malzemeler' : 'Malzemeler', open: true, summary: production.missing ? [{ label: 'Eksik', value: production.missing + ' malzeme' }] : [] })
   @if(production.materials.length)
     <form id="consume-form" method="POST" action="{{ production.links.consume }}" data-turbo="false">
@@ -75,6 +111,9 @@
           <th scope="col" class="ax-num">Gereken</th>
           @if(!production.preview)
             <th scope="col" class="ax-num">Rezerve</th>
+            @if(production.outside)
+              <th scope="col" class="ax-num">Fasonda</th>
+            @end
             <th scope="col" class="ax-num">Tüketilen</th>
             <th scope="col" class="ax-num">Eksik</th>
           @end
@@ -90,6 +129,9 @@
             <td class="ax-num">{{ m.required }}</td>
             @if(!production.preview)
               <td class="ax-num">{{ m.reserved }}</td>
+              @if(production.outside)
+                <td class="ax-num">{{ m.outside }}</td>
+              @end
               <td class="ax-num">{{ m.consumed }}</td>
               <td class="ax-num">
                 @if(m.missing)

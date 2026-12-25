@@ -139,6 +139,15 @@ describe('Planlama tahtası ve atölye ekranı', () => {
       expect(b.holidaysKnown).toBe(true)
     })
 
+    it('arızalı iş merkezinin operasyonları tahtada uyarı alır (kabul 7)', async () => {
+      const one = await center({ downReason: 'Motor arızası' })
+      const { variantId } = await made('Sehpa', [step(1, 'Montaj', one.id, '10')])
+      const wo = await open(variantId, '1', { plannedStart: MONDAY })
+      expect((await placed(wo.id))[0]!.warnings).not.toContain('stopped')
+      await run('down-workcenter', { id: one.id, version: one.version })
+      expect((await placed(wo.id))[0]!.warnings).toContain('stopped')
+    })
+
     it('tahtada seçilen iş merkezi serbest bırakınca uygulanır, başlayan operasyon taşınmaz', async () => {
       const [a, b] = [await center(), await center({ efficiency: '50' })]
       const { variantId, part } = await made('Kapı', [step(1, 'Zımpara', a.id, '10')])

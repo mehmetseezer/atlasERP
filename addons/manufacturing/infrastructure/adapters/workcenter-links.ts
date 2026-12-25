@@ -6,6 +6,6 @@ import type { WorkcenterLinks } from '../../application/workcenter-links.ts'
 export const workcenterLinks = (bus: () => QueryBus): WorkcenterLinks => ({
   choices: {
     contactsPartner: async () =>
-      (await bus().ask(ContactsListPartners, {})).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id })),
+      (await bus().ask(ContactsListPartners, { role: 'supplier' })).map((d) => ({ value: d.id, label: [d.code, d.name].filter(Boolean).join(' · ') || d.id })),
   },
 })

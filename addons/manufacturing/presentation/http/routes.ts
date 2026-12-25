@@ -17,6 +17,7 @@ import * as workOrderBoard from './controllers/work-order-board.controller.ts'
 import * as workOrderCalendar from './controllers/work-order-calendar.controller.ts'
 import * as planningBoard from './controllers/planning-board.controller.ts'
 import * as shopfloor from './controllers/shopfloor.controller.ts'
+import * as subcontract from './controllers/subcontract.controller.ts'
 import * as terminal from './controllers/shopfloor-terminal.controller.ts'
 import { GetPlanningRule } from '../../contracts/planning-rule.ts'
 import * as planningRule from './controllers/planning-rule.controller.ts'
@@ -39,6 +40,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'work-orders.index': { mine: true, open: true },
   'planning-rules.index': { mine: true },
   'forecasts.index': { mine: true },
+  'subcontract-jobs.index': {},
   'mrp-runs.index': {},
   'mrp-suggestions.index': {},
   'operators.index': { mine: true },
@@ -121,6 +123,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/work-orders/:id/consume', 'work-orders.consume', p('manufacturing.shopfloor.operate'), shopfloor.consume],
     ['POST', '/work-orders/:id/report-output', 'work-orders.report-output', p('manufacturing.shopfloor.operate'), shopfloor.reportOutput],
     ['POST', '/work-orders/:id/reserve', 'work-orders.reserve', p('manufacturing.shopfloor.operate'), shopfloor.reserve],
+    ['POST', '/work-orders/:id/subcontract', 'work-orders.subcontract', p('manufacturing.subcontract.manage'), subcontract.act],
+    ['GET', '/subcontract-jobs', 'subcontract-jobs.index', p('manufacturing.work-order.read'), subcontract.index],
     ['GET', '/shopfloor', 'shopfloor.show', p('manufacturing.shopfloor.operate'), terminal.list],
     ['POST', '/shopfloor/scan', 'shopfloor.scan', p('manufacturing.shopfloor.operate'), terminal.scan],
     ['GET', '/shopfloor/:id', 'shopfloor.job', p('manufacturing.shopfloor.operate'), terminal.job],

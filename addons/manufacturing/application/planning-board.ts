@@ -25,17 +25,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const DEFAULT_DAYS = 14
 const MAX_DAYS = 42
 
-export type OpPlanRow = {
-  id: string
-  company_id: string
-  work_order_id: string
-  sequence: number
-  start_date: string | null
-  workcenter_id: string | null
-}
-
 /** Planlanan iş emrinde rota adımı, serbest iş emrinde operasyon satırı */
-type Step = Pick<WoOperationRow, 'sequence' | 'name' | 'workcenter_id' | 'setup_minutes' | 'run_minutes' | 'efficiency' | 'duration_minutes' | 'running_since'> & { status: OperationStatus }
+type Step = Pick<WoOperationRow, 'sequence' | 'name' | 'workcenter_id' | 'setup_minutes' | 'run_minutes' | 'efficiency' | 'duration_minutes' | 'running_since' | 'started_at'> & { status: OperationStatus }
 
 const NOT_STARTED: ReadonlySet<string> = new Set(['pending', 'ready'])
 const isStopped = (center: WorkcenterRow) => center.status === 'down' || center.status === 'maintenance'
@@ -83,7 +74,7 @@ export function planningBoardQueryHandlers(deps: ProductionDeps) {
                 .filter((l) => l.routing_id === o.routing_id)
                 .map((l) => {
                   const center = centerOf.get(own.get(l.sequence)?.workcenter_id ?? l.workcenter_id)!
-                  return { sequence: l.sequence, name: l.name, workcenter_id: center.id, setup_minutes: l.setup_minutes, run_minutes: l.run_minutes, efficiency: center.efficiency, duration_minutes: '0', running_since: null, status: 'pending' }
+                  return { sequence: l.sequence, name: l.name, workcenter_id: center.id, setup_minutes: l.setup_minutes, run_minutes: l.run_minutes, efficiency: center.efficiency, duration_minutes: '0', running_since: null, started_at: null, status: 'pending' }
                 })
             : operations.filter((op) => op.work_order_id === o.id && op.status !== 'done').map((op) => ({ ...op, status: op.status as OperationStatus }))
         if (!steps.length) continue
@@ -98,7 +89,7 @@ export function planningBoardQueryHandlers(deps: ProductionDeps) {
               sequence: s.sequence,
               minutes: remainingMinutes(planOf(s, parse(o.qty_planned, QTY)), workedMinutes(s, now)),
               capacity: (date) => dayCapacity({ capacity: parse(center.capacity_hours, MINUTES) * 60n, week: center.work_week as WorkWeek }, date, holidays.days),
-              ...(center.supplier_id ? { leadDays: center.lead_days ?? 0 } : {}),
+              ...(center.supplier_id ? { leadDays: Math.max(0, (center.lead_days ?? 0) - (s.started_at ? toDay(today) - toDay(localDate(new Date(s.started_at))) : 0)) } : {}),
               ...(pin && NOT_STARTED.has(s.status) ? { pinned: pin } : {}),
             }
           }),
@@ -194,6 +185,7 @@ export function planningBoardCommandHandlers(deps: ProductionDeps) {
       const from = op ? op.workcenter_id : (plan?.workcenter_id ?? step.workcenter_id)
       let center = from
       if (input.workcenterId && input.workcenterId !== from) {
+        if (op?.supplier_id) throw new DomainError('Serbest bırakılmış fason operasyonun fasoncusu değişmez; hizmet siparişi ona açıldı.')
         const [old, next] = [await t.workcenters.findOne({ id: from }), await t.workcenters.findOne({ id: input.workcenterId })]
         if (!next || next.status === 'closed') throw new ValidationError('İş merkezi bulunamadı ya da kullanım dışı.', [])
         if (old?.supplier_id || next.supplier_id) throw new DomainError('Fason operasyon ile iç operasyon arasında geçiş tahtadan yapılamaz; rotayı değiştirin.')

@@ -88,7 +88,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 | `stock` | base, product | contacts | yok | yok |
 | `finance` | base, contacts | product | yok | yok |
 | `sales` | base, contacts, product | stock, finance | stock, finance | stock.delivery-done, stock.return-received, finance.invoice-posted, finance.invoice-cancelled |
-| `purchase` | base, contacts, product | stock, finance | stock, finance | stock.receipt-done, finance.invoice-posted, finance.invoice-cancelled |
+| `purchase` | base, contacts, product | stock, finance | stock, finance | stock.receipt-done, stock.subcontract-changed, finance.invoice-posted, finance.invoice-cancelled |
 | `accounting` | base, finance | stock, assets, payroll | yok | finance.\*-posted, finance.\*-cancelled, stock.valuation-posted, assets.depreciation-posted, assets.disposed, payroll.payroll-posted |
 | `edocument` | base, contacts, finance | stock | finance, stock (gelen kutusundan dönüştürme) | finance.invoice-posted, finance.invoice-cancelled, stock.delivery-done |
 | `crm` | base, contacts | product, sales | sales | sales.quotation-sent, sales.quotation-won, sales.quotation-lost, sales.order-confirmed |
@@ -97,7 +97,7 @@ Aşağıdaki yetenekler modül değildir; Core veya `base` tarafından sağlanı
 | `payroll` | base, hr | finance | finance | hr.employee-hired, hr.employee-terminated, hr.leave-approved |
 | `project` | base, contacts | hr, sales, finance | finance | sales.order-confirmed, hr.leave-approved, finance.invoice-cancelled |
 | `helpdesk` | base, contacts | hr, sales, project | project | sales.order-confirmed |
-| `manufacturing` | base, product, stock | sales | stock | stock.receipt-done, sales.order-confirmed |
+| `manufacturing` | base, contacts, product, stock | sales, hr | stock | stock.receipt-done, stock.delivery-done, stock.transfer-cancelled, sales.order-confirmed, sales.order-cancelled |
 | `maintenance` | base | stock, assets, manufacturing | stock, manufacturing | manufacturing.workcenter-down |
 | `quality` | base, product | stock, purchase, manufacturing | stock | stock.receipt-done, manufacturing.operation-done, stock.delivery-requested |
 | `fleet` | base | hr, assets, finance | finance | yok |

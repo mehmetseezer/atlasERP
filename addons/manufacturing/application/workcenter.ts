@@ -145,7 +145,7 @@ async function assertRefs(refs: WorkcenterRefs, input: WorkcenterInput, before?:
       if (error instanceof NotFoundError) return undefined
       throw error
     })
-    if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
+    if (!found) issues.push({ path, message: 'tedarikçi rolünde bir cari seçin' })
   }
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
 }

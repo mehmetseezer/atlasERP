@@ -33,8 +33,8 @@
           @!component('ui::components/input', { name: 'efficiency', label: 'Verimlilik (%)', value: values.efficiency, error: err('efficiency'), required: true, inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'costPerHour', label: 'Saat maliyeti', value: values.costPerHour, error: err('costPerHour'), required: true, inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/select', { name: 'workWeek', label: 'Çalışma haftası', value: values.workWeek, error: err('workWeek'), required: true, options: options.workWeek, disabled: !editable })
-          @!component('ui::components/select', { name: 'supplierId', label: 'Fasoncu', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'leadDays', label: 'Fason süresi (gün)', value: values.leadDays, error: err('leadDays'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'supplierId', label: 'Fasoncu', value: values.supplierId, error: err('supplierId'), options: options.supplierId, searchable: true, hint: 'Seçilirse bu iş merkezinin operasyonları fason yapılır; maliyet hizmet siparişinden gelir.', disabled: !editable })
+          @!component('ui::components/input', { name: 'leadDays', label: 'Fason süresi (gün)', value: values.leadDays, error: err('leadDays'), type: 'number', step: '1', min: '0', hint: 'Malzemenin gidip işin dönmesi, takvim günü.', readonly: !editable })
           @!component('ui::components/input', { name: 'downReason', label: 'Arıza nedeni', value: values.downReason, error: err('downReason'), readonly: !editable })
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
