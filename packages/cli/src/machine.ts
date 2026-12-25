@@ -62,6 +62,8 @@ export interface MachineTransition {
   /** Düğme çalışmadan önce dolu olması gereken alanlar */
   readonly requireFields?: readonly string[]
   readonly ask?: readonly AskInput[]
+  /** Listede seçilen kayıtlarda da çalışır (ADR-0023) */
+  readonly bulk?: boolean
   /** Eşleşen onay kuralı varsa kayıt önce onaya gider (base onay motoru) */
   readonly approval?: ApprovalInput
   /** Düğme başka modülün komutunu da çalıştırır (access.ts) */
@@ -111,7 +113,7 @@ export function buildMachine(
   if (st.some((s) => s.id === APPROVAL_PENDING && s.editable)) throw new FieldSpecError('onay bekleyen kayıt düzenlenemez')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const { id, label, from, to, group, requireLines, requireFields, ask, approval, call } of transitions) {
+  for (const { id, label, from, to, group, requireLines, requireFields, ask, bulk, approval, call } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
@@ -133,6 +135,7 @@ export function buildMachine(
       ...(requireLines ? { requireLines } : {}),
       ...(requireFields?.length ? { requireFields: [...new Set(requireFields)] } : {}),
       ...(ask?.length ? { ask: ask.map((a) => ({ field: a.field, ...(a.required ? { required: true } : {}) })) } : {}),
+      ...(bulk ? { bulk: true } : {}),
       ...(approval ? { approval } : {}),
       ...(call ? { call } : {}),
     })

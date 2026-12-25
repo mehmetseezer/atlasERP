@@ -50,7 +50,7 @@
           @end
           <td class="ax-builder__moves">
             @if(kind === 'entity' && table.rows === 'fields')
-              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': "f.type !== 'number' && f.type !== 'code'", ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: salt okunur, sınır, koşullu görünürlük' } })
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': "f.type !== 'number' && f.type !== 'code'", ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: salt okunur, sınır, izne bağlı, koşullu görünürlük' } })
             @else
               @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': 'isNumeric(f)', ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: en az ve en çok değer' } })
             @end

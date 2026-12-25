@@ -14,7 +14,7 @@ export {
   type Seed,
 } from './definition.ts'
 export { parseFields, FieldSpecError, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
-export { type FeaturesInput } from './features.ts'
+export { teamChoices, type FeaturesInput, type TeamChoice } from './features.ts'
 export { NOT_IN_LINES } from './lines.ts'
 export { type RelationChoice } from './relations.ts'
 export { makePageFrom, pageSources, resolvePageInput, updatePageFrom } from './generators/page.ts'

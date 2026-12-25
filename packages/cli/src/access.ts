@@ -13,7 +13,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { leavesOf, readContracts, type Contracts, type Leaf, type Member, type Shape } from './contracts.ts'
-import { checkLabel, FieldSpecError, refuseSecret, valueProblem, type Field } from './fields.ts'
+import { checkLabel, FieldSpecError, openFields, refuseGuarded, refuseSecret, valueProblem, type Field } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { ApprovalInput, Machine } from './machine.ts'
 import { KEBAB, q } from './naming.ts'
@@ -307,6 +307,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     const at = `bağlı bilgi "${l.field}.${l.source}"`
     checkLabel(at, l.label)
     const field = fieldOf(at, l.field)
+    refuseGuarded(at, field)
     const relation = t.relations[l.field]
     if (!relation) throw new FieldSpecError(`${at}: "${l.field}" kayıt bağlantısı değil`)
     if (!relation.getQuery) throw new FieldSpecError(`${at}: ${relation.key} için kimlikle çalışan kayıt sorgusu yok`)
@@ -335,7 +336,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     if (!s.approval) return []
     const at = `"${s.id}" onayı`
     const { amount, currency = 'TRY' } = s.approval
-    const money = [...t.fields.filter((f) => f.type === 'money').map((f) => f.name), ...(t.lines?.totals ?? []).filter((x) => x.type === 'money').map((x) => x.name)]
+    const money = [...openFields(t.fields).filter((f) => f.type === 'money').map((f) => f.name), ...(t.lines?.totals ?? []).filter((x) => x.type === 'money').map((x) => x.name)]
     if (amount !== undefined && !money.includes(amount))
       throw new FieldSpecError(`${at}: "${amount}" bir tutar alanı ya da tutar toplamı değil`)
     if (!/^[A-Z]{3}$/.test(currency)) throw new FieldSpecError(`${at}: para birimi üç büyük harf olmalı (örnek: TRY)`)
@@ -347,7 +348,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
   const calls = steps.flatMap((s): Call[] => {
     if (!s.call) return []
     const at = `"${s.id}" düğmesinin komutu`
-    for (const raw of Object.values(s.call.input)) refuseSecret(at, t.fields.find((f) => raw === `$${f.name}`))
+    for (const raw of Object.values(s.call.input)) refuseGuarded(at, t.fields.find((f) => raw === `$${f.name}`))
     const { module, contracts } = contractsOf(at, s.call.command)
     const command = contracts.commands.find((c) => c.name === s.call!.command)
     if (!command) throw new FieldSpecError(`${at}: ${module} modülünün contracts klasöründe "${s.call.command}" komutu yok`)

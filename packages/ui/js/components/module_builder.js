@@ -7,6 +7,7 @@ import { accessMethods, accessState } from './module_builder_access.js'
 import { featureMethods, featureState } from './module_builder_features.js'
 import { reportMethods, reportState } from './module_builder_reports.js'
 import { fieldRules, ruleMethods } from './module_builder_rules.js'
+import { guardState, sharingMethods, sharingState } from './module_builder_sharing.js'
 import { withSaving } from './module_builder_save.js'
 
 const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
@@ -54,6 +55,7 @@ function fieldFrom(input, existing = false) {
     /** Bağlı kayıttan gelen değer: bağlantı alanının anahtarı ve oradaki alan */
     copy: { on: false, field: '', source: '' },
     ...fieldRules(input),
+    ...guardState(input, existing),
     backfill: '',
   }
 }
@@ -70,6 +72,8 @@ export function registerModuleBuilder(Alpine) {
     ...featureState(),
     ...featureMethods,
     ...ruleMethods,
+    ...sharingState(),
+    ...sharingMethods,
     kind: 'entity',
     mode: 'create',
     module: '',
@@ -103,6 +107,7 @@ export function registerModuleBuilder(Alpine) {
       this.lineTypes = s.lineTypes || []
       this.relations = s.relations || []
       if (s.contracts) this.contracts = s.contracts
+      this.entities = s.entities || []
       this.head.iconShape = s.iconShape || ''
       this.head.iconColor = s.iconColor || ''
       const d = s.definition
@@ -128,6 +133,7 @@ export function registerModuleBuilder(Alpine) {
         to: stateKey(t.to),
         group: t.group || '',
         requireLines: Boolean(t.requireLines),
+        bulk: Boolean(t.bulk),
         requires: (t.requireFields || []).map((name) => this.fieldKey(name)).filter(Boolean),
         requiring: Boolean(t.requireFields?.length),
         ...this.asksFrom(t),
@@ -138,6 +144,7 @@ export function registerModuleBuilder(Alpine) {
         this.loadAccess(d)
         this.loadFeatures(d)
         this.loadRules(d)
+        this.loadSharing(d)
         this.loadReports(d)
       }
       this.seeds = (d.seeds || []).map((seed) => ({
@@ -198,7 +205,7 @@ export function registerModuleBuilder(Alpine) {
       f.default = ''
       f.backfill = ''
       f.copy = { on: false, field: '', source: '' }
-      Object.assign(f, fieldRules(), { more: f.more })
+      Object.assign(f, fieldRules(), guardState(), { more: f.more })
       // Koşul yalnızca seçim listesine ve evet/hayır alanına bakar.
       for (const x of this.fields) if (x.show.by === f.key) this.conditionChanged(x)
       if (f.type === 'select' && !f.options.length) {
@@ -285,7 +292,7 @@ export function registerModuleBuilder(Alpine) {
         { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı', editable: false, tone: 'success', aside: false },
       ]
       this.transitions = [
-        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() },
+        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() },
       ]
     },
     addState() {
@@ -299,10 +306,10 @@ export function registerModuleBuilder(Alpine) {
       }
     },
     addTransition() {
-      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() })
+      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() })
     },
     get seedFields() {
-      return this.fields.filter((f) => !['relation', 'number', 'secret'].includes(f.type) && !f.readOnly)
+      return this.fields.filter((f) => !['relation', 'number', 'secret'].includes(f.type) && !f.readOnly && this.isOpen(f))
     },
     get canSeed() {
       return this.fields.some((f) => f.type === 'code' && f.required)
@@ -372,7 +379,7 @@ export function registerModuleBuilder(Alpine) {
               states: this.states.map((s, i) => ({ id: s.id.trim(), ...compact({ label: s.label.trim(), editable: i > 0 && Boolean(s.editable), tone: s.tone, aside: i > 0 && Boolean(s.aside) }) })),
               transitions: this.transitions.map((t) => ({
                 id: t.id.trim(),
-                ...compact({ label: t.label.trim(), group: t.group.trim(), requireLines: this.hasLines && t.requireLines }),
+                ...compact({ label: t.label.trim(), group: t.group.trim(), requireLines: this.hasLines && t.requireLines, bulk: t.bulk }),
                 from: t.from.map(idOf),
                 to: idOf(t.to),
                 ...this.requiresPayload(t),
@@ -383,6 +390,7 @@ export function registerModuleBuilder(Alpine) {
           : {}),
         ...this.accessPayload(),
         ...this.featuresPayload(),
+        ...this.sharingPayload(),
         ...this.reportsPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }
@@ -391,7 +399,7 @@ export function registerModuleBuilder(Alpine) {
     },
     /** Düğmeden önce dolu olması istenebilen alanlar; evet/hayır her zaman doludur. */
     get requirable() {
-      return this.fields.filter((f) => f.name && !f.required && f.type !== 'bool' && !f.show.on)
+      return this.fields.filter((f) => f.name && !f.required && f.type !== 'bool' && !f.show.on && this.isOpen(f))
     },
     requiresPayload(t) {
       const names = this.requirable.filter((f) => t.requiring && t.requires.includes(f.key)).map((f) => f.name.trim())

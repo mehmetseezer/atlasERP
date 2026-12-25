@@ -6,13 +6,14 @@
   Slots: her kutu kimliği için aynı adlı slot (örn. @slot('codes')).
   Kayıt sayfasında (host `recordPanel` paylaşır) bölme Bilgi, Etkinlik ve Ekler sekmelerine ayrılır
   (Modül Kitapçığı 02, "Kurallar" 5); kutular Bilgi sekmesinde kalır, "Kayıt bilgisi" kutusu yoksa eklenir.
+  Kayıt türü yazışma bildirmişse (`recordPanel.messages`) "Yazışma" sekmesi de gelir (ADR-0024).
   Kutu içeriği için: kv_list, timeline, <div class="ax-factbox__text">…</div>, <a class="ax-factbox__link">.
 --}}
 @let(record = recordPanel || null)
 @let(given = $props.get('boxes') || [])
 @let(boxes = record && !given.some((b) => b.id === 'record') ? [...given, { id: 'record', title: 'Kayıt bilgisi', frame: true }] : given)
 @let(label = $props.get('label') || 'İlgili bilgiler')
-@let(tabs = [{ id: 'info', label: 'Bilgi' }, { id: 'activity', label: 'Etkinlik' }, { id: 'files', label: 'Ekler' }])
+@let(tabs = [{ id: 'info', label: 'Bilgi' }, { id: 'activity', label: 'Etkinlik' }, ...(record && record.messages ? [{ id: 'messages', label: 'Yazışma' }] : []), { id: 'files', label: 'Ekler' }])
 @let(tab = record && tabs.some((t) => t.id === record.tab) ? record.tab : 'info')
 <aside class="ax-factpane" aria-label="{{ label }}"
   x-data="{ tab: '{{ tab }}', collapsed: localStorage.getItem('atlas.factpane.collapsed') === '1', toggle() { this.collapsed = !this.collapsed; localStorage.setItem('atlas.factpane.collapsed', this.collapsed ? '1' : '0') } }"

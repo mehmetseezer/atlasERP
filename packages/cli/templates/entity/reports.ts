@@ -5,12 +5,18 @@
 import { q } from '../../src/naming.ts'
 import { CREATED, type Dimension, type Report } from '../../src/reports.ts'
 import {
+  hasGuarded,
   machineName,
+  mapShown,
   relationName,
   selectOptions,
+  shownName,
   totalsOf,
+  teamsImport,
+  teamsParam,
   visibleName,
   visibleRows,
+  withheldName,
   type EntityContext,
 } from './context.ts'
 import { choicesQuery } from './access.ts'
@@ -108,6 +114,7 @@ export function reportApplication(c: EntityContext): string {
   const created = reports.some((r) => r.date.name === CREATED)
   const rows = (where: string) => (totals ? `await with${c.pascal}Totals(lines, ${visibleRows(c, `await table.find(${where})`)})` : visibleRows(c, `await table.find(${where})`))
   const owner = !!c.features.owner
+  const viewer = owner || hasGuarded(c)
   const scoped = reports.some((r) => r.states)
   const column = (d: Dimension) => d.field?.column ?? d.name
   const where = (d: Dimension) =>
@@ -125,7 +132,7 @@ import {
     ...(reports.length ? [`type ${c.pascal}ReportDto`, `type ${c.pascal}ReportId`, `type ${c.pascal}ReportInput`] : []),
   ].join(',\n  ')},
 } from '../contracts/index.ts'
-import { to${c.pascal}, ${owner ? `${visibleName(c)}, ` : ''}type ${c.pascal}Row } from './${c.name}.ts'
+import { ${hasGuarded(c) ? `${shownName(c)}, ` : ''}to${c.pascal}, ${owner ? `${visibleName(c)}, ` : ''}${teamsImport(c)}type ${c.pascal}Row } from './${c.name}.ts'
 ${totals ? `import { with${c.pascal}Totals, type ${lineRow(c)} } from './${c.lines!.entity.name}.ts'\n` : ''}
 const EXPORT = { permission: ${q(perm(c, 'export'))} } as const
 ${
@@ -176,21 +183,21 @@ function readInput(input: unknown): ${c.pascal}ReportInput {
 `
     : ''
 }
-export function ${c.camel}ReportQueryHandlers(table: ScopedTable<${c.pascal}Row>${totals ? `, lines: ScopedTable<${lineRow(c)}>` : ''}) {
+export function ${c.camel}ReportQueryHandlers(table: ScopedTable<${c.pascal}Row>${totals ? `, lines: ScopedTable<${lineRow(c)}>` : ''}${teamsParam(c)}) {
   const all: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: ${exportQuery(c)},
     access: EXPORT,
-    async handle(${owner ? '_input, ctx' : ''}) {
-      return (${rows("{}, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})
+    async handle(${viewer ? '_input, ctx' : ''}) {
+      return (${rows("{}, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})${mapShown(c)}
     },
   }
 ${
   reports.length
-    ? `  async function run(input: ${c.pascal}ReportInput${owner ? ", ctx: Parameters<typeof " + visibleName(c) + '>[0]' : ''}): Promise<${c.pascal}ReportDto> {
+    ? `  async function run(input: ${c.pascal}ReportInput${viewer ? `, ctx: Parameters<typeof ${owner ? visibleName(c) : shownName(c)}>[0]` : ''}): Promise<${c.pascal}ReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<${c.pascal}Row> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (${rows("where, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})${scoped ? '.filter((d) => !rule.states || rule.states.includes(d.status))' : ''}
+    const found = (${rows("where, { orderBy: [['created_at', 'desc']] }")}).map(to${c.pascal})${mapShown(c)}${scoped ? '.filter((d) => !rule.states || rule.states.includes(d.status))' : ''}
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })
@@ -242,7 +249,7 @@ export function reportController(c: EntityContext): string {
   ].map((f) => {
     const digits = f.type === 'money' ? ', digits: 2' : ['decimal', 'int'].includes(f.type) ? ', digits: 0' : ''
     const text = ['text', 'code', 'textarea', 'number', 'secret'].includes(f.type) || totals.some((t) => t.name === f.name) || ('required' in f && f.required && ['money', 'decimal'].includes(f.type)) ? (['int', 'bool', 'select', 'relation', 'date'].includes(f.type) ? value(f) : `d.${f.name}`) : value(f)
-    return `  { label: ${q(f.label)}, listed: ${f.on}${digits}, text: (d) => ${text} },`
+    return `  { ${'permission' in f && f.permission ? `field: ${q(f.name)}, ` : ''}label: ${q(f.label)}, listed: ${f.on}${digits}, text: (d) => ${text} },`
   })
   if (c.machine) columns.push(`  { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },`)
   const usesOptions = coded.length > 0 || !!c.machine
@@ -250,6 +257,7 @@ export function reportController(c: EntityContext): string {
   const grouped = reports.some((r) => r.groups.length)
   const month = reports.some((r) => r.groups.some((g) => g.kind === 'month'))
   const file = `${c.plural}-`
+  const columnsCall = hasGuarded(c) ? `await columnsOf(ctx${choices ? ', options' : ''})` : `columnsOf(${choices ? 'options' : ''})`
   return `/** ${c.module.name} · ${c.pluralLabel}: dışa aktarma${reports.length ? ' ve rapor ekranları' : ''} (üreten: atlas make:entity). */
 ${relations.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { localDate, ${reports.length ? 'respond, ' : ''}toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
@@ -263,7 +271,7 @@ import {
     `type ${c.pascal}Dto`,
     ...(reports.length ? [`type ${c.pascal}ReportDto`, `type ${c.pascal}ReportId`, `type ${c.pascal}ReportInput`] : []),
   ].join(',\n  ')},
-} from '../../../contracts/index.ts'
+} from '../../../contracts/index.ts'${hasGuarded(c) ? `\nimport { ${withheldName(c)} } from './${c.name}.controller.ts'` : ''}
 
 const PREFIX = ${q(c.plural)}
 ${choices ? `interface Option {\n  readonly value: string\n  readonly label: string\n}\n` : ''}${has('date') ? "const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')\n" : ''}${
@@ -313,17 +321,25 @@ type Options = Awaited<ReturnType<typeof optionsOf>>
       : ''
   }
 interface Column {
-  readonly label: string
+${hasGuarded(c) ? '  /** İzne bağlı alan: izni olmayana sütun yazılmaz */\n  readonly field?: string\n' : ''}  readonly label: string
   /** Raporda görünür; CSV'ye bütün kolonlar yazılır */
   readonly listed: boolean
   /** Sayıysa ekrandaki en az ondalık basamak */
   readonly digits?: number
   readonly text: (d: ${c.pascal}Dto) => string
 }
-const columnsOf = (${usesOptions ? 'o: Options' : ''}): Column[] => [
+${hasGuarded(c) ? 'const allColumns' : 'const columnsOf'} = (${usesOptions ? 'o: Options' : ''}): Column[] => [
 ${columns.join('\n')}
 ]
-
+${
+  hasGuarded(c)
+    ? `async function columnsOf(ctx: HttpRequestContext${usesOptions ? ', o: Options' : ''}): Promise<Column[]> {
+  const withheld = await ${withheldName(c)}(ctx)
+  return allColumns(${usesOptions ? 'o' : ''}).filter((x) => !x.field || !withheld.includes(x.field))
+}
+`
+    : ''
+}
 const csvNumber = (v: string) => v.replace('.', ',')
 function download(name: string, header: readonly string[], rows: ReadonlyArray<readonly string[]>): HttpResponse {
   return {
@@ -339,7 +355,7 @@ const recordRows = (columns: readonly Column[], records: readonly ${c.pascal}Dto
 /** Bütün kayıtlar, bütün alanlar */
 export async function exportAll(ctx: HttpRequestContext): Promise<HttpResponse> {
   const ${choices ? '[records, options]' : 'records'} = ${choices ? `await Promise.all([ctx.queries.ask(${exportQuery(c)}, {}), optionsOf(ctx)])` : `await ctx.queries.ask(${exportQuery(c)}, {})`}
-  const columns = columnsOf(${choices ? 'options' : ''})
+  const columns = ${columnsCall}
   return download(PREFIX, columns.map((x) => x.label), recordRows(columns, records))
 }
 ${
@@ -382,7 +398,7 @@ export const report = (id: ${c.pascal}ReportId) => async (ctx: HttpRequestContex
   const meta = reportOf(id)
   const [data, ${choices ? 'options, ' : ''}canExport] = await Promise.all([ctx.queries.ask(${reportQuery(c)}, input), ${choices ? 'optionsOf(ctx), ' : ''}ctx.can(${q(perm(c, 'export'))})])
   const totalText = (name: string, v: string) => num(v, TOTAL_DIGITS[name] ?? 0)
-  const columns = columnsOf(${choices ? 'options' : ''}).filter((x) => x.listed)
+  const columns = ${hasGuarded(c) ? `(${columnsCall})` : columnsCall}.filter((x) => x.listed)
 ${grouped ? `  const groups = groupsOf(input, data${choices ? ', options' : ''})\n  const groupLabel = meta.groups.find((g) => g.name === input.group)?.label ?? ''\n` : ''}${choices ? '  const lists: Readonly<Record<string, readonly Option[]>> = options\n' : ''}  const query = new URLSearchParams(Object.entries(ctx.query).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== ''))
   const href = (name: string) => (query.size ? \`\${ctx.url(name)}?\${query}\` : ctx.url(name))
   return respond.view(${q(`${c.module.id}::${c.plural}/report`)}, {
@@ -439,7 +455,7 @@ ${
   }
 `
     : ''
-}  const columns = columnsOf(${choices ? 'options' : ''})
+}  const columns = ${columnsCall}
   return download(\`${file}\${id}\`, columns.map((x) => x.label), recordRows(columns, data.records))
 }
 `
@@ -528,7 +544,7 @@ import { expect, it } from 'vitest'
 import { ${reportQuery(c)}, ${reportsName(c)} } from '../../contracts/index.ts'
 import { ${c.camel}ReportQueryHandlers } from '../../application/${c.name}-reports.ts'
 
-const handlers = ${c.camel}ReportQueryHandlers(${Array(totalsOf(c).length ? 2 : 1).fill('{} as never').join(', ')})
+const handlers = ${c.camel}ReportQueryHandlers(${Array(1 + (totalsOf(c).length ? 1 : 0) + (c.features.team ? 1 : 0)).fill('{} as never').join(', ')})
 const validate = (input: unknown) => handlers.find((h) => h.query === ${reportQuery(c)})!.validate!(input)
 
 it('her raporun gruplamaları kabul edilir; bilinmeyen rapor, gruplama ve tarih reddedilir', () => {

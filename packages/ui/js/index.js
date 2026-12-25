@@ -33,6 +33,7 @@ import { registerPageBuilder } from './components/page_builder.js'
 import { registerLineRows } from './components/line_rows.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
+import { installBulkSelect } from './modules/bulk_select.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -74,5 +75,6 @@ installTurboHooks(Alpine)
 installSubmitGuard(Alpine)
 installPageScripts()
 installShowWhen()
+installBulkSelect()
 
 Alpine.start()
