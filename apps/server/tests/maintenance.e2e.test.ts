@@ -325,4 +325,78 @@ describe('Bakım', () => {
     await edit(child.id, parent.id)
     await expect(edit(parent.id, child.id)).rejects.toThrow()
   })
+
+  it('ekranlar: iş emri baştan sona ekrandan yürür; hata aynı ekranda görünür', async () => {
+    const checklistId = (await run<Doc>('create-checklist', { code: 'EKR', name: 'Haftalık', active: true, lines: [{ sequence: 1, question: 'Yağ seviyesi', kind: 'yes_no', mandatory: true }] })).id
+    const e = await equipment()
+    const w = await open(e.id, { checklistId, technicianId: users.usta })
+    const url = `/maintenance/work-orders/${w.id}`
+    const submit = async (path: string, body: Record<string, string>) => web.post(`${url}/${path}`, { version: String((await order(w.id)).version), ...body })
+
+    expect((await submit('parts', { action: 'add', partName: 'Conta', qty: '2' })).status).toBe(303)
+    expect((await submit('parts', { action: 'add', partName: '', qty: '2' })).status).toBe(422)
+    expect((await submit('start', {})).status).toBe(303)
+    const refused = await submit('complete', { resolution: 'Bitti' })
+    expect(refused.status).toBeGreaterThanOrEqual(400)
+    expect(refused.text).toContain('Yağ seviyesi')
+
+    const state = await execution(w.id)
+    expect((await submit('checks', { [`answer_${state.checks[0]!.id}`]: 'no', [`note_${state.checks[0]!.id}`]: 'Eksik' })).status).toBe(303)
+    expect((await submit('parts', { action: 'issue', partId: state.parts[0]!.id, qty: '2', unitCost: '12.5' })).status).toBe(303)
+    expect((await submit('labor', { userId: users.usta!, workedOn: day(), minutes: '90', note: '' })).status).toBe(303)
+    const page = (await web.get(url)).text
+    for (const text of ['Uygun değil', 'Conta', '25,00', '1 sa 30 dk', 'Bulgular için iş emri aç']) expect(page).toContain(text)
+    expect(page).not.toContain('Doğrula')
+    const history = await ask<Array<{ title: string }>>('get-work-order-timeline', { id: w.id })
+    expect(history.map((h) => h.title)).toEqual(expect.arrayContaining(['Kontrol listesi dolduruldu', 'Parça kullanıldı', 'İşçilik eklendi']))
+    const followed = await submit('follow-up', {})
+    expect(followed.status).toBe(303)
+    expect((await submit('complete', { resolution: 'Bitti' })).status).toBe(303)
+    expect((await order(w.id)).status).toBe('done')
+  })
+
+  it('ekranlar: liste, rapor ve formlar açılır; kurulu olmayan modülün alanı görünmez', async () => {
+    const e = await equipment({ name: 'Ekran presi' })
+    const p = await plan(e.id, { nextDueOn: day(3) })
+    const ran = await web.post('/maintenance/plans/run', {})
+    expect(ran.status).toBe(303)
+    expect((await web.get(ran.headers.get('location')!)).text).toMatch(/iş emri açıldı/)
+    expect((await getPlan(p.id)).status).toBe('active')
+    for (const path of ['workspace', 'equipment-list', 'plans', 'plans/new', `plans/${p.id}`, 'work-orders', 'work-orders/new', 'work-orders/board', 'work-orders/calendar', 'work-orders/export', 'requests', 'meters', 'meters/new', 'meter-readings', 'equipment-list/export', 'equipment-list/performance', 'equipment-list/performance/export', 'settings'])
+      expect((await web.get(`/maintenance/${path}`)).status, path).toBe(200)
+    const form = (await web.get(`/maintenance/equipment-list/${e.id}`)).text
+    expect(form).toContain('İş merkezi')
+    expect(form).not.toContain('Sabit kıymet')
+    const request = (await web.get(`/maintenance/requests/new?equipmentId=${e.id}`)).text
+    expect(request).toMatch(new RegExp(`${e.id}`))
+    expect((await web.get('/maintenance/equipment-list/performance')).text).toContain('Ekran presi')
+  })
+})
+
+describe('Bakım tek başına', () => {
+  it('stok, üretim ve sabit kıymet kurulu değilken çalışır; parça adı ve maliyeti elle girilir', async () => {
+    const harness = await startHttpApp({ installModules: ['base', 'maintenance'] })
+    try {
+      const { companyId } = await harness.dispatch<{ companyId: string }>('base.setup-installation.v1', {
+        company: { code: 'ACME', legalName: 'Acme Ticaret A.Ş.' },
+        admin: { name: 'Sistem Yöneticisi', email: ADMIN.email, password: ADMIN.password },
+      })
+      const web = harness.client()
+      await web.login(ADMIN.email, ADMIN.password)
+      await web.get('/')
+      const run = <T>(name: string, input: unknown) => harness.dispatch<T>(`maintenance.${name}.v1`, input, companyId)
+      const e = await run<Doc>('create-equipment', { code: 'EK-1', name: 'Forklift', criticality: 'B' })
+      const w = await run<WorkOrder>('create-work-order', { subject: 'Akü', equipmentId: e.id, type: 'corrective', priority: 'normal' })
+      await run('start-work-order', { id: w.id, version: w.version })
+      expect((await web.post(`/maintenance/work-orders/${w.id}/parts`, { action: 'add', partName: 'Akü', qty: '1' })).status).toBe(303)
+      const page = (await web.get(`/maintenance/work-orders/${w.id}`)).text
+      expect(page).toContain('Birim maliyet')
+      expect(page).not.toContain('Stok ürünü')
+      expect((await web.get(`/maintenance/equipment-list/${e.id}`)).text).not.toContain('İş merkezi')
+      expect((await web.get('/maintenance/plans/new')).text).not.toContain('Stok ürünü')
+      await harness.drainOutbox()
+    } finally {
+      await harness.close()
+    }
+  }, 120_000)
 })

@@ -67,6 +67,10 @@
       @end
     @end
   </form>
+  {{-- asked tanımından önce: edge, @if içindeki @let adını sonraki @include'a da geçirir --}}
+  @if(execution)
+    @include('maintenance::work-orders/_execution')
+  @end
   @if(record)
     @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
     @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
@@ -86,9 +90,6 @@
         @end
       </div>
     @end
-  @end
-  @if(execution)
-    @include('maintenance::work-orders/_execution')
   @end
   @each(p in panels)
     @component('ui::components/accordion', { title: p.title, open: true })

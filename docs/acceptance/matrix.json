@@ -561,5 +561,35 @@
         ]
       }
     }
+  },
+  "maintenance": {
+    "source": "docs/modules/src/27-maintenance.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/maintenance.e2e.test.ts::kabul 1: takvim planı"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/maintenance.e2e.test.ts::kabul 2: sayaç eşiği"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/maintenance.e2e.test.ts::kabul 3: iş emri başlayınca"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/maintenance.e2e.test.ts::kabul 4: zorunlu madde"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/maintenance.e2e.test.ts::kabul 5: kullanılan 2 rulman"
+        ]
+      }
+    }
   }
 }
