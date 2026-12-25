@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "name": "depreciation-run",
+  "plural": "depreciation-runs",
+  "label": "Amortisman çalıştırması",
+  "pluralLabel": "Amortisman çalıştırmaları",
+  "icon": "ti ti-calculator",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Çalıştırma no",
+      "pattern": "AM-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "period",
+      "type": "text",
+      "required": true,
+      "label": "Dönem (YYYY-AA)"
+    },
+    {
+      "name": "total",
+      "type": "money",
+      "label": "Toplam (TL)"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "posted",
+      "label": "Kesinleşti"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "post",
+      "label": "Kesinleştir",
+      "from": [
+        "draft"
+      ],
+      "to": "posted"
+    }
+  ],
+  "timeline": true
+}

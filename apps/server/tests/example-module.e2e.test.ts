@@ -62,6 +62,7 @@ describe('Example modülü uçtan uca', () => {
     expect(first.kernel.state).toBe('READY')
     expect(first.modules().status()).toEqual([
       { id: 'accounting', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'assets', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'base', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'crm', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
@@ -88,6 +89,7 @@ describe('Example modülü uçtan uca', () => {
     const app = await boot()
     expect(app.modules().status()).toEqual([
       { id: 'accounting', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'assets', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'base', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'contacts', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'crm', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },

@@ -44,3 +44,52 @@ Biçimleri README "Görünüm ve otomasyon" başlığındadır.
 - Sıradaki aktivitesi olmayan fırsat uyarısı ve teklif gönderilince geçilecek aşama ayarı.
 - Web formu, e-postadan aday alma ve içe aktarma, e-posta eşitleme, İYS.
 - Saatli hatırlatma: tarih alanları saatsizdir.
+
+# Sabit kıymetler (assets)
+
+`addons/assets`, Modül Kitapçığı Bölüm 21'in MVP kapsamıyla builder'dan üretildi. Tanımlar `addons/assets/builder/`
+altındadır. Kabul kriterleri `apps/server/tests/assets.e2e.test.ts` içinde sınanır.
+
+## Builder'da eksik çıkanlar
+
+Aşağıdakiler üretilen dosyada elle tamamlandı; builder'a eklenmedi.
+
+| İhtiyaç | Bugünkü durum |
+| --- | --- |
+| Sınıf seçilince yöntemin gelmesi | `copyFrom` seçim alanında çalışmaz |
+| Sistemin hesapladığı alan (toplam, kâr/zarar) | Her alan formda giriş olarak çıkar; "salt okunur" işareti yok |
+| Düğmesi olmayan durum (tamamı ayrıldı, elden çıkarıldı) | Durum yalnız düğmeyle değişir; kodun koyduğu durum tanımlanamaz |
+| Alış faturasının her satırına bir kayıt | `listens` olay başına tek kayıt açar |
+| Yalnız satışta fatura taslağı açılması | Düğmedeki `call` koşula bağlanamaz |
+| Yalnız olaydan doğan kayıt (bekleyen edinim) | Elle oluşturma ve silme kapatılamaz |
+| "Garantisi 30 gün içinde bitenler" | Sayfa koşulunda ileri tarih yok; "bu ay" kullanıldı |
+| İşlemler, Kurulum gibi menü grupları | Bütün kayıtlar "Kayıtlar" grubuna girer |
+| Olayda satır listesi | Olay alanları tekil değerdir |
+
+## Elle yazılan iş kuralları
+
+- Amortisman planı, azalan bakiyeler ve dönem hesabı: `domain/depreciation.ts`.
+- Planlama, dönem kesinleştirme ve satırların kilidi: `application/schedule.ts`.
+- Finansla bağlantı: `infrastructure/adapters/finance-events.ts` (bekleyen edinim), `disposal-invoice.ts` (satış faturası taslağı).
+- Bekleyen edinimin karta bağlanması: `infrastructure/adapters/acquisition-cards.ts`.
+
+## Henüz olmayanlar
+
+- Kıst amortisman (kabul 3, v1.1). Ocak dışında alınan binek otomobil taslakta kalır, kullanıma alınamaz.
+- Muhasebe fişi: `accounting` modülü `assets` olaylarını v1.1'de tüketecek; bugün olay yayımlanır, fiş oluşmaz.
+- Önceki yıllardan devreden kıymette açılış birikmiş amortismanı: ilk çalıştırma geçmiş ayların tamamını ayırır.
+- İptal edilen alış faturasının bekleyen edinimi kendiliğinden kapanmaz; "yok say" ile kapatılır.
+
+## Mevzuat dayanağı
+
+Aralık 2026'da resmi kaynaklarla karşılaştırıldı:
+
+- [VUK](https://www.mevzuat.gov.tr/MevzuatMetin/1.4.213.pdf) mükerrer 315: azalan bakiyelerde oran normalin iki katı, en
+  çok %50; son yıla kalan değer tamamen ayrılır. Yöntem bilanço esasına göre defter tutanlara açıktır; modül bunu denetlemez.
+- VUK 313: doğrudan gider yazma sınırı 2026 için 12.000 TL (588 sıra no.lu tebliğ).
+- VUK 320: binek otomobilde kıst amortisman; ay kesri tam sayılır, kalan tutar son yıla eklenir. Kiralama ya da işletme
+  amacıyla kullanılan otomobiller kapsam dışıdır.
+- Hazır sınıfların ömürleri GİB'in Aralık 2024 tarihli
+  [oran tablosuyla](https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2FAmortismanOranlariTablosu.pdf)
+  aynıdır. Sonraki değişiklik ayrıca aranmadı. Makinede ömür sektöre göre değişir (hazır değer 10 yıl), binada yapı türüne
+  göre (hazır değer beton, kargir ya da çelik).

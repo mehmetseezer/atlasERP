@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "name": "asset",
+  "plural": "assets",
+  "label": "Sabit kıymet",
+  "pluralLabel": "Sabit kıymetler",
+  "icon": "ti ti-building-factory",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "classId",
+      "type": "relation",
+      "required": true,
+      "label": "Sınıf",
+      "target": "asset-class"
+    },
+    {
+      "name": "acquisitionDate",
+      "type": "date",
+      "required": true,
+      "label": "Edinim tarihi",
+      "default": "today"
+    },
+    {
+      "name": "inServiceDate",
+      "type": "date",
+      "label": "Kullanıma alma tarihi"
+    },
+    {
+      "name": "acquisitionCost",
+      "type": "money",
+      "required": true,
+      "label": "Edinim bedeli (TL)"
+    },
+    {
+      "name": "salvageValue",
+      "type": "money",
+      "label": "Hurda değeri (TL)",
+      "default": "0"
+    },
+    {
+      "name": "usefulLifeMonths",
+      "type": "int",
+      "label": "Faydalı ömür (ay)",
+      "copyFrom": "classId.defaultLifeMonths"
+    },
+    {
+      "name": "method",
+      "type": "select",
+      "label": "Amortisman yöntemi",
+      "options": [
+        {
+          "value": "straight",
+          "label": "Normal"
+        },
+        {
+          "value": "declining",
+          "label": "Azalan bakiyeler"
+        }
+      ]
+    },
+    {
+      "name": "isPassengerCar",
+      "type": "bool",
+      "label": "Binek otomobil"
+    },
+    {
+      "name": "locationId",
+      "type": "relation",
+      "label": "Yer",
+      "target": "location"
+    },
+    {
+      "name": "custodianUserId",
+      "type": "relation",
+      "label": "Sorumlu",
+      "target": "base.user"
+    },
+    {
+      "name": "costCenter",
+      "type": "text",
+      "label": "Masraf merkezi kodu"
+    },
+    {
+      "name": "serialNo",
+      "type": "text",
+      "label": "Seri no"
+    },
+    {
+      "name": "vendorBillId",
+      "type": "relation",
+      "label": "Alış faturası",
+      "target": "finance.vendor-bill"
+    },
+    {
+      "name": "warrantyUntil",
+      "type": "date",
+      "label": "Garanti bitişi"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "in_service",
+      "label": "Kullanımda",
+      "editable": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "commission",
+      "label": "Kullanıma al",
+      "from": [
+        "draft"
+      ],
+      "to": "in_service",
+      "requireFields": [
+        "inServiceDate"
+      ]
+    }
+  ],
+  "lookups": [
+    {
+      "field": "vendorBillId",
+      "source": "partnerName",
+      "label": "Tedarikçi"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "reports": [
+    {
+      "id": "list",
+      "label": "Sabit kıymet listesi",
+      "date": "acquisitionDate",
+      "filters": [
+        "status",
+        "classId",
+        "locationId",
+        "custodianUserId"
+      ],
+      "groups": [
+        "classId",
+        "locationId",
+        "custodianUserId",
+        "month"
+      ],
+      "totals": [
+        "acquisitionCost"
+      ]
+    }
+  ],
+  "publishes": [
+    {
+      "event": "asset-in-service",
+      "on": "commission",
+      "fields": [
+        "classId",
+        "inServiceDate",
+        "acquisitionCost"
+      ]
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}

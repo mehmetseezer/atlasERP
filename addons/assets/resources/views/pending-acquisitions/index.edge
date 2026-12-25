@@ -1,0 +1,34 @@
+{{-- Sabit kıymetler · Bekleyen edinimler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bekleyen edinimler', active: true }],
+    groups: []
+  })
+  @!component('ui::components/page_header', { title: 'Bekleyen edinimler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Bekleyen edinimler' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Fatura no</th>
+        <th scope="col">Fatura tarihi</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col" class="ax-num">Tutar (TL)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td style="white-space: nowrap">{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[5], variant: 'neutral' })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-inbox', title: 'Henüz kayıt yok', description: 'Sabit kıymet satırı olan alış faturası kesinleşince burada görünür.' })
+  @end
+@end

@@ -1,0 +1,53 @@
+{{-- Sabit kıymetler · Bekleyen edinim kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Bekleyen edinim', active: true }],
+    groups: [...(canCard ? [{ caption: 'Kayıt', items: [{ text: 'Karta dönüştür', icon: 'ti ti-id-badge-2', variant: 'primary', type: 'submit', form: 'card-form' }] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Bekleyen edinimler', url: links.index }, { label: number || title }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('assets::partials/_messages')
+  @if(belowLimit)
+    @!component('ui::components/alert', { variant: 'info', message: 'Birim tutar doğrudan gider yazma sınırını (' + belowLimit + ' TL) aşmıyor. Kart açmak yerine gider yazmayı değerlendirebilirsiniz.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/accordion', { title: 'Fatura satırı', open: true })
+    @!component('ui::components/kv_list', { items: details })
+  @end
+  @if(canCard)
+    <form id="card-form" method="POST" action="{{ links.card }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ record.version }}" />
+      @component('ui::components/accordion', { title: 'Karta dönüştür', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Yeni kart' })
+            @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), hint: 'Birden çok kartta KOD-1, KOD-2 olur' })
+            @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name') })
+            @!component('ui::components/select', { name: 'classId', label: 'Sınıf', value: values.classId, error: err('classId'), options: options.classId, searchable: true })
+            @!component('ui::components/input', { name: 'count', label: 'Kart sayısı', value: values.count, error: err('count'), hint: 'Tutar kartlara eşit bölünür', type: 'number', step: '1', min: '1' })
+          @end
+          @component('ui::components/field_group', { title: 'Ya da var olan taslak karta ekle' })
+            @!component('ui::components/select', { name: 'assetId', label: 'Taslak kart', value: values.assetId, error: err('assetId'), hint: 'Seçilirse yeni kart açılmaz, tutar bu kartın bedeline eklenir', options: options.assetId, searchable: true })
+          @end
+        </div>
+      @end
+    </form>
+  @end
+  @if(timeline.length)
+    @component('ui::components/accordion', { title: 'Geçmiş', open: false, summary: [{ label: 'İşlem', value: String(timeline.length) }] })
+      @!component('ui::components/timeline', { items: timeline })
+    @end
+  @end
+@end

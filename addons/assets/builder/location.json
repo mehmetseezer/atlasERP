@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "location",
+  "plural": "locations",
+  "label": "Yer",
+  "pluralLabel": "Yerler",
+  "icon": "ti ti-map-pin",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "address",
+      "type": "textarea",
+      "label": "Adres"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{{-- Sabit kıymetler · Çalışma alanı (üreten: atlas module:new) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Sabit kıymetler', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Sabit kıymetler', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Çalışma alanı' }] })
+  @each(a in alerts)
+    @!component('ui::components/alert', { variant: 'warning', message: a, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Henüz kayıt türü yok', description: 'atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

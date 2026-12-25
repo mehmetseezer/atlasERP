@@ -1,0 +1,17 @@
+{
+  "name": "@atlas/addon-assets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Duran varlık kartı, amortisman ve elden çıkarma",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-base": "*",
+    "@atlas/addon-finance": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

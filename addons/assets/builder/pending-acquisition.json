@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "name": "pending-acquisition",
+  "plural": "pending-acquisitions",
+  "label": "Bekleyen edinim",
+  "pluralLabel": "Bekleyen edinimler",
+  "icon": "ti ti-inbox",
+  "fields": [
+    {
+      "name": "invoiceNo",
+      "type": "text",
+      "required": true,
+      "label": "Fatura no"
+    },
+    {
+      "name": "invoiceDate",
+      "type": "date",
+      "required": true,
+      "label": "Fatura tarihi"
+    },
+    {
+      "name": "vendorBillId",
+      "type": "relation",
+      "required": true,
+      "label": "Alış faturası",
+      "target": "finance.vendor-bill"
+    },
+    {
+      "name": "invoiceLineId",
+      "type": "text",
+      "required": true,
+      "label": "Fatura satırı"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": true,
+      "label": "Açıklama"
+    },
+    {
+      "name": "qty",
+      "type": "decimal",
+      "required": true,
+      "label": "Miktar"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar (TL)"
+    },
+    {
+      "name": "assetId",
+      "type": "relation",
+      "label": "Sabit kıymet",
+      "target": "asset"
+    }
+  ],
+  "states": [
+    {
+      "id": "pending",
+      "label": "Bekliyor"
+    },
+    {
+      "id": "carded",
+      "label": "Karta dönüştürüldü"
+    },
+    {
+      "id": "ignored",
+      "label": "Yok sayıldı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "card",
+      "label": "Karta dönüştür",
+      "from": [
+        "pending"
+      ],
+      "to": "carded"
+    },
+    {
+      "id": "ignore",
+      "label": "Yok say",
+      "from": [
+        "pending"
+      ],
+      "to": "ignored"
+    },
+    {
+      "id": "restore",
+      "label": "Geri al",
+      "from": [
+        "ignored"
+      ],
+      "to": "pending"
+    }
+  ],
+  "timeline": true
+}

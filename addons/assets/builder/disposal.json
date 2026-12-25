@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "name": "disposal",
+  "plural": "disposals",
+  "label": "Elden çıkarma",
+  "pluralLabel": "Elden çıkarmalar",
+  "icon": "ti ti-package-export",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İşlem no",
+      "pattern": "EC-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "assetId",
+      "type": "relation",
+      "required": true,
+      "label": "Sabit kıymet",
+      "target": "asset"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "options": [
+        {
+          "value": "sale",
+          "label": "Satış"
+        },
+        {
+          "value": "scrap",
+          "label": "Hurdaya ayırma"
+        },
+        {
+          "value": "loss",
+          "label": "Kayıp"
+        }
+      ]
+    },
+    {
+      "name": "disposedOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "saleAmount",
+      "type": "money",
+      "label": "Satış bedeli (KDV hariç, TL)"
+    },
+    {
+      "name": "buyerId",
+      "type": "text",
+      "label": "Alıcı"
+    },
+    {
+      "name": "saleTaxId",
+      "type": "text",
+      "label": "Satış vergisi"
+    },
+    {
+      "name": "invoiceId",
+      "type": "relation",
+      "label": "Satış faturası",
+      "target": "finance.invoice"
+    },
+    {
+      "name": "cost",
+      "type": "money",
+      "label": "Edinim bedeli (TL)"
+    },
+    {
+      "name": "accumulated",
+      "type": "money",
+      "label": "Birikmiş amortisman (TL)"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "complete",
+      "label": "Elden çıkar",
+      "from": [
+        "draft"
+      ],
+      "to": "done"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Elden çıkarma raporu",
+      "date": "disposedOn",
+      "filters": [
+        "status",
+        "assetId",
+        "kind"
+      ],
+      "groups": [
+        "kind",
+        "month"
+      ],
+      "totals": [
+        "saleAmount",
+        "cost",
+        "accumulated"
+      ],
+      "states": [
+        "done"
+      ]
+    }
+  ],
+  "timeline": true
+}

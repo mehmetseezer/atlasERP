@@ -1,0 +1,118 @@
+{
+  "id": "assets",
+  "name": "Sabit kıymetler",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "finance": "^0.1.0"
+    },
+    "optional": {}
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events"
+  ],
+  "data": {
+    "tablePrefix": "assets_",
+    "tables": [
+      {
+        "name": "assets_classes",
+        "scope": "company"
+      },
+      {
+        "name": "assets_locations",
+        "scope": "company"
+      },
+      {
+        "name": "assets_assets",
+        "scope": "company"
+      },
+      {
+        "name": "assets_depreciation_runs",
+        "scope": "company"
+      },
+      {
+        "name": "assets_disposals",
+        "scope": "company"
+      },
+      {
+        "name": "assets_pending_acquisitions",
+        "scope": "company"
+      },
+      {
+        "name": "assets_settings",
+        "scope": "company"
+      },
+      {
+        "name": "assets_depreciation_lines",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "assets.asset-in-service.v1",
+        "realtime": false
+      },
+      {
+        "name": "assets.depreciation-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "assets.disposed.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "finance.invoice-posted.v1"
+    ]
+  },
+  "permissions": [
+    "assets.workspace.read",
+    "assets.asset-class.read",
+    "assets.asset-class.create",
+    "assets.asset-class.update",
+    "assets.asset-class.delete",
+    "assets.location.read",
+    "assets.location.create",
+    "assets.location.update",
+    "assets.location.delete",
+    "assets.asset.read",
+    "assets.asset.create",
+    "assets.asset.update",
+    "assets.asset.delete",
+    "assets.asset.commission",
+    "assets.asset.export",
+    "assets.asset.report",
+    "assets.depreciation-run.read",
+    "assets.depreciation-run.create",
+    "assets.depreciation-run.update",
+    "assets.depreciation-run.delete",
+    "assets.depreciation-run.post",
+    "assets.disposal.read",
+    "assets.disposal.create",
+    "assets.disposal.update",
+    "assets.disposal.delete",
+    "assets.disposal.complete",
+    "assets.disposal.export",
+    "assets.disposal.report",
+    "assets.pending-acquisition.read",
+    "assets.pending-acquisition.create",
+    "assets.pending-acquisition.card",
+    "assets.pending-acquisition.ignore",
+    "assets.pending-acquisition.restore",
+    "assets.settings.manage",
+    "assets.overview-page.read"
+  ]
+}

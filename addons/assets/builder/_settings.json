@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "label": "Sabit kıymet ayarları",
+  "fields": [
+    {
+      "name": "decliningMaxRate",
+      "type": "decimal",
+      "required": true,
+      "label": "Azalan bakiyeler üst oranı (%)",
+      "default": "50"
+    },
+    {
+      "name": "directExpenseLimit",
+      "type": "money",
+      "required": true,
+      "label": "Doğrudan gider yazma sınırı (TL)",
+      "default": "12000"
+    }
+  ]
+}

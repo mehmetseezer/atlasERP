@@ -1,0 +1,37 @@
+{{-- Sabit kıymetler · Kıymet sınıfı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Kıymet sınıfı' : 'Yeni kıymet sınıfı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Kıymet sınıfları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('assets::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kıymet sınıfı' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'defaultLifeMonths', label: 'Faydalı ömür (ay)', value: values.defaultLifeMonths, error: err('defaultLifeMonths'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'defaultMethod', label: 'Amortisman yöntemi', value: values.defaultMethod, error: err('defaultMethod'), required: true, options: options.defaultMethod, disabled: !editable })
+          @!component('ui::components/input', { name: 'accountRoleSet', label: 'Muhasebe hesap grubu', value: values.accountRoleSet, error: err('accountRoleSet'), readonly: !editable })
+          @!component('ui::components/switch', { name: 'isIntangible', value: 'true', checked: values.isIntangible === 'true', label: 'Maddi olmayan', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+@end

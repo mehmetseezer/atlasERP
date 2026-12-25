@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "name": "asset-class",
+  "plural": "classes",
+  "label": "Kıymet sınıfı",
+  "pluralLabel": "Kıymet sınıfları",
+  "icon": "ti ti-category",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "defaultLifeMonths",
+      "type": "int",
+      "required": true,
+      "label": "Faydalı ömür (ay)"
+    },
+    {
+      "name": "defaultMethod",
+      "type": "select",
+      "required": true,
+      "label": "Amortisman yöntemi",
+      "default": "straight",
+      "options": [
+        {
+          "value": "straight",
+          "label": "Normal"
+        },
+        {
+          "value": "declining",
+          "label": "Azalan bakiyeler"
+        }
+      ]
+    },
+    {
+      "name": "accountRoleSet",
+      "type": "text",
+      "label": "Muhasebe hesap grubu"
+    },
+    {
+      "name": "isIntangible",
+      "type": "bool",
+      "label": "Maddi olmayan"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "BINA",
+      "name": "İdare ve büro binaları",
+      "defaultLifeMonths": "600",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "FABRIKA",
+      "name": "Fabrika ve atölye binaları",
+      "defaultLifeMonths": "480",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "MAKINE",
+      "name": "Makine ve cihazlar",
+      "defaultLifeMonths": "120",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "TASIT",
+      "name": "Otomobiller",
+      "defaultLifeMonths": "60",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "KAMYONET",
+      "name": "Hafif kamyon ve kamyonetler",
+      "defaultLifeMonths": "48",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "BILGISAYAR",
+      "name": "Bilgisayar ve donanımları",
+      "defaultLifeMonths": "48",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "MOBILYA",
+      "name": "Büro mobilyası ve demirbaş",
+      "defaultLifeMonths": "60",
+      "defaultMethod": "straight"
+    },
+    {
+      "code": "YAZILIM",
+      "name": "Bilgisayar yazılımları",
+      "defaultLifeMonths": "36",
+      "defaultMethod": "straight",
+      "isIntangible": "true"
+    },
+    {
+      "code": "HAKLAR",
+      "name": "Haklar (patent, lisans, telif)",
+      "defaultLifeMonths": "180",
+      "defaultMethod": "straight",
+      "isIntangible": "true"
+    }
+  ],
+  "customFields": true
+}

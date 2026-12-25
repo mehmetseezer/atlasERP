@@ -331,5 +331,38 @@
         ]
       }
     }
+  },
+  "assets": {
+    "source": "docs/modules/src/21-assets.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/assets.e2e.test.ts::kabul 1: 120.000 TL"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/assets.e2e.test.ts::kabul 2: azalan bakiyelerde"
+        ]
+      },
+      "3": {
+        "pending": "Kıst amortisman v1.1 diliminde. Yıl içinde alınan binek otomobil o zamana kadar kullanıma alınamaz; yanlış tutar kesinleşmez."
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/assets.e2e.test.ts::kabul 4: dönem bir kez kesinleşir"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/assets.e2e.test.ts::kabul 5: satılan kartta"
+        ]
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/assets.e2e.test.ts::kabul 6: sabit kıymet satırlı alış faturası"
+        ]
+      }
+    }
   }
 }

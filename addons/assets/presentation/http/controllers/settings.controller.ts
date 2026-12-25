@@ -1,0 +1,59 @@
+/** Sabit kıymetler · Sabit kıymet ayarları ekranı (üreten: atlas make:settings). */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  GetAssetsSettings,
+  UpdateAssetsSettings,
+  type AssetsSettingsDto,
+} from '../../../contracts/index.ts'
+import { formFailure, str, type FormFailure } from '../form-errors.ts'
+
+interface Values {
+  decliningMaxRate: string
+  directExpenseLimit: string
+}
+
+const valuesOf = (s: AssetsSettingsDto): Values => ({
+  decliningMaxRate: s.decliningMaxRate ?? '',
+  directExpenseLimit: s.directExpenseLimit ?? '',
+})
+
+async function page(
+  ctx: HttpRequestContext,
+  extra: { failure?: FormFailure; saved?: string; values?: Values; version?: number },
+  status?: number
+): Promise<HttpResponse> {
+  const settings = await ctx.queries.ask(GetAssetsSettings, {})
+  return respond.view(
+    'assets::settings',
+    {
+      values: valuesOf(settings),
+      version: settings.version,
+      editable: true,
+      options: { },
+      links: { action: ctx.url('settings.update') },
+      ...extra,
+    },
+    status
+  )
+}
+
+export const show = (ctx: HttpRequestContext) => page(ctx, ctx.query.saved === '1' ? { saved: 'Ayarlar kaydedildi.' } : {})
+
+export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const v: Values = {
+    decliningMaxRate: str(ctx.body.decliningMaxRate).trim(),
+    directExpenseLimit: str(ctx.body.directExpenseLimit).trim(),
+  }
+  const version = Number(ctx.body.version)
+  try {
+    await ctx.commands.dispatch(UpdateAssetsSettings, {
+      ...(v.decliningMaxRate ? { decliningMaxRate: v.decliningMaxRate } : {}),
+      ...(v.directExpenseLimit ? { directExpenseLimit: v.directExpenseLimit } : {}),
+      version,
+    })
+    return respond.redirect(`${ctx.url('settings.show')}?saved=1`)
+  } catch (error) {
+    // Formun okuduğu sürüm korunur; başkasının değişikliği yeniden gönderimde ezilmez.
+    return page(ctx, { values: v, version, failure: formFailure(error) }, 422)
+  }
+}
