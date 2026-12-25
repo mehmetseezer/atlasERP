@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "register",
+  "plural": "registers",
+  "label": "Kasa",
+  "pluralLabel": "Kasalar ve ÖKC",
+  "icon": "ti ti-device-desktop",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "storeId",
+      "type": "relation",
+      "required": true,
+      "label": "Mağaza",
+      "target": "store"
+    },
+    {
+      "name": "cashboxId",
+      "type": "text",
+      "required": true,
+      "label": "Nakit kasası"
+    },
+    {
+      "name": "cardAccountId",
+      "type": "text",
+      "label": "POS banka hesabı"
+    },
+    {
+      "name": "ecrProvider",
+      "type": "text",
+      "label": "Yazar kasa bağlantısı"
+    },
+    {
+      "name": "ecrDeviceId",
+      "type": "text",
+      "label": "ÖKC sicil no"
+    },
+    {
+      "name": "ecrModel",
+      "type": "text",
+      "label": "ÖKC modeli"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "pos.store-panel",
+      "input": "storeId",
+      "field": "storeId",
+      "title": "Kasalar"
+    }
+  ]
+}

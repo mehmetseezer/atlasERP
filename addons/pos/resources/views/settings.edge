@@ -1,0 +1,27 @@
+{{-- Perakende satış · Perakende ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Perakende ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Perakende ayarları', breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Perakende ayarları' }] })
+  @include('pos::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Perakende ayarları' })
+          @!component('ui::components/select', { name: 'stockTiming', label: 'Stok düşümü', value: values.stockTiming, error: err('stockTiming'), required: true, options: options.stockTiming, disabled: !editable })
+          @!component('ui::components/switch', { name: 'allowNegativeStock', value: 'true', checked: values.allowNegativeStock === 'true', label: 'Stok yetmese de satışa izin ver', disabled: !editable })
+          @!component('ui::components/input', { name: 'discountLimit', label: 'Kasiyer iskonto sınırı (%)', value: values.discountLimit, error: err('discountLimit'), required: true, hint: 'En az 0, en çok 100', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'differenceLimit', label: 'Kasa farkı onay eşiği (TL)', value: values.differenceLimit, error: err('differenceLimit'), required: true, hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'returnWithoutReceipt', value: 'true', checked: values.returnWithoutReceipt === 'true', label: 'Fişsiz iadeye izin ver', disabled: !editable })
+          @!component('ui::components/input', { name: 'offlineHours', label: 'Çevrim dışı süre sınırı (saat)', value: values.offlineHours, error: err('offlineHours'), required: true, hint: 'En az 0, en çok 168', type: 'number', step: '1', min: '0', max: '168', readonly: !editable })
+          @!component('ui::components/switch', { name: 'postInvoice', value: 'true', checked: values.postInvoice === 'true', label: 'Toplu faturayı kendiliğinden kesinleştir', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

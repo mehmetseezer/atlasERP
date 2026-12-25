@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "label": "Perakende ayarları",
+  "fields": [
+    {
+      "name": "stockTiming",
+      "type": "select",
+      "required": true,
+      "label": "Stok düşümü",
+      "default": "immediate",
+      "options": [
+        {
+          "value": "immediate",
+          "label": "Her fişte anında"
+        },
+        {
+          "value": "shift_close",
+          "label": "Vardiya kapanışında toplu"
+        }
+      ]
+    },
+    {
+      "name": "allowNegativeStock",
+      "type": "bool",
+      "label": "Stok yetmese de satışa izin ver",
+      "default": "false"
+    },
+    {
+      "name": "discountLimit",
+      "type": "decimal",
+      "required": true,
+      "label": "Kasiyer iskonto sınırı (%)",
+      "default": "10",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "differenceLimit",
+      "type": "money",
+      "required": true,
+      "label": "Kasa farkı onay eşiği (TL)",
+      "default": "50",
+      "min": "0"
+    },
+    {
+      "name": "returnWithoutReceipt",
+      "type": "bool",
+      "label": "Fişsiz iadeye izin ver",
+      "default": "false"
+    },
+    {
+      "name": "offlineHours",
+      "type": "int",
+      "required": true,
+      "label": "Çevrim dışı süre sınırı (saat)",
+      "default": "24",
+      "min": "0",
+      "max": "168"
+    },
+    {
+      "name": "postInvoice",
+      "type": "bool",
+      "label": "Toplu faturayı kendiliğinden kesinleştir",
+      "default": "false"
+    }
+  ]
+}

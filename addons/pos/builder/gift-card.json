@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "name": "gift-card",
+  "plural": "gift-cards",
+  "label": "Hediye çeki",
+  "pluralLabel": "Hediye çekleri",
+  "icon": "ti ti-gift",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "label": "Tutar (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "balance",
+      "type": "money",
+      "label": "Kalan (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "issuedOn",
+      "type": "date",
+      "label": "Satış tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Son kullanma"
+    },
+    {
+      "name": "receiptId",
+      "type": "text",
+      "label": "Satış fişi",
+      "readOnly": true
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}
