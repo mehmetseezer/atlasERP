@@ -6,9 +6,11 @@ import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
   ID,
   InputReader,
+  localDate,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -24,6 +26,9 @@ import {
   type MeterReadingDto,
   type MeterReadingInput,
 } from '../contracts/index.ts'
+import { totalAfter } from '../domain/meter.ts'
+import { runMeterPlans } from './planning.ts'
+import type { MaintenanceDeps } from './rows.ts'
 
 export type MeterReadingRow = {
   id: string
@@ -92,14 +97,14 @@ export interface MeterReadingRefs {
   meterId(id: string): Promise<unknown>
 }
 
-/** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
-async function assertRefs(refs: MeterReadingRefs, input: MeterReadingInput, before?: MeterReadingRow) {
+/** Bağlantı alanı var olan bir kaydı göstermeli. */
+async function assertRefs(refs: MeterReadingRefs, input: MeterReadingInput) {
   const links = [
-    { path: 'meterId', value: input.meterId, old: before?.meter_id, find: refs.meterId },
+    { path: 'meterId', value: input.meterId, find: refs.meterId },
   ]
   const issues: Array<{ path: string; message: string }> = []
-  for (const { path, value, old, find } of links) {
-    if (!value || value === old) continue
+  for (const { path, value, find } of links) {
+    if (!value) continue
     const found = await find(value).catch((error: unknown) => {
       if (error instanceof NotFoundError) return undefined
       throw error
@@ -114,7 +119,7 @@ export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
     query: ListMeterReadings,
     access: READ,
     async handle() {
-      return (await table.find({}, { orderBy: [['note', 'asc']] })).map(toMeterReading)
+      return (await table.find({}, { orderBy: [['read_on', 'desc'], ['created_at', 'desc']] })).map(toMeterReading)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<MeterReadingDto>> = {
@@ -124,7 +129,7 @@ export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }] }, orderBy: [['note', 'asc']] },
+        { views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RESOURCE) } }] }, orderBy: [['read_on', 'desc'], ['created_at', 'desc']] },
         grid,
         { meterId: 'meter_id', note: 'note' }
       )
@@ -149,7 +154,36 @@ export function meterReadingQueryHandlers(table: ScopedTable<MeterReadingRow>) {
   return [list, page, get]
 }
 
-export function meterReadingCommandHandlers(table: ScopedTable<MeterReadingRow>, refs: MeterReadingRefs) {
+/**
+ * Okumalar sırayla girilir: yeni okuma sonuncudan eski olamaz; yalnızca son okuma düzeltilir ya da silinir. Böylece
+ * toplam çalışma ve planların eşiği geriye dönük değişmez.
+ */
+const newestFirst: Array<['read_on' | 'created_at', 'desc']> = [['read_on', 'desc'], ['created_at', 'desc']]
+async function lockLatest(deps: MaintenanceDeps, id: string): Promise<{ row: MeterReadingRow; previous: MeterReadingRow | undefined }> {
+  const row = await deps.t.meterReadings.lockForUpdate({ id })
+  if (!row) throw new NotFoundError('Sayaç okuması bulunamadı.')
+  await deps.t.meters.lockForUpdate({ id: row.meter_id })
+  const [latest, previous] = await deps.t.meterReadings.find({ meter_id: row.meter_id }, { orderBy: newestFirst, limit: 2 })
+  if (latest?.id !== row.id) throw new ConflictError('Yalnızca sayacın son okuması değiştirilebilir ya da silinebilir.')
+  return { row, previous }
+}
+
+/** Okumanın toplam çalışmasını hesaplar; tarih ya da gösterge geriye gidiyorsa hata verir. */
+function totalOf(input: MeterReadingInput, previous: MeterReadingRow | undefined, today: string): string {
+  if (input.readOn > today) throw new ValidationError('Geçersiz girdi', [{ path: 'readOn', message: 'ileri tarihli okuma girilemez' }])
+  if (previous && input.readOn < previous.read_on)
+    throw new ValidationError('Geçersiz girdi', [{ path: 'readOn', message: `son okumadan (${previous.read_on.split('-').reverse().join('.')}) eski olamaz` }])
+  const total = totalAfter(previous && { value: previous.value, total: previous.total_after ?? previous.value }, input.value, input.replaced === true)
+  if (total === undefined)
+    throw new ValidationError('Geçersiz girdi', [{ path: 'value', message: `son göstergeden (${previous!.value}) küçük; sayaç değiştiyse ya da sıfırlandıysa işaretleyin` }])
+  return total
+}
+
+const writeMeter = (deps: MaintenanceDeps, ctx: HandlerContext, meterId: string, last: MeterReadingRow | undefined) =>
+  deps.t.meters.update({ id: meterId }, { current_value: last?.value ?? null, total_value: last?.total_after ?? null, last_read_on: last?.read_on ?? null, updated_at: ctx.now().toISOString() })
+
+export function meterReadingCommandHandlers(deps: MaintenanceDeps, refs: MeterReadingRefs) {
+  const table = deps.t.meterReadings
   const create: CommandHandlerRegistration<MeterReadingInput, MeterReadingDto> = {
     command: CreateMeterReading,
     access: CREATE,
@@ -161,17 +195,23 @@ export function meterReadingCommandHandlers(table: ScopedTable<MeterReadingRow>,
     },
     async handle(input, ctx) {
       await assertRefs(refs, input)
+      const meter = await deps.t.meters.lockForUpdate({ id: input.meterId })
+      if (meter?.active !== 1) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'sayaç kullanımda değil' }])
+      const [previous] = await table.find({ meter_id: input.meterId }, { orderBy: newestFirst, limit: 1 })
+      const total = totalOf(input, previous, localDate(ctx.now()))
       const now = ctx.now().toISOString()
       const row: MeterReadingRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
-        total_after: null,
+        total_after: total,
         version: 1,
         created_at: now,
         updated_at: now,
       }
       await table.insert(row)
+      await writeMeter(deps, ctx, row.meter_id, row)
+      await runMeterPlans(deps, ctx, row.meter_id)
       ctx.audit.resource(RESOURCE, row.id)
       return toMeterReading(row)
     },
@@ -189,13 +229,15 @@ export function meterReadingCommandHandlers(table: ScopedTable<MeterReadingRow>,
       return { ...value, id, version }
     },
     async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
-      if (!before) throw new NotFoundError('Sayaç okuması bulunamadı.')
-      await assertRefs(refs, input, before)
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const { row: before, previous } = await lockLatest(deps, input.id)
+      if (input.meterId !== before.meter_id) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'okumanın sayacı değiştirilemez' }])
+      const patch = { ...columnsOf(input), total_after: totalOf(input, previous, localDate(ctx.now())), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const after: MeterReadingRow = { ...before, ...patch, version }
+      await writeMeter(deps, ctx, after.meter_id, after)
+      await runMeterPlans(deps, ctx, after.meter_id)
       ctx.audit.resource(RESOURCE, before.id)
-      return toMeterReading({ ...before, ...patch, version })
+      return toMeterReading(after)
     },
   }
 
@@ -209,16 +251,9 @@ export function meterReadingCommandHandlers(table: ScopedTable<MeterReadingRow>,
       return { id }
     },
     async handle(input, ctx) {
-      const row = await table.lockForUpdate({ id: input.id })
-      if (!row) throw new NotFoundError('Sayaç okuması bulunamadı.')
-      try {
-        await table.delete({ id: row.id })
-      } catch (error) {
-        // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
-        if (error instanceof ConflictError)
-          throw new ConflictError('Bu kayıt başka kayıtlarda kullanılıyor; silinemez.', { cause: error })
-        throw error
-      }
+      const { row, previous } = await lockLatest(deps, input.id)
+      await table.delete({ id: row.id })
+      await writeMeter(deps, ctx, row.meter_id, previous)
       ctx.audit.resource(RESOURCE, row.id)
     },
   }

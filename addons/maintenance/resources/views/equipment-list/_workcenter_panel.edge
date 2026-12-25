@@ -1,0 +1,21 @@
+{{-- Bakım · Üretimdeki iş merkezi ekranında bağlı ekipmanlar --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Ekipman</th>
+    <th scope="col">Durum</th>
+    <th scope="col">Neden</th>
+    <th scope="col" class="ax-num">Açık iş emri</th>
+    <th scope="col">Sonraki planlı bakım</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/maintenance/equipment-list/{{ r.id }}">{{ r.code }} · {{ r.name }}</a></td>
+      <td>
+        @!component('ui::components/badge', r.badge)
+      </td>
+      <td>{{ r.reason }}</td>
+      <td class="ax-num">{{ r.openOrders }}</td>
+      <td>{{ r.nextDueOn ? r.nextDueOn.split('-').reverse().join('.') : '' }}</td>
+    </tr>
+  @end
+@end

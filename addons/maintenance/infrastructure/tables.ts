@@ -12,8 +12,9 @@ import type { MeterRow } from '../application/meter.ts'
 import type { MeterReadingRow } from '../application/meter-reading.ts'
 import type { PlanRow } from '../application/plan.ts'
 import type { PlanLineRow } from '../application/plan-line.ts'
-import type { WorkOrderRow } from '../application/work-order.ts'
+import type { WorkOrderRow } from '../application/work-order-row.ts'
 import type { RequestRow } from '../application/request.ts'
+import type { DowntimeRow, WorkOrderCheckRow, WorkOrderLaborRow, WorkOrderPartRow } from '../application/rows.ts'
 // atlas:row-imports
 
 export function maintenanceTables(data: RegisterContext['data']): MaintenanceTables {
@@ -32,6 +33,10 @@ export function maintenanceTables(data: RegisterContext['data']): MaintenanceTab
     planLines: data.table<PlanLineRow>('maintenance_plan_lines'),
     workOrders: data.table<WorkOrderRow>('maintenance_work_orders'),
     requests: data.table<RequestRow>('maintenance_requests'),
+    downtimes: data.table<DowntimeRow>('maintenance_downtimes'),
+    workOrderChecks: data.table<WorkOrderCheckRow>('maintenance_wo_checks'),
+    workOrderParts: data.table<WorkOrderPartRow>('maintenance_wo_parts'),
+    workOrderLabor: data.table<WorkOrderLaborRow>('maintenance_wo_labor'),
     // atlas:tables
   }
 }

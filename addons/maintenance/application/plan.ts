@@ -7,10 +7,12 @@ import {
   auditDiff,
   ID,
   InputReader,
+  localDate,
   openStates,
   pageInput,
   tablePage,
   type CommandHandlerRegistration,
+  type HandlerContext,
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
@@ -35,7 +37,10 @@ import {
   type PlanDocumentInput,
   type PlanInput,
 } from '../contracts/index.ts'
-import { planProblems } from '../domain/plan.ts'
+import { addInterval } from '../domain/schedule.ts'
+import { format, parse, QTY } from '../domain/decimal.ts'
+import { assertInUse } from './equipment-status.ts'
+import type { MaintenanceDeps } from './rows.ts'
 import {
   findPlanLines,
   readPlanLines,
@@ -137,7 +142,6 @@ export function readPlanInput(r: InputReader): PlanInput {
   }
   if (shown.intervalCount && intervalCount === undefined) r.issues.push({ path: 'intervalCount', message: 'zorunlu' })
   if (shown.intervalUnit && !intervalUnit) r.issues.push({ path: 'intervalUnit', message: 'zorunlu' })
-  if (shown.nextDueOn && !nextDueOn) r.issues.push({ path: 'nextDueOn', message: 'zorunlu' })
   if (shown.meterId && !meterId) r.issues.push({ path: 'meterId', message: 'zorunlu' })
   if (shown.meterInterval && !meterInterval) r.issues.push({ path: 'meterInterval', message: 'zorunlu' })
   return {
@@ -218,10 +222,23 @@ async function detail(lines: ScopedTable<PlanLineRow>, row: PlanRow): Promise<Pl
   return { ...toPlan(row), lines: await findPlanLines(lines, row.id) }
 }
 
-/** Belge kesinleşmeden önceki denetim: en az bir satır ve domain/plan.ts içindeki kurallar. */
-function assertComplete(items: Parameters<typeof planProblems>[0]) {
-  const problems = planProblems(items)
-  if (problems.length) throw new ValidationError(problems.join(' '), [])
+/**
+ * Planın hedefi ve parçaları: sayaç planın ekipmanına ait olmalı; ilk hedef verilmezse bugünden (sayaçta bugünkü
+ * toplamdan) bir aralık sonradır. Stok parçasının adı kataloğdan yazılır.
+ */
+async function complete(deps: MaintenanceDeps, ctx: HandlerContext, input: PlanDocumentInput, before?: PlanRow): Promise<PlanDocumentInput> {
+  if (input.equipmentId !== before?.equipment_id) await assertInUse(deps, input.equipmentId)
+  const names = input.lines.some((l) => l.variantId) ? new Map((await deps.s.stock()?.products())?.map((p) => [p.value, p.label])) : new Map<string, string>()
+  const issues: Array<{ path: string; message: string }> = []
+  const lines = input.lines.map((line, i) => {
+    if (!line.variantId && !line.partName) issues.push({ path: `lines.${i}.partName`, message: 'stok ürünü seçin ya da parçanın adını yazın' })
+    return line.variantId && !line.partName ? { ...line, partName: (names.get(line.variantId) ?? 'Stok ürünü').slice(0, 200) } : line
+  })
+  if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+  if (input.basis === 'calendar') return { ...input, lines, nextDueOn: input.nextDueOn ?? addInterval(localDate(ctx.now()), input.intervalCount!, input.intervalUnit!) }
+  const meter = await deps.t.meters.findOne({ id: input.meterId! })
+  if (meter?.equipment_id !== input.equipmentId) throw new ValidationError('Geçersiz girdi', [{ path: 'meterId', message: 'sayaç bu ekipmana ait değil' }])
+  return { ...input, lines, nextDueMeter: input.nextDueMeter ?? format(parse(meter.total_value ?? '0', QTY) + parse(input.meterInterval!, QTY), QTY) }
 }
 
 const statusLabel = (id: string) => PlanMachine.states.find((st) => st.id === id)?.label ?? id
@@ -260,7 +277,6 @@ function transition(
       if (!before) throw new NotFoundError('Bakım planı bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      if (step.requireLines) assertComplete(await findPlanLines(lines, before.id))
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: PlanRow = { ...before, ...patch, version }
@@ -310,7 +326,8 @@ export function planQueryHandlers(table: ScopedTable<PlanRow>, lines: ScopedTabl
   return [list, page, get]
 }
 
-export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTable<PlanLineRow>, refs: PlanRefs) {
+export function planCommandHandlers(deps: MaintenanceDeps, refs: PlanRefs) {
+  const [table, lines] = [deps.t.plans, deps.t.planLines]
   const create: CommandHandlerRegistration<PlanDocumentInput, PlanDetailDto> = {
     command: CreatePlan,
     access: CREATE,
@@ -320,8 +337,9 @@ export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTa
       r.done()
       return value
     },
-    async handle(input, ctx) {
-      await assertRefs(refs, input)
+    async handle(given, ctx) {
+      await assertRefs(refs, given)
+      const input = await complete(deps, ctx, given)
       const now = ctx.now().toISOString()
       const row: PlanRow = {
         id: ctx.newId(),
@@ -352,13 +370,14 @@ export function planCommandHandlers(table: ScopedTable<PlanRow>, lines: ScopedTa
       r.done()
       return { ...value, id, version }
     },
-    async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
+    async handle(given, ctx) {
+      const before = await table.lockForUpdate({ id: given.id })
       if (!before) throw new NotFoundError('Bakım planı bulunamadı.')
       assertEditable(before)
-      await assertRefs(refs, input, before)
+      await assertRefs(refs, given, before)
+      const input = await complete(deps, ctx, given, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
-      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const version = await table.updateVersioned({ id: before.id }, given.version, patch)
       await savePlanLines(lines, ctx, before.id, input.lines)
       const after: PlanRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, planChanges(before, after))

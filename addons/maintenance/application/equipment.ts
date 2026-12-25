@@ -34,7 +34,8 @@ import {
   type EquipmentDto,
   type EquipmentInput,
 } from '../contracts/index.ts'
-import { signalEquipment } from './equipment-signals.ts'
+import { assertManual, changeStatus } from './equipment-status.ts'
+import type { MaintenanceDeps } from './rows.ts'
 
 export type EquipmentRow = {
   id: string
@@ -171,6 +172,8 @@ export interface EquipmentRefs {
   typeId(id: string): Promise<unknown>
   parentId(id: string): Promise<unknown>
   teamId(id: string): Promise<unknown>
+  workcenterId(id: string): Promise<unknown>
+  assetId(id: string): Promise<unknown>
 }
 
 /** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir. */
@@ -179,6 +182,8 @@ async function assertRefs(refs: EquipmentRefs, input: EquipmentInput, before?: E
     { path: 'typeId', value: input.typeId, old: before?.type_id, find: refs.typeId },
     { path: 'parentId', value: input.parentId, old: before?.parent_id, find: refs.parentId },
     { path: 'teamId', value: input.teamId, old: before?.team_id, find: refs.teamId },
+    { path: 'workcenterId', value: input.workcenterId, old: before?.workcenter_id, find: refs.workcenterId },
+    { path: 'assetId', value: input.assetId, old: before?.asset_id, find: refs.assetId },
   ]
   const issues: Array<{ path: string; message: string }> = []
   for (const { path, value, old, find } of links) {
@@ -190,6 +195,13 @@ async function assertRefs(refs: EquipmentRefs, input: EquipmentInput, before?: E
     if (!found) issues.push({ path, message: 'kayıt bulunamadı' })
   }
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
+}
+
+/** Üst ekipman, kaydın kendi alt ekipmanlarından biri olamaz. */
+async function assertNoCycle(table: ScopedTable<EquipmentRow>, id: string, parentId: string | undefined) {
+  const parents = new Map((await table.find()).map((e) => [e.id, e.parent_id]))
+  for (let at = parentId ?? null; at; at = parents.get(at) ?? null)
+    if (at === id) throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'alt ekipmanlarından biri üst ekipman olamaz' }])
 }
 
 /** Geçmişte görünen alan farkı */
@@ -227,7 +239,7 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<EquipmentRow>,
+  deps: MaintenanceDeps,
   command: CommandHandlerRegistration<StepInput, EquipmentDto>['command'],
   id: (typeof EquipmentMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, EquipmentDto> {
@@ -244,16 +256,13 @@ function transition(
       return { id: recordId, version, ...(asked ? { asked } : {}) }
     },
     async handle(input, ctx) {
-      const before = await table.lockForUpdate({ id: input.id })
+      const before = await deps.t.equipmentList.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Ekipman bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const current = { ...before, ...input.asked }
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
-      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
-      const after: EquipmentRow = { ...before, ...patch, version }
+      await assertManual(deps, before, id)
+      const after = await changeStatus(deps, ctx, before, { to: step.to, version: input.version, ...(input.asked?.down_reason ? { reason: input.asked.down_reason } : {}) })
       ctx.audit.resource(RESOURCE, after.id, equipmentChanges(before, after))
-      await signalEquipment(ctx, id, toEquipment(after), toEquipment(before))
       return toEquipment(after)
     },
   }
@@ -299,7 +308,8 @@ export function equipmentQueryHandlers(table: ScopedTable<EquipmentRow>) {
   return [list, page, get]
 }
 
-export function equipmentCommandHandlers(table: ScopedTable<EquipmentRow>, refs: EquipmentRefs) {
+export function equipmentCommandHandlers(deps: MaintenanceDeps, refs: EquipmentRefs) {
+  const table = deps.t.equipmentList
   const create: CommandHandlerRegistration<EquipmentInput, EquipmentDto> = {
     command: CreateEquipment,
     access: CREATE,
@@ -326,7 +336,6 @@ export function equipmentCommandHandlers(table: ScopedTable<EquipmentRow>, refs:
       await table.insert(row)
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
-      await signalEquipment(ctx, 'create', toEquipment(row))
       return toEquipment(row)
     },
   }
@@ -349,13 +358,15 @@ export function equipmentCommandHandlers(table: ScopedTable<EquipmentRow>, refs:
       await assertUnique(table, input.code, before.id)
       if (input.parentId === before.id)
         throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
+      if ((input.workcenterId ?? '') !== before.workcenter_id && before.status !== EquipmentMachine.initial)
+        throw new ValidationError('Geçersiz girdi', [{ path: 'workcenterId', message: 'ekipman çalışır durumdayken değiştirilebilir' }])
+      if ((input.parentId ?? null) !== before.parent_id) await assertNoCycle(table, before.id, input.parentId)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: EquipmentRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, equipmentChanges(before, after))
-      await signalEquipment(ctx, 'update', toEquipment(after), toEquipment(before))
       return toEquipment(after)
     },
   }
@@ -386,5 +397,5 @@ export function equipmentCommandHandlers(table: ScopedTable<EquipmentRow>, refs:
     },
   }
 
-  return [create, update, remove, transition(table, DownEquipment, 'down'), transition(table, MaintainEquipment, 'maintain'), transition(table, UpEquipment, 'up'), transition(table, RetireEquipment, 'retire'), transition(table, RestoreEquipment, 'restore')]
+  return [create, update, remove, transition(deps, DownEquipment, 'down'), transition(deps, MaintainEquipment, 'maintain'), transition(deps, UpEquipment, 'up'), transition(deps, RetireEquipment, 'retire'), transition(deps, RestoreEquipment, 'restore')]
 }

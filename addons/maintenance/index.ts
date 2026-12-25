@@ -1,5 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule } from '@atlas/sdk'
 import { maintenanceTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -40,7 +40,8 @@ import { registerPlanPanels } from './infrastructure/adapters/plan-panels.ts'
 import { planReportQueryHandlers } from './application/plan-reports.ts'
 import { PlanPanel } from './contracts/plan.ts'
 import { planExtraQueryHandlers } from './application/plan-extras.ts'
-import { WorkOrderSequence, workOrderCommandHandlers, workOrderQueryHandlers } from './application/work-order.ts'
+import { WorkOrderSequence } from './application/work-order-row.ts'
+import { workOrderCommandHandlers, workOrderQueryHandlers } from './application/work-order.ts'
 import { workOrderRefs } from './infrastructure/adapters/work-order-refs.ts'
 import { workOrderLinkQueryHandlers } from './application/work-order-links.ts'
 import { workOrderLinks } from './infrastructure/adapters/work-order-links.ts'
@@ -58,18 +59,28 @@ import { requestPanelQueryHandlers } from './application/request-panels.ts'
 import { registerRequestPanels } from './infrastructure/adapters/request-panels.ts'
 import { requestReportQueryHandlers } from './application/request-reports.ts'
 import { requestExtraQueryHandlers } from './application/request-extras.ts'
+import { executionCommandHandlers, executionQueryHandlers } from './application/work-order-execution.ts'
+import { planJob, planRunHandler } from './application/planning.ts'
+import { performanceQueryHandlers } from './application/performance.ts'
+import { workcenterPanelQueryHandlers } from './application/workcenter-panel.ts'
+import { workcenterCommandHandlers } from './application/workcenter-sync.ts'
+import { maintenanceServices, type Buses } from './infrastructure/adapters/services.ts'
+import { registerWorkcenterEvents } from './infrastructure/adapters/workcenter-events.ts'
+import { registerWorkcenterPanel } from './infrastructure/adapters/workcenter-panel.ts'
 // atlas:imports
 
-let queryBus: QueryBus | undefined
+let buses: Buses | undefined
 
 export default defineModule({
   register(ctx) {
     // Başka modüllerin kayıtları sorguyla okunur; sorgu yolu boot'ta bağlanır.
-    const bus = () => {
-      if (!queryBus) throw new Error('maintenance modülü henüz hazır değil')
-      return queryBus
+    const bus = () => ready().queries
+    const ready = () => {
+      if (!buses) throw new Error('maintenance modülü henüz hazır değil')
+      return buses
     }
     const t = maintenanceTables(ctx.data)
+    const deps = { t, s: maintenanceServices(ready) }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
@@ -77,12 +88,15 @@ export default defineModule({
       ...failureCodeCommandHandlers(t.failureCodes),
       ...teamCommandHandlers(t.teams, t.teamLines, teamRefs(bus), teamLineRefs(bus)),
       ...checklistCommandHandlers(t.checklists, t.checklistLines),
-      ...equipmentCommandHandlers(t.equipmentList, equipmentRefs(t)),
+      ...equipmentCommandHandlers(deps, equipmentRefs(t, deps.s)),
       ...meterCommandHandlers(t.meters, meterRefs(t)),
-      ...meterReadingCommandHandlers(t.meterReadings, meterReadingRefs(t)),
-      ...planCommandHandlers(t.plans, t.planLines, planRefs(t, bus)),
-      ...workOrderCommandHandlers(t.workOrders, workOrderRefs(t, bus)),
-      ...requestCommandHandlers(t.requests, requestRefs(t, bus)),
+      ...meterReadingCommandHandlers(deps, meterReadingRefs(t)),
+      ...planCommandHandlers(deps, planRefs(t, bus)),
+      planRunHandler(deps),
+      ...workOrderCommandHandlers(deps, workOrderRefs(t, bus)),
+      ...executionCommandHandlers(deps),
+      ...workcenterCommandHandlers(deps),
+      ...requestCommandHandlers(deps, requestRefs(t, bus)),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -106,16 +120,19 @@ export default defineModule({
       ...planPanelQueryHandlers(t.plans),
       ...planReportQueryHandlers(t.plans),
       ...planExtraQueryHandlers(t.plans),
-      ...workOrderQueryHandlers(t.workOrders),
+      ...workOrderQueryHandlers(t),
       ...workOrderLinkQueryHandlers(workOrderLinks(bus)),
-      ...workOrderPanelQueryHandlers(t.workOrders),
-      ...workOrderReportQueryHandlers(t.workOrders),
-      ...workOrderExtraQueryHandlers(t.workOrders),
-      ...requestQueryHandlers(t.requests),
+      ...workOrderPanelQueryHandlers(t),
+      ...workOrderReportQueryHandlers(t),
+      ...workOrderExtraQueryHandlers(t),
+      ...requestQueryHandlers(t),
       ...requestLinkQueryHandlers(requestLinks(bus)),
-      ...requestPanelQueryHandlers(t.requests),
-      ...requestReportQueryHandlers(t.requests),
-      ...requestExtraQueryHandlers(t.requests),
+      ...requestPanelQueryHandlers(t),
+      ...requestReportQueryHandlers(t),
+      ...requestExtraQueryHandlers(t),
+      ...executionQueryHandlers(deps),
+      ...performanceQueryHandlers(t),
+      ...workcenterPanelQueryHandlers(t),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -136,12 +153,15 @@ export default defineModule({
     ctx.customFields.target({ type: 'maintenance.work-order', label: 'Bakım iş emri' })
     ctx.sequences.define(RequestSequence)
     registerRequestPanels(ctx.extensions)
+    registerWorkcenterEvents(ctx.events.subscribe)
+    registerWorkcenterPanel(ctx.extensions)
+    ctx.jobs.register(planJob.job)
+    ctx.jobs.schedule(planJob.schedule(process.env.ATLAS_MAINTENANCE_PLAN_CRON || '30 5 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
-    void t
   },
   boot(ctx) {
-    queryBus = ctx.queries
+    buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }
     ctx.logger.info('maintenance modülü hazır')
   },
 })

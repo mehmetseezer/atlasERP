@@ -151,3 +151,10 @@ export interface PlanTimelineItem {
 }
 /** İzin: maintenance.plan.read. Kaydın geçmişi, en yeni önce. */
 export const GetPlanTimeline = defineQuery<{ readonly id: string }, PlanTimelineItem[]>('maintenance.get-plan-timeline.v1')
+
+export interface PlanRunDto {
+  /** Açılan iş emirlerinin numaraları */
+  readonly opened: readonly string[]
+}
+/** İzin: maintenance.plan.run. Günü ya da eşiği gelen planların iş emirlerini açar (zamanlanmış iş de bunu çalıştırır). */
+export const RunPlans = defineCommand<Record<string, never>, PlanRunDto>('maintenance.run-plans.v1')

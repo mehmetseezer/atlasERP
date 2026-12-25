@@ -7,7 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
-  matchesAny,
+  localDate,
   openStates,
   pageInput,
   tablePage,
@@ -16,8 +16,6 @@ import {
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
-  type ScopedTable,
-  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreateRequest,
@@ -34,6 +32,12 @@ import {
   type RequestDto,
   type RequestInput,
 } from '../contracts/index.ts'
+import { READ_ALL_REQUESTS, requestScope, teamPeople, visibleRequest } from './access.ts'
+import { assertInUse, stopFor } from './equipment-status.ts'
+import { notifyReporter } from './request-outcome.ts'
+import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceTables } from './tables.ts'
+import { noteOrigin, openWorkOrder } from './work-order-open.ts'
 
 export type RequestRow = {
   id: string
@@ -139,27 +143,10 @@ async function assertRefs(refs: RequestRefs, input: RequestInput, before?: Reque
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
 }
 
-const READ_ALL = 'maintenance.request.read-all'
-
-/**
- * Kayıt kuralı "kendi kayıtları": maintenance.request.read-all izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
- */
-async function requestScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<RequestRow>>> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
-  const me = ctx.principal?.userId
-  return [...(me ? [{ reported_by_id: me }] : [])]
-}
-/** Aynı kural, okunmuş kayıtta */
-export async function visibleRequest(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<RequestRow, 'reported_by_id'>) => boolean> {
-  const scope = await requestScope(ctx)
-  return (row) => matchesAny<RequestRow>(scope, row)
-}
-
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
 async function assignOwner<T extends Pick<RequestInput, 'reportedById'>>(ctx: HandlerContext, input: T, before?: RequestRow): Promise<T> {
   const me = ctx.principal?.userId
-  if (!me || ctx.principal?.kind === 'system' || input.reportedById === me || (await ctx.can(READ_ALL))) return input
+  if (!me || ctx.principal?.kind === 'system' || input.reportedById === me || (await ctx.can(READ_ALL_REQUESTS))) return input
   if (!input.reportedById) return before && !before.reported_by_id ? input : { ...input, reportedById: me }
   throw new ValidationError('Geçersiz girdi', [{ path: 'reportedById', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
 }
@@ -197,11 +184,13 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<RequestRow>,
+  deps: MaintenanceDeps,
   command: CommandHandlerRegistration<StepInput, RequestDto>['command'],
   id: (typeof RequestMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, RequestDto> {
-  const step = RequestMachine.transitions.find((t) => t.id === id)!
+  const step = RequestMachine.transitions.find((x) => x.id === id)!
+  const { t } = deps
+  const table = t.requests
   return {
     command: command,
     access: { permission: `maintenance.request.${id}` },
@@ -215,25 +204,64 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleRequest(ctx))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const current = { ...before, ...input.asked }
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const opened = id === 'accept' ? { work_order_id: await acceptedOrder(deps, ctx, before) } : {}
+      const patch = { ...input.asked, ...opened, status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: RequestRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, requestChanges(before, after))
+      if (id === 'reject') await notifyReporter(ctx, after, 'maintenance.request-rejected', 'Arıza bildiriminiz reddedildi', after.reject_reason)
       return toRequest(after)
     },
   }
 }
 
-export function requestQueryHandlers(table: ScopedTable<RequestRow>) {
+/** Kabul edilen bildirim düzeltici iş emri açar. Ekipman çalışmıyorsa duruş bildirim anından sayılır. */
+async function acceptedOrder(deps: MaintenanceDeps, ctx: HandlerContext, request: RequestRow): Promise<string> {
+  const order = await openWorkOrder(deps, ctx, {
+    subject: (request.description.split('\n')[0] || 'Arıza').slice(0, 120),
+    equipmentId: request.equipment_id,
+    type: 'corrective',
+    priority: request.priority as RequestPriority,
+    status: 'scheduled',
+    failureCodeId: request.failure_code_id,
+    plannedStart: localDate(ctx.now()),
+    stopsEquipment: true,
+    description: request.description,
+  })
+  await noteOrigin(ctx, order, `${request.number} numaralı arıza bildiriminden açıldı.`)
+  if (request.equipment_stopped === 1) await stopFor(deps, ctx, order, request.created_at)
+  return order.id
+}
+
+/** Kritik (A) ekipmanın bildirimi her zaman acildir (kural 8). */
+async function withPriority(deps: MaintenanceDeps, input: RequestInput): Promise<RequestInput> {
+  const equipment = await assertInUse(deps, input.equipmentId)
+  return equipment.criticality === 'A' ? { ...input, priority: 'urgent' } : input
+}
+
+async function notifyTeam(deps: MaintenanceDeps, ctx: HandlerContext, request: RequestRow): Promise<void> {
+  const equipment = await deps.t.equipmentList.findOne({ id: request.equipment_id })
+  const { all } = await teamPeople(deps.t, equipment?.team_id ?? null)
+  if (all.length)
+    await ctx.notifications.notify(all, {
+      kind: 'maintenance.request-created',
+      title: request.equipment_stopped === 1 ? 'Arıza bildirildi, ekipman çalışmıyor' : 'Arıza bildirildi',
+      body: `${request.number} · ${equipment?.code ?? ''}: ${request.description}`.slice(0, 200),
+      link: `/maintenance/requests/${request.id}`,
+      resource: { type: RESOURCE, id: request.id },
+    })
+}
+
+export function requestQueryHandlers(t: MaintenanceTables) {
+  const table = t.requests
   const list: QueryHandlerRegistration<Record<string, never>, RequestDto[]> = {
     query: ListRequests,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleRequest(ctx)).map(toRequest)
+      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleRequest(ctx, t)).map(toRequest)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<RequestDto>> = {
@@ -243,7 +271,7 @@ export function requestQueryHandlers(table: ScopedTable<RequestRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await requestScope(ctx)], views: { mine: [{ reported_by_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(RequestMachine) } }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await requestScope(ctx, t)], views: { mine: [{ reported_by_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(RequestMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', equipmentId: 'equipment_id', failureCodeId: 'failure_code_id', reportedById: 'reported_by_id' }
       )
@@ -261,14 +289,16 @@ export function requestQueryHandlers(table: ScopedTable<RequestRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleRequest(ctx))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
       return toRequest(row)
     },
   }
   return [list, page, get]
 }
 
-export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: RequestRefs) {
+export function requestCommandHandlers(deps: MaintenanceDeps, refs: RequestRefs) {
+  const { t } = deps
+  const table = t.requests
   const create: CommandHandlerRegistration<RequestInput, RequestDto> = {
     command: CreateRequest,
     access: CREATE,
@@ -279,7 +309,7 @@ export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: Req
       return value
     },
     async handle(given, ctx) {
-      const input = await assignOwner(ctx, given)
+      const input = await withPriority(deps, await assignOwner(ctx, given))
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
       const now = ctx.now().toISOString()
       const row: RequestRow = {
@@ -296,6 +326,7 @@ export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: Req
       }
       await table.insert(row)
       ctx.audit.resource(RESOURCE, row.id)
+      await notifyTeam(deps, ctx, row)
       return toRequest(row)
     },
   }
@@ -313,12 +344,12 @@ export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: Req
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleRequest(ctx))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!before || !(await visibleRequest(ctx, t))(before)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
       assertEditable(before)
-      const input = await assignOwner(ctx, given, before)
+      const input = await withPriority(deps, await assignOwner(ctx, given, before))
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
-      const version = await table.updateVersioned({ id: before.id }, input.version, patch)
+      const version = await table.updateVersioned({ id: before.id }, given.version, patch)
       const after: RequestRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, requestChanges(before, after))
       return toRequest(after)
@@ -336,7 +367,7 @@ export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: Req
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleRequest(ctx))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+      if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
@@ -350,5 +381,5 @@ export function requestCommandHandlers(table: ScopedTable<RequestRow>, refs: Req
     },
   }
 
-  return [create, update, remove, transition(table, AcceptRequest, 'accept'), transition(table, RejectRequest, 'reject')]
+  return [create, update, remove, transition(deps, AcceptRequest, 'accept'), transition(deps, RejectRequest, 'reject')]
 }

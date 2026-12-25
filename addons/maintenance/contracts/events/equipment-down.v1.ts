@@ -9,6 +9,8 @@ export interface EquipmentDownV1Payload {
   readonly code: string
   readonly criticality: 'A' | 'B' | 'C'
   readonly downReason?: string
+  /** Arıza değil, planlı bakım */
+  readonly planned?: boolean
 }
 
 export const EquipmentDownV1 = defineEvent<EquipmentDownV1Payload>('maintenance.equipment-down.v1')
@@ -20,10 +22,12 @@ export function parseEquipmentDownV1(payload: unknown): EquipmentDownV1Payload {
   if (typeof v.code !== 'string' || v.code.length === 0) throw new Error('code boş olmayan metin olmalı')
   if (!['A', 'B', 'C'].includes(v.criticality as string)) throw new Error('criticality listedeki değerlerden biri olmalı')
   if (v.downReason !== undefined && typeof v.downReason !== 'string') throw new Error('downReason metin olmalı')
+  if (v.planned !== undefined && typeof v.planned !== 'boolean') throw new Error('planned evet/hayır olmalı')
   return {
     equipmentId: v.equipmentId!,
     code: v.code!,
     criticality: v.criticality!,
     ...(v.downReason !== undefined ? { downReason: v.downReason } : {}),
+    ...(v.planned !== undefined ? { planned: v.planned } : {}),
   }
 }

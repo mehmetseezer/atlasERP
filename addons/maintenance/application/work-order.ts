@@ -4,10 +4,8 @@
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
-  auditDiff,
   ID,
   InputReader,
-  matchesAny,
   openStates,
   pageInput,
   tablePage,
@@ -16,8 +14,6 @@ import {
   type PageRequest,
   type PageResult,
   type QueryHandlerRegistration,
-  type ScopedTable,
-  type TableFilter,
 } from '@atlas/sdk'
 import {
   CreateWorkOrder,
@@ -34,96 +30,26 @@ import {
   VerifyWorkOrder,
   CancelWorkOrder,
   WorkOrderMachine,
-  type WorkOrderStatus,
   type WorkOrderType,
   type WorkOrderPriority,
   type WorkOrderDto,
   type WorkOrderInput,
 } from '../contracts/index.ts'
+import { READ_ALL_ORDERS, visibleWorkOrder, workOrderScope } from './access.ts'
+import { assertInUse } from './equipment-status.ts'
+import type { MaintenanceDeps } from './rows.ts'
+import type { MaintenanceTables } from './tables.ts'
+import { applyStep } from './work-order-flow.ts'
+import { copyChecklist, openWorkOrder } from './work-order-open.ts'
+import { RESOURCE, toWorkOrder, workOrderChanges, type WorkOrderRow } from './work-order-row.ts'
 import { signalWorkOrder } from './work-order-signals.ts'
 
-export type WorkOrderRow = {
-  id: string
-  company_id: string
-  number: string
-  subject: string
-  equipment_id: string
-  type: string
-  priority: string
-  failure_code_id: string | null
-  team_id: string | null
-  technician_id: string | null
-  planned_start: string | null
-  planned_end: string | null
-  estimated_minutes: number | null
-  checklist_id: string | null
-  stops_equipment: number
-  description: string
-  plan_id: string | null
-  due_on: string | null
-  source_id: string | null
-  actual_start: string | null
-  actual_end: string | null
-  downtime_minutes: number | null
-  labor_minutes: number | null
-  labor_cost: string | null
-  parts_cost: string | null
-  root_cause: string
-  resolution: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
 
 const READ = { permission: 'maintenance.work-order.read' } as const
 const CREATE = { permission: 'maintenance.work-order.create' } as const
 const UPDATE = { permission: 'maintenance.work-order.update' } as const
 const DELETE = { permission: 'maintenance.work-order.delete' } as const
-const RESOURCE = 'maintenance.work-order'
-/** Numara serisi; biçimi şirket bazında "Numara serileri" ekranından değişir. */
-export const WorkOrderSequence = {
-  code: RESOURCE,
-  pattern: 'BIE-{YYYY}-{SEQ:5}',
-  reset: 'yearly',
-  label: 'Bakım iş emri',
-} as const
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-
-export function toWorkOrder(r: WorkOrderRow): WorkOrderDto {
-  return {
-    id: r.id,
-    number: r.number,
-    subject: r.subject,
-    equipmentId: r.equipment_id,
-    type: r.type as WorkOrderType,
-    priority: r.priority as WorkOrderPriority,
-    failureCodeId: r.failure_code_id,
-    teamId: r.team_id,
-    technicianId: r.technician_id,
-    plannedStart: r.planned_start,
-    plannedEnd: r.planned_end,
-    estimatedMinutes: r.estimated_minutes,
-    checklistId: r.checklist_id,
-    stopsEquipment: r.stops_equipment === 1,
-    description: r.description,
-    planId: r.plan_id,
-    dueOn: r.due_on,
-    sourceId: r.source_id,
-    actualStart: r.actual_start,
-    actualEnd: r.actual_end,
-    downtimeMinutes: r.downtime_minutes,
-    laborMinutes: r.labor_minutes,
-    laborCost: r.labor_cost,
-    partsCost: r.parts_cost,
-    rootCause: r.root_cause,
-    resolution: r.resolution,
-    status: r.status as WorkOrderStatus,
-    version: r.version,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  }
-}
 
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readWorkOrderInput(r: InputReader): WorkOrderInput {
@@ -140,6 +66,7 @@ export function readWorkOrderInput(r: InputReader): WorkOrderInput {
   const checklistId = r.text('checklistId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const stopsEquipment = r.bool('stopsEquipment') ?? true
   const description = r.text('description', { max: 2000 }) ?? ''
+  if (plannedStart && plannedEnd && plannedEnd < plannedStart) r.issues.push({ path: 'plannedEnd', message: 'planlanan başlangıçtan önce olamaz' })
   return {
     subject,
     equipmentId: equipmentId as string,
@@ -212,34 +139,13 @@ async function assertRefs(refs: WorkOrderRefs, input: WorkOrderInput, before?: W
   if (issues.length) throw new ValidationError('Geçersiz girdi', issues)
 }
 
-const READ_ALL = 'maintenance.work-order.read-all'
-
-/**
- * Kayıt kuralı "kendi kayıtları": maintenance.work-order.read-all izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
- */
-async function workOrderScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<WorkOrderRow>>> {
-  if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
-  const me = ctx.principal?.userId
-  return [{ technician_id: null }, ...(me ? [{ technician_id: me }] : [])]
-}
-/** Aynı kural, okunmuş kayıtta */
-export async function visibleWorkOrder(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<WorkOrderRow, 'technician_id'>) => boolean> {
-  const scope = await workOrderScope(ctx)
-  return (row) => matchesAny<WorkOrderRow>(scope, row)
-}
-
 /** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
 async function assignOwner<T extends Pick<WorkOrderInput, 'technicianId'>>(ctx: HandlerContext, input: T, before?: WorkOrderRow): Promise<T> {
   const me = ctx.principal?.userId
-  if (!me || ctx.principal?.kind === 'system' || input.technicianId === me || (await ctx.can(READ_ALL))) return input
+  if (!me || ctx.principal?.kind === 'system' || input.technicianId === me || (await ctx.can(READ_ALL_ORDERS))) return input
   if (!input.technicianId) return before && !before.technician_id ? input : { ...input, technicianId: me }
   throw new ValidationError('Geçersiz girdi', [{ path: 'technicianId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
 }
-
-/** Geçmişte görünen alan farkı */
-export const workOrderChanges = (before: WorkOrderRow, after: WorkOrderRow) =>
-  auditDiff({ ...toWorkOrder(before) }, { ...toWorkOrder(after) }, ['subject', 'equipmentId', 'type', 'priority', 'failureCodeId', 'teamId', 'technicianId', 'plannedStart', 'plannedEnd', 'estimatedMinutes', 'checklistId', 'stopsEquipment', 'description', 'planId', 'dueOn', 'sourceId', 'actualStart', 'actualEnd', 'downtimeMinutes', 'laborMinutes', 'laborCost', 'partsCost', 'rootCause', 'resolution', 'status'])
 
 const statusLabel = (id: string) => WorkOrderMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -274,11 +180,13 @@ interface StepInput {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<WorkOrderRow>,
+  deps: MaintenanceDeps,
   command: CommandHandlerRegistration<StepInput, WorkOrderDto>['command'],
   id: (typeof WorkOrderMachine.transitions)[number]['id']
 ): CommandHandlerRegistration<StepInput, WorkOrderDto> {
-  const step = WorkOrderMachine.transitions.find((t) => t.id === id)!
+  const step = WorkOrderMachine.transitions.find((x) => x.id === id)!
+  const { t } = deps
+  const table = t.workOrders
   return {
     command: command,
     access: { permission: `maintenance.work-order.${id}` },
@@ -292,11 +200,10 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleWorkOrder(ctx))(before)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+      if (!before || !(await visibleWorkOrder(ctx, t))(before)) throw new NotFoundError('Bakım iş emri bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const current = { ...before, ...input.asked }
-      const patch = { ...input.asked, status: step.to, updated_at: ctx.now().toISOString() }
+      const patch = { ...input.asked, ...(await applyStep(deps, ctx, id, { ...before, ...input.asked })), status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: WorkOrderRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, workOrderChanges(before, after))
@@ -306,12 +213,13 @@ function transition(
   }
 }
 
-export function workOrderQueryHandlers(table: ScopedTable<WorkOrderRow>) {
+export function workOrderQueryHandlers(t: MaintenanceTables) {
+  const table = t.workOrders
   const list: QueryHandlerRegistration<Record<string, never>, WorkOrderDto[]> = {
     query: ListWorkOrders,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx)).map(toWorkOrder)
+      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx, t)).map(toWorkOrder)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<WorkOrderDto>> = {
@@ -321,7 +229,7 @@ export function workOrderQueryHandlers(table: ScopedTable<WorkOrderRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await workOrderScope(ctx)], views: { mine: [{ technician_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(WorkOrderMachine) } }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await workOrderScope(ctx, t)], views: { mine: [{ technician_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(WorkOrderMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', subject: 'subject', equipmentId: 'equipment_id', failureCodeId: 'failure_code_id' }
       )
@@ -339,14 +247,16 @@ export function workOrderQueryHandlers(table: ScopedTable<WorkOrderRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleWorkOrder(ctx))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+      if (!row || !(await visibleWorkOrder(ctx, t))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
       return toWorkOrder(row)
     },
   }
   return [list, page, get]
 }
 
-export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs: WorkOrderRefs) {
+export function workOrderCommandHandlers(deps: MaintenanceDeps, refs: WorkOrderRefs) {
+  const { t } = deps
+  const table = t.workOrders
   const create: CommandHandlerRegistration<WorkOrderInput, WorkOrderDto> = {
     command: CreateWorkOrder,
     access: CREATE,
@@ -359,32 +269,9 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     async handle(given, ctx) {
       const input = await assignOwner(ctx, given)
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
-      const now = ctx.now().toISOString()
-      const row: WorkOrderRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(WorkOrderSequence.code),
-        ...columnsOf(input),
-        plan_id: null,
-        due_on: null,
-        source_id: null,
-        actual_start: null,
-        actual_end: null,
-        downtime_minutes: null,
-        labor_minutes: null,
-        labor_cost: null,
-        parts_cost: null,
-        root_cause: '',
-        resolution: '',
-        status: WorkOrderMachine.initial,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await table.insert(row)
+      const row = await openWorkOrder(deps, ctx, input)
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource(RESOURCE, row.id)
-      await signalWorkOrder(ctx, 'create', toWorkOrder(row))
       return toWorkOrder(row)
     },
   }
@@ -402,14 +289,23 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleWorkOrder(ctx))(before)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+      if (!before || !(await visibleWorkOrder(ctx, t))(before)) throw new NotFoundError('Bakım iş emri bulunamadı.')
       assertEditable(before)
       const input = await assignOwner(ctx, given, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
+      const checklistChanged = (input.checklistId ?? null) !== before.checklist_id
+      if (input.equipmentId !== before.equipment_id || input.stopsEquipment !== (before.stops_equipment === 1) || input.type !== before.type) {
+        if (before.actual_start) throw new ValidationError('Başlamış iş emrinin ekipmanı, türü ve "Ekipman durur" seçimi değiştirilemez.', [])
+        if (before.plan_id && input.equipmentId !== before.equipment_id) throw new ValidationError('Geçersiz girdi', [{ path: 'equipmentId', message: 'plandan açılan iş emrinin ekipmanı değiştirilemez' }])
+        await assertInUse(deps, input.equipmentId)
+      }
+      if (checklistChanged && (await t.workOrderChecks.find({ work_order_id: before.id })).some((c) => c.answer))
+        throw new ValidationError('Geçersiz girdi', [{ path: 'checklistId', message: 'cevap girilmiş kontrol listesi değiştirilemez' }])
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: WorkOrderRow = { ...before, ...patch, version }
+      if (checklistChanged) await copyChecklist(deps, ctx, after)
       ctx.audit.resource(RESOURCE, after.id, workOrderChanges(before, after))
       await signalWorkOrder(ctx, 'update', toWorkOrder(after), toWorkOrder(before))
       return toWorkOrder(after)
@@ -427,9 +323,11 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleWorkOrder(ctx))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+      if (!row || !(await visibleWorkOrder(ctx, t))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
       assertDeletable(row)
       try {
+        await t.workOrderChecks.delete({ work_order_id: row.id })
+        await t.workOrderParts.delete({ work_order_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.
@@ -442,5 +340,5 @@ export function workOrderCommandHandlers(table: ScopedTable<WorkOrderRow>, refs:
     },
   }
 
-  return [create, update, remove, transition(table, ScheduleWorkOrder, 'schedule'), transition(table, StartWorkOrder, 'start'), transition(table, WaitWorkOrder, 'wait'), transition(table, ResumeWorkOrder, 'resume'), transition(table, CompleteWorkOrder, 'complete'), transition(table, VerifyWorkOrder, 'verify'), transition(table, CancelWorkOrder, 'cancel')]
+  return [create, update, remove, transition(deps, ScheduleWorkOrder, 'schedule'), transition(deps, StartWorkOrder, 'start'), transition(deps, WaitWorkOrder, 'wait'), transition(deps, ResumeWorkOrder, 'resume'), transition(deps, CompleteWorkOrder, 'complete'), transition(deps, VerifyWorkOrder, 'verify'), transition(deps, CancelWorkOrder, 'cancel')]
 }

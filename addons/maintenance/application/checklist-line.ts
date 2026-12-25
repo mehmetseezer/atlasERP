@@ -2,7 +2,6 @@
  * Kontrol listeleri: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/checklist.ts içindedir.
  */
-import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type ChecklistLineKind, type ChecklistLineDto, type ChecklistLineInput } from '../contracts/index.ts'
 

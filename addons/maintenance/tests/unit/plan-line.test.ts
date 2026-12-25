@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import { InputReader } from '@atlas/sdk'
 import { readPlanLines } from '../../application/plan-line.ts'
-import { planProblems } from '../../domain/plan.ts'
 
 const LINE = { variantId: 'Örnek stok ürünü', partName: 'Örnek parça', qty: '2' } as const
 
@@ -22,8 +21,4 @@ describe('maintenance · Bakım planı satırları', () => {
     expect(read([LINE, {}]).paths).toEqual(expect.arrayContaining(['lines.1.qty']))
   })
 
-  it('satırsız belge tam değildir', () => {
-    expect(planProblems([])).toHaveLength(1)
-    expect(planProblems([LINE])).toEqual([])
-  })
 })

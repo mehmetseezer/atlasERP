@@ -2,7 +2,7 @@
  * Bakım iş emirleri: dışa aktarma ve raporlar (üreten: atlas make:entity).
  * Hesaplanan ölçüler (kâr, yaş gibi) RULES içindeki `totals` işlevlerine elle eklenir.
  */
-import { InputReader, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
+import { InputReader, summarize, type QueryHandlerRegistration, type ReportValue, type TableWhere } from '@atlas/sdk'
 import {
   ExportWorkOrders,
   ExportWorkOrderReport,
@@ -12,7 +12,9 @@ import {
   type WorkOrderReportId,
   type WorkOrderReportInput,
 } from '../contracts/index.ts'
-import { toWorkOrder, visibleWorkOrder, type WorkOrderRow } from './work-order.ts'
+import { visibleWorkOrder } from './access.ts'
+import type { MaintenanceTables } from './tables.ts'
+import { toWorkOrder, type WorkOrderRow } from './work-order-row.ts'
 
 const EXPORT = { permission: 'maintenance.work-order.export' } as const
 const REPORT = { permission: 'maintenance.work-order.report' } as const
@@ -75,19 +77,20 @@ function readInput(input: unknown): WorkOrderReportInput {
   return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), filters }
 }
 
-export function workOrderReportQueryHandlers(table: ScopedTable<WorkOrderRow>) {
+export function workOrderReportQueryHandlers(t: MaintenanceTables) {
+  const table = t.workOrders
   const all: QueryHandlerRegistration<Record<string, never>, WorkOrderDto[]> = {
     query: ExportWorkOrders,
     access: EXPORT,
     async handle(_input, ctx) {
-      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx))).map(toWorkOrder)
+      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx, t))).map(toWorkOrder)
     },
   }
   async function run(input: WorkOrderReportInput, ctx: Parameters<typeof visibleWorkOrder>[0]): Promise<WorkOrderReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<WorkOrderRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx))).map(toWorkOrder)
+    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleWorkOrder(ctx, t))).map(toWorkOrder)
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

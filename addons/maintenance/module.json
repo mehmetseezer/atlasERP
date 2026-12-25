@@ -12,7 +12,12 @@
     "required": {
       "base": "^1.0.0"
     },
-    "optional": {}
+    "optional": {
+      "assets": ">=0.1.0 <2.0.0",
+      "manufacturing": ">=0.2.0 <2.0.0",
+      "product": "^1.0.0",
+      "stock": ">=0.6.0 <2.0.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -20,6 +25,7 @@
     "navigation",
     "migrations",
     "events",
+    "jobs",
     "extensions"
   ],
   "data": {
@@ -80,6 +86,22 @@
       {
         "name": "maintenance_requests",
         "scope": "company"
+      },
+      {
+        "name": "maintenance_downtimes",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_checks",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_parts",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_labor",
+        "scope": "company"
       }
     ]
   },
@@ -98,7 +120,11 @@
         "realtime": false
       }
     ],
-    "subscribes": []
+    "subscribes": [
+      "manufacturing.workcenter-down.v1",
+      "maintenance.equipment-down.v1",
+      "maintenance.equipment-up.v1"
+    ]
   },
   "permissions": [
     "maintenance.workspace.read",
@@ -129,6 +155,7 @@
     "maintenance.equipment.retire",
     "maintenance.equipment.restore",
     "maintenance.equipment.export",
+    "maintenance.equipment.report",
     "maintenance.meter.read",
     "maintenance.meter.create",
     "maintenance.meter.update",
@@ -146,6 +173,7 @@
     "maintenance.plan.pause",
     "maintenance.plan.resume",
     "maintenance.plan.export",
+    "maintenance.plan.run",
     "maintenance.work-order.read",
     "maintenance.work-order.create",
     "maintenance.work-order.update",
@@ -157,6 +185,7 @@
     "maintenance.work-order.complete",
     "maintenance.work-order.verify",
     "maintenance.work-order.cancel",
+    "maintenance.work-order.execute",
     "maintenance.work-order.export",
     "maintenance.work-order.report",
     "maintenance.work-order.read-all",

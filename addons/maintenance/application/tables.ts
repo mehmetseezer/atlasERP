@@ -12,8 +12,9 @@ import type { MeterRow } from './meter.ts'
 import type { MeterReadingRow } from './meter-reading.ts'
 import type { PlanRow } from './plan.ts'
 import type { PlanLineRow } from './plan-line.ts'
-import type { WorkOrderRow } from './work-order.ts'
+import type { WorkOrderRow } from './work-order-row.ts'
 import type { RequestRow } from './request.ts'
+import type { DowntimeRow, WorkOrderCheckRow, WorkOrderLaborRow, WorkOrderPartRow } from './rows.ts'
 // atlas:row-imports
 
 export interface MaintenanceTables {
@@ -31,5 +32,9 @@ export interface MaintenanceTables {
   planLines: ScopedTable<PlanLineRow>
   workOrders: ScopedTable<WorkOrderRow>
   requests: ScopedTable<RequestRow>
+  downtimes: ScopedTable<DowntimeRow>
+  workOrderChecks: ScopedTable<WorkOrderCheckRow>
+  workOrderParts: ScopedTable<WorkOrderPartRow>
+  workOrderLabor: ScopedTable<WorkOrderLaborRow>
   // atlas:table-types
 }

@@ -1,8 +1,9 @@
 /** Arıza bildirimleri: kaydın geçmişi (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetRequestTimeline, type RequestTimelineItem } from '../contracts/index.ts'
-import { visibleRequest, type RequestRow } from './request.ts'
+import { visibleRequest } from './access.ts'
+import type { MaintenanceTables } from './tables.ts'
 
 const READ = { permission: 'maintenance.request.read' } as const
 const RESOURCE = 'maintenance.request'
@@ -16,10 +17,11 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
 }
 const LABELS: Readonly<Record<string, string>> = { equipmentId: 'Ekipman', description: 'Sorun', equipmentStopped: 'Ekipman çalışmıyor', priority: 'Öncelik', failureCodeId: 'Arıza kodu', reportedById: 'Bildiren', workOrderId: 'Bakım iş emri', rejectReason: 'Ret nedeni' }
 
-export function requestExtraQueryHandlers(table: ScopedTable<RequestRow>) {
+export function requestExtraQueryHandlers(t: MaintenanceTables) {
+  const table = t.requests
   async function assertReadable(id: string, ctx: Parameters<typeof visibleRequest>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleRequest(ctx))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
+    if (!row || !(await visibleRequest(ctx, t))(row)) throw new NotFoundError('Arıza bildirimi bulunamadı.')
   }
   const timeline: QueryHandlerRegistration<{ id: string }, RequestTimelineItem[]> = {
     query: GetRequestTimeline,

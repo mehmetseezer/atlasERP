@@ -1,8 +1,9 @@
 /** Bakım iş emirleri: kaydın geçmişi ve özel alanlar (üreten: atlas make:entity). */
 import { NotFoundError } from '@atlas/kernel'
-import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
+import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetWorkOrderCustomFields, GetWorkOrderTimeline, type WorkOrderTimelineItem } from '../contracts/index.ts'
-import { visibleWorkOrder, type WorkOrderRow } from './work-order.ts'
+import { visibleWorkOrder } from './access.ts'
+import type { MaintenanceTables } from './tables.ts'
 
 const READ = { permission: 'maintenance.work-order.read' } as const
 const RESOURCE = 'maintenance.work-order'
@@ -21,10 +22,11 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
 }
 const LABELS: Readonly<Record<string, string>> = { subject: 'Konu', equipmentId: 'Ekipman', type: 'Tür', priority: 'Öncelik', failureCodeId: 'Arıza kodu', teamId: 'Ekip', technicianId: 'Teknisyen', plannedStart: 'Planlanan başlangıç', plannedEnd: 'Planlanan bitiş', estimatedMinutes: 'Tahmini süre (dk)', checklistId: 'Kontrol listesi', stopsEquipment: 'Ekipman durur', description: 'Yapılacak iş', planId: 'Bakım planı', dueOn: 'Hedef tarih', sourceId: 'Kaynak iş emri', actualStart: 'Gerçekleşen başlangıç', actualEnd: 'Gerçekleşen bitiş', downtimeMinutes: 'Duruş (dk)', laborMinutes: 'İşçilik (dk)', laborCost: 'İşçilik maliyeti', partsCost: 'Parça maliyeti', rootCause: 'Kök neden', resolution: 'Yapılan iş' }
 
-export function workOrderExtraQueryHandlers(table: ScopedTable<WorkOrderRow>) {
+export function workOrderExtraQueryHandlers(t: MaintenanceTables) {
+  const table = t.workOrders
   async function assertReadable(id: string, ctx: Parameters<typeof visibleWorkOrder>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleWorkOrder(ctx))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
+    if (!row || !(await visibleWorkOrder(ctx, t))(row)) throw new NotFoundError('Bakım iş emri bulunamadı.')
   }
   const timeline: QueryHandlerRegistration<{ id: string }, WorkOrderTimelineItem[]> = {
     query: GetWorkOrderTimeline,

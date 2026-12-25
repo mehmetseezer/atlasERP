@@ -2,7 +2,6 @@
  * Bakım planları: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/plan.ts içindedir.
  */
-import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { type PlanLineDto, type PlanLineInput } from '../contracts/index.ts'
 

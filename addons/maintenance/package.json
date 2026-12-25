@@ -9,7 +9,11 @@
     "./contracts": "./contracts/index.ts"
   },
   "dependencies": {
+    "@atlas/addon-assets": "*",
     "@atlas/addon-base": "*",
+    "@atlas/addon-manufacturing": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-stock": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

@@ -69,5 +69,8 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('maintenance.request.export', { label: 'Arıza bildirimleri kayıtlarını dışa aktar (CSV)' })
   permissions.define('maintenance.request.report', { label: 'Arıza bildirimleri raporlarını görüntüle' })
   permissions.define('maintenance.request.read-all', { label: 'Arıza bildirimleri: başkalarının kayıtlarını da gör' })
+  permissions.define('maintenance.plan.run', { label: 'Bakım planları: planları çalıştır ve günü gelen iş emirlerini aç' })
+  permissions.define('maintenance.work-order.execute', { label: 'Bakım iş emri: kontrol, parça ve işçilik gir' })
+  permissions.define('maintenance.equipment.report', { label: 'Ekipman performans raporunu görüntüle' })
   // atlas:permissions
 }
