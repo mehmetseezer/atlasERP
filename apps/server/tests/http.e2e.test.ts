@@ -237,7 +237,7 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       'account.api-tokens.revoke',
     ]
     // Kaydın ve listenin kendi iznini denetler (record-panel ve list-views.e2e.test.ts)
-    platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.hide')
+    platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.hide', 'records.messages', 'records.write', 'records.resend')
     platformSignedIn.push('views.save', 'views.delete')
     // Oturumsuz 404 verir (module-builder-pages.e2e.test.ts)
     platformSignedIn.push('addon.page')

@@ -667,7 +667,7 @@ function transition(
       const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version${asks ? ', ...(input.asked ? { values: input.asked } : {})' : ''} })
       ${c.features.timeline ? `ctx.audit.resource(RESOURCE, before.id, ${c.camel}Changes(before, after))` : 'ctx.audit.resource(RESOURCE, before.id)'}
       return ${result('after')}`
-          : `${asks ? '\n      const current = { ...before, ...input.asked }' : ''}${hasRequired(c) ? `\n      assertFilled(${now}, id)` : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
+          : `${asks && hasRequired(c) ? '\n      const current = { ...before, ...input.asked }' : ''}${hasRequired(c) ? `\n      assertFilled(${now}, id)` : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
       const patch = { ${asks ? '...input.asked, ' : ''}status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${
         hasAfter(c)

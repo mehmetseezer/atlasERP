@@ -140,6 +140,8 @@ describe('module builder arayüzü', () => {
 
     const editor = await client.get(`${HOME}/modules/servis/entities/ticket`)
     expect(editor.text).toContain('Mevcut kayıtlarda')
+    for (const id of ['builder-team', 'builder-bulk-delete', 'builder-messages', 'field-permission', 'step-bulk']) expect(editor.text).toContain(`data-testid="${id}"`)
+    expect(editor.text).toMatch(/entities(&quot;|&#x22;):\[\{\1name\1:\1ticket\1/)
     const next = {
       ...DEFINITION,
       fields: [
