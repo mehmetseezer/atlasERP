@@ -1,0 +1,52 @@
+{{-- Bordro · Ücret hesap pusulası, A4 çıktı; birden çok pusulada her biri ayrı sayfadadır --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: back,
+    tabs: [{ label: 'Pusula', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Döneme dön', icon: 'ti ti-x', href: back }] }]
+  })
+  @each((s, i) in slips)
+    <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0; {{ i ? 'break-before: page' : '' }}">
+      <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
+        <div>
+          <div style="font-size: 18px; font-weight: 600">{{ company.name }}</div>
+          @if(company.address)
+            <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
+          @end
+        </div>
+        @!component('ui::components/kv_list', { items: company.facts })
+      </header>
+      <h1 style="margin: 16px 0 8px; font-size: 24px; font-weight: 600">Ücret hesap pusulası{{ s.draft ? ' (taslak)' : '' }}</h1>
+      <div style="font-size: 18px; margin-bottom: 8px">{{ s.title }}</div>
+      <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+        @!component('ui::components/kv_list', { items: s.person })
+        @!component('ui::components/kv_list', { items: s.bases })
+      </div>
+      <div style="height: 16px"></div>
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Kazanç ve kesinti</th>
+          <th scope="col" class="ax-num">Gün / saat</th>
+          <th scope="col" class="ax-num">Kazanç (TL)</th>
+          <th scope="col" class="ax-num">Kesinti (TL)</th>
+        @end
+        @each(l in s.earnings)
+          <tr><td>{{ l.name }}</td><td class="ax-num">{{ l.quantity }}</td><td class="ax-num">{{ l.amount }}</td><td></td></tr>
+        @end
+        <tr><td><strong>Brüt toplam</strong></td><td></td><td class="ax-num"><strong>{{ s.gross }}</strong></td><td></td></tr>
+        @each(l in s.legal)
+          <tr><td>{{ l.name }}</td><td></td><td></td><td class="ax-num">{{ l.amount }}</td></tr>
+        @end
+        <tr><td><strong>Net ücret</strong></td><td></td><td class="ax-num"><strong>{{ s.net }}</strong></td><td></td></tr>
+        @each(l in s.deductions)
+          <tr><td>{{ l.name }}</td><td></td><td></td><td class="ax-num">{{ l.amount }}</td></tr>
+        @end
+        <tr><td><strong>Ödenecek</strong></td><td></td><td class="ax-num"><strong>{{ s.payable }}</strong></td><td></td></tr>
+      @end
+      <footer style="display: flex; justify-content: space-between; margin-top: 48px">
+        <div>İşveren<br /><br /><br />İmza</div>
+        <div>Personel<br /><br /><br />İmza</div>
+      </footer>
+    </article>
+  @end
+@end

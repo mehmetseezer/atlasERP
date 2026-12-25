@@ -33,5 +33,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0027](0027-bakim-parcasinin-stoktan-cikisi.md) | Bakım parçasının stoktan çıkışı | Öneri |
 | [0028](0028-kalite-karari-ve-karantina.md) | Kalite kararı ve karantina hareketi | Öneri |
 | [0029](0029-muayenenin-kontrol-plani.md) | Muayenenin kontrol planı ve örnekleme | Öneri |
+| [0030](0030-bordro-hesabi-ve-mevzuat-parametreleri.md) | Bordro hesabı, mevzuat parametreleri ve ödeme talebi | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

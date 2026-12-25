@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "label": "Bordro ayarları",
+  "fields": [
+    {
+      "name": "dayBasis",
+      "type": "select",
+      "required": true,
+      "label": "Eksik günde ay kaç gün sayılır",
+      "default": "fixed",
+      "options": [
+        {
+          "value": "fixed",
+          "label": "30 gün"
+        },
+        {
+          "value": "calendar",
+          "label": "Ayın takvim günü"
+        }
+      ]
+    },
+    {
+      "name": "paySickDays",
+      "type": "bool",
+      "label": "Raporun ilk iki gününü işveren öder",
+      "default": "false"
+    },
+    {
+      "name": "monthlyHours",
+      "type": "int",
+      "required": true,
+      "label": "Aylık çalışma saati (saat ücreti için)",
+      "default": "225",
+      "min": "1",
+      "max": "300"
+    },
+    {
+      "name": "paymentDay",
+      "type": "int",
+      "required": true,
+      "label": "Ödeme günü (izleyen ayın günü; 0 ayın son günü)",
+      "default": "0",
+      "min": "0",
+      "max": "28"
+    }
+  ]
+}

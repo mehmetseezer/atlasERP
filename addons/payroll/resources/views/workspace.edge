@@ -1,0 +1,37 @@
+{{-- Bordro · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Bordro', active: true }], groups: create ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bordro dönemi', icon: 'ti ti-plus', href: create, variant: 'primary' }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Bordro', breadcrumbs: [{ label: 'Bordro' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @each(s in sections)
+        <section>
+          <h2 class="ax-ws__title">{{ s.title }}</h2>
+          <ul style="margin: 0; padding-left: 20px">
+            @each(i in s.items)
+              <li>{{ i }}</li>
+            @end
+          </ul>
+          @if(s.more)
+            <p class="ax-muted" style="margin: 8px 0 0">ve {{ s.more }} kayıt daha</p>
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

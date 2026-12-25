@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "name": "termination",
+  "plural": "terminations",
+  "label": "Çıkış hesabı",
+  "pluralLabel": "Kıdem ve ihbar hesabı",
+  "icon": "ti ti-door-exit",
+  "menu": "Çıkış",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Hesap no",
+      "pattern": "CK-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "hiredOn",
+      "type": "date",
+      "required": true,
+      "label": "İşe giriş tarihi"
+    },
+    {
+      "name": "lastDay",
+      "type": "date",
+      "required": true,
+      "label": "Son çalışma günü"
+    },
+    {
+      "name": "monthlyWage",
+      "type": "money",
+      "label": "Aylık brüt ücret (TL)",
+      "min": "0.01"
+    },
+    {
+      "name": "benefits",
+      "type": "money",
+      "label": "Aylık yan haklar, brüt (TL)",
+      "min": "0"
+    },
+    {
+      "name": "severanceDue",
+      "type": "bool",
+      "label": "Kıdem tazminatı ödenir",
+      "default": "false"
+    },
+    {
+      "name": "noticeDue",
+      "type": "bool",
+      "label": "İhbar tazminatı ödenir",
+      "default": "false"
+    },
+    {
+      "name": "unusedLeaveDays",
+      "type": "decimal",
+      "label": "Kullanılmayan izin (gün)",
+      "default": "0",
+      "min": "0"
+    },
+    {
+      "name": "seniorityDays",
+      "type": "int",
+      "label": "Kıdem (gün)",
+      "readOnly": true
+    },
+    {
+      "name": "noticeWeeks",
+      "type": "int",
+      "label": "İhbar süresi (hafta)",
+      "readOnly": true
+    },
+    {
+      "name": "severance",
+      "type": "money",
+      "label": "Kıdem tazminatı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "noticePay",
+      "type": "money",
+      "label": "İhbar tazminatı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "leavePay",
+      "type": "money",
+      "label": "İzin ücreti (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "sgkTotal",
+      "type": "money",
+      "label": "SGK ve işsizlik, işçi payı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "sgkBase",
+      "type": "money",
+      "label": "Prime esas kazanç (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "sgkEmployer",
+      "type": "money",
+      "label": "SGK ve işsizlik, işveren payı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "taxBase",
+      "type": "money",
+      "label": "Gelir vergisi matrahı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "incomeTax",
+      "type": "money",
+      "label": "Gelir vergisi (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "stampTax",
+      "type": "money",
+      "label": "Damga vergisi (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "net",
+      "type": "money",
+      "label": "Net ödenecek (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "approved",
+      "label": "Kesinleşti",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "approve",
+      "label": "Kesinleştir",
+      "from": [
+        "draft"
+      ],
+      "to": "approved",
+      "group": "Onay"
+    }
+  ],
+  "timeline": true
+}

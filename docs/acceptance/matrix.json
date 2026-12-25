@@ -621,5 +621,45 @@
         ]
       }
     }
+  },
+  "payroll": {
+    "source": "docs/modules/src/23-payroll.md",
+    "criteria": {
+      "1": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 1:"
+        ]
+      },
+      "2": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 2:"
+        ]
+      },
+      "3": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 3:"
+        ]
+      },
+      "4": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 4:"
+        ]
+      },
+      "5": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 5:"
+        ]
+      },
+      "6": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 6:"
+        ]
+      },
+      "7": {
+        "tests": [
+          "apps/server/tests/payroll.e2e.test.ts::kabul 7:"
+        ]
+      }
+    }
   }
 }

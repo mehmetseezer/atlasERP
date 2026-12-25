@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "name": "adjustment",
+  "plural": "adjustments",
+  "label": "Değişken giriş",
+  "pluralLabel": "Değişken girişler",
+  "icon": "ti ti-plus-minus",
+  "menu": "Dönem",
+  "fields": [
+    {
+      "name": "periodId",
+      "type": "relation",
+      "required": true,
+      "label": "Dönem",
+      "target": "period"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "itemId",
+      "type": "relation",
+      "required": true,
+      "label": "Ödeme ya da kesinti türü",
+      "target": "item"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar (TL)",
+      "min": "0.01"
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Açıklama"
+    }
+  ],
+  "export": true,
+  "timeline": true
+}

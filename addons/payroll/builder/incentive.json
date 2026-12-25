@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "incentive",
+  "plural": "incentives",
+  "label": "SGK teşviki",
+  "pluralLabel": "SGK teşvikleri",
+  "icon": "ti ti-discount-check",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "lawNo",
+      "type": "text",
+      "label": "Kanun numarası (bildirge)"
+    },
+    {
+      "name": "documentType",
+      "type": "text",
+      "label": "Belge türü (bildirge)"
+    },
+    {
+      "name": "method",
+      "type": "select",
+      "required": true,
+      "label": "Hesap",
+      "default": "points",
+      "options": [
+        {
+          "value": "points",
+          "label": "Matrahın yüzdesi kadar indirim"
+        },
+        {
+          "value": "share",
+          "label": "İşveren payının yüzdesi kadar indirim"
+        }
+      ]
+    },
+    {
+      "name": "rate",
+      "type": "decimal",
+      "required": true,
+      "label": "Yüzde",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "base",
+      "type": "select",
+      "required": true,
+      "label": "Matrah",
+      "default": "actual",
+      "options": [
+        {
+          "value": "actual",
+          "label": "Prime esas kazanç"
+        },
+        {
+          "value": "minimum",
+          "label": "Prime esas kazanç alt sınırı"
+        }
+      ]
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "required": true,
+      "label": "Geçerlilik başlangıcı"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Geçerlilik bitişi"
+    },
+    {
+      "name": "isActive",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "timeline": true
+}

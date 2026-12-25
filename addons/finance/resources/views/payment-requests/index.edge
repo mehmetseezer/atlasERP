@@ -1,0 +1,67 @@
+{{-- Finans · Ödeme talepleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ödeme talepleri', active: true }],
+    groups: payable ? [{ caption: 'Ödeme', items: [{ text: 'Seçilenleri öde', icon: 'ti ti-cash', variant: 'primary', type: 'submit', form: 'pay-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Ödeme talepleri', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Ödeme talepleri' }], meta: [{ text: rows.length + ' talep' }], view: { label: active, items: views } })
+  @if(failure)
+    @!component('ui::components/alert', { variant: 'danger', message: failure.message, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(done)
+    @!component('ui::components/alert', { variant: 'success', message: done, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    <form id="pay-form" method="POST" action="{{ links.pay }}" data-turbo="false">
+      {{ csrfField() }}
+      @if(payable)
+        @component('ui::components/accordion', { title: 'Ödeme', open: true })
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Ödeyen hesap' })
+              @!component('ui::components/select', { name: 'account', label: 'Kasa / banka hesabı', value: values.account, options: accounts, searchable: true, required: true, error: failure && failure.fields.account, hint: 'Seçilenlerin toplamı bu hesaptan tek çıkış fişiyle ödenir.' })
+              @!component('ui::components/datepicker', { name: 'date', label: 'Ödeme tarihi', value: values.date, error: failure && failure.fields.date })
+            @end
+          </div>
+        @end
+      @end
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          @if(payable)
+            <th scope="col">Seç</th>
+          @end
+          <th scope="col">Alacaklı</th>
+          <th scope="col">Belge</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col">Vade</th>
+          <th scope="col" class="ax-num">Tutar (TL)</th>
+          @if(!payable)
+            <th scope="col">Ödeme fişi</th>
+          @end
+        @end
+        @each(r in rows)
+          <tr>
+            @if(payable)
+              <td><input type="checkbox" name="pick_{{ r.id }}" value="1" aria-label="{{ r.payeeName }}" {{ r.picked ? 'checked' : '' }} /></td>
+            @end
+            <td>{{ r.payeeName }}</td>
+            <td>{{ r.sourceNo }}</td>
+            <td>{{ r.description }}</td>
+            <td style="{{ r.late ? 'color: var(--ax-danger)' : '' }}">{{ r.dueDate }}</td>
+            <td class="ax-num">{{ r.amount }}</td>
+            @if(!payable)
+              <td>
+                @if(r.entry)
+                  <a href="{{ r.entry }}">Fişi aç</a>
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+    </form>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-cash', title: 'Talep yok', description: 'Bordro kesinleşince personelin net ücretleri burada ödeme talebi olur.' })
+  @end
+@end

@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "name": "parameter",
+  "plural": "parameters",
+  "label": "Yasal parametre",
+  "pluralLabel": "Yasal parametreler",
+  "icon": "ti ti-scale",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "name",
+      "type": "select",
+      "required": true,
+      "label": "Parametre",
+      "options": [
+        {
+          "value": "asgari_ucret_brut",
+          "label": "Asgari ücret, aylık brüt (TL)"
+        },
+        {
+          "value": "sgk_tavan_katsayi",
+          "label": "SGK tavan katsayısı"
+        },
+        {
+          "value": "sgk_isci_orani",
+          "label": "SGK işçi payı (%)"
+        },
+        {
+          "value": "sgk_isveren_orani",
+          "label": "SGK işveren payı (%)"
+        },
+        {
+          "value": "issizlik_isci",
+          "label": "İşsizlik işçi payı (%)"
+        },
+        {
+          "value": "issizlik_isveren",
+          "label": "İşsizlik işveren payı (%)"
+        },
+        {
+          "value": "sgdp_isci_orani",
+          "label": "SGDP işçi payı (%)"
+        },
+        {
+          "value": "sgdp_isveren_orani",
+          "label": "SGDP işveren payı (%)"
+        },
+        {
+          "value": "cirak_matrah_orani",
+          "label": "Çırak ve stajyer: matrahın asgari ücrete oranı (%)"
+        },
+        {
+          "value": "cirak_isveren_orani",
+          "label": "Çırak ve stajyer: işveren payı (%)"
+        },
+        {
+          "value": "gv_dilimleri",
+          "label": "Gelir vergisi tarifesi (ücret)"
+        },
+        {
+          "value": "damga_orani",
+          "label": "Damga vergisi (binde)"
+        },
+        {
+          "value": "engellilik_1",
+          "label": "Engellilik indirimi, 1. derece (TL/ay)"
+        },
+        {
+          "value": "engellilik_2",
+          "label": "Engellilik indirimi, 2. derece (TL/ay)"
+        },
+        {
+          "value": "engellilik_3",
+          "label": "Engellilik indirimi, 3. derece (TL/ay)"
+        },
+        {
+          "value": "yemek_istisna_sgk",
+          "label": "Yemek istisnası, SGK (TL/gün)"
+        },
+        {
+          "value": "yemek_istisna_gv",
+          "label": "Yemek istisnası, gelir vergisi (TL/gün)"
+        },
+        {
+          "value": "sigorta_indirim_orani",
+          "label": "Şahıs sigortası indirimi üst sınırı (ücretin %'si)"
+        },
+        {
+          "value": "fazla_mesai_orani",
+          "label": "Fazla mesai ücreti (saat ücretinin %'si)"
+        },
+        {
+          "value": "fazla_sure_orani",
+          "label": "Fazla süreli çalışma ücreti (saat ücretinin %'si)"
+        },
+        {
+          "value": "icra_azami_oran",
+          "label": "İcra kesintisi üst sınırı (net ücretin %'si)"
+        },
+        {
+          "value": "kidem_tavani",
+          "label": "Kıdem tazminatı tavanı (TL/yıl)"
+        },
+        {
+          "value": "ihbar_sureleri",
+          "label": "İhbar süreleri"
+        }
+      ]
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "required": true,
+      "label": "Geçerlilik başlangıcı"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Geçerlilik bitişi"
+    },
+    {
+      "name": "value",
+      "type": "text",
+      "required": true,
+      "label": "Değer"
+    },
+    {
+      "name": "source",
+      "type": "text",
+      "label": "Dayanak"
+    }
+  ],
+  "timeline": true
+}

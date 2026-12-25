@@ -1,0 +1,32 @@
+{{-- Bordro · İcralar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İcralar', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni icra', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'İcralar', breadcrumbs: [{ label: 'Bordro' }, { label: 'İcralar' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Personel</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Dosya no</th>
+        <th scope="col">İcra dairesi</th>
+        <th scope="col">Tebliğ tarihi</th>
+        <th scope="col" class="ax-num">Borç toplamı (TL)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-gavel', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni icra" düğmesiyle açın.' })
+  @end
+@end

@@ -1,0 +1,43 @@
+{{-- Bordro · Ücret tanımı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Ücret tanımı' : 'Yeni ücret tanımı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret tanımları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ücret tanımı' })
+          @!component('ui::components/input', { name: 'number', label: 'Tanım no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Geçerlilik başlangıcı', value: values.validFrom, error: err('validFrom'), required: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'isMinimumWage', value: 'true', checked: values.isMinimumWage === 'true', label: 'Asgari ücretli', disabled: !editable })
+          @!component('ui::components/select', { name: 'wageType', label: 'Ücret türü', value: values.wageType, error: err('wageType'), required: true, options: options.wageType, disabled: !editable })
+          @!component('ui::components/select', { name: 'wagePeriod', label: 'Ücret dönemi', value: values.wagePeriod, error: err('wagePeriod'), required: true, options: options.wagePeriod, disabled: !editable })
+          @!component('ui::components/input', { name: 'amount', label: 'Ücret (TL)', value: values.amount, error: err('amount'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'sgkStatus', label: 'SGK durumu', value: values.sgkStatus, error: err('sgkStatus'), required: true, options: options.sgkStatus, disabled: !editable })
+          @!component('ui::components/select', { name: 'incentiveId', label: 'SGK teşviki', value: values.incentiveId, error: err('incentiveId'), options: options.incentiveId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'disabilityDegree', label: 'Engellilik derecesi', value: values.disabilityDegree, error: err('disabilityDegree'), options: options.disabilityDegree, disabled: !editable })
+          @!component('ui::components/input', { name: 'besRate', label: 'BES kesintisi (%)', value: values.besRate, error: err('besRate'), hint: 'En az 0, en çok 100', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'openingTaxBase', label: 'Yıl içi devreden vergi matrahı (TL)', value: values.openingTaxBase, error: err('openingTaxBase'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+@end

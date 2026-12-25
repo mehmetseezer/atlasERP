@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "name": "timesheet",
+  "plural": "timesheets",
+  "label": "Puantaj",
+  "pluralLabel": "Puantajlar",
+  "icon": "ti ti-clock-check",
+  "menu": "Dönem",
+  "fields": [
+    {
+      "name": "periodId",
+      "type": "relation",
+      "required": true,
+      "label": "Dönem",
+      "target": "period"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "hr.employee"
+    },
+    {
+      "name": "source",
+      "type": "select",
+      "label": "Kaynak",
+      "options": [
+        {
+          "value": "auto",
+          "label": "Otomatik"
+        },
+        {
+          "value": "manual",
+          "label": "Elle düzeltildi"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "sgkDays",
+      "type": "int",
+      "label": "Prim günü",
+      "readOnly": true
+    },
+    {
+      "name": "employedDays",
+      "type": "int",
+      "required": true,
+      "label": "İstihdam günü",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "workedDays",
+      "type": "int",
+      "label": "Çalışılan gün",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "weekendDays",
+      "type": "int",
+      "label": "Hafta tatili",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "holidayDays",
+      "type": "int",
+      "label": "Resmî tatil",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "paidLeaveDays",
+      "type": "int",
+      "label": "Ücretli izin",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "unpaidLeaveDays",
+      "type": "int",
+      "label": "Ücretsiz izin ve devamsızlık",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "sickDays",
+      "type": "int",
+      "label": "Rapor (eksik gün)",
+      "default": "0",
+      "min": "0",
+      "max": "31"
+    },
+    {
+      "name": "missingDayCode",
+      "type": "select",
+      "label": "Eksik gün nedeni",
+      "options": [
+        {
+          "value": "01",
+          "label": "İstirahat"
+        },
+        {
+          "value": "03",
+          "label": "Disiplin cezası"
+        },
+        {
+          "value": "04",
+          "label": "Gözaltına alınma"
+        },
+        {
+          "value": "05",
+          "label": "Tutukluluk"
+        },
+        {
+          "value": "06",
+          "label": "Kısmi istihdam"
+        },
+        {
+          "value": "07",
+          "label": "Puantaj kayıtları"
+        },
+        {
+          "value": "08",
+          "label": "Grev"
+        },
+        {
+          "value": "09",
+          "label": "Lokavt"
+        },
+        {
+          "value": "10",
+          "label": "Genel hayatı etkileyen olaylar"
+        },
+        {
+          "value": "11",
+          "label": "Doğal afet"
+        },
+        {
+          "value": "12",
+          "label": "Birden fazla"
+        },
+        {
+          "value": "13",
+          "label": "Diğer nedenler"
+        },
+        {
+          "value": "15",
+          "label": "Devamsızlık"
+        },
+        {
+          "value": "16",
+          "label": "Fesih tarihinde çalışmamış"
+        },
+        {
+          "value": "17",
+          "label": "Ev hizmetlerinde 30 günden az çalışma"
+        },
+        {
+          "value": "18",
+          "label": "Kısa çalışma ödeneği"
+        },
+        {
+          "value": "19",
+          "label": "Ücretsiz doğum izni"
+        },
+        {
+          "value": "20",
+          "label": "Ücretsiz yol izni"
+        },
+        {
+          "value": "21",
+          "label": "Diğer ücretsiz izin"
+        },
+        {
+          "value": "22",
+          "label": "5434 SK Ek 76, Geçici 192"
+        },
+        {
+          "value": "23",
+          "label": "Yarım çalışma ödeneği"
+        },
+        {
+          "value": "24",
+          "label": "Yarım çalışma ödeneği ve diğer nedenler"
+        },
+        {
+          "value": "25",
+          "label": "Diğer belge ya da kanun türlerinden gün tamamlama"
+        },
+        {
+          "value": "26",
+          "label": "Kısmi istihdama izin verilen yabancı"
+        },
+        {
+          "value": "27",
+          "label": "Kısa çalışma ödeneği ve diğer nedenler"
+        }
+      ]
+    },
+    {
+      "name": "overtimeHours",
+      "type": "decimal",
+      "label": "Fazla mesai (saat)",
+      "min": "0"
+    },
+    {
+      "name": "excessHours",
+      "type": "decimal",
+      "label": "Fazla süreli çalışma (saat)",
+      "min": "0"
+    },
+    {
+      "name": "holidayWorkDays",
+      "type": "decimal",
+      "label": "Tatilde çalışma (ek yevmiye, gün)",
+      "min": "0"
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Düzeltme gerekçesi"
+    }
+  ],
+  "timeline": true
+}

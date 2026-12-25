@@ -241,12 +241,37 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
       'finance.*.read-all',
       'edocument.*.read',
     ],
+    // Net ücretler ödeme taleplerinde görünür; muhasebe toplamlarla çalışır.
+    deny: ['finance.payment-request.read'],
   },
   {
     name: 'İK uzmanı',
     description: 'Personel, istihdam dönemi ve izin kayıtlarının tamamı.',
     modules: ['hr'],
-    allow: [...COMMON, 'hr.*.*'],
+    allow: [...COMMON, 'hr.*.*', 'payroll.*.read'],
+    deny: ['payroll.report.read'],
+  },
+  {
+    name: 'Bordro uzmanı',
+    description: 'Ücret, puantaj, bordro, çıkış hesabı, yasal listeler ve banka dosyası; bütün personeli ve IBAN bilgisini görür.',
+    modules: ['payroll'],
+    allow: [
+      ...COMMON,
+      'base.company.read',
+      'base.approval.read',
+      'hr.employee.read',
+      'hr.employee.read-all',
+      'hr.employee.sensitive',
+      'hr.employment.read',
+      'hr.department.read',
+      'hr.holiday.read',
+      'hr.leave-type.read',
+      'hr.leave-request.read',
+      'hr.leave-request.read-all',
+      'finance.payment-request.read',
+      'finance.payment-request.create',
+      'payroll.*.*',
+    ],
   },
   {
     name: 'Proje yöneticisi',
@@ -290,7 +315,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance', 'quality', 'payroll'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ]

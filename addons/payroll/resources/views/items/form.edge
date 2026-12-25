@@ -1,0 +1,43 @@
+{{-- Bordro · Ödeme ve kesinti türü kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Ödeme ve kesinti türü' : 'Yeni ödeme ve kesinti türü', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Ödeme ve kesinti türleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ödeme ve kesinti türü' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'kind', label: 'Tür', value: values.kind, error: err('kind'), required: true, options: options.kind, disabled: !editable })
+          <fieldset class="ax-when" data-when="kind" data-when-in="earning" {{ ['earning'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'sgkSubject', value: 'true', checked: values.sgkSubject === 'true', label: 'SGK primine tabi', disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="earning" {{ ['earning'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'gvSubject', value: 'true', checked: values.gvSubject === 'true', label: 'Gelir vergisine tabi', disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="earning" {{ ['earning'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'dvSubject', value: 'true', checked: values.dvSubject === 'true', label: 'Damga vergisine tabi', disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="earning" {{ ['earning'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/switch', { name: 'isMeal', value: 'true', checked: values.isMeal === 'true', label: 'Yemek yardımı (günlük istisna uygulanır)', disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="kind" data-when-in="deduction" {{ ['deduction'].includes(String(values.kind || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'taxRelief', label: 'Vergi matrahından indirim', value: values.taxRelief, error: err('taxRelief'), options: options.taxRelief, disabled: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: 'accountRole', label: 'Muhasebe rolü', value: values.accountRole, error: err('accountRole'), readonly: !editable })
+          @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

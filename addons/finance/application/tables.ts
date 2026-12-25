@@ -16,6 +16,7 @@ import type {
   InvoiceTaxRow,
   LedgerRow,
   MoneyMoveRow,
+  PaymentRequestRow,
   PaymentRow,
   ReconciliationRow,
   SettingsRow,
@@ -41,5 +42,6 @@ export interface FinanceTables {
   instrumentSlips: ScopedTable<InstrumentSlipRow>
   instrumentSlipLines: ScopedTable<InstrumentSlipLineRow>
   instrumentMoves: ScopedTable<InstrumentMoveRow>
+  paymentRequests: ScopedTable<PaymentRequestRow>
   // atlas:table-types
 }

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "name": "period",
+  "plural": "periods",
+  "label": "Bordro dönemi",
+  "pluralLabel": "Bordro dönemleri",
+  "icon": "ti ti-calendar-dollar",
+  "menu": "Dönem",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Bordro no",
+      "pattern": "BD-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "month",
+      "type": "text",
+      "required": true,
+      "label": "Dönem (YYYY-AA)"
+    },
+    {
+      "name": "paymentDate",
+      "type": "date",
+      "label": "Ödeme tarihi"
+    },
+    {
+      "name": "employeeCount",
+      "type": "int",
+      "label": "Personel sayısı",
+      "readOnly": true
+    },
+    {
+      "name": "grossTotal",
+      "type": "money",
+      "label": "Brüt toplam (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "netTotal",
+      "type": "money",
+      "label": "Net toplam (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "costTotal",
+      "type": "money",
+      "label": "İşveren maliyeti (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "postedOn",
+      "type": "date",
+      "label": "Kesinleşme tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "reverseReason",
+      "type": "text",
+      "label": "Geri alma nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "open",
+      "label": "Açık"
+    },
+    {
+      "id": "calculated",
+      "label": "Hesaplandı",
+      "tone": "info"
+    },
+    {
+      "id": "pending_approval",
+      "label": "Onay bekliyor",
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı",
+      "tone": "info"
+    },
+    {
+      "id": "posted",
+      "label": "Kesinleşti",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "calculate",
+      "label": "Hesapla",
+      "from": [
+        "open"
+      ],
+      "to": "calculated"
+    },
+    {
+      "id": "reopen",
+      "label": "Girişlere geri dön",
+      "from": [
+        "calculated",
+        "approved"
+      ],
+      "to": "open"
+    },
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "calculated"
+      ],
+      "to": "approved",
+      "group": "Onay",
+      "approval": {
+        "amount": "netTotal"
+      }
+    },
+    {
+      "id": "post",
+      "label": "Kesinleştir",
+      "from": [
+        "approved"
+      ],
+      "to": "posted"
+    },
+    {
+      "id": "reverse",
+      "label": "Kesinleşmeyi geri al",
+      "from": [
+        "posted"
+      ],
+      "to": "calculated",
+      "ask": [
+        {
+          "field": "reverseReason",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "timeline": true
+}

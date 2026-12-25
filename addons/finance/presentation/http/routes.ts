@@ -6,6 +6,7 @@ import { invoiceController, returnsExport, returnsIndex } from './controllers/in
 import { paymentController } from './controllers/payments.controller.ts'
 import * as treasury from './controllers/treasury.controller.ts'
 import * as instruments from './controllers/instruments.controller.ts'
+import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
@@ -132,6 +133,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ...payments('payments', paymentController('out')),
     ...accounts('cashboxes', treasury.accountController('cashbox'), 'cash'),
     ...accounts('bank-accounts', treasury.accountController('bank'), 'bank'),
+    ['GET', '/payment-requests', 'payment-requests.index', p('finance.payment-request.read'), paymentRequests.index],
+    ['POST', '/payment-requests/pay', 'payment-requests.pay', p('finance.payment-request.pay'), paymentRequests.pay],
     ['GET', '/cash-entries', 'cash-entries.index', entry, treasury.entries],
     ['GET', '/cash-entries/new', 'cash-entries.new', entry, treasury.entryNew],
     ['POST', '/cash-entries', 'cash-entries.store', entry, treasury.entryStore],

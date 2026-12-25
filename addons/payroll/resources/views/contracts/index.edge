@@ -1,0 +1,32 @@
+{{-- Bordro · Ücret tanımları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ücret tanımları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni ücret tanımı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Ücret tanımları', breadcrumbs: [{ label: 'Bordro' }, { label: 'Ücret tanımları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Tanım no</th>
+        <th scope="col">Personel</th>
+        <th scope="col">Geçerlilik başlangıcı</th>
+        <th scope="col">Asgari ücretli</th>
+        <th scope="col">Ücret türü</th>
+        <th scope="col">Ücret dönemi</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-coin', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni ücret tanımı" düğmesiyle açın.' })
+  @end
+@end

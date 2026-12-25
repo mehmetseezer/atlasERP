@@ -1,0 +1,24 @@
+{{-- Bordro · Bordro ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bordro ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Bordro ayarları', breadcrumbs: [{ label: 'Bordro' }, { label: 'Bordro ayarları' }] })
+  @include('payroll::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Bordro ayarları' })
+          @!component('ui::components/select', { name: 'dayBasis', label: 'Eksik günde ay kaç gün sayılır', value: values.dayBasis, error: err('dayBasis'), required: true, options: options.dayBasis, disabled: !editable })
+          @!component('ui::components/switch', { name: 'paySickDays', value: 'true', checked: values.paySickDays === 'true', label: 'Raporun ilk iki gününü işveren öder', disabled: !editable })
+          @!component('ui::components/input', { name: 'monthlyHours', label: 'Aylık çalışma saati (saat ücreti için)', value: values.monthlyHours, error: err('monthlyHours'), required: true, hint: 'En az 1, en çok 300', type: 'number', step: '1', min: '1', max: '300', readonly: !editable })
+          @!component('ui::components/input', { name: 'paymentDay', label: 'Ödeme günü (izleyen ayın günü; 0 ayın son günü)', value: values.paymentDay, error: err('paymentDay'), required: true, hint: 'En az 0, en çok 28', type: 'number', step: '1', min: '0', max: '28', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

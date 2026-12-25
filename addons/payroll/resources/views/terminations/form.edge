@@ -1,0 +1,58 @@
+{{-- Bordro · Çıkış hesabı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Çıkış hesabı' : 'Yeni çıkış hesabı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bordro' }, { label: 'Kıdem ve ihbar hesabı', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('payroll::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Çıkış hesabı' })
+          @!component('ui::components/input', { name: 'number', label: 'Hesap no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'hiredOn', label: 'İşe giriş tarihi', value: values.hiredOn, error: err('hiredOn'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'lastDay', label: 'Son çalışma günü', value: values.lastDay, error: err('lastDay'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'monthlyWage', label: 'Aylık brüt ücret (TL)', value: values.monthlyWage, error: err('monthlyWage'), hint: 'En az 0.01', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'benefits', label: 'Aylık yan haklar, brüt (TL)', value: values.benefits, error: err('benefits'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'severanceDue', value: 'true', checked: values.severanceDue === 'true', label: 'Kıdem tazminatı ödenir', disabled: !editable })
+          @!component('ui::components/switch', { name: 'noticeDue', value: 'true', checked: values.noticeDue === 'true', label: 'İhbar tazminatı ödenir', disabled: !editable })
+          @!component('ui::components/input', { name: 'unusedLeaveDays', label: 'Kullanılmayan izin (gün)', value: values.unusedLeaveDays, error: err('unusedLeaveDays'), hint: 'En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: '', id: 'seniorityDays', label: 'Kıdem (gün)', value: system.seniorityDays, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'noticeWeeks', label: 'İhbar süresi (hafta)', value: system.noticeWeeks, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'severance', label: 'Kıdem tazminatı (TL)', value: system.severance, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'noticePay', label: 'İhbar tazminatı (TL)', value: system.noticePay, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'leavePay', label: 'İzin ücreti (TL)', value: system.leavePay, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sgkTotal', label: 'SGK ve işsizlik, işçi payı (TL)', value: system.sgkTotal, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sgkBase', label: 'Prime esas kazanç (TL)', value: system.sgkBase, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'sgkEmployer', label: 'SGK ve işsizlik, işveren payı (TL)', value: system.sgkEmployer, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'taxBase', label: 'Gelir vergisi matrahı (TL)', value: system.taxBase, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'incomeTax', label: 'Gelir vergisi (TL)', value: system.incomeTax, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'stampTax', label: 'Damga vergisi (TL)', value: system.stampTax, readonly: true })
+          @!component('ui::components/input', { name: '', id: 'net', label: 'Net ödenecek (TL)', value: system.net, readonly: true })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

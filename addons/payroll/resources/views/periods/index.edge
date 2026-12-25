@@ -1,0 +1,36 @@
+{{-- Bordro · Bordro dönemleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bordro dönemleri', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bordro dönemi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Bordro dönemleri', breadcrumbs: [{ label: 'Bordro' }, { label: 'Bordro dönemleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Bordro no</th>
+        <th scope="col">Dönem (YYYY-AA)</th>
+        <th scope="col">Ödeme tarihi</th>
+        <th scope="col" class="ax-num">Personel sayısı</th>
+        <th scope="col" class="ax-num">Brüt toplam (TL)</th>
+        <th scope="col" class="ax-num">Net toplam (TL)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-dollar', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni bordro dönemi" düğmesiyle açın.' })
+  @end
+@end

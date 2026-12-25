@@ -17,7 +17,15 @@
       "product": "^1.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events", "jobs", "extensions"],
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events",
+    "jobs",
+    "extensions"
+  ],
   "data": {
     "tablePrefix": "finance_",
     "tables": [
@@ -92,6 +100,10 @@
       {
         "name": "finance_instrument_moves",
         "scope": "company"
+      },
+      {
+        "name": "finance_payment_requests",
+        "scope": "company"
       }
     ]
   },
@@ -142,7 +154,11 @@
         "realtime": true
       }
     ],
-    "subscribes": ["base.approval-granted.v1", "base.approval-rejected.v1", "base.approval-withdrawn.v1"]
+    "subscribes": [
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1"
+    ]
   },
   "permissions": [
     "finance.workspace.read",
@@ -163,6 +179,9 @@
     "finance.payment.create",
     "finance.payment.post",
     "finance.payment.cancel",
+    "finance.payment-request.read",
+    "finance.payment-request.create",
+    "finance.payment-request.pay",
     "finance.cash.read",
     "finance.cash.read-all",
     "finance.cash.manage",
