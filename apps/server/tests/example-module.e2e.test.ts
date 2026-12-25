@@ -71,12 +71,12 @@ describe('Example modülü uçtan uca', () => {
       { id: 'finance', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'helpdesk', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'hr', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'manufacturing', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'manufacturing', version: '0.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'product', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'project', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'purchase', version: '0.7.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'purchase', version: '0.8.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'stock', version: '0.5.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'stock', version: '0.6.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
     expect(await first.database().health()).toMatchObject({ ok: true, journalMode: 'wal', foreignKeys: true })
 
@@ -102,12 +102,12 @@ describe('Example modülü uçtan uca', () => {
       { id: 'finance', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'helpdesk', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'hr', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'manufacturing', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'manufacturing', version: '0.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'product', version: '1.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'project', version: '0.1.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'purchase', version: '0.7.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'purchase', version: '0.8.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
       { id: 'sales', version: '1.2.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
-      { id: 'stock', version: '0.5.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
+      { id: 'stock', version: '0.6.0', state: 'VALIDATED', installState: 'NOT_INSTALLED' },
     ])
     expect(app.modules().health()).toBe('ok')
     expect(

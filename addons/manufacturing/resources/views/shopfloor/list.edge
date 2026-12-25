@@ -1,0 +1,41 @@
+{{-- Üretim · Atölye ekranı: iş listesi --}}
+@component('ui::components/layout')
+  <!-- Süren işler başka ekrandan değişince liste yenilenir -->
+  @!component('ui::components/realtime', { module: 'manufacturing', events: ['manufacturing.work-order-released.v1', 'manufacturing.operation-done.v1', 'manufacturing.work-order-done.v1'] })
+  <div class="ax-terminal">
+    <h1 class="sr-only">Atölye ekranı</h1>
+    @include('manufacturing::shopfloor/_bar')
+    @if(locked)
+      @!component('ui::components/empty_state', { icon: 'ti ti-user-check', title: 'Operatör kartını okutun', description: 'İşler kart tanınınca görünür. Kart numaraları Üretim, Operatörler ekranında tanımlanır.' })
+    @else
+      <nav class="ax-terminal__filter" aria-label="İş merkezi">
+        @each(w in workcenters)
+          <a class="ax-btn ax-btn--lg {{ w.active ? 'ax-btn--primary' : 'ax-btn--secondary' }}" href="{{ w.href }}" aria-current="{{ w.active ? 'true' : 'false' }}">{{ w.name }}</a>
+        @end
+      </nav>
+      @if(jobs.length)
+        <div class="ax-terminal__jobs">
+          @each(j in jobs)
+            <a class="ax-terminal__job" href="{{ j.href }}">
+              <span class="ax-terminal__row">
+                <strong>{{ j.sequence }} {{ j.operationName }}</strong>
+                @!component('ui::components/badge', j.badge)
+              </span>
+              <span>{{ j.productName }}</span>
+              <span class="ax-terminal__row">
+                <span>{{ j.number }}</span>
+                <span>{{ j.qty }}</span>
+              </span>
+              <small>{{ [j.workcenterName, j.due && 'Termin ' + j.due, j.operatorName].filter(Boolean).join(' · ') }}</small>
+              @if(j.workcenterStopped)
+                @!component('ui::components/badge', { text: 'İş merkezi çalışmıyor', variant: 'danger' })
+              @end
+            </a>
+          @end
+        </div>
+      @else
+        @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Yapılacak operasyon yok', description: 'Serbest bırakılan iş emirlerinin operasyonları burada görünür.' })
+      @end
+    @end
+  </div>
+@end

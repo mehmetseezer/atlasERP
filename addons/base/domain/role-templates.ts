@@ -135,7 +135,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     name: 'Üretim planlamacı',
     description: 'Reçete, rota, iş merkezi ve iş emirleri, üretim maliyeti; ürün ve stok okuma.',
     modules: ['manufacturing'],
-    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'stock.production.post', 'manufacturing.*.*'],
+    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.transfer.read', 'stock.order.request', 'stock.production.post', 'contacts.partner.read', 'hr.holiday.read', 'manufacturing.*.*'],
   },
   {
     name: 'Üretim operatörü',

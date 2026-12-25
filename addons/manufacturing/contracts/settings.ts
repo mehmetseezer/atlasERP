@@ -16,6 +16,13 @@ export const ManufacturingSettingsMakeToOrderOptions = [
 ] as const
 export type ManufacturingSettingsMakeToOrder = (typeof ManufacturingSettingsMakeToOrderOptions)[number]['value']
 
+/** Atölye ekranında operatör seçenekleri */
+export const ManufacturingSettingsShopfloorSignInOptions = [
+  { value: 'user', label: 'Oturumdaki kullanıcı' },
+  { value: 'badge', label: 'Kart okutarak' },
+] as const
+export type ManufacturingSettingsShopfloorSignIn = (typeof ManufacturingSettingsShopfloorSignInOptions)[number]['value']
+
 export interface ManufacturingSettingsDto {
   /** Malzeme tüketimi */
   readonly consumption: ManufacturingSettingsConsumption
@@ -47,6 +54,8 @@ export interface ManufacturingSettingsDto {
   readonly mrpPostponeMargin: number
   /** Her gece otomatik planlanır */
   readonly mrpNightly: boolean
+  /** Atölye ekranında operatör */
+  readonly shopfloorSignIn: ManufacturingSettingsShopfloorSignIn
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

@@ -1,8 +1,11 @@
 /** Dinlenen olaylar: stoka giren malzeme, onaylanan ve iptal edilen satış siparişi (sales isteğe bağlıdır). */
 import type { SubscriberRegistry } from '@atlas/sdk'
 import { OrderCancelledV1, OrderConfirmedV1, parseOrderConfirmedV1, parseOrderRefV1 } from '@atlas/addon-sales/contracts'
-import { ReceiptDoneV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+import { DeliveryDoneV1, ReceiptDoneV1, TransferCancelledV1, parseTransferCancelledV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
 import { CancelSalesWorkOrders, OpenSalesWorkOrders, ReserveArrivedMaterials } from '../../application/make-to-order.ts'
+import { RefreshSubcontract } from '../../application/subcontract.ts'
+
+const SUBCONTRACT = 'manufacturing.subcontract'
 
 export function registerEvents(subscribe: SubscriberRegistry): void {
   subscribe.register({
@@ -11,6 +14,22 @@ export function registerEvents(subscribe: SubscriberRegistry): void {
     async handle({ payload }, ctx) {
       const e = parseTransferDoneV1(payload)
       await ctx.commands.dispatch(ReserveArrivedMaterials, { warehouseId: e.warehouseId, variantIds: [...new Set(e.lines.map((l) => l.variantId))] })
+    },
+  })
+  subscribe.register({
+    name: 'manufacturing.subcontract-shipped',
+    event: DeliveryDoneV1,
+    async handle({ payload }, ctx) {
+      const e = parseTransferDoneV1(payload)
+      if (e.sourceType === SUBCONTRACT) await ctx.commands.dispatch(RefreshSubcontract, { operationId: e.sourceId, note: `Fason malzemesi ${e.transferNo} ile sevk edildi.` })
+    },
+  })
+  subscribe.register({
+    name: 'manufacturing.subcontract-shipment-cancelled',
+    event: TransferCancelledV1,
+    async handle({ payload }, ctx) {
+      const e = parseTransferCancelledV1(payload)
+      if (e.sourceType === SUBCONTRACT) await ctx.commands.dispatch(RefreshSubcontract, { operationId: e.sourceId, note: `Fason sevk emri ${e.transferNo} iptal edildi.` })
     },
   })
   subscribe.register({

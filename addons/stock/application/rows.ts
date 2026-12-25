@@ -28,6 +28,8 @@ export type LocationRow = {
   name: string
   usage: LocationUsage
   system_key: string | null
+  /** Fasoncunun lokasyonu (ADR-0020) */
+  partner_id: string | null
   is_blocked: number
   barcode: string
   is_active: number

@@ -40,6 +40,39 @@
       "default": "0"
     },
     {
+      "name": "workWeek",
+      "type": "select",
+      "required": true,
+      "label": "Çalışma haftası",
+      "default": "five",
+      "options": [
+        {
+          "value": "five",
+          "label": "Pazartesi - Cuma"
+        },
+        {
+          "value": "six",
+          "label": "Pazartesi - Cumartesi"
+        },
+        {
+          "value": "seven",
+          "label": "Her gün"
+        }
+      ]
+    },
+    {
+      "name": "supplierId",
+      "type": "relation",
+      "label": "Fasoncu",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "leadDays",
+      "type": "int",
+      "label": "Fason süresi (gün)",
+      "default": "0"
+    },
+    {
       "name": "downReason",
       "type": "text",
       "label": "Arıza nedeni"

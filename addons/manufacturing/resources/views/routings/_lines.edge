@@ -13,6 +13,7 @@
           <th scope="col" class="ax-num" style="min-width: 110px">Hazırlık (dk) <span class="ax-field__req" aria-hidden="true">*</span></th>
           <th scope="col" class="ax-num" style="min-width: 110px">Birim süre (dk) <span class="ax-field__req" aria-hidden="true">*</span></th>
           <th scope="col">Kalite kontrolü</th>
+          <th scope="col" style="min-width: 220px">Fason hizmeti</th>
           <th scope="col"><span class="sr-only">İşlemler</span></th>
         @end
         @each((l, i) in lines.rows)
@@ -37,6 +38,7 @@
           <th scope="col" class="ax-num">Hazırlık (dk)</th>
           <th scope="col" class="ax-num">Birim süre (dk)</th>
           <th scope="col">Kalite kontrolü</th>
+          <th scope="col">Fason hizmeti</th>
       @end
       @each(cells in lines.cells)
         <tr>
@@ -45,6 +47,7 @@
           <td class="ax-num">{{ cells[2] }}</td>
           <td class="ax-num">{{ cells[3] }}</td>
           <td>{{ cells[4] }}</td>
+          <td>{{ cells[5] }}</td>
         </tr>
       @end
     @end

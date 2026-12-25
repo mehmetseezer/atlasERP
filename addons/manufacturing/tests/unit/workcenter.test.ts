@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readWorkcenterInput } from '../../application/workcenter.ts'
 import { WorkcenterMachine } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek ad', capacityHours: '12,5', efficiency: '12,5', costPerHour: '12,5', downReason: 'Örnek arıza nedeni', notes: 'Örnek notlar' }
+const VALID = { code: 'A-01', name: 'Örnek ad', capacityHours: '12,5', efficiency: '12,5', costPerHour: '12,5', workWeek: 'five', supplierId: 'kayit-1', leadDays: 3, downReason: 'Örnek arıza nedeni', notes: 'Örnek notlar' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)
@@ -31,6 +31,10 @@ describe('manufacturing · İş merkezi girdisi', () => {
   it('ondalık ayırıcıyı noktaya çevirir', () => {
     expect(read({ ...VALID, capacityHours: '12,5' }).value.capacityHours).toBe('12.5')
     expect(read({ ...VALID, capacityHours: 'abc' }).issues.map((i) => i.path)).toContain('capacityHours')
+  })
+
+  it('seçim listesinde olmayan değeri reddeder', () => {
+    expect(read({ ...VALID, workWeek: 'listede-yok!' }).issues.map((i) => i.path)).toContain('workWeek')
   })
 
   it('durum makinesi: başlangıç ilk durum, geçişler bilinen durumlara gider', () => {

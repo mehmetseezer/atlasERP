@@ -16,6 +16,7 @@ export type RoutingLineRow = {
   setup_minutes: string
   run_minutes: string
   quality_check: number
+  service_variant_id: string | null
 }
 
 const MAX_LINES = 500
@@ -30,6 +31,7 @@ function toRoutingLine(r: RoutingLineRow): RoutingLineDto {
     setupMinutes: r.setup_minutes,
     runMinutes: r.run_minutes,
     qualityCheck: r.quality_check === 1,
+    serviceVariantId: r.service_variant_id,
   }
   return line
 }
@@ -65,6 +67,7 @@ function readRoutingLine(r: InputReader): RoutingLineInput {
   if (Number(setupMinutes) < 0) r.issues.push({ path: 'setupMinutes', message: 'eksi olamaz' })
   if (Number(runMinutes) < 0) r.issues.push({ path: 'runMinutes', message: 'eksi olamaz' })
   const qualityCheck = r.bool('qualityCheck') ?? false
+  const serviceVariantId = r.text('serviceVariantId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   return {
     ...(id ? { id } : {}),
     name,
@@ -72,6 +75,7 @@ function readRoutingLine(r: InputReader): RoutingLineInput {
     setupMinutes: setupMinutes as string,
     runMinutes: runMinutes as string,
     qualityCheck,
+    ...(serviceVariantId !== undefined ? { serviceVariantId } : {}),
   }
 }
 
@@ -81,6 +85,7 @@ const columnsOf = (input: RoutingLineInput) => ({
   setup_minutes: input.setupMinutes,
   run_minutes: input.runMinutes,
   quality_check: input.qualityCheck ? 1 : 0,
+  service_variant_id: input.serviceVariantId ?? null,
 })
 
 /** Belgenin satırlarını verilen listeye eşitler: kayıtlı satır kimliğini korur, listede olmayan silinir. */
@@ -102,6 +107,7 @@ export async function saveRoutingLines(
 /** Satırdaki bağlı kaydı kimliğiyle bulur (infrastructure/adapters/routing-line-refs.ts). */
 export interface RoutingLineRefs {
   workcenterId(id: string): Promise<unknown>
+  serviceVariantId(id: string): Promise<unknown>
 }
 
 /** Satırlardaki bağlantılar var olan kayıtları göstermeli; kayıtlı satırda yalnızca değişen bağlantı denetlenir. */
@@ -116,6 +122,7 @@ export async function assertRoutingLineRefs(
     const old = line.id ? before.find((r) => r.id === line.id) : undefined
     const links = [
       { field: 'workcenterId', value: line.workcenterId, old: old?.workcenter_id, find: refs.workcenterId },
+      { field: 'serviceVariantId', value: line.serviceVariantId, old: old?.service_variant_id, find: refs.serviceVariantId },
     ]
     for (const { field, value, old: saved, find } of links) {
       if (!value || value === saved) continue

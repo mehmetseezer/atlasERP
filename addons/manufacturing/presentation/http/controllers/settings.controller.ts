@@ -7,6 +7,8 @@ import {
   type ManufacturingSettingsConsumption,
   ManufacturingSettingsMakeToOrderOptions,
   type ManufacturingSettingsMakeToOrder,
+  ManufacturingSettingsShopfloorSignInOptions,
+  type ManufacturingSettingsShopfloorSignIn,
   type ManufacturingSettingsDto,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
@@ -27,6 +29,7 @@ interface Values {
   mrpAdvanceMargin: string
   mrpPostponeMargin: string
   mrpNightly: string
+  shopfloorSignIn: string
 }
 
 const valuesOf = (s: ManufacturingSettingsDto): Values => ({
@@ -45,6 +48,7 @@ const valuesOf = (s: ManufacturingSettingsDto): Values => ({
   mrpAdvanceMargin: s.mrpAdvanceMargin === null ? '' : String(s.mrpAdvanceMargin),
   mrpPostponeMargin: s.mrpPostponeMargin === null ? '' : String(s.mrpPostponeMargin),
   mrpNightly: s.mrpNightly ? 'true' : '',
+  shopfloorSignIn: s.shopfloorSignIn ?? '',
 })
 
 async function page(
@@ -59,7 +63,7 @@ async function page(
       values: valuesOf(settings),
       version: settings.version,
       editable: true,
-      options: { consumption: ManufacturingSettingsConsumptionOptions, makeToOrder: ManufacturingSettingsMakeToOrderOptions, },
+      options: { consumption: ManufacturingSettingsConsumptionOptions, makeToOrder: ManufacturingSettingsMakeToOrderOptions, shopfloorSignIn: ManufacturingSettingsShopfloorSignInOptions, },
       links: { action: ctx.url('settings.update') },
       ...extra,
     },
@@ -86,6 +90,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     mrpAdvanceMargin: str(ctx.body.mrpAdvanceMargin).trim(),
     mrpPostponeMargin: str(ctx.body.mrpPostponeMargin).trim(),
     mrpNightly: flag(ctx.body.mrpNightly) ? 'true' : '',
+    shopfloorSignIn: str(ctx.body.shopfloorSignIn).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -105,6 +110,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       ...(v.mrpAdvanceMargin ? { mrpAdvanceMargin: Number(v.mrpAdvanceMargin) } : {}),
       ...(v.mrpPostponeMargin ? { mrpPostponeMargin: Number(v.mrpPostponeMargin) } : {}),
       mrpNightly: v.mrpNightly === 'true',
+      ...(v.shopfloorSignIn ? { shopfloorSignIn: v.shopfloorSignIn as ManufacturingSettingsShopfloorSignIn } : {}),
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)
