@@ -134,4 +134,18 @@ export class ProtectionProvider {
   for(owner: string): { secrets: SecretAccess; crypto: FieldCrypto } {
     return protectionFor(owner, this.#secrets, this.#cipher)
   }
+
+  /** Şifreli tablo kolonları için kapı. Henüz şifrelenmemiş eski değer olduğu gibi okunur. */
+  columns(owner: string) {
+    const cipher = this.#cipher
+    const { crypto } = this.for(owner)
+    return {
+      get keyPrefix() {
+        return cipher.activePrefix
+      },
+      seal: crypto.encrypt,
+      open: (value: string, field: string) => (cipher.isEncrypted(value) ? crypto.decrypt(value, field) : value),
+      index: crypto.blindIndex,
+    }
+  }
 }

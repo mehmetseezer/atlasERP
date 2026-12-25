@@ -45,9 +45,11 @@ import { ServicesTokens } from '@atlas/core-services'
 import { restoreDatabase } from '@atlas/core-data'
 import { basename, join, resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
+import { loadEnv } from '../start/load_env.ts'
 import { readSecret } from './secret-input.ts'
 
 const [command = 'modules:status', id, ...flags] = process.argv.slice(2)
+await loadEnv()
 let app = createApplication({ profile: 'console' })
 
 // Geri yükleme veritabanı açılmadan yapılır: kernel boot edilmez.

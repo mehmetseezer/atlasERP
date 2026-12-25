@@ -39,6 +39,8 @@ export async function bootHttpApp(options: {
     ...options.env,
   })
   const atlasEnv = {
+    // Şifreli kolonların anahtarı (kurulum ve çalışma aynı anahtarı kullanır)
+    APP_KEY: process.env.APP_KEY!,
     ...options.env,
     ATLAS_DB_FILE: options.dbFile,
     LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal',

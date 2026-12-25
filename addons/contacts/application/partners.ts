@@ -557,7 +557,8 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
           name: 'name',
           code: 'code',
           phone: 'phone',
-          taxId: ({ term }) => [{ tax_number: { startsWith: term } }, { national_id: { startsWith: term } }],
+          // TCKN şifrelidir; yalnızca tam numarayla bulunur.
+          taxId: ({ term }) => [{ tax_number: { startsWith: term } }, { national_id: term }],
         }
       )
       const cities = await cityOf(found.rows.map((p) => p.id))
@@ -608,7 +609,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
           (foldTr(p.code).startsWith(needle) ||
             foldTr(p.name).startsWith(needle) ||
             foldTr(p.short_name).startsWith(needle) ||
-            (needle.length >= 3 && (p.tax_number.startsWith(needle) || p.national_id.startsWith(needle))))
+            (needle.length >= 3 && (p.tax_number.startsWith(needle) || p.national_id === needle)))
       )
       return rows
         .sort((a, b) => a.name.localeCompare(b.name, 'tr'))

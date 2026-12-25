@@ -4,7 +4,9 @@
  * Ayrı worker kullanılıyorsa http sürecinde ATLAS_EMBEDDED_WORKER=false yapın.
  */
 import { createApplication } from '../start/kernel.ts'
+import { loadEnv } from '../start/load_env.ts'
 
+await loadEnv()
 const app = createApplication({ profile: 'worker' })
 app.kernel.installSignalHandlers()
 try {

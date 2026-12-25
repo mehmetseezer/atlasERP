@@ -13,8 +13,9 @@ const KEY_ID = /^[A-Za-z0-9_-]{1,32}$/
 
 /**
  * `id:base64` çiftlerini virgülle ayrılmış olarak okur (ATLAS_FIELD_KEYS). İlk anahtar etkin
- * anahtardır; diğerleri yalnızca eski değerleri çözmek içindir. Liste boşsa ve uygulama anahtarı
- * verilmişse ondan HKDF ile `app` kimlikli anahtar türetilir.
+ * anahtardır; diğerleri yalnızca eski değerleri çözmek içindir. Uygulama anahtarı verilmişse ondan HKDF ile
+ * `app` kimlikli anahtar türetilip sona eklenir: liste boşken etkin anahtardır, sonradan ayrı anahtar
+ * verildiğinde eski değerler onunla çözülmeye devam eder.
  */
 export function parseFieldKeys(spec: string | undefined, appKey?: string): FieldKey[] {
   const keys: FieldKey[] = []
@@ -27,8 +28,11 @@ export function parseFieldKeys(spec: string | undefined, appKey?: string): Field
     if (keys.some((k) => k.id === id)) throw new ValidationError(`Alan şifreleme anahtarı "${id}" iki kez verilmiş.`)
     keys.push({ id, key })
   }
-  if (keys.length === 0 && appKey) {
-    if (appKey.length < 16) throw new ValidationError('APP_KEY alan şifrelemesi için çok kısa.')
+  if (appKey && !keys.some((k) => k.id === 'app')) {
+    if (appKey.length < 16) {
+      if (keys.length > 0) return keys
+      throw new ValidationError('APP_KEY alan şifrelemesi için çok kısa.')
+    }
     keys.push({ id: 'app', key: Buffer.from(hkdfSync('sha256', appKey, 'atlas', 'atlas.field-encryption.v1', 32)) })
   }
   return keys
@@ -62,6 +66,11 @@ export class FieldCipher {
 
   get activeKeyId(): string | undefined {
     return this.#active?.id
+  }
+
+  /** Etkin anahtarla şifrelenmiş değerlerin ön eki. */
+  get activePrefix(): string {
+    return `${PREFIX}:${this.#require().id}:`
   }
 
   encrypt(plaintext: string, context: string): string {

@@ -446,6 +446,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         extensions,
         parameters,
         customFields,
+        protection,
         identity: identityHost(container),
         audit: container.resolve(SecurityTokens.Audit),
         logger,

@@ -1,7 +1,7 @@
 import { ValidationError, type Token } from '@atlas/kernel'
 import type { Container, ExecutionContext, Logger } from '@atlas/core-kernel'
-import { TableGateway, type ScopedModelAdapter, type TransactionManager } from '@atlas/core-data'
-import type { AuditService, PermissionRegistry } from '@atlas/core-security'
+import { TableGateway, type ScopedModelAdapter, type SealedColumns, type TransactionManager } from '@atlas/core-data'
+import type { AuditService, PermissionRegistry, ProtectionProvider } from '@atlas/core-security'
 import type {
   BootContext,
   DecisionPoint,
@@ -12,6 +12,7 @@ import type {
   ModuleManifest,
   RegisterContext,
   ScopedTable,
+  TableOptions,
   ServiceResolver,
   ShutdownContext,
   LucidModel,
@@ -56,6 +57,10 @@ export interface ModuleContextDeps {
   readonly audit?: AuditService
   /** Yönetim portu için modül listesi (ModuleRuntime doldurur). */
   readonly modulesInfo?: () => Promise<AdminModule[]>
+  /** Şifreli tablo kolonları (PDF 8.9); verilmezse şifreli kolon bildiren modül kaydolamaz. */
+  readonly protection?: ProtectionProvider
+  /** Modülün şifreli tabloları; açılışta yeniden şifrelenir. */
+  readonly sealedTables?: Array<{ reseal(): Promise<number> }>
   readonly logger: Logger
 }
 
@@ -142,20 +147,25 @@ export function createRegisterContext(
         }
         return deps.models.bind(Model, declaration.scope)
       },
-      table<R extends TableRow>(name: string): ScopedTable<R> {
+      table<R extends TableRow>(name: string, options?: TableOptions<R>): ScopedTable<R> {
         const declaration = tables.get(name)
         if (!declaration) {
           throw new ValidationError(`${owner}: "${name}" tablosu manifest data.tables içinde bildirilmemiş.`)
         }
         let gateway = gateways.get(name)
+        const columns = options?.sealed as SealedColumns | undefined
+        if (gateway && columns) throw new ValidationError(`${owner}: "${name}" şifreli kolonları tablonun ilk kullanımında bildirilmeli.`)
+        if (columns && !deps.protection) throw new ValidationError(`${owner}: şifreli kolon için alan şifrelemesi yapılandırılmamış.`)
         if (!gateway) {
           gateway = new TableGateway({
             table: name,
             scope: declaration.scope,
             tx: deps.tx,
             context: deps.context,
+            ...(columns ? { sealed: { columns, seal: deps.protection!.columns(owner) } } : {}),
           })
           gateways.set(name, gateway)
+          if (columns) deps.sealedTables?.push(gateway)
         }
         return gateway as unknown as ScopedTable<R>
       },

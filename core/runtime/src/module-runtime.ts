@@ -67,6 +67,7 @@ export class ModuleRuntime {
   readonly #required: ReadonlySet<string>
   #order: string[] = []
   #installStates = new Map<string, InstallState>()
+  readonly #sealedTables = new Map<string, Array<{ reseal(): Promise<number> }>>()
   #started = false
 
   constructor(options: ModuleRuntimeOptions) {
@@ -246,8 +247,10 @@ export class ModuleRuntime {
       }
       record.definition = definition
       record.scope = scope
+      const sealedTables: Array<{ reseal(): Promise<number> }> = []
+      this.#sealedTables.set(id, sealedTables)
       await definition.register(
-        createRegisterContext(manifest, scope, { ...this.#options, modulesInfo: () => this.modulesInfo() }, record.dir)
+        createRegisterContext(manifest, scope, { ...this.#options, sealedTables, modulesInfo: () => this.modulesInfo() }, record.dir)
       )
       this.registry.transition(id, 'REGISTERED')
     } catch (error) {
@@ -271,6 +274,10 @@ export class ModuleRuntime {
     }
     this.registry.transition(id, 'BOOTING')
     try {
+      // Şifreleme eklenmeden önceki değerler ve eski anahtarla yazılanlar, modül hizmete girmeden yenilenir.
+      let resealed = 0
+      for (const table of this.#sealedTables.get(id) ?? []) resealed += await table.reseal()
+      if (resealed) this.#options.logger.info('hassas alanlar etkin anahtarla şifrelendi', { module: id, rows: resealed })
       await record.definition!.boot?.(
         createBootContext(manifest, record.scope!, this.#options, (dep) => this.isAvailable(dep))
       )

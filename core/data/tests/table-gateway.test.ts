@@ -85,4 +85,55 @@ describe('TableGateway (Scoped Repository tabanı)', () => {
       await expect(items.select({ anyOf: [[{ company_id: 'B' }]] })).rejects.toThrow(/bağlamdan gelir/)
     })
   })
+
+  it('şifreli kolon: diskte kapalı, modülde açık; yalnızca tam değerle aranır; eski değer reseal ile şifrelenir', async () => {
+    await env.db.writer.exec(`ALTER TABLE test_items ADD COLUMN name_index TEXT`)
+    const make = (key: string) =>
+      new TableGateway<Item>({
+        table: 'test_items',
+        scope: 'company',
+        tx: env.tx,
+        context: env.context,
+        sealed: {
+          columns: { name: { index: 'name_index' } },
+          seal: {
+            keyPrefix: `s:${key}:`,
+            seal: (v, f) => `s:${key}:${f}:${Buffer.from(v).toString('hex')}`,
+            open: (v, f) => {
+              if (!v.startsWith('s:')) return v
+              expect(v).toContain(`:${f}:`)
+              return Buffer.from(v.split(':').at(-1)!, 'hex').toString()
+            },
+            index: (v) => `${key}-${v}`,
+          },
+        },
+      })
+    const raw = () => env.db.writer.all<{ id: string; name: string; name_index: string | null }>('SELECT id, name, name_index FROM test_items ORDER BY id')
+    await asCompany('A', () => env.tx.transaction(() => items.insert({ id: '1', name: 'eski' })))
+    const sealed = make('k1')
+    await asCompany('A', async () => {
+      await env.tx.transaction(async () => {
+        await sealed.insert({ id: '2', name: 'gizli' })
+        await sealed.insert({ id: '3', name: '' })
+      })
+      expect(await sealed.find()).toEqual([{ id: '1', company_id: 'A', name: 'eski' }, { id: '2', company_id: 'A', name: 'gizli' }, { id: '3', company_id: 'A', name: '' }])
+      expect((await raw())[1]).toMatchObject({ name_index: 'k1-gizli' })
+      expect((await raw())[1]!.name).not.toContain('gizli')
+      expect((await sealed.findOne({ name: 'gizli' }))?.id).toBe('2')
+      expect((await sealed.select({ anyOf: [[{ name: 'gizli' }, { id: '1' }]] })).length).toBe(2)
+      await expect(sealed.select({ where: { name: { startsWith: 'giz' } } })).rejects.toThrow(/tam değerle/)
+      await expect(sealed.find({}, { orderBy: [['name', 'asc']] })).rejects.toThrow(/sıralanamaz/)
+      await expect(env.tx.transaction(() => sealed.update({ name: 'gizli' }, { name: 'x' }))).rejects.toThrow(/id değeri/)
+      await env.tx.transaction(() => sealed.update({ id: '2' }, { name: 'yeni' }))
+      expect(await sealed.findOne({ name: 'gizli' })).toBeUndefined()
+      expect((await sealed.findOne({ name: 'yeni' }))?.id).toBe('2')
+    })
+    expect(await sealed.reseal()).toBe(1)
+    expect(await sealed.reseal()).toBe(0)
+    expect((await raw())[0]).toMatchObject({ name_index: 'k1-eski', name: expect.stringMatching(/^s:k1:/) })
+    // Anahtar değişince değer de indeks de yenilenir.
+    const rotated = make('k2')
+    expect(await rotated.reseal()).toBe(2)
+    await asCompany('A', async () => expect((await rotated.findOne({ name: 'yeni' }))?.id).toBe('2'))
+  })
 })
