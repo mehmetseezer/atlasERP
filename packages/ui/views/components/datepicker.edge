@@ -17,7 +17,7 @@
 @let(boxClass = ['ax-input', size === 'sm' ? 'ax-input--sm' : (size === 'lg' ? 'ax-input--lg' : ''), error ? 'ax-input--invalid' : '', disabled ? 'ax-input--disabled' : ''].filter(Boolean).join(' '))
 
 <div class="ax-field {{ $props.get('class') || '' }}" x-data="atlasDatePicker({{ JSON.stringify(config) }})"
-  x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window="reposition()">
+  x-on:keydown.escape.window="close()" x-on:resize.window="reposition()" x-on:scroll.window.capture="reposition()">
   @if(label)
     <div class="ax-field__top">
       @if(label)
