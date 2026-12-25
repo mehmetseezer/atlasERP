@@ -33,6 +33,7 @@ import {
   readSettingsDefinition,
   relationChoices,
   SETTINGS_FILE,
+  teamChoices,
   updateEntityFrom,
   updatePageFrom,
   updateSettingsFrom,
@@ -288,7 +289,7 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       types: typeChoices(kind === 'entity' ? [] : NOT_IN_SETTINGS),
       lineTypes: kind === 'entity' ? typeChoices(NOT_IN_LINES) : [],
       relations: kind === 'entity' ? relationChoices({ ...l, module: id }) : [],
-      ...(kind === 'entity' ? { contracts: contractChoices({ ...l, module: id }) } : {}),
+      ...(kind === 'entity' ? { contracts: contractChoices({ ...l, module: id }), entities: teamChoices(definitionsOf(l, id)) } : {}),
     },
   })
 }

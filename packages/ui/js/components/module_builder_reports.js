@@ -13,7 +13,7 @@ export const reportState = () => ({ hasExport: false, exportExisting: false, rep
 export const reportMethods = {
   /** Bölümde sunulan alanlar; aynı ayrım packages/cli/src/reports.ts `reportFields` içindedir. */
   reportChoices(part) {
-    const of = (types) => this.fields.filter((f) => f.name && types.includes(f.type)).map((f) => ({ value: `field:${f.key}`, name: f.name.trim(), label: f.label || f.name }))
+    const of = (types) => this.fields.filter((f) => f.name && types.includes(f.type) && this.isOpen(f)).map((f) => ({ value: `field:${f.key}`, name: f.name.trim(), label: f.label || f.name }))
     const status = this.hasMachine ? [{ value: 'name:status', name: 'status', label: 'Durum' }] : []
     if (part === 'date') return [...of(['date']), { value: 'name:createdAt', name: 'createdAt', label: 'Açılış tarihi' }]
     if (part === 'filters') return [...status, ...of(CODED)]

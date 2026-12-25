@@ -8,7 +8,7 @@
  *   <düğme>           düğme çalışınca (onaya giden düğmede onaydan sonra)
  *   change:<alan>     alanın değeri değişince (form, pano, düğme ya da olay)
  */
-import { checkLabel, FieldSpecError, isNumeric, isTextual, isUser, openFields, refuseGuarded, type Field, type FieldType } from './fields.ts'
+import { buildFields, checkLabel, FieldSpecError, isNumeric, isTextual, isUser, openFields, refuseGuarded, type Field, type FieldInput, type FieldType } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { Machine } from './machine.ts'
 import { CAMEL, camel, column, KEBAB, pascal } from './naming.ts'
@@ -254,6 +254,25 @@ export function resolveMeasures(input: FeaturesInput, t: FeatureTarget): Measure
   })
   unique('ölçü', out.map((m) => m.name))
   return out
+}
+
+/** Düzenleyicide ekip, üyelik ve lider seçenekleri: modülün kayıtları, kendi içindeki bağlantıları ve kullanıcı alanları */
+export interface TeamChoice {
+  readonly name: string
+  readonly label: string
+  readonly links: readonly string[]
+  readonly users: ReadonlyArray<{ readonly name: string; readonly label: string }>
+}
+export function teamChoices(definitions: ReadonlyArray<{ readonly name: string; readonly label?: string; readonly fields: readonly FieldInput[] }>): TeamChoice[] {
+  return definitions.map((d) => {
+    const fields = buildFields(d.fields, { record: true })
+    return {
+      name: d.name,
+      label: d.label ?? d.name,
+      links: fields.flatMap((f) => (f.target && !f.target.module ? [f.target.entity] : [])),
+      users: fields.filter(isUser).map((f) => ({ name: f.name, label: f.label })),
+    }
+  })
 }
 
 function resolveTeam(input: TeamInput, t: FeatureTarget, owner: Field): Team {
