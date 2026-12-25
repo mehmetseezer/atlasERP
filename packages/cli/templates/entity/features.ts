@@ -13,8 +13,10 @@ import { camel, column, pascal, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import {
   afterSave,
+  askingSteps,
   changesName,
   detailType,
+  hasAsks,
   hasSignals,
   hidden,
   machineName,
@@ -23,6 +25,7 @@ import {
   selectType,
   signalName,
   totalsOf,
+  transitionsTable,
   visibleName,
   type EntityContext,
 } from './context.ts'
@@ -683,7 +686,7 @@ export function boardController(c: EntityContext): string {
   const relationLabels = loaders.length > 0
   const kernel = [...(relationLabels ? ['AuthorizationError'] : []), ...(link ? ['ValidationError'] : [])]
   return `/** ${c.module.name} · ${c.pluralLabel}: pano ekranı ve kartın taşınması (üreten: atlas make:entity). */
-${kernel.length ? `import { ${kernel.join(', ')} } from '@atlas/kernel'\n` : ''}import { ${[...(date ? ['localDate'] : []), 'respond', ...(amount ? ['sumDecimals'] : []), 'type HttpRequestContext', 'type HttpResponse'].join(', ')} } from '@atlas/sdk'
+${kernel.length ? `import { ${kernel.join(', ')} } from '@atlas/kernel'\n` : ''}import { ${[...(date ? ['localDate'] : []), 'respond', ...(amount ? ['sumDecimals'] : []), ...(!link && hasAsks(c) ? ['type CommandDefinition'] : []), 'type HttpRequestContext', 'type HttpResponse'].join(', ')} } from '@atlas/sdk'
 import {
   ${[
     `List${c.pluralPascal}`,
@@ -750,7 +753,8 @@ ${
     : `    const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })
     // Sütun değiştirmek, iki durum arasındaki düğmeye basmaktır.
     const step = ${M}.transitions.find((t) => t.to === ctx.body.status && (t.from as readonly string[]).includes(record.status))
-    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })
+    if (!step) return refused({ message: 'Kayıt bu iki durum arasında doğrudan taşınamaz.', fields: {} })${hasAsks(c) ? `
+    if ([${askingSteps(c).map((t) => q(t.id)).join(', ')}].includes(step.id)) return refused({ message: \`"\${step.label}" bilgi ister; kaydı açıp düğmeyi kullanın.\`, fields: {} })` : ''}
     const moved = await ctx.commands.dispatch(TRANSITIONS[step.id], { id: record.id, version: record.version })`
 }
     return respond.json({ ok: true${link ? '' : ', column: moved.status'} })
@@ -758,7 +762,7 @@ ${
     ${link ? "// Genel form iletisi yerine hangi alanların eksik olduğu söylenir.\n    if (error instanceof ValidationError && error.message !== 'Geçersiz girdi') return refused({ ...formFailure(error), message: error.message })\n    " : ''}return refused(formFailure(error))
   }
 }
-${link ? '' : `\nconst TRANSITIONS = {\n${c.machine!.transitions.map((t) => `  ${q(t.id)}: ${pascal(t.id)}${c.pascal},`).join('\n')}\n} as const\n`}`
+${link ? '' : `\n${transitionsTable(c)}\n`}`
 }
 
 const viewHead = (c: EntityContext, label: string) => `  @!component('ui::components/action_pane', {

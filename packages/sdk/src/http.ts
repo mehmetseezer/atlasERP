@@ -159,6 +159,8 @@ export interface NavigationItem {
   /** Öğe yalnızca bu izne sahip kullanıcıya gösterilir; verilmezse route'un izni kullanılır. */
   readonly permission?: string
   readonly order?: number
+  /** Yalnızca gruptaki öğede: modül menüsünde bu adlı gruba taşınır; grup yoksa açılır. */
+  readonly menu?: string
   readonly children?: readonly NavigationItem[]
 }
 

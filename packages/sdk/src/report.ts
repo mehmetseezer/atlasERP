@@ -24,6 +24,12 @@ function decimal(n: bigint): string {
 /** "10.5" + "2" → "12.5" */
 export const sumDecimals = (values: readonly ReportValue[]): string => decimal(values.reduce<bigint>((sum, v) => sum + scaled(v), 0n))
 
+/** Ondalık metinleri karşılaştırır: küçükse eksi, eşitse 0, büyükse artı. */
+export function compareDecimals(a: string | number, b: string | number): number {
+  const [x, y] = [scaled(a), scaled(b)]
+  return x < y ? -1 : x > y ? 1 : 0
+}
+
 /**
  * İki ondalığın tam çarpımı; biri boşsa sonuç da boştur. `percent`: ikinci değer yüzdedir ("1000" × "25" → "250").
  */

@@ -3,6 +3,7 @@
  * için migration, sözleşmeler, komut ve sorgu işleyicileri, controller, liste/kayıt/silme ekranları
  * ve birim testi. Kalıp contacts "Cari grupları" ve sales "Kayıp nedenleri" ekranlarıdır.
  */
+import { sumDecimals } from '@atlas/sdk'
 import {
   dtoType,
   inputFields,
@@ -12,6 +13,8 @@ import {
   keyField,
   isUser,
   ME,
+  outOfRange,
+  rangeText,
   resetOf,
   rowType,
   sqlColumn,
@@ -19,13 +22,18 @@ import {
   type Field,
 } from '../../src/fields.ts'
 import type { LineTotal } from '../../src/lines.ts'
-import { lowerFirst, pascal, q } from '../../src/naming.ts'
+import { lowerFirst, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import {
   afterSave,
+  askedFields,
+  askingSteps,
+  asksOf,
+  checkedRelations,
   commandInput,
   detailType,
   hasAfter,
+  hasAsks,
   hasSignals,
   hidden,
   foreignImports,
@@ -36,6 +44,7 @@ import {
   numberField,
   parentColumn,
   queryName,
+  readOnlyFields,
   relationFields,
   relationName,
   relationTargets,
@@ -46,6 +55,8 @@ import {
   selects,
   sequenceName,
   totalsOf,
+  transitionCommand,
+  transitionsTable,
   visibleName,
   visibleRows,
   type EntityContext,
@@ -98,8 +109,6 @@ const msgs = (c: EntityContext, verb: string) => `${c.module.id}.${verb}-${c.plu
 /** Onaya giden kayıtta bekleyen talebin kimliği ve son onay sonucunun açıklaması */
 export const approvalColumns = (c: EntityContext): string[] =>
   hasApproval(c) ? ['approval_request_id TEXT', "approval_note TEXT NOT NULL DEFAULT ''"] : []
-/** Geçiş komutunun TS adı: ActivateWarehouse */
-export const transitionCommand = (c: EntityContext, id: string) => `${pascal(id)}${c.pascal}`
 const statusType = (c: EntityContext) => `${c.pascal}Status`
 
 // --- Migration --------------------------------------------------------------------------------
@@ -197,7 +206,9 @@ ${m.transitions
   .map(
     (t) => `
 /** İzin: ${perm(c, t.id)}. ${t.label}: ${t.from.join(' | ')} → ${t.to} */
-export const ${transitionCommand(c, t.id)} = defineCommand<{ readonly id: string; readonly version: number }, ${detailType(c)}>(
+export const ${transitionCommand(c, t.id)} = defineCommand<{ readonly id: string; readonly version: number${asksOf(c, t.id)
+      .map((f) => `; readonly ${f.name}${f.required ? '' : '?'}: ${inputType(f, selectType(c, f))}`)
+      .join('')} }, ${detailType(c)}>(
   ${q(`${c.module.id}.${t.id}-${c.name}.v1`)}
 )`
   )
@@ -303,7 +314,7 @@ export function readLine(f: Field): string {
     case 'bool':
       return `const ${f.name} = r.bool(${q(f.name)}) ?? ${f.default === 'true'}`
     case 'int':
-      return `const ${f.name} = r.int(${q(f.name)}, { ${req}min: 0 })`
+      return `const ${f.name} = r.int(${q(f.name)}, { ${req}min: ${f.min ?? 0}${f.max === undefined ? '' : `, max: ${f.max}`} })`
     case 'date':
       return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined`
     case 'select':
@@ -311,22 +322,86 @@ export function readLine(f: Field): string {
     case 'relation':
       return `const ${f.name} = r.text(${q(f.name)}, { ${req}pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined`
     default:
-      return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined`
+      return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined${
+        f.min === undefined && f.max === undefined
+          ? ''
+          : `\n  r.range(${q(f.name)}, ${f.name}, { ${[...(f.min === undefined ? [] : [`min: ${q(f.min)}`]), ...(f.max === undefined ? [] : [`max: ${q(f.max)}`])].join(', ')} })`
+      }`
   }
+}
+
+/** Koşullu alanlar: hangileri görünüyor ve görünen zorunlu alan dolu mu */
+function shownLines(fields: readonly Field[]): string {
+  const conditional = fields.filter((f) => f.showWhen)
+  if (!conditional.length) return ''
+  const test = ({ field, values }: NonNullable<Field['showWhen']>) =>
+    fields.find((f) => f.name === field)!.type === 'bool'
+      ? `[${values.join(', ')}].includes(${field})`
+      : `[${values.map(q).join(', ')}].includes(${field} ?? '')`
+  return `
+  // Koşulu sağlanmayan alan formda görünmez ve boş kaydedilir.
+  const shown = {
+${conditional.map((f) => `    ${f.name}: ${test(f.showWhen!)},`).join('\n')}
+  }${conditional
+    .filter((f) => f.showWhen!.required)
+    .map((f) => `\n  if (shown.${f.name} && ${f.type === 'int' ? `${f.name} === undefined` : `!${f.name}`}) r.issues.push({ path: ${q(f.name)}, message: 'zorunlu' })`)
+    .join('')}`
 }
 
 /** Girdi nesnesindeki değer: zorunlu olmayan sayı ve tarihler verilmemişse yazılmaz. */
 export function inputEntry(f: Field, type = inputType(f)): string {
+  if (f.showWhen && isTextual(f)) return `${f.name}: shown.${f.name} ? ${f.name} : ''`
+  if (f.showWhen && f.type === 'bool') return `${f.name}: shown.${f.name} && ${f.name}`
   if (isTextual(f) || f.type === 'bool') return `${f.name}`
   if (f.required) return `${f.name}: ${f.name} as ${type}`
-  if (f.type === 'select') return `...(${f.name} !== undefined ? { ${f.name}: ${f.name} as ${type} } : {})`
-  return `...(${f.name} !== undefined ? { ${f.name} } : {})`
+  const given = `${f.showWhen ? `shown.${f.name} && ` : ''}${f.name} !== undefined`
+  if (f.type === 'select') return `...(${given} ? { ${f.name}: ${f.name} as ${type} } : {})`
+  return `...(${given} ? { ${f.name} } : {})`
 }
 
 export function columnValue(f: Field): string {
   if (isTextual(f)) return `input.${f.name}${f.required ? '' : " ?? ''"}`
   if (f.type === 'bool') return `input.${f.name} ? 1 : 0`
   return f.required ? `input.${f.name}` : `input.${f.name} ?? null`
+}
+
+/** Salt okunur alanın yeni kayıttaki değeri: varsayılanı, yoksa boş */
+function systemValue(f: Field): string {
+  if (f.type === 'bool') return f.default === 'true' ? '1' : '0'
+  if (f.default !== undefined) return f.type === 'int' ? f.default : q(f.default)
+  return isTextual(f) ? "''" : 'null'
+}
+
+/** application: düğmelerin sorduğu bilgilerin okunması. Verilmeyen isteğe bağlı bilgi kaydı değiştirmez. */
+function askedReaders(c: EntityContext): string {
+  if (!hasAsks(c)) return ''
+  const value = (f: Field) => {
+    if (f.type === 'bool') return `${f.name} ? 1 : 0`
+    if (f.type === 'code' || f.type === 'text' || f.type === 'textarea') return f.name
+    return f.required ? `${f.name} as ${f.type === 'int' ? 'number' : 'string'}` : `${f.name} ?? null`
+  }
+  return `/** Düğmenin sorduğu bilgiler; durumla birlikte kayda yazılır. Verilmeyen isteğe bağlı bilgi değişmez. */
+const ASKED: Partial<Record<(typeof ${machineName(c)}.transitions)[number]['id'], (r: InputReader) => Partial<${c.pascal}Row>>> = {
+${askingSteps(c)
+  .map((t) => {
+    const fields = asksOf(c, t.id)
+    return `  ${q(t.id)}: (r) => {
+    ${fields.map(readLine).join('\n').replace(/\n +/g, '\n    ')}
+    return {
+${fields.map((f) => (f.required ? `      ${f.column}: ${value(f)},` : `      ...(r.has(${q(f.name)}) ? { ${f.column}: ${value(f)} } : {}),`)).join('\n')}
+    }
+  },`
+  })
+  .join('\n')}
+}
+/** Durum geçişi girdisi; \`asked\` doğrulanmış kolon değerleridir. */
+interface StepInput {
+  readonly id: string
+  readonly version: number
+  readonly asked?: Partial<${c.pascal}Row>
+}
+
+`
 }
 
 function dtoValue(c: EntityContext, f: Field): string {
@@ -351,7 +426,7 @@ const ownFieldOf = (c: EntityContext) => (f: Field) => isUser(f) && (f === c.fea
 export function application(c: EntityContext): string {
   const code = c.fields.find((f) => f.type === 'code')
   const key = keyField(c.fields)
-  const helpers = inputHelpers(c.fields)
+  const helpers = inputHelpers([...inputFields(c.fields), ...askedFields(c)])
   const rowFields = c.fields.map((f) => `  ${f.column}: ${rowType(f)}`).join('\n')
   const columns = inputFields(c.fields)
     .map((f) => `    ${f.column}: ${columnValue(f)},`)
@@ -369,7 +444,11 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   const number = numberField(c)
   const order = number ? `[['created_at', 'desc']]` : key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
   const m = c.machine
-  const refs = relationFields(c)
+  const refs = checkedRelations(c)
+  const inputRefs = refs.filter((f) => !f.readOnly)
+  const asks = hasAsks(c)
+  const askedRefs = askedFields(c).filter((f) => f.type === 'relation')
+  const system = (indent: string) => readOnlyFields(c).map((f) => `\n${indent}${f.column}: ${systemValue(f)},`).join('')
   const L = c.lines?.entity
   const lineRefs = !!L && relationFields(L).length > 0
   const totals = totalsOf(c)
@@ -386,6 +465,8 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields
   const given = givenName(c)
   const mine = refs.filter(ownFieldOf(c))
+  // Düğmenin sorduğu bağlantı da aynı denetimden geçer.
+  const refsInput = askedRefs.length ? `Partial<Record<${refs.map((f) => q(f.name)).join(' | ')}, string | null>>` : `${c.pascal}Input`
   const machineImports = m
     ? [...m.transitions.map((t) => transitionCommand(c, t.id)), machineName(c), `type ${statusType(c)}`]
     : []
@@ -455,7 +536,7 @@ ${refs.map((f) => `  ${f.name}(id: string): Promise<unknown>`).join('\n')}${link
 }
 
 /** Bağlantı alanları var olan kayıtları göstermeli; güncellemede yalnızca değişen bağlantı denetlenir.${mine.length ? ' Kullanıcının kendisi, kullanıcı listesini görme izni olmasa da seçilebilir.' : ''} */
-async function assertRefs(refs: ${c.pascal}Refs, input: ${c.pascal}Input, before?: ${c.pascal}Row${mine.length ? ', me?: string | null' : ''}) {
+async function assertRefs(refs: ${c.pascal}Refs, input: ${refsInput}, before?: ${c.pascal}Row${mine.length ? ', me?: string | null' : ''}) {
   const links = [
 ${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before?.${f.column}, find: ${mine.includes(f) ? `(id: string) => (id === me ? Promise.resolve(true) : refs.${f.name}(id))` : `refs.${f.name}`} },`).join('\n')}
   ]
@@ -473,7 +554,7 @@ ${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before
 `
     : ''
   // Kendine bağlantı: kayıt kendisinin üst kaydı olamaz (daha uzun döngüler iş kuralıdır).
-  const selfRefs = refs.filter((f) => c.relations[f.name]!.key === c.name)
+  const selfRefs = inputRefs.filter((f) => c.relations[f.name]!.key === c.name)
   const selfCheck = selfRefs
     .map(
       (f) =>
@@ -481,6 +562,8 @@ ${refs.map((f) => `    { path: ${q(f.name)}, value: input.${f.name}, old: before
     )
     .join('')
   const result = (row: string) => (L ? `detail(lines, ${row})` : `to${c.pascal}(${row})`)
+  const stepInput = asks ? 'StepInput' : '{ id: string; version: number }'
+  const now = asks ? 'current' : 'before'
   const machineHelpers = m
     ? `
 const statusLabel = (id: string) => ${machineName(c)}.states.find((st) => st.id === id)?.label ?? id
@@ -507,12 +590,12 @@ function assertDeletable(row: ${c.pascal}Row) {
     throw new ValidationError(\`Yalnızca "\${statusLabel(${machineName(c)}.initial)}" durumundaki kayıt silinebilir (şu an: \${statusLabel(row.status)}).\`, [])
 }
 
-` : ''}${requiredFields(c)}${step ? `${stepApplication(c).trimStart()}\n` : ''}/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
+` : ''}${requiredFields(c)}${askedReaders(c)}${step ? `${stepApplication(c).trimStart()}\n` : ''}/** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
-  table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}${actions ? `\n  actions: ${c.pascal}Actions,` : ''}
-  command: CommandHandlerRegistration<{ id: string; version: number }, ${detailType(c)}>['command'],
+  table: ScopedTable<${c.pascal}Row>,${L ? `\n  lines: ScopedTable<${L.pascal}Row>,` : ''}${actions ? `\n  actions: ${c.pascal}Actions,` : ''}${askedRefs.length ? `\n  refs: ${c.pascal}Refs,` : ''}
+  command: CommandHandlerRegistration<${stepInput}, ${detailType(c)}>['command'],
   id: (typeof ${machineName(c)}.transitions)[number]['id']
-): CommandHandlerRegistration<{ id: string; version: number }, ${detailType(c)}> {
+): CommandHandlerRegistration<${stepInput}, ${detailType(c)}> {
   const step = ${machineName(c)}.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -520,22 +603,26 @@ function transition(
     validate(input) {
       const r = new InputReader(input)
       const recordId = r.text('id', { required: true, pattern: ID }) ?? ''
-      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const version = r.int('version', { required: true, min: 1 }) ?? 0${asks ? '\n      const asked = ASKED[id]?.(r)' : ''}
       r.done()
-      return { id: recordId, version }
+      return { id: recordId, version${asks ? ', ...(asked ? { asked } : {})' : ''} }
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
       if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(\`"\${step.label}" bu durumda yapılamaz (şu an: \${statusLabel(before.status)}).\`, [])${
+        askedRefs.length
+          ? `\n      await assertRefs(refs, { ${askedRefs.map((f) => `${f.name}: input.asked?.${f.column} ?? null`).join(', ')} }, before${mine.length ? ', ctx.principal?.userId' : ''})`
+          : ''
+      }${
         step
           ? `
-      const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version })
+      const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version${asks ? ', ...(input.asked ? { values: input.asked } : {})' : ''} })
       ${c.features.timeline ? `ctx.audit.resource(RESOURCE, before.id, ${c.camel}Changes(before, after))` : 'ctx.audit.resource(RESOURCE, before.id)'}
       return ${result('after')}`
-          : `${hasRequired(c) ? '\n      assertFilled(before, id)' : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
-      const patch = { status: step.to, updated_at: ctx.now().toISOString() }
+          : `${asks ? '\n      const current = { ...before, ...input.asked }' : ''}${hasRequired(c) ? `\n      assertFilled(${now}, id)` : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
+      const patch = { ${asks ? '...input.asked, ' : ''}status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${
         hasAfter(c)
           ? `
@@ -606,7 +693,7 @@ ${c.fields.map((f) => `    ${f.name}: ${dtoValue(c, f)},`).join('\n')}${m ? `\n 
 
 /** Girdiyi doğrular ve temizler; hatalar \`r.issues\` içinde toplanır. */
 export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
-  ${inputFields(c.fields).map(readLine).join('\n  ')}
+  ${inputFields(c.fields).map(readLine).join('\n  ')}${shownLines(inputFields(c.fields))}
   return {
     ${inputFields(c.fields)
       .map((f) => inputEntry(f, inputType(f, selectType(c, f))))
@@ -654,12 +741,12 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       r.done()
       return value
     },
-    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${refs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
+    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${inputRefs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
         company_id: ctx.companyId!,${number ? `\n        ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
-        ...columnsOf(input),${m ? `\n        status: ${machineName(c)}.initial,` : ''}${approvalValues('        ')}${totals.length ? '\n        ...totalColumns(input),' : ''}
+        ...columnsOf(input),${system('        ')}${m ? `\n        status: ${machineName(c)}.initial,` : ''}${approvalValues('        ')}${totals.length ? '\n        ...totalColumns(input),' : ''}
         version: 1,
         created_at: now,
         updated_at: now,
@@ -682,7 +769,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
     async handle(${given}, ctx) {
       const before = await table.lockForUpdate({ id: ${given}.id })
-      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${refs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
+      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${inputRefs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
       const patch = { ...columnsOf(input),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
         hasAfter(c)
@@ -734,7 +821,7 @@ ${moveHandler(c, result)}${
         await table.insert({
           id,
           company_id: ctx.companyId!,${number ? `\n          ${number.column}: await ctx.sequences.next(${sequenceName(c)}.code),` : ''}
-          ...columnsOf(seed),${m ? `\n          status: ${machineName(c)}.initial,` : ''}${approvalValues('          ')}${totals.map((t) => `\n          ${t.column}: null,`).join('')}
+          ...columnsOf(seed),${system('          ')}${m ? `\n          status: ${machineName(c)}.initial,` : ''}${approvalValues('          ')}${totals.map((t) => `\n          ${t.column}: null,`).join('')}
           version: 1,
           created_at: now,
           updated_at: now,
@@ -748,7 +835,7 @@ ${moveHandler(c, result)}${
 
 `
     : ''
-}  return [create, update, remove${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
+}  return [create, update, remove${c.features.board?.link ? ', move' : ''}${c.seeds?.length ? ', loadDefaults' : ''}${m ? m.transitions.map((t) => `, transition(table, ${L ? 'lines, ' : ''}${actions ? 'actions, ' : ''}${askedRefs.length ? 'refs, ' : ''}${transitionCommand(c, t.id)}, ${q(t.id)})`).join('') : ''}]
 }
 `
 }
@@ -757,9 +844,10 @@ ${moveHandler(c, result)}${
 
 /** relation alanlarının varlık denetimi: aynı modülde tablo, başka modülde contracts sorgusu. */
 export function refsAdapter(c: EntityContext, tables: { readonly type: string; readonly file: string }): string {
-  const fields = relationFields(c)
-  const props = [...new Set(relationTargets(c).flatMap((r) => (r.module ? [] : [r.tableProp!])))]
-  const imports = foreignImports(relationTargets(c), (r) => r.getQuery!)
+  const fields = checkedRelations(c)
+  const targets = relationTargets(c, fields)
+  const props = [...new Set(targets.flatMap((r) => (r.module ? [] : [r.tableProp!])))]
+  const imports = foreignImports(targets, (r) => r.getQuery!)
   const params = [
     ...(props.length ? [`t: Pick<${tables.type}, ${props.map(q).join(' | ')}>`] : []),
     ...(imports.length ? ['bus: () => QueryBus'] : []),
@@ -787,8 +875,8 @@ ${fields
 /** composition root'taki çağrı: transferRefs(t, bus) */
 export const refsCall = (c: EntityContext, tables: string): string =>
   `${c.camel}Refs(${[
-    ...(relationTargets(c).some((r) => !r.module) ? [tables] : []),
-    ...(relationTargets(c).some((r) => r.module) ? ['bus'] : []),
+    ...(relationTargets(c, checkedRelations(c)).some((r) => !r.module) ? [tables] : []),
+    ...(relationTargets(c, checkedRelations(c)).some((r) => r.module) ? ['bus'] : []),
   ].join(', ')})`
 
 // --- Controller -------------------------------------------------------------------------------
@@ -812,7 +900,10 @@ export function controller(c: EntityContext): string {
   const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
   const L = c.lines?.entity
   const totals = totalsOf(c)
-  const needs = (t: string) => listed.some((f) => f.type === t) || totals.some((x) => x.type === t) || c.features.measures.some((x) => x.type === t)
+  const system = readOnlyFields(c)
+  const asked = new Set(askedFields(c).map((f) => f.name))
+  const asks = hasAsks(c)
+  const needs = (t: string) => [...listed, ...system].some((f) => f.type === t) || totals.some((x) => x.type === t) || c.features.measures.some((x) => x.type === t)
   const fmt = [
     ...(needs('date') ? ["const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')"] : []),
     ...(needs('money')
@@ -838,7 +929,7 @@ export function controller(c: EntityContext): string {
   const listTargets = targets.filter((r) => listed.some((f) => c.relations[f.name]?.key === r.key))
   const ownImports = new Set(targets.filter((r) => !r.module).map((r) => r.listQuery))
   const choices = selects(c).length > 0 || targets.length > 0
-  const listChoices = listed.some((f) => f.type === 'select' || f.type === 'relation')
+  const listChoices = [...listed, ...system].some((f) => f.type === 'select' || f.type === 'relation')
   const optionsOf = (r: Relation) => {
     const label =
       r.labels.length > 1
@@ -952,7 +1043,7 @@ ${gridFields(c)}
 }`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${paged(c) ? '' : 'gridPage, '}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, ${asks ? 'type CommandDefinition, ' : ''}type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
@@ -971,7 +1062,7 @@ import {
     ...(L ? [`type ${detailType(c)}`, `type ${commandInput(c)}`] : [`type ${c.pascal}Dto`, `type ${c.pascal}Input`]),
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'
-${L ? `import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './${L.name}.ts'\n` : ''}import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
+${L ? `import { lineInputs, lineScreen, lineValues, readLines, type LineValues } from './${L.name}.ts'\n` : ''}import { ${[...(inputs.some((f) => f.type === 'bool') ? ['flag'] : []), 'formFailure', ...(asks || inputs.some((f) => f.type !== 'bool') ? ['str'] : []), 'type FormFailure'].join(', ')} } from '../form-errors.ts'
 
 const PREFIX = ${q(c.plural)}
 const can = (ctx: HttpRequestContext) =>
@@ -980,11 +1071,21 @@ ${[...fmt, ...choiceHelpers].join('\n')}${
     m
       ? `
 const statusLabel = (id: string) => ${M}.states.find((st) => st.id === id)?.label ?? id
-const TRANSITIONS = {
-${m.transitions.map((t) => `  ${q(t.id)}: ${transitionCommand(c, t.id)},`).join('\n')}
-} as const
+${transitionsTable(c)}
 type TransitionId = keyof typeof TRANSITIONS
-
+${
+  asks
+    ? `/** Düğmenin iletişim kutusunda sorduğu alanlar */
+const ASKS: Readonly<Partial<Record<TransitionId, readonly string[]>>> = {
+${askingSteps(c).map((t) => `  ${q(t.id)}: [${t.ask!.map((a) => q(a.field)).join(', ')}],`).join('\n')}
+}
+/** Kutunun açılıştaki değerleri kaydın bugünkü değerleridir. */
+const askValues = (d: ${detailType(c)}): Record<string, string> => ({
+  ${askedFields(c).map((f) => formValue(c.fields.find((x) => x.name === f.name)!)).join(',\n  ')},
+})
+`
+    : ''
+}
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: ${detailType(c)}) {
   const allowed = await Promise.all(${M}.transitions.map((t) => ctx.can(\`${c.module.id}.${c.name}.\${t.id}\`)))
@@ -998,7 +1099,7 @@ async function process(ctx: HttpRequestContext, record: ${detailType(c)}) {
         return {
           id: t.id,
           text: t.label,
-          group: t.group,
+          group: t.group,${asks ? '\n          ask: t.id in ASKS,' : ''}
           disabled: !ready,
           title: ready ? t.label : \`Bu durumda yapılamaz (şu an: \${statusLabel(record.status)})\`,
         }
@@ -1045,7 +1146,7 @@ async function form(
   ctx: HttpRequestContext,
   record: ${detailType(c)} | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string },
+  extra: { failure?: FormFailure; saved?: string${asks ? '; asking?: { id: TransitionId; values: Record<string, string> }' : ''} },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)${
@@ -1072,18 +1173,19 @@ async function form(
       values,${
         choices
           ? `\n      options: {\n${c.fields
+              .filter((f) => !f.readOnly || asked.has(f.name))
               .flatMap((f) =>
                 f.type === 'select'
                   ? [`        ${f.name}: ${selectOptions(c, f)},`]
                   : f.type === 'relation'
-                    ? [`        ${f.name}: withCurrent(${selfPick(f) ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, values.${f.name}),`]
+                    ? [`        ${f.name}: withCurrent(${selfPick(f) ? `withMe(ctx, ${relationVar(c.relations[f.name]!)})` : relationVar(c.relations[f.name]!)}, ${f.readOnly ? `record?.${f.name} ?? undefined` : `values.${f.name}`}),`]
                     : []
               )
               .join('\n')}\n      },`
           : ''
       }
       ${L ? `editable,\n      lines: await lineScreen(ctx, values.lines ?? [], record?.lines ?? [], editable)` : `editable: ${editable}`},${totals.length ? `\n      totals: record ? { rows: [${totals.filter((t) => t !== grand).map(totalRow).join(', ')}], grand: ${grand ? totalRow(grand) : 'null'} } : null,` : ''}
-      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
+${system.length ? `      system: record ? { ${system.map((f) => `${f.name}: ${displayValue(c, f, `record.${f.name}`)}`).join(', ')} } : {},\n` : ''}${asks ? '      asking: null,\n      askValues: record ? askValues(record) : {},\n' : ''}      deletable: !!record && canDelete${m ? (editableStates(c).length ? ` && record.status === ${M}.initial` : ' && open') : ''},${m ? '\n      ...flow,' : ''}${hasApproval(c) ? '\n      approval: record ? approvalState(record) : null,' : ''}${hasLookups(c) ? `\n      linked: record ? await ctx.queries.ask(${linkedQuery(c)}, { id: record.id }) : [],` : ''}${c.access.panelSlot ? '\n      panels,' : ''}${c.features.customFields ? '\n      customFields: await customSection(ctx, record?.id, values.custom, extra.failure),' : ''}${c.features.measures.length ? `\n      measures: record ? [${c.features.measures.map((x) => `{ label: ${q(x.label)}, value: record.${x.name} === null ? '' : ${x.type === 'money' ? `money(record.${x.name})` : `num(record.${x.name})`} }`).join(', ')}] : [],` : ''}
       ...extra,
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
@@ -1181,15 +1283,17 @@ ${
     ? `/** Süreç düğmesi: durum geçişi komutunu çalıştırır; hata kayıt sayfasında gösterilir. */
 export function act(transition: TransitionId) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
-    const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })
+    const record = await ctx.queries.ask(Get${c.pascal}, { id: ctx.params.id! })${
+      asks ? '\n    const asked = ASKS[transition] && Object.fromEntries(ASKS[transition].map((name) => [name, str(ctx.body[name])]))' : ''
+    }
     try {
       await ctx.commands.dispatch(TRANSITIONS[transition], {
         id: record.id,
-        version: Number(ctx.body.version) || record.version,
+        version: Number(ctx.body.version) || record.version,${asks ? '\n        ...asked,' : ''}
       })
       return respond.redirect(\`\${ctx.url(\`\${PREFIX}.show\`, { id: record.id })}?saved=1\`)
     } catch (error) {
-      return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+      return form(ctx, record, valuesOf(record), { failure: formFailure(error)${asks ? ', ...(asked ? { asking: { id: transition, values: asked } } : {})' : ''} }, 422)
     }
   }
 }
@@ -1326,11 +1430,84 @@ ${cells}
 `
 }
 
+/** Alanın iletişim kutusundaki hâli: kimliği formdakiyle çakışmaz, değeri kayıttan ya da son denemeden gelir. */
+function askControl(step: string, f: Field): string {
+  const value = `asked(${q(step)}, ${q(f.name)})`
+  const common = `id: ${q(`ask-${step}-${f.name}`)}, name: ${q(f.name)}, label: ${q(f.label)}, value: ${value}, error: askError(${q(step)}, ${q(f.name)})${f.required ? ', required: true' : ''}${rangeHint(f)}`
+  switch (f.type) {
+    case 'textarea':
+      return `@!component('ui::components/textarea', { ${common}, rows: 3 })`
+    case 'bool':
+      return `@!component('ui::components/switch', { id: ${q(`ask-${step}-${f.name}`)}, name: ${q(f.name)}, value: 'true', checked: ${value} === 'true', label: ${q(f.label)} })`
+    case 'select':
+    case 'relation':
+      return `@!component('ui::components/select', { ${common}, options: options.${f.name} })`
+    case 'date':
+      return `@!component('ui::components/datepicker', { ${common} })`
+    case 'int':
+      return `@!component('ui::components/input', { ${common}, ${intLimits(f)} })`
+    case 'decimal':
+    case 'money':
+      return `@!component('ui::components/input', { ${common}, inputmode: 'decimal' })`
+    default:
+      return `@!component('ui::components/input', { ${common} })`
+  }
+}
+
+const askModal = (step: string) => `ask_${step.replace(/-/g, '_')}`
+
+/** Bilgi isteyen düğmelerin iletişim kutuları; hata olursa kutu yazılanlarla yeniden açılır. */
+function askDialogs(c: EntityContext): string {
+  if (!hasAsks(c)) return ''
+  return `
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))${askingSteps(c)
+      .map(
+        (t) => `
+    @if(actions.some((a) => a.id === ${q(t.id)} && !a.disabled))
+      <div x-data="{ ${askModal(t.id)}: {{ asking && asking.id === ${q(t.id)} ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: ${q(askModal(t.id))}, title: ${q(t.label)}, mode: 'dialog' })
+          <form id="act-${t.id}" class="ax-form-group" method="POST" action="{{ links.act(${q(t.id)}) }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+${asksOf(c, t.id).map((f) => `            ${askControl(t.id, f)}`).join('\n')}
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': ${q(`${askModal(t.id)} = false`)} } })
+            @!component('ui::components/button', { text: ${q(t.label)}, variant: 'primary', type: 'submit', attributes: { form: ${q(`act-${t.id}`)} } })
+          @end
+        @end
+      </div>
+    @end`
+      )
+      .join('')}
+  @end`
+}
+
+const rangeHint = (f: Field, hint?: string) => {
+  const text = [hint, f.min === undefined && f.max === undefined ? '' : rangeText(f)].filter(Boolean).join('. ')
+  return text ? `, hint: ${q(text)}` : ''
+}
+const intLimits = (f: Field) => `type: 'number', step: '1', min: ${q(f.min ?? '0')}${f.max === undefined ? '' : `, max: ${q(f.max)}`}`
+
 export function formControl(f: Field, hint?: string): string {
+  if (f.showWhen) {
+    const { showWhen, ...plain } = f
+    const { field, values, required } = showWhen
+    return `<fieldset class="ax-when" data-when="${field}" data-when-in="${values.join(',')}" {{ ${JSON.stringify(values).replace(/"/g, "'")}.includes(String(values.${field} || false)) ? '' : 'hidden disabled' }}>
+            ${formControl({ ...plain, required: required === true }, hint)}
+          </fieldset>`
+  }
+  // Salt okunur alanı sistem yazar; gönderilmez.
+  if (f.readOnly)
+    return f.type === 'textarea'
+      ? `@!component('ui::components/textarea', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, rows: 3, readonly: true })`
+      : `@!component('ui::components/input', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, readonly: true })`
   // Numara kayıt açılınca verilir; `number` controller'dan gelir.
   if (f.type === 'number')
     return `@!component('ui::components/input', { name: ${q(f.name)}, label: ${q(f.label)}, value: number, placeholder: 'Kaydedince verilir', readonly: true })`
-  const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}${hint ? `, hint: ${q(hint)}` : ''}`
+  const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}${rangeHint(f, hint)}`
   switch (f.type) {
     case 'textarea':
       return `@!component('ui::components/textarea', { ${common}, rows: 3, readonly: !editable })`
@@ -1343,7 +1520,7 @@ export function formControl(f: Field, hint?: string): string {
     case 'date':
       return `@!component('ui::components/datepicker', { ${common}, disabled: !editable })`
     case 'int':
-      return `@!component('ui::components/input', { ${common}, type: 'number', step: '1', min: '0', readonly: !editable })`
+      return `@!component('ui::components/input', { ${common}, ${intLimits(f)}, readonly: !editable })`
     case 'decimal':
     case 'money':
       return `@!component('ui::components/input', { ${common}, inputmode: 'decimal', readonly: !editable })`
@@ -1377,14 +1554,18 @@ ${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${
     tabs: [{ label: record ? ${q(c.label)} : ${q(`Yeni ${lowerFirst(c.label)}`)}, active: true }],
     groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])${
       c.machine
-        ? `, ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])`
+        ? `, ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ${
+            hasAsks(c)
+              ? `...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) }`
+              : "type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title }"
+          } })) }] : [])`
         : ''
     }]
   })${
     c.machine
       ? `
   @if(record)
-    @each(a in actions)
+    @each(a in ${hasAsks(c) ? 'actions.filter((x) => !x.ask)' : 'actions'})
       <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
@@ -1409,7 +1590,7 @@ ${fields.map((f) => `          ${formControl(f, linkHint(c, f))}`).join('\n')}${
 ${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
       </div>
     @end${customView(c)}${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
-  </form>${panelsView(c)}
+  </form>${askDialogs(c)}${panelsView(c)}
 @end
 `
 }
@@ -1449,7 +1630,7 @@ export function sample(f: Field): string {
     case 'bool':
       return 'true'
     case 'int':
-      return '3'
+      return within(f, '3')
     case 'select':
       return q(f.options![0]!.value)
     case 'relation':
@@ -1457,16 +1638,21 @@ export function sample(f: Field): string {
     case 'date':
       return q('2026-01-31')
     default:
-      return q('12,5')
+      return q(within(f, '12.5').replace('.', ','))
   }
 }
+
+/** Örnek değer sınırların dışındaysa sınırın kendisi */
+const within = (f: Field, value: string) => (outOfRange(value, f) ? (f.min ?? f.max!) : value)
 
 export function unitTest(c: EntityContext): string {
   const required = inputFields(c.fields).filter((f) => f.required)
   const seeds = c.seeds?.length ? seedsName(c) : undefined
-  const code = c.fields.find((f) => f.type === 'code')
-  const decimal = c.fields.find((f) => f.type === 'decimal' || f.type === 'money')
-  const select = c.fields.find((f) => f.type === 'select')
+  const inputs = inputFields(c.fields)
+  const code = inputs.find((f) => f.type === 'code')
+  const decimal = inputs.find((f) => (f.type === 'decimal' || f.type === 'money') && !f.showWhen && !outOfRange('12.5', f))
+  const select = inputs.find((f) => f.type === 'select')
+  const limited = inputs.find((f) => f.max !== undefined && f.type !== 'int')
   const valid = inputFields(c.fields)
     .map((f) => `${f.name}: ${sample(f)}`)
     .join(', ')
@@ -1532,6 +1718,14 @@ ${
       ? `
   it('seçim listesinde olmayan değeri reddeder', () => {
     expect(read({ ...VALID, ${select.name}: 'listede-yok!' }).issues.map((i) => i.path)).toContain(${q(select.name)})
+  })
+`
+      : ''
+  }${
+    limited
+      ? `
+  it('sınırın dışındaki değeri reddeder', () => {
+    expect(read({ ...VALID, ${limited.name}: ${q(sumDecimals([limited.max, '1']))} }).issues.map((i) => i.path)).toContain(${q(limited.name)})
   })
 `
       : ''

@@ -117,6 +117,21 @@ describe('PresentationRegistry — navigation ve views', () => {
     expect(() => nav.add({ id: 'y', label: 'Y', route: 'orders.show' })).toThrow(/parametresiz/)
   })
 
+  it('menu verilen öğe o adlı gruba taşınır; yoksa grup açılır, boşalan grup kalkar', () => {
+    const registry = new PresentationRegistry()
+    registry.httpFor(manifest()).route(page())
+    const leaf = (id: string, menu?: string) => ({ id, label: id, icon: 'ti ti-list', route: 'orders.index', ...(menu ? { menu } : {}) })
+    const group = (id: string, label: string, children: ReturnType<typeof leaf>[]) => ({ id, label, route: 'orders.index', children })
+    registry.navigationFor(manifest()).add({
+      id: 'sales', label: 'Satış', route: 'orders.index',
+      children: [group('main', 'Çalışma alanları', [leaf('home')]), group('records', 'Kayıtlar', [leaf('a', 'Kurulum'), leaf('b', 'Çalışma alanları'), leaf('c', 'Kurulum')])],
+    })
+    expect(registry.navigation()[0]!.children.map((g) => [g.label, g.children.map((x) => x.label)])).toEqual([
+      ['Çalışma alanları', ['home', 'b']],
+      ['Kurulum', ['a', 'c']],
+    ])
+  })
+
   it('"navigation" kabiliyeti olmadan kayıt yapılamaz', () => {
     const registry = new PresentationRegistry()
     registry.httpFor(manifest({ capabilities: ['routes'] })).route(page())

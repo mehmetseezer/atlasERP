@@ -17,6 +17,7 @@ import {
   contractsPackage,
   detailType,
   hasAfter,
+  hasAsks,
   hasRequired,
   hasSignals,
   hidden,
@@ -265,7 +266,9 @@ export function stepApplication(c: EntityContext): string {
   const T = transitionType(c)
   const actions = hasActions(c)
   const results = calls.filter((x) => x.result)
-  const record = c.lines ? 'await detail(s.lines, before)' : `to${c.pascal}(before)`
+  const asks = hasAsks(c)
+  const now = asks ? 'current' : 'before'
+  const record = c.lines ? `await detail(s.lines, ${now})` : `to${c.pascal}(${now})`
   const deps = [
     `readonly table: ScopedTable<${c.pascal}Row>`,
     ...(c.lines ? [`readonly lines: ScopedTable<${lineRow(c)}>`] : []),
@@ -323,11 +326,11 @@ export async function apply${c.pascal}Step(
   ctx: HandlerContext,
   before: ${c.pascal}Row,
   id: ${T},
-  options: { readonly version?: number${approvals.length ? '; readonly approved?: boolean' : ''} } = {}
+  options: { readonly version?: number${asks ? `; readonly values?: Partial<${c.pascal}Row>` : ''}${approvals.length ? '; readonly approved?: boolean' : ''} } = {}
 ): Promise<${c.pascal}Row> {
-  const step = ${M}.transitions.find((t) => t.id === id)!${hasRequired(c) ? '\n  assertFilled(before, id)' : ''}${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
+  const step = ${M}.transitions.find((t) => t.id === id)!${asks ? '\n  // Düğmenin sorduğu bilgiler geçişten önce yazılmış sayılır.\n  const current = { ...before, ...options.values }' : ''}${hasRequired(c) ? `\n  assertFilled(${now}, id)` : ''}${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
   const save = async (values: Partial<${c.pascal}Row>): Promise<${c.pascal}Row> => {
-    const patch = { ...values, updated_at: ctx.now().toISOString() }
+    const patch = { ${asks ? '...options.values, ' : ''}...values, updated_at: ctx.now().toISOString() }
     const version = await s.table.updateVersioned({ id: before.id }, options.version ?? before.version, patch)
     return { ...before, ...patch, version }
   }${actions ? `\n  const record = ${record}` : ''}${

@@ -89,7 +89,7 @@ export const featureMethods = {
 
   // --- Bağlı kayıttan gelen değer ---
   canCopy(f) {
-    return !f.required && ['text', 'textarea', 'int', 'decimal', 'money', 'date', 'relation'].includes(f.type)
+    return !f.required && !f.readOnly && !f.show.on && ['text', 'textarea', 'int', 'decimal', 'money', 'date', 'relation'].includes(f.type)
   },
   copyFields(f) {
     return this.linkFields().filter((x) => x.key !== f.key && x.target !== this.head.name)

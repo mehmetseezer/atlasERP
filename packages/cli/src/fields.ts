@@ -7,6 +7,7 @@
  * `no:number(TL-{YYYY}-{SEQ:5})=Belge no` numarayı kayıt açılırken seriden alır; elle girilmez.
  * `!` zorunlu demektir. Tür eşlemesi migration, satır türü, DTO, doğrulama ve form bileşenini belirler.
  */
+import { compareDecimals } from '@atlas/sdk'
 import { CAMEL, column, KEBAB, labelProblem, q, upperFirst } from './naming.ts'
 
 export const FIELD_TYPES = [
@@ -51,6 +52,21 @@ export interface Field {
   readonly copyFrom?: string
   /** Yalnızca number: numara serisi biçimi */
   readonly pattern?: string
+  /** Değerini sistem yazar (düğme, olay, elle yazılan kod): formda okunur, komut girdisinde yoktur */
+  readonly readOnly?: boolean
+  /** Yalnızca int, decimal, money: noktalı metin, sınırlar dahil */
+  readonly min?: string
+  readonly max?: string
+  readonly showWhen?: ShowWhen
+}
+
+/** Alan yalnızca başka bir alan bu değerlerden birindeyken görünür; görünmeyen alan boş kaydedilir. */
+export interface ShowWhen {
+  /** Aynı formdaki select ya da bool alanı */
+  readonly field: string
+  readonly values: readonly string[]
+  /** Göründüğünde doldurulması zorunlu */
+  readonly required?: boolean
 }
 
 /** Her kayıtta bulunan, alan olarak verilemeyecek adlar. */
@@ -97,14 +113,63 @@ const DEFAULT_CHECK: Partial<Record<FieldType, [RegExp, string]>> = {
 }
 
 /** Alan değerini (varsayılan, hazır kayıt) türüne göre denetler; uygunsa undefined, değilse beklenen biçim. */
-export function valueProblem(f: Pick<Field, 'type' | 'options'>, value: string): string | undefined {
+export function valueProblem(f: Pick<Field, 'type' | 'options' | 'min' | 'max'>, value: string): string | undefined {
   if (f.type === 'select')
     return f.options!.some((o) => o.value === value) ? undefined : f.options!.map((o) => o.value).join(', ')
   if (f.type === 'date' && Number.isNaN(Date.parse(value))) return 'geçerli bir tarih'
   const max = f.type === 'textarea' ? 2000 : 200
   if ((f.type === 'text' || f.type === 'textarea') && value.length > max) return `en çok ${max} karakter`
-  const check = DEFAULT_CHECK[f.type]
-  return check && !check[0].test(value) ? check[1] : undefined
+  // En az değeri eksi olan tam sayı alanı eksi değer alır.
+  const check = f.type === 'int' && f.min?.startsWith('-') ? SIGNED : DEFAULT_CHECK[f.type]
+  if (check && !check[0].test(value)) return check[1]
+  return isNumeric(f) && outOfRange(value, f) ? rangeText(f) : undefined
+}
+
+const SIGNED: [RegExp, string] = [/^-?\d{1,9}$/, 'tam sayı']
+type Range = Pick<Field, 'min' | 'max'>
+export const outOfRange = (value: string, { min, max }: Range): boolean =>
+  (min !== undefined && compareDecimals(value, min) < 0) || (max !== undefined && compareDecimals(value, max) > 0)
+/** "En az 0, en çok 100" */
+export const rangeText = ({ min, max }: Range): string =>
+  upperFirst([min === undefined ? '' : `en az ${min}`, max === undefined ? '' : `en çok ${max}`].filter(Boolean).join(', '))
+
+function checkRange(at: string, f: Field): void {
+  if (f.min === undefined && f.max === undefined) return
+  if (!isNumeric(f)) throw new FieldSpecError(`${at}: en az ve en çok değer yalnızca sayı alanında verilir`)
+  for (const limit of [f.min, f.max]) {
+    const check = f.type === 'int' ? SIGNED : DEFAULT_CHECK[f.type]!
+    if (limit !== undefined && !check[0].test(limit)) throw new FieldSpecError(`${at}: sınır "${limit}" uygun değil (${check[1]})`)
+  }
+  if (f.min !== undefined && f.max !== undefined && compareDecimals(f.min, f.max) > 0)
+    throw new FieldSpecError(`${at}: en az değer en çok değerden büyük olamaz`)
+}
+
+function checkReadOnly(at: string, f: Field): void {
+  if (!f.readOnly) return
+  if (f.type === 'number' || f.type === 'code') throw new FieldSpecError(`${at}: ${f.type} alanı salt okunur işaretlenmez`)
+  if (f.required) throw new FieldSpecError(`${at}: salt okunur alan zorunlu olamaz (kullanıcı dolduramaz)`)
+  if (f.copyFrom) throw new FieldSpecError(`${at}: salt okunur alan bağlı kayıttan kopyalanmaz; bağlı bilgi (lookups) kullanın`)
+  if (f.default === 'today' || f.default === ME) throw new FieldSpecError(`${at}: salt okunur alanın varsayılanı sabit bir değer olmalı`)
+}
+
+/** Görünürlük koşulu formda doldurulan, kendisi koşulsuz bir seçim ya da evet/hayır alanına bakar. */
+function checkShowWhen(fields: readonly Field[]): void {
+  for (const f of fields) {
+    if (!f.showWhen) continue
+    const at = `"${f.name}" görünürlüğü`
+    const { field, values, required } = f.showWhen
+    const by = fields.find((x) => x.name === field)
+    if (!by || by === f) throw new FieldSpecError(`${at}: "${field}" alanı yok`)
+    if (by.type !== 'select' && by.type !== 'bool') throw new FieldSpecError(`${at}: "${field}" seçim listesi ya da evet/hayır alanı olmalı`)
+    if (by.showWhen || by.readOnly) throw new FieldSpecError(`${at}: "${field}" her zaman görünen ve formda doldurulan bir alan olmalı`)
+    if (f.type === 'code' || f.type === 'number') throw new FieldSpecError(`${at}: ${f.type} alanı gizlenemez`)
+    if (f.required) throw new FieldSpecError(`${at}: koşullu alan her zaman zorunlu olamaz; "göründüğünde zorunlu" kullanın`)
+    if (f.copyFrom) throw new FieldSpecError(`${at}: bağlı kayıttan gelen alan gizlenemez`)
+    if (required && (f.type === 'bool' || f.readOnly)) throw new FieldSpecError(`${at}: bu alan zorunlu tutulamaz`)
+    if (!values.length) throw new FieldSpecError(`${at}: en az bir değer seçin`)
+    const bad = values.find((v) => valueProblem(by, v))
+    if (bad !== undefined) throw new FieldSpecError(`${at}: "${field}" alanında "${bad}" değeri yok`)
+  }
 }
 
 /** Oturumdaki kullanıcı varsayılanı ve bildirim alıcısı olabilen alan */
@@ -172,6 +237,10 @@ export interface FieldInput {
   readonly target?: string
   readonly pattern?: string
   readonly copyFrom?: string
+  readonly readOnly?: boolean
+  readonly min?: string
+  readonly max?: string
+  readonly showWhen?: ShowWhen
 }
 
 /**
@@ -232,9 +301,17 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
       ...(type === 'number' ? { pattern: checkPattern(at, input.pattern) } : {}),
       ...(input.default !== undefined ? { default: input.default.trim() } : {}),
       ...(input.copyFrom ? { copyFrom: input.copyFrom.trim() } : {}),
+      ...(input.readOnly ? { readOnly: true } : {}),
+      ...(input.min?.trim() ? { min: input.min.trim() } : {}),
+      ...(input.max?.trim() ? { max: input.max.trim() } : {}),
+      ...(input.showWhen
+        ? { showWhen: { field: input.showWhen.field, values: [...new Set(input.showWhen.values)], ...(input.showWhen.required ? { required: true } : {}) } }
+        : {}),
     }
     if (out.some((f) => f.column === field.column))
       throw new FieldSpecError(`"${name}": kolon adı (${field.column}) başka bir alanla çakışıyor`)
+    checkRange(at, field)
+    checkReadOnly(at, field)
     checkDefault(at, field)
     out.push(field)
   }
@@ -242,6 +319,8 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
   if (out.filter((f) => f.type === 'code').length > 1) throw new FieldSpecError('en çok bir code alanı olabilir')
   if (out.filter((f) => f.type === 'number').length > 1) throw new FieldSpecError('en çok bir number alanı olabilir')
   if (out.every((f) => f.type === 'number')) throw new FieldSpecError('numaradan başka en az bir alan gerekli')
+  if (!inputFields(out).length) throw new FieldSpecError('formda doldurulan en az bir alan gerekli')
+  checkShowWhen(out)
   return out
 }
 
@@ -276,14 +355,16 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
   return buildFields(inputs, rules)
 }
 
-/** Ayarlarda ve satırlarda oturumdaki kullanıcı varsayılanı ve bağlı kayıttan kopyalama yoktur. */
+/** Ayarlarda ve satırlarda oturumdaki kullanıcı varsayılanı, bağlı kayıttan kopyalama, salt okunur ve koşullu alan yoktur. */
 export function rejectRecordOnly(fields: readonly Field[]): void {
   const f = fields.find((x) => x.copyFrom || (x.default === ME && isUser(x)))
+  const special = fields.find((x) => x.readOnly || x.showWhen)
+  if (special) throw new FieldSpecError(`"${special.name}": ${special.readOnly ? 'salt okunur' : 'koşullu'} alan yalnızca kaydın başlık alanlarında kullanılır`)
   if (f) throw new FieldSpecError(`"${f.name}": ${f.copyFrom ? 'bağlı kayıttan kopyalama' : '"me" varsayılanı'} yalnızca kaydın başlık alanlarında kullanılır`)
 }
 
-/** Kullanıcının girdiği alanlar: belge numarası sistemden gelir. */
-export const inputFields = (fields: readonly Field[]) => fields.filter((f) => f.type !== 'number')
+/** Kullanıcının girdiği alanlar: belge numarası ve salt okunur alanlar sistemden gelir. */
+export const inputFields = (fields: readonly Field[]) => fields.filter((f) => f.type !== 'number' && !f.readOnly)
 /** Listede bağlantı olan alan: number, yoksa code, yoksa ilk metin alanı. */
 export const keyField = (fields: readonly Field[]) =>
   fields.find((f) => f.type === 'number') ??
@@ -340,4 +421,4 @@ export function inputType(f: Field, selectType = unionType(f)): string {
 }
 
 export const isTextual = (f: Field) => f.type === 'text' || f.type === 'code' || f.type === 'textarea'
-export const isNumeric = (f: Field) => f.type === 'int' || f.type === 'decimal' || f.type === 'money'
+export const isNumeric = (f: Pick<Field, 'type'>) => f.type === 'int' || f.type === 'decimal' || f.type === 'money'

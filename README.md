@@ -108,6 +108,16 @@ gelen geçişte alan boşsa durum değişmez, etkinliğe not düşülür. Durumd
 `success`, `warning`, `danger`); `"aside": true` iptal, ret ve beklemede gibi yan durumdur, kayıt orada değilse süreç
 adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar tamamlandı işaretlenir.
 
+**Alan ve düğme kuralları.** Tanım dosyasında ve arayüzde (alanın "Ek ayarlar" düğmesi, düğmenin "Basınca sorar" satırı):
+
+| Yer | Anahtar | Etkisi |
+| --- | --- | --- |
+| Alan | `"readOnly": true` | Değerini düğme, olay ya da elle yazılan kod yazar; formda okunur, komut girdisinden alınmaz |
+| Sayı alanı | `"min": "0"`, `"max": "100"` | Sınırlar dahildir. Satır ve ayar alanlarında da geçerlidir |
+| Alan | `"showWhen": {"field": "kind", "values": ["card"], "required": true}` | Alan yalnızca seçim listesi ya da evet/hayır alanı bu değerdeyken görünür. Görünmeyen alan boş kaydedilir; `required` göründüğünde zorunlu kılar |
+| Düğme | `"ask": [{"field": "reason", "required": true}]` | Basınca iletişim kutusu açılır; yazılanlar durumla birlikte kaydedilir ve düğmenin çağırdığı komutta kullanılabilir. Panoda bu düğme sürüklemeyle çalışmaz |
+| Kayıt | `"menu": "Kurulum"` | Kaydın ekranları menüde bu adlı grupta durur; verilmezse "Kayıtlar" |
+
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.
 

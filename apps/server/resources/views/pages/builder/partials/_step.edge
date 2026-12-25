@@ -86,3 +86,18 @@
     </div>
   </template>
 </div>
+<div class="ax-builder__detail" role="group" aria-label="Düğmenin sorduğu bilgiler" data-testid="step-asks">
+  <span class="ax-muted" title="Düğmeye basınca iletişim kutusu açılır; yazılanlar durumla birlikte kaydedilir.">Basınca sorar</span>
+  <template x-for="(a, j) in t.asks" :key="a.field">
+    <div class="ax-builder__row">
+      <span x-text="askField(a).label || askField(a).name"></span>
+      <label class="ax-check" x-show="askField(a).type !== 'bool'"><input type="checkbox" x-model="a.required" /><span class="ax-check__text"><span>Zorunlu</span></span></label>
+      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 't.asks.splice(j, 1)', 'aria-label': 'Soruyu kaldır', 'title': 'Soruyu kaldır' } })
+    </div>
+  </template>
+  <div style="width: 180px" x-show="askable(t).length">
+    @component('ui::components/select', { size: 'sm', placeholder: 'Alan ekle…', attributes: { 'aria-label': 'Sorulacak alan ekle', ':id': 't.key + "-ask"', 'x-on:change': 'addAsk(t, $event.target.value); $event.target.value = ""' } })
+      <template x-for="f in askable(t)" :key="f.key"><option :value="f.key" x-text="f.label || f.name"></option></template>
+    @end
+  </div>
+</div>

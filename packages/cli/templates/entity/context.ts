@@ -52,6 +52,35 @@ export interface LinesContext extends Lines {
 export const detailType = (c: EntityContext) => `${c.pascal}${c.lines ? 'Detail' : ''}Dto`
 /** Oluştur ve güncelle girdisi: satırlı belgede satırlarıyla birlikte. */
 export const commandInput = (c: EntityContext) => `${c.pascal}${c.lines ? 'Document' : ''}Input`
+// --- Düğmenin sorduğu bilgiler (transitions[].ask) ----------------------------------------------
+
+/** Düğmenin iletişim kutusundaki alanlar; zorunluluk düğmenindir. */
+export const asksOf = (c: EntityContext, id: string): Field[] =>
+  (c.machine?.transitions.find((t) => t.id === id)?.ask ?? []).map((a) => {
+    const { default: _default, readOnly: _readOnly, ...field } = c.fields.find((f) => f.name === a.field)!
+    return { ...field, required: a.required === true }
+  })
+export const askingSteps = (c: EntityContext) => (c.machine?.transitions ?? []).filter((t) => t.ask?.length)
+export const hasAsks = (c: EntityContext) => askingSteps(c).length > 0
+export const askedFields = (c: EntityContext): Field[] => [
+  ...new Map(askingSteps(c).flatMap((t) => asksOf(c, t.id)).map((f) => [f.name, f])).values(),
+]
+/** Geçiş komutunun TS adı: ActivateWarehouse */
+export const transitionCommand = (c: EntityContext, id: string) => `${pascal(id)}${c.pascal}`
+/** Süreç düğmelerinin komutları; bilgi isteyen düğme varsa ortak girdi türüyle yazılır. */
+export function transitionsTable(c: EntityContext): string {
+  const type = `: Readonly<Record<(typeof ${machineName(c)}.transitions)[number]['id'], CommandDefinition<{ readonly id: string; readonly version: number }, ${detailType(c)}>>>`
+  return `const TRANSITIONS${hasAsks(c) ? type : ''} = {
+${c.machine!.transitions.map((t) => `  ${q(t.id)}: ${transitionCommand(c, t.id)},`).join('\n')}
+}${hasAsks(c) ? '' : ' as const'}`
+}
+/** Bağlı kaydın varlığı denetlenen alanlar: formda ya da düğmede kullanıcı seçer */
+export const checkedRelations = (c: EntityContext) => {
+  const asked = new Set(askedFields(c).map((f) => f.name))
+  return relationFields(c).filter((f) => !f.readOnly || asked.has(f.name))
+}
+export const readOnlyFields = (c: EntityContext) => c.fields.filter((f) => f.readOnly)
+
 /** Satırdan belgeye kolon: order_id */
 export const parentColumn = (c: EntityContext) => `${snake(c.name)}_id`
 export const totalsOf = (c: EntityContext) => c.lines?.totals ?? []
@@ -67,8 +96,8 @@ export const relationFields = (c: EntityContext) => c.fields.filter((f) => f.typ
 export const selectType = (c: EntityContext, f: Field) => `${c.pascal}${pascal(f.name)}`
 export const selectOptions = (c: EntityContext, f: Field) => `${selectType(c, f)}Options`
 /** Aynı kaydı gösteren alanlar tek listeyi paylaşır (fromWarehouseId, toWarehouseId). */
-export const relationTargets = (c: EntityContext): Relation[] => [
-  ...new Map(relationFields(c).map((f) => [c.relations[f.name]!.key, c.relations[f.name]!])).values(),
+export const relationTargets = (c: EntityContext, fields = relationFields(c)): Relation[] => [
+  ...new Map(fields.map((f) => [c.relations[f.name]!.key, c.relations[f.name]!])).values(),
 ]
 export const relationName = (r: Relation) => r.key.replace(/[.-](\w)/g, (_m, ch: string) => ch.toUpperCase())
 /** Controller'daki değişken: warehouseChoices (ekran değişkenleriyle çakışmaz) */

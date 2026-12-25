@@ -5,7 +5,7 @@
  */
 import type { AccessInput } from './access.ts'
 import { buildFields, checkLabel, FieldSpecError, valueProblem, type Field, type FieldInput } from './fields.ts'
-import { buildMachine, type ApprovalInput, type CallInput, type Machine } from './machine.ts'
+import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
@@ -32,6 +32,8 @@ export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInpu
   readonly label?: string
   readonly pluralLabel?: string
   readonly icon?: string
+  /** Menüdeki grubun adı; verilmezse "Kayıtlar" */
+  readonly menu?: string
   readonly fields: readonly FieldInput[]
   readonly states?: ReadonlyArray<{ readonly id: string; readonly label?: string; readonly editable?: boolean; readonly tone?: string; readonly aside?: boolean }>
   readonly transitions?: ReadonlyArray<{
@@ -42,6 +44,7 @@ export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInpu
     readonly group?: string
     readonly requireLines?: boolean
     readonly requireFields?: readonly string[]
+    readonly ask?: readonly AskInput[]
     readonly approval?: ApprovalInput
     readonly call?: CallInput
   }>
@@ -92,7 +95,13 @@ function checkFieldShapes(fields: unknown, at = 'fields') {
       'target?': 'string',
       'pattern?': 'string',
       'copyFrom?': 'string',
+      'readOnly?': 'boolean',
+      'min?': 'string',
+      'max?': 'string',
+      'showWhen?': 'object',
     })
+    if (field.showWhen)
+      checkNames(`${at}[${i}].showWhen`, shape(`${at}[${i}].showWhen`, field.showWhen, { 'field': 'string', 'values': 'array', 'required?': 'boolean' }), ['values'])
     list(field.options).forEach((o, j) =>
       shape(`${at}[${i}].options[${j}]`, o, { 'value': 'string', 'label?': 'string' })
     )
@@ -124,6 +133,7 @@ export function readDefinition(text: string): EntityDefinition {
     'label?': 'string',
     'pluralLabel?': 'string',
     'icon?': 'string',
+    'menu?': 'string',
     'fields': 'array',
     'states?': 'array',
     'transitions?': 'array',
@@ -158,9 +168,11 @@ export function readDefinition(text: string): EntityDefinition {
       'group?': 'string',
       'requireLines?': 'boolean',
       'requireFields?': 'array',
+      'ask?': 'array',
       'approval?': 'object',
       'call?': 'object',
     })
+    list(step.ask).forEach((a, j) => shape(`transitions[${i}].ask[${j}]`, a, { 'field': 'string', 'required?': 'boolean' }))
     if (step.approval) shape(`transitions[${i}].approval`, step.approval, { 'amount?': 'string', 'currency?': 'string' })
     if (step.call) {
       const call = shape(`transitions[${i}].call`, step.call, { 'command': 'string', 'input': 'object', 'result?': 'string', 'once?': 'boolean' })
@@ -268,6 +280,7 @@ export interface CheckedDefinition {
 export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   checkLabel('kayıt adı', d.label)
   checkLabel('çoğul ad', d.pluralLabel)
+  checkLabel('menü grubu', d.menu)
   if (d.icon && !ICON.test(d.icon)) throw new FieldSpecError(`"${d.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
   const fields = buildFields(d.fields, { record: true })
   if (!!d.states?.length !== !!d.transitions?.length)
@@ -277,7 +290,9 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
     for (const name of t.requireFields ?? []) {
       const f = fields.find((x) => x.name === name)
       if (!f || f.type === 'bool') throw new FieldSpecError(`"${t.id}": "${name}" zorunlu tutulabilen bir alan değil`)
+      if (f.showWhen) throw new FieldSpecError(`"${t.id}": "${name}" her zaman görünmüyor; düğme için zorunlu tutulamaz`)
     }
+  for (const t of machine?.transitions ?? []) checkAsk(d, t, fields)
   if (machine && fields.some((f) => f.name === 'status'))
     throw new FieldSpecError('"status" alanı durum makinesiyle birlikte kullanılamaz')
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
@@ -292,6 +307,24 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   }
 }
 
+/** Düğmenin sorduğu alanlar kaydın kendi alanlarıdır; değer durumla birlikte yazılır. */
+function checkAsk(d: EntityDefinition, t: Machine['transitions'][number], fields: readonly Field[]): void {
+  const seen = new Set<string>()
+  for (const { field: name, required } of t.ask ?? []) {
+    const at = `"${t.id}" düğmesinin sorduğu "${name}"`
+    const f = fields.find((x) => x.name === name)
+    if (!f) throw new FieldSpecError(`${at}: alan yok`)
+    if (seen.has(name)) throw new FieldSpecError(`${at}: iki kez eklenmiş`)
+    seen.add(name)
+    if (f.type === 'number' || f.type === 'code') throw new FieldSpecError(`${at}: ${f.type} alanı düğmeyle değiştirilemez`)
+    if (f.showWhen) throw new FieldSpecError(`${at}: koşullu alan sorulamaz; kayıt düzenlenince silinebilir`)
+    if (f.target && !f.target.module && f.target.entity === d.name) throw new FieldSpecError(`${at}: kaydın kendisine bağlantı sorulamaz`)
+    if (d.ownership?.field === name) throw new FieldSpecError(`${at}: kaydın sahibi düğmeyle değiştirilemez`)
+    if (required && f.type === 'bool') throw new FieldSpecError(`${at}: evet/hayır alanı zorunlu tutulamaz`)
+    if (f.required && f.type !== 'bool' && !required) throw new FieldSpecError(`${at}: kayıtta zorunlu olan alan düğmede de zorunlu olmalı`)
+  }
+}
+
 function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
   const code = fields.find((f) => f.type === 'code' && f.required)
   if (!code) throw new FieldSpecError('hazır kayıt için zorunlu bir code alanı gerekli (kayıt kodundan tanınır)')
@@ -301,6 +334,7 @@ function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
     for (const [name, value] of Object.entries(seed)) {
       const f = fields.find((x) => x.name === name)
       if (!f) throw new FieldSpecError(`${at}: "${name}" alanı yok`)
+      if (f.readOnly) throw new FieldSpecError(`${at}: salt okunur "${name}" alanı hazır kayıtta verilemez`)
       if (f.type === 'relation' || f.type === 'number')
         throw new FieldSpecError(`${at}: ${f.type} alanı (${name}) hazır kayıtta verilemez`)
       const problem = valueProblem(f, value)
@@ -309,6 +343,13 @@ function checkSeeds(fields: readonly Field[], seeds: readonly Seed[]): void {
     for (const f of fields)
       if (f.required && f.type !== 'number' && f.type !== 'bool' && !seed[f.name]?.trim())
         throw new FieldSpecError(`${at}: zorunlu "${f.name}" alanı eksik`)
+    for (const { name, showWhen } of fields) {
+      if (!showWhen) continue
+      const by = fields.find((x) => x.name === showWhen.field)!
+      const shown = showWhen.values.includes(seed[by.name]?.trim() || (by.type === 'bool' ? (by.default ?? 'false') : ''))
+      if (shown && showWhen.required && !seed[name]?.trim()) throw new FieldSpecError(`${at}: göründüğünde zorunlu "${name}" alanı eksik`)
+      if (!shown && seed[name]?.trim()) throw new FieldSpecError(`${at}: "${name}" bu kayıtta görünmüyor; değer verilemez`)
+    }
     if (seen.has(seed[code.name]!)) throw new FieldSpecError(`${at}: "${seed[code.name]}" kodu iki kez verilmiş`)
     seen.add(seed[code.name]!)
   })
@@ -327,6 +368,10 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.target ? { target: [f.target.module, f.target.entity].filter(Boolean).join('.') } : {}),
   ...(f.pattern ? { pattern: f.pattern } : {}),
   ...(f.copyFrom ? { copyFrom: f.copyFrom } : {}),
+  ...(f.readOnly ? { readOnly: true } : {}),
+  ...(f.min !== undefined ? { min: f.min } : {}),
+  ...(f.max !== undefined ? { max: f.max } : {}),
+  ...(f.showWhen ? { showWhen: f.showWhen } : {}),
 })
 
 /** Denetlenmiş satır tanımını dosyadaki biçimine çevirir. */

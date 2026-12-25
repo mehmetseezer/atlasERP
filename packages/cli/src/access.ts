@@ -352,7 +352,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     if (!command) throw new FieldSpecError(`${at}: ${module} modülünün contracts klasöründe "${s.call.command}" komutu yok`)
     // Düğmenin dolu olmasını istediği alan komuta zorunlu değer olarak verilebilir.
     const filled = new Map(record)
-    for (const name of s.requireFields ?? []) {
+    for (const name of [...(s.requireFields ?? []), ...(s.ask ?? []).flatMap((a) => (a.required ? [a.field] : []))]) {
       const source = record.get(name)
       if (source?.optional) filled.set(name, { ...source, code: `${source.code}!`, optional: false })
     }
@@ -420,6 +420,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
       const f = fieldOf(at, name)
       if (f.type === 'number' || (f.type === 'code' && !create))
         throw new FieldSpecError(`${at}: "${name}" olayla değiştirilemez`)
+      if (create && f.readOnly) throw new FieldSpecError(`${at}: salt okunur "${name}" alanı yeni kayıtta verilemez`)
       let code: string
       let optional = false
       if (raw.startsWith('$')) {

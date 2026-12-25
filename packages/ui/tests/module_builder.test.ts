@@ -330,3 +330,49 @@ describe('module builder düzenleyicisi · görünüm ve otomasyon', () => {
     expect(e.boardLinks().map((f: { name: string }) => f.name)).toEqual(['stageId'])
   })
 })
+
+describe('module builder düzenleyicisi · alan ve düğme kuralları', () => {
+  const DEFINITION = {
+    name: 'claim', label: 'Talep', pluralLabel: 'Talepler', menu: 'İşlemler',
+    fields: [
+      { name: 'kind', type: 'select', required: true, label: 'Tür', options: [{ value: 'cash', label: 'Nakit' }, { value: 'card', label: 'Kart' }] },
+      { name: 'rate', type: 'decimal', label: 'Oran', min: '0', max: '100' },
+      { name: 'cardNo', type: 'text', label: 'Kart no', showWhen: { field: 'kind', values: ['card'], required: true } },
+      { name: 'reason', type: 'textarea', label: 'Ret nedeni', readOnly: true },
+    ],
+    states: [{ id: 'draft', label: 'Taslak' }, { id: 'rejected', label: 'Ret' }],
+    transitions: [{ id: 'reject', label: 'Reddet', from: ['draft'], to: 'rejected', ask: [{ field: 'reason', required: true }] }],
+  }
+  const open = () => {
+    const e = editor()
+    e.hasLines = false
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', mode: 'update', module: 'servis', definition: DEFINITION }) } }
+    e.init()
+    return e
+  }
+
+  it('açılan tanım değişmeden aynı biçimde kaydedilir', () => {
+    expect(open().payload()).toMatchObject(DEFINITION)
+  })
+
+  it('alanın adı değişince koşul ve soru bağlı kalır; alan silinince ikisi de kalkar', () => {
+    const e = open()
+    e.fields[0].name = 'method'
+    e.fields[3].name = 'note'
+    expect(e.payload().fields[2].showWhen.field).toBe('method')
+    expect(e.payload().transitions[0].ask).toEqual([{ field: 'note', required: true }])
+    e.remove(e.fields, 3)
+    e.remove(e.fields, 0)
+    expect(e.payload().fields[1]).not.toHaveProperty('showWhen')
+    expect(e.payload().transitions[0]).not.toHaveProperty('ask')
+  })
+
+  it('zorunlu alan koşula bağlanınca "göründüğünde zorunlu" olur', () => {
+    const e = open()
+    const rate = e.fields[1]
+    rate.required = rate.show.on = true
+    e.conditionToggled(rate)
+    expect(e.payload().fields[1]).toMatchObject({ showWhen: { field: 'kind', values: ['cash'], required: true } })
+    expect(e.payload().fields[1]).not.toHaveProperty('required')
+  })
+})

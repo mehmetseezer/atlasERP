@@ -9,7 +9,7 @@ import * as lineTpl from '../../templates/entity/lines.ts'
 import * as accessTpl from '../../templates/entity/access.ts'
 import * as reportTpl from '../../templates/entity/reports.ts'
 import * as featureTpl from '../../templates/entity/features.ts'
-import { hasSignals } from '../../templates/entity/context.ts'
+import { checkedRelations, hasSignals } from '../../templates/entity/context.ts'
 import { eventContract, eventTest, type EventContext } from '../../templates/parts/index.ts'
 import { accessInput, checkAccessChange, moduleContracts, NO_ACCESS, resolveAccess, type AccessInput, type ContractChoices } from '../access.ts'
 import {
@@ -225,6 +225,8 @@ function describe(o: Target): Entity {
     features: NO_FEATURES,
   })
   const pluralLabel = d.pluralLabel?.trim() || label
+  const menu = d.menu?.trim()
+  const inMenu = menu ? [`  menu: ${q(menu)},`] : []
   const access = resolveAccess(d, {
     moduleId: manifest.id,
     addonsDir,
@@ -293,6 +295,7 @@ function describe(o: Target): Entity {
         label: c.label,
         pluralLabel: c.pluralLabel,
         icon: c.icon,
+        ...(menu ? { menu } : {}),
         fields: fields.map(fieldInput),
         ...(machine ? { states: machine.states, transitions: machine.transitions } : {}),
         ...(seeds ? { seeds } : {}),
@@ -320,7 +323,7 @@ function describe(o: Target): Entity {
     files.set(`tests/unit/${L.name}.test.ts`, lineTpl.lineTest(c))
   }
   /** Bağlantısı olan tablolar: başlık, satır */
-  const withRefs = [c, ...(L ? [L] : [])].filter((x) => Object.keys(x.relations).length)
+  const withRefs = [c, ...(L ? [L] : [])].filter((x) => checkedRelations(x).length)
   for (const x of withRefs)
     files.set(
       `infrastructure/adapters/${x.name}-refs.ts`,
@@ -476,6 +479,7 @@ function describe(o: Target): Entity {
         `  icon: ${q(c.icon)},`,
         `  route: ${q(`${c.plural}.index`)},`,
         `  permission: ${q(perm('read'))},`,
+        ...inMenu,
         `},`,
         ...reports.flatMap((x) => [
           `{`,
@@ -484,6 +488,7 @@ function describe(o: Target): Entity {
           `  icon: 'ti ti-chart-bar',`,
           `  route: ${q(`${c.plural}.${reportTpl.reportRoute(x)}`)},`,
           `  permission: ${q(perm('report'))},`,
+          ...inMenu,
           `},`,
         ]),
         ...[...(board ? [{ id: 'board', label: board.label, icon: 'ti ti-layout-kanban' }] : []), ...(calendar ? [{ id: 'calendar', label: calendar.label, icon: 'ti ti-calendar' }] : [])].flatMap((x) => [
@@ -493,6 +498,7 @@ function describe(o: Target): Entity {
           `  icon: ${q(x.icon)},`,
           `  route: ${q(`${c.plural}.${x.id}`)},`,
           `  permission: ${q(perm('read'))},`,
+          ...inMenu,
           `},`,
         ]),
       ],
