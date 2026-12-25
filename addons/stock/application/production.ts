@@ -20,6 +20,7 @@ import { COST, QTY, VALUE, format, isDecimal, min, parse } from '../domain/decim
 import { ORDER_REQUEST, PRODUCTION_POST, type StockDeps } from './deps.ts'
 import { currentCost } from './moves.ts'
 import { split } from './orders.ts'
+import { expectedSupplies } from './planning.ts'
 import { loadSettings } from './settings.ts'
 import { incomingQty } from './stock-queries.ts'
 import { createTransfer, validateTransfer } from './transfers.ts'
@@ -203,10 +204,12 @@ export function productionCommandHandlers(deps: StockDeps) {
     },
     async handle(input, ctx) {
       let suggested = 0
+      // Onaya gönderilmiş talep ve siparişler yolda sayılır; hâlâ taslak olan ikmal önerisinin miktarı zaten güncellenir.
+      const expected = (await expectedSupplies(deps, ctx)).supplies.filter((s) => !s.fromSuggestion && s.warehouseId === input.warehouseId)
       for (const l of input.lines) {
         const product = await deps.catalog.product(l.variantId)
         if (product?.type !== 'stockable') continue
-        const qty = parse(l.qty, QTY) - (await incomingQty(deps, l.variantId, input.warehouseId))
+        const qty = parse(l.qty, QTY) - (await incomingQty(deps, l.variantId, input.warehouseId)) - expected.filter((s) => s.variantId === l.variantId).reduce((sum, s) => sum + s.stockQty, 0n)
         if (qty <= 0n) continue
         ctx.publish(ReorderSuggestedV1, {
           variantId: l.variantId,

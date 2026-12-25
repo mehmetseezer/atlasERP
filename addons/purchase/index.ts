@@ -1,11 +1,11 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. */
-import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
+import { defineModule, localDate, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { purchaseTables } from './infrastructure/tables.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { productCatalog } from './infrastructure/adapters/product.ts'
 import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
 import { financeBills } from './infrastructure/adapters/bills.ts'
-import { stockWarehouses } from './infrastructure/adapters/stock.ts'
+import { ExpectedSupply, stockWarehouses } from './infrastructure/adapters/stock.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
@@ -37,6 +37,7 @@ import {
   agreementQueryHandlers,
 } from './application/agreements.ts'
 import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
+import { expectedLines, supplierLeadDays } from './application/expected-supply.ts'
 import { scoreCommandHandlers, scoreQueryHandlers } from './application/scores.ts'
 import { PurchaseOrderPanel } from './contracts/index.ts'
 // atlas:imports
@@ -69,6 +70,7 @@ export default defineModule({
     registerPermissions(ctx.permissions)
     ctx.extensions.declare(PurchaseOrderPanel)
     registerPartnerChecks(ctx.extensions, deps.t)
+    ctx.extensions.provide(ExpectedSupply, async (_input, x) => ({ supplies: await expectedLines(deps), leadDays: await supplierLeadDays(deps, localDate(x.now())) }))
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })

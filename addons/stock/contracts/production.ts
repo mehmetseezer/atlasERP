@@ -53,7 +53,7 @@ export const ConsumeMaterials = defineCommand<ConsumeMaterialsInput, ConsumeMate
 export const ReceiveProduction = defineCommand<ReceiveProductionInput, { readonly transferNo: string }>('stock.receive-production.v1')
 /**
  * İzin: stock.order.request. Eksik malzemeyi ikmal önerisi olarak yayımlar (`stock.reorder-suggested.v1`).
- * Miktar deponun toplam eksiğidir; açık mal kabuller düşülür.
+ * Miktar deponun toplam eksiğidir; açık mal kabuller ve satın almanın beklenen girişleri düşülür.
  */
 export const ReportShortage = defineCommand<
   { readonly source: SourceRef; readonly warehouseId: string; readonly lines: ReadonlyArray<{ readonly variantId: string; readonly qty: string }> },
