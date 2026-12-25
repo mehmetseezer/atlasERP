@@ -45,7 +45,7 @@ node apps/server/bin/console.ts modules:install stock --enable
 Alan biçimi `ad:tür[!][~varsayılan][=Etiket]`; `!` zorunlu demektir, varsayılan yeni kayıt formunu doldurur
 (`active:bool~true=Etkin`, `openedOn:date~today=Tarih`). Türler: `text`, `code` (büyük harf, şirket
 içinde benzersiz), `textarea`, `int`, `decimal`, `money`, `date`, `bool`, `select(...)`, `relation(...)`,
-`number(...)`. SQL sözcüğüyle çakışan alanın kolonu `_value` ile biter (`limit` alanı, `limit_value` kolonu). `make:entity` bir kayıt
+`number(...)`, `secret(...)`. SQL sözcüğüyle çakışan alanın kolonu `_value` ile biter (`limit` alanı, `limit_value` kolonu). `make:entity` bir kayıt
 türü için migration, sözleşmeler, oluştur/güncelle/sil komutları, liste ve kayıt sorguları, liste,
 kayıt ve silme ekranları, izinler, menü ve birim testi üretir; modülün kayıt dosyalarına
 `// atlas:` işaretçilerinden bağlanır (işaretçileri silmeyin). `--dry-run` yazmadan gösterir,
@@ -117,6 +117,13 @@ adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar
 | Alan | `"showWhen": {"field": "kind", "values": ["card"], "required": true}` | Alan yalnızca seçim listesi ya da evet/hayır alanı bu değerdeyken görünür. Görünmeyen alan boş kaydedilir; `required` göründüğünde zorunlu kılar |
 | Düğme | `"ask": [{"field": "reason", "required": true}]` | Basınca iletişim kutusu açılır; yazılanlar durumla birlikte kaydedilir ve düğmenin çağırdığı komutta kullanılabilir. Panoda bu düğme sürüklemeyle çalışmaz |
 | Kayıt | `"menu": "Kurulum"` | Kaydın ekranları menüde bu adlı grupta durur; verilmezse "Kayıtlar" |
+
+**Gizli alan.** `nationalId:secret(tckn)=TCKN`, `iban:secret(iban)=IBAN`; pasaport numarası gibi değerler için `secret(text)`.
+Kolon şifrelidir; liste, form, rapor çıktısı ve sözleşme maskeli değeri taşır (ADR-0017). Kaydı düzenleyen açık değeri görmez:
+maskeli değer olduğu gibi kaydedilirse eskisi korunur, değiştirmek için tamamı yazılır, boşaltılırsa silinir. "Gizli alanları
+göster" düğmesi `<modül>.<kayıt>.reveal` izni ister ve her görüntüleme denetim kaydına yazılır. TCKN ve IBAN listede yalnızca
+tam değerle aranır. Satırda, ayarda, hazır kayıtta, olayda, düğme kutusunda ve düğmenin çağırdığı komutta kullanılmaz. Metin alanı sonradan gizliye
+çevrilebilir (duran değerler açılışta şifrelenir, eski denetim kayıtları değişmez); tersi yapılamaz.
 
 Vergi, iskonto, maliyet ve borç/alacak dengesi üretilmez. Yeri `domain/<kayıt>.ts` dosyasıdır: satır tutarı, toplamlar ve
 belge denetimi oradaki işlevlerden geçer; elle yazılan kural sonraki güncellemelerde korunur.

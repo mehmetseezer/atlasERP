@@ -20,6 +20,7 @@ export interface MessagingFixtureOptions {
   dispatcher?: Partial<OutboxDispatcherOptions>
   sequences?: MessageBusOptions['sequences']
   audit?: boolean
+  protection?: NonNullable<ConstructorParameters<typeof MessageBus>[0]['protection']>
 }
 
 /** Gerçek SQLite (geçici dosya) üzerinde bus + outbox + dispatcher. */
@@ -50,6 +51,7 @@ export async function createMessagingFixture(options: MessagingFixtureOptions = 
     events,
     ...(options.sequences ? { sequences: options.sequences } : {}),
     ...(audit ? { audit } : {}),
+    ...(options.protection ? { protection: options.protection } : {}),
   })
   const store = new SqliteOutboxStore({ tx })
   const dispatcher = new OutboxDispatcher({

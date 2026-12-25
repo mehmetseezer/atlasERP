@@ -19,5 +19,17 @@
         @end
       </div>
     @end
+    @component('ui::components/accordion', { title: 'Çek ve senet', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Risk' })
+          @!component('ui::components/checkbox', { name: 'instrumentsInRisk', value: 'true', checked: settings.instrumentsInRisk, label: 'Çek ve senetler cari riskine eklensin', description: 'Tahsil edilmemiş evrak müşterinin risk kullanımında görünür; ciro edilen evrak vadesine kadar sayılır.' })
+          @!component('ui::components/checkbox', { name: 'blockOnBounce', value: 'true', checked: settings.blockOnBounce, label: 'Karşılıksız çıkınca cariyi bloke et', description: 'Karşılıksız bordrosu kesinleşince müşterinin risk durumu bloke olur. Kesinleştiren kişinin carinin risk durumunu değiştirme izni olmalı.' })
+        @end
+        @component('ui::components/field_group', { title: 'Bildirim' })
+          @!component('ui::components/input', { name: 'instrumentNoticeDays', label: 'Vadeden önce uyarı (gün)', value: String(settings.instrumentNoticeDays), error: failure ? failure.fields.instrumentNoticeDays : undefined, hint: '0 yazılırsa vade uyarısı gönderilmez.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/select', { name: 'instrumentOwnerUserId', label: 'Çek ve senet sorumlusu', value: settings.instrumentOwnerUserId || '', options: users, searchable: true, placeholder: 'Evrakı kaydeden kişi', error: failure ? failure.fields.instrumentOwnerUserId : undefined, hint: 'Vade ve karşılıksız bildirimleri bu kişiye gider.' })
+        @end
+      </div>
+    @end
   </form>
 @end

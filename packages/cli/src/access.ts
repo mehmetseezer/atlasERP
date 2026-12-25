@@ -13,7 +13,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { leavesOf, readContracts, type Contracts, type Leaf, type Member, type Shape } from './contracts.ts'
-import { checkLabel, FieldSpecError, valueProblem, type Field } from './fields.ts'
+import { checkLabel, FieldSpecError, refuseSecret, valueProblem, type Field } from './fields.ts'
 import type { Lines } from './lines.ts'
 import type { ApprovalInput, Machine } from './machine.ts'
 import { KEBAB, q } from './naming.ts'
@@ -347,6 +347,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
   const calls = steps.flatMap((s): Call[] => {
     if (!s.call) return []
     const at = `"${s.id}" düğmesinin komutu`
+    for (const raw of Object.values(s.call.input)) refuseSecret(at, t.fields.find((f) => raw === `$${f.name}`))
     const { module, contracts } = contractsOf(at, s.call.command)
     const command = contracts.commands.find((c) => c.name === s.call!.command)
     if (!command) throw new FieldSpecError(`${at}: ${module} modülünün contracts klasöründe "${s.call.command}" komutu yok`)
@@ -418,6 +419,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     }
     const set = Object.entries(l.set ?? {}).map(([name, raw]) => {
       const f = fieldOf(at, name)
+      refuseSecret(at, f)
       if (f.type === 'number' || (f.type === 'code' && !create))
         throw new FieldSpecError(`${at}: "${name}" olayla değiştirilemez`)
       if (create && f.readOnly) throw new FieldSpecError(`${at}: salt okunur "${name}" alanı yeni kayıtta verilemez`)

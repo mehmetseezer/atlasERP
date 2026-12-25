@@ -91,6 +91,8 @@
       "finance.cash-entry-cancelled.v1",
       "finance.bank-transfer-posted.v1",
       "finance.bank-transfer-cancelled.v1",
+      "finance.instrument-slip-posted.v1",
+      "finance.instrument-slip-cancelled.v1",
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1"

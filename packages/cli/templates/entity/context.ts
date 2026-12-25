@@ -3,7 +3,7 @@
  * access.ts (modüller arası erişim) buradan okur.
  */
 import type { Access } from '../../src/access.ts'
-import type { Field } from '../../src/fields.ts'
+import { indexColumn, type Field } from '../../src/fields.ts'
 import type { Lines } from '../../src/lines.ts'
 import type { Machine } from '../../src/machine.ts'
 import { pascal, q, snake } from '../../src/naming.ts'
@@ -80,6 +80,18 @@ export const checkedRelations = (c: EntityContext) => {
   return relationFields(c).filter((f) => !f.readOnly || asked.has(f.name))
 }
 export const readOnlyFields = (c: EntityContext) => c.fields.filter((f) => f.readOnly)
+
+// --- Gizli alanlar (secret) ----------------------------------------------------------------------
+
+export const secretFields = (c: EntityContext) => c.fields.filter((f) => f.type === 'secret')
+/** Açık değerleri döndüren komut ve sonucu: RevealCustomer, CustomerSecrets */
+export const revealCommand = (c: EntityContext) => `Reveal${c.pascal}`
+export const secretsType = (c: EntityContext) => `${c.pascal}Secrets`
+/** infrastructure/tables.ts: tablonun şifreli kolonları */
+export function tableOptions(c: EntityContext): string {
+  const columns = secretFields(c).map((f) => `${f.column}: ${indexColumn(f) ? `{ index: ${q(indexColumn(f)!)} }` : '{}'}`)
+  return columns.length ? `, { sealed: { ${columns.join(', ')} } }` : ''
+}
 
 /** Satırdan belgeye kolon: order_id */
 export const parentColumn = (c: EntityContext) => `${snake(c.name)}_id`

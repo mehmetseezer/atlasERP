@@ -358,10 +358,18 @@ export async function entryAct(ctx: HttpRequestContext): Promise<HttpResponse> {
 // --- Ayarlar ------------------------------------------------------------------------------------
 
 async function settingsPage(ctx: HttpRequestContext, extra: Extra, status?: number): Promise<HttpResponse> {
-  const settings = await ctx.queries.ask(GetFinanceSettings, {})
+  const [settings, { users }] = await Promise.all([
+    ctx.queries.ask(GetFinanceSettings, {}),
+    ctx.queries.ask(GetTreasuryLookups, {}),
+  ])
   return respond.view(
     'finance::settings',
-    { settings, ...extra, links: { action: ctx.url('settings.update') } },
+    {
+      settings,
+      users: users.map((u) => ({ value: u.id, label: u.name })),
+      ...extra,
+      links: { action: ctx.url('settings.update') },
+    },
     status
   )
 }
@@ -373,6 +381,10 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
       autoReconcile: flag(ctx.body.autoReconcile),
       allowNegativeCash: flag(ctx.body.allowNegativeCash),
       ...(str(ctx.body.invoiceDueDays) ? { invoiceDueDays: Number(ctx.body.invoiceDueDays) } : {}),
+      instrumentsInRisk: flag(ctx.body.instrumentsInRisk),
+      blockOnBounce: flag(ctx.body.blockOnBounce),
+      ...(str(ctx.body.instrumentNoticeDays) ? { instrumentNoticeDays: Number(ctx.body.instrumentNoticeDays) } : {}),
+      instrumentOwnerUserId: str(ctx.body.instrumentOwnerUserId),
       version: Number(ctx.body.version) || 0,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

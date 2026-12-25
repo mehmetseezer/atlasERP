@@ -1,6 +1,7 @@
 /** Finans · Çalışma alanı: onay bekleyen ve taslak faturalar, vadesi geçen alacak ve borçlar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  GetInstrumentMaturity,
   ListInvoices,
   ListPartnerBalances,
   ListPayments,
@@ -19,13 +20,14 @@ interface Tile {
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [canInvoices, canBills, canLedger, canPayments, canCash, canBank] = await Promise.all([
+  const [canInvoices, canBills, canLedger, canPayments, canCash, canBank, canInstruments] = await Promise.all([
     ctx.can('finance.invoice.read'),
     ctx.can('finance.vendor-bill.read'),
     ctx.can('finance.ledger.read'),
     ctx.can('finance.payment.read'),
     ctx.can('finance.cash.read'),
     ctx.can('finance.bank.read'),
+    ctx.can('finance.instrument.read'),
   ])
   const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
@@ -111,6 +113,25 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       })
       links.push({ label: direction === 'in' ? 'Tahsilatlar' : 'Ödemeler', href })
     }
+  }
+  if (canInstruments) {
+    const { states, buckets } = await ctx.queries.ask(GetInstrumentMaturity, {})
+    const bounced = states.find((s) => s.direction === 'received' && s.state === 'bounced')?.count ?? 0
+    const near = buckets.find((b) => b.key === 'd7')!
+    tiles.push({
+      title: '7 gün içinde vadesi gelen çek/senet',
+      value: String(near.receivable.count + near.payable.count),
+      icon: 'ti ti-calendar-due',
+      href: ctx.url('reports.instruments'),
+    })
+    tiles.push({
+      title: 'Karşılıksız çek/senet',
+      value: String(bounced),
+      icon: 'ti ti-alert-triangle',
+      href: `${ctx.url('instruments.index')}?state=bounced`,
+      alert: bounced > 0,
+    })
+    links.push({ label: 'Çek ve senet portföyü', href: ctx.url('instruments.index') })
   }
   if (canCash) links.push({ label: 'Kasalar', href: ctx.url('cashboxes.index') })
   if (canBank) links.push({ label: 'Banka hesapları', href: ctx.url('bank-accounts.index') })

@@ -1,6 +1,8 @@
 /** e-Belge · Sorgu · Mükellef sorgula: e-Fatura kullanıcılığı ve alıcıya özel senaryo. */
+import { NotFoundError } from '@atlas/kernel'
 import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  GetPartnerTaxId,
   GetTaxpayer,
   RequestTaxpayerCheck,
   SetTaxpayerProfile,
@@ -29,13 +31,17 @@ async function listPage(
   extra: { saved?: string; failure?: FormFailure },
   status?: number
 ): Promise<HttpResponse> {
-  const vkn = str(ctx.body.vkn) || str(ctx.query.vkn)
+  // Adreste numara değil kimlik durur: adresler tarayıcı geçmişine ve sunucu günlüklerine yazılır.
+  const byId = str(ctx.query.id) || str(ctx.params.id)
   const grid = pageRequest(ctx.query, FIELDS)
-  const [page, canManage, found] = await Promise.all([
+  const partnerId = str(ctx.query.partner)
+  const [page, canManage, found, partnerTaxId] = await Promise.all([
     ctx.queries.ask(PageTaxpayers, { grid }),
     ctx.can('edocument.settings.manage'),
-    /^\d{10,11}$/.test(vkn) ? ctx.queries.ask(GetTaxpayer, { vkn }) : null,
+    byId ? ctx.queries.ask(GetTaxpayer, { id: byId }) : null,
+    partnerId ? ctx.queries.ask(GetPartnerTaxId, { partnerId }) : '',
   ])
+  const vkn = str(ctx.body.vkn) || found?.vkn || partnerTaxId
   return respond.view(
     'edocument::taxpayers/index',
     {
@@ -43,6 +49,7 @@ async function listPage(
       vkn,
       found: found
         ? {
+            id: found.id,
             vkn: found.vkn,
             badge: statusOf(found),
             pending: !found.checkedAt,
@@ -50,7 +57,7 @@ async function listPage(
             since: dmy(found.efaturaSince),
             profile: found.profile,
             checkedAt: dateTime(found.checkedAt),
-            action: ctx.url('taxpayers.profile', { vkn: found.vkn }),
+            action: ctx.url('taxpayers.profile', { id: found.id }),
           }
         : null,
       canManage,
@@ -65,7 +72,7 @@ async function listPage(
         since: dmy(t.efaturaSince),
         profile: t.profile ? PROFILE[t.profile] : '',
         checkedAt: dateTime(t.checkedAt),
-        href: `${ctx.url('taxpayers.index')}?vkn=${t.vkn}`,
+        href: `${ctx.url('taxpayers.index')}?id=${t.id}`,
       })),
       links: { check: ctx.url('taxpayers.check'), index: ctx.url('taxpayers.index') },
     },
@@ -82,19 +89,20 @@ export const index = (ctx: HttpRequestContext) => {
   return listPage(ctx, saved ? { saved } : {})
 }
 export async function check(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const vkn = str(ctx.body.vkn).trim()
   try {
-    await ctx.commands.dispatch(RequestTaxpayerCheck, { vkn })
-    return respond.redirect(`${ctx.url('taxpayers.index')}?vkn=${vkn}&saved=check`)
+    const { id } = await ctx.commands.dispatch(RequestTaxpayerCheck, { vkn: str(ctx.body.vkn).trim() })
+    return respond.redirect(`${ctx.url('taxpayers.index')}?id=${id}&saved=check`)
   } catch (error) {
     return listPage(ctx, { failure: formFailure(error) }, 422)
   }
 }
 export async function profile(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const vkn = ctx.params.vkn!
+  const id = ctx.params.id!
   try {
-    await ctx.commands.dispatch(SetTaxpayerProfile, { vkn, profile: str(ctx.body.profile) as InvoiceProfileDto | '' })
-    return respond.redirect(`${ctx.url('taxpayers.index')}?vkn=${vkn}&saved=profile`)
+    const taxpayer = await ctx.queries.ask(GetTaxpayer, { id })
+    if (!taxpayer) throw new NotFoundError('Mükellef bulunamadı.')
+    await ctx.commands.dispatch(SetTaxpayerProfile, { vkn: taxpayer.vkn, profile: str(ctx.body.profile) as InvoiceProfileDto | '' })
+    return respond.redirect(`${ctx.url('taxpayers.index')}?id=${id}&saved=profile`)
   } catch (error) {
     return listPage(ctx, { failure: formFailure(error) }, 422)
   }

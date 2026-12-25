@@ -320,6 +320,7 @@ async function commonIssues(
       (await deps.t.moneyMoves.count({ account_type: kind, account_id: before.id })) +
       (await deps.t.payments.count(account)) +
       (await deps.t.cashEntries.count(account)) +
+      (await deps.t.instrumentSlips.count(account)) +
       (await deps.t.cashEntries.count(target))
     if (used) issues.push({ path: 'currencyCode', message: 'kaydı olan hesabın para birimi değiştirilemez' })
   }
@@ -488,8 +489,13 @@ export function accountCommandHandlers(deps: FinanceDeps) {
       if (same) issues.push({ path: 'iban', message: `bu IBAN "${same.name}" hesabında kayıtlı` })
     }
     fail(issues)
-    if (before && before.type !== type && (await deps.t.payments.count({ bank_account_id: before.id })))
-      throw new ConflictError('Tahsilat veya ödeme kaydı olan hesabın türü değiştirilemez.')
+    if (
+      before &&
+      before.type !== type &&
+      ((await deps.t.payments.count({ bank_account_id: before.id })) ||
+        (await deps.t.instrumentSlips.count({ bank_account_id: before.id })))
+    )
+      throw new ConflictError('Tahsilat, ödeme veya çek/senet kaydı olan hesabın türü değiştirilemez.')
     const now = ctx.now().toISOString()
     const patch = {
       code: input.code,

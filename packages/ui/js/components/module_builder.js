@@ -47,6 +47,10 @@ function fieldFrom(input, existing = false) {
     options: (input.options || []).map((o) => ({ key: key(), existing, value: o.value, label: o.label || o.value, auto: false })),
     target: input.target || '',
     pattern: input.pattern || '',
+    /** Gizli alanın denetimi ve maskesi */
+    format: input.format || 'tckn',
+    /** Kayıtlı alanın türü; metin alanı sonradan gizliye çevrilebilir */
+    stored: existing ? input.type : '',
     /** Bağlı kayıttan gelen değer: bağlantı alanının anahtarı ve oradaki alan */
     copy: { on: false, field: '', source: '' },
     ...fieldRules(input),
@@ -187,6 +191,9 @@ export function registerModuleBuilder(Alpine) {
     addOption(f) {
       f.options.push({ key: key(), existing: false, auto: true, value: '', label: '' })
     },
+    typesOf(f, types) {
+      return f.stored === 'text' ? types.filter((t) => ['text', 'secret'].includes(t.value)) : types
+    },
     typeChanged(f) {
       f.default = ''
       f.backfill = ''
@@ -221,7 +228,7 @@ export function registerModuleBuilder(Alpine) {
       }
       if (list === this.lineFields) this.numericLinesChanged()
     },
-    hasDetail: (f) => ['select', 'relation', 'number'].includes(f.type),
+    hasDetail: (f) => ['select', 'relation', 'number', 'secret'].includes(f.type),
     linesToggled() {
       if (!this.hasLines) {
         for (const t of this.transitions) t.requireLines = false
@@ -295,7 +302,7 @@ export function registerModuleBuilder(Alpine) {
       this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() })
     },
     get seedFields() {
-      return this.fields.filter((f) => !['relation', 'number'].includes(f.type) && !f.readOnly)
+      return this.fields.filter((f) => !['relation', 'number', 'secret'].includes(f.type) && !f.readOnly)
     },
     get canSeed() {
       return this.fields.some((f) => f.type === 'code' && f.required)
@@ -327,6 +334,7 @@ export function registerModuleBuilder(Alpine) {
         options: f.type === 'select' ? f.options.map((o) => compact({ value: o.value.trim(), label: o.label.trim() })).map((o) => ({ value: '', ...o })) : undefined,
         target: f.type === 'relation' ? f.target : undefined,
         pattern: f.type === 'number' ? f.pattern.trim() : undefined,
+        format: f.type === 'secret' ? f.format : undefined,
         copyFrom: this.copyText(f),
         ...this.rulesPayload(f),
       })

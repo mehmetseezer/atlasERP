@@ -87,6 +87,7 @@ Alanlar: ad:tür[!][~varsayılan][=Etiket], virgülle ayrılır. "!" zorunlu dem
   Türler: text, code, textarea, int, decimal, money, date, bool,
           select(değer=Etiket|değer=Etiket), relation(<kayıt> | <modül>.<kayıt>),
           number(TL-{YYYY}-{SEQ:5}): belge numarası, kaydedince seriden verilir
+          secret(tckn|iban|text): şifreli saklanır, maskeli görünür; açık hâli ayrı izin ister
   Varsayılan yeni kayıt formunu doldurur: active:bool~true=Etkin, openedOn:date~today=Tarih
   Kullanıcı bağlantısında (relation(base.user)) "~me" oturumdaki kullanıcıdır.
   Örnek:  --fields "code:code!=Kod,name:text!=Ad,capacity:decimal=Kapasite,active:bool=Etkin"

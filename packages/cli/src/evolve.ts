@@ -11,16 +11,23 @@ export type Backfill = Readonly<Record<string, string>>
 const removed = (what: string, id: string) =>
   new FieldSpecError(`"${id}": ${what} sonradan kaldırılamaz ya da adı değiştirilemez (kayıtlı veri kullanıyor olabilir)`)
 
+/** Metin alanı gizliye çevrilebilir: kolon aynıdır, duran değerler modül açılırken şifrelenir. Tersi yapılamaz. */
+const becomesSecret = (old: Field, f: Field) => old.type === 'text' && f.type === 'secret'
+export const sealedLater = (before: readonly Field[], after: readonly Field[]): Field[] =>
+  after.filter((f) => before.some((old) => old.name === f.name && becomesSecret(old, f)))
+
 /** Mevcut alanların değişikliğini denetler, yeni alanları döner. */
 export function addedFields(before: readonly Field[], after: readonly Field[]): Field[] {
   for (const old of before) {
     const f = after.find((x) => x.name === old.name)
     if (!f) throw removed('alan', old.name)
-    if (f.type !== old.type)
+    if (f.type !== old.type && !becomesSecret(old, f))
       throw new FieldSpecError(`"${f.name}": alan türü sonradan değiştirilemez (${old.type} → ${f.type}); yeni alan ekleyin`)
+    if (old.type === 'secret' && f.format !== old.format)
+      throw new FieldSpecError(`"${f.name}": gizli alanın biçimi sonradan değiştirilemez; yeni alan ekleyin`)
     if (f.target?.entity !== old.target?.entity || f.target?.module !== old.target?.module)
       throw new FieldSpecError(`"${f.name}": bağlı kayıt türü sonradan değiştirilemez; yeni alan ekleyin`)
-    if (f.required !== old.required && !(f.type === 'text' || f.type === 'textarea' || f.type === 'bool'))
+    if (f.required !== old.required && !['text', 'textarea', 'bool', 'secret'].includes(f.type))
       throw new FieldSpecError(`"${f.name}": zorunluluk yalnızca metin alanlarında sonradan değiştirilebilir`)
     for (const o of old.options ?? [])
       if (!f.options?.some((x) => x.value === o.value)) throw removed('seçenek', `${f.name}: ${o.value}`)
@@ -57,7 +64,7 @@ export function alterColumns(
       const table = references(field)
       return { field, sql: table ? `${sqlColumn(field)} REFERENCES ${table} (id)` : sqlColumn(field) }
     }
-    if (type === 'code' || type === 'number') {
+    if (type === 'code' || type === 'number' || type === 'secret') {
       if (given) throw new FieldSpecError(`"${name}": ${type} alanı mevcut kayıtlarda boş başlar`)
       return { field, sql: `${column} TEXT NOT NULL DEFAULT ''` }
     }

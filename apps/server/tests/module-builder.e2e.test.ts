@@ -145,7 +145,7 @@ describe('Module builder · module:new ve make:entity', () => {
     expect(atlas('make:entity', 'depo', 'warehouse', '--fields', 'name:text')).toBe(2)
     expect(atlas('make:entity', 'depo', 'shelf', '--fields', 'name:string')).toBe(2)
     expect(out.join('\n')).toContain(
-      'tür text, code, textarea, int, decimal, money, date, bool, select, relation, number olmalı'
+      'tür text, code, textarea, int, decimal, money, date, bool, select, relation, number, secret olmalı'
     )
   })
 

@@ -1,10 +1,11 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetBankAccount, GetCashEntry, GetCashbox, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
+import { GetBankAccount, GetCashEntry, GetCashbox, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
 import { paymentController } from './controllers/payments.controller.ts'
 import * as treasury from './controllers/treasury.controller.ts'
+import * as instruments from './controllers/instruments.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 // atlas:imports
 
@@ -17,6 +18,9 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'payments.index': { mine: true, open: true },
   'cashboxes.index': {},
   'bank-accounts.index': {},
+  'instruments.index': { mine: true, open: true },
+  'issued-instruments.index': { mine: true, open: true },
+  'instrument-slips.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -29,6 +33,9 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'cashboxes.show': { type: 'finance.cashbox', read: GetCashbox, edit: 'finance.cash.manage' },
   'bank-accounts.show': { type: 'finance.bank-account', read: GetBankAccount, edit: 'finance.bank.manage' },
   'cash-entries.show': { type: 'finance.cash-entry', read: GetCashEntry, edit: ['finance.cash.manage', 'finance.bank.manage'] },
+  'instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
+  'issued-instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
+  'instrument-slips.show': { type: 'finance.instrument-slip', read: GetInstrumentSlip, edit: 'finance.instrument.manage' },
   // atlas:records
 }
 
@@ -82,6 +89,15 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', `/${prefix}/:id`, `${prefix}.show`, p(`finance.${perm}.read`), c.show],
     ['POST', `/${prefix}/:id`, `${prefix}.update`, p(`finance.${perm}.manage`), c.update],
   ]
+  const papers = (
+    prefix: string,
+    c: ReturnType<typeof instruments.instrumentController>
+  ): Array<[Method, string, string, RouteAccess, Handler]> => [
+    ['GET', `/${prefix}/export`, `${prefix}.export`, p('finance.instrument.read'), c.exportList],
+    ['GET', `/${prefix}`, `${prefix}.index`, p('finance.instrument.read'), c.index],
+    ['GET', `/${prefix}/:id`, `${prefix}.show`, p('finance.instrument.read'), c.show],
+  ]
+  const slip = p('finance.instrument.manage')
   // Fişin yetkisi dokunduğu hesaba göredir (kasa ya da banka); komut ve sorgu denetler.
   const entry = p('finance.workspace.read')
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
@@ -122,6 +138,18 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/cash-entries/:id', 'cash-entries.show', entry, treasury.entryShow],
     ['POST', '/cash-entries/:id', 'cash-entries.update', entry, treasury.entryUpdate],
     ['POST', '/cash-entries/:id/actions/:action', 'cash-entries.act', entry, treasury.entryAct],
+    ...papers('instruments', instruments.instrumentController('received')),
+    ...papers('issued-instruments', instruments.instrumentController('issued')),
+    ['GET', '/instrument-slips', 'instrument-slips.index', p('finance.instrument.read'), instruments.slips],
+    ['GET', '/instrument-slips/new', 'instrument-slips.new', slip, instruments.slipNew],
+    ['POST', '/instrument-slips', 'instrument-slips.store', slip, instruments.slipStore],
+    ['GET', '/instrument-slips/:id', 'instrument-slips.show', p('finance.instrument.read'), instruments.slipShow],
+    ['POST', '/instrument-slips/:id', 'instrument-slips.update', slip, instruments.slipUpdate],
+    ['POST', '/instrument-slips/:id/lines', 'instrument-slips.lines.store', slip, instruments.slipSaveLine],
+    ['POST', '/instrument-slips/:id/lines/:lineId/delete', 'instrument-slips.lines.remove', slip, instruments.slipRemoveLine],
+    ['POST', '/instrument-slips/:id/instruments', 'instrument-slips.choose', slip, instruments.slipChoose],
+    ['POST', '/instrument-slips/:id/actions/:action', 'instrument-slips.act', slip, instruments.slipAct],
+    ['GET', '/reports/instruments', 'reports.instruments', p('finance.instrument.read'), instruments.maturity],
     ['GET', '/reports/vat', 'reports.vat', p('finance.report.read'), reports.vat],
     ['GET', '/reports/vat/export', 'reports.vat-export', p('finance.report.read'), reports.vatExport],
     ['GET', '/reports/turnover', 'reports.turnover', p('finance.report.read'), reports.turnover],

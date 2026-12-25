@@ -142,7 +142,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   ]
   const toDocument = async (d: Doc): Promise<EDocumentDto> => {
     // XML yalnızca kuyruktaki belgenin düğmesini etkiler; liste her satır için sorgu yapmaz.
-    const hasXml = d.status === 'queued' && (await contents.count({ document_id: d.id })) > 0
+    const hasXml = d.status === 'queued' && (await contents.count({ id: d.id })) > 0
     return {
       id: d.id,
       kind: d.kind,
@@ -242,8 +242,8 @@ export function documentHandlers(deps: EDocumentDeps) {
       return false
     }
     const row = { xml: buildInvoiceXml(data), updated_at: ctx.now().toISOString() }
-    if (!(await contents.update({ document_id: d.id }, row)))
-      await contents.insert({ document_id: d.id, company_id: d.company_id, ...row })
+    if (!(await contents.update({ id: d.id }, row)))
+      await contents.insert({ id: d.id, company_id: d.company_id, ...row })
     await documents.update({ id: d.id }, { receiver_name: data.customer.name, receiver_vkn: data.customer.taxId })
     return true
   }
@@ -333,7 +333,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     access: RECORD,
     async handle({ invoiceId, actorId }, ctx) {
       let d = await ofInvoice(invoiceId)
-      if (!d || d.status !== 'queued' || (await contents.count({ document_id: d.id }))) return
+      if (!d || d.status !== 'queued' || (await contents.count({ id: d.id }))) return
       if (!d.created_by && actorId) {
         await documents.update({ id: d.id }, { created_by: actorId })
         d = await load(d.id)
@@ -350,7 +350,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     async handle({ id }, ctx) {
       const d = await documents.lockForUpdate({ id })
       if (!d || d.status !== 'queued') return null
-      const content = await contents.findOne({ document_id: id })
+      const content = await contents.findOne({ id })
       if (!content) return null
       // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir.
       const inv = await deps.invoices.get(d.source_id, d.source_kind)
@@ -423,7 +423,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     async handle(input, ctx) {
       const d = await load(input.id)
       if (d.status !== 'queued') throw new ConflictError('Yalnızca kuyrukta bekleyen belge gönderilir.')
-      if (!(await contents.count({ document_id: d.id })))
+      if (!(await contents.count({ id: d.id })))
         throw new ConflictError('Belgenin XML’i henüz hazırlanıyor; birkaç saniye sonra yeniden deneyin.')
       await documents.updateVersioned({ id: d.id }, input.version, { updated_at: ctx.now().toISOString() })
       await enqueue(ctx, d.id)
@@ -467,7 +467,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       for (const status of ['failed', 'error'] as const)
         for (const d of await documents.find({ status })) if (await requeue(ctx, d)) queued++
       for (const d of await documents.find({ status: 'queued' }))
-        if (await contents.count({ document_id: d.id })) await enqueue(ctx, d.id)
+        if (await contents.count({ id: d.id })) await enqueue(ctx, d.id)
       return { queued }
     },
   }
@@ -642,7 +642,7 @@ export function documentHandlers(deps: EDocumentDeps) {
           ],
         },
         readPageRequest(new InputReader(input)),
-        { no: 'document_no', receiver: 'receiver_name', vkn: 'receiver_vkn' }
+        { no: 'document_no', receiver: 'receiver_name', vkn: ({ term }) => [{ receiver_vkn: term }] }
       )
       const resendable = await documents.total({ where: { kind, status: { in: [...RESENDABLE] } } })
       return { ...found, rows: await Promise.all(found.rows.map(toDocument)), resendable }
@@ -660,7 +660,7 @@ export function documentHandlers(deps: EDocumentDeps) {
     validate: validator(readId),
     async handle({ id }) {
       const d = await load(id)
-      const content = await contents.findOne({ document_id: id })
+      const content = await contents.findOne({ id })
       if (!content) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
       return { fileName: `${d.document_no}.xml`, xml: content.xml }
     },

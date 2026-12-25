@@ -1,0 +1,54 @@
+{{-- Finans · Çek/senet bordroları listesi --}}
+@component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.instrument-slip-posted.v1', 'finance.instrument-slip-cancelled.v1'] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bordrolar', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: canManage ? [{ text: 'Yeni bordro', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Görünüm', items: filtered ? [{ text: 'Süzgeci kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Çek ve senet bordroları',
+    breadcrumbs: [{ label: 'Finans' }, { label: 'Çek ve senet' }, { label: 'Bordrolar' }],
+    meta: [{ text: grid.total + ' kayıt' }, ...(filtered ? [{ text: active }] : [])],
+    view: { label: active, items: views }
+  })
+  @include('finance::partials/_messages')
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">İşlem</th>
+        <th scope="col">Tür</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Kasa / banka</th>
+        <th scope="col" class="ax-num">Adet</th>
+        <th scope="col" class="ax-num">Toplam</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td>{{ r.operation }}</td>
+          <td>{{ r.kind }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.partner }}</td>
+          <td>{{ r.account }}</td>
+          <td class="ax-num">{{ r.count }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', {
+      icon: 'ti ti-notes',
+      title: filtered ? 'Bu görünümde bordro yok' : 'Henüz bordro yok',
+      description: 'Çek ve senetlerin alınması, ciro edilmesi, bankaya verilmesi ve tahsili bordroyla kaydedilir.'
+    })
+  @end
+@end

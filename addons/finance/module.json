@@ -17,7 +17,7 @@
       "product": "^1.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events", "extensions"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "jobs", "extensions"],
   "data": {
     "tablePrefix": "finance_",
     "tables": [
@@ -76,6 +76,22 @@
       {
         "name": "finance_cash_closings",
         "scope": "company"
+      },
+      {
+        "name": "finance_instruments",
+        "scope": "company"
+      },
+      {
+        "name": "finance_instrument_slips",
+        "scope": "company"
+      },
+      {
+        "name": "finance_instrument_slip_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_instrument_moves",
+        "scope": "company"
       }
     ]
   },
@@ -116,6 +132,14 @@
       {
         "name": "finance.bank-transfer-cancelled.v1",
         "realtime": true
+      },
+      {
+        "name": "finance.instrument-slip-posted.v1",
+        "realtime": true
+      },
+      {
+        "name": "finance.instrument-slip-cancelled.v1",
+        "realtime": true
       }
     ],
     "subscribes": ["base.approval-granted.v1", "base.approval-rejected.v1", "base.approval-withdrawn.v1"]
@@ -145,6 +169,8 @@
     "finance.bank.read",
     "finance.bank.manage",
     "finance.bank-balance.read",
+    "finance.instrument.read",
+    "finance.instrument.manage",
     "finance.report.read",
     "finance.settings.manage"
   ]

@@ -22,7 +22,7 @@ export const ruleMethods = {
 
   // --- Alan ---
   canReadOnly(f) {
-    return !['number', 'code'].includes(f.type) && !f.copy.on
+    return !['number', 'code', 'secret'].includes(f.type) && !f.copy.on
   },
   readOnlyChanged(f) {
     if (!f.readOnly) return
@@ -74,7 +74,7 @@ export const ruleMethods = {
     return { asks: asks.filter((a) => a.field) }
   },
   askable(t) {
-    return this.fields.filter((f) => f.name && !['number', 'code'].includes(f.type) && !f.show.on && !(this.ownership.on && this.ownership.field === f.key) && !(f.type === 'relation' && f.target === this.head.name) && !t.asks.some((a) => a.field === f.key))
+    return this.fields.filter((f) => f.name && !['number', 'code', 'secret'].includes(f.type) && !f.show.on && !(this.ownership.on && this.ownership.field === f.key) && !(f.type === 'relation' && f.target === this.head.name) && !t.asks.some((a) => a.field === f.key))
   },
   addAsk(t, fieldKey) {
     const f = this.fields.find((x) => x.key === fieldKey)

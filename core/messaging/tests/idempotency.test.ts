@@ -14,9 +14,10 @@ const Create = defineCommand<{ name: string; tags?: string[] }, { id: string; nu
 const Peek = defineQuery<void, string>('sales.peek-number.v1')
 const Steal = defineQuery<void, string>('sales.steal-number.v1')
 
-async function setup() {
+async function setup(options: Pick<NonNullable<Parameters<typeof createMessagingFixture>[0]>, 'protection'> = {}) {
   let counter = 0
   const fx = await createMessagingFixture({
+    ...options,
     sequences: {
       next: async (code) => `${code}#${++counter}`,
       preview: async (code) => `${code}#${counter + 1}`,
@@ -80,6 +81,17 @@ describe('command tekrar koruması', () => {
     await expect(fx.as(fx.editor, 'c1', () => fx.bus.dispatch(Flaky, undefined, { idempotencyKey: 'k' }))).rejects.toThrow('geçici')
     fail = false
     expect(await fx.as(fx.editor, 'c1', () => fx.bus.dispatch(Flaky, undefined, { idempotencyKey: 'k' }))).toBe('ok')
+  })
+
+  it('saklanan sonuç şifrelenir, tekrarında açılır', async () => {
+    const reverse = (value: string) => [...value].reverse().join('')
+    const results = { seal: (v: string, field: string) => `${field}|${reverse(v)}`, open: (v: string, field: string) => reverse(v.slice(field.length + 1)) }
+    const { fx } = await setup({ protection: { for: () => ({ secrets: {} as never, crypto: {} as never }), results } })
+    const run = () => fx.as(fx.editor, 'c1', () => fx.bus.dispatch(Create, { name: 'A' }, { idempotencyKey: 'k' }))
+    const first = await run()
+    const [row] = await fx.tx.connectionForRead().all<{ result: string }>('SELECT result FROM core_idempotency')
+    expect(row!.result).not.toContain(first.id)
+    expect(await run()).toEqual(first)
   })
 
   it('geçersiz anahtarı reddeder ve kayıtlar saklama süresi sonunda silinir', async () => {

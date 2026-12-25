@@ -376,3 +376,30 @@ describe('module builder düzenleyicisi · alan ve düğme kuralları', () => {
     expect(e.payload().fields[1]).not.toHaveProperty('required')
   })
 })
+
+describe('module builder düzenleyicisi · gizli alan', () => {
+  const open = (fields: object[]) => {
+    const e = editor()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', mode: 'update', module: 'servis', definition: { name: 'guest', label: 'Misafir', pluralLabel: 'Misafirler', fields } }) } }
+    e.init()
+    return e
+  }
+  const TYPES = ['text', 'int', 'secret'].map((value) => ({ value, label: value }))
+
+  it('biçimiyle kaydedilir; olaya, düğme kutusuna ve hazır kayda sunulmaz', () => {
+    const e = open([{ name: 'name', type: 'text' }, { name: 'nationalId', type: 'secret', format: 'iban' }])
+    expect(e.payload().fields[1]).toMatchObject({ name: 'nationalId', type: 'secret', format: 'iban' })
+    const key = e.fields[1].key
+    const offered = [...e.eventFields(), ...e.triggers()].map((x) => x.value.split(':')[1])
+    expect(offered).toContain(e.fields[0].key)
+    expect([...offered, ...e.seedFields.map((f: { key: string }) => f.key), ...e.askable({ asks: [] }).map((f: { key: string }) => f.key)]).not.toContain(key)
+  })
+
+  it('kayıtlı metin alanı yalnızca gizliye çevrilebilir', () => {
+    const e = open([{ name: 'nationalId', type: 'text' }])
+    expect(e.typesOf(e.fields[0], TYPES).map((t: { value: string }) => t.value)).toEqual(['text', 'secret'])
+    e.fields[0].type = 'secret'
+    e.typeChanged(e.fields[0])
+    expect(e.payload().fields[0]).toMatchObject({ type: 'secret', format: 'tckn' })
+  })
+})

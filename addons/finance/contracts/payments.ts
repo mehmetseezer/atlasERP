@@ -72,7 +72,7 @@ export interface OpenItemDto {
   readonly installmentId: string | null
   /** `debit`: carinin borcu, `credit`: carinin alacağı */
   readonly side: 'debit' | 'credit'
-  readonly docType: 'invoice' | 'payment' | 'opening'
+  readonly docType: 'invoice' | 'payment' | 'opening' | 'instrument' | 'instrument_return'
   /** Fatura kaleminde fatura türü (iade ayrımı) */
   readonly invoiceType: InvoiceTypeDto | null
   readonly docId: string

@@ -9,6 +9,8 @@ import {
   CanPostOnDate,
   CashEntryCancelledV1,
   CashEntryPostedV1,
+  InstrumentSlipCancelledV1,
+  InstrumentSlipPostedV1,
   InvoiceCancelledV1,
   InvoicePanel,
   InvoicePostedV1,
@@ -16,6 +18,8 @@ import {
   PaymentPostedV1,
   parseCashEntryCancelledV1,
   parseCashEntryPostedV1,
+  parseInstrumentSlipCancelledV1,
+  parseInstrumentSlipPostedV1,
   parseInvoiceCancelledV1,
   parseInvoicePostedV1,
   parsePaymentCancelledV1,
@@ -108,6 +112,21 @@ const READERS: ReadonlyArray<readonly [EventDefinition<unknown>, Reader]> = [
   [CashEntryCancelledV1 as EventDefinition<unknown>, cashEntryCancelled],
   [BankTransferPostedV1 as EventDefinition<unknown>, cashEntry],
   [BankTransferCancelledV1 as EventDefinition<unknown>, cashEntryCancelled],
+  [
+    InstrumentSlipPostedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseInstrumentSlipPostedV1(raw)
+      const { slipId: id, slipNo: no, date } = payload
+      return { kind: 'instrument_slip', payload, source: { type: 'instrument_slip', id, no, date } }
+    },
+  ],
+  [
+    InstrumentSlipCancelledV1 as EventDefinition<unknown>,
+    (raw) => {
+      const { slipId: id, slipNo: no, date, reason } = parseInstrumentSlipCancelledV1(raw)
+      return { kind: 'cancelled', reason, source: { type: 'instrument_slip', id, no, date } }
+    },
+  ],
 ]
 
 /** Dinlenen finans olayları */

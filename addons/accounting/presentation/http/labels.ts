@@ -50,6 +50,8 @@ export const EVENT_TYPE: Record<string, string> = {
   'finance.cash-entry-cancelled.v1': 'Kasa/banka fişi iptal edildi',
   'finance.bank-transfer-posted.v1': 'Virman kesinleşti',
   'finance.bank-transfer-cancelled.v1': 'Virman iptal edildi',
+  'finance.instrument-slip-posted.v1': 'Çek/senet bordrosu kesinleşti',
+  'finance.instrument-slip-cancelled.v1': 'Çek/senet bordrosu iptal edildi',
 }
 export const COST_SET: Record<string, string> = { '7A': '7/A', '7B': '7/B' }
 export const COST_CENTER_TYPE: Record<string, string> = {

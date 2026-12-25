@@ -4,6 +4,8 @@ import {
   BankTransferPostedV1,
   CashEntryCancelledV1,
   CashEntryPostedV1,
+  InstrumentSlipCancelledV1,
+  InstrumentSlipPostedV1,
   InvoiceCancelledV1,
   InvoiceDraftDeletedV1,
   InvoicePostedV1,
@@ -11,6 +13,8 @@ import {
   PaymentPostedV1,
   parseCashEntryCancelledV1,
   parseCashEntryPostedV1,
+  parseInstrumentSlipCancelledV1,
+  parseInstrumentSlipPostedV1,
   parseInvoiceCancelledV1,
   parseInvoiceDraftDeletedV1,
   parseInvoicePostedV1,
@@ -28,4 +32,6 @@ export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: CashEntryCancelledV1, validate: parseCashEntryCancelledV1 })
   publish.register({ event: BankTransferPostedV1, validate: parseCashEntryPostedV1 })
   publish.register({ event: BankTransferCancelledV1, validate: parseCashEntryCancelledV1 })
+  publish.register({ event: InstrumentSlipPostedV1, validate: parseInstrumentSlipPostedV1 })
+  publish.register({ event: InstrumentSlipCancelledV1, validate: parseInstrumentSlipCancelledV1 })
 }
