@@ -107,7 +107,8 @@ export default defineModule({
     ctx.events.publish.register({ event: TicketClosedV1, validate: parseTicketClosedV1 })
     ctx.events.publish.register({ event: SlaBreachedV1, validate: parseSlaBreachedV1 })
     for (const job of [sendMessage, fetchMail, sweep]) ctx.jobs.register(job as never)
-    for (const schedule of schedules) ctx.jobs.schedule(schedule)
+    const crons = { mail: process.env.ATLAS_HELPDESK_MAIL_CRON || '*/2 * * * *', sla: process.env.ATLAS_HELPDESK_SLA_CRON || '*/5 * * * *' }
+    for (const schedule of schedules(crons)) ctx.jobs.schedule(schedule)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
   },

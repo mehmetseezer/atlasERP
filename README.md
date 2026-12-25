@@ -4,10 +4,9 @@ Modüler, genişletilebilir ERP platformu — Modular Monolith, Clean + Hexagona
 manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` ve
 [docs/adr](docs/adr/README.md).
 
-> Yol haritası durumu (Bölüm 12.1): Aşama 1-4 tamam, **Aşama 5 · Communication**
-> (olay sözleşmeleri, transactional outbox, SQLite dispatcher, inbox ile idempotent
-> tüketim, retry/dead-letter) bu dalda. Sırada 5B (Base + Contacts dikey dilimi) var;
-> tam kimlik doğrulama (giriş, parola, roller, audit) Aşama 6'dadır.
+> Yol haritası durumu (Bölüm 12.1): platform (Aşama 1-6) ve 14 iş modülü çalışıyor; iş modülleri
+> Modül Kitapçığı sırasıyla ekleniyor (Aşama 9). Aşama 7'den eksik kalanlar: `module:graph`,
+> `module:pack/verify`, `doctor`, `config:check`, `db:export/import`. PostgreSQL matrisi Faz B'dedir.
 
 ## Gereksinimler
 

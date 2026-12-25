@@ -21,7 +21,9 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "jobs",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "edocument_",

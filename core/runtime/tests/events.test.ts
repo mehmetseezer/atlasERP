@@ -101,11 +101,23 @@ describe('Modül olay kaydı (ctx.events)', () => {
         throw new Error('kayıt yarıda kaldı')
       } }`,
     })
-    await ws.installAndEnable('nocap', 'undeclared', 'partial')
+    ws.addModule({
+      id: 'nojobs',
+      manifest: manifestFor('nojobs'),
+      code: `export default { register(ctx) { ctx.jobs.schedule({ name: 'nojobs.x', job: { name: 'nojobs.x' }, cron: '* * * * *' }) } }`,
+    })
+    ws.addModule({
+      id: 'noext',
+      manifest: manifestFor('noext'),
+      code: `export default { register(ctx) { ctx.extensions.declare({ name: 'noext.x', kind: 'decision' }) } }`,
+    })
+    await ws.installAndEnable('nocap', 'undeclared', 'partial', 'nojobs', 'noext')
     const { runtime, events } = ws.createRuntime()
     await runtime.start()
     const status = Object.fromEntries(runtime.status().map((s) => [s.id, s]))
     expect(status.nocap).toMatchObject({ state: 'FAILED', failure: { reason: expect.stringMatching(/"events" kabiliyeti/) } })
+    expect(status.nojobs).toMatchObject({ state: 'FAILED', failure: { reason: expect.stringMatching(/"jobs" kabiliyeti/) } })
+    expect(status.noext).toMatchObject({ state: 'FAILED', failure: { reason: expect.stringMatching(/"extensions" kabiliyeti/) } })
     expect(status.undeclared).toMatchObject({ state: 'FAILED', failure: { reason: expect.stringMatching(/events.subscribes/) } })
     expect(status.partial).toMatchObject({ state: 'FAILED' })
     expect(events.subscribers()).toEqual([])

@@ -82,6 +82,23 @@ export default tseslint.config(
     },
   },
   {
+    // PDF 3.4: saat ve kimlik ctx.now()/ctx.newId() ile gelir, ortam değişkenini yalnızca composition root (index.ts) okur.
+    files: ['addons/*/domain/**/*.ts', 'addons/*/application/**/*.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { object: 'process', property: 'env', message: 'Ortam değişkeni modülün index.ts dosyasında okunur ve parametreyle geçirilir (PDF 3.4).' },
+        { object: 'Date', property: 'now', message: 'Saat için ctx.now() kullanın (PDF 3.4).' },
+        { object: 'Math', property: 'random', message: 'Kimlik için ctx.newId() kullanın (PDF 3.4).' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "TaggedTemplateExpression[tag.name=/^(sql|raw)$/]", message: 'Ham SQL yasak (PDF 7.6).' },
+        { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: 'Saat için ctx.now() kullanın (PDF 3.4).' },
+      ],
+    },
+  },
+  {
     files: ['**/tests/**/*.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },

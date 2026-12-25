@@ -19,7 +19,9 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "jobs",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "hr_",

@@ -25,11 +25,11 @@ export function installKanbanDnd() {
       if (!col) return
       const cards = listEl.querySelectorAll('.crm-kanban-card')
       const countEl = col.querySelector('[data-col-count]')
-      if (countEl) countEl.textContent = String(cards.length)
+      if (countEl) countEl.textContent = String(cards.length + Number(listEl.dataset.hiddenCount || 0))
       const totalEl = col.querySelector('[data-col-total]')
       const digits = totalEl?.dataset.digits
       if (totalEl && (totalEl.dataset.currency === 'true' || digits)) {
-        let sum = 0
+        let sum = Number(listEl.dataset.hiddenAmount || 0)
         cards.forEach((c) => {
           sum += Number(c.dataset.amount || 0)
         })

@@ -1,0 +1,167 @@
+/**
+ * Mimari Kitapçık 7.6, 8.6 ve 8.13 kapıları, bütün iş modüllerinde: şirket yalıtımı, modül
+ * sözleşmesi, herkese açık uçların listesi ve yetki matrisi (route × izinsiz kullanıcı).
+ * Yeni modül kendiliğinden kapsanır.
+ */
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { DataTokens } from '@atlas/core-data'
+import { MessagingTokens } from '@atlas/core-messaging'
+import { RuntimeTokens } from '@atlas/core-runtime'
+import { checkModuleContracts, checkTenantIsolation } from '@atlas/testing'
+import { DEV_USER_ID } from '../http/dev_login.ts'
+import { createApplication, type Application } from '../start/kernel.ts'
+import { startHttpApp, type HttpHarness } from './http-harness.ts'
+
+const ADDONS = join(import.meta.dirname, '../../../addons')
+const MODULES = readdirSync(ADDONS).filter((id) => existsSync(join(ADDONS, id, 'module.json')))
+
+/** Önce bağımlılıklar gelecek biçimde sıralı modüller. */
+function dependencyOrder(): string[] {
+  const order: string[] = []
+  const visit = (id: string) => {
+    if (order.includes(id)) return
+    const manifest = JSON.parse(readFileSync(join(ADDONS, id, 'module.json'), 'utf8')) as { dependencies: { required?: object; optional?: object } }
+    for (const dep of Object.keys({ ...manifest.dependencies.required, ...manifest.dependencies.optional })) visit(dep)
+    order.push(id)
+  }
+  MODULES.forEach(visit)
+  return order
+}
+
+/**
+ * İzin istemeden çağrılabilen komut ve sorgular (PDF 3.7: "ayrıca listelenir").
+ * Çoğu ortak ana veri okumasıdır. `edocument.assign-document` yalnızca faturayı kesinleştiren
+ * işlemin içinden çağrılır; yetkiyi finans denetler. Ekleme yapmak bilinçli bir karardır.
+ */
+const PUBLIC_HANDLERS: readonly string[] = [
+  'command edocument.assign-document.v1',
+  'query accounting.is-period-open.v1',
+  'query base.compute-payment-schedule.v1',
+  'query base.convert-money.v1',
+  'query base.convert-quantity.v1',
+  'query base.get-company-settings.v1',
+  'query base.get-currency-rate.v1',
+  'query base.get-payment-term.v1',
+  'query base.get-tax-office.v1',
+  'query base.get-tax.v1',
+  'query base.get-uom.v1',
+  'query base.get-withholding-limit.v1',
+  'query base.list-banks.v1',
+  'query base.list-cities.v1',
+  'query base.list-colleagues.v1',
+  'query base.list-countries.v1',
+  'query base.list-currencies.v1',
+  'query base.list-currency-rate-history.v1',
+  'query base.list-currency-rates.v1',
+  'query base.list-districts.v1',
+  'query base.list-incoterms.v1',
+  'query base.list-payment-terms.v1',
+  'query base.list-tax-codes.v1',
+  'query base.list-tax-exemptions.v1',
+  'query base.list-tax-offices.v1',
+  'query base.list-taxes.v1',
+  'query base.list-uom-categories.v1',
+  'query base.list-uoms.v1',
+  'query base.list-withholding-limits.v1',
+  'query base.list-withholding-types.v1',
+  'query base.next-sequence-preview.v1',
+  'query base.resolve-taxes.v1',
+  'query edocument.check-invoice-cancel.v1',
+  'query edocument.is-einvoice-user.v1',
+  'query hr.get-work-calendar.v1',
+  'query hr.list-absent-users.v1',
+]
+
+describe('platform kuralları bütün modüllerde', () => {
+  let dir: string
+  let app: Application
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'atlas-rules-'))
+    const open = async () => {
+      const created = createApplication({ profile: 'console', env: { ATLAS_DB_FILE: join(dir, 'atlas.db'), LOG_LEVEL: 'fatal', NODE_ENV: 'test' } })
+      await created.kernel.boot()
+      return created
+    }
+    const first = await open()
+    for (const id of dependencyOrder()) {
+      await first.modules().install(id)
+      await first.modules().enable(id)
+    }
+    await first.kernel.shutdown()
+    app = await open()
+  }, 120_000)
+
+  afterAll(async () => {
+    await app?.kernel.shutdown()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  const records = () => app.modules().registry.all()
+
+  it('her modül açılır', () => {
+    expect(records().filter((r) => r.state !== 'READY').map((r) => `${r.id}: ${r.failure?.reason ?? r.state}`)).toEqual([])
+  })
+
+  it('şirket kapsamlı hiçbir tabloda başka şirketin kaydına erişilemez (7.6)', async () => {
+    const tables = records().flatMap((r) => r.manifest?.data.tables ?? [])
+    const report = await checkTenantIsolation({ tx: app.container.resolve(DataTokens.Transactions), context: app.context, tables })
+    expect(report.leaks).toEqual([])
+    expect(report.checked).toEqual(tables.filter((t) => t.scope === 'company').map((t) => t.name))
+    expect(report.checked.length).toBeGreaterThan(100)
+  })
+
+  it('komut, sorgu, sayfa ve olay kayıtları manifestle tutarlı (5.7)', () => {
+    const events = app.container.resolve(MessagingTokens.Events)
+    const sources = {
+      handlers: app.bus().handlers(),
+      publishers: events.publishers(),
+      subscribers: events.subscribers(),
+      routes: app.container.resolve(RuntimeTokens.Presentation).routes(),
+    }
+    expect(records().flatMap((r) => checkModuleContracts({ manifest: r.manifest!, ...sources }).errors)).toEqual([])
+  })
+
+  it('izin istemeyen komut ve sorgular yalnızca listelenenlerdir (3.7)', () => {
+    const open = app.bus().handlers().filter((h) => 'public' in h.access)
+    expect(open.map((h) => `${h.kind} ${h.name}`).sort()).toEqual(PUBLIC_HANDLERS)
+  })
+})
+
+describe('yetki matrisi (8.13)', () => {
+  let harness: HttpHarness
+
+  beforeAll(async () => {
+    harness = await startHttpApp({
+      memberships: { [DEV_USER_ID]: ['co-A'] },
+      installModules: dependencyOrder(),
+      env: { RATE_LIMIT_PER_MINUTE: '100000' },
+    })
+    await harness.setIdentity(DEV_USER_ID, [])
+  }, 120_000)
+
+  afterAll(async () => {
+    await harness?.close()
+  })
+
+  it('oturumsuz kullanıcı ve izni olmayan kullanıcı hiçbir modül ucuna erişemez', async () => {
+    const routes = await harness.moduleRoutes()
+    expect(routes.length).toBeGreaterThan(500)
+    const anonymous = harness.client()
+    const powerless = harness.client()
+    await powerless.devLogin()
+    const allowed: string[] = []
+    for (const route of routes) {
+      const path = route.path.replace(/:[a-zA-Z]+\??/g, '01ARZ3NDEKTSV4RRFFQ69G5FAV')
+      const call = (client: typeof powerless) =>
+        route.method === 'GET' ? client.get(path, { accept: 'application/json' }) : client.post(path, {}, { accept: 'application/json' })
+      const [guest, user] = [await call(anonymous), await call(powerless)]
+      if (![401, 419].includes(guest.status)) allowed.push(`oturumsuz ${guest.status} ${route.method} ${route.path}`)
+      if (user.status !== 403) allowed.push(`izinsiz ${user.status} ${route.method} ${route.path}`)
+    }
+    expect(allowed).toEqual([])
+  }, 120_000)
+})

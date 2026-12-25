@@ -20,6 +20,7 @@ import type {
   IdentityProvider,
   AdministrationAccess,
   AdminModule,
+  ModuleCapability,
 } from '@atlas/sdk'
 import type { EventRegistry, MessageBus } from '@atlas/core-messaging'
 import type {
@@ -83,9 +84,10 @@ export function createRegisterContext(
       throw new ValidationError(`${owner}: ${where} manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
     }
   }
-  const assertEventsCapability = () => {
-    if (!manifest.capabilities.includes('events')) {
-      throw new ValidationError(`${owner}: olay kaydı için manifest’te "events" kabiliyeti bildirilmeli.`)
+  /** PDF 5.1: modül yalnızca manifestte bildirdiği kabiliyetin kaydını yapabilir. */
+  const assertCapability = (capability: ModuleCapability, what: string) => {
+    if (!manifest.capabilities.includes(capability)) {
+      throw new ValidationError(`${owner}: ${what} için manifest’te "${capability}" kabiliyeti bildirilmeli.`)
     }
   }
   const tables = new Map(manifest.data.tables.map((t) => [t.name, t]))
@@ -167,15 +169,19 @@ export function createRegisterContext(
     },
     extensions: {
       declare(point) {
+        assertCapability('extensions', 'genişleme noktası')
         deps.extensions.declare(owner, point)
       },
       decide(point, handler, options) {
+        assertCapability('extensions', 'genişleme katkısı')
         deps.extensions.contribute(owner, point as DecisionPoint<unknown>, handler as never, options)
       },
       provide(point, handler, options) {
+        assertCapability('extensions', 'genişleme katkısı')
         deps.extensions.contribute(owner, point as ProviderPoint<unknown, unknown>, handler as never, options)
       },
       panel(slot, contribution) {
+        assertCapability('extensions', 'panel katkısı')
         deps.extensions.panel(owner, slot as PanelSlot<unknown>, contribution as PanelContribution<unknown>)
       },
     },
@@ -191,28 +197,24 @@ export function createRegisterContext(
     },
     jobs: {
       register(registration) {
+        assertCapability('jobs', 'arka plan işi')
         deps.jobs.register(owner, registration as JobRegistration<unknown>)
       },
       schedule(registration) {
+        assertCapability('jobs', 'zamanlanmış iş')
         deps.jobs.schedule(owner, registration)
       },
     },
     identity: {
       provide(provider) {
-        if (!manifest.capabilities.includes('identity')) {
-          throw new ValidationError(`${owner}: kimlik sağlayıcı için manifest’te "identity" kabiliyeti bildirilmeli.`)
-        }
+        assertCapability('identity', 'kimlik sağlayıcı')
         if (!deps.identity) throw new ValidationError(`${owner}: kimlik bağlantısı yapılandırılmamış.`)
         return deps.identity.provide(owner, provider)
       },
     },
     administration: {
       access() {
-        if (!manifest.capabilities.includes('administration')) {
-          throw new ValidationError(
-            `${owner}: yönetim portu için manifest’te "administration" kabiliyeti bildirilmeli.`
-          )
-        }
+        assertCapability('administration', 'yönetim portu')
         if (manifest.trust !== 'core')
           throw new ValidationError(`${owner}: yönetim portu yalnızca core güvenli modüle açıktır.`)
         return administrationAccess(deps)
@@ -221,13 +223,13 @@ export function createRegisterContext(
     events: {
       publish: {
         register(registration) {
-          assertEventsCapability()
+          assertCapability('events', 'olay kaydı')
           deps.events.registerPublisher(owner, registration)
         },
       },
       subscribe: {
         register(registration) {
-          assertEventsCapability()
+          assertCapability('events', 'olay kaydı')
           deps.events.registerSubscriber(owner, registration)
         },
       },

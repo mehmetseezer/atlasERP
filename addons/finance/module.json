@@ -17,7 +17,7 @@
       "product": "^1.0.0"
     }
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "extensions"],
   "data": {
     "tablePrefix": "finance_",
     "tables": [

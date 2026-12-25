@@ -23,7 +23,8 @@
     "navigation",
     "migrations",
     "events",
-    "jobs"
+    "jobs",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "crm_",

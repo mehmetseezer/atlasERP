@@ -24,7 +24,8 @@
     "views",
     "navigation",
     "migrations",
-    "events"
+    "events",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "sales_",

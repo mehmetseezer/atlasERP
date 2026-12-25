@@ -141,6 +141,13 @@ module.exports = {
       to: { path: '^addons/$1/(domain|infrastructure|registration)/' },
     },
     {
+      name: 'addon-contracts-standalone',
+      severity: 'error',
+      comment: 'contracts/ modülün iç katmanlarını import etmez; aksi halde iç model public yüzeye sızar (Bölüm 4.2, 4.6).',
+      from: { path: '^addons/([^/]+)/contracts/' },
+      to: { path: '^addons/$1/(domain|application|infrastructure|presentation|registration)/' },
+    },
+    {
       name: 'addon-infrastructure-not-to-presentation',
       severity: 'error',
       comment: 'infrastructure/ presentation/ klasörünü import etmez (Bölüm 4.5).',

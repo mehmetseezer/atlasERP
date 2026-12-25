@@ -14,7 +14,7 @@
     },
     "optional": {}
   },
-  "capabilities": ["routes", "views", "navigation", "migrations", "events"],
+  "capabilities": ["routes", "views", "navigation", "migrations", "events", "extensions"],
   "data": {
     "tablePrefix": "contacts_",
     "tables": [

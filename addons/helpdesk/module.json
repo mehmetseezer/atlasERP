@@ -24,7 +24,8 @@
     "migrations",
     "events",
     "jobs",
-    "mail"
+    "mail",
+    "extensions"
   ],
   "data": {
     "tablePrefix": "helpdesk_",

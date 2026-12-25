@@ -556,7 +556,7 @@ function describe(o: Target): Entity {
     subscribes: [...new Set([...access.listeners.map((l) => l.event), ...(access.approvals.length ? accessTpl.APPROVAL_EVENT_NAMES : [])])],
     buses: { query: linked.some((x) => x.module) || parts.links, command: parts.actions },
     publishes: publishes.map((p) => p.event),
-    capabilities: reminders ? ['jobs'] : [],
+    capabilities: [...(reminders ? ['jobs'] : []), ...(access.panelSlot || parts.panels ? ['extensions'] : [])],
     files,
     blocks,
   }
