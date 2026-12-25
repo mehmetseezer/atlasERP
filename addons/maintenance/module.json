@@ -1,0 +1,202 @@
+{
+  "id": "maintenance",
+  "name": "Bakım",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0"
+    },
+    "optional": {
+      "assets": ">=0.1.0 <2.0.0",
+      "manufacturing": ">=0.2.0 <2.0.0",
+      "product": "^1.0.0",
+      "stock": ">=0.6.0 <2.0.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "events",
+    "jobs",
+    "extensions"
+  ],
+  "data": {
+    "tablePrefix": "maintenance_",
+    "tables": [
+      {
+        "name": "maintenance_settings",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_equipment_types",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_failure_codes",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_teams",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_team_lines",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_checklists",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_checklist_lines",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_equipment_list",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_meters",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_meter_readings",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_plans",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_plan_lines",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_work_orders",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_requests",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_downtimes",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_checks",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_parts",
+        "scope": "company"
+      },
+      {
+        "name": "maintenance_wo_labor",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "maintenance.equipment-down.v1",
+        "realtime": false
+      },
+      {
+        "name": "maintenance.equipment-up.v1",
+        "realtime": false
+      },
+      {
+        "name": "maintenance.workorder-done.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": [
+      "manufacturing.workcenter-down.v1",
+      "maintenance.equipment-down.v1",
+      "maintenance.equipment-up.v1"
+    ]
+  },
+  "permissions": [
+    "maintenance.workspace.read",
+    "maintenance.settings.manage",
+    "maintenance.equipment-type.read",
+    "maintenance.equipment-type.create",
+    "maintenance.equipment-type.update",
+    "maintenance.equipment-type.delete",
+    "maintenance.failure-code.read",
+    "maintenance.failure-code.create",
+    "maintenance.failure-code.update",
+    "maintenance.failure-code.delete",
+    "maintenance.team.read",
+    "maintenance.team.create",
+    "maintenance.team.update",
+    "maintenance.team.delete",
+    "maintenance.checklist.read",
+    "maintenance.checklist.create",
+    "maintenance.checklist.update",
+    "maintenance.checklist.delete",
+    "maintenance.equipment.read",
+    "maintenance.equipment.create",
+    "maintenance.equipment.update",
+    "maintenance.equipment.delete",
+    "maintenance.equipment.down",
+    "maintenance.equipment.maintain",
+    "maintenance.equipment.up",
+    "maintenance.equipment.retire",
+    "maintenance.equipment.restore",
+    "maintenance.equipment.export",
+    "maintenance.equipment.report",
+    "maintenance.meter.read",
+    "maintenance.meter.create",
+    "maintenance.meter.update",
+    "maintenance.meter.delete",
+    "maintenance.meter.export",
+    "maintenance.meter-reading.read",
+    "maintenance.meter-reading.create",
+    "maintenance.meter-reading.update",
+    "maintenance.meter-reading.delete",
+    "maintenance.meter-reading.export",
+    "maintenance.plan.read",
+    "maintenance.plan.create",
+    "maintenance.plan.update",
+    "maintenance.plan.delete",
+    "maintenance.plan.pause",
+    "maintenance.plan.resume",
+    "maintenance.plan.export",
+    "maintenance.plan.run",
+    "maintenance.work-order.read",
+    "maintenance.work-order.create",
+    "maintenance.work-order.update",
+    "maintenance.work-order.delete",
+    "maintenance.work-order.schedule",
+    "maintenance.work-order.start",
+    "maintenance.work-order.wait",
+    "maintenance.work-order.resume",
+    "maintenance.work-order.complete",
+    "maintenance.work-order.verify",
+    "maintenance.work-order.cancel",
+    "maintenance.work-order.execute",
+    "maintenance.work-order.export",
+    "maintenance.work-order.report",
+    "maintenance.work-order.read-all",
+    "maintenance.request.read",
+    "maintenance.request.create",
+    "maintenance.request.update",
+    "maintenance.request.delete",
+    "maintenance.request.accept",
+    "maintenance.request.reject",
+    "maintenance.request.export",
+    "maintenance.request.report",
+    "maintenance.request.read-all"
+  ]
+}

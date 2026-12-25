@@ -157,6 +157,33 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
     ],
   },
   {
+    name: 'Bakım planlamacı',
+    description: 'Ekipman, bakım planı, arıza bildirimleri ve bütün bakım iş emirleri; parça için ürün ve stok.',
+    modules: ['maintenance'],
+    allow: [...COMMON, 'base.company.read', 'product.product.read', ...STOCK_READ, 'stock.production.post', 'manufacturing.workcenter.read', 'assets.asset.read', 'maintenance.*.*'],
+  },
+  {
+    name: 'Bakım teknisyeni',
+    description: 'Kendi ve ekibinin bakım iş emirlerini yürütür; arıza bildirir, sayaç okur, parça kullanır.',
+    modules: ['maintenance'],
+    allow: [
+      'base.master-data.read',
+      'base.company.read',
+      'product.product.read',
+      'stock.move.read',
+      'stock.production.post',
+      'maintenance.*.read',
+      'maintenance.request.create',
+      'maintenance.request.update',
+      'maintenance.meter-reading.create',
+      'maintenance.work-order.start',
+      'maintenance.work-order.wait',
+      'maintenance.work-order.resume',
+      'maintenance.work-order.complete',
+      'maintenance.work-order.execute',
+    ],
+  },
+  {
     name: 'Finans uzmanı',
     description: 'Fatura, tahsilat, ödeme, kasa ve banka; e-Belge gönderimi.',
     modules: ['finance'],
@@ -234,7 +261,7 @@ const BUSINESS_ROLES: readonly BusinessRole[] = [
   {
     name: 'Denetçi (salt okuma)',
     description: 'Bütün modüllerin kayıt ve raporlarını okur, değişiklik yapamaz.',
-    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing'],
+    modules: ['sales', 'purchase', 'stock', 'finance', 'accounting', 'crm', 'assets', 'hr', 'project', 'helpdesk', 'manufacturing', 'maintenance'],
     allow: ['*.*.read', '*.*.read-all', '*.*.report'],
   },
 ]

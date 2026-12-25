@@ -1,0 +1,43 @@
+{{-- Bakım · Bakım planları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bakım planları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni bakım planı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(canRun ? [{ caption: 'Plan', items: [{ text: 'Planları çalıştır', icon: 'ti ti-player-play', type: 'submit', form: 'run-form', attributes: { title: 'Günü ya da eşiği gelen planların iş emirlerini açar' } }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Bakım planları', breadcrumbs: [{ label: 'Bakım' }, { label: 'Bakım planları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(canRun)
+    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @end
+  @if(ran)
+    @!component('ui::components/alert', { variant: 'success', message: Number(ran) ? Number(ran) + ' iş emri açıldı.' : 'Günü gelen plan yok; iş emri açılmadı.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ad</th>
+        <th scope="col">Ekipman</th>
+        <th scope="col">Tetikleyici</th>
+        <th scope="col" class="ax-num">Aralık</th>
+        <th scope="col">Aralık birimi</th>
+        <th scope="col">Sonraki bakım tarihi</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-time', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni bakım planı" düğmesiyle açın.' })
+  @end
+@end

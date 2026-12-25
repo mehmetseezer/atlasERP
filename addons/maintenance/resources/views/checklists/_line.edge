@@ -1,0 +1,25 @@
+{{-- Kontrol listesi satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/input', { name: 'l' + i + '_question', value: l.question, size: 'sm', error: err('lines.' + i + '.question'), attributes: { 'aria-label': 'Kontrol' } })
+  </td>
+  <td>
+    @!component('ui::components/select', { name: 'l' + i + '_kind', value: l.kind, size: 'sm', error: err('lines.' + i + '.kind'), options: lines.options.kind, attributes: { 'aria-label': 'Yanıt türü' } })
+  </td>
+  <td>
+    <label class="ax-check"><input type="checkbox" name="l{{ i }}_mandatory" value="true" aria-label="Zorunlu" {{ l.mandatory === 'true' ? 'checked' : '' }} /></label>
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_unit', value: l.unit, size: 'sm', error: err('lines.' + i + '.unit'), attributes: { 'aria-label': 'Birim' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_minValue', value: l.minValue, size: 'sm', error: err('lines.' + i + '.minValue'), inputmode: 'decimal', attributes: { 'aria-label': 'En az' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_maxValue', value: l.maxValue, size: 'sm', error: err('lines.' + i + '.maxValue'), inputmode: 'decimal', attributes: { 'aria-label': 'En çok' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

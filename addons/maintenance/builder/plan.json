@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "name": "plan",
+  "plural": "plans",
+  "label": "Bakım planı",
+  "pluralLabel": "Bakım planları",
+  "icon": "ti ti-calendar-time",
+  "menu": "Planlar",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "equipmentId",
+      "type": "relation",
+      "required": true,
+      "label": "Ekipman",
+      "target": "equipment"
+    },
+    {
+      "name": "basis",
+      "type": "select",
+      "required": true,
+      "label": "Tetikleyici",
+      "default": "calendar",
+      "options": [
+        {
+          "value": "calendar",
+          "label": "Takvim"
+        },
+        {
+          "value": "meter",
+          "label": "Sayaç"
+        }
+      ]
+    },
+    {
+      "name": "intervalCount",
+      "type": "int",
+      "label": "Aralık",
+      "min": "1",
+      "max": "1000",
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "calendar"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "intervalUnit",
+      "type": "select",
+      "label": "Aralık birimi",
+      "default": "month",
+      "options": [
+        {
+          "value": "day",
+          "label": "Gün"
+        },
+        {
+          "value": "week",
+          "label": "Hafta"
+        },
+        {
+          "value": "month",
+          "label": "Ay"
+        },
+        {
+          "value": "year",
+          "label": "Yıl"
+        }
+      ],
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "calendar"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "nextDueOn",
+      "type": "date",
+      "label": "Sonraki bakım tarihi",
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "calendar"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "meterId",
+      "type": "relation",
+      "label": "Sayaç",
+      "target": "meter",
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "meter"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "meterInterval",
+      "type": "decimal",
+      "label": "Sayaç aralığı",
+      "min": "0.001",
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "meter"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "nextDueMeter",
+      "type": "decimal",
+      "label": "Sonraki eşik (toplam çalışma)",
+      "min": "0",
+      "showWhen": {
+        "field": "basis",
+        "values": [
+          "meter"
+        ]
+      }
+    },
+    {
+      "name": "checklistId",
+      "type": "relation",
+      "label": "Kontrol listesi",
+      "target": "checklist"
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Ekip",
+      "target": "team"
+    },
+    {
+      "name": "technicianId",
+      "type": "relation",
+      "label": "Teknisyen",
+      "target": "base.user"
+    },
+    {
+      "name": "priority",
+      "type": "select",
+      "required": true,
+      "label": "Öncelik",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "Düşük"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "high",
+          "label": "Yüksek"
+        },
+        {
+          "value": "urgent",
+          "label": "Acil"
+        }
+      ]
+    },
+    {
+      "name": "estimatedMinutes",
+      "type": "int",
+      "label": "Tahmini süre (dk)",
+      "min": "0",
+      "max": "100000"
+    },
+    {
+      "name": "stopsEquipment",
+      "type": "bool",
+      "label": "Bakımda ekipman durur",
+      "default": "true"
+    },
+    {
+      "name": "lastDoneOn",
+      "type": "date",
+      "label": "Son bakım",
+      "readOnly": true
+    },
+    {
+      "name": "lastDoneMeter",
+      "type": "decimal",
+      "label": "Son bakımda toplam çalışma",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Yapılacak iş"
+    }
+  ],
+  "states": [
+    {
+      "id": "active",
+      "label": "Etkin",
+      "tone": "success"
+    },
+    {
+      "id": "paused",
+      "label": "Durduruldu",
+      "editable": true,
+      "tone": "warning",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "pause",
+      "label": "Durdur",
+      "from": [
+        "active"
+      ],
+      "to": "paused"
+    },
+    {
+      "id": "resume",
+      "label": "Yeniden başlat",
+      "from": [
+        "paused"
+      ],
+      "to": "active"
+    }
+  ],
+  "lines": {
+    "label": "Gerekli parçalar",
+    "fields": [
+      {
+        "name": "variantId",
+        "type": "text",
+        "label": "Stok ürünü"
+      },
+      {
+        "name": "partName",
+        "type": "text",
+        "label": "Parça"
+      },
+      {
+        "name": "qty",
+        "type": "decimal",
+        "required": true,
+        "label": "Miktar",
+        "default": "1",
+        "min": "0.001"
+      }
+    ]
+  },
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "maintenance.equipment-panel",
+      "input": "equipmentId",
+      "field": "equipmentId",
+      "title": "Bakım planları"
+    }
+  ],
+  "export": true,
+  "timeline": true
+}

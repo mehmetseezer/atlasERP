@@ -1,0 +1,192 @@
+{{-- Bakım · İş emrinin kontrol listesi, parça ve işçilik bölümleri --}}
+@if(execution.checks.length)
+  @component('ui::components/accordion', { title: 'Kontrol listesi', open: true, summary: execution.checksOpen ? [{ label: 'Bekleyen zorunlu', value: String(execution.checksOpen) }] : [] })
+    <form id="checks-form" method="POST" action="{{ execution.links.checks }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col" class="ax-num">#</th>
+          <th scope="col">Madde</th>
+          <th scope="col">Beklenen</th>
+          <th scope="col" style="min-width: 160px">Cevap</th>
+          <th scope="col" style="min-width: 160px">Not</th>
+          <th scope="col">Sonuç</th>
+        @end
+        @each(c in execution.checks)
+          <tr data-testid="check-{{ c.sequence }}">
+            <td class="ax-num">{{ c.sequence }}</td>
+            <td>{{ c.question }}{{ c.mandatory ? ' *' : '' }}</td>
+            <td>{{ c.limits }}</td>
+            <td>
+              @if(!execution.working)
+                {{ c.answerText }}
+              @elseif(c.kind === 'yes_no')
+                @!component('ui::components/select', { name: 'answer_' + c.id, value: c.answer, size: 'sm', options: [{ value: 'yes', label: 'Uygun' }, { value: 'no', label: 'Uygun değil' }], attributes: { 'aria-label': c.question } })
+              @else
+                @!component('ui::components/input', { name: 'answer_' + c.id, value: c.answer, size: 'sm', ...(c.kind === 'measure' ? { inputmode: 'decimal' } : {}), attributes: { 'aria-label': c.question } })
+              @end
+            </td>
+            <td>
+              @if(execution.working)
+                @!component('ui::components/input', { name: 'note_' + c.id, value: c.note, size: 'sm', attributes: { 'aria-label': c.question + ' notu' } })
+              @else
+                {{ c.note }}
+              @end
+            </td>
+            <td>
+              @!component('ui::components/badge', c.badge)
+            </td>
+          </tr>
+        @end
+      @end
+    </form>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px">
+      @if(execution.working)
+        @!component('ui::components/button', { type: 'submit', icon: 'ti ti-device-floppy', text: 'Cevapları kaydet', attributes: { form: 'checks-form' } })
+      @end
+      @if(execution.failed && execution.canFollowUp)
+        <form method="POST" action="{{ execution.links.followUp }}" data-turbo="false">
+          {{ csrfField() }}
+          @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-alert-triangle', text: 'Bulgular için iş emri aç' })
+        </form>
+      @end
+      @if(execution.followUp)
+        <span>Bulgular için açılan iş emri: <a href="{{ execution.followUp.href }}">{{ execution.followUp.number }}</a></span>
+      @end
+    </div>
+  @end
+@end
+
+@component('ui::components/accordion', { title: 'Parçalar', open: true })
+  @if(execution.parts.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Parça</th>
+        <th scope="col" class="ax-num">Gereken</th>
+        <th scope="col" class="ax-num">Kullanılan</th>
+        <th scope="col" class="ax-num">Maliyet</th>
+        <th scope="col">Stok hareketi</th>
+        @if(execution.canAddPart)
+          <th scope="col">İşlem</th>
+        @end
+      @end
+      @each(p in execution.parts)
+        <tr>
+          <td>{{ p.partName }}</td>
+          <td class="ax-num">{{ p.planned }}</td>
+          <td class="ax-num">{{ p.issued }}</td>
+          <td class="ax-num">{{ p.cost }}</td>
+          <td>{{ p.transferNo }}</td>
+          @if(execution.canAddPart)
+            <td style="white-space: nowrap">
+              <form method="POST" action="{{ execution.links.parts }}" data-turbo="false" style="display: flex; gap: 6px; align-items: center">
+                {{ csrfField() }}
+                <input type="hidden" name="partId" value="{{ p.id }}" />
+                @if(execution.working)
+                  <input class="ax-input ax-input--sm" name="qty" value="{{ p.rest }}" placeholder="Miktar" inputmode="decimal" aria-label="{{ p.partName }} miktar" style="width: 80px" />
+                  @if(p.variantId)
+                    <select class="ax-input ax-input--sm" name="warehouseId" aria-label="{{ p.partName }} depo" style="width: 150px">
+                      @if(execution.warehouses.length !== 1)
+                        <option value="">Depo seçin</option>
+                      @end
+                      @each(w in execution.warehouses)
+                        <option value="{{ w.value }}" {{ w.value === p.warehouseId ? 'selected' : '' }}>{{ w.label }}</option>
+                      @end
+                    </select>
+                  @else
+                    <input class="ax-input ax-input--sm" name="unitCost" placeholder="Birim maliyet" inputmode="decimal" aria-label="{{ p.partName }} birim maliyet" style="width: 110px" />
+                  @end
+                  @!component('ui::components/button', { type: 'submit', size: 'sm', text: 'Kullan', attributes: { name: 'action', value: 'issue' } })
+                  @if(p.used)
+                    @if(p.variantId)
+                      <input class="ax-input ax-input--sm" name="lot" placeholder="İade lotu" aria-label="{{ p.partName }} iade lotu" title="Yalnızca lot ya da seri takipli üründe" style="width: 90px" />
+                    @end
+                    @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'secondary', text: 'İade et', attributes: { name: 'action', value: 'return' } })
+                  @end
+                @end
+                @if(!p.used)
+                  @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'subtle', icon: 'ti ti-trash', attributes: { name: 'action', value: 'remove', 'aria-label': p.partName + ' satırını sil', title: 'Satırı sil' } })
+                @end
+              </form>
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Parça yok.</p>
+  @end
+  @if(execution.canAddPart)
+    <form method="POST" action="{{ execution.links.parts }}" data-turbo="false" style="margin-top: 12px">
+      {{ csrfField() }}
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Parça ekle' })
+          @if(execution.products)
+            @!component('ui::components/select', { name: 'variantId', label: 'Stok ürünü', value: '', options: execution.products, searchable: true, hint: 'Kullanılınca seçilen depodan düşer.' })
+          @end
+          @!component('ui::components/input', { name: 'partName', label: execution.products ? 'Stok dışı parça' : 'Parça', value: '' })
+          @!component('ui::components/input', { name: 'qty', id: 'new-part-qty', label: 'Miktar', value: '1', inputmode: 'decimal' })
+          <div>
+            @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-plus', text: 'Parça ekle', attributes: { name: 'action', value: 'add' } })
+          </div>
+        @end
+      </div>
+    </form>
+    @if(execution.planning && execution.parts.length)
+      <p class="ax-muted" style="margin: 12px 0 0">Parçalar iş emri başlatılınca kullanılır.</p>
+    @end
+  @end
+@end
+
+@if(execution.labor.length || execution.working)
+  @component('ui::components/accordion', { title: 'İşçilik', open: true })
+    @if(execution.labor.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Tarih</th>
+          <th scope="col">Kişi</th>
+          <th scope="col" class="ax-num">Süre</th>
+          <th scope="col" class="ax-num">Maliyet</th>
+          <th scope="col">Not</th>
+          @if(execution.working)
+            <th scope="col"><span class="sr-only">İşlemler</span></th>
+          @end
+        @end
+        @each(l in execution.labor)
+          <tr>
+            <td>{{ l.date }}</td>
+            <td>{{ l.person }}</td>
+            <td class="ax-num">{{ l.time }}</td>
+            <td class="ax-num">{{ l.cost }}</td>
+            <td>{{ l.note }}</td>
+            @if(execution.working)
+              <td style="text-align: right">
+                <form method="POST" action="{{ execution.links.labor }}" data-turbo="false">
+                  {{ csrfField() }}
+                  <input type="hidden" name="laborId" value="{{ l.id }}" />
+                  @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'subtle', icon: 'ti ti-trash', attributes: { name: 'action', value: 'remove', 'aria-label': 'İşçiliği sil', title: 'İşçiliği sil' } })
+                </form>
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+    @if(execution.working)
+      <form method="POST" action="{{ execution.links.labor }}" data-turbo="false" style="margin-top: 12px">
+        {{ csrfField() }}
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'İşçilik ekle' })
+            @!component('ui::components/select', { name: 'userId', id: 'labor-user', label: 'Kişi', value: execution.me, options: options.technicianId, searchable: true })
+            @!component('ui::components/datepicker', { name: 'workedOn', label: 'Tarih', value: execution.today })
+            @!component('ui::components/input', { name: 'minutes', label: 'Süre (dk)', value: '', type: 'number', step: '1', min: '1', max: '1440' })
+            @!component('ui::components/input', { name: 'note', id: 'labor-note', label: 'Not', value: '' })
+            <div>
+              @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-plus', text: 'İşçilik ekle' })
+            </div>
+          @end
+        </div>
+      </form>
+    @end
+  @end
+@end

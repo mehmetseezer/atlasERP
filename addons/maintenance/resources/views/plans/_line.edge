@@ -1,0 +1,21 @@
+{{-- Bakım planı satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  @if(lines.options.variantId)
+    <td>
+      @!component('ui::components/select', { name: 'l' + i + '_variantId', value: l.variantId, size: 'sm', error: err('lines.' + i + '.variantId'), options: lines.options.variantId, searchable: true })
+    </td>
+  @end
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @if(!lines.options.variantId)
+      <input type="hidden" name="l{{ i }}_variantId" value="{{ l.variantId }}" />
+    @end
+    @!component('ui::components/input', { name: 'l' + i + '_partName', value: l.partName, size: 'sm', error: err('lines.' + i + '.partName'), attributes: { 'aria-label': 'Parça' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_qty', value: l.qty, size: 'sm', error: err('lines.' + i + '.qty'), inputmode: 'decimal', attributes: { 'aria-label': 'Miktar' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

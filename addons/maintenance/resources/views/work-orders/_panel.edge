@@ -1,0 +1,19 @@
+{{-- Bakım · Bakım iş emirleri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">İş emri no</th>
+    <th scope="col">Konu</th>
+    <th scope="col">Tür</th>
+    <th scope="col">Öncelik</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/maintenance/work-orders/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

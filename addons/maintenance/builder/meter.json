@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "meter",
+  "plural": "meters",
+  "label": "Sayaç",
+  "pluralLabel": "Sayaçlar",
+  "icon": "ti ti-gauge",
+  "menu": "Ekipman",
+  "fields": [
+    {
+      "name": "equipmentId",
+      "type": "relation",
+      "required": true,
+      "label": "Ekipman",
+      "target": "equipment"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad",
+      "default": "Çalışma saati"
+    },
+    {
+      "name": "unit",
+      "type": "select",
+      "required": true,
+      "label": "Birim",
+      "default": "hour",
+      "options": [
+        {
+          "value": "hour",
+          "label": "Saat"
+        },
+        {
+          "value": "km",
+          "label": "Kilometre"
+        },
+        {
+          "value": "piece",
+          "label": "Adet"
+        },
+        {
+          "value": "cycle",
+          "label": "Çevrim"
+        }
+      ]
+    },
+    {
+      "name": "currentValue",
+      "type": "decimal",
+      "label": "Son gösterge",
+      "readOnly": true
+    },
+    {
+      "name": "totalValue",
+      "type": "decimal",
+      "label": "Toplam çalışma",
+      "readOnly": true
+    },
+    {
+      "name": "lastReadOn",
+      "type": "date",
+      "label": "Son okuma",
+      "readOnly": true
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "panelSlot": true,
+  "panels": [
+    {
+      "slot": "maintenance.equipment-panel",
+      "input": "equipmentId",
+      "field": "equipmentId",
+      "title": "Sayaçlar"
+    }
+  ],
+  "export": true
+}

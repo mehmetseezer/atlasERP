@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "name": "failure-code",
+  "plural": "failure-codes",
+  "label": "Arıza kodu",
+  "pluralLabel": "Arıza kodları",
+  "icon": "ti ti-tag",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "category",
+      "type": "select",
+      "required": true,
+      "label": "Sınıf",
+      "default": "mechanical",
+      "options": [
+        {
+          "value": "mechanical",
+          "label": "Mekanik"
+        },
+        {
+          "value": "electrical",
+          "label": "Elektrik"
+        },
+        {
+          "value": "hydraulic",
+          "label": "Hidrolik ve pnömatik"
+        },
+        {
+          "value": "software",
+          "label": "Yazılım ve kontrol"
+        },
+        {
+          "value": "operator",
+          "label": "Kullanım"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "RULMAN",
+      "name": "Rulman arızası",
+      "category": "mechanical",
+      "active": "true"
+    },
+    {
+      "code": "KAYIS",
+      "name": "Kayış ya da zincir kopması",
+      "category": "mechanical",
+      "active": "true"
+    },
+    {
+      "code": "YAG",
+      "name": "Yağ kaçağı",
+      "category": "mechanical",
+      "active": "true"
+    },
+    {
+      "code": "MOTOR",
+      "name": "Motor arızası",
+      "category": "electrical",
+      "active": "true"
+    },
+    {
+      "code": "SENSOR",
+      "name": "Sensör arızası",
+      "category": "electrical",
+      "active": "true"
+    },
+    {
+      "code": "PANO",
+      "name": "Elektrik panosu arızası",
+      "category": "electrical",
+      "active": "true"
+    },
+    {
+      "code": "HAVA",
+      "name": "Hava ya da hidrolik kaçağı",
+      "category": "hydraulic",
+      "active": "true"
+    },
+    {
+      "code": "PLC",
+      "name": "Kontrol sistemi hatası",
+      "category": "software",
+      "active": "true"
+    },
+    {
+      "code": "KULLANIM",
+      "name": "Hatalı kullanım",
+      "category": "operator",
+      "active": "true"
+    }
+  ]
+}

@@ -28,5 +28,8 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0021](0021-cek-ve-senet-bordro-modeli.md) | Çek ve senet bordro modeli | Öneri |
 | [0023](0023-builder-erisim-kurallari-ve-toplu-islem.md) | Builder'da ekip görünürlüğü, izne bağlı alan ve toplu işlem | Öneri |
 | [0024](0024-kayda-bagli-yazisma.md) | Kayda bağlı yazışma platform servisidir | Öneri |
+| [0025](0025-ekipman-durusu-ve-is-merkezi.md) | Ekipman duruşu ve iş merkeziyle eşleme | Öneri |
+| [0026](0026-bakim-planinin-hedefi.md) | Bakım planının hedefi ve iş emri açması | Öneri |
+| [0027](0027-bakim-parcasinin-stoktan-cikisi.md) | Bakım parçasının stoktan çıkışı | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

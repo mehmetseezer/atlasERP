@@ -1,0 +1,20 @@
+{
+  "name": "@atlas/addon-maintenance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ekipman, bakım planı, sayaç, arıza bildirimi ve bakım iş emri",
+  "exports": {
+    ".": "./index.ts",
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "@atlas/addon-assets": "*",
+    "@atlas/addon-base": "*",
+    "@atlas/addon-manufacturing": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-stock": "*",
+    "@atlas/kernel": "*",
+    "@atlas/sdk": "*"
+  }
+}

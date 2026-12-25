@@ -1,0 +1,99 @@
+{{-- Bakım · Bakım iş emri kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Bakım iş emri' : 'Yeni bakım iş emri', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Bakım' }, { label: 'Bakım iş emirleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('maintenance::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Bakım iş emri' })
+          @!component('ui::components/input', { name: 'number', label: 'İş emri no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'equipmentId', label: 'Ekipman', value: values.equipmentId, error: err('equipmentId'), required: true, options: options.equipmentId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, error: err('type'), required: true, options: options.type, disabled: !editable })
+          @!component('ui::components/select', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), required: true, options: options.priority, disabled: !editable })
+          @!component('ui::components/select', { name: 'failureCodeId', label: 'Arıza kodu', value: values.failureCodeId, error: err('failureCodeId'), options: options.failureCodeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'teamId', label: 'Ekip', value: values.teamId, error: err('teamId'), options: options.teamId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'technicianId', label: 'Teknisyen', value: values.technicianId, error: err('technicianId'), options: options.technicianId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'plannedStart', label: 'Planlanan başlangıç', value: values.plannedStart, error: err('plannedStart'), disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'plannedEnd', label: 'Planlanan bitiş', value: values.plannedEnd, error: err('plannedEnd'), disabled: !editable })
+          @!component('ui::components/input', { name: 'estimatedMinutes', label: 'Tahmini süre (dk)', value: values.estimatedMinutes, error: err('estimatedMinutes'), hint: 'En az 0, en çok 100000', type: 'number', step: '1', min: '0', max: '100000', readonly: !editable })
+          @!component('ui::components/select', { name: 'checklistId', label: 'Kontrol listesi', value: values.checklistId, error: err('checklistId'), options: options.checklistId, searchable: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'stopsEquipment', value: 'true', checked: values.stopsEquipment === 'true', label: 'Ekipman durur', description: 'Başlatınca ekipman arızalı ya da bakımda olur, tamamlayınca çalışır.', disabled: !editable })
+        @end
+        @if(record)
+          @component('ui::components/field_group', { title: 'Gerçekleşen' })
+            @!component('ui::components/input', { name: '', id: 'planId', label: 'Bakım planı', value: system.planId, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'dueOn', label: 'Hedef tarih', value: system.dueOn, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'sourceId', label: 'Kaynak iş emri', value: system.sourceId, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'actualStart', label: 'Gerçekleşen başlangıç', value: system.actualStart, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'actualEnd', label: 'Gerçekleşen bitiş', value: system.actualEnd, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'downtimeMinutes', label: 'Duruş', value: system.downtimeMinutes, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'laborMinutes', label: 'İşçilik', value: system.laborMinutes, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'laborCost', label: 'İşçilik maliyeti', value: system.laborCost, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'partsCost', label: 'Parça maliyeti', value: system.partsCost, readonly: true })
+            @!component('ui::components/input', { name: '', id: 'rootCause', label: 'Kök neden', value: system.rootCause, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'description', label: 'Yapılacak iş', value: values.description, error: err('description'), rows: 3, readonly: !editable })
+          @!component('ui::components/textarea', { name: '', id: 'resolution', label: 'Yapılan iş', value: system.resolution, rows: 3, readonly: true })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  {{-- asked tanımından önce: edge, @if içindeki @let adını sonraki @include'a da geçirir --}}
+  @if(execution)
+    @include('maintenance::work-orders/_execution')
+  @end
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'complete' && !a.disabled))
+      <div x-data="{ ask_complete: {{ asking && asking.id === 'complete' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_complete', title: 'Tamamla', mode: 'dialog' })
+          <form id="act-complete" class="ax-form-group" method="POST" action="{{ links.act('complete') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/textarea', { id: 'ask-complete-resolution', name: 'resolution', label: 'Yapılan iş', hint: 'Düzeltici iş emrinde zorunlu.', value: asked('complete', 'resolution'), error: askError('complete', 'resolution'), rows: 3 })
+            @!component('ui::components/input', { id: 'ask-complete-rootCause', name: 'rootCause', label: 'Kök neden', value: asked('complete', 'rootCause'), error: askError('complete', 'rootCause') })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_complete = false' } })
+            @!component('ui::components/button', { text: 'Tamamla', variant: 'primary', type: 'submit', attributes: { form: 'act-complete' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

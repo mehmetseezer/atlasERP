@@ -1,0 +1,10 @@
+{{-- Bakım ekibi satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/select', { name: 'l' + i + '_userId', value: l.userId, size: 'sm', error: err('lines.' + i + '.userId'), options: lines.options.userId, searchable: true })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

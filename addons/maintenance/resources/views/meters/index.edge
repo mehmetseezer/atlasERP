@@ -1,0 +1,32 @@
+{{-- Bakım · Sayaçlar (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Sayaçlar', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni sayaç', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Sayaçlar', breadcrumbs: [{ label: 'Bakım' }, { label: 'Sayaçlar' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ekipman</th>
+        <th scope="col">Ad</th>
+        <th scope="col">Birim</th>
+        <th scope="col" class="ax-num">Son gösterge</th>
+        <th scope="col" class="ax-num">Toplam çalışma</th>
+        <th scope="col">Son okuma</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-gauge', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni sayaç" düğmesiyle açın.' })
+  @end
+@end

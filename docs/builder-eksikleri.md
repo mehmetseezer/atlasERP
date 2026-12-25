@@ -291,3 +291,42 @@ ve siparişe üretim elle yazıldı.
 - Planlama tahtasında sonlu kapasite: aşım gösterilir, iş otomatik kaydırılmaz.
 - İhtiyaç planlamasında çalışma takvimi, kapasite ve depolar arası transfer önerisi.
 - Üretim değerleme kayıtlarının muhasebe fişine dönüşmesi.
+
+---
+
+# Bakım (maintenance)
+
+Modül Kitapçığı 27'nin MVP'si ile v1.1'den sayaç planı, iş merkezi eşlemesi, MTBF/MTTR ve bakım takvimi. On kayıt türü builder ile
+üretildi; tanımlar `addons/maintenance/builder/` içindedir. Kararlar: ADR-0025, 0026, 0027.
+
+## Builder'da eksik çıkanlar
+
+- İsteğe bağlı modüle bağlantı alanı kurulamıyor. İş merkezi, sabit kıymet ve parça ürünü metin alanı olarak üretildi; seçim
+  listesi ve "kurulu değilse gizle" kuralı elle yazıldı (`presentation/http/outside.ts`).
+- Metin alanı olmayan kayıtta başlık, ilk metin alanından alınıyor: bildirimde "Ret nedeni", okumada "Not" başlık oluyordu.
+- Yalnızca sistemin doldurduğu alanlar yeni kayıt formunda da boş görünüyor.
+- Satırlı kayıtta kullanılmayan bir içe aktarma (`ValidationError`) üretiliyor; lint hata veriyor.
+- Soru soran geçişi olan formda `asked` adı `@if` içinde tanımlanıyor; sonrasına `@include` konursa sayfa açılmıyor.
+
+## Elle yazılan iş kuralları
+
+- Hesaplar: `domain/` (sonraki hedef, sayaç toplamı, kontrol sonucu, maliyet, göstergeler).
+- Durum ve duruş: `application/equipment-status.ts`. İş merkezi eşlemesi: `application/workcenter-sync.ts`.
+- Planların çalışması: `application/planning.ts`. İş emri açma ve adımları: `application/work-order-open.ts`, `work-order-flow.ts`.
+- Kontrol, parça, işçilik ve bulgular için iş emri: `application/work-order-execution.ts`, `work-order-check.ts`.
+- Kimin neyi gördüğü: `application/access.ts`.
+
+## Bilinmesi gerekenler
+
+- Teknisyen kendi, ekibinin ve kimseye atanmamış iş emirlerini görür; tümü için `maintenance.work-order.read-all` gerekir.
+- Kritikliği A olan ekipmanın bildirimi acil olur ve durduğunda ekip şefine bildirim gider.
+- MTBF 7 gün 24 saat üzerinden hesaplanır; vardiya dikkate alınmaz.
+- D365 Asset Management'tan alınanlar: hedefin bitişten ya da plan tarihinden sayılması, sayaç değişiminde toplamın sürmesi,
+  duruşun ayrı kayıt olması.
+
+## Henüz olmayanlar
+
+- Kestirimci bakım (sensör verisi), teknisyen kapasite planlaması, ileri tarihli bakım çizelgesi.
+- Hazır İSG kontrol listeleri. Yasal periyotlar doğrulanmadığı için şablon konmadı.
+- Parça rezervasyonu ve eksik parçanın satın alma önerisine dönüşmesi.
+- Bakım maliyetinin muhasebe fişi.

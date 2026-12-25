@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "label": "Bakım ayarları",
+  "fields": [
+    {
+      "name": "leadDays",
+      "type": "int",
+      "required": true,
+      "label": "Planlı iş emri kaç gün önce açılır",
+      "default": "7",
+      "min": "0",
+      "max": "365"
+    },
+    {
+      "name": "dueBasis",
+      "type": "select",
+      "required": true,
+      "label": "Sonraki bakım tarihi",
+      "default": "completion",
+      "options": [
+        {
+          "value": "completion",
+          "label": "Son bakımın bitişinden"
+        },
+        {
+          "value": "plan",
+          "label": "Plan tarihinden"
+        }
+      ]
+    },
+    {
+      "name": "verifyStep",
+      "type": "bool",
+      "label": "Tamamlanan iş emri doğrulansın",
+      "default": "false"
+    },
+    {
+      "name": "hourlyCost",
+      "type": "money",
+      "required": true,
+      "label": "Varsayılan teknisyen saat maliyeti",
+      "default": "0",
+      "min": "0"
+    }
+  ]
+}

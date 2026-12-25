@@ -1,0 +1,72 @@
+{{-- Bakım · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Bakım', active: true }], groups: report ? [{ caption: 'Bildirim', items: [{ text: 'Arıza bildir', icon: 'ti ti-alert-triangle', href: report, variant: 'primary' }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Bakım', breadcrumbs: [{ label: 'Bakım' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
+        @end
+      </section>
+      @if(mine.length)
+        <section>
+          <h2 class="ax-ws__title">İş emirlerim</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">İş emri</th>
+              <th scope="col">Konu</th>
+              <th scope="col">Ekipman</th>
+              <th scope="col">Öncelik</th>
+              <th scope="col">Durum</th>
+              <th scope="col">Tarih</th>
+            @end
+            @each(o in mine)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ o.href }}">{{ o.number }}</a></td>
+                <td>{{ o.subject }}</td>
+                <td>{{ o.equipment }}</td>
+                <td>{{ o.priority }}</td>
+                <td>{{ o.status }}</td>
+                <td style="white-space: nowrap">
+                  @if(o.late)
+                    @!component('ui::components/badge', { text: o.date + ' gecikti', variant: 'danger' })
+                  @else
+                    {{ o.date }}
+                  @end
+                </td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+      @if(stopped.length)
+        <section>
+          <h2 class="ax-ws__title">Arızalı ekipman</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Ekipman</th>
+              <th scope="col">Neden</th>
+            @end
+            @each(e in stopped)
+              <tr>
+                <td><a href="{{ e.href }}">{{ e.name }}</a></td>
+                <td>{{ e.reason }}</td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

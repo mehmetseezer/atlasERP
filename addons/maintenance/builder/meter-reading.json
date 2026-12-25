@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "name": "meter-reading",
+  "plural": "meter-readings",
+  "label": "Sayaç okuması",
+  "pluralLabel": "Sayaç okumaları",
+  "icon": "ti ti-history",
+  "menu": "Ekipman",
+  "fields": [
+    {
+      "name": "meterId",
+      "type": "relation",
+      "required": true,
+      "label": "Sayaç",
+      "target": "meter"
+    },
+    {
+      "name": "readOn",
+      "type": "date",
+      "required": true,
+      "label": "Okuma tarihi",
+      "default": "today"
+    },
+    {
+      "name": "value",
+      "type": "decimal",
+      "required": true,
+      "label": "Gösterge",
+      "min": "0"
+    },
+    {
+      "name": "replaced",
+      "type": "bool",
+      "label": "Sayaç değişti ya da sıfırlandı",
+      "default": "false"
+    },
+    {
+      "name": "totalAfter",
+      "type": "decimal",
+      "label": "Toplam çalışma",
+      "readOnly": true
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "maintenance.meter-panel",
+      "input": "meterId",
+      "field": "meterId",
+      "title": "Okumalar"
+    }
+  ],
+  "export": true
+}

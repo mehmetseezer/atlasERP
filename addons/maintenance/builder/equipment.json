@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "name": "equipment",
+  "plural": "equipment-list",
+  "label": "Ekipman",
+  "pluralLabel": "Ekipmanlar",
+  "icon": "ti ti-tool",
+  "menu": "Ekipman",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "label": "Tür",
+      "target": "equipment-type"
+    },
+    {
+      "name": "parentId",
+      "type": "relation",
+      "label": "Üst ekipman",
+      "target": "equipment"
+    },
+    {
+      "name": "location",
+      "type": "text",
+      "label": "Yer"
+    },
+    {
+      "name": "criticality",
+      "type": "select",
+      "required": true,
+      "label": "Kritiklik",
+      "default": "B",
+      "options": [
+        {
+          "value": "A",
+          "label": "A · Kritik"
+        },
+        {
+          "value": "B",
+          "label": "B · Önemli"
+        },
+        {
+          "value": "C",
+          "label": "C · Düşük"
+        }
+      ]
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Sorumlu ekip",
+      "target": "team"
+    },
+    {
+      "name": "workcenterId",
+      "type": "text",
+      "label": "İş merkezi"
+    },
+    {
+      "name": "assetId",
+      "type": "text",
+      "label": "Sabit kıymet"
+    },
+    {
+      "name": "manufacturer",
+      "type": "text",
+      "label": "Üretici"
+    },
+    {
+      "name": "model",
+      "type": "text",
+      "label": "Model"
+    },
+    {
+      "name": "serialNo",
+      "type": "text",
+      "label": "Seri no"
+    },
+    {
+      "name": "commissionedOn",
+      "type": "date",
+      "label": "Devreye alma"
+    },
+    {
+      "name": "warrantyUntil",
+      "type": "date",
+      "label": "Garanti bitişi"
+    },
+    {
+      "name": "downReason",
+      "type": "text",
+      "label": "Duruş nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "operational",
+      "label": "Çalışıyor",
+      "tone": "success"
+    },
+    {
+      "id": "down",
+      "label": "Arızalı",
+      "editable": true,
+      "tone": "danger",
+      "aside": true
+    },
+    {
+      "id": "in_maintenance",
+      "label": "Bakımda",
+      "editable": true,
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "retired",
+      "label": "Kullanım dışı",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "down",
+      "label": "Arızalı işaretle",
+      "from": [
+        "operational"
+      ],
+      "to": "down",
+      "ask": [
+        {
+          "field": "downReason",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "maintain",
+      "label": "Bakıma al",
+      "from": [
+        "operational",
+        "down"
+      ],
+      "to": "in_maintenance"
+    },
+    {
+      "id": "up",
+      "label": "Yeniden çalıştır",
+      "from": [
+        "down",
+        "in_maintenance"
+      ],
+      "to": "operational"
+    },
+    {
+      "id": "retire",
+      "label": "Kullanımdan kaldır",
+      "from": [
+        "operational",
+        "down"
+      ],
+      "to": "retired"
+    },
+    {
+      "id": "restore",
+      "label": "Yeniden devreye al",
+      "from": [
+        "retired"
+      ],
+      "to": "operational"
+    }
+  ],
+  "panelSlot": true,
+  "export": true,
+  "publishes": [
+    {
+      "event": "equipment-down",
+      "on": "down",
+      "fields": [
+        "code",
+        "criticality",
+        "downReason"
+      ]
+    },
+    {
+      "event": "equipment-up",
+      "on": "up",
+      "fields": [
+        "code"
+      ]
+    }
+  ],
+  "timeline": true,
+  "customFields": true
+}
