@@ -75,14 +75,14 @@ export function paymentLedger(direction: PaymentDirection, amountLocal: string, 
   return credit ? { debit: '0.00', credit: amountLocal } : { debit: amountLocal, credit: '0.00' }
 }
 
-/** Yöntem hesaptan türetilir: kasa nakit; POS hesabı yalnızca tahsilat, kredi kartı yalnızca ödeme alır. */
+/** Yöntem hesaptan türetilir: kasa nakit; POS hesabı tahsilat ve müşteriye kart iadesi, kredi kartı yalnızca ödeme alır. */
 export function methodOf(
   account: { readonly kind: 'cashbox' } | { readonly kind: 'bank'; readonly type: BankAccountType },
   direction: PaymentDirection
 ): PaymentMethod | undefined {
   if (account.kind === 'cashbox') return 'cash'
   if (account.type === 'current') return 'bank'
-  if (account.type === 'pos') return direction === 'in' ? 'credit_card' : undefined
+  if (account.type === 'pos') return 'credit_card'
   if (account.type === 'credit_card') return direction === 'out' ? 'credit_card' : undefined
   return undefined
 }

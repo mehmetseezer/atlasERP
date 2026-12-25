@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "name": "cashier",
+  "plural": "cashiers",
+  "label": "Kasiyer yetkisi",
+  "pluralLabel": "Kasiyer yetkileri",
+  "icon": "ti ti-user-check",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "storeId",
+      "type": "relation",
+      "required": true,
+      "label": "Mağaza",
+      "target": "store"
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "required": true,
+      "label": "Kullanıcı",
+      "target": "base.user"
+    },
+    {
+      "name": "role",
+      "type": "select",
+      "required": true,
+      "label": "Yetki",
+      "default": "cashier",
+      "options": [
+        {
+          "value": "cashier",
+          "label": "Kasiyer"
+        },
+        {
+          "value": "manager",
+          "label": "Yönetici (PIN ile onaylar)"
+        }
+      ]
+    },
+    {
+      "name": "discountLimit",
+      "type": "decimal",
+      "label": "İskonto sınırı (%)",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "hasPin",
+      "type": "bool",
+      "label": "PIN tanımlı",
+      "readOnly": true
+    }
+  ],
+  "panels": [
+    {
+      "slot": "pos.store-panel",
+      "input": "storeId",
+      "field": "storeId",
+      "title": "Kasiyerler"
+    }
+  ]
+}

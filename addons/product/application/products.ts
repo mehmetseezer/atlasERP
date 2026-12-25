@@ -175,7 +175,7 @@ const toSummary = (r: TemplateRow, variantCount: number): ProductSummaryDto => (
   isActive: r.is_active === 1,
 })
 
-const variantName = (t: Pick<TemplateRow, 'name'>, v: Pick<VariantRow, 'name_suffix'>) =>
+export const variantName = (t: Pick<TemplateRow, 'name'>, v: Pick<VariantRow, 'name_suffix'>) =>
   v.name_suffix ? `${t.name} (${v.name_suffix})` : t.name
 
 function toVariant(t: TemplateRow, v: VariantRow, primary: string | null): VariantDto {

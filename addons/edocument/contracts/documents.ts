@@ -19,7 +19,7 @@ export type DocumentStatusDto =
 
 export type DocumentActionDto = 'send' | 'resend' | 'retry-cancel' | 'confirm-portal'
 
-/** Kaynak belge: finans faturası `{ module: 'finance', type: 'invoice', id }` */
+/** Kaynak belge: finans faturası `{ module: 'finance', type: 'invoice', id }` ya da perakende satış fişi */
 export interface DocumentSourceDto {
   readonly module: string
   readonly type: string
@@ -32,7 +32,7 @@ export interface EDocumentDto {
   readonly profile: DocumentProfileDto
   readonly invoiceType: UblInvoiceTypeDto
   readonly source: DocumentSourceDto
-  /** Finansta fatura türü: `sale` ya da `purchase_return` */
+  /** Finansta fatura türü: `sale` ya da `purchase_return`; finans faturası olmayan perakende satışta `retail` */
   readonly sourceKind: string
   readonly documentNo: string
   /** ETTN */

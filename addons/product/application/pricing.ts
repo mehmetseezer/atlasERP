@@ -69,7 +69,7 @@ export const INTERNAL_BARCODE_SEQUENCE = {
   label: 'İç barkod',
 } as const
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
+export const DATE = /^\d{4}-\d{2}-\d{2}$/
 const CODE = /^[A-Z0-9][A-Z0-9._-]{0,29}$/
 const APPLIES: readonly AppliesToDto[] = ['all', 'category', 'template', 'variant']
 const OTV: readonly OtvListDto[] = ['', 'I', 'II', 'III', 'IV']
@@ -326,7 +326,7 @@ async function taxIdsOf(deps: ProductDeps, t: TemplateRow, field: 'sale_tax_ids'
   return group ? idList(group[field]) : []
 }
 
-function unavailable(t: TemplateRow, v: VariantRow): string {
+export function unavailable(t: TemplateRow, v: VariantRow): string {
   if (t.is_active !== 1 || v.is_active !== 1) return 'Ürün pasif.'
   if (t.lifecycle === 'draft' || t.lifecycle === 'obsolete')
     return `Ürün ${LIFECYCLE_TEXT[t.lifecycle]}; yeni belgede seçilemez.`

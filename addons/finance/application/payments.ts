@@ -266,7 +266,7 @@ async function resolve(deps: FinanceDeps, ctx: Ctx, direction: PaymentDirection,
       message:
         direction === 'in'
           ? 'tahsilat kredi kartı veya kredi hesabına yazılamaz'
-          : 'ödeme POS veya kredi hesabından yapılamaz',
+          : 'ödeme kredi hesabından yapılamaz',
     })
   else if (input.method && input.method !== method)
     issues.push({ path: 'method', message: 'ödeme yöntemi seçilen hesapla uyuşmuyor' })
@@ -426,6 +426,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
     date: r.date,
     cashboxId: r.cashbox_id,
     bankAccountId: r.bank_account_id,
+    bankAccountType: account.kind === 'bank' ? account.type : '',
     currencyCode: r.currency_code,
     rate: r.rate,
     amount: r.amount,

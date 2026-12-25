@@ -1,0 +1,83 @@
+{{-- Perakende satış · Çalışma alanı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Perakende satış', active: true }], groups: terminalUrl ? [{ caption: 'Kasa', items: [{ text: 'Kasa ekranı', icon: 'ti ti-cash-register', variant: 'primary', href: terminalUrl }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Perakende satış', breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Vardiya ve fişleri görmek için yetki gerekir.' })
+        @end
+      </section>
+      @if(waiting.length)
+        <section>
+          <h2 class="ax-ws__title">Finansa aktarılmayan vardiyalar</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Vardiya</th>
+              <th scope="col">Kasa</th>
+              <th scope="col">Durum</th>
+            @end
+            @each(s in waiting)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ s.href }}">{{ s.number }}</a></td>
+                <td>{{ s.register }}</td>
+                <td>{{ s.error || 'Aktarılıyor' }}</td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+      @if(openShifts.length)
+        <section>
+          <h2 class="ax-ws__title">Açık vardiyalar</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Vardiya</th>
+              <th scope="col">Kasa</th>
+              <th scope="col">Kasiyer</th>
+              <th scope="col">Açılış</th>
+            @end
+            @each(s in openShifts)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ s.href }}">{{ s.number }}</a></td>
+                <td>{{ s.register }}</td>
+                <td>{{ s.cashier }}</td>
+                <td style="white-space: nowrap">{{ s.openedAt }}</td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+      @if(review.length)
+        <section>
+          <h2 class="ax-ws__title">Kontrol edilecek fişler</h2>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Fiş</th>
+              <th scope="col">Tarih</th>
+              <th scope="col">Neden</th>
+            @end
+            @each(r in review)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+                <td style="white-space: nowrap">{{ r.on }}</td>
+                <td>{{ r.note }}</td>
+              </tr>
+            @end
+          @end
+        </section>
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
+@end

@@ -575,11 +575,12 @@ function readValidate(input: unknown): { id: string; lines?: ValidateLineInput[]
 export async function validateTransfer(
   deps: StockDeps,
   ctx: Ctx,
-  input: { id: string; lines?: readonly ValidateLineInput[]; date?: string; reserveFor?: SourceRef }
+  input: { id: string; lines?: readonly ValidateLineInput[]; date?: string; reserveFor?: SourceRef; allowNegative?: boolean }
 ): Promise<{ transfer: TransferRow; backorder: TransferRow | null }> {
   const t = await load(deps, input.id, true)
   assertAction('validate', t, 'doğrulanamaz')
-  const s = await loadSettings(deps)
+  const loaded = await loadSettings(deps)
+  const s = input.allowNegative ? { ...loaded, negative_stock: 1 } : loaded
   const all = await locationMap(deps)
   const date = input.date ?? today(ctx)
   const lines = await deps.t.transferLines.find({ transfer_id: t.id }, { orderBy: [['sequence', 'asc']] })

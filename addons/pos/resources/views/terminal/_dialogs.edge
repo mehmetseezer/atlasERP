@@ -1,0 +1,292 @@
+{{-- Kasa ekranının pencereleri; hangisinin açık olduğunu `dialog` söyler --}}
+<div class="ax-dialog-wrap" data-dialog="pay" x-show="dialog === 'pay'" x-cloak x-trap.noscroll="dialog === 'pay'" role="dialog" aria-modal="true" aria-label="Ödeme">
+  <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+  <div class="ax-dialog ax-pos__dialog">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Ödeme · <span x-text="show(total()) + ' TL'"></span></h2></div>
+    <div class="ax-dialog__body">
+      <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+      <template x-for="(p, i) in pay.list" x-bind:key="i">
+        <div class="ax-terminal__row">
+          <span x-text="methodLabel(p.method) + (p.giftCode ? ' ' + p.giftCode : '')"></span>
+          <span><strong x-text="show(p.amount)"></strong> <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon" x-on:click="removePayment(i)" aria-label="Ödemeyi sil"><i class="ti ti-trash" aria-hidden="true"></i></button></span>
+        </div>
+      </template>
+      <div x-show="due() > 0n && cart.locked !== 'device'" class="ax-pos__stack">
+        <div class="ax-pos__total"><span>Kalan</span><strong x-text="show(due()) + ' TL'"></strong></div>
+        <label>Alınan tutar (TL)
+          <input class="ax-input" inputmode="decimal" data-focus x-model="pay.input" x-on:keydown.enter.prevent="addPayment('cash')" />
+        </label>
+        <div class="ax-terminal__filter">
+          <template x-for="v in quickCash()" x-bind:key="String(v)">
+            <button type="button" class="ax-btn" x-on:click="addPayment('cash', v)" x-text="show(v)"></button>
+          </template>
+        </div>
+        <div class="ax-terminal__filter">
+          <button type="button" class="ax-btn ax-btn--lg" x-on:click="addPayment('cash')" x-bind:disabled="busy"><i class="ti ti-cash" aria-hidden="true"></i> Nakit</button>
+          <button type="button" class="ax-btn ax-btn--lg" x-show="state.cardAllowed" x-on:click="addPayment('card')" x-bind:disabled="busy"><i class="ti ti-credit-card" aria-hidden="true"></i> Kart</button>
+        </div>
+        <details x-show="state.cardAllowed">
+          <summary>Kart bilgisi (isteğe bağlı)</summary>
+          <div class="ax-pos__fields">
+            <label>Son 4 hane <input class="ax-input" inputmode="numeric" maxlength="4" x-model="pay.cardLast4" /></label>
+            <label>Onay kodu <input class="ax-input" maxlength="20" x-model="pay.authCode" /></label>
+          </div>
+        </details>
+        <details>
+          <summary>Hediye çeki</summary>
+          <div class="ax-pos__fields">
+            <label>Çek kodu <input class="ax-input" maxlength="30" x-model="pay.giftCode" x-on:keydown.enter.prevent="pay.giftCode && addPayment('gift')" /></label>
+            <button type="button" class="ax-btn" x-on:click="addPayment('gift')" x-bind:disabled="busy || !pay.giftCode">Çeki kullan</button>
+          </div>
+        </details>
+      </div>
+      <div class="ax-pos__total" x-show="change() > 0n"><span>Para üstü</span><strong x-text="show(change()) + ' TL'"></strong></div>
+      <label x-show="asksReceiptNo()">Yazar kasa fiş no
+        <input class="ax-input" maxlength="30" x-model="pay.ecrReceiptNo" />
+      </label>
+      <label class="ax-pos__check"><input type="checkbox" x-model="pay.invoice" x-bind:disabled="needsInvoice()" /> <span x-text="needsInvoice() ? 'Bu tutarda fatura zorunlu' : 'Müşteri fatura istiyor'"></span></label>
+      <div class="ax-pos__fields" x-show="pay.invoice">
+        <label>VKN ya da TCKN <input class="ax-input" inputmode="numeric" maxlength="11" x-model="buyer.taxId" x-bind:aria-invalid="!!fields['buyer.taxId']" /></label>
+        <label>Ad soyad ya da ünvan <input class="ax-input" maxlength="200" x-model="buyer.name" x-bind:aria-invalid="!!fields['buyer.name']" /></label>
+        <label>Vergi dairesi <input class="ax-input" maxlength="100" x-model="buyer.taxOffice" /></label>
+        <label>Adres <input class="ax-input" maxlength="500" x-model="buyer.street" x-bind:aria-invalid="!!fields['buyer.street']" /></label>
+        <label>İlçe <input class="ax-input" maxlength="100" x-model="buyer.district" x-bind:aria-invalid="!!fields['buyer.district']" /></label>
+        <label>İl <input class="ax-input" maxlength="100" x-model="buyer.city" x-bind:aria-invalid="!!fields['buyer.city']" /></label>
+        <label>E-posta <input class="ax-input" type="email" maxlength="200" x-model="buyer.email" x-bind:aria-invalid="!!fields['buyer.email']" /></label>
+      </div>
+    </div>
+    <div class="ax-dialog__foot">
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Sepete dön</button>
+      <button type="button" class="ax-btn ax-btn--primary ax-btn--lg" x-on:click="complete()" x-bind:disabled="busy || (due() > 0n && cart.locked !== 'device')"><span x-text="busy ? 'Kaydediliyor…' : cart.locked ? 'Yeniden dene' : 'Satışı bitir'"></span> <kbd>F10</kbd></button>
+    </div>
+  </div>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="done" x-show="dialog === 'done'" x-cloak x-trap.noscroll="dialog === 'done'" role="dialog" aria-modal="true" aria-label="Sonuç">
+  <div class="ax-dialog-backdrop" aria-hidden="true"></div>
+  <div class="ax-dialog">
+    <template x-if="done">
+      <div>
+        <div class="ax-dialog__head"><h2 class="ax-dialog__title" x-text="done.title"></h2></div>
+        <div class="ax-dialog__body ax-pos__stack">
+          <div class="ax-pos__total" x-show="done.change > 0n"><span>Para üstü</span><strong x-text="show(done.change || 0n) + ' TL'"></strong></div>
+          <div class="ax-pos__total" x-show="done.refund"><span x-text="'Müşteriye geri verilen (' + done.refund + ')'"></span><strong x-text="show(done.total) + ' TL'"></strong></div>
+          <div x-text="'No: ' + done.number"></div>
+          <div x-show="done.ecrReceiptNo" x-text="'Yazar kasa fiş no: ' + done.ecrReceiptNo"></div>
+          <div x-show="done.earchiveNo" x-text="'e-Arşiv no: ' + done.earchiveNo"></div>
+          <div x-show="done.offline">Satış bu kasada saklandı; bağlantı gelince aktarılır. O zamana kadar bu sayfayı kapatmayın.</div>
+          <div x-show="done.difference !== undefined" x-text="'Kasa farkı: ' + show(done.difference) + ' TL'"></div>
+          <div class="ax-pos__error" x-show="done.warning" x-text="done.warning"></div>
+        </div>
+        <div class="ax-dialog__foot">
+          <a class="ax-btn ax-btn--lg" x-show="canPrint && done.printUrl" x-bind:href="done.printUrl" target="_blank" rel="noopener"><i class="ti ti-printer" aria-hidden="true"></i> Bilgi fişi</a>
+          <a class="ax-btn ax-btn--lg" x-show="done.shiftUrl" x-bind:href="done.shiftUrl">Vardiya özeti</a>
+          <button type="button" class="ax-btn ax-btn--primary ax-btn--lg" x-on:click="close()" x-init="$nextTick(() => $el.focus())">Tamam</button>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="approve" x-show="dialog === 'approve'" x-cloak x-trap.noscroll="dialog === 'approve'" role="dialog" aria-modal="true" aria-label="Yönetici onayı">
+  <div class="ax-dialog-backdrop" aria-hidden="true"></div>
+  <form class="ax-dialog" x-on:submit.prevent="approve()" autocomplete="off">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Yönetici onayı</h2></div>
+    <div class="ax-dialog__body ax-pos__stack">
+      <p x-text="approval.message"></p>
+      <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+      <p x-show="!state.managers.length">Bu mağazada PIN'i tanımlı yönetici yok. PIN, Kasiyer yetkileri ekranında belirlenir.</p>
+      <label x-show="state.managers.length">Yönetici
+        <select class="ax-input" x-model="approval.managerId">
+          <template x-for="m in state.managers" x-bind:key="m.id">
+            <option x-bind:value="m.id" x-text="m.name" x-bind:selected="m.id === approval.managerId"></option>
+          </template>
+        </select>
+      </label>
+      <label x-show="state.managers.length">PIN
+        <input class="ax-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" data-focus x-model="approval.pin" />
+      </label>
+    </div>
+    <div class="ax-dialog__foot">
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="dialog = approval.back; error = ''">Vazgeç</button>
+      <button type="submit" class="ax-btn ax-btn--primary ax-btn--lg" x-bind:disabled="busy || !state.managers.length">Onayla</button>
+    </div>
+  </form>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="partner" x-show="dialog === 'partner'" x-cloak x-trap.noscroll="dialog === 'partner'" role="dialog" aria-modal="true" aria-label="Müşteri seç">
+  <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+  <div class="ax-dialog">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Müşteri seç</h2></div>
+    <div class="ax-dialog__body ax-pos__stack">
+      <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+      <label>Kod, ad ya da vergi no
+        <input class="ax-input" data-focus x-model="partnerTerm" x-on:input.debounce.300ms="findPartners()" />
+      </label>
+      <template x-for="p in partners" x-bind:key="p.value">
+        <button type="button" class="ax-btn ax-btn--lg" x-on:click="choosePartner(p)" x-text="p.label"></button>
+      </template>
+    </div>
+    <div class="ax-dialog__foot">
+      <button type="button" class="ax-btn ax-btn--lg" x-show="cart.partner" x-on:click="choosePartner(null)">Müşteriyi kaldır</button>
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="parked" x-show="dialog === 'parked'" x-cloak x-trap.noscroll="dialog === 'parked'" role="dialog" aria-modal="true" aria-label="Askıdaki satışlar">
+  <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+  <div class="ax-dialog">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Askıdaki satışlar</h2></div>
+    <div class="ax-dialog__body ax-pos__stack">
+      <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+      <label>Askıya alınacak satışın notu
+        <input class="ax-input" maxlength="200" x-model="cart.note" placeholder="Örneğin müşterinin adı" />
+      </label>
+      <template x-for="p in state.parked" x-bind:key="p.id">
+        <button type="button" class="ax-terminal__job" x-on:click="resume(p)">
+          <span class="ax-terminal__row"><strong x-text="p.at + ' · ' + show(p.total) + ' TL'"></strong><span x-text="p.lines.length + ' satır'"></span></span>
+          <small x-text="[p.partnerName, p.note].filter(Boolean).join(' · ')"></small>
+        </button>
+      </template>
+      <p x-show="!state.parked.length">Askıda satış yok.</p>
+    </div>
+    <div class="ax-dialog__foot"><button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Kapat</button></div>
+  </div>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="queue" x-show="dialog === 'queue'" x-cloak x-trap.noscroll="dialog === 'queue'" role="dialog" aria-modal="true" aria-label="Bekleyen satışlar">
+  <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+  <div class="ax-dialog">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Aktarılmayı bekleyen satışlar</h2></div>
+    <div class="ax-dialog__body ax-pos__stack">
+      <template x-for="q in queue" x-bind:key="q.sale.uuid">
+        <div>
+          <div class="ax-terminal__row"><span x-text="new Date(q.sale.offlineAt).toLocaleString('tr-TR')"></span><strong x-text="show(q.total) + ' TL'"></strong></div>
+          <small class="ax-pos__error" x-show="q.error" x-text="q.error"></small>
+        </div>
+      </template>
+      <p x-show="!queue.length">Bekleyen satış yok.</p>
+    </div>
+    <div class="ax-dialog__foot">
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="reconnect()">Şimdi aktar</button>
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div class="ax-dialog-wrap" data-dialog="gift" x-show="dialog === 'gift'" x-cloak x-trap.noscroll="dialog === 'gift'" role="dialog" aria-modal="true" aria-label="Hediye çeki sat">
+  <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+  <form class="ax-dialog" x-on:submit.prevent="sellGift()">
+    <div class="ax-dialog__head"><h2 class="ax-dialog__title">Hediye çeki sat</h2></div>
+    <div class="ax-dialog__body ax-pos__stack">
+      <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+      <label>Çek kodu <input class="ax-input" maxlength="30" data-focus x-model="gift.code" placeholder="Okutun ya da yazın" /></label>
+      <label>Tutar (TL) <input class="ax-input" inputmode="decimal" x-model="gift.amount" /></label>
+      <label>Son kullanma (boşsa süresiz) <input class="ax-input" type="date" x-model="gift.validTo" /></label>
+      <label>Ödeme
+        <select class="ax-input" x-model="gift.method">
+          <option value="cash">Nakit</option>
+          <option value="card" x-bind:disabled="!state.cardAllowed">Kart</option>
+        </select>
+      </label>
+    </div>
+    <div class="ax-dialog__foot">
+      <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Vazgeç</button>
+      <button type="submit" class="ax-btn ax-btn--primary ax-btn--lg" x-bind:disabled="busy">Sat</button>
+    </div>
+  </form>
+</div>
+
+@if(can.return)
+  <div class="ax-dialog-wrap" data-dialog="return" x-show="dialog === 'return'" x-cloak x-trap.noscroll="dialog === 'return'" role="dialog" aria-modal="true" aria-label="İade">
+    <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+    <div class="ax-dialog ax-pos__dialog">
+      <div class="ax-dialog__head"><h2 class="ax-dialog__title">İade<span x-show="ret.found" x-text="ret.found && ' · ' + ret.found.number"></span></h2></div>
+      <div class="ax-dialog__body ax-pos__stack">
+        <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+        <form class="ax-terminal__scan" x-show="!ret.found" x-on:submit.prevent="findReceipt()">
+          <input class="ax-input" data-focus x-model="ret.number" aria-label="Fiş no" placeholder="Fiş no, yazar kasa fiş no ya da e-Arşiv no" />
+          <button type="submit" class="ax-btn ax-btn--lg" x-bind:disabled="busy || !ret.number.trim()">Bul</button>
+        </form>
+        <div x-show="!ret.found && state.returnWithoutReceipt">
+          <button type="button" class="ax-btn" x-on:click="returnCart()" x-bind:disabled="!cart.lines.length">Fişi yok, sepetteki ürünleri iade al</button>
+          <p x-show="!cart.lines.length"><small>Fişsiz iade için önce ürünleri sepete okutun.</small></p>
+        </div>
+        <div x-show="ret.found" class="ax-pos__stack">
+          <template x-for="(l, i) in ret.lines" x-bind:key="i">
+            <div class="ax-terminal__material">
+              <span><span x-text="l.name"></span><small x-text="'En çok ' + qty(l.qty) + ' ' + l.uomCode + (l.total ? ' · ' + show(l.total) + ' TL' : '')"></small></span>
+              <span class="ax-terminal__filter">
+                <input class="ax-input" x-show="l.tracked" maxlength="60" x-model="l.lot" aria-label="Lot ya da seri no" placeholder="Lot / seri" />
+                <input class="ax-input" inputmode="decimal" x-model="l.take" aria-label="İade miktarı" placeholder="Miktar" />
+                <button type="button" class="ax-btn" x-on:click="l.take = qty(l.qty)">Hepsi</button>
+              </span>
+            </div>
+          </template>
+          <label>İade nedeni <input class="ax-input" maxlength="200" x-model="ret.reason" /></label>
+          <label>Geri ödeme
+            <select class="ax-input" x-model="ret.method">
+              <option value="cash">Nakit</option>
+              <option value="card" x-bind:disabled="!state.cardAllowed">Karta</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="ax-dialog__foot">
+        <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Vazgeç</button>
+        <button type="button" class="ax-btn ax-btn--primary ax-btn--lg" x-show="ret.found" x-on:click="registerReturn()" x-bind:disabled="busy">İadeyi al</button>
+      </div>
+    </div>
+  </div>
+@end
+
+@if(can.close)
+  <div class="ax-dialog-wrap" data-dialog="cash" x-show="dialog === 'cash'" x-cloak x-trap.noscroll="dialog === 'cash'" role="dialog" aria-modal="true" aria-label="Kasa hareketi">
+    <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+    <form class="ax-dialog" x-on:submit.prevent="saveCash()">
+      <div class="ax-dialog__head"><h2 class="ax-dialog__title">Kasa hareketi</h2></div>
+      <div class="ax-dialog__body ax-pos__stack">
+        <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+        <label>Yön
+          <select class="ax-input" x-model="cash.direction">
+            <option value="out">Kasadan çıkış</option>
+            <option value="in">Kasaya giriş</option>
+          </select>
+        </label>
+        <label>Tutar (TL) <input class="ax-input" inputmode="decimal" data-focus x-model="cash.amount" /></label>
+        <label>Açıklama <input class="ax-input" maxlength="200" x-model="cash.reason" placeholder="Örneğin bankaya yatırıldı" /></label>
+      </div>
+      <div class="ax-dialog__foot">
+        <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Vazgeç</button>
+        <button type="submit" class="ax-btn ax-btn--primary ax-btn--lg" x-bind:disabled="busy">Kaydet</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="ax-dialog-wrap" data-dialog="close" x-show="dialog === 'close'" x-cloak x-trap.noscroll="dialog === 'close'" role="dialog" aria-modal="true" aria-label="Vardiyayı kapat">
+    <div class="ax-dialog-backdrop" x-on:click="close()" aria-hidden="true"></div>
+    <form class="ax-dialog" x-on:submit.prevent="closeShift()">
+      <div class="ax-dialog__head"><h2 class="ax-dialog__title">Vardiyayı kapat</h2></div>
+      <div class="ax-dialog__body ax-pos__stack">
+        <div role="alert" class="ax-pos__error" x-show="error" x-text="error"></div>
+        <template x-if="shift.summary">
+          <dl class="ax-kv">
+            <dt>Fiş sayısı</dt><dd x-text="shift.summary.receiptCount || 0"></dd>
+            <dt>Satış (TL)</dt><dd x-text="show(shift.summary.salesTotal)"></dd>
+            <dt>İade (TL)</dt><dd x-text="show(shift.summary.returnTotal)"></dd>
+            <dt>Net kart (TL)</dt><dd x-text="show(shift.summary.cardTotal)"></dd>
+            <dt>Açılış nakdi (TL)</dt><dd x-text="show(shift.summary.openingCash)"></dd>
+          </dl>
+        </template>
+        <label>Kasada sayılan nakit (TL) <input class="ax-input" inputmode="decimal" data-focus x-model="shift.countedCash" /></label>
+        <label x-show="state.fiscal !== 'earchive'"><span x-text="state.fiscal === 'provider' ? 'Z raporu no (boşsa cihazdan alınır)' : 'Z raporu no'"></span> <input class="ax-input" maxlength="30" x-model="shift.zReportNo" /></label>
+        <label>Not <input class="ax-input" maxlength="200" x-model="shift.note" /></label>
+      </div>
+      <div class="ax-dialog__foot">
+        <button type="button" class="ax-btn ax-btn--lg" x-on:click="close()">Vazgeç</button>
+        <button type="submit" class="ax-btn ax-btn--primary ax-btn--lg" x-bind:disabled="busy">Vardiyayı kapat</button>
+      </div>
+    </form>
+  </div>
+@end

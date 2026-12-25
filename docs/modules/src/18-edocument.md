@@ -141,7 +141,8 @@ Yoktur. Belge içeriği kaynak belgeden gelir.
 - **Gönderim** Core outbox yerine iş kuyruğuyla yapılır; bekleme süreleri modülündür (30 saniyeden 4 saate).
 - **e-Arşiv iptal süresi** `edocument.earsiv-cancel-days` parametresidir (varsayılan 8 gün) ve düzenleme tarihinden sayılır.
 - **Entegratör** olarak yalnızca `test` vardır; belge GİB'e iletilmez. Gerçek entegratör ayrı modüldür (aşağıda).
-- **Sonraya kalanlar:** PDF ve önizleme, görsel şablon, e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, gelen kutusu, e-İrsaliye, `IssueRetailEArchive`.
+- **Sonraya kalanlar:** PDF ve önizleme, görsel şablon, e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, gelen kutusu, e-İrsaliye.
+- **Perakende e-Arşiv** (`IssueRetailEArchive`, `CancelRetailEArchive`) perakende satış modülü için eklendi; karar ADR-0033'tedir.
 
 ### Entegratör eklemek ve değiştirmek
 

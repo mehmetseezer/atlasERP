@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "name": "shift",
+  "plural": "shifts",
+  "label": "Vardiya",
+  "pluralLabel": "Vardiyalar",
+  "icon": "ti ti-clock",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Vardiya no",
+      "pattern": "VR-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "registerId",
+      "type": "relation",
+      "required": true,
+      "label": "Kasa",
+      "target": "register"
+    },
+    {
+      "name": "storeId",
+      "type": "relation",
+      "required": true,
+      "label": "Mağaza",
+      "target": "store"
+    },
+    {
+      "name": "cashierId",
+      "type": "relation",
+      "required": true,
+      "label": "Kasiyer",
+      "target": "base.user"
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Durum",
+      "options": [
+        {
+          "value": "open",
+          "label": "Açık"
+        },
+        {
+          "value": "closing",
+          "label": "Kapanıyor"
+        },
+        {
+          "value": "closed",
+          "label": "Kapandı"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "openedAt",
+      "type": "text",
+      "label": "Açılış",
+      "readOnly": true
+    },
+    {
+      "name": "openingCash",
+      "type": "money",
+      "required": true,
+      "label": "Kasa devir tutarı (TL)",
+      "min": "0"
+    },
+    {
+      "name": "closedAt",
+      "type": "text",
+      "label": "Kapanış",
+      "readOnly": true
+    },
+    {
+      "name": "expectedCash",
+      "type": "money",
+      "label": "Beklenen nakit (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "countedCash",
+      "type": "money",
+      "label": "Sayılan nakit (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "difference",
+      "type": "money",
+      "label": "Fark (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "approvedById",
+      "type": "relation",
+      "label": "Farkı onaylayan",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "zReportNo",
+      "type": "text",
+      "label": "Z raporu no",
+      "readOnly": true
+    },
+    {
+      "name": "receiptCount",
+      "type": "int",
+      "label": "Fiş sayısı",
+      "readOnly": true
+    },
+    {
+      "name": "salesTotal",
+      "type": "money",
+      "label": "Satış (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "returnTotal",
+      "type": "money",
+      "label": "İade (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "cashTotal",
+      "type": "money",
+      "label": "Net nakit (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "cardTotal",
+      "type": "money",
+      "label": "Net kart (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "giftTotal",
+      "type": "money",
+      "label": "Hediye çeki (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "invoiceId",
+      "type": "relation",
+      "label": "Toplu fatura",
+      "target": "finance.invoice",
+      "readOnly": true
+    },
+    {
+      "name": "returnInvoiceId",
+      "type": "relation",
+      "label": "Toplu iade faturası",
+      "target": "finance.invoice",
+      "readOnly": true
+    },
+    {
+      "name": "postError",
+      "type": "text",
+      "label": "Aktarım hatası",
+      "readOnly": true
+    },
+    {
+      "name": "note",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "ownership": {
+    "field": "cashierId",
+    "team": {
+      "field": "storeId",
+      "members": "cashier",
+      "lead": "managerId"
+    }
+  }
+}

@@ -190,7 +190,7 @@ export function paymentController(direction: 'in' | 'out') {
     ])
     const s = doc?.status ?? 'draft'
     const editable = s === 'draft' && canCreate
-    const blocked = direction === 'in' ? ['credit_card', 'loan'] : ['pos', 'loan']
+    const blocked = direction === 'in' ? ['credit_card', 'loan'] : ['loan']
     return respond.view(
       'finance::payments/form',
       {

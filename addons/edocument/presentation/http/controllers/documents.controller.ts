@@ -148,8 +148,8 @@ async function page(
       reason: str(ctx.body.reason),
       links: {
         index: ctx.url(`${doc.kind}.index`),
-        // Fatura finansın ekranındadır; yolu modülün dışa açık adresidir.
-        invoice: `/finance/${doc.sourceKind === 'purchase_return' ? 'bills' : 'invoices'}/${doc.source.id}`,
+        // Fatura finansın, perakende fişi mağaza kasasının ekranındadır; yolu modülün dışa açık adresidir.
+        invoice: doc.source.module === 'pos' ? `/pos/receipts/${doc.source.id}` : `/finance/${doc.sourceKind === 'purchase_return' ? 'bills' : 'invoices'}/${doc.source.id}`,
         xml: doc.hasXml ? ctx.url(`${doc.kind}.xml`, { id: doc.id }) : '',
         send: act('send'),
         resend: act('resend'),

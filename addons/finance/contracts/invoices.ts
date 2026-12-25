@@ -259,6 +259,10 @@ export interface CreateInvoiceDraftInput {
   readonly paymentTermId?: string
   readonly notes?: string
   readonly dispatchRefs?: readonly DispatchRefDto[]
+  /** `skip`: belgesi başka yolla düzenlenmiş satış (yazar kasa fişi, perakende e-Arşiv); fatura e-belgeye çevrilmez */
+  readonly edocumentPolicy?: EDocumentPolicyDto
+  /** Asıl faturası tek tek gösterilemeyen iadelerin toplu faturası (perakende iadeleri) */
+  readonly isReturn?: boolean
   /** Aynı anahtarla ikinci çağrı yeni taslak açmaz, ilk taslağı döner (kabul 6) */
   readonly idempotencyKey: string
 }

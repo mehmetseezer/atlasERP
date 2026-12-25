@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "name": "receipt",
+  "plural": "receipts",
+  "label": "Fiş",
+  "pluralLabel": "Fişler",
+  "icon": "ti ti-receipt",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Fiş no",
+      "pattern": "PF-{YYYY}-{SEQ:6}"
+    },
+    {
+      "name": "kind",
+      "type": "select",
+      "label": "Tür",
+      "options": [
+        {
+          "value": "sale",
+          "label": "Satış"
+        },
+        {
+          "value": "return",
+          "label": "İade"
+        },
+        {
+          "value": "gift_card",
+          "label": "Hediye çeki satışı"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "label": "Durum",
+      "options": [
+        {
+          "value": "draft",
+          "label": "Askıda"
+        },
+        {
+          "value": "paid",
+          "label": "Ödendi"
+        },
+        {
+          "value": "returned",
+          "label": "İade edildi"
+        },
+        {
+          "value": "voided",
+          "label": "İptal"
+        }
+      ],
+      "readOnly": true
+    },
+    {
+      "name": "shiftId",
+      "type": "relation",
+      "label": "Vardiya",
+      "target": "shift",
+      "readOnly": true
+    },
+    {
+      "name": "registerId",
+      "type": "relation",
+      "label": "Kasa",
+      "target": "register",
+      "readOnly": true
+    },
+    {
+      "name": "storeId",
+      "type": "relation",
+      "required": true,
+      "label": "Mağaza",
+      "target": "store"
+    },
+    {
+      "name": "cashierId",
+      "type": "relation",
+      "required": true,
+      "label": "Kasiyer",
+      "target": "base.user"
+    },
+    {
+      "name": "partnerId",
+      "type": "relation",
+      "label": "Müşteri",
+      "target": "contacts.partner",
+      "readOnly": true
+    },
+    {
+      "name": "soldOn",
+      "type": "date",
+      "label": "Tarih",
+      "readOnly": true
+    },
+    {
+      "name": "soldAt",
+      "type": "text",
+      "label": "Saat",
+      "readOnly": true
+    },
+    {
+      "name": "subtotal",
+      "type": "money",
+      "label": "Matrah (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "discountTotal",
+      "type": "money",
+      "label": "İskonto (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "taxTotal",
+      "type": "money",
+      "label": "KDV (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "total",
+      "type": "money",
+      "label": "Toplam (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "ecrReceiptNo",
+      "type": "text",
+      "label": "ÖKC fiş no",
+      "readOnly": true
+    },
+    {
+      "name": "ecrStatus",
+      "type": "text",
+      "label": "ÖKC durumu",
+      "readOnly": true
+    },
+    {
+      "name": "earchiveNo",
+      "type": "text",
+      "label": "e-Arşiv no",
+      "readOnly": true
+    },
+    {
+      "name": "originalId",
+      "type": "text",
+      "label": "İade edilen fiş",
+      "readOnly": true
+    },
+    {
+      "name": "giftCardId",
+      "type": "text",
+      "label": "Hediye çeki",
+      "readOnly": true
+    },
+    {
+      "name": "approvedById",
+      "type": "text",
+      "label": "Onaylayan",
+      "readOnly": true
+    },
+    {
+      "name": "offline",
+      "type": "bool",
+      "label": "Çevrim dışı satış",
+      "readOnly": true
+    },
+    {
+      "name": "offlineUuid",
+      "type": "text",
+      "label": "İşlem kimliği",
+      "readOnly": true
+    },
+    {
+      "name": "buyer",
+      "type": "text",
+      "label": "Fatura alıcısı",
+      "readOnly": true
+    },
+    {
+      "name": "reviewNote",
+      "type": "text",
+      "label": "Kontrol notu",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "contacts.partner-panel",
+      "input": "partnerId",
+      "field": "partnerId",
+      "title": "Perakende fişleri"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "ownership": {
+    "field": "cashierId",
+    "team": {
+      "field": "storeId",
+      "members": "cashier",
+      "lead": "managerId"
+    }
+  },
+  "customFields": true
+}

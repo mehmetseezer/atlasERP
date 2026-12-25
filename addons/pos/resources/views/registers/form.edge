@@ -1,0 +1,32 @@
+{{-- Perakende satış · Kasa kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Kasa' : 'Yeni kasa', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Kasalar ve ÖKC', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('pos::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kasa' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'storeId', label: 'Mağaza', value: values.storeId, error: err('storeId'), required: true, options: options.storeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'cashboxId', label: 'Nakit kasası', value: values.cashboxId, error: err('cashboxId'), required: true, options: options.cashboxId, disabled: !editable })
+          @!component('ui::components/select', { name: 'cardAccountId', label: 'POS banka hesabı', value: values.cardAccountId, error: err('cardAccountId'), options: options.cardAccountId, disabled: !editable })
+          @!component('ui::components/select', { name: 'ecrProvider', label: 'Yazar kasa bağlantısı', value: values.ecrProvider, error: err('ecrProvider'), options: options.ecrProvider, disabled: !editable })
+          @!component('ui::components/input', { name: 'ecrDeviceId', label: 'ÖKC sicil no', value: values.ecrDeviceId, error: err('ecrDeviceId'), readonly: !editable })
+          @!component('ui::components/input', { name: 'ecrModel', label: 'ÖKC modeli', value: values.ecrModel, error: err('ecrModel'), readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

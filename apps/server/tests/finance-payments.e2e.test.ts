@@ -326,7 +326,12 @@ describe('Finans · tahsilat, ödeme, kasa ve banka', () => {
     expect(first).toMatchObject({ status: 'posted', method: 'credit_card', residual: '75.50' })
     expect((await run<Payment>('register-payment', input)).id).toBe(first.id)
     expect((await q<Account>('get-bank-account', { id: pos.id })).balance).toBe('75.50')
-    await expect(run('register-payment', { ...input, direction: 'out', idempotencyKey: 'x' })).rejects.toThrow()
+    // Karta iade POS alacağından düşer; kredi hesabından ödeme yapılamaz.
+    const refund = await run<Payment>('register-payment', { ...input, amount: '15.50', direction: 'out', idempotencyKey: 'x' })
+    expect(refund).toMatchObject({ status: 'posted', method: 'credit_card' })
+    expect((await q<Account>('get-bank-account', { id: pos.id })).balance).toBe('60.00')
+    const loan = await run<Account>('create-bank-account', { code: 'KRD-1', name: 'Kredi', type: 'loan' })
+    await expect(run('register-payment', { ...input, bankAccountId: loan.id, direction: 'out', idempotencyKey: 'y' })).rejects.toThrow()
   })
 
   it('döviz: tahsilat yalnızca kendi para birimindeki faturayı kapatır; 1.000 EUR 35 → 36 kurda 1.000 TL kur farkı hesaplanır', async () => {

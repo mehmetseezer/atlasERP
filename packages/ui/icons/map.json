@@ -224,5 +224,10 @@
   "gas-station": "gas_pump",
   "steering-wheel": "vehicle_car_profile_ltr",
   "shield-check": "shield_checkmark",
-  "shield-x": "shield_dismiss"
+  "shield-x": "shield_dismiss",
+  "building-store": "building_shop",
+  "device-desktop": "desktop",
+  "gift": "gift",
+  "cash-register": "money_calculator",
+  "wifi-off": "wifi_off"
 }

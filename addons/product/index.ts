@@ -17,6 +17,7 @@ import {
   productCommandHandlers,
   productQueryHandlers,
 } from './application/products.ts'
+import { saleCatalogQueryHandlers } from './application/sale-catalog.ts'
 import { INTERNAL_BARCODE_SEQUENCE, pricingCommandHandlers, pricingQueryHandlers } from './application/pricing.ts'
 import { settingsCommandHandlers, settingsQueryHandlers } from './application/settings.ts'
 import { workspaceQueryHandlers } from './application/workspace.ts'
@@ -54,6 +55,7 @@ export default defineModule({
       ...productQueryHandlers(deps),
       ...setupQueryHandlers(deps),
       ...pricingQueryHandlers(deps),
+      ...saleCatalogQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       ...workspaceQueryHandlers(deps),
       ...transferQueryHandlers(deps),

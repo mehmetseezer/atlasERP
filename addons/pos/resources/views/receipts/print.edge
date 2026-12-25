@@ -1,0 +1,43 @@
+{{-- Perakende satış · Bilgi fişi, 80 mm çıktı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: back,
+    tabs: [{ label: 'Fiş', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Fişe dön', icon: 'ti ti-x', href: back }] }]
+  })
+  <article class="ax-print-doc ax-slip">
+    <header>
+      <strong>{{ record.storeName }}</strong>
+      @if(record.storeAddress)
+        <div style="white-space: pre-line">{{ record.storeAddress }}</div>
+      @end
+      <div>{{ title }} · {{ record.number }}</div>
+      <div>{{ when }} · {{ record.registerName }} · {{ record.cashierName }}</div>
+    </header>
+    <table>
+      <tbody>
+        @each(l in lines)
+          <tr><td colspan="2">{{ l.name }}</td></tr>
+          <tr><td>{{ l.qty }} x {{ l.unitPrice }}{{ l.discount ? ' − ' + l.discount : '' }}</td><td>{{ l.total }}</td></tr>
+        @end
+      </tbody>
+      <tfoot>
+        @each(t in totals)
+          <tr><td>{{ t.label }}</td><td>{{ t.value }}</td></tr>
+        @end
+        @each(p in payments)
+          <tr><td>{{ p.method }}{{ p.detail ? ' (' + p.detail + ')' : '' }}</td><td>{{ p.amount }}</td></tr>
+        @end
+      </tfoot>
+    </table>
+    <footer>
+      @if(record.ecrReceiptNo)
+        <div>Yazar kasa fiş no: {{ record.ecrReceiptNo }}</div>
+      @end
+      @if(record.earchiveNo)
+        <div>e-Arşiv no: {{ record.earchiveNo }}</div>
+      @end
+      <div>Bilgi fişidir, mali değeri yoktur.</div>
+    </footer>
+  </article>
+@end

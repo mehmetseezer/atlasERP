@@ -20,6 +20,7 @@ import { documentPanel } from './presentation/panels.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { CANCEL_DAYS_PARAMETER, type EDocumentDeps } from './application/deps.ts'
 import { documentHandlers } from './application/documents.ts'
+import { retailHandlers } from './application/retail.ts'
 import { jobHandlers } from './application/jobs.ts'
 import { seriesHandlers } from './application/series.ts'
 import { providerHandlers } from './application/providers.ts'
@@ -62,6 +63,7 @@ export default defineModule({
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     const documents = documentHandlers(deps)
+    const retail = retailHandlers(deps, documents.lifecycle)
     const series = seriesHandlers(deps)
     const settings = settingsHandlers(deps)
     const providers = providerHandlers(deps)
@@ -75,6 +77,7 @@ export default defineModule({
       ctx.jobs.schedule(schedule)
     const commands: unknown[] = [
       ...documents.commands,
+      ...retail.commands,
       ...series.commands,
       ...settings.commands,
       ...providers.commands,

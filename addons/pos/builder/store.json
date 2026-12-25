@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "name": "store",
+  "plural": "stores",
+  "label": "Mağaza",
+  "pluralLabel": "Mağazalar",
+  "icon": "ti ti-building-store",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "warehouseId",
+      "type": "relation",
+      "required": true,
+      "label": "Depo",
+      "target": "stock.warehouse"
+    },
+    {
+      "name": "pricelistId",
+      "type": "relation",
+      "required": true,
+      "label": "Fiyat listesi",
+      "target": "product.pricelist"
+    },
+    {
+      "name": "customerId",
+      "type": "relation",
+      "required": true,
+      "label": "Perakende müşteri carisi",
+      "target": "contacts.partner"
+    },
+    {
+      "name": "managerId",
+      "type": "relation",
+      "label": "Mağaza müdürü",
+      "target": "base.user"
+    },
+    {
+      "name": "technicalUserId",
+      "type": "relation",
+      "label": "Teknik sorumlu (ÖKC ve bağlantı bildirimleri)",
+      "target": "base.user"
+    },
+    {
+      "name": "address",
+      "type": "textarea",
+      "label": "Adres"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "panelSlot": true
+}

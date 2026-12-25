@@ -625,6 +625,7 @@ interface CreateOptions {
   readonly returnOf?: { readonly invoice: InvoiceRow; readonly lines: readonly BuildLineInput[] }
   readonly source?: InvoiceSourceDto
   readonly idempotencyKey?: string
+  readonly edocumentPolicy?: 'auto' | 'skip'
 }
 
 /** Taslak fatura açar (elle veya kaynak modül komutuyla; iş kuralı 15: her zaman taslak). */
@@ -657,7 +658,7 @@ async function createInvoice(
     source_type: options.source?.type ?? '',
     source_id: options.source?.id ?? '',
     idempotency_key: options.idempotencyKey ?? null,
-    edocument_policy: 'auto',
+    edocument_policy: options.edocumentPolicy ?? 'auto',
     approval_request_id: null,
     cancel_reason: '',
     posted_at: '',
@@ -1527,9 +1528,11 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
       const head = readHeader(r, input, true)
       const source = readSource(r)
       const idempotencyKey = r.text('idempotencyKey', { required: true, pattern: /^[\w.:-]{1,120}$/ }) ?? ''
+      const edocumentPolicy = r.text('edocumentPolicy', { pattern: /^(auto|skip)$/ })
+      const isReturn = r.bool('isReturn') ?? false
       if (!head.lines?.length) r.issues.push({ path: 'lines', message: 'en az bir satır gerekli' })
       r.done()
-      return { ...head, source, idempotencyKey } as unknown as I
+      return { ...head, source, idempotencyKey, ...(edocumentPolicy ? { edocumentPolicy } : {}), ...(isReturn ? { isReturn } : {}) } as unknown as I
     },
     async handle(input, ctx) {
       const existing = await deps.t.invoices.findOne({ idempotency_key: input.idempotencyKey })
@@ -1541,6 +1544,8 @@ function draftCommand<I extends CreateInvoiceDraftInput | CreateVendorBillDraftI
       const id = await createInvoice(deps, ctx, side, input as InvoiceInput, {
         source: input.source,
         idempotencyKey: input.idempotencyKey,
+        ...('edocumentPolicy' in input && input.edocumentPolicy ? { edocumentPolicy: input.edocumentPolicy } : {}),
+        ...('isReturn' in input && input.isReturn ? { type: side.returnType } : {}),
       })
       await ctx.activity.note(INVOICE_RESOURCE, id, `${input.source.type} belgesinden taslak açıldı.`)
       return invoiceDetail(deps, side, id)

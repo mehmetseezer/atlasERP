@@ -1,0 +1,79 @@
+{{-- Perakende satış · Vardiya --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Vardiya', active: true }],
+    groups: [...(links.terminal ? [{ caption: 'Kasa', items: [{ text: 'Kasa ekranı', icon: 'ti ti-cash-register', variant: 'primary', href: links.terminal }] }] : []), ...(links.retry ? [{ caption: 'Aktarım', items: [{ text: 'Yeniden dene', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'retry-form' }] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Vardiyalar', url: links.index }, { label: record.number }] })
+  @include('pos::partials/_messages')
+  @if(record.postError)
+    @!component('ui::components/alert', { variant: 'danger', title: 'Finansa aktarılamadı', message: record.postError })
+    <div style="height: 12px"></div>
+  @elseif(record.status === 'closing')
+    @!component('ui::components/alert', { variant: 'info', layout: 'singleline', message: 'Satışlar finansa aktarılıyor. Bitince vardiya kapanır.' })
+    <div style="height: 12px"></div>
+  @end
+  @if(links.retry)
+    <form id="retry-form" method="POST" action="{{ links.retry }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+    </form>
+  @end
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      @component('ui::components/accordion', { title: 'Vardiya', open: true })
+        <div class="ax-form-grid">
+          <div>
+            @!component('ui::components/badge', status)
+            @!component('ui::components/kv_list', { items: facts })
+          </div>
+          <div>
+            @!component('ui::components/kv_list', { items: sales })
+          </div>
+          <div>
+            @!component('ui::components/kv_list', { items: cash })
+          </div>
+        </div>
+      @end
+      @if(moves.length)
+        @component('ui::components/accordion', { title: 'Kasa hareketleri', open: true })
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Zaman</th>
+              <th scope="col">Yön</th>
+              <th scope="col">Açıklama</th>
+              <th scope="col" class="ax-num">Tutar (TL)</th>
+            @end
+            @each(m in moves)
+              <tr>
+                <td style="white-space: nowrap">{{ m.at }}</td>
+                <td>{{ m.direction }}</td>
+                <td>{{ m.reason }}</td>
+                <td class="ax-num">{{ m.amount }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+      @if(links.zReport)
+        @component('ui::components/accordion', { title: 'Z raporu', open: !record.zReportNo })
+          <form method="POST" action="{{ links.zReport }}" data-turbo="false">
+            {{ csrfField() }}
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'Yazar kasanın gün sonu raporu' })
+                @!component('ui::components/input', { name: 'zReportNo', label: 'Z raporu no', value: record.zReportNo, error: err('zReportNo'), required: true })
+                @!component('ui::components/button', { text: 'Numarayı kaydet', type: 'submit', variant: 'secondary' })
+              @end
+            </div>
+          </form>
+        @end
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @if(links.related.length)
+        @!component('ui::components/link_list', { groups: [{ title: 'Bağlantılı kayıtlar', links: links.related }] })
+      @end
+    </aside>
+  </div>
+@end

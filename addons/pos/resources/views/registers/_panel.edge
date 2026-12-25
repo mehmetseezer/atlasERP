@@ -1,0 +1,17 @@
+{{-- Perakende satış · Kasalar ve ÖKC: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kod</th>
+    <th scope="col">Ad</th>
+    <th scope="col">Nakit kasası</th>
+    <th scope="col">POS banka hesabı</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/pos/registers/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+    </tr>
+  @end
+@end

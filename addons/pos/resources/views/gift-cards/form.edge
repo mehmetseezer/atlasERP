@@ -1,0 +1,29 @@
+{{-- Perakende satış · Hediye çeki --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Hediye çeki', active: true }],
+    groups: editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+  })
+  @!component('ui::components/page_header', { title: record.code, breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Hediye çekleri', url: links.index }, { label: record.code }] })
+  @include('pos::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ record.version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        <div>
+          @!component('ui::components/kv_list', { items: facts })
+          @if(links.receipt)
+            <a href="{{ links.receipt }}">Satış fişi</a>
+          @end
+        </div>
+        @component('ui::components/field_group', { title: 'Kullanım' })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Son kullanma', value: values.validTo, error: err('validTo'), disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

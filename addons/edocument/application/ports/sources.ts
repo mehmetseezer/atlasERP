@@ -34,6 +34,8 @@ export interface SourceInvoice {
     readonly taxIds: readonly string[]
     readonly withholdingCode: string
     readonly exemptionCode: string
+    /** Satırda yuvarlanan vergi; boşsa matrah × oran. KDV dahil fiyatla satılan perakende satırında fiyattan ayrılan tutardır. */
+    readonly taxAmount?: string
   }>
   readonly taxes: ReadonlyArray<{
     readonly taxId: string

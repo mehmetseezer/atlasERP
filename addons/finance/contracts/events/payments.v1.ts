@@ -10,6 +10,8 @@ export interface PaymentPostedV1Payload {
   readonly date: string
   readonly cashboxId: string | null
   readonly bankAccountId: string | null
+  /** Banka hesabının türü (`current`, `pos`, `credit_card`); kasada ve eski olayda boş */
+  readonly bankAccountType?: string
   readonly currencyCode: string
   readonly rate: string
   readonly amount: string
@@ -104,6 +106,7 @@ export function parsePaymentPostedV1(payload: unknown): PaymentPostedV1Payload {
     date: text(v, 'date'),
     cashboxId: any(v, 'cashboxId') || null,
     bankAccountId: any(v, 'bankAccountId') || null,
+    bankAccountType: any(v, 'bankAccountType'),
     currencyCode: text(v, 'currencyCode'),
     rate: text(v, 'rate'),
     amount: text(v, 'amount'),

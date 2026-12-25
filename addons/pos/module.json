@@ -1,0 +1,132 @@
+{
+  "id": "pos",
+  "name": "Perakende satış",
+  "version": "0.1.0",
+  "entry": "./index.ts",
+  "trust": "internal",
+  "platform": {
+    "core": "^1.0.0",
+    "sdk": "^1.0.0"
+  },
+  "dependencies": {
+    "required": {
+      "base": "^1.0.0",
+      "stock": "^0.7.0",
+      "product": "^1.0.0",
+      "contacts": "^1.0.0",
+      "finance": "^0.1.0"
+    },
+    "optional": {
+      "edocument": "^0.1.0"
+    }
+  },
+  "capabilities": [
+    "routes",
+    "views",
+    "navigation",
+    "migrations",
+    "extensions",
+    "events",
+    "jobs"
+  ],
+  "data": {
+    "tablePrefix": "pos_",
+    "tables": [
+      {
+        "name": "pos_settings",
+        "scope": "company"
+      },
+      {
+        "name": "pos_stores",
+        "scope": "company"
+      },
+      {
+        "name": "pos_cashiers",
+        "scope": "company"
+      },
+      {
+        "name": "pos_registers",
+        "scope": "company"
+      },
+      {
+        "name": "pos_gift_cards",
+        "scope": "company"
+      },
+      {
+        "name": "pos_shifts",
+        "scope": "company"
+      },
+      {
+        "name": "pos_receipts",
+        "scope": "company"
+      },
+      {
+        "name": "pos_receipt_lines",
+        "scope": "company"
+      },
+      {
+        "name": "pos_payments",
+        "scope": "company"
+      },
+      {
+        "name": "pos_cash_moves",
+        "scope": "company"
+      },
+      {
+        "name": "pos_cashier_pins",
+        "scope": "company"
+      },
+      {
+        "name": "pos_approvals",
+        "scope": "company"
+      }
+    ]
+  },
+  "events": {
+    "publishes": [
+      {
+        "name": "pos.receipt-paid.v1",
+        "realtime": false
+      },
+      {
+        "name": "pos.shift-closed.v1",
+        "realtime": false
+      }
+    ],
+    "subscribes": []
+  },
+  "permissions": [
+    "pos.workspace.read",
+    "pos.settings.manage",
+    "pos.store.read",
+    "pos.store.create",
+    "pos.store.update",
+    "pos.store.delete",
+    "pos.cashier.read",
+    "pos.cashier.create",
+    "pos.cashier.update",
+    "pos.cashier.delete",
+    "pos.register.read",
+    "pos.register.create",
+    "pos.register.update",
+    "pos.register.delete",
+    "pos.gift-card.read",
+    "pos.gift-card.update",
+    "pos.shift.read",
+    "pos.shift.export",
+    "pos.shift.read-all",
+    "pos.receipt.read",
+    "pos.receipt.update",
+    "pos.receipt.export",
+    "pos.receipt.read-all",
+    "pos.terminal.sell",
+    "pos.terminal.discount",
+    "pos.terminal.return",
+    "pos.terminal.void",
+    "pos.shift.open",
+    "pos.shift.close",
+    "pos.shift.record",
+    "pos.cashier.set-pin",
+    "pos.report.read"
+  ]
+}

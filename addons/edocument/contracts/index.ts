@@ -1,5 +1,6 @@
 /** e-Belge modülünün dışa açık sözleşmeleri: diğer modüller yalnızca buradan import eder. */
 export * from './documents.ts'
+export * from './retail.ts'
 export * from './setup.ts'
 export * from './integrator.ts'
 export * from './events/edocument.v1.ts'

@@ -17,6 +17,15 @@ export interface OrderLineInput {
   readonly unitCost?: string
   /** Girişte karantinaya (iadede hasarlı mal) */
   readonly quarantine?: boolean
+  /** Yalnızca `complete` ile: takipli üründe lot/seri kırılımı (stok biriminde). Çıkışta boşsa eldekinden seçilir. */
+  readonly lots?: ReadonlyArray<{ readonly code: string; readonly qty: string }>
+}
+
+/** Mal zaten el değiştirdiyse (mağaza kasası) emir açıldığı işlemde tamamlanır; depo onayı beklenmez. */
+export interface ImmediateOrder {
+  readonly complete?: boolean
+  /** Yalnızca `complete` ile: stok ayarı kapalı olsa da eksiye düşebilir */
+  readonly allowNegative?: boolean
 }
 
 export interface OrderResult {
@@ -28,7 +37,7 @@ export interface OrderResult {
   readonly existing: boolean
 }
 
-export interface DeliveryOrderInput {
+export interface DeliveryOrderInput extends ImmediateOrder {
   readonly source: SourceRef
   readonly lines: readonly OrderLineInput[]
   /** Boşsa ilk etkin ana depo */
@@ -43,7 +52,7 @@ export interface DeliveryOrderInput {
   readonly date: string
 }
 
-export interface ReceiptOrderInput {
+export interface ReceiptOrderInput extends ImmediateOrder {
   readonly source: SourceRef
   readonly lines: readonly OrderLineInput[]
   readonly warehouseId?: string

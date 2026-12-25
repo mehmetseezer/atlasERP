@@ -1,0 +1,108 @@
+{{-- Perakende satış · Fiş --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Fiş', active: true }],
+    groups: [...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }] }] : []), { caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', href: links.print }] }]
+  })
+  @!component('ui::components/page_header', { title: `${kind} ${record.number}`, breadcrumbs: [{ label: 'Perakende satış' }, { label: 'Fişler', url: links.index }, { label: record.number }] })
+  @include('pos::partials/_messages')
+  @if(record.reviewNote)
+    @!component('ui::components/alert', { variant: 'warning', title: 'Kontrol edin', message: record.reviewNote })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      @component('ui::components/accordion', { title: 'Fiş', open: true })
+        <div class="ax-form-grid">
+          <div>
+            @!component('ui::components/badge', status)
+            @!component('ui::components/kv_list', { items: facts })
+          </div>
+          @if(fiscal.length)
+            <div>
+              @!component('ui::components/kv_list', { items: fiscal })
+            </div>
+          @end
+          <div>
+            @!component('ui::components/kv_list', { items: totals })
+          </div>
+        </div>
+      @end
+      @if(lines.length)
+        @component('ui::components/accordion', { title: 'Satırlar', open: true })
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Ürün</th>
+              <th scope="col" class="ax-num">Miktar</th>
+              <th scope="col" class="ax-num">Birim fiyat (TL)</th>
+              <th scope="col" class="ax-num">İskonto (TL)</th>
+              <th scope="col" class="ax-num">KDV</th>
+              <th scope="col" class="ax-num">Tutar (TL)</th>
+            @end
+            @each(l in lines)
+              <tr>
+                <td>{{ l.name }}</td>
+                <td class="ax-num">{{ l.qty }}</td>
+                <td class="ax-num">{{ l.unitPrice }}</td>
+                <td class="ax-num">{{ l.discount }}</td>
+                <td class="ax-num">{{ l.tax }}</td>
+                <td class="ax-num">{{ l.total }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+      @if(payments.length)
+        @component('ui::components/accordion', { title: record.kind === 'return' ? 'Geri ödeme' : 'Ödemeler', open: true })
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Yöntem</th>
+              <th scope="col">Ayrıntı</th>
+              <th scope="col" class="ax-num">Tutar (TL)</th>
+            @end
+            @each(p in payments)
+              <tr>
+                <td>{{ p.method }}</td>
+                <td>{{ p.detail }}</td>
+                <td class="ax-num">{{ p.amount }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      @end
+      <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+        @component('ui::components/accordion', { title: 'Not', open: true })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+        @if(customFields.definitions.length)
+          @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+            @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+          @end
+        @end
+      </form>
+      @if(links.cancel)
+        @component('ui::components/accordion', { title: 'Fişi iptal et', open: false })
+          <form method="POST" action="{{ links.cancel }}" data-turbo="false">
+            {{ csrfField() }}
+            <p class="ax-muted">Mal stoğa döner, ödeme müşteriye geri verilir, belge iptal edilir. Vardiya kapandıktan sonra iptal yerine iade yapılır.</p>
+            <div class="ax-form-grid">
+              @component('ui::components/field_group', { title: 'İptal' })
+                @!component('ui::components/input', { name: 'reason', label: 'İptal nedeni', error: err('reason'), required: true })
+                @!component('ui::components/button', { text: 'Fişi iptal et', type: 'submit', variant: 'danger', icon: 'ti ti-ban' })
+              @end
+            </div>
+          </form>
+        @end
+      @end
+    </div>
+    <aside class="ax-ws__side">
+      @if(links.related.length)
+        @!component('ui::components/link_list', { groups: [{ title: 'Bağlantılı kayıtlar', links: links.related }] })
+      @end
+    </aside>
+  </div>
+@end

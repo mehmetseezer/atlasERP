@@ -25,7 +25,7 @@ import { reserve } from './reservations.ts'
 import type { TransferRow, WarehouseRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { locationMap } from './stock-queries.ts'
-import { createTransfer, quarantineOf, releaseTransfer, reserveLines, setStatus, toDto } from './transfers.ts'
+import { createTransfer, quarantineOf, releaseTransfer, reserveLines, setStatus, toDto, validateTransfer } from './transfers.ts'
 
 type Ctx = HandlerContext
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -56,8 +56,22 @@ function readOrderLines(r: InputReader, input: unknown): OrderLineInput[] {
     const unitCost = lr.text('unitCost')
     if (unitCost && !isDecimal(unitCost, COST)) lr.issues.push({ path: 'unitCost', message: 'en çok 4 ondalık' })
     const quarantine = lr.bool('quarantine') ?? false
+    const lots = readLots(lr, x)
     for (const issue of lr.issues) r.issues.push({ path: `lines.${i}.${issue.path}`, message: issue.message })
-    return { sourceLineId, variantId, qty, ...(uomCode ? { uomCode } : {}), ...(unitCost ? { unitCost } : {}), ...(quarantine ? { quarantine } : {}) }
+    return { sourceLineId, variantId, qty, ...(uomCode ? { uomCode } : {}), ...(unitCost ? { unitCost } : {}), ...(quarantine ? { quarantine } : {}), ...(lots.length ? { lots } : {}) }
+  })
+}
+
+function readLots(r: InputReader, line: unknown): Array<{ code: string; qty: string }> {
+  const raw = (line as { lots?: unknown } | null)?.lots
+  if (!Array.isArray(raw)) return []
+  return raw.map((x, i) => {
+    const lr = new InputReader(x ?? {})
+    const code = lr.text('code', { required: true, max: 60 })?.trim() ?? ''
+    const qty = lr.text('qty', { required: true }) ?? ''
+    if (qty && (!isDecimal(qty, QTY) || parse(qty, QTY) <= 0n)) lr.issues.push({ path: 'qty', message: 'sıfırdan büyük, en çok 3 ondalık' })
+    for (const issue of lr.issues) r.issues.push({ path: `lots.${i}.${issue.path}`, message: issue.message })
+    return { code, qty }
   })
 }
 
@@ -70,6 +84,8 @@ function readOrder(input: unknown, receipt: boolean) {
   const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
   const date = r.text('date', { required: true, pattern: DATE }) ?? ''
   const remainder = receipt ? undefined : r.bool('remainder')
+  const complete = r.bool('complete') ?? false
+  const allowNegative = r.bool('allowNegative') ?? false
   const kind = receipt ? (r.text('kind') ?? 'receipt') : undefined
   if (kind && kind !== 'receipt' && kind !== 'return_in') r.issues.push({ path: 'kind', message: 'receipt ya da return_in' })
   r.done()
@@ -81,6 +97,8 @@ function readOrder(input: unknown, receipt: boolean) {
     ...(partnerId ? { partnerId } : {}),
     ...(deliveryAddress ? { deliveryAddress } : {}),
     ...(remainder ? { remainder } : {}),
+    ...(complete ? { complete } : {}),
+    ...(allowNegative ? { allowNegative } : {}),
     ...(kind ? { kind: kind as 'receipt' | 'return_in' } : {}),
   }
 }
@@ -150,7 +168,19 @@ async function openOrder(
   })
   const s = await loadSettings(deps)
   const confirmed = await setStatus(deps, ctx, row, await reserveLines(deps, ctx, s, row))
-  return { transfer: await toDto(deps, confirmed), skippedLineIds: skipped, existing: false }
+  if (!input.complete) return { transfer: await toDto(deps, confirmed), skippedLineIds: skipped, existing: false }
+  const lots = new Map(stocked.map((l) => [l.sourceLineId, l.lots]))
+  const { transfer } = await validateTransfer(deps, ctx, {
+    id: confirmed.id,
+    date: input.date,
+    allowNegative: input.allowNegative === true,
+    lines: (await deps.t.transferLines.find({ transfer_id: confirmed.id })).map((l) => ({
+      lineId: l.id,
+      qtyDone: l.qty_demand,
+      ...(lots.get(l.source_line_id)?.length ? { lots: lots.get(l.source_line_id)! } : {}),
+    })),
+  })
+  return { transfer: await toDto(deps, transfer), skippedLineIds: skipped, existing: false }
 }
 
 export function orderCommandHandlers(deps: StockDeps) {

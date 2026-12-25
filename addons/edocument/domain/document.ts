@@ -74,6 +74,9 @@ export const DOCUMENT_NO = /^[A-Z0-9]{3}20\d{2}\d{9}$/
 
 /** Yurt dışındaki alıcının e-Arşiv faturada kullanılan ortak vergi numarası */
 export const FOREIGN_VKN = '2222222222'
+/** Kimliği alınmayan nihai tüketici */
+export const ANONYMOUS_TCKN = '11111111111'
+export const ANONYMOUS_NAME = 'Nihai Tüketici'
 
 /**
  * e-Belge türü (iş kuralı 1): alıcı ve şirket e-Fatura kullanıcısıysa e-Fatura; değilse şirket e-Arşiv
