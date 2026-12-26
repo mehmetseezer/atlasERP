@@ -26,6 +26,8 @@ import { costCenterHandlers } from './application/cost-centers.ts'
 import { reportHandlers } from './application/reports.ts'
 import { settingsHandlers } from './application/settings.ts'
 import { vatOffsetHandlers } from './application/vat-offsets.ts'
+import { statementHandlers } from './application/statements.ts'
+import { yearEndHandlers } from './application/year-end.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -67,6 +69,7 @@ export default defineModule({
     const costCenters = costCenterHandlers(deps)
     const settings = settingsHandlers(deps)
     const vatOffsets = vatOffsetHandlers(deps)
+    const yearEnd = yearEndHandlers(deps)
     const commands: unknown[] = [
       ...accounts.commands,
       ...periods.commands,
@@ -76,6 +79,7 @@ export default defineModule({
       ...costCenters.commands,
       ...settings.commands,
       ...vatOffsets.commands,
+      ...yearEnd.commands,
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -88,6 +92,8 @@ export default defineModule({
       ...settings.queries,
       ...vatOffsets.queries,
       ...reportHandlers(deps).queries,
+      ...statementHandlers(deps).queries,
+      ...yearEnd.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

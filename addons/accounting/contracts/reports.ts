@@ -135,11 +135,67 @@ export interface TrialBalanceDto extends ReportRangeDto {
   /** Kabul 8: üç sütun çiftinde de borç = alacak */
   readonly isBalanced: boolean
 }
-/** Mizan. `main` ana hesap, `sub` alt hesaplar da, `partner` cari kırılımı da. Varsayılan `main` */
+/**
+ * Mizan. `main` ana hesap, `sub` alt hesaplar da, `partner` cari kırılımı da. Varsayılan `main`.
+ * `excludeClosing`: yıl sonu kapanış fişleri hariç (kapanmış yılın kapanış öncesi bakiyeleri).
+ */
 export const GetTrialBalance = defineQuery<
-  ReportRangeInput & { readonly level?: TrialBalanceLevelDto },
+  ReportRangeInput & { readonly level?: TrialBalanceLevelDto; readonly excludeClosing?: boolean },
   TrialBalanceDto
 >('accounting.get-trial-balance.v1')
+
+export interface StatementRowDto {
+  readonly kind: 'section' | 'group' | 'account' | 'subtotal' | 'total'
+  /** Sınıf, grup ya da ana hesap kodu; ara toplamda boş */
+  readonly code: string
+  readonly label: string
+  /** Düzenleyici hesap, gider ve zarar eksidir */
+  readonly current: string
+  /** Karşılaştırma dönemi yoksa null */
+  readonly previous: string | null
+}
+/** `year_end`: önceki yıl sonu, `same_date`: geçen yılın aynı günü */
+export type BalanceSheetCompareDto = 'year_end' | 'same_date' | 'none'
+export interface BalanceSheetDto {
+  readonly date: string
+  readonly previousDate: string | null
+  readonly openingMissing: boolean
+  readonly assets: readonly StatementRowDto[]
+  readonly liabilities: readonly StatementRowDto[]
+  readonly isBalanced: boolean
+  /** 590/591 satırında gösterilen dönem sonucu; henüz kapatılmadıysa hesaplanandır */
+  readonly isClosed: boolean
+  readonly unreflectedCosts: string
+  /** Normalinin tersine bakiye veren hesaplar; cari isteyen hesapta cari cari bakılır */
+  readonly reversed: ReadonlyArray<{
+    readonly accountCode: string
+    readonly accountName: string
+    readonly partnerCount: number
+    readonly amount: string
+  }>
+}
+/**
+ * Bilanço (MSUGT biçimi). Tarih verilmezse bugün. Kapanış fişi hariç okunur; yansıtılmamış giderler ve
+ * kapanmamış dönem sonucu yerlerinde gösterilir. `compare` varsayılanı `year_end`.
+ */
+export const GetBalanceSheet = defineQuery<
+  { readonly date?: string; readonly compare?: BalanceSheetCompareDto },
+  BalanceSheetDto
+>('accounting.get-balance-sheet.v1')
+
+export interface IncomeStatementDto {
+  readonly from: string
+  readonly to: string
+  readonly previousFrom: string | null
+  readonly previousTo: string | null
+  readonly rows: readonly StatementRowDto[]
+  readonly unreflectedCosts: string
+}
+/** Gelir tablosu (MSUGT biçimi). Aralık verilmezse yıl başından bu ayın sonuna; geçen yılın aynı aralığıyla. */
+export const GetIncomeStatement = defineQuery<
+  ReportRangeInput & { readonly compare?: boolean },
+  IncomeStatementDto
+>('accounting.get-income-statement.v1')
 
 type Named = { readonly id: string; readonly code: string; readonly name: string }
 /** Rapor ekranlarının süzgeç listeleri */

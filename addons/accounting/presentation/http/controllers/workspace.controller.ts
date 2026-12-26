@@ -98,11 +98,14 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       })
     }
     links.push({ label: 'Mizan', href: ctx.url('reports.trial') })
+    links.push({ label: 'Bilanço', href: ctx.url('reports.balance-sheet') })
+    links.push({ label: 'Gelir tablosu', href: ctx.url('reports.income-statement') })
     links.push({ label: 'Yevmiye defteri', href: ctx.url('reports.journal') })
     links.push({ label: 'Büyük defter', href: ctx.url('reports.ledger') })
     links.push({ label: 'Hesap ekstresi', href: ctx.url('reports.statement') })
   }
   links.push({ label: 'Mali yıllar ve dönemler', href: ctx.url('periods.index') })
+  if (await ctx.can('accounting.year.close')) links.push({ label: 'Yıl sonu kapanışı', href: ctx.url('year-end.index') })
   if (canAccounts) links.push({ label: 'Hesap planı', href: ctx.url('accounts.index') })
   if (canAccounts) links.push({ label: 'Masraf merkezleri', href: ctx.url('cost-centers.index') })
   if (canMapping) links.push({ label: 'Hesap belirleme kuralları', href: ctx.url('mapping.index') })

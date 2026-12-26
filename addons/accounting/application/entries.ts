@@ -51,6 +51,7 @@ import {
   type Ref,
 } from './deps.ts'
 import { accountIssue } from './accounts.ts'
+import { activeOpening } from './book.ts'
 import { checkPeriod, eventPeriodIssue, findPeriod } from './periods.ts'
 import type { EntryRow, LineRow, PeriodRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
@@ -291,6 +292,42 @@ export async function writeLines(
 export const sums = (lines: readonly NewLine[]) => {
   const t = totals(lines)
   return { total_debit: t.debit.toDecimalString(), total_credit: t.credit.toDecimalString() }
+}
+
+/** Modülün kendi kestiği fişi (KDV mahsubu, yıl sonu) kesinleşmiş olarak yazar. */
+export async function writeSystemEntry(
+  deps: AccountingDeps,
+  ctx: HandlerContext,
+  head: Pick<EntryRow, 'date' | 'type' | 'description' | 'source_type' | 'source_id' | 'source_no'>,
+  period: PeriodRow,
+  lines: readonly NewLine[]
+): Promise<EntryRow> {
+  const now = ctx.now().toISOString()
+  const entry: EntryRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    number: await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: head.date }),
+    journal_no: null,
+    period_id: period.id,
+    status: 'posted',
+    source_module: 'accounting',
+    source_event: '',
+    ...head,
+    ...sums(lines),
+    reversal_of_id: null,
+    reversal_reason: '',
+    posted_at: now,
+    posted_by: ctx.principal?.userId ?? null,
+    approval_request_id: null,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.entries.insert(entry)
+  await writeLines(deps, ctx, { id: entry.id, period_id: period.id, posted: true }, lines)
+  publishPosted(ctx, entry)
+  ctx.audit.resource(ENTRY_RESOURCE, entry.id, { number: { after: entry.number }, source: { after: head.description } })
+  return entry
 }
 
 async function loadLocked(deps: AccountingDeps, id: string): Promise<EntryRow> {
@@ -631,7 +668,10 @@ export function entryHandlers(deps: AccountingDeps) {
       const r = await loadLocked(deps, input.id)
       if (r.status !== 'draft') throw new ConflictError('Yalnızca taslak fiş kesinleştirilebilir.')
       assertNotPending(r)
-      await validateDraft(deps, r, await requirePeriod(deps, ctx, r.date))
+      const period = await requirePeriod(deps, ctx, r.date)
+      if (r.type === 'opening' && (await activeOpening(deps, period.fiscal_year_id))?.source_module)
+        throw new DomainError('Bu yılın açılış fişi yıl sonu kapanışıyla oluştu; ikinci açılış bakiyeleri çoğaltır.')
+      await validateDraft(deps, r, period)
       const userId = ctx.principal?.userId ?? null
       const { approvalThreshold: threshold } = await loadSettings(deps)
       // Sistem işlemleri onaysız geçer; onay talebini yalnızca kullanıcı açabilir.
@@ -714,6 +754,8 @@ export function entryHandlers(deps: AccountingDeps) {
       if (r.status === 'reversed') throw new ConflictError('Fiş zaten ters kaydedilmiş.')
       if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş fiş ters kaydedilebilir.')
       if (r.reversal_of_id) throw new DomainError('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.')
+      if (r.source_module === 'accounting' && r.source_type.startsWith('year_'))
+        throw new DomainError('Yıl sonu fişi Dönem › Yıl sonu kapanışı ekranından geri alınır; ters fişi orada oluşur.')
       if (r.source_module === 'accounting')
         throw new DomainError('KDV mahsubu fişi Vergi › KDV mahsubu ekranından iptal edilir; ters fişi orada oluşur.')
       if (r.source_module)

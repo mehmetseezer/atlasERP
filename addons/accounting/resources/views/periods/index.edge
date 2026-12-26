@@ -23,7 +23,7 @@
     @end
   @end
   @each((y, i) in years)
-    @component('ui::components/accordion', { title: y.year + ' mali yılı', open: i === 0, summary: [{ label: 'Maliyet hesapları', value: y.costSetText }] })
+    @component('ui::components/accordion', { title: y.year + ' mali yılı', open: i === 0, summary: [...(y.closed ? [{ label: 'Durum', value: 'Kapalı' }] : []), { label: 'Maliyet hesapları', value: y.costSetText }] })
       @if(y.costSetUrl)
         <form method="POST" action="{{ y.costSetUrl }}" data-turbo="false" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
           {{ csrfField() }}

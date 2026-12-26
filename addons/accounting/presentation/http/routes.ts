@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetAccount, GetJournalEntry, GetPostingEvent } from '../../contracts/index.ts'
+import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
@@ -10,6 +10,8 @@ import * as costCenters from './controllers/cost-centers.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as vatOffsets from './controllers/vat-offsets.controller.ts'
+import * as statements from './controllers/statements.controller.ts'
+import * as yearEnd from './controllers/year-end.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -20,6 +22,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'mapping.index': {},
   'postings.index': {},
   'vat-offsets.index': {},
+  'year-end.index': {},
   'cost-centers.index': {},
   // atlas:lists
 }
@@ -29,6 +32,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'accounts.show': { type: 'accounting.account', read: GetAccount, edit: 'accounting.account.manage' },
   'entries.show': { type: 'accounting.entry', read: GetJournalEntry, edit: 'accounting.entry.create' },
   'postings.show': { type: 'accounting.posting-event', read: GetPostingEvent, edit: 'accounting.entry.create' },
+  'year-end.show': { type: 'accounting.fiscal-year', read: GetFiscalYear, edit: 'accounting.year.close' },
   // atlas:records
 }
 
@@ -91,6 +95,14 @@ export function registerRoutes(http: HttpRegistry): void {
     ],
     ['GET', '/trial-balance', 'reports.trial', p('accounting.report.read'), reports.trial],
     ['GET', '/trial-balance/export', 'reports.trial-export', p('accounting.report.read'), reports.trialExport],
+    ['GET', '/balance-sheet', 'reports.balance-sheet', p('accounting.report.read'), statements.balanceSheet],
+    ['GET', '/balance-sheet/export', 'reports.balance-sheet-export', p('accounting.report.read'), statements.balanceSheetExport],
+    ['GET', '/income-statement', 'reports.income-statement', p('accounting.report.read'), statements.incomeStatement],
+    ['GET', '/income-statement/export', 'reports.income-statement-export', p('accounting.report.read'), statements.incomeStatementExport],
+    ['GET', '/year-end', 'year-end.index', p('accounting.year.close'), yearEnd.index],
+    ['GET', '/year-end/:id', 'year-end.show', p('accounting.year.close'), yearEnd.show],
+    ['POST', '/year-end/:id/close', 'year-end.close', p('accounting.year.close'), yearEnd.close],
+    ['POST', '/year-end/:id/reopen', 'year-end.reopen', p('accounting.year.close'), yearEnd.reopen],
     ['GET', '/vat-offsets', 'vat-offsets.index', p('accounting.vat.manage'), vatOffsets.index],
     ['GET', '/vat-offsets/:id', 'vat-offsets.show', p('accounting.vat.manage'), vatOffsets.show],
     ['POST', '/vat-offsets/:id/create', 'vat-offsets.create', p('accounting.vat.manage'), vatOffsets.create],

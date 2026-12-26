@@ -7,6 +7,8 @@ export interface AccountingSettingsDto {
   /** KDV mahsubunda ödenecek ve devreden farkın yazıldığı hesaplar */
   readonly vatPayableAccountCode: string
   readonly vatCarriedAccountCode: string
+  /** Yıl sonunda önerilen vergi karşılığının yüzdesi, ör. `25`; boşsa karşılık önerilmez */
+  readonly taxRate: string
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

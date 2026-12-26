@@ -1,0 +1,103 @@
+{{-- Genel muhasebe · Dönem · Yıl sonu kapanışı: önizleme, kapatma ve geri alma --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Yıl sonu kapanışı', active: true }],
+    groups: closed ? (canReopen ? [{ caption: 'İşlem', items: [{ text: 'Kapanışı geri al', icon: 'ti ti-arrow-back-up', href: '#reopen' }] }] : []) : [{ caption: 'İşlem', items: [
+      ...(canClose ? [{ text: 'Mali yılı kapat', icon: 'ti ti-lock', variant: 'primary', type: 'submit', form: 'close-form' }] : []),
+      { text: 'Önizlemeyi yenile', icon: 'ti ti-refresh', type: 'submit', form: 'preview-form' }
+    ] }]
+  })
+  @!component('ui::components/page_header', { title: year + ' yıl sonu kapanışı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Yıl sonu kapanışı', url: links.index }, { label: String(year) }], meta: [{ text: badge.text }] })
+  @include('accounting::partials/_messages')
+  @if(problems.length)
+    @component('ui::components/alert', { variant: 'danger', title: closed ? 'Geri almadan önce' : 'Kapatmadan önce' })
+      <ul style="margin: 4px 0 0; padding-left: 18px">
+        @each(p in problems)
+          <li>{{ p }}</li>
+        @end
+      </ul>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(warnings.length)
+    @component('ui::components/alert', { variant: 'warning', title: 'Kontrol edin' })
+      <ul style="margin: 4px 0 0; padding-left: 18px">
+        @each(w in warnings)
+          <li>{{ w }}</li>
+        @end
+      </ul>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-tiles" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); max-width: 960px">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  @if(!closed)
+    {{-- Yazılan karşılık hem önizlemeye hem kapatmaya gider. --}}
+    <div x-data>
+    <form id="preview-form" method="GET" action="{{ links.self }}" hidden>
+      <input type="hidden" x-ref="tax" name="tax" value="{{ tax }}" />
+    </form>
+    <form id="close-form" method="POST" action="{{ links.close }}" data-turbo="false" style="margin-top: 16px">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ version }}" />
+      <input type="hidden" name="profitBeforeTax" value="{{ profitBeforeTax }}" />
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Vergi karşılığı' })
+          @!component('ui::components/input', { name: 'tax', label: 'Dönem kârı vergi karşılığı (TRY)', value: tax, error: err('tax'), hint: suggested ? 'Parametredeki orana göre önerilen: ' + suggested + '. İndirim, istisna ve kanunen kabul edilmeyen giderlere göre düzeltin.' : 'Karşılık ayrılmayacaksa 0 bırakın. Oranı muhasebe parametrelerinden tanımlarsanız tutar önerilir.', attributes: { inputmode: 'decimal', 'x-on:input': '$refs.tax.value = $el.value' } })
+        @end
+      </div>
+    </form>
+    </div>
+  @end
+  <h2 style="margin: 16px 0 8px; font-size: 15px">{{ closed ? 'Oluşan fişler' : 'Oluşacak fişler' }}</h2>
+  @if(!entries.length)
+    @!component('ui::components/empty_state', { icon: 'ti ti-notes', title: 'Fiş yok', description: 'Yılda kapatılacak bakiye bulunmuyor.' })
+  @end
+  @each(e in entries)
+    @component('ui::components/accordion', { title: e.no + '. ' + e.title, open: false, summary: [{ label: 'Tarih', value: e.date }, { label: 'Tutar', value: e.total }] })
+      @if(e.href)
+        <p style="margin: 0 0 12px">Fiş: <a href="{{ e.href }}">{{ e.number }}</a></p>
+      @elseif(e.number)
+        <p style="margin: 0 0 12px">Fiş: {{ e.number }}</p>
+      @end
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Hesap</th>
+          <th scope="col" class="ax-num">Borç</th>
+          <th scope="col" class="ax-num">Alacak</th>
+        @end
+        @each(l in e.lines)
+          <tr>
+            <td><span class="ax-mono">{{ l.accountCode }}</span> {{ l.accountName }}</td>
+            <td class="ax-num">{{ l.debit }}</td>
+            <td class="ax-num">{{ l.credit }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+  <p class="ax-muted" style="margin: 12px 0 0">Satırlar hesap başına toplanmıştır; fişte cari, kasa, banka ve döviz kırılımı korunur.</p>
+  @if(canReopen)
+    <section id="reopen" style="margin-top: 16px">
+      @component('ui::components/accordion', { title: 'Kapanışı geri al', open: !!err('reason') })
+        <p class="ax-muted" style="margin: 0 0 12px">Bütün yıl sonu fişleri aynı tarihli ters fişlerle kapanır; mali yıl ve Aralık dönemi yeniden açılır, diğer dönemler kilitli kalır.</p>
+        <form method="POST" action="{{ links.reopen }}" data-turbo="false">
+          {{ csrfField() }}
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Geri alma' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, rows: 2, required: true, error: err('reason') })
+              <div>
+                @!component('ui::components/button', { text: 'Kapanışı geri al', icon: 'ti ti-arrow-back-up', variant: 'danger', type: 'submit' })
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+@end

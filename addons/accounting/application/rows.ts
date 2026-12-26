@@ -160,6 +160,7 @@ export type SettingsRow = {
   approval_threshold: string
   vat_payable_account_id: string | null
   vat_carried_account_id: string | null
+  tax_rate: string
   version: number
   updated_at: string
 }

@@ -35,7 +35,7 @@ Zorunlu: `base`, `contacts` (satırdaki cari), `finance`. Opsiyonel: `product` (
 | **`accounting_mapping_rules`** | Hesap belirleme | `event_type`, `account_role`, `conditions` (JSON değil; ayrı koşul kolonları: `partner_group_id`, `product_category_id`, `tax_id`, `warehouse_id`, `cost_center_id`, `currency_code`), `account_id`, `priority` |
 | `accounting_cost_centers` | Masraf merkezi | `code`, `name`, `parent_id`, `type` (`production`, `service`, `admin`, `sales`), `cost_account_set` |
 | `accounting_posting_log` | Olay işleme kaydı | `event_id`, `event_type`, `entry_id`, `status` (`posted`, `failed`, `skipped`), `error` |
-| `accounting_settings` | Muhasebe parametreleri | `approval_threshold`, `vat_payable_account_id`, `vat_carried_account_id` |
+| `accounting_settings` | Muhasebe parametreleri | `approval_threshold`, `vat_payable_account_id`, `vat_carried_account_id`, `tax_rate` |
 | `accounting_recurring_entries` | Dağıtım şablonu | `name`, `account_from`, `account_to`, `total`, `start`, `months`, `posted_count` |
 | `accounting_vat_returns` | KDV hazırlık | `period`, `status`, satır tablosu (matrah, vergi, tevkifat, indirim, devreden) |
 
@@ -68,7 +68,7 @@ Dönem: `open` → `soft_locked` (yalnızca muhasebe yöneticisi kayıt yapabili
 6. Olay iptali (`*-cancelled`) orijinal fişin ters fişini üretir; orijinal fiş silinmez. Olaydan üretilen fiş elle ters kaydedilemez, kaynak belge iptal edilir; ters fişin kendisi yeniden ters kaydedilemez.
 7. Kapalı veya kilitli döneme tarihli olay gelirse fiş oluşmaz; olay `failed` olur. Kaynak modül genişleme noktası sayesinde zaten kapalı döneme kayıt yapamaz; bu kural ikinci savunma hattıdır. Yumuşak kilit olayı durdurmaz; belgeyi kesinleştirenin izni kaynak modülde denetlenmiştir. Mali yılı hiç açılmamış tarihte kaynak modül engellenmez (muhasebe sonradan başlatılabilir); elle fiş girilemez.
 8. KDV mahsubu ay sonunda yapılır: 391 borç / 191 alacak; fark 360 (ödenecek) veya 190 (devreden) olur. Hesaplanan KDV fazlaysa önce 190'daki önceki dönem devri kullanılır. Bakiye kümülatif olduğundan dönemler sırayla mahsup edilir, sondan başa iptal edilir; mahsuptan sonra döneme KDV kaydı girilirse mahsup iptal edilip yenilenir. Hazırlık tablosu beyanname satırlarını (matrah, oran, vergi, tevkifat kodu bazında) gösterir.
-9. Yıl sonu kapanışı: gelir-gider hesapları 690 Dönem Kârı veya Zararı'na kapatılır, 690 → 590/591 (ayar ile vergi karşılığı 691 ve 370), bilanço hesapları kapanış fişiyle kapatılır ve yeni yılın açılış fişi oluşturulur. Kapanış geri alınabilir (yetkiyle) ama yeni yılda kayıt varsa uyarı verir.
+9. Yıl sonu kapanışı: gelir-gider hesapları 690 Dönem Kârı veya Zararı'na kapatılır, 690 → 590/591 (ayar ile vergi karşılığı 691 ve 370), bilanço hesapları kapanış fişiyle kapatılır ve yeni yılın açılış fişi oluşturulur. Kapanış geri alınabilir (yetkiyle) ama yeni yılda kayıt varsa uyarı verir. Giderler önce yansıtma hesaplarıyla 6. sınıfa (üretimde 151'e) aktarılır; geçen yılın sonucu 1 Ocak'ta 570/580'e devreder; kapanan yılın bütün dönemleri kilitlenir (ADR-0038).
 10. Dövizli hesaplarda dönem sonu değerlemesi finance olayıyla gelir; muhasebe yalnızca fişini üretir.
 11. 7/A seçilmişse masraf merkezli giderler 710–770 hesaplarına, 7/B seçilmişse 790–798 çeşit hesaplarına yazılır; seçim mali yıl başında yapılır ve yıl içinde değiştirilemez.
 12. Elle girilen fişlerde `source` boştur ve onay kuralı uygulanabilir (tutar eşiği): eşik ve üstündeki fiş `accounting.journal-entry` belge türünün onay kuralıyla onaya gider, onaylanınca kesinleşir; uygun kural yoksa kesinleşmez. Eşik boşsa onay aranmaz.
@@ -98,6 +98,9 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 | Sorgu | `GetJournalBook`, `GetGeneralLedger`, `GetAccountStatement`, `GetTrialBalance(from?, to?, level?)` | Defterler ve mizan; aralık tek mali yıl içindedir, devir o yılın kayıtlarındandır |
 | Komut | `CreateVatOffset(periodId)`, `CancelVatOffset(periodId, reason)` | Dönem sonu KDV mahsubu; `ListVatOffsets`, `GetVatOffset` ile önizlenir |
 | Komut | `CreateCostCenter`, `UpdateCostCenter`, `DeleteCostCenter`, `UpdateAccountingSettings` | Masraf merkezleri ve parametreler |
+| Sorgu | `GetBalanceSheet(date?, compare?)`, `GetIncomeStatement(from?, to?, compare?)` | MSUGT biçiminde mali tablolar; kapanış fişinden etkilenmez |
+| Sorgu | `GetYearEnd(fiscalYearId, tax?)` | Kapanışın önizlemesi, engelleri ve kapanmış yılın fişleri |
+| Komut | `CloseFiscalYear(fiscalYearId, tax?)`, `ReopenFiscalYear(fiscalYearId, reason)` | Kapanış ve açılış fişleri; geri alma ters fişle |
 | Sorgu | `GetEntriesBySource(source)` | Kaynak belge ekranında "muhasebe kaydı" paneli için |
 | Komut | `CreateMappingRule`, `UpdateMappingRule`, `DeleteMappingRule`, `LoadDefaultMappingRules` | Hesap belirleme kuralları |
 | Komut | `ReprocessPostingEvents(ids?)`, `SkipPostingEvent(id, reason)` | Eşlenemeyen olayları yeniden işler ya da kapsam dışı bırakır |
@@ -113,7 +116,7 @@ Modül seçicide **Genel muhasebe** adıyla görünür.
 
 ## Ayarlar
 
-Hesap planı derinliği ve kod biçimi (ör. `999.99.9999`), 7/A veya 7/B, otomatik fiş özetleme (her belge için ayrı fiş veya günlük toplu fiş), tevkifat hesap tercihi, kur farkı hesapları, dönem kilidi varsayılanı (ay sonundan X gün sonra yumuşak kilit), elle fiş onay eşiği, yıl sonu kapanışında vergi karşılığı ayrılsın mı.
+Hesap planı derinliği ve kod biçimi (ör. `999.99.9999`), 7/A veya 7/B, otomatik fiş özetleme (her belge için ayrı fiş veya günlük toplu fiş), tevkifat hesap tercihi, kur farkı hesapları, dönem kilidi varsayılanı (ay sonundan X gün sonra yumuşak kilit), elle fiş onay eşiği, yıl sonu kapanışında önerilecek vergi karşılığı oranı (boşsa önerilmez).
 
 ## Raporlar
 

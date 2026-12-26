@@ -1,0 +1,25 @@
+{{-- Mali tablo: kod, kalem, dönem sütunları (değişkenler: rows, columns) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kod</th>
+    <th scope="col">Kalem</th>
+    @each(c in columns)
+      <th scope="col" class="ax-num" style="white-space: nowrap">{{ c }}</th>
+    @end
+  @end
+  @each(r in rows)
+    <tr style="{{ r.band ? 'background: var(--ax-surface-2)' : '' }}">
+      <td class="ax-mono" style="white-space: nowrap">
+        @if(r.href)
+          <a href="{{ r.href }}">{{ r.code }}</a>
+        @else
+          {{ r.code }}
+        @end
+      </td>
+      <td style="padding-left: {{ r.indent }}px; {{ r.strong ? 'font-weight: 600' : '' }}">{{ r.label }}</td>
+      @each(a in r.amounts)
+        <td class="ax-num" style="white-space: nowrap; {{ r.strong ? 'font-weight: 600' : '' }}">{{ a }}</td>
+      @end
+    </tr>
+  @end
+@end

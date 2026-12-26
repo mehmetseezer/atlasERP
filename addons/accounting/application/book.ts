@@ -6,6 +6,7 @@ import { DomainError } from '@atlas/kernel'
 import type { ReportRangeInput } from '../contracts/index.ts'
 import { compareEntries, local, type Movement } from '../domain/ledger.ts'
 import { monthsOf } from '../domain/periods.ts'
+import { yearEndSource, type YearEndStep } from '../domain/year-end.ts'
 import { failOn, today, type AccountingDeps, type Ctx } from './deps.ts'
 import type { AccountRow, EntryRow, FiscalYearRow, LineRow, PeriodRow } from './rows.ts'
 
@@ -90,16 +91,26 @@ export async function readLines(
 export const accountMap = async (deps: AccountingDeps) =>
   new Map((await deps.t.accounts.find({}, { orderBy: [['code', 'asc']] })).map((a) => [a.id, a]))
 
+/** Mali yılın geçerli (kesinleşmiş, ters kaydedilmemiş) açılış fişi */
+export async function activeOpening(deps: AccountingDeps, fiscalYearId: string): Promise<EntryRow | undefined> {
+  for (const p of await deps.t.periods.find({ fiscal_year_id: fiscalYearId }, { orderBy: [['month', 'asc']] })) {
+    const found = (await deps.t.entries.find({ period_id: p.id, type: 'opening', status: 'posted' })).find((e) => !e.reversal_of_id)
+    if (found) return found
+  }
+  return undefined
+}
+
 /** Önceki yılda kayıt var, bu yıl açılış fişi yok: bakiyeler devredilmemiş. */
 export async function openingMissing(deps: AccountingDeps, year: FiscalYearRow): Promise<boolean> {
   const previous = await deps.t.years.findOne({ year: year.year - 1 })
-  if (!previous) return false
-  for (const p of await periodsOf(deps, year))
-    if ((await deps.t.entries.find({ period_id: p.id, type: 'opening' })).some((e) => e.status === 'posted'))
-      return false
+  if (!previous || (await activeOpening(deps, year.id))) return false
   for (const p of await periodsOf(deps, previous)) if (await deps.t.lines.count({ period_id: p.id, is_posted: 1 })) return true
   return false
 }
+
+/** Satır yıl sonu kapanışının verilen adımlarından birine mi ait (ters kayıtları dahil) */
+export const isYearEnd = (l: BookLine, steps: readonly YearEndStep[]) =>
+  l.entry.source_module === 'accounting' && steps.some((s) => l.entry.source_type === yearEndSource(s))
 
 /**
  * Yevmiye madde numaraları (iş kuralı 3): yılın başından itibaren kesintisiz kilitli dönemlerde kesindir ve

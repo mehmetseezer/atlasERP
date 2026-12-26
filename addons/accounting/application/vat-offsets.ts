@@ -16,11 +16,12 @@ import { LOCAL_CURRENCY } from '../domain/entry.ts'
 import { ZERO, isUnder, local, summarize } from '../domain/ledger.ts'
 import { periodName } from '../domain/periods.ts'
 import { INPUT_VAT, OUTPUT_VAT, vatOffsetLines, type VatBalance } from '../domain/vat-offset.ts'
+import { CLOSING_STEPS } from '../domain/year-end.ts'
 import { accountIssue } from './accounts.ts'
-import { accountMap, readLines, type BookLine } from './book.ts'
-import { ENTRY_RESOURCE, ENTRY_SEQUENCE, today, validator, type AccountingDeps, type Ctx } from './deps.ts'
-import { publishPosted, requirePeriod, sums, writeLines, writeReversal, type NewLine } from './entries.ts'
-import type { AccountRow, EntryRow, FiscalYearRow, PeriodRow } from './rows.ts'
+import { accountMap, isYearEnd, readLines, type BookLine } from './book.ts'
+import { today, validator, type AccountingDeps, type Ctx } from './deps.ts'
+import { requirePeriod, writeReversal, writeSystemEntry, type NewLine } from './entries.ts'
+import type { AccountRow, FiscalYearRow, PeriodRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
 
 const MANAGE = { permission: 'accounting.vat.manage' } as const
@@ -57,7 +58,10 @@ async function readBook(deps: AccountingDeps, year: FiscalYearRow): Promise<Book
     payable: byCode(s.vatPayableAccountCode),
     carried,
     targetCodes: [s.vatPayableAccountCode, s.vatCarriedAccountCode],
-    lines: await readLines(deps, { year, from: year.start_date, to: year.end_date }, accounts, only),
+    // Kapanış fişi 191 ve 391'i de sıfırlar; mahsubun durumu ondan etkilenmez.
+    lines: (await readLines(deps, { year, from: year.start_date, to: year.end_date }, accounts, only)).filter(
+      (l) => !isYearEnd(l, CLOSING_STEPS)
+    ),
   }
 }
 
@@ -230,35 +234,8 @@ export function vatOffsetHandlers(deps: AccountingDeps) {
           cost_center_id: null,
         })
       )
-      const now = ctx.now().toISOString()
-      const entry: EntryRow = {
-        id: ctx.newId(),
-        company_id: ctx.companyId!,
-        number: await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: period.end_date }),
-        journal_no: null,
-        date: period.end_date,
-        period_id: period.id,
-        type: 'general',
-        description: title,
-        status: 'posted',
-        ...VAT_OFFSET_SOURCE,
-        source_event: '',
-        source_id: period.id,
-        source_no: 'KDV mahsubu',
-        ...sums(lines),
-        reversal_of_id: null,
-        reversal_reason: '',
-        posted_at: now,
-        posted_by: ctx.principal?.userId ?? null,
-        approval_request_id: null,
-        version: 1,
-        created_at: now,
-        updated_at: now,
-      }
-      await deps.t.entries.insert(entry)
-      await writeLines(deps, ctx, { id: entry.id, period_id: period.id, posted: true }, lines)
-      publishPosted(ctx, entry)
-      ctx.audit.resource(ENTRY_RESOURCE, entry.id, { number: { after: entry.number }, source: { after: title } })
+      const head = { date: period.end_date, type: 'general', description: title, source_no: 'KDV mahsubu', source_id: period.id } as const
+      await writeSystemEntry(deps, ctx, { ...head, source_type: VAT_OFFSET_SOURCE.source_type }, period, lines)
       return offsetDetail(deps, ctx, period)
     },
   }

@@ -15,22 +15,22 @@ import {
 import { balanceText, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { DOCUMENT_TYPE, ENTRY_TYPE } from '../labels.ts'
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/
+export const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** Ekranda gösterilen en çok satır; tamamı CSV'dedir */
 const MAX_ROWS = 2000
 
 /** Adres çubuğundan aralık; ters girilen uçlar yer değiştirir. */
-function range(ctx: HttpRequestContext): { from?: string; to?: string } {
+export function range(ctx: HttpRequestContext): { from?: string; to?: string } {
   const [from, to] = [str(ctx.query.from), str(ctx.query.to)].map((v) => (DATE.test(v) ? v : ''))
   if (from && to && from > to) return { from: to, to: from }
   return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
 }
-const queryText = (values: Record<string, string | undefined>) =>
+export const queryText = (values: Record<string, string | undefined>) =>
   `?${Object.entries(values)
     .filter(([, v]) => v)
     .map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)
     .join('&')}`
-const csv = (name: string, header: string[], rows: string[][]): HttpResponse => ({
+export const csv = (name: string, header: string[], rows: string[][]): HttpResponse => ({
   kind: 'download',
   filename: `${name}.csv`,
   contentType: 'text/csv; charset=utf-8',
@@ -44,7 +44,7 @@ interface Page {
   readonly filter: Record<string, string | undefined>
 }
 /** Raporu okur ve ekranı çizer; geçersiz aralık ya da hesap, süzgecin yanında ileti olur. */
-async function page<T extends { from: string; to: string; openingMissing: boolean }>(
+export async function page<T extends { from: string; to: string; openingMissing: boolean }>(
   ctx: HttpRequestContext,
   { view, route, filter }: Page,
   ask: (() => Promise<T>) | undefined,
@@ -321,19 +321,24 @@ const LEVELS = [
   { value: 'sub', label: 'Alt hesap' },
   { value: 'partner', label: 'Cari kırılımı' },
 ] as const
+const CLOSINGS = [
+  { value: 'include', label: 'Dahil' },
+  { value: 'exclude', label: 'Hariç' },
+]
 const trialFilter = (ctx: HttpRequestContext) => ({
   ...range(ctx),
   level: LEVELS.find((l) => l.value === str(ctx.query.level))?.value ?? ('main' as const),
+  excludeClosing: str(ctx.query.closing) === 'exclude',
 })
 const trialAmounts = (r: TrialBalanceAmountsDto, format: (v: string) => string) =>
   [r.debit, r.credit, r.totalDebit, r.totalCredit, r.balanceDebit, r.balanceCredit].map(format)
 
 export async function trial(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const filter = trialFilter(ctx)
+  const { excludeClosing, ...filter } = trialFilter(ctx)
   return page<TrialBalanceDto>(
     ctx,
-    { view: 'trial', route: 'reports.trial', filter },
-    () => ctx.queries.ask(GetTrialBalance, filter),
+    { view: 'trial', route: 'reports.trial', filter: { ...filter, closing: excludeClosing ? 'exclude' : 'include' } },
+    () => ctx.queries.ask(GetTrialBalance, { ...filter, excludeClosing }),
     (r) => ({
       isBalanced: r.isBalanced,
       totals: trialAmounts(r.totals, trMoney),
@@ -354,7 +359,7 @@ export async function trial(ctx: HttpRequestContext): Promise<HttpResponse> {
               })}`,
       })),
     }),
-    { levels: LEVELS }
+    { levels: LEVELS, closings: CLOSINGS }
   )
 }
 export async function trialExport(ctx: HttpRequestContext): Promise<HttpResponse> {

@@ -1,4 +1,4 @@
-/** Muhasebe parametreleri (Modül Kitapçığı accounting, "Ayarlar"): elle fiş onay eşiği ve KDV mahsubu hesapları. */
+/** Muhasebe parametreleri (Modül Kitapçığı accounting, "Ayarlar"): elle fiş onay eşiği, KDV mahsubu hesapları ve vergi karşılığı oranı. */
 import { ConflictError } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputIssue, QueryHandlerRegistration } from '@atlas/sdk'
 import { GetAccountingSettings, UpdateAccountingSettings, type AccountingSettingsDto } from '../contracts/index.ts'
@@ -16,6 +16,7 @@ export async function loadSettings(deps: AccountingDeps): Promise<AccountingSett
     approvalThreshold: s?.approval_threshold ?? '',
     vatPayableAccountCode: await code(s?.vat_payable_account_id, TAXES_PAYABLE),
     vatCarriedAccountCode: await code(s?.vat_carried_account_id, CARRIED_VAT),
+    taxRate: s?.tax_rate ?? '',
     version: s?.version ?? 0,
   }
 }
@@ -40,6 +41,10 @@ export function settingsHandlers(deps: AccountingDeps) {
         pattern: /^(?:\d{1,12}(?:[.,]\d{1,2})?)?$/,
         patternMessage: 'binlik ayırıcı olmadan, en çok 2 ondalıklı tutar',
       })
+      const taxRate = r.text('taxRate', {
+        pattern: /^(?:\d{1,2}(?:[.,]\d{1,2})?)?$/,
+        patternMessage: '0–99,99 arası yüzde',
+      })
       const payable = r.text('vatPayableAccountCode', { max: 40 })
       const carried = r.text('vatCarriedAccountCode', { max: 40 })
       return {
@@ -47,6 +52,7 @@ export function settingsHandlers(deps: AccountingDeps) {
         ...(threshold === undefined
           ? {}
           : { approvalThreshold: threshold ? local(threshold.replace(',', '.')).toDecimalString() : '' }),
+        ...(taxRate === undefined ? {} : { taxRate: /[1-9]/.test(taxRate) ? taxRate.replace(',', '.') : '' }),
         ...(payable ? { vatPayableAccountCode: payable } : {}),
         ...(carried ? { vatCarriedAccountCode: carried } : {}),
       }
@@ -73,6 +79,7 @@ export function settingsHandlers(deps: AccountingDeps) {
         approval_threshold: input.approvalThreshold ?? before.approvalThreshold,
         vat_payable_account_id: ids.vatPayableAccountCode!,
         vat_carried_account_id: ids.vatCarriedAccountCode!,
+        tax_rate: input.taxRate ?? before.taxRate,
         updated_at: ctx.now().toISOString(),
       }
       const row = await deps.t.settings.findOne({})
@@ -81,6 +88,7 @@ export function settingsHandlers(deps: AccountingDeps) {
       const after = await loadSettings(deps)
       ctx.audit.resource(SETTINGS_RESOURCE, ctx.companyId!, {
         approvalThreshold: { before: before.approvalThreshold, after: after.approvalThreshold },
+        taxRate: { before: before.taxRate, after: after.taxRate },
         vatPayableAccount: { before: before.vatPayableAccountCode, after: after.vatPayableAccountCode },
         vatCarriedAccount: { before: before.vatCarriedAccountCode, after: after.vatCarriedAccountCode },
       })

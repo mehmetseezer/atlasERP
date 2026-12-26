@@ -41,6 +41,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0035](0035-ana-sayfa-bilesenleri.md) | Ana sayfa bileşenleri ve kişisel düzen | Öneri |
 | [0036](0036-kullanici-bazli-yetki-ve-modul-acma.md) | Kullanıcı bazlı yetki, yetki dağıtma ve modül açıp kapatma | Öneri |
 | [0037](0037-builder-kayit-tasarimi.md) | Builder'da kayıt tasarımı ve birlikte benzersiz alanlar | Öneri |
+| [0038](0038-mali-tablolar-ve-yil-sonu-kapanisi.md) | Bilanço, gelir tablosu ve yıl sonu kapanışı | Öneri |
 | [0039](0039-moduller-arasi-iade-odeme-ve-gider-baglari.md) | Modüller arası iade, ödeme ve gider bağları | Öneri |
 | [0040](0040-grafik-motoru.md) | Grafik motoru ve ortak grafik bileşeni | Öneri |
 
