@@ -26,6 +26,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Size atanmış açık bakım iş emirleri.',
     icon: 'ti ti-user-check',
     permission: 'maintenance.work-order.read',
+    brief: 'geciken bakım işi',
     suggest: 24,
     load: async (ctx) => ({
       items: (await active(ctx))

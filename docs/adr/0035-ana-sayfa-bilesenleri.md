@@ -20,6 +20,8 @@ sayfayı kendine göre düzenlemek istiyor. Modüller birbirini ve host'u tanım
 4. Düzen mevcut kayıtlı görünüm tablosunda (`core_saved_views`) saklanır. Öncelik: kişinin düzeni, şirket varsayılanı,
    modüllerin önerisi (`suggest`). Şirket varsayılanını `base.settings.manage` izni olan belirler.
 5. Bir bileşenin hatası yalnızca kendi kutusunda yazılır. Aynı sayfadaki aynı sorgu bir kez çalışır.
+6. Karşılama alanı bekleyen işleri sayar ve hızlı işlemleri gösterir. Sayılar `brief` yazan bileşenlerden, düğmeler
+   `ctx.widgets.action` kayıtlarından gelir; düğmenin izni gittiği route'un iznidir.
 
 ## Sonuçlar
 

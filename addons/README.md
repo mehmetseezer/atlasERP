@@ -26,3 +26,6 @@ Modül ana sayfaya bileşen vermek için `registration/widgets.ts` yazar ve `ind
 çağırır (ör. `addons/crm/registration/widgets.ts`). Bileşen `stat`, `list` ya da `chart` biçimindedir, en az bir izin
 bildirir ve verisini modülün sorgularından okur; görünümü host çizer. `suggest` verilen bileşen, düzenini değiştirmemiş
 kullanıcının sayfasında küçük sayıdan büyüğe sıralanır (ADR-0035).
+
+Karşılama alanına iki katkı verilir: bileşendeki `brief: 'geciken görev'` geciken satırları sayar,
+`widgets.action({ label, route, order })` hızlı işlem düğmesi ekler; düğme yalnızca route'un izni olana görünür.

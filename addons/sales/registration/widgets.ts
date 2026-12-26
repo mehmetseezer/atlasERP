@@ -6,6 +6,7 @@ const TREND_MONTHS = 6
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni sipariş', route: 'orders.new', order: 10 })
   const order = 'sales.order.read'
   widgets.define({
     id: 'month-sales',

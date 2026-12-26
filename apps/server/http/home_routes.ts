@@ -13,7 +13,7 @@
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
 import { AuthenticationError, AuthorizationError, NotFoundError } from '@atlas/kernel'
-import { localDate, type ListWidget, type QueryBus, type WidgetContext, type WidgetDefinition } from '@atlas/sdk'
+import { localDate, type ListWidget, type QueryBus, type StatWidget, type WidgetContext, type WidgetDefinition } from '@atlas/sdk'
 import { RuntimeTokens, type RegisteredWidget } from '@atlas/core-runtime'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
@@ -26,6 +26,8 @@ const OWN_LAYOUT = 'home.layout'
 const COMPANY_LAYOUT = 'home.company-layout'
 /** Şirketin varsayılan sayfasını belirleyen izin */
 const COMPANY_PERMISSION = 'base.settings.manage'
+/** Karşılama alanındaki hızlı işlem sayısı */
+const MAX_ACTIONS = 2
 const SIZE_LABELS = { small: 'Dar', medium: 'Orta', large: 'Tam' } as const
 
 interface CatalogEntry extends HomeWidget {
@@ -36,6 +38,7 @@ interface CatalogEntry extends HomeWidget {
   readonly group: string
   readonly load?: ((ctx: WidgetContext) => Promise<unknown>) | undefined
   readonly owner?: string
+  readonly brief?: string | undefined
 }
 interface HomePage {
   readonly title: string
@@ -85,8 +88,8 @@ export function registerHomeRoutes(): void {
     const found: CatalogEntry[] = []
     for (const w of presentation.widgets()) {
       if (!(await allowed(w))) continue
-      const { kind, title, description, icon, size, suggest, load }: WidgetDefinition = w.definition
-      found.push({ id: w.id, kind, title, description, icon, size, suggest, load, owner: w.owner, group: names.get(w.owner)?.label ?? w.owner })
+      const { kind, title, description, icon, size, suggest, brief, load }: WidgetDefinition = w.definition
+      found.push({ id: w.id, kind, title, description, icon, size, suggest, brief, load, owner: w.owner, group: names.get(w.owner)?.label ?? w.owner })
     }
     const order = (w: CatalogEntry) => names.get(w.owner!)?.order ?? 999
     return [...PLATFORM, ...found.sort((a, b) => order(a) - order(b))]
@@ -141,10 +144,36 @@ export function registerHomeRoutes(): void {
     }
   }
 
-  async function widgetsOf(ctx: HttpContext, catalog: readonly CatalogEntry[], items: readonly HomeItem[]) {
-    const queries = sharedQueries()
+  async function widgetsOf(ctx: HttpContext, catalog: readonly CatalogEntry[], items: readonly HomeItem[], queries = sharedQueries()) {
     const known = new Map(catalog.map((w) => [w.id, w]))
     return Promise.all(items.map((item) => widgetView(ctx, known.get(item.id)!, item, queries)))
+  }
+
+  /** Karşılama alanı: bekleyen işlerin sayısı ve kullanıcının yapabildiği hızlı işlemler. Özet, bileşen sayfada olmasa da görünür. */
+  async function heroOf(ctx: HttpContext, catalog: readonly CatalogEntry[], queries: QueryBus) {
+    const userId = userOf(ctx)
+    const counted = await Promise.all(
+      catalog
+        .filter((w) => w.brief)
+        .map(async (entry) => {
+          const { kind, content, error } = await widgetView(ctx, entry, itemOf(entry), queries)
+          if (error) return undefined
+          const { items, value, href } = content as Partial<ListWidget & StatWidget>
+          const count = kind === 'list' ? (items ?? []).filter((i) => i.late).length : Number(value)
+          return count > 0 ? { count, label: entry.brief!, icon: entry.icon, href, late: kind === 'list' } : undefined
+        })
+    )
+    const actions = []
+    for (const a of atlas.container.resolve(RuntimeTokens.Presentation).quickActions()) {
+      if (actions.length === MAX_ACTIONS) break
+      if (atlas.modules().isAvailable(a.owner) && (await can(ctx, a.permission))) actions.push(a)
+    }
+    return {
+      ...greeting(new Date()),
+      brief: counted.filter((b) => b !== undefined),
+      unread: userId ? await atlas.container.resolve(ServicesTokens.Notifications).unreadCount(userId) : 0,
+      actions: userId ? actions : [],
+    }
   }
 
   /** Kısayol olabilecek sayfalar: menünün uç öğeleri */
@@ -170,11 +199,12 @@ export function registerHomeRoutes(): void {
       if (!ctx.atlas.principal) return ctx.view.render('pages/home', { signedIn: false, devLogin: atlas.config.devLogin })
       const catalog = await catalogOf(ctx)
       const { items } = await layoutOf(ctx, catalog)
+      const queries = sharedQueries()
       return ctx.view.render('pages/home', {
         signedIn: true,
         devLogin: false,
-        widgets: await widgetsOf(ctx, catalog, items),
-        greeting: greeting(new Date()),
+        widgets: await widgetsOf(ctx, catalog, items, queries),
+        hero: await heroOf(ctx, catalog, queries),
         canEdit: !!userOf(ctx),
         saved: { own: 'Ana sayfanız kaydedildi.', company: 'Düzen şirketin varsayılan ana sayfası yapıldı.', reset: 'Ana sayfanız varsayılan düzene döndü.' }[String(ctx.request.qs().saved)] ?? '',
       })
