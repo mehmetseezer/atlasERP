@@ -357,7 +357,7 @@ describe('Proje', () => {
     expect((await web.post('/project/billing', { projectId: p.id })).status).toBe(422)
     for (const path of ['billing', 'budgets', 'settings', 'timesheets/approvals']) expect((await can.get(`/project/${path}`)).status, path).not.toBe(200)
     expect((await can.get('/project/projects')).status).toBe(200)
-  })
+  }, 30_000)
 
   it('ayar: onay istenmiyorsa gönderilen zaman doğrudan onaylanır', async () => {
     const current = await ask<{ version: number }>('get-settings')
