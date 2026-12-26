@@ -10,12 +10,14 @@ import {
   GetQuotation,
   GetSalesOrder,
   GetSalesSummary,
+  GetTargetPerformance,
   GetUninvoicedDeliveries,
   RecordOrderPrint,
   RecordQuotationPrint,
   type SalesSummaryDto,
 } from '../../../contracts/index.ts'
-import { dmy, trMoney, trPrice, trQty, type Kind } from './documents.controller.ts'
+import { dmy, marginText, trMoney, trPrice, trQty } from '../../../application/format.ts'
+import type { Kind } from './documents.controller.ts'
 
 const today = () => localDate(new Date())
 const monthStart = () => `${today().slice(0, 8)}01`
@@ -24,6 +26,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/
 const GROUPS: Record<SalesSummaryDto['groupBy'], string> = {
   customer: 'Müşteri',
   rep: 'Satış temsilcisi',
+  team: 'Satış ekibi',
   product: 'Ürün',
   month: 'Ay',
 }
@@ -34,10 +37,43 @@ const INVOICE: Record<string, string> = { none: 'Faturalanmadı', partial: 'Kıs
 export function reportTabs(ctx: HttpRequestContext, active: string) {
   return [
     { label: 'Satış özeti', href: ctx.url('reports.summary'), active: active === 'summary' },
+    { label: 'Hedef gerçekleşme', href: ctx.url('reports.targets'), active: active === 'targets' },
     { label: 'Açık sipariş yaşlandırma', href: ctx.url('reports.aging'), active: active === 'aging' },
     { label: 'Sevk bekleyen', href: ctx.url('reports.pending'), active: active === 'pending' },
     { label: 'Faturalanmamış sevkiyat', href: ctx.url('reports.uninvoiced'), active: active === 'uninvoiced' },
   ]
+}
+
+const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
+
+/** Hedef gerçekleşme: ekip ya da kişi bazında yıllık toplam ve seçilen kaydın ayları. */
+export async function targets(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const thisYear = Number(today().slice(0, 4))
+  const asked = Number(ctx.query.year)
+  const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2100 ? asked : thisYear
+  const scope = ctx.query.scope === 'user' ? 'user' : 'team'
+  const data = await ctx.queries.ask(GetTargetPerformance, { year, scope })
+  return respond.view('sales::reports/targets', {
+    tabs: reportTabs(ctx, 'targets'),
+    values: { year: String(year), scope },
+    scopeLabel: scope === 'team' ? 'Satış ekibi' : 'Satış temsilcisi',
+    monthNames: MONTH_NAMES,
+    rows: data.rows.map((r) => ({
+      label: r.label,
+      target: Number(r.target) > 0 ? trMoney(r.target) : '',
+      actual: trMoney(r.actual),
+      percent: r.percent ? `%${trQty(r.percent)}` : '',
+      reached: r.percent !== '' && Number(r.percent) >= 100,
+      months: r.months.map((m) => ({ target: Number(m.target) > 0 ? trMoney(m.target) : '–', actual: trMoney(m.actual) })),
+    })),
+    options: {
+      scopes: [
+        { value: 'team', label: 'Satış ekibi' },
+        { value: 'user', label: 'Satış temsilcisi' },
+      ],
+    },
+    links: { action: ctx.url('reports.targets'), manage: (await ctx.can('sales.target.read')) ? ctx.url('targets.index') : '' },
+  })
 }
 
 export async function summary(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -56,8 +92,12 @@ export async function summary(ctx: HttpRequestContext): Promise<HttpResponse> {
       qtyText: trQty(r.qty),
       net: trMoney(r.netLocal),
       total: trMoney(r.totalLocal),
+      margin: marginText(r.margin),
     })),
+    showMargin: data.showMargin,
+    missingCostCount: data.missingCostCount,
     totals: {
+      margin: marginText(data.totals.margin),
       count: data.totals.orderCount,
       net: trMoney(data.totals.netLocal),
       total: trMoney(data.totals.totalLocal),

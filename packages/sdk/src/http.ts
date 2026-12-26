@@ -13,8 +13,11 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 /**
  * Deny-by-default (PDF 3.7, 8.1): her route ya bir permission bildirir ya da
  * açıkça public işaretlenir. Bildirimi olmayan route kayıt aşamasında reddedilir.
+ *
+ * `publicLink` dışarıya açık bağlantıdır (ADR-0042): oturum aranmaz ve kullanılmaz; yoldaki `:token` şirketi ve bu türdeki
+ * kaydı (`ctx.linkedId`) belirler. Komut ve sorgular o şirkette sistem kimliğiyle çalışır: handler yalnızca bağlı kaydı işler.
  */
-export type RouteAccess = { readonly permission: string } | { readonly public: true }
+export type RouteAccess = { readonly permission: string } | { readonly public: true } | { readonly publicLink: string }
 
 export type TurboStreamAction = 'append' | 'prepend' | 'replace' | 'update' | 'remove' | 'before' | 'after'
 
@@ -78,6 +81,8 @@ export interface HttpRequestContext {
   readonly acceptsTurboStream: boolean
   /** Oturumdaki kullanıcı (varsayılan değer için; yetki yine bus'ta denetlenir). */
   readonly userId: string | undefined
+  /** `publicLink` route'unda adresin bağlı olduğu kayıt */
+  readonly linkedId?: string | undefined
   readonly commands: CommandBus
   readonly queries: QueryBus
   /** Kayıt ekranındaki genişleme yuvasına katkı yapan, kullanıcının görebildiği paneller (render edilmiş). */
@@ -86,6 +91,8 @@ export interface HttpRequestContext {
   can(permission: string): Promise<boolean>
   /** Modülün kendi route adından URL üretir (örn. 'notes.index' → /example/notes). */
   url(routeName: string, params?: Readonly<Record<string, string | number>>): string
+  /** Aynı adresin başkasına verilecek tam hâli (APP_URL ile) */
+  fullUrl(routeName: string, params?: Readonly<Record<string, string | number>>): string
 }
 
 /** Etkinlik sekmesinin satırı; `text` değişen alanlar, yorum ya da dosya adıdır. */

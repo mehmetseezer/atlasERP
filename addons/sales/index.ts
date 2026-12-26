@@ -5,6 +5,7 @@ import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { productCatalog } from './infrastructure/adapters/product.ts'
+import { productCosts } from './infrastructure/adapters/costs.ts'
 import { baseReferences } from './infrastructure/adapters/base.ts'
 import { baseApprovals } from './infrastructure/adapters/approvals.ts'
 import { stockOrders } from './infrastructure/adapters/stock.ts'
@@ -21,9 +22,28 @@ import { returnInvoicingCommandHandlers, returnInvoicingQueryHandlers } from './
 import { invoicingCommandHandlers, invoicingQueryHandlers } from './application/invoicing.ts'
 import { RETURN_SEQUENCE, returnCommandHandlers, returnQueryHandlers } from './application/returns.ts'
 import { PROFORMA_SEQUENCE, proformaCommandHandlers, reportQueryHandlers } from './application/reports.ts'
+import { marginCommandHandlers, marginQueryHandlers } from './application/margin.ts'
+import { performanceQueryHandlers } from './application/performance.ts'
+import { sendingCommandHandlers, sendingQueryHandlers } from './application/sending.ts'
 import { outputCommandHandlers } from './application/output.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
 import { SalesOrderPanel } from './contracts/index.ts'
+import { teamCommandHandlers, teamQueryHandlers } from './application/team.ts'
+import { teamRefs } from './infrastructure/adapters/team-refs.ts'
+import { teamLineRefs } from './infrastructure/adapters/team-line-refs.ts'
+import { teamLinkQueryHandlers } from './application/team-links.ts'
+import { teamLinks } from './infrastructure/adapters/team-links.ts'
+import { teamReportQueryHandlers } from './application/team-reports.ts'
+import { targetCommandHandlers, targetQueryHandlers } from './application/target.ts'
+import { targetRefs } from './infrastructure/adapters/target-refs.ts'
+import { targetLinkQueryHandlers } from './application/target-links.ts'
+import { targetLinks } from './infrastructure/adapters/target-links.ts'
+import { targetReportQueryHandlers } from './application/target-reports.ts'
+import { discountAgreementCommandHandlers, discountAgreementQueryHandlers } from './application/discount-agreement.ts'
+import { discountAgreementRefs } from './infrastructure/adapters/discount-agreement-refs.ts'
+import { discountAgreementLinkQueryHandlers } from './application/discount-agreement-links.ts'
+import { discountAgreementLinks } from './infrastructure/adapters/discount-agreement-links.ts'
+import { discountAgreementReportQueryHandlers } from './application/discount-agreement-reports.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -46,6 +66,7 @@ export default defineModule({
       t: salesTables(ctx.data),
       partners: contactsPartners(bus),
       products: productCatalog(bus),
+      costs: productCosts(bus, modules),
       refs: baseReferences(bus),
       approvals: baseApprovals(commandsBus),
       finance: salesFinance(bus, commandsBus, modules),
@@ -68,6 +89,11 @@ export default defineModule({
       ...proformaCommandHandlers(deps),
       ...outputCommandHandlers(deps),
       ...setupCommandHandlers(deps),
+      ...marginCommandHandlers(deps),
+      ...sendingCommandHandlers(deps),
+      ...teamCommandHandlers(deps.t.teams, deps.t.teamLines, teamRefs(bus), teamLineRefs(bus)),
+      ...targetCommandHandlers(deps.t.targets, deps.t.targetLines, targetRefs(deps.t, bus)),
+      ...discountAgreementCommandHandlers(deps.t.discountAgreements, discountAgreementRefs(bus)),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -79,6 +105,18 @@ export default defineModule({
       ...setupQueryHandlers(deps),
       ...returnQueryHandlers(deps),
       ...reportQueryHandlers(deps),
+      ...marginQueryHandlers(deps),
+      ...performanceQueryHandlers(deps),
+      ...sendingQueryHandlers(deps),
+      ...teamQueryHandlers(deps.t.teams, deps.t.teamLines),
+      ...teamLinkQueryHandlers(teamLinks(bus)),
+      ...teamReportQueryHandlers(deps.t.teams),
+      ...targetQueryHandlers(deps.t.targets, deps.t.targetLines),
+      ...targetLinkQueryHandlers(targetLinks(bus)),
+      ...targetReportQueryHandlers(deps.t.targets),
+      ...discountAgreementQueryHandlers(deps.t.discountAgreements),
+      ...discountAgreementLinkQueryHandlers(discountAgreementLinks(bus)),
+      ...discountAgreementReportQueryHandlers(deps.t.discountAgreements),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

@@ -1,7 +1,9 @@
 /** Ürün, fiyat ve birim sözleşmeleri (Bölüm 4.4: yalnızca adapters/ içinden). */
 import type { QueryBus } from '@atlas/sdk'
 import {
+  GetProduct,
   GetSellable,
+  ListCategories,
   ListPricelists,
   ListProductUnits,
   ListVariants,
@@ -43,6 +45,14 @@ export function productCatalog(bus: () => QueryBus): Products {
       (await bus().ask(ListPricelists, {}))
         .filter((p) => p.isActive)
         .map((p) => ({ id: p.id, code: p.code, name: p.name, currencyCode: p.currencyCode })),
+    async categoryIds(variantId) {
+      const { categoryId } = await bus().ask(GetProduct, { variantId })
+      if (!categoryId) return []
+      const parents = new Map((await bus().ask(ListCategories, {})).map((c) => [c.id, c.parentId]))
+      const ids: string[] = []
+      for (let id: string | null = categoryId; id && !ids.includes(id); id = parents.get(id) ?? null) ids.push(id)
+      return ids
+    },
     units: async () => (await bus().ask(ListProductUnits, {})).map((u) => ({ code: u.code, name: u.name })),
   }
 }

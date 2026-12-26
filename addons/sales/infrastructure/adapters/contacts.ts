@@ -30,6 +30,9 @@ export function contactsPartners(bus: () => QueryBus): Partners {
           paymentTermId: p.paymentTermCustomerId,
           incoterm: p.incoterm,
           salesRepUserId: p.salesRepUserId,
+          groupId: p.groupId,
+          email: p.email,
+          taxNumber: p.taxNumber,
           riskStatus: p.riskStatus,
           creditLimit: p.creditLimit,
           creditLimitCurrency: p.creditLimitCurrency,
@@ -40,7 +43,7 @@ export function contactsPartners(bus: () => QueryBus): Partners {
             isDefault: a.isDefault,
             text: [a.name, a.line1, a.line2, a.postalCode].filter(Boolean).join(', '),
           })),
-          people: p.people.map((x) => ({ id: x.id, name: x.name, isPrimary: x.isPrimary })),
+          people: p.people.map((x) => ({ id: x.id, name: x.name, isPrimary: x.isPrimary, email: x.email })),
         }
       } catch (error) {
         if (error instanceof NotFoundError) return undefined

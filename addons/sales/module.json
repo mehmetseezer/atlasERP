@@ -77,6 +77,26 @@
       {
         "name": "sales_return_lines",
         "scope": "company"
+      },
+      {
+        "name": "sales_teams",
+        "scope": "company"
+      },
+      {
+        "name": "sales_team_lines",
+        "scope": "company"
+      },
+      {
+        "name": "sales_targets",
+        "scope": "company"
+      },
+      {
+        "name": "sales_target_lines",
+        "scope": "company"
+      },
+      {
+        "name": "sales_discount_agreements",
+        "scope": "company"
       }
     ]
   },
@@ -84,6 +104,10 @@
     "publishes": [
       {
         "name": "sales.quotation-sent.v1",
+        "realtime": false
+      },
+      {
+        "name": "sales.quotation-revised.v1",
         "realtime": false
       },
       {
@@ -118,7 +142,8 @@
       "stock.delivery-done.v1",
       "stock.return-received.v1",
       "finance.invoice-posted.v1",
-      "finance.invoice-cancelled.v1"
+      "finance.invoice-cancelled.v1",
+      "sales.order-confirmed.v1"
     ]
   },
   "permissions": [
@@ -145,6 +170,23 @@
     "sales.report.read",
     "sales.order.override-price",
     "sales.discount-agreement.manage",
-    "sales.settings.manage"
+    "sales.settings.manage",
+    "sales.team.read",
+    "sales.team.create",
+    "sales.team.update",
+    "sales.team.delete",
+    "sales.team.export",
+    "sales.target.read",
+    "sales.target.create",
+    "sales.target.update",
+    "sales.target.delete",
+    "sales.target.export",
+    "sales.discount-agreement.read",
+    "sales.discount-agreement.create",
+    "sales.discount-agreement.update",
+    "sales.discount-agreement.delete",
+    "sales.discount-agreement.export",
+    "sales.quotation.write-message",
+    "sales.order.write-message"
   ]
 }

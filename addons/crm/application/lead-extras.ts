@@ -3,6 +3,7 @@ import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetLeadCustomFields, GetLeadTimeline, type LeadTimelineItem } from '../contracts/index.ts'
 import { visibleLead, type LeadRow } from './lead.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 const READ = { permission: 'crm.lead.read' } as const
 const RESOURCE = 'crm.lead'
@@ -16,12 +17,12 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'crm.convert-lead.v1': ['Fırsat aç', 'ti ti-arrow-right'],
   'crm.disqualify-lead.v1': ['Ele', 'ti ti-arrow-right'],
 }
-const LABELS: Readonly<Record<string, string>> = { title: 'Konu', companyName: 'Şirket', contactName: 'Kişi', email: 'E-posta', phone: 'Telefon', taxNumber: 'Vergi no', taxOfficeId: 'Vergi dairesi', sourceId: 'Kaynak', campaignId: 'Kampanya', ownerId: 'Sahip', score: 'Puan', consentMarketing: 'Pazarlama rızası', disqualifyReason: 'Eleme nedeni', partnerId: 'Cari', opportunityId: 'Fırsat', stageId: 'Fırsat aşaması' }
+const LABELS: Readonly<Record<string, string>> = { title: 'Konu', companyName: 'Şirket', contactName: 'Kişi', email: 'E-posta', phone: 'Telefon', industry: 'Sektör', companySize: 'Şirket büyüklüğü', message: 'Talep', taxNumber: 'Vergi no', taxOfficeId: 'Vergi dairesi', sourceId: 'Kaynak', campaignId: 'Kampanya', ownerId: 'Sahip', score: 'Puan', consentMarketing: 'Pazarlama rızası', disqualifyReason: 'Eleme nedeni', partnerId: 'Cari', opportunityId: 'Fırsat', stageId: 'Fırsat aşaması' }
 
-export function leadExtraQueryHandlers(table: ScopedTable<LeadRow>) {
+export function leadExtraQueryHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>) {
   async function assertReadable(id: string, ctx: Parameters<typeof visibleLead>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleLead(ctx))(row)) throw new NotFoundError('Aday bulunamadı.')
+    if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError('Aday bulunamadı.')
   }
   const timeline: QueryHandlerRegistration<{ id: string }, LeadTimelineItem[]> = {
     query: GetLeadTimeline,

@@ -9,6 +9,14 @@ export interface QuotationSentV1Payload {
   readonly currencyCode: string
   readonly opportunityRef: string | null
 }
+/** Geçerli teklif değişti: yeni revizyon açıldı ya da taslak revizyon silinip önceki sürüme dönüldü. */
+export interface QuotationRevisedV1Payload {
+  /** Artık geçerli olan sürüm */
+  readonly quotationId: string
+  readonly previousId: string
+  readonly revision: number
+  readonly opportunityRef: string | null
+}
 /** Teklif kazanıldı (siparişe çevrildi ya da elle işaretlendi). */
 export interface QuotationWonV1Payload {
   readonly quotationId: string
@@ -46,6 +54,7 @@ export interface OrderRefV1Payload {
 }
 
 export const QuotationSentV1 = defineEvent<QuotationSentV1Payload>('sales.quotation-sent.v1')
+export const QuotationRevisedV1 = defineEvent<QuotationRevisedV1Payload>('sales.quotation-revised.v1')
 export const QuotationWonV1 = defineEvent<QuotationWonV1Payload>('sales.quotation-won.v1')
 export const QuotationLostV1 = defineEvent<QuotationLostV1Payload>('sales.quotation-lost.v1')
 export const OrderConfirmedV1 = defineEvent<OrderConfirmedV1Payload>('sales.order-confirmed.v1')
@@ -67,6 +76,16 @@ export function parseQuotationSentV1(payload: unknown): QuotationSentV1Payload {
     customerId: text(v.customerId, 'customerId'),
     total: text(v.total, 'total'),
     currencyCode: text(v.currencyCode, 'currencyCode'),
+    opportunityRef: optText(v.opportunityRef, 'opportunityRef'),
+  }
+}
+export function parseQuotationRevisedV1(payload: unknown): QuotationRevisedV1Payload {
+  const v = obj(payload)
+  if (!Number.isInteger(v.revision)) throw new Error('revision tam sayı olmalı')
+  return {
+    quotationId: text(v.quotationId, 'quotationId'),
+    previousId: text(v.previousId, 'previousId'),
+    revision: v.revision as number,
     opportunityRef: optText(v.opportunityRef, 'opportunityRef'),
   }
 }

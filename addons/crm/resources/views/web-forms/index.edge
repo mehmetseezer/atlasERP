@@ -1,0 +1,32 @@
+{{-- Müşteri ilişkileri · Web formları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Web formları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni web formu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Web formları', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Web formları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ad</th>
+        <th scope="col">Yayında</th>
+        <th scope="col">Kaynak</th>
+        <th scope="col">Kampanya</th>
+        <th scope="col">Gelen adayın sahibi</th>
+        <th scope="col">Başlık</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-forms', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni web formu" düğmesiyle açın.' })
+  @end
+@end

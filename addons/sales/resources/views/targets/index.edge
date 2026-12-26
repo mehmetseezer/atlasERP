@@ -1,0 +1,30 @@
+{{-- Satış ve pazarlama · Satış hedefleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Satış hedefleri', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni satış hedefi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Satış hedefleri', breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Satış hedefleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Hedef kime</th>
+        <th scope="col">Ekip</th>
+        <th scope="col">Kişi</th>
+        <th scope="col" class="ax-num">Yıl</th>
+        <th scope="col" class="ax-num">Yıllık ciro hedefi</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-target', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni satış hedefi" düğmesiyle açın.' })
+  @end
+@end

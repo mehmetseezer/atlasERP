@@ -11,6 +11,9 @@
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
  *   POST /_dev/login   yalnızca ATLAS_DEV_LOGIN=true iken (geliştirme)
  *
+ * Dışarıya açık bağlantılar (ADR-0042): modülün `publicLink` route'ları; adresteki anahtar tek bir kaydı açar
+ *   GET, POST /crm/forms/:token   web formu
+ *
  * Yalnızca geliştirme (ATLAS_MODULE_BUILDER=true), oturum ve base.settings.manage izni ister:
  *   /_dev/builder/*   module builder ekranları (http/builder_routes.ts)
  *
@@ -30,6 +33,7 @@ import { userPrincipal } from '@atlas/kernel'
 import { atlasApplication } from '../http/atlas_state.ts'
 import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
+import { publicLinkRoutes } from '../http/public_links.ts'
 import { uploadRoutes } from '../http/upload_routes.ts'
 import transmit from '@adonisjs/transmit/services/main'
 import { registerHomeRoutes } from '../http/home_routes.ts'
@@ -165,5 +169,6 @@ if (atlas.config.realtimeEnabled)
 
 for (const route of atlas.container.resolve(RuntimeTokens.Presentation).routes()) {
   if (route.definition.uploads) uploadRoutes.push(route.path)
+  if ('publicLink' in route.definition.access) publicLinkRoutes.add(route.path)
   router.route(route.path, [route.method], routeHandler(route)).as(route.name)
 }

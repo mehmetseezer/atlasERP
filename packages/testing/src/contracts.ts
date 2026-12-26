@@ -39,7 +39,7 @@ export function checkModuleContracts(sources: ContractSources): ContractReport {
   const checkAccess = (what: string, access: object) => {
     const permission = permissionOf(access)
     if (permission === undefined) {
-      if (!('public' in access)) errors.push(`${what}: izin bildirmiyor ve public değil.`)
+      if (!('public' in access) && !('publicLink' in access)) errors.push(`${what}: izin bildirmiyor ve public değil.`)
       return
     }
     used.add(permission)

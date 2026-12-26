@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "web-form",
+  "plural": "web-forms",
+  "label": "Web formu",
+  "pluralLabel": "Web formları",
+  "icon": "ti ti-forms",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad",
+      "help": "Yalnızca burada görünür."
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Yayında",
+      "default": "true"
+    },
+    {
+      "name": "sourceId",
+      "type": "relation",
+      "label": "Kaynak",
+      "target": "source"
+    },
+    {
+      "name": "campaignId",
+      "type": "relation",
+      "label": "Kampanya",
+      "target": "campaign"
+    },
+    {
+      "name": "ownerId",
+      "type": "relation",
+      "label": "Gelen adayın sahibi",
+      "target": "base.user"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "required": true,
+      "label": "Başlık",
+      "section": "Sayfa"
+    },
+    {
+      "name": "intro",
+      "type": "textarea",
+      "label": "Açıklama",
+      "section": "Sayfa"
+    },
+    {
+      "name": "phoneField",
+      "type": "select",
+      "required": true,
+      "label": "Telefon alanı",
+      "default": "optional",
+      "options": [
+        {
+          "value": "hidden",
+          "label": "Sorma"
+        },
+        {
+          "value": "optional",
+          "label": "İsteğe bağlı"
+        },
+        {
+          "value": "required",
+          "label": "Zorunlu"
+        }
+      ],
+      "section": "Sayfa"
+    },
+    {
+      "name": "askIndustry",
+      "type": "bool",
+      "label": "Sektörü sor",
+      "section": "Sayfa"
+    },
+    {
+      "name": "askCompanySize",
+      "type": "bool",
+      "label": "Şirket büyüklüğünü sor",
+      "section": "Sayfa"
+    },
+    {
+      "name": "thanks",
+      "type": "textarea",
+      "label": "Teşekkür metni",
+      "section": "Sayfa"
+    },
+    {
+      "name": "privacyText",
+      "type": "textarea",
+      "required": true,
+      "label": "Aydınlatma metni",
+      "help": "KVKK aydınlatma metni; ziyaretçi okuduğunu işaretlemeden form gönderilmez.",
+      "section": "Kişisel veriler"
+    },
+    {
+      "name": "askConsent",
+      "type": "bool",
+      "label": "Pazarlama izni sor",
+      "default": "true",
+      "section": "Kişisel veriler"
+    }
+  ]
+}

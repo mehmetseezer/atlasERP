@@ -120,6 +120,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'crm.opportunity.report',
           },
           {
+            id: 'crm.opportunities-report-forecast',
+            label: 'Satış tahmini',
+            icon: 'ti ti-chart-line',
+            route: 'opportunities.report-forecast',
+            permission: 'crm.opportunity.report',
+          },
+          {
             id: 'crm.leads-report-sources',
             label: 'Kaynak raporu',
             icon: 'ti ti-chart-bar',
@@ -161,6 +168,29 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-circle-x',
             route: 'lost-reasons.index',
             permission: 'crm.lost-reason.read',
+          },
+          {
+            id: 'crm.scoring-rules',
+            label: 'Puanlama kuralları',
+            icon: 'ti ti-flame',
+            route: 'scoring-rules.index',
+            permission: 'crm.scoring-rule.read',
+            menu: 'Kurulum',
+          },
+          {
+            id: 'crm.web-forms',
+            label: 'Web formları',
+            icon: 'ti ti-forms',
+            route: 'web-forms.index',
+            permission: 'crm.web-form.read',
+            menu: 'Kurulum',
+          },
+          {
+            id: 'crm.settings',
+            label: 'CRM ayarları',
+            icon: 'ti ti-adjustments',
+            route: 'settings.show',
+            permission: 'crm.settings.manage',
           },
           // atlas:navigation
         ],
