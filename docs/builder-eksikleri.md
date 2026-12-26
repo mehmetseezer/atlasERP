@@ -31,6 +31,10 @@ Biçimleri README "Görünüm ve otomasyon" başlığındadır.
 - Mükerrer aday ve cari taraması ile uyarısı (kabul 1): `domain/duplicates.ts`, `application/lead-duplicates.ts`.
 - Bütün teklifler kaybedilince fırsatın kaybedilmesi ve satışın kayıp nedeninin CRM'e çevrilmesi (kabul 3), ilk onaylı
   siparişte potansiyel carinin müşteri olması (kabul 2): `infrastructure/adapters/sales-events.ts`.
+- Aday puanı ve sıcak aday bildirimi: `domain/scoring.ts`, `application/lead-scoring.ts`. Kural kaydı builder'dandır.
+- Web formunun dışarıya açık sayfası ve gönderimi: `application/web-form-submission.ts`. Form kaydı builder'dandır.
+- Aylık satış tahmini: `application/forecast.ts`.
+- Ekip liderinin üyelerinin kayıtlarını görmesi: `infrastructure/adapters/teams.ts`. Ekip ve hedef kayıtları `sales` modülündedir.
 
 ## Diğer modüllerde yapılan değişiklik
 
@@ -39,10 +43,9 @@ Biçimleri README "Görünüm ve otomasyon" başlığındadır.
 
 ## Henüz olmayanlar
 
-- Satış ekipleri ve hedefler. "Ekibinin kayıtları" kuralı builder'da artık var (`ownership.team`); CRM'de ekip kaydı tanımlanınca açılabilir.
-- Puanlama ve sıcak aday eşiği, satış tahmini, dönüşüm oranı ve kampanya getirisi hesapları.
+- Dönüşüm oranı ve kampanya getirisi hesapları.
 - Sıradaki aktivitesi olmayan fırsat uyarısı ve teklif gönderilince geçilecek aşama ayarı.
-- Web formu, e-postadan aday alma ve içe aktarma, e-posta eşitleme, İYS.
+- E-postadan aday alma ve içe aktarma, e-posta eşitleme, İYS.
 - Saatli hatırlatma: tarih alanları saatsizdir.
 
 # Sabit kıymetler (assets)

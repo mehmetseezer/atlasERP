@@ -1,4 +1,5 @@
 /** Ekranlarda ve belge çıktısında kullanılan Türkçe sayı ve tarih biçimleri. */
+import type { MarginDto } from '../contracts/index.ts'
 
 /** "1234.5" → "1.234,50" */
 export function trMoney(value: string): string {
@@ -15,3 +16,6 @@ export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse()
 /** Revize edilmiş teklifin numarası sürümüyle yazılır: "TK-2026-00012 / R2" */
 export const documentNo = (d: { readonly number: string; readonly revision?: number }) =>
   (d.revision ?? 1) > 1 ? `${d.number} / R${d.revision}` : d.number
+
+/** Marj hücresi: tutar ve satışa oranı */
+export const marginText = (m: MarginDto | null) => (m ? { cost: trMoney(m.cost), amount: trMoney(m.margin), percent: m.percent ? `%${trQty(m.percent)}` : '', negative: m.margin.startsWith('-') } : null)

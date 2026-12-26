@@ -14,10 +14,10 @@ import {
   GetUninvoicedDeliveries,
   RecordOrderPrint,
   RecordQuotationPrint,
-  type MarginDto,
   type SalesSummaryDto,
 } from '../../../contracts/index.ts'
-import { dmy, trMoney, trPrice, trQty, type Kind } from './documents.controller.ts'
+import { dmy, marginText, trMoney, trPrice, trQty } from '../../../application/format.ts'
+import type { Kind } from './documents.controller.ts'
 
 const today = () => localDate(new Date())
 const monthStart = () => `${today().slice(0, 8)}01`
@@ -43,9 +43,6 @@ export function reportTabs(ctx: HttpRequestContext, active: string) {
     { label: 'Faturalanmamış sevkiyat', href: ctx.url('reports.uninvoiced'), active: active === 'uninvoiced' },
   ]
 }
-
-/** Marj hücresi: tutar ve satışa oranı */
-export const marginText = (m: MarginDto | null) => (m ? { cost: trMoney(m.cost), amount: trMoney(m.margin), percent: m.percent ? `%${trQty(m.percent)}` : '', negative: m.margin.startsWith('-') } : null)
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
 

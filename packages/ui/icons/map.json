@@ -248,5 +248,11 @@
   "chart-step": "steps",
   "chart-percent": "data_bar_vertical_ascending",
   "maximize": "full_screen_maximize",
-  "minimize": "full_screen_minimize"
+  "minimize": "full_screen_minimize",
+  "discount-2": "tag_percent",
+  "external-link": "open",
+  "file-type-pdf": "document_pdf",
+  "flame": "fire",
+  "mail-forward": "mail_arrow_forward",
+  "target": "target"
 }

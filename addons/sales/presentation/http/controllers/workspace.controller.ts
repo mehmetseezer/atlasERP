@@ -1,7 +1,7 @@
 /** Satış ve pazarlama · Satış yönetimi çalışma alanı (Modül Kitapçığı sales, "Ekranlar ve menü"). */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { GetSalesWorkspace, ListDiscountAgreements, ListTargets, ListTeams } from '../../../contracts/index.ts'
-import { dmy, trMoney } from './documents.controller.ts'
+import { dmy, trMoney } from '../../../application/format.ts'
 import { reportTabs } from './reports.controller.ts'
 // atlas:imports
 
