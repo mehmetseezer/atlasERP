@@ -11,7 +11,7 @@
     @!component('ui::components/action_pane', {
       backUrl: links.back,
       tabs: [{ label: title, active: true }],
-      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', ':aria-busy': 'busy.toString()', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
     })
     @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
     @include('pages/builder/partials/_error')

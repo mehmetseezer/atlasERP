@@ -5,7 +5,7 @@
     @!component('ui::components/action_pane', {
       backUrl: links.back,
       tabs: [{ label: title, active: true }],
-      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve oluştur', icon: 'ti ti-rocket', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy || !count', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve oluştur', icon: 'ti ti-rocket', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy || !count', ':aria-busy': 'busy.toString()', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
     })
     @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Hazır programlar', url: links.back }, { label: title }] })
     @include('pages/builder/partials/_error')
