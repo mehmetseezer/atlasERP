@@ -110,7 +110,7 @@ export function invoicingQueryHandlers(deps: SalesDeps) {
       const none = { canInvoice: false, openInvoiceId: null }
       const row = await deps.t.orders.findOne({ id: input.id })
       if (!row) throw new NotFoundError('Sipariş bulunamadı.')
-      const o = await assertVisible(ctx, row, 'sipariş')
+      const o = await assertVisible(ctx, deps.t, row, 'sipariş')
       if (!isInvoiceable(o.status) || !deps.modules.has('finance') || !(await ctx.can('finance.invoice.read')))
         return none
       const open = (await deps.finance.invoicesOf(o.id)).find(isOpen)
@@ -138,7 +138,7 @@ export function invoicingCommandHandlers(deps: SalesDeps) {
       async handle(input, ctx) {
         const row = await deps.t.orders.lockForUpdate({ id: input.id })
         if (!row) throw new NotFoundError('Sipariş bulunamadı.')
-        const o = await assertVisible(ctx, row, 'sipariş')
+        const o = await assertVisible(ctx, deps.t, row, 'sipariş')
         if (!deps.modules.has('finance')) throw new DomainError('Finans modülü kurulu değil; sipariş faturalanamaz.')
         assertStatus(INVOICEABLE, o.status, 'Yalnızca onaylı sipariş faturalanabilir.')
         const invoices = await deps.finance.invoicesOf(o.id)

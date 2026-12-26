@@ -18,10 +18,7 @@
         @end
         @component('ui::components/field_group', { title: 'Sipariş' })
           @!component('ui::components/select', { name: 'defaultInvoicePolicy', label: 'Faturalanacak miktar', value: values.defaultInvoicePolicy, options: policyOptions, error: err('defaultInvoicePolicy') })
-          {{-- Kâr marjı gösterimi raporlar diliminde açılır; değer korunur. --}}
-          @if(values.showMargin)
-            <input type="hidden" name="showMargin" value="true" />
-          @end
+          @!component('ui::components/checkbox', { name: 'showMargin', value: 'true', checked: !!values.showMargin, label: 'Kâr marjını göster', description: 'Teklif, sipariş ve satış özetinde; yalnızca ürün maliyetini görme izni olanlara.' })
         @end
       </div>
     @end

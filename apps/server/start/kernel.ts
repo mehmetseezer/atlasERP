@@ -83,6 +83,7 @@ import {
   type MailTransport,
 } from '@atlas/core-services'
 import { createMailTransport } from './mail.ts'
+import { PdfmakeRenderer } from './pdf.ts'
 import { ImapMailboxReader } from './mailbox.ts'
 import { appConfigSchema } from '../config/atlas.ts'
 
@@ -416,6 +417,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         context,
         ids,
         queue: jobs,
+        files,
         logger,
         audit,
         ...(mailTransport ? { transport: mailTransport } : {}),
@@ -435,6 +437,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         protection,
         parameters,
         notifications,
+        pdf: new PdfmakeRenderer(),
+        correspondence,
         cache,
         customFields,
         ids,

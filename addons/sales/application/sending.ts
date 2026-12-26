@@ -1,0 +1,226 @@
+/**
+ * Teklif ve siparişin PDF'i ve e-postayla gönderilmesi (Modül Kitapçığı sales, "Kapsam" ve "Bildirimler"). İleti kaydın
+ * yazışmasına düşer (ADR-0024); taslak teklif e-postayla gönderilince "gönderildi" olur.
+ */
+import { AuthorizationError, DomainError, ValidationError } from '@atlas/kernel'
+import {
+  ID,
+  InputReader,
+  type CommandHandlerRegistration,
+  type HandlerContext,
+  type PrintDocument,
+  type QueryHandlerRegistration,
+} from '@atlas/sdk'
+import {
+  EmailQuotation,
+  EmailSalesOrder,
+  GetDocumentEmailDraft,
+  GetDocumentPdf,
+  type DocumentEmailDraftDto,
+  type DocumentPdfDto,
+  type EmailDocumentInput,
+  type QuotationDetailDto,
+  type SalesOrderDetailDto,
+} from '../contracts/index.ts'
+import { dmy, documentNo, trMoney, trPrice, trQty } from '../domain/format.ts'
+import { O_READ, ORDER_RESOURCE, QUOTATION_RESOURCE, type SalesDeps } from './deps.ts'
+import { orderDetail } from './orders.ts'
+import type { CustomerRef } from './ports/catalog.ts'
+import { markSent, quotationDetail } from './quotations.ts'
+
+type Kind = 'quotation' | 'order'
+type Ctx = Omit<HandlerContext, 'publish'>
+type Detail = QuotationDetailDto | SalesOrderDetailDto
+
+const TITLE: Readonly<Record<Kind, string>> = { quotation: 'Satış teklifi', order: 'Satış siparişi' }
+/** Müşteriye giden sipariş belgesi onaylanmış siparişindir. */
+const CONFIRMED: readonly string[] = ['confirmed', 'done']
+
+async function open(deps: SalesDeps, ctx: Ctx, kind: Kind, id: string): Promise<Detail> {
+  if (kind === 'order') return orderDetail(deps, ctx, id)
+  if (!(await ctx.can('sales.quotation.read'))) throw new AuthorizationError('Teklifleri görüntüleme yetkiniz yok.')
+  return quotationDetail(deps, ctx, id)
+}
+
+function facts(doc: Detail): NonNullable<PrintDocument['facts']> {
+  const more =
+    'validUntil' in doc
+      ? [{ label: 'Geçerlilik', value: dmy(doc.validUntil) }]
+      : [
+          { label: 'İstenen teslim', value: dmy(doc.requestedDate) },
+          { label: 'Müşteri sipariş no', value: doc.customerPoNo },
+        ]
+  return [{ label: 'Tarih', value: dmy(doc.documentDate) }, ...more, { label: 'Para birimi', value: doc.currencyCode }].filter((f) => f.value)
+}
+
+async function printDocument(deps: SalesDeps, kind: Kind, doc: Detail, customer: CustomerRef | undefined): Promise<PrintDocument> {
+  const company = await deps.refs.company()
+  const address = (id: string | null) => customer?.addresses.find((a) => a.id === id)?.text ?? ''
+  const t = doc.totals
+  const taxed = [company.taxOffice, company.taxNumber].filter(Boolean).join(' ')
+  const discounted = doc.lines.some((l) => Number(l.discountPercent) > 0)
+  return {
+    title: TITLE[kind],
+    number: documentNo(doc),
+    issuer: {
+      name: company.legalName,
+      lines: [
+        company.address,
+        [company.phone, company.email].filter(Boolean).join(' · '),
+        taxed && `Vergi dairesi / no: ${taxed}`,
+        company.mersisNo && `MERSİS no: ${company.mersisNo}`,
+      ],
+    },
+    parties: [
+      {
+        title: 'Müşteri',
+        name: customer?.name ?? doc.customerName,
+        lines: [
+          customer?.people.find((p) => p.id === doc.contactPersonId)?.name ?? '',
+          address(doc.invoiceAddressId),
+          customer?.taxNumber ? `Vergi no: ${customer.taxNumber}` : '',
+          doc.deliveryAddressId && doc.deliveryAddressId !== doc.invoiceAddressId ? `Teslimat: ${address(doc.deliveryAddressId)}` : '',
+        ],
+      },
+    ],
+    facts: facts(doc),
+    table: {
+      columns: [
+        { label: 'Kod' },
+        { label: 'Açıklama', fill: true },
+        { label: 'Miktar', align: 'right' },
+        { label: 'Birim fiyat', align: 'right' },
+        ...(discounted ? [{ label: 'İskonto', align: 'right' as const }] : []),
+        { label: 'Tutar', align: 'right' },
+      ],
+      rows: doc.lines.map((l) =>
+        l.type === 'product'
+          ? {
+              cells: [
+                l.variantCode,
+                l.isOptional ? `${l.description} (opsiyonel, toplama girmez)` : l.description,
+                `${trQty(l.qty)} ${l.uomCode ?? ''}`.trim(),
+                trPrice(l.unitPrice),
+                ...(discounted ? [Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : ''] : []),
+                trMoney(l.subtotal),
+              ],
+            }
+          : { kind: l.type, cells: [l.description] }
+      ),
+    },
+    totals: [
+      ...(Number(t.discount) > 0 ? [{ label: 'İskonto', value: trMoney(t.discount) }] : []),
+      { label: 'Matrah', value: trMoney(t.subtotal) },
+      { label: 'KDV', value: trMoney(t.tax) },
+      ...(Number(t.withholding) > 0 ? [{ label: 'KDV tevkifatı', value: `−${trMoney(t.withholding)}` }] : []),
+      { label: `Genel toplam (${doc.currencyCode})`, value: trMoney(t.total), strong: true },
+    ],
+    ...(doc.notesCustomer ? { notes: [{ title: 'Not', text: doc.notesCustomer }] } : {}),
+  }
+}
+
+async function pdfOf(deps: SalesDeps, ctx: Ctx, kind: Kind, doc: Detail): Promise<DocumentPdfDto> {
+  if (!doc.lines.some((l) => l.type === 'product')) throw new DomainError('Ürün satırı olmayan belgenin PDF çıktısı alınmaz.')
+  const customer = await deps.partners.get(doc.customerId)
+  return {
+    filename: `${documentNo(doc).replaceAll(' / ', '-')}.pdf`,
+    data: await ctx.documents.pdf(await printDocument(deps, kind, doc, customer)),
+  }
+}
+
+const readRef = (input: unknown) => {
+  const r = new InputReader(input)
+  const kind = r.text('kind', { required: true, pattern: /^(quotation|order)$/ }) as Kind
+  const id = r.text('id', { required: true, pattern: ID }) ?? ''
+  r.done()
+  return { kind, id }
+}
+
+export function sendingQueryHandlers(deps: SalesDeps) {
+  const pdf: QueryHandlerRegistration<{ kind: Kind; id: string }, DocumentPdfDto> = {
+    query: GetDocumentPdf,
+    access: O_READ,
+    validate: readRef,
+    handle: async ({ kind, id }, ctx) => pdfOf(deps, ctx, kind, await open(deps, ctx, kind, id)),
+  }
+  const draft: QueryHandlerRegistration<{ kind: Kind; id: string }, DocumentEmailDraftDto> = {
+    query: GetDocumentEmailDraft,
+    access: O_READ,
+    validate: readRef,
+    async handle({ kind, id }, ctx) {
+      const doc = await open(deps, ctx, kind, id)
+      const [customer, company] = await Promise.all([deps.partners.get(doc.customerId), deps.refs.company()])
+      const person = customer?.people.find((p) => p.id === doc.contactPersonId)
+      const issuer = company.tradeName || company.legalName
+      const isDraft = doc.status === 'draft'
+      const no = isDraft ? '' : ` ${documentNo(doc)}`
+      const total = `${trMoney(doc.totals.total)} ${doc.currencyCode}`
+      return {
+        canSend: ctx.correspondence.canSend,
+        recipient: person?.email || customer?.email || '',
+        subject: `${TITLE[kind]}${no} · ${issuer}`,
+        body: [
+          person ? `Sayın ${person.name},` : 'Merhaba,',
+          '',
+          kind === 'quotation'
+            ? `${total} tutarındaki teklifimiz ektedir.${'validUntil' in doc && doc.validUntil ? ` Teklifimiz ${dmy(doc.validUntil)} tarihine kadar geçerlidir.` : ''}`
+            : `${total} tutarındaki siparişiniz onaylandı; sipariş belgesi ektedir.`,
+          '',
+          'İyi çalışmalar dileriz.',
+          issuer,
+        ].join('\n'),
+      }
+    },
+  }
+  return [pdf, draft]
+}
+
+function readEmail(input: unknown): EmailDocumentInput {
+  const r = new InputReader(input)
+  const id = r.text('id', { required: true, pattern: ID }) ?? ''
+  const version = r.int('version', { required: true, min: 1 }) ?? 0
+  // Adres, konu ve metin kuralları yazışma servisindedir (ADR-0024).
+  const recipient = r.text('recipient', { required: true, max: 254 }) ?? ''
+  const subject = r.text('subject', { required: true, max: 200 }) ?? ''
+  const body = r.text('body', { required: true, max: 20_000 }) ?? ''
+  r.done()
+  return { id, version, recipient, subject, body }
+}
+
+export function sendingCommandHandlers(deps: SalesDeps) {
+  const quotation: CommandHandlerRegistration<EmailDocumentInput, QuotationDetailDto> = {
+    command: EmailQuotation,
+    access: { permission: 'sales.quotation.write-message' },
+    validate: readEmail,
+    async handle({ id, version, ...message }, ctx) {
+      let doc = await quotationDetail(deps, ctx, id)
+      if (doc.status !== 'draft' && doc.status !== 'sent') throw new DomainError('Yalnızca açık teklif müşteriye gönderilir.')
+      if (doc.version !== version) throw new ValidationError('Teklif siz düzenlerken değişti; sayfayı yenileyin.', [])
+      if (doc.status === 'draft') {
+        if (!(await ctx.can('sales.quotation.send'))) throw new AuthorizationError('Taslak teklifi müşteriye gönderme yetkiniz yok.')
+        doc = await markSent(deps, ctx, id, version)
+      }
+      const { filename, data } = await pdfOf(deps, ctx, 'quotation', doc)
+      await ctx.correspondence.send(QUOTATION_RESOURCE, id, { ...message, attachments: [{ name: filename, data }] })
+      await ctx.activity.note(QUOTATION_RESOURCE, id, `Teklif ${message.recipient} adresine e-postayla gönderildi.`)
+      ctx.audit.resource(QUOTATION_RESOURCE, id)
+      return doc
+    },
+  }
+  const order: CommandHandlerRegistration<EmailDocumentInput, SalesOrderDetailDto> = {
+    command: EmailSalesOrder,
+    access: { permission: 'sales.order.write-message' },
+    validate: readEmail,
+    async handle({ id, version, ...message }, ctx) {
+      const doc = await orderDetail(deps, ctx, id)
+      if (!CONFIRMED.includes(doc.status)) throw new DomainError('Yalnızca onaylanmış sipariş müşteriye gönderilir.')
+      if (doc.version !== version) throw new ValidationError('Sipariş siz düzenlerken değişti; sayfayı yenileyin.', [])
+      const { filename, data } = await pdfOf(deps, ctx, 'order', doc)
+      await ctx.correspondence.send(ORDER_RESOURCE, id, { ...message, attachments: [{ name: filename, data }] })
+      await ctx.activity.note(ORDER_RESOURCE, id, `Sipariş ${message.recipient} adresine e-postayla gönderildi.`)
+      ctx.audit.resource(ORDER_RESOURCE, id)
+      return doc
+    },
+  }
+  return [quotation, order]
+}

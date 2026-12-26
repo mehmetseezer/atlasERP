@@ -433,6 +433,11 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX IF NOT EXISTS core_messages_message_uq ON core_messages (message_id);
       CREATE INDEX IF NOT EXISTS core_messages_resource_idx ON core_messages (company_id, resource_type, resource_id, created_at);`,
   },
+  {
+    // İletinin ekleri: core_files kimliklerinin JSON listesi
+    id: '0023_core_message_attachments',
+    sql: `ALTER TABLE core_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]';`,
+  },
 ]
 
 export const CORE_TABLES = [

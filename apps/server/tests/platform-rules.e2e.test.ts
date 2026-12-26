@@ -75,6 +75,7 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query hr.list-absent-users.v1',
   'query quality.find-shipment-hold.v1',
   'query quality.needs-receipt-inspection.v1',
+  'query sales.list-team-members.v1',
 ]
 
 /** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri her planlamada yeniden yazılan öneriler ve kullanıcı kaydının yetki sayfası. */

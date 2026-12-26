@@ -25,7 +25,7 @@
   <div style="height: 14px"></div>
   @if(doc)
     @!component('ui::components/record_header', {
-      number: doc.number,
+      number: numberText,
       title: customer ? customer.name : doc.customerName,
       variant: badge.variant === 'danger' ? 'danger' : (badge.variant === 'success' ? 'success' : (badge.variant === 'neutral' ? 'neutral' : 'primary')),
       badge: badge,
@@ -35,7 +35,7 @@
         { icon: 'ti ti-coin', text: doc.currencyCode },
         { icon: 'ti ti-list', text: lines.filter((l) => l.type === 'product').length + ' ürün satırı' }
       ],
-      figs: totals ? [{ label: 'Genel toplam', value: totals.grand.value + ' ' + doc.currencyCode, sub: totals.local || 'KDV dahil' }] : []
+      figs: totals ? [{ label: 'Genel toplam', value: totals.grand.value + ' ' + doc.currencyCode, sub: totals.local || 'KDV dahil' }, ...(margin ? [{ label: 'Kâr marjı', value: margin.percent || '–', sub: margin.amount + ' TRY' }] : [])] : []
     })
   @else
     @!component('ui::components/page_header', { title: k.fresh, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: k.plural, url: links.index }, { label: 'Yeni' }] })
@@ -119,6 +119,9 @@
                   <th scope="col" class="ax-num">İskonto</th>
                   <th scope="col">KDV</th>
                   <th scope="col" class="ax-num">Matrah</th>
+                  @if(showMargin)
+                    <th scope="col" class="ax-num">Kâr marjı</th>
+                  @end
                   @if(fulfilment)
                     <th scope="col" class="ax-num">Sevk edilen</th>
                     <th scope="col" class="ax-num">Faturalanan</th>
@@ -148,9 +151,17 @@
                       <td class="ax-num">{{ l.qtyText }}</td>
                       <td class="ax-mono">{{ l.uomCode }}</td>
                       <td class="ax-num" style="white-space: nowrap" title="{{ l.listText ? 'Liste fiyatı ' + l.listText : 'Elle girildi' }}">{{ l.priceText }}{{ l.priceIncludesTax ? ' (KDV dahil)' : '' }}</td>
-                      <td class="ax-num" title="{{ l.discountDetail }}">{{ l.discountText || '–' }}</td>
+                      <td class="ax-num" title="{{ l.discountDetail }}">
+                        {{ l.discountText || '–' }}
+                        @if(l.agreements)
+                          <span class="ax-muted ax-mono">{{ l.agreements }}</span>
+                        @end
+                      </td>
                       <td style="white-space: nowrap">{{ l.taxText }}{{ l.withholdingCode ? ' · tevkifat ' + l.withholdingCode : '' }}</td>
                       <td class="ax-num" style="white-space: nowrap">{{ l.subtotalText }}</td>
+                      @if(showMargin)
+                        <td class="ax-num" style="white-space: nowrap{{ l.margin && l.margin.negative ? '; color: var(--ax-danger-fg)' : '' }}" title="{{ l.margin ? 'Maliyet ' + l.margin.cost + ' TRY, kâr ' + l.margin.amount + ' TRY' : 'Maliyet bilinmiyor' }}">{{ l.margin ? (l.margin.percent || '–') : '–' }}</td>
+                      @end
                       @if(fulfilment)
                         <td class="ax-num">{{ l.delivered }}</td>
                         <td class="ax-num">{{ l.invoiced }}</td>
@@ -170,7 +181,7 @@
                       @if(isQ && optionalLines.length && open)
                         <td></td>
                       @end
-                      <td colspan="7" style="{{ l.type === 'section' ? 'font-weight: 600' : 'font-style: italic' }}">{{ l.description }}</td>
+                      <td colspan="{{ 7 + (showMargin ? 1 : 0) + (fulfilment ? 3 : 0) }}" style="{{ l.type === 'section' ? 'font-weight: 600' : 'font-style: italic' }}">{{ l.description }}</td>
                       @if(editable)
                         <td style="text-align: right">
                           <form method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" style="display: inline">
@@ -211,7 +222,7 @@
                   </div>
                   <div x-show="type === 'product'">
                     @component('ui::components/field_group', { title: 'İskonto (%)' })
-                      @!component('ui::components/input', { name: 'discount1', label: 'İskonto 1', value: lv.discount1, placeholder: '0', error: lerr('discount1'), attributes: { inputmode: 'decimal' } })
+                      @!component('ui::components/input', { name: 'discount1', label: 'İskonto 1', value: lv.discount1, placeholder: 'Anlaşmadaki', error: lerr('discount1'), hint: 'Boş bırakılırsa geçerli iskonto anlaşması uygulanır; 0 yazılırsa uygulanmaz.', attributes: { inputmode: 'decimal' } })
                       @if(discountLevels >= 2)
                         @!component('ui::components/input', { name: 'discount2', label: 'İskonto 2', value: lv.discount2, placeholder: '0', error: lerr('discount2'), attributes: { inputmode: 'decimal' } })
                       @end
@@ -233,12 +244,76 @@
               <div style="display: flex; justify-content: flex-end; margin-top: 16px">
                 @!component('ui::components/totals', { rows: totals.rows, grand: totals.grand })
               </div>
+              @if(margin)
+                <p class="ax-muted" style="margin: 4px 0 0; text-align: right">Kâr marjı {{ margin.amount }} TRY ({{ margin.percent || '–' }}), {{ margin.frozen ? 'onay anındaki' : 'güncel' }} maliyet {{ margin.cost }} TRY{{ margin.missing ? '. ' + margin.missing + ' satırın maliyeti bilinmiyor, marja girmedi' : '' }}.</p>
+              @end
               @if(totals.local)
                 <p class="ax-muted" style="margin: 4px 0 0; text-align: right">Yerel para karşılığı: {{ totals.local }}</p>
               @end
             @end
           @end
         </section>
+        @if(email)
+          <section id="email">
+            @component('ui::components/accordion', { title: 'E-posta ile gönder', open: !!email.failure })
+              @if(!email.canSend)
+                <p class="ax-muted" style="margin: 0">Bu kurulumda e-posta gönderimi kapalı. Sistem yöneticisi ATLAS_MAIL_TRANSPORT ayarını açınca belge buradan gönderilir; PDF çıktısını indirip kendiniz de gönderebilirsiniz.</p>
+              @else
+                @if(email.failure)
+                  @!component('ui::components/alert', { variant: 'danger', message: email.failure.message, layout: 'singleline' })
+                  <div style="height: 12px"></div>
+                @end
+                <form method="POST" action="{{ links.act('email') }}" data-turbo="false">
+                  {{ csrfField() }}
+                  <input type="hidden" name="version" value="{{ doc.version }}" />
+                  <div class="ax-form-grid">
+                    @component('ui::components/field_group', { title: 'İleti' })
+                      @!component('ui::components/input', { name: 'recipient', id: 'email-recipient', label: 'Alıcı', type: 'email', value: email.recipient, required: true, error: email.failure && email.failure.fields.recipient })
+                      @!component('ui::components/input', { name: 'subject', id: 'email-subject', label: 'Konu', value: email.subject, required: true, error: email.failure && email.failure.fields.subject })
+                      <div>
+                        @!component('ui::components/button', { text: 'Gönder', icon: 'ti ti-mail-forward', variant: 'primary', type: 'submit' })
+                      </div>
+                    @end
+                    @component('ui::components/field_group', { title: 'Metin' })
+                      @!component('ui::components/textarea', { name: 'body', id: 'email-body', label: 'İleti metni', rows: 9, value: email.body, required: true, error: email.failure && email.failure.fields.body })
+                      <p class="ax-muted" style="margin: 0">Belgenin PDF çıktısı eklenir. Yanıtlar kendi e-posta adresinize gelir.{{ isQ && doc.status === 'draft' ? ' Taslak teklif numara alır ve gönderildi olarak işaretlenir.' : '' }}</p>
+                    @end
+                  </div>
+                </form>
+              @end
+            @end
+          </section>
+        @end
+        @if(revisions.length)
+          <section id="revisions">
+            @component('ui::components/accordion', { title: 'Revizyonlar', open: true, summary: [{ label: 'Sürüm', value: String(revisions.length) }] })
+              @component('ui::components/data_table', { columnFilters: false })
+                @slot('header')
+                  <th scope="col">Sürüm</th>
+                  <th scope="col">Teklif tarihi</th>
+                  <th scope="col" class="ax-num">Genel toplam</th>
+                  <th scope="col">Durum</th>
+                @end
+                @each(r in revisions)
+                  <tr>
+                    <td>
+                      @if(r.current)
+                        <strong>{{ r.label }}</strong> <span class="ax-muted">(bu sayfa)</span>
+                      @else
+                        <a href="{{ r.href }}">{{ r.label }}</a>
+                      @end
+                    </td>
+                    <td>{{ r.date }}</td>
+                    <td class="ax-num">{{ r.total }}</td>
+                    <td>
+                      @!component('ui::components/badge', r.badge)
+                    </td>
+                  </tr>
+                @end
+              @end
+            @end
+          </section>
+        @end
         @if(isQ && open && options.lostReasons.length)
           <section id="lost">
             @component('ui::components/accordion', { title: 'Kaybedildi olarak kapat', open: false })
