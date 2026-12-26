@@ -58,7 +58,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Satış faturaları', href: ctx.url('invoices.index') })
   }
   if (canBills) {
-    const docs = await ctx.queries.ask(ListVendorBills, { type: 'purchase' })
+    const docs = await ctx.queries.ask(ListVendorBills, { excludeReturns: true })
     tiles.push({
       title: 'Taslak alış faturası',
       value: String(docs.filter((d) => d.status === 'draft').length),

@@ -24,6 +24,8 @@ const INVOICE_LABEL = {
   purchase: 'Alış faturası',
   sale_return: 'Satış iade faturası',
   purchase_return: 'Alış iade faturası',
+  freelance: 'Serbest meslek makbuzu',
+  expense_slip: 'Gider pusulası',
 } as const
 
 const SLIP_LABEL: Record<string, string> = {

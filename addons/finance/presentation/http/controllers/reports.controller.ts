@@ -20,6 +20,8 @@ const TYPE: Record<InvoiceTypeDto, string> = {
   purchase: 'Alış',
   sale_return: 'Satış iadesi',
   purchase_return: 'Alış iadesi',
+  freelance: 'Serbest meslek makbuzu',
+  expense_slip: 'Gider pusulası',
 }
 
 /** Adres çubuğundan dönem; ters girilen uçlar yer değiştirir. */

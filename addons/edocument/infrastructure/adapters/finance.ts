@@ -27,7 +27,7 @@ export {
   parseInvoicePostedV1,
 } from '@atlas/addon-finance/contracts'
 
-const VENDOR_SIDE = new Set(['purchase', 'purchase_return'])
+const VENDOR_SIDE = new Set(['purchase', 'purchase_return', 'freelance', 'expense_slip'])
 
 export function financeInvoices(bus: () => QueryBus): Invoices {
   return {

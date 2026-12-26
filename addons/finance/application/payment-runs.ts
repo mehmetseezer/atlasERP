@@ -16,6 +16,7 @@ import {
   type PaymentRunDto,
   type PaymentRunFileDto,
 } from '../contracts/index.ts'
+import { isPurchase } from '../domain/invoice.ts'
 import { PAYMENT_RUN_SEQUENCE, today, type FinanceDeps } from './deps.ts'
 import { readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import { partnerNames } from './invoices.ts'
@@ -34,11 +35,11 @@ const keyOf = (invoiceId: string, installmentId: string | null) => `${invoiceId}
 const total = (lines: readonly PaymentRunLineRow[], currency: string) =>
   lines.filter((l) => l.selected === 1).reduce((s, l) => s.add(Money.parse(l.amount, currency)), Money.zero(currency))
 
-/** Carinin ödenebilir alış faturası kalemleri ve mahsup edilebilecek borç kalemleri (avans, alış iadesi) */
+/** Carinin ödenebilir alış belgeleri ve mahsup edilebilecek borç kalemleri (avans, alış iadesi) */
 async function payableOf(deps: FinanceDeps, partnerId: string, currency: string) {
   const items = (await openItems(deps, partnerId)).filter((i) => i.entry.currency_code === currency)
   const types = await invoiceTypes(deps, items.map((i) => i.entry))
-  const bills = items.filter((i) => i.side === 'credit' && types.get(i.entry.doc_id) === 'purchase')
+  const bills = items.filter((i) => i.side === 'credit' && isPurchase(types.get(i.entry.doc_id)))
   const offsets = items.filter((i) => i.side === 'debit' && (i.entry.doc_type === 'payment' || types.get(i.entry.doc_id) === 'purchase_return'))
   return { bills, offset: offsets.reduce((s, i) => s.add(i.residual), Money.zero(currency)) }
 }
@@ -201,7 +202,7 @@ export function paymentRunCommandHandlers(deps: FinanceDeps) {
         throw new ValidationError('Geçersiz girdi', [{ path: 'bankAccountId', message: 'etkin bir vadesiz hesap seçin' }])
       const taken = await reserved()
       const partners = new Set(
-        (await deps.t.invoices.find({ status: 'posted', type: 'purchase', currency_code: account.currency_code })).filter((i) => Number(i.residual) > 0).map((i) => i.partner_id)
+        (await deps.t.invoices.find({ status: 'posted', currency_code: account.currency_code })).filter((i) => isPurchase(i.type) && Number(i.residual) > 0).map((i) => i.partner_id)
       )
       const found: OpenItem[] = []
       for (const id of partners)

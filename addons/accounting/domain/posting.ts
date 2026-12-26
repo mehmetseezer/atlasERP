@@ -29,8 +29,8 @@ export interface DraftLine {
   readonly note?: string
 }
 
-export type InvoiceType = 'sale' | 'purchase' | 'sale_return' | 'purchase_return'
-const INVOICE_TYPES: readonly string[] = ['sale', 'purchase', 'sale_return', 'purchase_return']
+export type InvoiceType = 'sale' | 'purchase' | 'sale_return' | 'purchase_return' | 'freelance' | 'expense_slip'
+const INVOICE_TYPES: readonly string[] = ['sale', 'purchase', 'sale_return', 'purchase_return', 'freelance', 'expense_slip']
 export const isInvoiceType = (type: string): type is InvoiceType => INVOICE_TYPES.includes(type)
 
 export interface InvoiceSource {
@@ -60,6 +60,7 @@ const LINE_ROLES: Record<'sale' | 'purchase', Record<string, AccountRole>> = {
 
 /**
  * Satış: 120 / 600, 391. Alış: 153, 191 / 320. İadeler ters taraftır; satış iadesinin matrahı 610'a yazılır.
+ * Serbest meslek makbuzu ve gider pusulası alış gibidir; gelir vergisi stopajı 360'a alacak yazılır.
  * Tevkif edilen KDV satışta alacak (136), alışta borçtur (360). `foreign`: cari yurt dışındadır; KDV
  * hesaplanmayan satırı yurt dışı satıştır (601).
  */

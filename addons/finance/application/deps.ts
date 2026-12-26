@@ -43,6 +43,8 @@ export const SEQUENCES: Record<InvoiceType, { code: string; pattern: string; res
     reset: 'yearly',
     label: 'Alış iade faturası',
   },
+  freelance: { code: 'finance.freelance-receipt', pattern: 'SMM-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Serbest meslek makbuzu' },
+  expense_slip: { code: 'finance.expense-slip', pattern: 'GP-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Gider pusulası' },
 }
 
 export const PAYMENT_RESOURCE = 'finance.payment'
