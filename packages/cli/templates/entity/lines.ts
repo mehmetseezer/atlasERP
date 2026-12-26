@@ -3,7 +3,7 @@
  * birim testi. Başlık kaydının dosyaları index.ts şablonundadır; satırlar oraya buradaki adlarla bağlanır.
  * Yapı elle yazılmış belgelerdeki (purchase talepleri, sales siparişleri) satır tablolarıyla aynıdır.
  */
-import { inputType, isNumeric, isTextual, rowType, sqlColumn, dtoType, type Field } from '../../src/fields.ts'
+import { inputType, isNumeric, isTextual, rowType, sqlColumn, dtoType, textFormat, type Field } from '../../src/fields.ts'
 import { AMOUNT, type LineTotal } from '../../src/lines.ts'
 import { q } from '../../src/naming.ts'
 import {
@@ -194,7 +194,7 @@ export function lineApplication(c: EntityContext): string {
  * ${c.pluralLabel}: belge satırlarının okunması, doğrulanması ve saklanması (üreten: atlas make:entity).
  * Hesap ve belge kuralları domain/${c.name}.ts içindedir.
  */
-${refs.length ? "import { NotFoundError, ValidationError } from '@atlas/kernel'\n" : ''}import { ID, InputReader, type HandlerContext, type ScopedTable } from '@atlas/sdk'
+${refs.length ? "import { NotFoundError, ValidationError } from '@atlas/kernel'\n" : ''}import { ID, InputReader, ${e.fields.some(textFormat) ? 'TEXT_FORMATS, ' : ''}type HandlerContext, type ScopedTable } from '@atlas/sdk'
 import { ${contractImports.join(', ')} } from '../contracts/index.ts'
 ${domainImports.length ? `import { ${domainImports.join(', ')} } from '../domain/${c.name}.ts'\n` : ''}
 export type ${e.pascal}Row = {

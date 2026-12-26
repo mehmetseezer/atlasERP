@@ -121,6 +121,19 @@ adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar
 | Düğme | `"bulk": true` | Listede işaretlenen kayıtlarda birlikte çalışır. Her kayıt tekli düğmenin izni ve kurallarıyla, ayrı işlemde ilerler; yapılamayanlar nedeniyle listelenir |
 | Kayıt | `"menu": "Kurulum"` | Kaydın ekranları menüde bu adlı grupta durur; verilmezse "Kayıtlar" |
 
+**Kayıt tasarımı.** Tanım dosyasında ve arayüzde ("Ekran ve kurallar" bölümü, alanın "Ek ayarlar" düğmesi). Verilmeyen
+anahtar üretilen dosyaları değiştirmez (ADR-0037).
+
+| Yer | Anahtar | Etkisi |
+| --- | --- | --- |
+| Alan | `"section": "İletişim"` | Alanın formdaki bölümü. Verilmezse kaydın adını taşıyan ilk bölüm, uzun metinde "Notlar" |
+| Alan | `"help": "Fatura bu adrese gider"` | Formda alanın altında duran açıklama |
+| Metin alanı | `"format": "email"` | `email`, `phone`, `url` ya da `time` (SS:DD); sunucuda da denetlenir. `--fields` içinde `email:text(email)`. Satır ve ayar alanlarında da geçerlidir |
+| Kayıt | `"title": "customer"` | Kaydı ekranda, bildirimde ve bağlantı listelerinde tanıtan metin, kod ya da numara alanı |
+| Kayıt | `"unique": [{"fields": ["teamId", "userId"]}]` | Bu alanların hepsi aynı olan ikinci kayıt açılmaz; biri boşsa denetlenmez. En çok 4 alan. Sonradan eklenirken tekrar eden kayıt varsa veritabanı güncellemesi durur, veri değişmez |
+| Kayıt | `"list": {"columns": ["startsOn", "customer"], "sort": {"field": "startsOn", "desc": true}}` | Listenin sütunları (en çok 10) ve ilk sırası; `createdAt` ve `updatedAt` ile de sıralanır |
+| Kayıt | `"copy": true` | "Kopyala" düğmesi yeni kayıt formunu bu kaydın değerleri ve satırlarıyla açar; kod, numara, gizli, izne bağlı ve tek başına benzersiz alanlar boş gelir |
+
 **Gizli alan.** `nationalId:secret(tckn)=TCKN`, `iban:secret(iban)=IBAN`; pasaport numarası gibi değerler için `secret(text)`.
 Kolon şifrelidir; liste, form, rapor çıktısı ve sözleşme maskeli değeri taşır (ADR-0017). Kaydı düzenleyen açık değeri görmez:
 maskeli değer olduğu gibi kaydedilirse eskisi korunur, değiştirmek için tamamı yazılır, boşaltılırsa silinir. "Gizli alanları
@@ -193,7 +206,7 @@ npm run atlas -- make:entity service job … --features '{"board":{"by":"status"
 | `messages` | Yan panelde "Yazışma" sekmesi: kayıttan e-posta yazılır, gönderimi izlenir. `{"email":"email"}` alıcıyı kaydın metin alanından önerir; yazmak `….write-message` izni ister. Sonradan kapatılamaz (ADR-0024) |
 | `board` | Kanban ekranı. `by: "status"` ise sürüklemek o geçişin düğmesini çalıştırır; aynı modüldeki bir bağlantı verilirse sütunlar o kayıtlardır. Reddedilen kart yerine döner ve nedeni gösterilir |
 | `calendar` | Tarih alanına göre aylık takvim |
-| `measures` | İki sayının çarpımı (`percent` ile yüzdesi); listede, panoda ve raporda toplanır |
+| `measures` | İki sayının çarpımı (`percent` ile yüzdesi), `"op": "plus"` ile toplamı ya da `"op": "minus"` ile farkı; listede, panoda ve raporda toplanır |
 | `requiredBy` | Bağlı kayıttaki evet/hayır alanı açıksa bu kayıtta bir alanı zorunlu kılar (aşamaya özgü zorunlu alanlar) |
 | `customFields` | Şirketin tanımladığı özel alanlar. Sonradan kaldırılamaz |
 
@@ -251,6 +264,10 @@ durum ve seçenek silinmez, alan türü değişmez. Builder'ın kendi kalıbı d
 önce değişecek dosyalar satır satır gösterilir. "Kur ve etkinleştir" ve "Veritabanını güncelle" düğmeleri
 `modules:install` ve `modules:upgrade` komutlarını çalıştırır; yeni kod sunucu yeniden başlayınca yüklenir. Üretimde
 açılırsa uygulama başlamaz.
+
+Düzenleyicide "Önizleme" formu ve listeyi örnek değerlerle, dosya yazmadan gösterir. "Toplu ekle" yapıştırılan satırlardan ya da
+Excel başlığından alan çıkarır ve türünü adından tahmin eder. Alanlar tutamacından sürüklenerek sıralanır. Modül sayfasındaki
+"Tasarımı kopyala" yeni kayıt türünü var olan tasarımdan başlatır.
 
 **Modül ayarları.** `make:settings` şirket başına tek kayıtlık ayar ekranı üretir (tablo, sorgu, komut, izin, menü,
 test) ve tanımını `builder/_settings.json` dosyasına yazar. Kaydedilene kadar varsayılanlar geçerlidir, bu yüzden zorunlu ayarın varsayılanı olmalıdır. İş kuralları

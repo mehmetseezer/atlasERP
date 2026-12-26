@@ -1,0 +1,79 @@
+{{-- Ekran ve kurallar: başlık alanı, liste, birlikte benzersiz alanlar, kopyalama. Kapsam: axModuleBuilder --}}
+<div style="display: grid; gap: 20px">
+  <section>
+    <h3 class="ax-builder__title">Liste</h3>
+    <label class="ax-switch">
+      <input type="checkbox" role="switch" x-model="list.custom" @change="listToggled()" data-testid="builder-list" />
+      <span class="ax-check__text"><span>Sütunları kendim seçeyim</span><span class="ax-check__desc">Kapalıyken uzun metin dışındaki ilk altı alan görünür. Belge toplamı ve durum her zaman sondadır.</span></span>
+    </label>
+    <div class="ax-builder__row" style="margin-top: 8px" x-show="list.custom" x-cloak data-testid="builder-columns">
+      <template x-for="(f, i) in list.custom ? listed() : []" :key="f.key">
+        <span class="ax-builder__chip">
+          <button type="button" @click="moveColumn(f.key, -1)" :disabled="i === 0" :aria-label="(f.label || f.name) + ' sütununu sola taşı'" title="Sola taşı"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+          <span x-text="f.label || f.name"></span>
+          <button type="button" @click="moveColumn(f.key, 1)" :disabled="i === listed().length - 1" :aria-label="(f.label || f.name) + ' sütununu sağa taşı'" title="Sağa taşı"><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" @click="removeColumn(f.key)" :aria-label="(f.label || f.name) + ' sütununu çıkar'" title="Çıkar"><i class="ti ti-x" aria-hidden="true"></i></button>
+        </span>
+      </template>
+      <div style="width: 180px" x-show="listable().length > listed().length && listed().length < 10">
+        @component('ui::components/select', { size: 'sm', placeholder: 'Sütun ekle', attributes: { 'aria-label': 'Sütun ekle', 'x-on:change': 'addColumn($event.target.value); $event.target.value = String()' } })
+          <template x-for="f in listable().filter((x) => !list.columns.includes(x.key))" :key="f.key"><option :value="f.key" x-text="f.label || f.name"></option></template>
+        @end
+      </div>
+    </div>
+    <div class="ax-builder__row" style="margin-top: 8px">
+      <span class="ax-muted ax-builder__lead">Sıralama</span>
+      <div style="width: 200px">
+        @component('ui::components/select', { size: 'sm', attributes: cell('list.sort', 'Sıralama alanı', { 'data-testid': 'builder-sort' }) })
+          <option value="">Kendiliğinden</option>
+          <template x-for="s in sortChoices()" :key="s.value"><option :value="s.value" x-text="s.label" :selected="s.value === list.sort"></option></template>
+        @end
+      </div>
+      <label class="ax-check" x-show="list.sort"><input type="checkbox" x-model="list.desc" /><span class="ax-check__text"><span>Büyükten küçüğe, yeniden eskiye</span></span></label>
+      <span class="ax-muted" x-show="!list.sort">Numaralı kayıtta en yeni üstte, diğerlerinde kod ya da ada göre.</span>
+    </div>
+  </section>
+
+  <section>
+    <h3 class="ax-builder__title">Kayıt</h3>
+    <div class="ax-builder__row">
+      <span class="ax-muted ax-builder__lead">Başlık alanı</span>
+      <div style="width: 200px">
+        @component('ui::components/select', { size: 'sm', attributes: cell('titleField', 'Başlık alanı', { 'data-testid': 'builder-title' }) })
+          <option value="">Kendiliğinden</option>
+          <template x-for="f in titleChoices()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === titleField"></option></template>
+        @end
+      </div>
+      <span class="ax-muted">Kaydı ekranda, bildirimde ve bağlantı listelerinde tanıtır.</span>
+    </div>
+    <label class="ax-switch" style="margin-top: 8px">
+      <input type="checkbox" role="switch" x-model="copy" data-testid="builder-copy" />
+      <span class="ax-check__text"><span>Kopyala düğmesi</span><span class="ax-check__desc">Yeni kayıt formunu bu kaydın değerleri ve satırlarıyla açar. Kod, numara, gizli ve izne bağlı alanlar boş gelir.</span></span>
+    </label>
+  </section>
+
+  <section>
+    <h3 class="ax-builder__title">Tekrar eden kayıtlar</h3>
+    <p class="ax-muted" style="margin: 0 0 8px">Seçilen alanların hepsi aynı olan ikinci kayıt açılmaz. Örnek: ekip ve kullanıcı. Alanlardan biri boşsa denetlenmez.
+      @if(update)
+        Mevcut kayıtlarda tekrar varsa veritabanı güncellemesi durur; önce kayıtları düzeltin.
+      @end
+    </p>
+    <div style="display: grid; gap: 8px" data-testid="builder-uniques">
+      <template x-for="(u, i) in uniques" :key="u.key">
+        <div class="ax-builder__card">
+          <div class="ax-builder__row">
+            <template x-for="f in uniqueChoices()" :key="f.key">
+              <label class="ax-check"><input type="checkbox" :value="f.key" x-model="u.fields" /><span class="ax-check__text"><span x-text="f.label || f.name"></span></span></label>
+            </template>
+            <span style="flex: 1"></span>
+            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(uniques, i)', 'aria-label': 'Kuralı sil', 'title': 'Kuralı sil' } })
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="ax-builder__add">
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Kural ekle', attributes: { '@click': 'addUnique()', ':disabled': '!uniqueChoices().length', 'data-testid': 'builder-unique-add' } })
+    </div>
+  </section>
+</div>

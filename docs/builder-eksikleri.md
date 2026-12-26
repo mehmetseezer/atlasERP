@@ -203,8 +203,8 @@ yazıldı.
 | Kayda bağlı yazışma (yanıt, iç not, ek adı) | Kayıttan e-posta yazmak ve gönderimini izlemek artık var (`messages`); gelen e-posta ve bilet kuralları bu modülde elle yazılıdır |
 | Listede başka tablodan hesaplanan sütun (SLA hedefi) ve hazır süzgeçli listeler (Biletlerim, Ekibimin biletleri) | Elle yazılır |
 | Parola alanı | Yok (`secret` alanı açık okunabildiği için parolaya uygun değildir); değer `ctx.secrets` ile elle saklanır |
-| Saat (SS:DD) ve e-posta biçimi | Düz metin üretilir; denetim elle yazılır |
-| İki alanın birlikte tekilliği (ekip ve kullanıcı) | Üretilmiyor |
+| Saat (SS:DD) ve e-posta biçimi | Builder'da artık var (metin alanında `format`); bu modülde elle yazılmış hâli duruyor |
+| İki alanın birlikte tekilliği (ekip ve kullanıcı) | Builder'da artık var (kayıtta `unique`); bu modülde elle yazılmış hâli duruyor |
 | Ekip üyeliğine göre görünürlük | Builder'da artık var (`ownership.team`); bu modülde elle yazılmış hâli duruyor |
 | Menü grupları | Builder'da artık var (kayıtta `menu`); bu modülün menüsü elle düzenlenmiş |
 
@@ -303,10 +303,10 @@ Modül Kitapçığı 27'nin MVP'si ile v1.1'den sayaç planı, iş merkezi eşle
 
 - İsteğe bağlı modüle bağlantı alanı kurulamıyor. İş merkezi, sabit kıymet ve parça ürünü metin alanı olarak üretildi; seçim
   listesi ve "kurulu değilse gizle" kuralı elle yazıldı (`presentation/http/outside.ts`).
-- Metin alanı olmayan kayıtta başlık, ilk metin alanından alınıyor: bildirimde "Ret nedeni", okumada "Not" başlık oluyordu.
-- Yalnızca sistemin doldurduğu alanlar yeni kayıt formunda da boş görünüyor.
+- Metin alanı olmayan kayıtta başlık, ilk metin alanından alınıyor: bildirimde "Ret nedeni", okumada "Not" başlık oluyordu. Başlık artık seçilebiliyor (`title`).
+- Yalnızca sistemin doldurduğu alanlar yeni kayıt formunda da boş görünüyordu; artık kayıt açılınca görünür.
 - Satırlı kayıtta kullanılmayan bir içe aktarma (`ValidationError`) üretiliyor; lint hata veriyor.
-- Soru soran geçişi olan formda `asked` adı `@if` içinde tanımlanıyor; sonrasına `@include` konursa sayfa açılmıyor.
+- Soru soran geçişi olan formda `asked` adı `@if` içinde tanımlanıyor; sonrasına `@include` konursa sayfa açılmıyordu; artık dışında tanımlanır.
 
 ## Elle yazılan iş kuralları
 
@@ -341,7 +341,7 @@ Modül Kitapçığı 28'in MVP'si ile v1.1'den proses ve çıkış kontrolü, AQ
 ## Builder'da eksik çıkanlar
 
 - İsteğe bağlı modüle bağlantı alanı kurulamıyor; depo ve iş merkezi yine elle bağlandı (`presentation/http/outside.ts`).
-- Kısaltmayla başlayan adların ilk harfi küçülüyor: "Yeni aQL tablosu", "Yeni dÖF".
+- Kısaltmayla başlayan adların ilk harfi küçülüyor: "Yeni aQL tablosu", "Yeni dÖF". Builder'da düzeldi; bu modülün üretilmiş dosyaları eski hâlinde.
 - Kaydın durumuna göre kilitlenen alan tanımlanamıyor; belgeden gelen malın alanları elle kilitlendi.
 - Başlık alanı seçilemiyor; muayenede lot no başlık oluyordu.
 - Başka kaydın satırlarından üretilen ölçüm tablosu gibi tablo girişi yok.

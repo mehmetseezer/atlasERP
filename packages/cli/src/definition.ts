@@ -4,6 +4,7 @@
  * Biçim denetimi burada, alan ve durum kuralları buildFields ve buildMachine içindedir.
  */
 import type { AccessInput } from './access.ts'
+import { resolveDesign, type DesignInput } from './design.ts'
 import { buildFields, checkLabel, fieldAction, FieldSpecError, refuseGuarded, valueProblem, type Field, type FieldInput } from './fields.ts'
 import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
@@ -24,7 +25,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInput {
+export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInput, DesignInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -96,6 +97,8 @@ function checkFieldShapes(fields: unknown, at = 'fields') {
       'target?': 'string',
       'pattern?': 'string',
       'format?': 'string',
+      'help?': 'string',
+      'section?': 'string',
       'copyFrom?': 'string',
       'readOnly?': 'boolean',
       'min?': 'string',
@@ -160,6 +163,10 @@ export function readDefinition(text: string): EntityDefinition {
     'customFields?': 'boolean',
     'bulkDelete?': 'boolean',
     'messages?': 'object',
+    'title?': 'string',
+    'unique?': 'array',
+    'list?': 'object',
+    'copy?': 'boolean',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -202,6 +209,7 @@ export function readDefinition(text: string): EntityDefinition {
   checkListens(d.listens)
   checkReports(d.reports)
   checkFeatures(d)
+  checkDesign(d)
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -256,9 +264,18 @@ function checkFeatures(d: Record<string, unknown>): void {
   if (d.board) checkNames('board', shape('board', d.board, { 'by': 'string', 'order?': 'string', 'amount?': 'string', 'fields?': 'array', 'states?': 'array', 'label?': 'string' }), ['fields', 'states'])
   if (d.requiredBy) checkTexts('requiredBy.rules', shape('requiredBy', d.requiredBy, { 'field': 'string', 'rules': 'object' }).rules)
   list(d.measures).forEach((m, i) =>
-    shape(`measures[${i}]`, m, { 'name': 'string', 'label?': 'string', 'left': 'string', 'right': 'string', 'percent?': 'boolean' })
+    shape(`measures[${i}]`, m, { 'name': 'string', 'label?': 'string', 'left': 'string', 'right': 'string', 'percent?': 'boolean', 'op?': 'string' })
   )
   if (d.calendar) shape('calendar', d.calendar, { 'date': 'string', 'label?': 'string' })
+}
+
+/** Ekran tasarımının biçimi (design.ts). */
+function checkDesign(d: Record<string, unknown>): void {
+  list(d.unique).forEach((u, i) => checkNames(`unique[${i}]`, shape(`unique[${i}]`, u, { fields: 'array' }), ['fields']))
+  if (!d.list) return
+  const view = shape('list', d.list, { 'columns?': 'array', 'sort?': 'object' })
+  checkNames('list', view, ['columns'])
+  if (view.sort) shape('list.sort', view.sort, { 'field': 'string', 'desc?': 'boolean' })
 }
 
 function checkReports(reports: unknown): void {
@@ -311,6 +328,7 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   const taken = machine?.transitions.find((t) => guarded.has(t.id))
   if (taken) throw new FieldSpecError(`"${taken.id}": izne bağlı alanın izni bu adı kullanır; düğmenin kodunu değiştirin`)
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
+  resolveDesign(d, { fields, machine })
   const lines = d.lines ? buildLines(d.lines, camel(d.name), fields) : undefined
   if (!lines && machine?.transitions.some((t) => t.requireLines))
     throw new FieldSpecError('satır isteyen düğme yalnızca satırlı belgede kullanılır (--lines)')
@@ -386,6 +404,8 @@ export const fieldInput = (f: Field): FieldInput => ({
   ...(f.target ? { target: [f.target.module, f.target.entity].filter(Boolean).join('.') } : {}),
   ...(f.pattern ? { pattern: f.pattern } : {}),
   ...(f.format ? { format: f.format } : {}),
+  ...(f.help ? { help: f.help } : {}),
+  ...(f.section ? { section: f.section } : {}),
   ...(f.copyFrom ? { copyFrom: f.copyFrom } : {}),
   ...(f.readOnly ? { readOnly: true } : {}),
   ...(f.min !== undefined ? { min: f.min } : {}),
