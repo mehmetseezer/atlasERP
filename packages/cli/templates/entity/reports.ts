@@ -2,6 +2,7 @@
  * Dışa aktarma ve rapor şablonları: sözleşme, sorgular, ekran ve CSV. Gruplama ve toplam hesabı @atlas/sdk
  * `summarize` işlevindedir; üretilen kod yalnızca alanların nereden okunacağını söyler.
  */
+import { listedFields } from '../../src/design.ts'
 import { q } from '../../src/naming.ts'
 import { CREATED, type Dimension, type Report } from '../../src/reports.ts'
 import {
@@ -230,7 +231,7 @@ export function reportController(c: EntityContext): string {
   const totals = totalsOf(c)
   const relations = [...new Map(c.fields.filter((f) => f.type === 'relation').map((f) => [c.relations[f.name]!.key, c.relations[f.name]!])).values()]
   const has = (...types: string[]) => [...c.fields, ...totals].some((f) => types.includes(f.type))
-  const listed = new Set(c.fields.filter((f) => f.type !== 'textarea').slice(0, 6).map((f) => f.name))
+  const listed = new Set(listedFields(c).map((f) => f.name))
   const own = [...new Set(relations.filter((r) => !r.module).map((r) => r.listQuery))]
   const coded = c.fields.filter((f) => ['select', 'relation', 'bool'].includes(f.type))
   const choices = coded.length > 0 || !!c.machine

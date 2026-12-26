@@ -1,4 +1,18 @@
-{{-- Alanın ek ayarları: sınır, salt okunur, izne bağlı, koşullu görünürlük. f: alan, table.rows: dizinin adı --}}
+{{-- Alanın ek ayarları: açıklama, form bölümü, sınır, salt okunur, izne bağlı, koşullu görünürlük. f: alan, table.rows: dizinin adı --}}
+@if(table.rows === 'fields')
+  <template x-if="f.more">
+    <div class="ax-builder__row">
+      <span class="ax-muted">Bölüm</span>
+      <div style="width: 180px">
+        @!component('ui::components/input', { size: 'sm', attributes: cell('f.section', 'Form bölümü', { ':id': 'f.key + "-section"', 'list': 'builder-sections', ':placeholder': 'f.type === "textarea" && kind === "entity" ? "Notlar" : (head.label || "İlk bölüm")' }) })
+      </div>
+      <span class="ax-muted">Açıklama</span>
+      <div style="width: 300px">
+        @!component('ui::components/input', { size: 'sm', placeholder: 'Formda alanın altında görünür', attributes: cell('f.help', 'Alan açıklaması', { ':id': 'f.key + "-help"' }) })
+      </div>
+    </div>
+  </template>
+@end
 <template x-if="f.more && isNumeric(f)">
   <div class="ax-builder__row">
     <span class="ax-muted">En az</span>

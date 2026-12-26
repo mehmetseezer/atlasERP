@@ -1,0 +1,14 @@
+{{-- Toplu alan ekleme: her satır bir alan; tür etiketten tahmin edilir. Kapsam: axModuleBuilder --}}
+@component('ui::components/modal', { id: 'bulkOpen', title: 'Toplu alan ekle', mode: 'dialog' })
+  <p class="ax-muted" style="margin: 0 0 8px">Her satıra bir alan yazın ya da Excel başlık satırını yapıştırın. Tür addan tahmin edilir; <b>Kapora: tutar</b> türü, <b>Öncelik: Düşük, Yüksek</b> seçenekleri, sondaki <b>*</b> zorunluluğu belirtir.</p>
+  @!component('ui::components/textarea', { id: 'bulk-text', label: 'Alanlar', rows: 7, placeholder: 'Müşteri adı *\nE-posta\nTeslim tarihi\nÖncelik: Düşük, Normal, Yüksek', attributes: { 'x-model': 'bulkText', 'data-testid': 'builder-bulk-text' } })
+  <div class="ax-builder__row" style="margin-top: 8px" x-show="bulkFields().length">
+    <template x-for="(f, i) in bulkFields()" :key="i">
+      <span class="ax-builder__chip"><b x-text="f.label"></b><span class="ax-muted" x-text="(f.format ? { email: 'E-posta', phone: 'Telefon', url: 'Web adresi', time: 'Saat' }[f.format] : typeLabel(f.type)) + (f.required ? ', zorunlu' : '')"></span></span>
+    </template>
+  </div>
+  @slot('footer')
+    @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { '@click': 'bulkOpen = false' } })
+    @!component('ui::components/button', { text: 'Ekle', variant: 'primary', attributes: { '@click': 'addBulk()', ':disabled': '!bulkFields().length', 'data-testid': 'builder-bulk-add' } })
+  @end
+@end

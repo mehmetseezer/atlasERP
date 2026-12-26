@@ -130,7 +130,7 @@ export const featureMethods = {
   },
   addMeasure() {
     const [left, right] = this.amounts(false)
-    this.measures.push({ key: key(), auto: true, name: '', label: '', left: left?.value || '', right: right?.value || '', percent: false })
+    this.measures.push({ key: key(), auto: true, name: '', label: '', left: left?.value || '', right: right?.value || '', op: 'times', percent: false })
   },
   measureLabelChanged(m) {
     if (m.auto) m.name = this.nameFrom(m.label)
@@ -147,7 +147,7 @@ export const featureMethods = {
       const at = from.indexOf('.')
       f.copy = { on: true, field: this.fieldKey(from.slice(0, at)), source: from.slice(at + 1) }
     }
-    this.measures = (d.measures || []).map((m) => ({ key: key(), auto: false, name: m.name, label: m.label || '', left: this.amountFrom(m.left), right: this.amountFrom(m.right), percent: Boolean(m.percent) }))
+    this.measures = (d.measures || []).map((m) => ({ key: key(), auto: false, name: m.name, label: m.label || '', left: this.amountFrom(m.left), right: this.amountFrom(m.right), op: m.op || 'times', percent: Boolean(m.percent) }))
     this.publishes = (d.publishes || []).map((p) => ({ key: key(), existing: true, event: p.event, on: this.triggerFrom(p.on), fields: (p.fields || []).map((n) => this.amountFrom(n)) }))
     this.notifies = (d.notifies || []).map((n) => ({ key: key(), id: n.id, on: this.triggerFrom(n.on), to: this.keysOf(n.to), title: n.title }))
     this.reminders = (d.reminders || []).map((r) => ({ key: key(), id: r.id, date: this.fieldKey(r.date), to: this.keysOf(r.to), title: r.title, days: String(r.days ?? 0), states: this.stateKeys(r.states) }))
@@ -208,7 +208,7 @@ export const featureMethods = {
           }
         : {}),
       ...(requiredBy.on ? { requiredBy: { field: this.fieldName(requiredBy.field), rules: Object.fromEntries(requiredBy.rules.filter((r) => r.flag).map((r) => [r.flag, this.fieldName(r.field)])) } } : {}),
-      ...list('measures', this.measures.map((m) => ({ name: m.name.trim(), ...titled('label', m.label), left: this.amountText(m.left), right: this.amountText(m.right), ...(m.percent ? { percent: true } : {}) }))),
+      ...list('measures', this.measures.map((m) => ({ name: m.name.trim(), ...titled('label', m.label), left: this.amountText(m.left), right: this.amountText(m.right), ...(m.op === 'times' ? {} : { op: m.op }), ...(m.percent && m.op === 'times' ? { percent: true } : {}) }))),
       ...(calendar.on ? { calendar: { date: this.fieldName(calendar.date), ...titled('label', calendar.label) } } : {}),
       ...(this.customFields ? { customFields: true } : {}),
     }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error: tarayıcı betiği, tip bildirimi yok
 import { registerModuleBuilder } from '../js/components/module_builder.js'
+// @ts-expect-error: tarayıcı betiği, tip bildirimi yok
+import { parseFieldLines } from '../js/components/module_builder_design.js'
 
 /** Alpine olmadan bileşenin durumu: data() ile kaydedilen işlev düz nesne döner. */
 function editor() {
@@ -477,5 +479,69 @@ describe('module builder düzenleyicisi · erişim, toplu işlem ve yazışma', 
     expect(e.payload().messages).toEqual({ email: 'email' })
     e.messages.email = ''
     expect(e.payload().messages).toEqual({})
+  })
+})
+
+describe('module builder düzenleyicisi · kayıt tasarımı', () => {
+  const DEFINITION = {
+    name: 'visit', plural: 'visits', label: 'Ziyaret', pluralLabel: 'Ziyaretler',
+    fields: [
+      { name: 'code', type: 'code', required: true, label: 'Kod' },
+      { name: 'customer', type: 'text', label: 'Müşteri' },
+      { name: 'email', type: 'text', label: 'E-posta', format: 'email', help: 'Fatura adresi', section: 'İletişim' },
+      { name: 'startsOn', type: 'date', label: 'Tarih' },
+    ],
+    title: 'customer',
+    unique: [{ fields: ['customer', 'startsOn'] }],
+    list: { columns: ['startsOn', 'customer'], sort: { field: 'startsOn', desc: true } },
+    copy: true,
+  }
+  const open = (definition: object = DEFINITION, state: object = { mode: 'update' }) => {
+    const e = editor()
+    e.hasLines = false
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', ...state, module: 'servis', definition }) } }
+    e.init()
+    return e
+  }
+
+  it('açılan tanım değişmeden aynı biçimde kaydedilir; kullanılmayan bölüm yazılmaz', () => {
+    expect(open().payload()).toMatchObject(DEFINITION)
+    const { title: _t, unique: _u, list: _l, copy: _c, ...plain } = DEFINITION
+    const saved = open(plain).payload()
+    for (const name of ['title', 'unique', 'list', 'copy']) expect(saved).not.toHaveProperty(name)
+    expect(saved.fields[0]).not.toHaveProperty('help')
+  })
+
+  it('alanın adı değişince seçimler bağlı kalır; alan silinince düşer', () => {
+    const e = open()
+    e.fields[3].name = 'visitedOn'
+    expect(e.payload()).toMatchObject({ unique: [{ fields: ['customer', 'visitedOn'] }], list: { columns: ['visitedOn', 'customer'], sort: { field: 'visitedOn' } } })
+    e.remove(e.fields, 3)
+    expect(e.payload().list).toEqual({ columns: ['customer'] })
+    expect(e.payload().unique).toEqual([{ fields: ['customer'] }])
+  })
+
+  it('kopyadan başlanan tasarım yeni kayıt türüdür: adı değişir, alanları silinebilir', () => {
+    const e = open(DEFINITION, { mode: 'create', copied: true })
+    expect(e.payload()).toMatchObject({ name: 'ziyaret-kopyasi', label: 'Ziyaret kopyası', title: 'customer' })
+    expect(e.fields.some((f: { existing: boolean }) => f.existing)).toBe(false)
+  })
+
+  it('yapıştırılan satırlardan ya da Excel başlığından alan çıkarır', () => {
+    expect(parseFieldLines('Müşteri adı *\nE-posta\n\nTeslim tarihi\nÖncelik: Düşük, Yüksek *\nKapora: tutar')).toEqual([
+      { label: 'Müşteri adı', required: true, type: 'text' },
+      { label: 'E-posta', required: false, type: 'text', format: 'email' },
+      { label: 'Teslim tarihi', required: false, type: 'date' },
+      { label: 'Öncelik', required: true, type: 'select', options: ['Düşük', 'Yüksek'] },
+      { label: 'Kapora', required: false, type: 'money' },
+    ])
+    expect(parseFieldLines('Adet\tBirim fiyat\tAktif mi').map((f: { type: string }) => f.type)).toEqual(['int', 'money', 'bool'])
+  })
+
+  it('toplu eklenen alanın adı var olanla çakışmaz', () => {
+    const e = open()
+    e.bulkText = 'Customer\nCustomer'
+    e.addBulk()
+    expect(e.fields.slice(4).map((f: { name: string }) => f.name)).toEqual(['customer2', 'customer3'])
   })
 })

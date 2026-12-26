@@ -119,6 +119,14 @@ export class InputReader {
 }
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** Biçimi denetlenen metin alanları (module builder: `text(email)`) */
+export const TEXT_FORMATS = {
+  email: { pattern: EMAIL, message: 'geçerli bir e-posta adresi (ad@ornek.com)' },
+  phone: { pattern: /^\+?[0-9][0-9 ()/-]{5,24}$/, message: 'geçerli bir telefon numarası (+90 212 555 00 00)' },
+  url: { pattern: /^https?:\/\/[^\s/?#]+\S*$/i, message: 'http:// ya da https:// ile başlayan bir adres' },
+  time: { pattern: /^([01]\d|2[0-3]):[0-5]\d$/, message: 'SS:DD biçiminde saat' },
+} as const
+export type TextFormat = keyof typeof TEXT_FORMATS
 export const ID = /^[0-9A-Za-z_-]{1,64}$/
 
 /**

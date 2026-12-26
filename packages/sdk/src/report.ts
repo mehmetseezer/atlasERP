@@ -46,6 +46,12 @@ export function multiplyDecimals(a: ReportValue, b: ReportValue, o: { readonly p
   return decimal(parts[0] * parts[1] * (o.percent ? 1n : 100n))
 }
 
+const filled = (value: ReportValue) => value !== null && value !== undefined && value !== ''
+/** İki ondalığın toplamı; biri boşsa sonuç da boştur. */
+export const addDecimals = (a: ReportValue, b: ReportValue): string | null => (filled(a) && filled(b) ? sumDecimals([a, b]) : null)
+/** İki ondalığın farkı ("10" − "2.5" → "7.5"); biri boşsa sonuç da boştur. */
+export const subtractDecimals = (a: ReportValue, b: ReportValue): string | null => (filled(a) && filled(b) ? decimal(scaled(a) - scaled(b)) : null)
+
 export interface ReportTotals {
   readonly count: number
   /** Toplam adı → ondalık metin */

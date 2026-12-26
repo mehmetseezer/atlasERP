@@ -116,6 +116,11 @@ describe('module builder arayüzü', () => {
       mode: 'create',
       payload: JSON.stringify({ version: 1, fields: [{ name: 'autoClose', type: 'bool', label: 'Kendiliğinden kapat' }] }),
     })
+    expect((await client.get(`${HOME}/modules/servis`)).text).toContain('/entities/new?from=ticket')
+    const copy = await client.get(`${HOME}/modules/servis/entities/new?from=ticket`)
+    expect(copy.status).toBe(200)
+    expect(copy.text).toMatch(/copied(?:&quot;|"|&#34;):true/)
+    expect((await client.get(`${HOME}/modules/servis/entities/new?from=yok`)).status).toBe(404)
     const bad = { ...DEFINITION, name: 'x', plural: 'xs', icon: 'ti ti-olmayan-simge' }
     const rejected = await send('preview', { kind: 'entity', module: 'servis', payload: JSON.stringify(bad) })
     expect(rejected.body.error?.message).toContain('simge setinde yok')

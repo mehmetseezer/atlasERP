@@ -124,3 +124,98 @@
 .ax-builder__lead {
   width: 110px;
 }
+
+/* Düzenleyicinin üst çubuğu: tasarım ve önizleme arası geçiş, bölümlere gidiş */
+.ax-builder__bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 8px 0;
+  background: var(--ax-canvas);
+}
+.ax-builder__anchor {
+  display: block;
+  scroll-margin-top: 150px;
+}
+.ax-builder__switch {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+}
+.ax-builder__switch button,
+.ax-builder__nav button {
+  padding: 4px 12px;
+  border-radius: 3px;
+  color: var(--ax-fg-2);
+}
+.ax-builder__nav {
+  display: flex;
+  flex-wrap: wrap;
+}
+.ax-builder__nav button {
+  padding: 4px 8px;
+}
+.ax-builder__switch button:hover,
+.ax-builder__nav button:hover {
+  background: var(--ax-surface-2);
+  color: var(--ax-fg);
+}
+.ax-builder__switch button[aria-pressed='true'] {
+  background: var(--ax-primary);
+  color: var(--ax-on-primary);
+}
+.ax-builder__grip {
+  cursor: grab;
+  text-align: center;
+  color: var(--ax-fg-3);
+  user-select: none;
+}
+.ax-builder__table tbody.is-dragging {
+  opacity: 0.5;
+}
+.ax-builder__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+}
+.ax-builder__chip button {
+  color: var(--ax-fg-3);
+}
+.ax-builder__chip button:hover:not(:disabled) {
+  color: var(--ax-fg);
+}
+.ax-builder__chip button:disabled {
+  opacity: 0.35;
+}
+/* Önizlemedeki alan: girilemez, yalnızca görünümü */
+.ax-builder__sample {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+}
+.ax-builder__sample.is-tall {
+  align-items: flex-start;
+  min-height: 72px;
+  padding-top: 6px;
+}
+.ax-builder__sample.is-locked {
+  border-style: dashed;
+  background: var(--ax-surface-2);
+}

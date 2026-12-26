@@ -3,6 +3,7 @@
   <table class="ax-grid__table ax-builder__table" data-testid="{{ table.testid }}">
     <thead>
       <tr>
+        <th scope="col" style="width: 28px"><span class="sr-only">Sırala</span></th>
         <th scope="col" style="min-width: 170px">Etiket</th>
         <th scope="col" style="min-width: 140px">Ad</th>
         <th scope="col" style="min-width: 160px">Tür</th>
@@ -15,8 +16,9 @@
       </tr>
     </thead>
     <template x-for="(f, i) in {{ table.rows }}" :key="f.key">
-      <tbody>
-        <tr :class="{ 'has-detail': f.more || hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }} }">
+      <tbody @dragover="dragOver({{ table.rows }}, i, $event)" @drop.prevent="dragEnd()" :class="{ 'is-dragging': drag.list === {{ table.rows }} && drag.index === i }">
+        <tr :class="{ 'has-detail': f.more || hasDetail(f) || (f.type === 'text' && f.textFormat !== ''){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }} }">
+          <td class="ax-builder__grip" draggable="true" title="Sürükleyerek sırala" @dragstart="dragStart({{ table.rows }}, i, $event)" @dragend="dragEnd()"><span aria-hidden="true">⠿</span></td>
           <td>
             @!component('ui::components/input', { size: 'sm', attributes: cell('f.label', 'Etiket', { ':id': 'f.key + "-label"', 'x-on:input': 'fieldLabelChanged(f)' }) })
           </td>
@@ -49,8 +51,8 @@
             </td>
           @end
           <td class="ax-builder__moves">
-            @if(kind === 'entity' && table.rows === 'fields')
-              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': "f.type !== 'number' && f.type !== 'code'", ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: salt okunur, sınır, izne bağlı, koşullu görünürlük' } })
+            @if(table.rows === 'fields')
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': kind === 'entity' ? 'Ek ayarlar: bölüm, açıklama, salt okunur, sınır, izne bağlı, koşullu görünürlük' : 'Ek ayarlar: bölüm, açıklama, sınır' } })
             @else
               @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-adjustments', attributes: { '@click': 'f.more = !f.more', 'x-show': 'isNumeric(f)', ':aria-expanded': 'f.more.toString()', 'aria-label': 'Ek ayarlar', 'title': 'Ek ayarlar: en az ve en çok değer' } })
             @end
@@ -59,8 +61,8 @@
             @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(' + table.rows + ', i)', 'x-show': '!f.existing', 'aria-label': 'Alanı sil', 'title': 'Alanı sil' } })
           </td>
         </tr>
-        <tr x-show="f.more || hasDetail(f){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }}">
-          <td colspan="{{ update ? 7 : 6 }}">
+        <tr x-show="f.more || hasDetail(f) || (f.type === 'text' && f.textFormat !== ''){{ table.rows === 'fields' ? ' || (canCopy(f) && copyFields(f).length > 0)' : '' }}">
+          <td colspan="{{ update ? 8 : 7 }}">
             <div class="ax-builder__detail">
               <template x-if="f.type === 'select'">
                 <div class="ax-builder__detail" style="padding: 0">
@@ -85,6 +87,20 @@
                       <option :value="r.target" x-text="r.blocked ? r.target + ' (isteğe bağlı bağımlılık)' : r.target" :disabled="Boolean(r.blocked)" :title="r.blocked || ''" :selected="r.target === f.target"></option>
                     </template>
                   @end
+                </div>
+              </template>
+              <template x-if="f.type === 'text' && (f.more || f.textFormat)">
+                <div class="ax-builder__row">
+                  <span class="ax-muted">Biçim</span>
+                  <div style="width: 160px">
+                    @component('ui::components/select', { size: 'sm', attributes: cell('f.textFormat', 'Metnin biçimi', { ':id': 'f.key + "-text-format"' }) })
+                      <option value="">Serbest metin</option>
+                      <option value="email">E-posta</option>
+                      <option value="phone">Telefon</option>
+                      <option value="url">Web adresi</option>
+                      <option value="time">Saat (SS:DD)</option>
+                    @end
+                  </div>
                 </div>
               </template>
               <template x-if="f.type === 'secret'">
@@ -136,4 +152,7 @@
 </div>
 <div class="ax-builder__add">
   @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Alan ekle', attributes: { '@click': 'addField(' + table.rows + ')', 'data-testid': table.testid + '-add' } })
+  @if(table.rows === 'fields')
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-list', text: 'Toplu ekle', attributes: { '@click': 'bulkOpen = true', 'data-testid': 'builder-bulk' } })
+  @end
 </div>
