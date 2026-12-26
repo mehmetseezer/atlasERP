@@ -8,11 +8,10 @@
 import Sortable from 'sortablejs'
 import { words } from './module_builder.js'
 import { withSaving } from './module_builder_save.js'
+import { conditionsFor, openConditions, rowKey as key, valuesFor, VALUED, writeConditions } from './page_conditions.js'
 import { heightOf, levelOf, listUnder, placeIn } from './page_drop.js'
 
-const DATA = ['stat-card', 'data-table', 'chart', 'form-field', 'progress', 'records', 'board', 'calendar']
-/** Değer isteyen koşullar */
-const VALUED = ['in', 'not-in', 'within', 'gte', 'lte']
+const DATA = ['stat-card', 'data-table', 'chart', 'form-field', 'progress', 'records', 'board', 'calendar', 'summary']
 const GROUPABLE = ['enum', 'ref', 'bool', 'date']
 const DEFAULTS = {
   'alert': { variant: 'info', message: 'Açıklama' },
@@ -44,8 +43,6 @@ const SNIPPETS = {
     mark: "// İçinde \"Gecikti\" geçen satırları kalın yazar\nfor (const row of el.querySelectorAll('tbody tr')) {\n  if (row.textContent.includes('Gecikti')) row.style.fontWeight = '600'\n}",
   },
 }
-let counter = 0
-const key = () => `p${++counter}`
 
 export function registerPageBuilder(Alpine) {
   Alpine.data('axPageBuilder', () =>
@@ -56,6 +53,8 @@ export function registerPageBuilder(Alpine) {
       head: { id: '', title: '', icon: '' },
       autoId: true,
       blocks: [],
+      /** Sorgu tasarımcısında kurulan birleşik kaynaklar; burada değişmez */
+      joins: [],
       sources: [],
       palette: {},
       looks: {},
@@ -91,6 +90,7 @@ export function registerPageBuilder(Alpine) {
         this.items = Object.fromEntries((s.groups || []).flatMap((g) => g.items.map((x) => [x.id, x])))
         this.maxDepth = s.maxDepth || this.maxDepth
         const p = s.page
+        this.joins = p?.joins || []
         if (p) {
           this.autoId = false
           this.head = { id: p.id, title: p.title, icon: p.icon || '' }
@@ -131,7 +131,8 @@ export function registerPageBuilder(Alpine) {
         node.style = { ...b.style }
         if (b.type === 'section') node.blocks = b.blocks.map((x) => this.open(x))
         if (b.sort) Object.assign(node, { sort: b.sort.replace(/^-/, ''), descending: b.sort.startsWith('-') })
-        if (b.where) node.where = b.where.map((c) => ({ key: key(), field: c.field, is: c.is, values: [...(c.values || [])] }))
+        if (b.where) node.where = openConditions(b.where)
+        if (b.type === 'summary') Object.assign(node, { groups: [...b.groups], values: b.values.map((v) => ({ key: key(), field: v.field || '', calc: v.calc || '' })) })
         if (b.type === 'static') node.props = { ...b.props }
         return node
       },
@@ -150,6 +151,7 @@ export function registerPageBuilder(Alpine) {
           'records': { look: '', main: '', detail: '', badge: '', date: '', sort: '', descending: false, limit: 10 },
           'board': { group: '', main: '', detail: '', measure: '', limit: 10 },
           'calendar': { date: '', main: '' },
+          'summary': { groups: [], values: [], period: '', ranked: false, limit: 100 },
         }[type]
         return { ...base, title: '', ...shape, source, ...(given.source ? {} : this.fresh(type, source, given.look)), ...given, where: [] }
       },
@@ -196,6 +198,7 @@ export function registerPageBuilder(Alpine) {
           return { main: first(['text']), detail: '', badge: only(['enum']), date, sort: look === 'timeline' ? date : '', descending: look === 'timeline' && Boolean(date) }
         }
         if (type === 'board') return { group: only(['enum']), main: first(['text']), detail: '', measure: '' }
+        if (type === 'summary') return { groups: [first(GROUPABLE)].filter(Boolean), values: [{ key: key(), field: '', calc: '' }, ...fields.filter((f) => f.kind === 'number').slice(0, 1).map((f) => ({ key: key(), field: f.name, calc: '' }))] }
         if (type === 'calendar') return { date: only(['date']), main: first(['text']) }
         return { measure: '' }
       },
@@ -362,14 +365,7 @@ export function registerPageBuilder(Alpine) {
         return this.fieldsOf(this.node?.source).find((f) => f.name === name)
       },
       conditionsOf(name) {
-        const kind = this.fieldOf(name)?.kind
-        return [
-          ...(['enum', 'bool', 'text'].includes(kind) ? [{ value: 'in', label: 'eşittir' }, { value: 'not-in', label: 'eşit değildir' }] : []),
-          ...(kind === 'date' ? [{ value: 'past', label: 'bugünden önce' }, { value: 'future', label: 'bugünden sonra' }, { value: 'month', label: 'bu ay' }, { value: 'within', label: 'şu kadar gün içinde' }] : []),
-          ...(kind === 'number' ? [{ value: 'gte', label: 'en az' }, { value: 'lte', label: 'en çok' }] : []),
-          { value: 'filled', label: 'dolu' },
-          { value: 'empty', label: 'boş' },
-        ]
+        return conditionsFor(this.fieldOf(name)?.kind)
       },
       needsValue: (is) => VALUED.includes(is),
       conditionChanged(c) {
@@ -377,9 +373,10 @@ export function registerPageBuilder(Alpine) {
         if (!this.conditionsOf(c.field).some((x) => x.value === c.is)) c.is = this.conditionsOf(c.field)[0].value
       },
       valuesOf(name) {
-        const f = this.fieldOf(name)
-        if (f?.kind === 'bool') return [{ value: 'true', label: 'Evet' }, { value: 'false', label: 'Hayır' }]
-        return Object.entries(f?.options || {}).map(([value, label]) => ({ value, label }))
+        return valuesFor(this.fieldOf(name))
+      },
+      toggleGroup(name, on) {
+        this.node.groups = on ? [...this.node.groups, name] : this.node.groups.filter((x) => x !== name)
       },
       toggleColumn(name, on) {
         this.node.columns = on ? [...this.node.columns, name] : this.node.columns.filter((x) => x !== name)
@@ -397,15 +394,13 @@ export function registerPageBuilder(Alpine) {
         if (b.type === 'section') return { ...base, ...compact({ title: b.title.trim(), look: b.look }), columns: b.look === 'tabs' ? 1 : Number(b.columns), ...(b.look === 'accordion' && b.closed ? { closed: true } : {}), blocks: b.blocks.map((x) => this.block(x)) }
         if (b.type === 'static') return { ...base, block: b.block, props: compact(b.props) }
         if (b.type === 'form-field') return { ...base, source: b.source, field: b.field, ...compact({ label: b.label.trim() }) }
-        const where = b.where
-          .map((c) => ({ field: c.field, is: c.is, ...(VALUED.includes(c.is) ? { values: c.values.map((v) => (['gte', 'lte'].includes(c.is) ? v.trim().replace(',', '.') : v)).filter(Boolean) } : {}) }))
-          // Değeri henüz seçilmemiş koşul yazılmaz.
-          .filter((c) => !c.values || c.values.length)
+        const where = writeConditions(b.where)
         return {
           ...base,
           source: b.source,
           ...compact({ title: b.title.trim() }),
           ...(b.columns ? { columns: [...b.columns] } : {}),
+          ...(b.groups ? { groups: [...b.groups], values: b.values.map((v) => compact({ field: v.field, calc: v.field ? v.calc : '' })), ...(b.period ? { period: b.period } : {}), ...(b.ranked ? { ranked: true } : {}) } : {}),
           ...compact({ look: b.look, group: b.group, split: b.split, against: b.against, size: b.size, main: b.main, detail: b.detail, badge: b.badge, date: b.date, measure: b.measure, icon: b.icon, color: b.color }),
           // Tarihi olmayan grupta dönem, alanı olmayan kutucukta hesap anlamsızdır.
           ...(b.period && this.fieldsOf(b.source).find((f) => f.name === b.group)?.kind === 'date' ? { period: b.period } : {}),
@@ -419,7 +414,7 @@ export function registerPageBuilder(Alpine) {
         }
       },
       payload() {
-        return { version: 1, id: this.head.id.trim(), title: this.head.title.trim(), ...compact({ icon: this.head.icon.trim() }), blocks: this.blocks.map((b) => this.block(b)) }
+        return { version: 1, id: this.head.id.trim(), title: this.head.title.trim(), ...compact({ icon: this.head.icon.trim() }), ...(this.joins.length ? { joins: this.joins } : {}), blocks: this.blocks.map((b) => this.block(b)) }
       },
 
       // --- Geri alma ---

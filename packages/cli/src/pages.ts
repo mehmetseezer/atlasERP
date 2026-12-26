@@ -7,13 +7,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHART_LOOKS } from '@atlas/sdk'
-import type { PageBlock, PageCondition, PageDefinition, PageField, PageSource, SectionBlock, StaticBlock, StaticValue } from '@atlas/sdk'
+import type { PageBlock, PageCondition, PageDefinition, PageField, PageJoin, PageSource, SectionBlock, StaticBlock, StaticValue } from '@atlas/sdk'
 import { loadRegistry, type RegistryEntry } from '@atlas/ui'
+import { CONTRACT_FIELDS, CONTRACT_RECORDS, contractValue } from './contract-names.ts'
 import { leavesOf, type Leaf } from './contracts.ts'
 import { checkDefinition, DEFINITION_VERSION, readDefinition } from './definition.ts'
 import { checkLabel } from './fields.ts'
 import { ICON, KEBAB, kebab, plural } from './naming.ts'
 import { checkCss, checkJs, PAGE_STYLES, pageModule, scopedCss, stamp, type PageCode } from './page-code.ts'
+import { joinedSources, type JoinInput } from './page-joins.ts'
 import { PlanError } from './plan.ts'
 import { listContract } from './relations.ts'
 
@@ -34,6 +36,8 @@ export interface PageInput {
   readonly id: string
   readonly title: string
   readonly icon?: string
+  /** Sorgu tasarımcısının birleşik kaynakları (page-joins.ts); bloklar bunları kaynak olarak kullanır */
+  readonly joins?: readonly JoinInput[]
   readonly blocks: readonly PageBlockInput[]
 }
 
@@ -80,6 +84,7 @@ const SHAPES = {
   'records': { ...BOUND, 'look?': 'string', 'main': 'string', 'detail?': 'string', 'badge?': 'string', 'date?': 'string', 'sort?': 'string', 'limit?': 'number' },
   'board': { ...BOUND, 'group': 'string', 'main': 'string', 'detail?': 'string', 'measure?': 'string', 'limit?': 'number' },
   'calendar': { ...BOUND, 'date': 'string', 'main': 'string' },
+  'summary': { ...BOUND, 'groups': 'strings', 'values': 'array', 'period?': 'string', 'ranked?': 'boolean', 'limit?': 'number' },
   'form-field': { 'type': 'string', ...COMMON, 'source': 'string', 'field': 'string', 'label?': 'string' },
   'static': { 'type': 'string', ...COMMON, 'block': 'string', 'props': 'object' },
 } as const satisfies Record<PageBlock['type'], Parameters<typeof check>[2]>
@@ -91,8 +96,12 @@ export function readPageInput(text: string): PageInput {
   } catch (error) {
     throw new PlanError(`sayfa tanımı geçerli JSON değil: ${(error as Error).message}`)
   }
-  const d = check('sayfa', value, { 'version': 'number', 'id': 'string', 'title': 'string', 'icon?': 'string', 'blocks': 'array' })
+  const d = check('sayfa', value, { 'version': 'number', 'id': 'string', 'title': 'string', 'icon?': 'string', 'joins?': 'array', 'blocks': 'array' })
   if (d.version !== DEFINITION_VERSION) throw new PlanError(`sayfa sürümü ${String(d.version)} desteklenmiyor (beklenen: ${DEFINITION_VERSION})`)
+  ;((d.joins ?? []) as unknown[]).forEach((j, i) => {
+    const join = check(`joins[${i}]`, j, { 'id': 'string', 'label': 'string', 'from': 'string', 'links': 'array' })
+    ;(join.links as unknown[]).forEach((l, k) => check(`joins[${i}].links[${k}]`, l, { 'as': 'string', 'source': 'string', 'from': 'string', 'to': 'string', 'label?': 'string', 'required?': 'boolean' }))
+  })
   let count = 0
   const visit = (list: readonly unknown[], at: string, depth: number) =>
     list.forEach((b, i) => {
@@ -102,6 +111,7 @@ export function readPageInput(text: string): PageInput {
       const block = check(here, b, SHAPES[type as keyof typeof SHAPES])
       if (++count > MAX_BLOCKS) throw new PlanError(`sayfada en çok ${MAX_BLOCKS} blok olabilir`)
       ;((block.where ?? []) as unknown[]).forEach((c, j) => check(`${here}.where[${j}]`, c, { 'field': 'string', 'is': 'string', 'values?': 'strings' }))
+      if (type === 'summary') (block.values as unknown[]).forEach((v, j) => check(`${here}.values[${j}]`, v, { 'field?': 'string', 'calc?': 'string' }))
       if (type !== 'section') return
       if (depth >= MAX_DEPTH) throw new PlanError(`${here}: bölümler en çok ${MAX_DEPTH} kat iç içe olabilir`)
       visit(block.blocks as unknown[], `${here}.blocks`, depth + 1)
@@ -124,14 +134,14 @@ export interface SourceChoice extends PageSource {
 /** Etiketi olmayan sözleşme alanının türü addan tahmin edilir; ondalık ve tarih sözleşmelerde metindir. */
 const NUMBER = /(amount|total|price|cost|qty|quantity|balance|rate|debit|credit|limit|percent)$/i
 const DATE = /(On|At|Date)$|^date$/
-function contractField(leaf: Leaf, refs: ReadonlyMap<string, string>): PageField | undefined {
+function contractField(leaf: Leaf, entity: string, refOf: (name: string) => string | undefined): PageField | undefined {
   const { path, shape } = leaf
-  const base = { name: path, label: path }
-  if (shape.kind === 'enum') return { ...base, kind: 'enum', options: Object.fromEntries(shape.values.map((v) => [v, v])) }
+  const base = { name: path, label: CONTRACT_FIELDS[path] ?? path }
+  if (shape.kind === 'enum') return { ...base, kind: 'enum', options: Object.fromEntries(shape.values.map((v) => [v, contractValue(entity, path, v)])) }
   if (shape.kind === 'boolean') return { ...base, kind: 'bool' }
   if (shape.kind === 'number') return { ...base, kind: 'number', digits: 0 }
   if (shape.kind !== 'string') return undefined
-  const target = path.endsWith('Id') ? refs.get(kebab(path.slice(0, -2))) : undefined
+  const target = path.endsWith('Id') ? refOf(kebab(path.slice(0, -2))) : undefined
   if (target) return { ...base, kind: 'ref', source: target }
   // Karşılığı bilinmeyen kimlik ekranda anlamsızdır.
   if (/Id$/.test(path)) return undefined
@@ -172,16 +182,23 @@ function listPath(dir: string, entity: string): string | undefined {
   return undefined
 }
 
+/** Alanın adı kaydın adı değil, belgedeki rolüdür */
+const ROLES: Readonly<Record<string, string>> = { customer: 'partner', supplier: 'partner' }
 const SKIPPED = new Set(['id', 'companyId', 'version', 'updatedAt'])
 
 /** `targets`: erişilebilen kayıt türleri (relationChoices): partner ya da contacts.partner */
 export function resolveSources(o: { readonly addonsDir: string; readonly module: string; readonly targets: readonly string[] }): SourceChoice[] {
-  const refs = new Map<string, string>()
   // Kendi modülündeki kayıt, aynı adlı başka modül kaydından önce gelir.
   const ordered = o.targets.toSorted((a, b) => Number(a.includes('.')) - Number(b.includes('.')))
-  for (const t of ordered) {
-    const entity = t.split('.').at(-1)!
-    if (!refs.has(entity)) refs.set(entity, t)
+  const nameOfTarget = (t: string) => (t.includes('.') ? t : `${o.module}.${t}`).split('.') as [string, string]
+  /** `categoryId` önce kendi modülündeki kategoridir; orada yoksa yalnızca tek bir modülde bulunan kayıt sayılır. */
+  const refOf = (module: string, entity: string) => (name: string) => {
+    const wanted = ROLES[name] ?? name
+    const own = ordered.filter((t) => nameOfTarget(t)[0] === module)
+    const exact = own.find((t) => nameOfTarget(t)[1] === wanted)
+    const near = own.filter((t) => nameOfTarget(t)[1] !== entity && nameOfTarget(t)[1].endsWith(`-${wanted}`))
+    const anywhere = ordered.filter((t) => nameOfTarget(t)[1] === wanted)
+    return exact ?? (near.length === 1 ? near[0] : undefined) ?? (anywhere.length === 1 ? anywhere[0] : undefined)
   }
   const nameOf = (dir: string) => (JSON.parse(readFileSync(join(dir, 'module.json'), 'utf8')) as { name: string }).name
   return ordered.map((id): SourceChoice => {
@@ -192,13 +209,13 @@ export function resolveSources(o: { readonly addonsDir: string; readonly module:
     const leaves = leavesOf(list.item, { arrays: false }).filter((l) => !SKIPPED.has(l.path))
     const defined = definedFields(dir, module, o.module, entity, new Set(leaves.map((l) => l.path)))
     const path = defined ? `/${defined.plural}` : listPath(dir, entity)
-    const fields = defined?.fields ?? leaves.flatMap((l) => contractField(l, refs) ?? [])
+    const fields = defined?.fields ?? leaves.flatMap((l) => contractField(l, entity, refOf(module, entity)) ?? [])
     return {
       id,
       module,
       const: list.const,
       query: list.name,
-      label: `${foreign ? `${nameOf(dir)}: ` : ''}${defined?.label ?? entity}`,
+      label: `${foreign ? `${nameOf(dir)}: ` : ''}${defined?.label ?? CONTRACT_RECORDS[`${module}.${entity}`] ?? entity}`,
       labels: list.labels,
       ...(path ? { href: `/${module}${path}` } : {}),
       // Hedefi erişilemeyen bağlantının etiketi okunamaz.
@@ -264,10 +281,16 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
   checkLabel('sayfa adı', input.title)
   if (input.icon && !ICON.test(input.icon)) throw new PlanError(`"${input.icon}": simge biçimi uygun değil (örnek: ti ti-box)`)
   const used = new Map<string, Set<string>>()
-  const sourceOf = (at: string, id: string): SourceChoice => {
-    const found = choices.find((s) => s.id === id)
-    if (!found) throw new PlanError(`${at}: "${id}" kaynağı yok ya da bu modülden okunamaz (kullanılabilen: ${choices.map((s) => s.id).join(', ') || 'yok'})`)
-    if (!used.has(id)) used.set(id, new Set())
+  const joined = joinedSources(input.joins ?? [], choices)
+  const sourceOf = (at: string, id: string): Pick<SourceChoice, 'id' | 'fields'> => {
+    const join = joined.find((s) => s.id === id)
+    const found = join ?? choices.find((s) => s.id === id)
+    if (!found) throw new PlanError(`${at}: "${id}" kaynağı yok ya da bu modülden okunamaz (kullanılabilen: ${[...joined, ...choices].map((s) => s.id).join(', ') || 'yok'})`)
+    if (!used.has(id)) {
+      used.set(id, new Set())
+      // Birleşimin tabloları blokta görünmese de okunur.
+      for (const s of join ? [join.join.from, ...join.join.links.map((l) => l.source)] : []) sourceOf(at, s)
+    }
     return found
   }
   const fieldOf = (at: string, source: string, name: string, kinds?: readonly PageField['kind'][]): PageField => {
@@ -345,6 +368,20 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
       whole(`${at}.limit`, b.limit, 100)
       return b
     }
+    if (b.type === 'summary') {
+      if (!b.groups.length || b.groups.length > 3) throw new PlanError(`${at}: özet için bir ile üç arasında grup alanı seçin`)
+      if (new Set(b.groups).size !== b.groups.length) throw new PlanError(`${at}: aynı grup iki kez seçilmiş`)
+      if (!b.values.length || b.values.length > 8) throw new PlanError(`${at}: özete bir ile sekiz arasında hesap ekleyin`)
+      for (const name of b.groups) fieldOf(at, b.source, name)
+      for (const v of b.values) {
+        if (v.field) fieldOf(at, b.source, v.field, ['number'])
+        oneOf(`${at}.calc`, v.calc, ['avg', 'min', 'max'])
+        if (v.calc && !v.field) throw new PlanError(`${at}.calc: önce hesaplanacak sayı alanını seçin`)
+      }
+      oneOf(`${at}.period`, b.period, ['day', 'week', 'quarter', 'year'])
+      whole(`${at}.limit`, b.limit, 400)
+      return b
+    }
     if (b.type === 'calendar') {
       fieldOf(at, b.source, b.date, ['date'])
       fieldOf(at, b.source, b.main)
@@ -401,6 +438,7 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
   }
   const blocks = input.blocks.map((b, i) => block(b, `blocks[${i}]`))
   const sources = choices.filter((s) => used.has(s.id))
+  const queries = joined.filter((s) => used.has(s.id))
   const scope = `${module.id}.${input.id}`
   const css = scopedCss(scope, code)
   const js = code.some((x) => x.js) ? pageModule(code) : ''
@@ -416,11 +454,12 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
       title: input.title.trim(),
       module: module.name,
       sources: Object.fromEntries(
-        sources.map((s): [string, PageSource] => [
+        [...sources, ...queries].map((s): [string, PageSource] => [
           s.id,
           { label: s.label, ...(s.href ? { href: s.href } : {}), labels: s.labels, fields: s.fields.filter((f) => used.get(s.id)!.has(f.name)) },
         ])
       ),
+      ...(queries.length ? { joins: Object.fromEntries(queries.map((s): [string, PageJoin] => [s.id, s.join])) } : {}),
       ...(css || js ? { code: { scope, ...(css ? { css: url('css', css) } : {}), ...(js ? { js: url('js', js) } : {}) } } : {}),
       blocks,
     },

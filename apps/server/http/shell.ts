@@ -44,9 +44,10 @@ export const BUILDER_MENU: ShellMenu = {
     builderPage('entities', 'Kayıt türleri', 'table', '/entities', 4),
     builderPage('flows', 'Süreçler', 'timeline', '/flows', 5),
     builderPage('pages', 'Sayfalar', 'layout-dashboard', '/pages', 6),
-    builderPage('map', 'İlişki haritası', 'sitemap', '/map', 7),
-    builderPage('check', 'Denetim', 'shield-check', '/check', 8),
-    builderPage('guide', 'Rehber', 'book', '/guide', 9),
+    builderPage('queries', 'Sorgular', 'table-options', '/queries', 7),
+    builderPage('map', 'İlişki haritası', 'sitemap', '/map', 8),
+    builderPage('check', 'Denetim', 'shield-check', '/check', 9),
+    builderPage('guide', 'Rehber', 'book', '/guide', 10),
   ],
 }
 

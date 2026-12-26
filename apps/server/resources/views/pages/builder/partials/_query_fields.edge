@@ -1,0 +1,15 @@
+{{-- Alan seçimi, tablo tablo. q: { list: axQueryDesigner listesi, max } --}}
+<template x-for="t in tables" :key="t.key">
+  <details :open="tables.length === 1 || ownFields(t).some((f) => {{ q.list }}.includes(f.name))">
+    <summary><b x-text="t.label"></b> <span class="ax-muted" x-text="ownFields(t).filter((f) => {{ q.list }}.includes(f.name)).length || ''"></span></summary>
+    <div class="ax-query__fields">
+      <template x-for="f in ownFields(t)" :key="f.name">
+        <label class="ax-check"><input type="checkbox" :checked="{{ q.list }}.includes(f.name)"
+          @if(q.max)
+            :disabled="{{ q.list }}.length >= {{ q.max }} && !{{ q.list }}.includes(f.name)"
+          @end
+          @change="toggle('{{ q.list }}', f.name, $event.target.checked)" /><span class="ax-check__text"><span x-text="f.label"></span></span></label>
+      </template>
+    </div>
+  </details>
+</template>

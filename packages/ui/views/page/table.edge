@@ -1,11 +1,16 @@
-{{-- Tasarlanan sayfanın tablosu. Props: title, heads [{ label, num }], rows [{ href, cells }], total, more --}}
+{{-- Tasarlanan sayfanın tablosu. Props: title, heads [{ label, num }], rows [{ href, cells }], total, more,
+    foot (özet tablonun toplam satırı), note --}}
 @let(heads = $props.get('heads') || [])
 @let(rows = $props.get('rows') || [])
 @let(more = $props.get('more'))
+@let(foot = $props.get('foot') || [])
 @component('ui::components/data_table', { title: $props.get('title'), columnFilters: false })
   @slot('tools')
     @if(more)
       <a href="{{ more }}">Tümü ({{ $props.get('total') }})</a>
+    @end
+    @if($props.get('note'))
+      <span class="ax-muted">{{ $props.get('note') }}</span>
     @end
   @end
   @slot('header')
@@ -23,6 +28,13 @@
             {{ v }}
           @end
         </td>
+      @end
+    </tr>
+  @end
+  @if(foot.length)
+    <tr class="ax-page__total">
+      @each((v, i) in foot)
+        <td class="{{ heads[i].num ? 'ax-num' : '' }}"><b>{{ v }}</b></td>
       @end
     </tr>
   @end

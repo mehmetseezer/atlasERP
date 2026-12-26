@@ -1,0 +1,38 @@
+{{-- Modül Oluşturucu · sorgular: birden çok tabloyu birleştiren liste, rapor ve grafikler --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Sorgular', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Sorgular' }], meta: [{ text: queries.length + ' sorgu' }] })
+  <div class="ax-builder__row" style="margin-bottom: 4px" x-data="{ target: '' }">
+    <span class="ax-muted">Yeni sorgu hangi modülde dursun?</span>
+    <div style="width: 240px">
+      @!component('ui::components/select', { size: 'sm', placeholder: 'Modül seçin', options: modules, attributes: { 'x-model': 'target', 'aria-label': 'Sorgunun modülü' } })
+    </div>
+    @!component('ui::components/button', { size: 'sm', icon: 'ti ti-plus', text: 'Sorgu tasarla', attributes: { ':disabled': '!target', '@click': 'window.location.assign(target)' } })
+  </div>
+  <p class="ax-muted" style="margin: 0 0 12px">Bir modül yalnızca bağlı olabileceği modüllerin tablolarını okur. Bütün modülleri birleştiren sorgular için <a href="{{ links.create }}">ayrı bir modül açın</a>, örneğin "Raporlar".</p>
+  @if(queries.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sorgu</th>
+        <th scope="col">Modül</th>
+        <th scope="col">Tablolar</th>
+        <th scope="col">Ekran</th>
+      @end
+      @each(q in queries)
+        <tr>
+          <td><a href="{{ q.href }}">{{ q.title }}</a></td>
+          <td>{{ q.module }}</td>
+          <td>{{ q.tables.join(', ') }}</td>
+          <td>
+            @if(q.live)
+              <a href="{{ q.live }}">Sonucu aç</a>
+            @else
+              –
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Henüz sorgu yok', description: 'Cari, sipariş ve fatura gibi tabloları birleştirip liste, rapor ya da grafik çıkarın.' })
+  @end
+@end

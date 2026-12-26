@@ -8,6 +8,7 @@
 import { AuthorizationError } from '@atlas/kernel'
 import { fillPeriods, periodKey, periodLabel, type ChartPeriod } from './charts.ts'
 import { localDate, monthGrid, shiftMonth } from './dates.ts'
+import { joinRows, MAX_JOINED, ownRows, valueAt, type PageData, type PageJoin, type PageRow } from './page-join.ts'
 import { sumDecimals, type ReportValue } from './report.ts'
 
 // --- Tanım --------------------------------------------------------------------------------------
@@ -166,6 +167,23 @@ export interface CalendarBlock extends Bound {
   readonly date: string
   readonly main: string
 }
+/** Özet tablo: kayıtlar en çok üç alana göre gruplanır, her grup için hesaplar ve sonda genel toplam yazılır */
+export interface SummaryBlock extends Bound {
+  readonly type: 'summary'
+  readonly groups: readonly string[]
+  /** Tarih alanlarının dönemi; verilmezse ay */
+  readonly period?: 'day' | 'week' | 'quarter' | 'year'
+  readonly values: readonly SummaryValue[]
+  /** true: ilk hesabın büyükten küçüğe sırası; verilmezse grupların sırası */
+  readonly ranked?: boolean
+  readonly limit?: number
+}
+export interface SummaryValue {
+  /** Verilmezse kayıt sayısı */
+  readonly field?: string
+  /** Verilmezse toplanır */
+  readonly calc?: 'avg' | 'min' | 'max'
+}
 /** Sayfa süzgeci: aynı kaynağın bütün bloklarını süzer. */
 export interface FilterBlock extends Placed {
   readonly type: 'form-field'
@@ -181,7 +199,7 @@ export interface StaticBlock extends Placed {
   readonly props: Readonly<Record<string, StaticValue>>
 }
 export type StaticValue = string | number | boolean | ReadonlyArray<{ readonly text: string; readonly href: string }>
-export type DataBlock = StatBlock | TableBlock | ChartBlock | ProgressBlock | RecordsBlock | BoardBlock | CalendarBlock
+export type DataBlock = StatBlock | TableBlock | ChartBlock | ProgressBlock | RecordsBlock | BoardBlock | CalendarBlock | SummaryBlock
 export type PageBlock = SectionBlock | DataBlock | FilterBlock | StaticBlock
 
 export interface PageDefinition {
@@ -190,16 +208,14 @@ export interface PageDefinition {
   /** Üstteki yol: modül adı */
   readonly module: string
   readonly sources: Readonly<Record<string, PageSource>>
+  /** Birleşik kaynaklar: `sources` içindeki adı → nasıl kurulduğu */
+  readonly joins?: Readonly<Record<string, PageJoin>>
   /** Öğelerin CSS ve JS dosyaları; `scope` kuralların uygulandığı sayfayı ayırır */
   readonly code?: { readonly scope: string; readonly css?: string; readonly js?: string }
   readonly blocks: readonly PageBlock[]
 }
 
 // --- Okuma --------------------------------------------------------------------------------------
-
-export type PageRow = Readonly<Record<string, unknown>>
-/** Kaynak → kayıtlar; görme izni yoksa null */
-export type PageData = Readonly<Record<string, readonly PageRow[] | null>>
 
 /** Kaynakları yan yana okur; sözleşme türleri burada genel satıra iner. */
 export async function readPage(load: Readonly<Record<string, () => Promise<readonly object[]>>>): Promise<PageData> {
@@ -227,6 +243,8 @@ export interface PageNode {
   readonly title: string
   /** Kaynağı görme izni yok */
   readonly denied: boolean
+  /** Blok gösterilemiyorsa nedeni */
+  readonly problem: string
   readonly partial: string
   readonly props: Readonly<Record<string, unknown>>
   /** section */
@@ -245,9 +263,8 @@ export interface PageView {
 }
 
 const NO_VALUE = '—'
+const CALCS = { avg: 'ortalama', min: 'en düşük', max: 'en yüksek' } as const
 const DAY = 86_400_000
-const valueAt = (row: PageRow, path: string): unknown =>
-  path.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), row)
 const raw = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
 /** Zaman damgası yerel güne iner. */
 const day = (v: string): string => (v.length > 10 ? localDate(new Date(v)) : v)
@@ -280,8 +297,12 @@ function binsOf(values: readonly number[], digits: number) {
 
 const walk = (blocks: readonly PageBlock[]): PageBlock[] => blocks.flatMap((b) => (b.type === 'section' ? [b, ...walk(b.blocks)] : [b]))
 
-export function buildPage(page: PageDefinition, data: PageData, query: Readonly<Record<string, unknown>> = {}, now = new Date()): PageView {
+export function buildPage(page: PageDefinition, read: PageData, query: Readonly<Record<string, unknown>> = {}, now = new Date()): PageView {
   const today = localDate(now)
+  const joined = Object.entries(page.joins ?? {}).map(([name, join]) => [name, joinRows(join, read)] as const)
+  const data: PageData = { ...read, ...Object.fromEntries(joined.map(([name, rows]) => [name, rows === undefined ? [] : rows])) }
+  const oversized = new Set(joined.flatMap(([name, rows]) => (rows === undefined ? [name] : [])))
+  const own = (source: string, name: string, rows: readonly PageRow[]) => ownRows(page.joins?.[source], name, rows)
   const field = (source: string, name: string): PageField =>
     page.sources[source]?.fields.find((f) => f.name === name) ?? { name, label: name, kind: 'text' }
   const param = (name: string) => (typeof query[name] === 'string' ? query[name].slice(0, 200) : '')
@@ -343,7 +364,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     if (!b.measure) return String(rows.length)
     const f = field(b.source, b.measure)
     try {
-      const known = rows.map((r) => valueAt(r, f.name) as ReportValue).filter((v) => raw(v) !== '')
+      const known = own(b.source, f.name, rows).map((r) => valueAt(r, f.name) as ReportValue).filter((v) => raw(v) !== '')
       const total = sumDecimals(known)
       if (!b.calc) return number(total, f.digits ?? 0)
       if (!known.length) return NO_VALUE
@@ -388,7 +409,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     /** Çizilecek sayı; ortalama ve uç değerler yalnızca gösterilir. */
     const valueOf = (list: readonly PageRow[]): number => {
       if (!m) return list.length
-      const known = list.map((r) => valueAt(r, m.name) as ReportValue).filter((v) => raw(v) !== '')
+      const known = own(b.source, m.name, list).map((r) => valueAt(r, m.name) as ReportValue).filter((v) => raw(v) !== '')
       if (!b.calc) return Number(sumDecimals(known))
       if (!known.length) return 0
       if (b.calc === 'avg') return Number(sumDecimals(known)) / known.length
@@ -405,7 +426,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
         })
         return { ...base, points: points.slice(0, MAX_POINTS), axes: { x: x.label, y: y.label } }
       }
-      if (type === 'histogram') return { ...base, digits: 0, name: page.sources[b.source]?.label ?? '', items: binsOf(rows.flatMap((row) => amount(row, m!.name) ?? []), m!.digits ?? 0) }
+      if (type === 'histogram') return { ...base, digits: 0, name: page.sources[b.source]?.label ?? '', items: binsOf(own(b.source, m!.name, rows).flatMap((row) => amount(row, m!.name) ?? []), m!.digits ?? 0) }
       const groups = Map.groupBy(rows, (row) => keyOf(g, row))
       // Tarihi olmayan kayıt zaman ekseninde gösterilemez; ortalamada kayıtsız dönem sıfır sayılmaz.
       const known = [...groups.keys()].filter((key) => !dated || key)
@@ -414,7 +435,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
       const keys = dated && b.limit && type !== 'calendar' ? periods.slice(-b.limit) : periods
       if (type === 'boxplot') {
         const boxes = keys.flatMap((key) => {
-          const values = (groups.get(key) ?? []).flatMap((row) => amount(row, m!.name) ?? []).sort((x, y) => x - y)
+          const values = own(b.source, m!.name, groups.get(key) ?? []).flatMap((row) => amount(row, m!.name) ?? []).sort((x, y) => x - y)
           return values.length ? [{ label: labelOf(g, key), values: [0, 0.25, 0.5, 0.75, 1].map((q) => quantile(values, q)), count: values.length }] : []
         })
         return { ...base, boxes: dated ? boxes : boxes.sort((x, y) => y.count - x.count).slice(0, b.limit ?? 12) }
@@ -518,6 +539,57 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
       }),
     }
   }
+  const summaryOf = (b: SummaryBlock, title: string) => {
+    const by = b.groups.map((name) => field(b.source, name))
+    const period = b.period ?? 'month'
+    const keyOf = (f: PageField, row: PageRow) => {
+      const value = raw(valueAt(row, f.name))
+      return f.kind === 'date' && value ? periodKey(day(value), period) : value
+    }
+    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, period) : show(f, key) || 'Belirtilmemiş')
+    const values = b.values.map((v) => {
+      const f = v.field ? field(b.source, v.field) : undefined
+      const text = (rows: readonly PageRow[]) => measured({ source: b.source, ...(f ? { measure: f.name } : {}), ...(v.calc ? { calc: v.calc } : {}) }, rows)
+      return { label: f ? `${f.label}${v.calc ? ` (${CALCS[v.calc]})` : ''}` : 'Kayıt sayısı', text }
+    })
+    const all = rowsOf(b)
+    const groups = [...Map.groupBy(all, (row) => JSON.stringify(by.map((f) => keyOf(f, row))))].map(([key, rows]) => ({ keys: JSON.parse(key) as string[], rows }))
+    // Boş grup sonda kalır; dönem ve sayı değerine, öbürleri etiketine göre dizilir.
+    const compare = (x: readonly string[], y: readonly string[]) => {
+      for (const [i, f] of by.entries()) {
+        const [a, z] = [x[i]!, y[i]!]
+        if (a === z) continue
+        if (!a || !z) return a ? -1 : 1
+        return f.kind === 'date' ? a.localeCompare(z) : f.kind === 'number' ? Number(a) - Number(z) : labelOf(f, a).localeCompare(labelOf(f, z), 'tr')
+      }
+      return 0
+    }
+    groups.sort((x, y) => compare(x.keys, y.keys))
+    const first = b.values[0]
+    if (b.ranked && first) {
+      const score = new Map(groups.map((g) => [g, scoreOf(b.source, first, g.rows)]))
+      groups.sort((x, y) => score.get(y)! - score.get(x)!)
+    }
+    const limit = b.limit ?? 100
+    return {
+      title,
+      heads: [...by.map((f) => ({ label: f.label, num: false })), ...values.map((v) => ({ label: v.label, num: true }))],
+      rows: groups.slice(0, limit).map((g) => ({ href: '', cells: [...by.map((f, i) => labelOf(f, g.keys[i]!)), ...values.map((v) => v.text(g.rows))] })),
+      total: groups.length,
+      more: '',
+      note: groups.length > limit ? `${groups.length} gruptan ilk ${limit} tanesi gösteriliyor; toplam bütün kayıtlarındır.` : '',
+      foot: all.length ? [...by.map((_f, i) => (i ? '' : 'Toplam')), ...values.map((v) => v.text(all))] : [],
+    }
+  }
+  /** Sıralamada kullanılan sayı; hesaplanamayan grup sonda kalır. */
+  const scoreOf = (source: string, v: SummaryValue, rows: readonly PageRow[]): number => {
+    if (!v.field) return rows.length
+    const known = own(source, v.field, rows).flatMap((row) => amount(row, v.field!) ?? [])
+    if (!known.length) return -Infinity
+    if (v.calc === 'min' || v.calc === 'max') return known.reduce((x, y) => Math[v.calc as 'min'](x, y))
+    const total = known.reduce((x, y) => x + y, 0)
+    return v.calc === 'avg' ? total / known.length : total
+  }
   /** Ay adresten gelir (`ay=2026-03`); sayfanın süzgeçleri korunur. */
   const calendarOf = (b: CalendarBlock) => {
     const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(param('ay')) ? param('ay') : today.slice(0, 7)
@@ -535,7 +607,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
   }
   const progressOf = (b: ProgressBlock, title: string) => {
     const { where: _where, ...whole } = b
-    const of = (rows: readonly PageRow[]) => (b.measure ? sumDecimals(rows.map((r) => valueAt(r, b.measure!) as ReportValue)) : String(rows.length))
+    const of = (rows: readonly PageRow[]) => (b.measure ? sumDecimals(own(b.source, b.measure, rows).map((r) => valueAt(r, b.measure!) as ReportValue)) : String(rows.length))
     const color = b.color ? { color: b.color } : {}
     try {
       const [part, all] = [Number(of(rowsOf(b))), Number(of(rowsOf(whole)))]
@@ -573,6 +645,7 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     if (b.type === 'form-field') return filterOf(b)
     if (b.type === 'data-table') return { partial: 'ui::page/table', props: tableOf(b, title) }
     if (b.type === 'chart') return { partial: 'ui::components/chart', props: chartOf(b, title) }
+    if (b.type === 'summary') return { partial: 'ui::page/table', props: summaryOf(b, title) }
     if (b.type === 'records') return { partial: 'ui::page/records', props: recordsOf(b, title) }
     if (b.type === 'board') return { partial: 'ui::page/board', props: boardOf(b, title) }
     if (b.type === 'calendar') return { partial: 'ui::components/calendar', props: calendarOf(b) }
@@ -587,11 +660,13 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     blocks.map((b, i): PageNode => {
       const path = `${prefix}${i}`
       const classes = Object.entries(b.style ?? {}).map(([k, v]) => `ax-st-${k}-${v}`).join(' ')
-      const base = { path, type: b.type, span: b.span ?? 1, name: b.name ?? '', classes, columns: 1, look: '', closed: false, children: [], denied: false }
+      const base = { path, type: b.type, span: b.span ?? 1, name: b.name ?? '', classes, columns: 1, look: '', closed: false, children: [], denied: false, problem: '' }
       if (b.type === 'section')
         return { ...base, title: b.title ?? '', columns: b.look === 'tabs' ? 1 : (b.columns ?? 1), look: b.look ?? '', closed: b.closed ?? false, partial: '', props: {}, children: nodes(b.blocks, `${path}.`) }
       const title = b.type === 'static' ? '' : b.type === 'form-field' ? b.label || field(b.source, b.field).label : b.title || defaultTitle(b)
       if (b.type !== 'static' && data[b.source] === null) return { ...base, title, denied: true, partial: '', props: {} }
+      if (b.type !== 'static' && oversized.has(b.source))
+        return { ...base, title, problem: `Birleştirme ${MAX_JOINED.toLocaleString('tr-TR')} satırı aşıyor. Bağlantı alanlarını denetleyin ya da bağlı tabloyu çıkarın.`, partial: '', props: {} }
       return { ...base, title, ...content(b, title) }
     })
   return { title: page.title, module: page.module, filtered: filters.length > 0, code: page.code ?? null, nodes: nodes(page.blocks, '') }

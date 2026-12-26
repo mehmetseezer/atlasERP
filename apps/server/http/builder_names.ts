@@ -1,63 +1,12 @@
 /**
  * YALNIZCA GELİŞTİRME: Modül Oluşturucu listelerinde sözleşme adlarının Türkçesi. Tanım dosyasına yazılan değer
  * değişmez (`contacts.partner`, `finance.create-invoice.v1`); burada yalnızca ekranda görünen ad kurulur. Oluşturucuyla
- * yapılmış kayıtların adı kendi tanımından, elle yazılmışlarınki aşağıdaki listeden gelir; bilinmeyen ad olduğu gibi kalır.
+ * yapılmış kayıtların adı kendi tanımından, elle yazılmışlarınki @atlas/cli contract-names listesinden gelir; bilinmeyen ad olduğu gibi kalır.
  */
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { describeModule, type ContractChoices, type EntitySummary, type RelationChoice } from '@atlas/cli'
+import { CONTRACT_FIELDS, CONTRACT_RECORDS, describeModule, type ContractChoices, type EntitySummary, type RelationChoice } from '@atlas/cli'
 import { definitionsOf, locate, locations, manifestOf } from './builder_places.ts'
-
-const RECORDS: Readonly<Record<string, string>> = {
-  'accounting.account': 'Hesap',
-  'accounting.cost-center': 'Masraf merkezi',
-  'accounting.fiscal-year': 'Mali yıl',
-  'accounting.journal-entry': 'Yevmiye fişi',
-  'accounting.mapping-rule': 'Hesap eşleme kuralı',
-  'accounting.posting-event': 'Muhasebeleşme olayı',
-  'accounting.recurring-entry': 'Yinelenen fiş',
-  'accounting.vat-return': 'KDV beyannamesi',
-  'base.approval-request': 'Onay isteği',
-  'base.approval-rule': 'Onay kuralı',
-  'base.payment-term': 'Ödeme koşulu',
-  'base.role': 'Rol',
-  'base.tax': 'Vergi',
-  'base.tax-office': 'Vergi dairesi',
-  'base.user': 'Kullanıcı',
-  'contacts.partner': 'Cari',
-  'contacts.partner-group': 'Cari grubu',
-  'edocument.e-document': 'e-Belge',
-  'finance.balance-letter': 'Mutabakat mektubu',
-  'finance.bank-statement': 'Banka ekstresi',
-  'finance.cash-entry': 'Kasa fişi',
-  'finance.fx-revaluation': 'Kur değerlemesi',
-  'finance.invoice': 'Fatura',
-  'finance.payment': 'Ödeme',
-  'finance.payment-run': 'Ödeme listesi',
-  'finance.vendor-bill': 'Alış faturası',
-  'payroll.slip': 'Bordro pusulası',
-  'product.category': 'Ürün kategorisi',
-  'product.pricelist': 'Fiyat listesi',
-  'product.product': 'Ürün',
-  'product.variant': 'Ürün varyantı',
-  'purchase.agreement': 'Satın alma sözleşmesi',
-  'purchase.order': 'Satın alma siparişi',
-  'purchase.purchase-order': 'Satın alma siparişi',
-  'purchase.purchase-requisition': 'Satın alma talebi',
-  'purchase.requisition': 'Satın alma talebi',
-  'purchase.purchase-return': 'Satın alma iadesi',
-  'purchase.rfq': 'Teklif isteği',
-  'purchase.supplier-price': 'Tedarikçi fiyatı',
-  'purchase.supplier-price-record': 'Tedarikçi fiyat kaydı',
-  'sales.order': 'Satış siparişi',
-  'sales.quotation': 'Satış teklifi',
-  'sales.sales-order': 'Satış siparişi',
-  'sales.sales-return': 'Satış iadesi',
-  'stock.count': 'Sayım',
-  'stock.location': 'Stok yeri',
-  'stock.transfer': 'Stok transferi',
-  'stock.warehouse': 'Depo',
-}
 
 /** Komut adının fiili ve olay adının sonu */
 const VERBS: Readonly<Record<string, string>> = {
@@ -94,39 +43,6 @@ const PAST: Readonly<Record<string, string>> = {
   lost: 'kaybedildi',
 }
 
-/** Bağlı kayıttan okunan, elle yazılmış sözleşme alanları */
-const FIELDS: Readonly<Record<string, string>> = {
-  address: 'Adres',
-  amount: 'Tutar',
-  barcode: 'Barkod',
-  code: 'Kod',
-  currency: 'Para birimi',
-  currencyCode: 'Para birimi',
-  customerName: 'Müşteri adı',
-  date: 'Tarih',
-  description: 'Açıklama',
-  displayName: 'Ad',
-  dueDate: 'Vade',
-  email: 'E-posta',
-  invoiceDate: 'Fatura tarihi',
-  isActive: 'Etkin',
-  name: 'Ad',
-  notes: 'Notlar',
-  number: 'Numara',
-  orderDate: 'Sipariş tarihi',
-  partnerName: 'Cari adı',
-  phone: 'Telefon',
-  shortName: 'Kısa ad',
-  status: 'Durum',
-  supplierName: 'Tedarikçi adı',
-  taxNumber: 'Vergi no',
-  title: 'Başlık',
-  total: 'Toplam',
-  uomCode: 'Birim',
-  website: 'Web adresi',
-  weight: 'Ağırlık',
-}
-
 interface Known {
   readonly name: string
   readonly records: ReadonlyMap<string, string>
@@ -140,7 +56,7 @@ function reader() {
     if (!known) {
       const at = locations().find((l) => existsSync(join(l.root, l.addons, id, 'module.json')))
       const entities = at ? describeModule(join(at.root, at.addons), id).entities : []
-      const records = new Map(Object.entries(RECORDS).flatMap(([key, label]) => (key.startsWith(`${id}.`) ? [[key.slice(id.length + 1), label] as const] : [])))
+      const records = new Map(Object.entries(CONTRACT_RECORDS).flatMap(([key, label]) => (key.startsWith(`${id}.`) ? [[key.slice(id.length + 1), label] as const] : [])))
       for (const e of entities) records.set(e.name, e.label)
       known = { name: at ? manifestOf(at, id).name : id, records, entities }
       read.set(id, known)
@@ -168,7 +84,7 @@ export function relationNames(relations: readonly RelationChoice[], moduleId: st
     const at = locate(r.module)
     const own = at && definitionsOf(at, r.module).find((d) => d.name === r.target.split('.').at(-1))
     const names = new Map(own?.fields.map((f) => [f.name, f.label ?? f.name]))
-    return { ...r, label: label(r.target), names: Object.fromEntries(r.fields.flatMap((f) => { const known = names.get(f) ?? FIELDS[f]; return known ? [[f, known]] : [] })) }
+    return { ...r, label: label(r.target), names: Object.fromEntries(r.fields.flatMap((f) => { const known = names.get(f) ?? CONTRACT_FIELDS[f]; return known ? [[f, known]] : [] })) }
   })
 }
 
