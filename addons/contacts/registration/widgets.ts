@@ -5,6 +5,7 @@ const overview = (ctx: WidgetContext) => ctx.queries.ask(GetPartnerWorkspace, {}
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni cari', route: 'partners.new', order: 70 })
   const permission = 'contacts.partner.read'
   widgets.define({
     id: 'partners',

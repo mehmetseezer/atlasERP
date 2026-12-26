@@ -192,4 +192,22 @@ describe('PresentationRegistry — ana sayfa bileşenleri (ADR-0035)', () => {
     expect(() => widgets.define(widget())).toThrow(ConflictError)
     expect(() => new PresentationRegistry().widgetsFor(manifest({ capabilities: ['routes'] })).define(widget())).toThrow(/navigation/)
   })
+  it('hızlı işlem route’un iznini taşır, sıralanır ve modülle birlikte kalkar; bilinmeyen ya da herkese açık route’u reddeder', () => {
+    const registry = new PresentationRegistry()
+    const http = registry.httpFor(manifest())
+    http.route(page())
+    http.route(page({ path: '/orders/new', name: 'orders.new', access: { permission: 'sales.order.create' } }))
+    http.route(page({ path: '/open', name: 'open', access: { public: true } }))
+    const widgets = registry.widgetsFor(manifest())
+    widgets.action({ label: 'Siparişler', route: 'orders.index', order: 20 })
+    widgets.action({ label: 'Yeni sipariş', route: 'orders.new', order: 10 })
+    expect(registry.quickActions().map((a) => [a.label, a.path, a.permission])).toEqual([
+      ['Yeni sipariş', '/sales/orders/new', 'sales.order.create'],
+      ['Siparişler', '/sales/orders', 'sales.order.read'],
+    ])
+    expect(() => widgets.action({ label: 'Yok', route: 'orders.gone', order: 1 })).toThrow(ValidationError)
+    expect(() => widgets.action({ label: 'Açık', route: 'open', order: 1 })).toThrow(/izin istemeli/)
+    registry.removeOwner('sales')
+    expect(registry.quickActions()).toEqual([])
+  })
 })

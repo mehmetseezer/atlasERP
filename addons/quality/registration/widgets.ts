@@ -35,6 +35,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Sorumlusu olduğunuz düzeltici ve önleyici faaliyet işleri.',
     icon: 'ti ti-refresh-alert',
     permission: 'quality.capa-action.read',
+    brief: 'geciken DÖF aksiyonu',
     suggest: 36,
     load: async (ctx) => ({
       items: (await ctx.queries.ask(ListCapaActions, {}))

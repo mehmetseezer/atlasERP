@@ -1,0 +1,38 @@
+{{--
+  Ana sayfanın karşılama alanı (http/home_routes.ts · heroOf). Props: hero, saved, canEdit, name, company
+--}}
+@let(hero = $props.get('hero'))
+@let(name = $props.get('name'))
+@let(company = $props.get('company'))
+@let(saved = $props.get('saved'))
+<header class="ax-hero" data-testid="home-hero">
+  <div class="ax-hero__row">
+    <div class="ax-hero__main">
+      <h1 class="ax-hero__title">{{ hero.text }}{{ name ? ', ' + name : '' }}</h1>
+      <p class="ax-hero__meta">{{ [hero.date, company].filter(Boolean).join(' · ') }}</p>
+    </div>
+    <div class="ax-hero__actions">
+      @each((action, i) in hero.actions)
+        @!component('ui::components/button', { text: action.label, href: action.path, icon: 'ti ti-plus', variant: i ? 'secondary' : 'primary' })
+      @end
+      @if($props.get('canEdit'))
+        @!component('ui::components/button', { text: 'Kişiselleştir', href: '/home/edit', icon: 'ti ti-adjustments-horizontal', variant: 'secondary' })
+      @end
+    </div>
+  </div>
+  @if(hero.brief.length || hero.unread)
+    <ul class="ax-hero__brief" aria-label="Bekleyen işler">
+      @each(b in hero.brief)
+        <li><a class="ax-hero__pill {{ b.late ? 'is-late' : '' }}" href="{{ b.href }}"><i class="{{ b.icon }}" aria-hidden="true"></i><span><b>{{ b.count }}</b> {{ b.label }}</span></a></li>
+      @end
+      @if(hero.unread)
+        <li x-data x-show="$store.notifications.unread > 0"><button type="button" class="ax-hero__pill" x-on:click.stop="document.getElementById('ax-notifications-bell')?.click()"><i class="ti ti-bell" aria-hidden="true"></i><span><b x-text="$store.notifications.unread">{{ hero.unread }}</b> okunmamış bildirim</span></button></li>
+      @end
+    </ul>
+  @end
+  @if(saved)
+    <div class="ax-hero__saved">
+      @!component('ui::components/alert', { variant: 'success', message: saved, layout: 'singleline' })
+    </div>
+  @end
+</header>

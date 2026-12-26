@@ -92,6 +92,20 @@ describe('Ana sayfa', () => {
     expect(mine.length).toBeLessThanOrEqual(14)
   })
 
+  it('karşılama alanı geciken işi sayar ve yalnızca izinli hızlı işlemleri gösterir', async () => {
+    const hero = (html: string) => /<header class="ax-hero"[\s\S]*?<\/header>/.exec(html)?.[0] ?? ''
+    const full = hero((await admin.get('/')).text)
+    expect(full).toContain('href="/sales/orders/new"')
+    expect(full).toContain('href="/finance/invoices/new"')
+    expect(full).not.toContain('href="/crm/opportunities/new"')
+    const late = await userWith('Fırsat sorumlusu', { email: 'firsat@acme.test', password: 'Teklif-Parola-12' }, ['crm.workspace.read', 'crm.activity.read', 'crm.opportunity.create'])
+    for (const dueOn of ['2020-01-05', '2999-01-05']) await harness.dispatch('crm.create-activity.v1', { kind: 'call', subject: 'Teklif takibi', dueOn, ownerId: late.id }, companyId)
+    const own = hero((await late.client.get('/')).text)
+    expect(own).toMatch(/<b>1<\/b> geciken aktivite/)
+    expect(own).toContain('href="/crm/opportunities/new"')
+    expect(own).not.toContain('/sales/orders/new')
+  })
+
   it('görme izni olmayan bileşen listelenmez, istenemez ve düzene yazılsa da gösterilmez', async () => {
     expect((await crm.get('/home/edit')).text).not.toContain('finance.')
     expect((await crm.get('/home/widget?id=finance.balances')).status).toBe(404)
