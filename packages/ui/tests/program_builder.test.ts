@@ -92,15 +92,16 @@ describe('program sihirbazı', () => {
 
   it('istek gönderilmeden çıkan hata sunucu hatası gibi gösterilmez', async () => {
     const w = wizard(templateState('servis'))
+    Object.assign(w, { $refs: {}, $nextTick: () => {} })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const fetched = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     try {
-      await w.send('preview')
+      await w.preview()
       expect(w.error).toBe('Sunucuya ulaşılamadı.')
       w.payload = () => {
         throw new Error('bozuk')
       }
-      await w.send('preview')
+      await w.preview()
       expect(w.error).toBe('Tanım hazırlanamadı: bozuk')
       expect(fetched).toHaveBeenCalledTimes(1)
     } finally {

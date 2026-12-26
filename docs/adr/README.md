@@ -64,5 +64,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0060](0060-sorgu-tasarimcisi.md) | Sorgu tasarımcısı: tablolar okunan kayıtlar üzerinde birleştirilir | Öneri |
 | [0061](0061-canli-yenileme.md) | Turbo: yerinde yenileme, paylaşılan bağlantı ve formlar | Öneri |
 | [0062](0062-sayfa-tanitim-turu.md) | Sayfa tanıtım turu: ortak parçalar, modül metinleri, kullanıcının gördükleri | Öneri |
+| [0063](0063-olusturucu-plani-is-parcaciginda.md) | Modül Oluşturucu planı ayrı iş parçacığında kurar | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

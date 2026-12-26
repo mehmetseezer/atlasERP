@@ -126,7 +126,13 @@ describe('module builder arayüzü', () => {
     const ad = { name: 'ad', type: 'text', required: true, label: 'Ad' }
     const link = { name: 'grupId', type: 'relation', target: 'grup', label: 'Grup' }
     const good = program('deneme', [table('kart', [ad, link]), table('grup', [ad])])
-    const { body } = await send('preview', good)
+    // Plan kurulurken sunucu diğer istekleri yanıtlar.
+    const order: string[] = []
+    const [{ body }] = await Promise.all([
+      send('preview', good).finally(() => order.push('önizleme')),
+      client.get('/health').then(() => order.push('sağlık')),
+    ])
+    expect(order).toEqual(['sağlık', 'önizleme'])
     expect(body.files.map((f) => f.path)).toContain('addons/deneme/builder/pages/genel-bakis.json')
     expect(existsSync(join(tmp, 'addons/deneme'))).toBe(false)
     expect((await send('apply', { ...good, digest: body.digest })).body.redirect).toBe(`${HOME}/modules/deneme?saved=1`)

@@ -106,26 +106,41 @@ export class Plan {
     options: { dryRun?: boolean; allowConflicts?: boolean } = {}
   ): Array<{ action: PlanAction; path: string }> {
     const files = this.preview()
-    const clashing = files.filter((f) => f.conflicts.length)
-    if (clashing.length && !options.dryRun && !options.allowConflicts)
-      throw new PlanError(
-        `elle değiştirilmiş satırlarla çakışıyor: ${clashing.map((f) => `${f.path} (${f.conflicts.length})`).join(', ')}`
-      )
-    if (!options.dryRun)
-      for (const f of files) {
-        const path = join(this.root, f.path)
-        if (f.action === 'delete') {
-          rmSync(path)
-          continue
-        }
-        mkdirSync(dirname(path), { recursive: true })
-        writeFileSync(path, f.after)
-      }
+    if (!options.dryRun) assertNoConflicts(files, options.allowConflicts)
+    if (!options.dryRun) writeFiles(this.root, files)
     return files.map(({ action, path }) => ({ action, path }))
   }
 
   #rel(path: string) {
     return relative(this.root, path).replace(/\\/g, '/')
+  }
+}
+
+/** Elle değiştirilmiş satırla çakışan dosya varsa yazdırmaz. */
+export function assertNoConflicts(files: readonly PlannedFile[], allowed = false): void {
+  const clashing = files.filter((f) => f.conflicts.length)
+  if (!clashing.length || allowed) return
+  throw new PlanError(`elle değiştirilmiş satırlarla çakışıyor: ${clashing.map((f) => `${f.path} (${f.conflicts.length})`).join(', ')}`)
+}
+
+/**
+ * Hazır planı yazar. Plan başka iş parçacığında kurulmuş olabilir: önce bütün dosyaların hâlâ planın okuduğu gibi
+ * durduğuna bakılır, biri değişmişse hiçbiri yazılmaz.
+ */
+export function writeFiles(root: string, files: readonly PlannedFile[]): void {
+  for (const f of files) {
+    const path = join(root, f.path)
+    const same = f.action === 'create' ? !existsSync(path) : existsSync(path) && readFileSync(path, 'utf8') === f.before
+    if (!same) throw new PlanError(`${f.path} bu sırada değişti; yeniden önizleyin.`)
+  }
+  for (const f of files) {
+    const path = join(root, f.path)
+    if (f.action === 'delete') {
+      rmSync(path)
+      continue
+    }
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, f.after)
   }
 }
 

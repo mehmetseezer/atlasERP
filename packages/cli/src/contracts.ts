@@ -3,7 +3,7 @@
  * Uygulama başlatılmaz; contracts/index.ts'ten dışa açılan dosyalar TypeScript ayrıştırıcısıyla okunur.
  * Çözülemeyen tür `unknown` olur: builder o alanı doldurmaz, zorunluysa işlemi reddeder.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import ts from 'typescript'
 
@@ -52,11 +52,14 @@ const UNKNOWN: Shape = { kind: 'unknown' }
 const MAX_DEPTH = 8
 
 /** contracts/index.ts'in `export ... from './x.ts'` ile açtığı dosyalar; yalnızca import edilenler tür çözmek içindir. */
-function sourcesOf(entry: string): Array<{ readonly source: ts.SourceFile; readonly exported: boolean }> {
+function sourcesOf(entry: string, stamps: Map<string, string>): Array<{ readonly source: ts.SourceFile; readonly exported: boolean }> {
   const out = new Map<string, { source: ts.SourceFile; exported: boolean }>()
   const visit = (path: string, exported: boolean) => {
     const known = out.get(path)
-    if ((known && (known.exported || !exported)) || !existsSync(path)) return
+    if (known && (known.exported || !exported)) return
+    // Damga okumadan önce alınır: arada değişen dosya sonraki çağrıda yeniden okunur.
+    if (!known) stamps.set(path, stampOf(path))
+    if (!stamps.get(path)) return
     const source = known?.source ?? ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true)
     out.set(path, { source, exported })
     for (const s of source.statements) {
@@ -74,12 +77,37 @@ const propertyName = (n: ts.PropertyName | undefined) =>
 const unwrap = (e: ts.Expression): ts.Expression =>
   ts.isAsExpression(e) || ts.isSatisfiesExpression(e) || ts.isParenthesizedExpression(e) ? unwrap(e.expression) : e
 
+/** Dosyanın değiştiğini gösteren damga; dosya yoksa boş. */
+function stampOf(path: string): string {
+  const s = statSync(path, { bigint: true, throwIfNoEntry: false })
+  return s ? `${s.mtimeNs}:${s.size}` : ''
+}
+
+const MAX_KEPT = 100
+const kept = new Map<string, { readonly stamps: ReadonlyMap<string, string>; readonly contracts: Contracts }>()
+
+/**
+ * Sözleşmeler tek üretimde aynı modül için onlarca kez istenir ve ayrıştırma üretimin en pahalı adımıdır. Sonuç, okunan
+ * dosyaların hiçbiri değişmediyse yeniden kullanılır. Bağlantıyla açılan klasör (program.ts) asıl yeriyle tanınır.
+ */
 export function readContracts(moduleDir: string): Contracts {
+  const dir = statSync(moduleDir, { throwIfNoEntry: false }) ? realpathSync(moduleDir) : moduleDir
+  const known = kept.get(dir)
+  if (known && [...known.stamps].every(([path, stamp]) => stampOf(path) === stamp)) return known.contracts
+  const stamps = new Map<string, string>()
+  const contracts = parseContracts(dir, stamps)
+  kept.delete(dir)
+  if (kept.size >= MAX_KEPT) kept.delete(kept.keys().next().value!)
+  kept.set(dir, { stamps, contracts })
+  return contracts
+}
+
+function parseContracts(moduleDir: string, stamps: Map<string, string>): Contracts {
   const types = new Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>()
   const constants = new Map<string, ts.Expression>()
   const functions = new Set<string>()
   const exportedNames = new Set<string>()
-  for (const { source, exported } of sourcesOf(join(moduleDir, 'contracts/index.ts')))
+  for (const { source, exported } of sourcesOf(join(moduleDir, 'contracts/index.ts'), stamps))
     for (const s of source.statements) {
       if (ts.isInterfaceDeclaration(s) || ts.isTypeAliasDeclaration(s)) types.set(s.name.text, s)
       else if (ts.isFunctionDeclaration(s) && s.name) functions.add(s.name.text)

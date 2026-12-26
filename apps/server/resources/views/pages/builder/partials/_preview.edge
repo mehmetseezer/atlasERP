@@ -1,7 +1,7 @@
-{{-- Değişecek dosyalar: solda liste, sağda satır farkı. Kapsam: axModuleBuilder --}}
+{{-- Değişecek dosyalar: solda liste, sağda satır farkı; altında süren işin bildirimi. Kapsam: withSaving (module_builder_save.js) --}}
 @component('ui::components/modal', { id: 'previewOpen', title: 'Değişecek dosyalar', icon: 'ti ti-file-text', size: 'full' })
   @slot('footer')
-    @!component('ui::components/button', { text: 'Dosyaları yaz', icon: 'ti ti-device-floppy', attributes: { '@click': 'apply()', ':disabled': 'busy || !files.length || (conflicts > 0 && !allowConflicts)', 'data-testid': 'builder-apply' } })
+    @!component('ui::components/button', { text: 'Dosyaları yaz', icon: 'ti ti-device-floppy', attributes: { '@click': 'apply()', ':disabled': 'busy || !files.length || (conflicts > 0 && !allowConflicts)', ':aria-busy': 'busy.toString()', 'data-testid': 'builder-apply' } })
   @end
   <div class="ax-msgbar ax-msgbar--danger ax-msgbar--single" role="alert" x-show="error" x-cloak>
     <i class="ti ti-alert-circle ax-msgbar__icon" aria-hidden="true"></i>
@@ -37,3 +37,20 @@
     </div>
   </div>
 @end
+{{-- Ekranı kapatmaz; bildirim sayfanın ve önizlemenin üstünde durur. --}}
+<div class="ax-toasts" role="status" aria-live="polite" data-testid="builder-working">
+  <template x-if="working">
+    <div class="ax-toast" style="display: block">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span class="ax-spinner ax-spinner--extra-small"><span class="ax-spinner__ring" aria-hidden="true"></span></span>
+        <div style="min-width: 0">
+          <div class="ax-toast__title" x-text="working"></div>
+          <div class="ax-toast__text" x-text="workingSlow ? 'Biraz sürüyor. Beklemeniz gerekmez, çalışmaya devam edebilirsiniz.' : 'Üzerinde çalışılıyor'"></div>
+        </div>
+      </div>
+      <div class="ax-progress" style="margin-top: 8px" aria-hidden="true">
+        <div class="ax-progress__track"><div class="ax-progress__bar ax-progress__bar--indeterminate"></div></div>
+      </div>
+    </div>
+  </template>
+</div>
