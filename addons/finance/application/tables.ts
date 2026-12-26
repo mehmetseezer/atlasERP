@@ -2,6 +2,7 @@ import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
 import type {
   AllocationRow,
+  BalanceLetterRow,
   BankAccountRow,
   BankLineRow,
   BankRuleRow,
@@ -59,5 +60,6 @@ export interface FinanceTables {
   fxRevaluationLines: ScopedTable<FxRevaluationLineRow>
   paymentRuns: ScopedTable<PaymentRunRow>
   paymentRunLines: ScopedTable<PaymentRunLineRow>
+  balanceLetters: ScopedTable<BalanceLetterRow>
   // atlas:table-types
 }

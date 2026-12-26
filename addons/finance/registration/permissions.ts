@@ -16,6 +16,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.vendor-bill.post', { label: 'Alış faturasını kesinleştir' })
   permissions.define('finance.vendor-bill.cancel', { label: 'Kesinleşmiş alış faturasını iptal et' })
   permissions.define('finance.ledger.read', { label: 'Cari bakiye, ekstre ve risk kullanımını görüntüle' })
+  permissions.define('finance.balance-letter.manage', { label: 'Cari mutabakat mektubu hazırla ve yanıtını kaydet' })
   permissions.define('finance.payment.read', { label: 'Tahsilat ve ödemeleri görüntüle ve dışa aktar' })
   permissions.define('finance.payment.create', { label: 'Tahsilat ve ödeme taslağı aç, düzenle ve sil' })
   permissions.define('finance.payment.post', { label: 'Tahsilat ve ödemeyi kesinleştir, açık kalemleri kapat' })

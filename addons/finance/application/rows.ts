@@ -523,3 +523,21 @@ export type PaymentRunLineRow = {
   selected: number
   payment_id: string | null
 }
+
+export type BalanceLetterRow = {
+  id: string
+  company_id: string
+  number: string
+  partner_id: string
+  date: string
+  balance: string
+  currencies: string
+  status: 'open' | 'agreed' | 'disputed' | 'cancelled'
+  answer_date: string
+  answer_balance: string
+  answer_note: string
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}

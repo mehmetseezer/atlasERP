@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetBankAccount, GetCashEntry, GetCashbox, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
+import { GetBalanceLetter, GetBankAccount, GetCashEntry, GetCashbox, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
@@ -8,6 +8,7 @@ import * as treasury from './controllers/treasury.controller.ts'
 import * as instruments from './controllers/instruments.controller.ts'
 import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import * as letters from './controllers/balance-letters.controller.ts'
 import * as bank from './controllers/bank.controller.ts'
 import * as paymentRuns from './controllers/payment-runs.controller.ts'
 import * as fx from './controllers/fx.controller.ts'
@@ -40,6 +41,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
   'issued-instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
   'instrument-slips.show': { type: 'finance.instrument-slip', read: GetInstrumentSlip, edit: 'finance.instrument.manage' },
+  'balance-letters.show': { type: 'finance.balance-letter', read: GetBalanceLetter, edit: 'finance.balance-letter.manage', messages: { permission: 'finance.balance-letter.manage', email: 'partnerEmail' } },
   // atlas:records
 }
 
@@ -170,6 +172,12 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
+    ['GET', '/balance-letters', 'balance-letters.index', p('finance.ledger.read'), letters.index],
+    ['POST', '/balance-letters', 'balance-letters.store', p('finance.balance-letter.manage'), letters.store],
+    ['GET', '/balance-letters/print', 'balance-letters.print', p('finance.ledger.read'), letters.print],
+    ['GET', '/balance-letters/:id', 'balance-letters.show', p('finance.ledger.read'), letters.show],
+    ['GET', '/balance-letters/:id/print', 'balance-letters.print-one', p('finance.ledger.read'), letters.printOne],
+    ['POST', '/balance-letters/:id', 'balance-letters.answer', p('finance.balance-letter.manage'), letters.answer],
     ['GET', '/payment-runs', 'payment-runs.index', p('finance.payment.read'), paymentRuns.index],
     ['POST', '/payment-runs', 'payment-runs.store', p('finance.payment.create'), paymentRuns.store],
     ['GET', '/payment-runs/:id', 'payment-runs.show', p('finance.payment.read'), paymentRuns.show],

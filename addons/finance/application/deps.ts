@@ -90,6 +90,14 @@ export const PAYMENT_RUN_SEQUENCE = {
   label: 'Ödeme önerisi',
 } as const
 
+export const BALANCE_LETTER_RESOURCE = 'finance.balance-letter'
+export const BALANCE_LETTER_SEQUENCE = {
+  code: 'finance.balance-letter',
+  pattern: 'MM-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Mutabakat mektubu',
+} as const
+
 type Caller = Pick<HandlerContext, 'principal' | 'can'>
 /** Handler içi ek izin (sistem işlemleri serbest). */
 export const allowed = async (ctx: Caller, permission: string) =>

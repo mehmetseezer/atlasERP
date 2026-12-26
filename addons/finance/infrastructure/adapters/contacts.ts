@@ -34,6 +34,7 @@ export function contactsPartners(bus: () => QueryBus, commands: () => CommandBus
           isDesignatedBuyer: p.isDesignatedBuyer,
           salesRepUserId: p.salesRepUserId,
           riskStatus: p.riskStatus,
+          email: p.email,
           taxProfile: {
             kind: p.kind,
             name: p.name,

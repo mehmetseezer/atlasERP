@@ -2,6 +2,7 @@ import type { RegisterContext } from '@atlas/sdk'
 import type { FinanceTables } from '../application/tables.ts'
 import type {
   AllocationRow,
+  BalanceLetterRow,
   BankAccountRow,
   BankLineRow,
   BankRuleRow,
@@ -60,6 +61,7 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     fxRevaluationLines: data.table<FxRevaluationLineRow>('finance_fx_revaluation_lines'),
     paymentRuns: data.table<PaymentRunRow>('finance_payment_runs'),
     paymentRunLines: data.table<PaymentRunLineRow>('finance_payment_run_lines'),
+    balanceLetters: data.table<BalanceLetterRow>('finance_balance_letters'),
     // atlas:tables
   }
 }

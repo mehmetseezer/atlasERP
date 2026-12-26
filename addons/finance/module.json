@@ -136,6 +136,10 @@
       {
         "name": "finance_payment_run_lines",
         "scope": "company"
+      },
+      {
+        "name": "finance_balance_letters",
+        "scope": "company"
       }
     ]
   },
@@ -223,6 +227,7 @@
     "finance.vendor-bill.post",
     "finance.vendor-bill.cancel",
     "finance.ledger.read",
+    "finance.balance-letter.manage",
     "finance.payment.read",
     "finance.payment.create",
     "finance.payment.post",

@@ -17,6 +17,7 @@ export interface PartnerRef {
   readonly isDesignatedBuyer: boolean
   readonly salesRepUserId: string | null
   readonly riskStatus: string
+  readonly email: string
   readonly taxProfile: Readonly<Record<string, unknown>>
   /** Kartta türü "fatura" olan adres var mı */
   readonly hasInvoiceAddress: boolean

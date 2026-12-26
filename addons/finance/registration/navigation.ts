@@ -69,6 +69,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'aging.index',
             permission: 'finance.ledger.read',
           },
+          {
+            id: 'finance.balance-letters',
+            label: 'Mutabakat',
+            icon: 'ti ti-mail-check',
+            route: 'balance-letters.index',
+            permission: 'finance.ledger.read',
+          },
         ],
       },
       {
