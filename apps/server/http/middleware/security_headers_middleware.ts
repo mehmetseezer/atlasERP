@@ -8,7 +8,8 @@ import type { NextFn } from '@adonisjs/core/types/http'
 export default class SecurityHeadersMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     ctx.response.header('Referrer-Policy', 'strict-origin-when-cross-origin')
-    ctx.response.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+    // Kamera yalnızca kendi sayfalarımızda: barkod okutma (mobil sayım, transfer).
+    ctx.response.header('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()')
     ctx.response.header('Cross-Origin-Opener-Policy', 'same-origin')
     ctx.response.removeHeader('X-Powered-By')
     return next()

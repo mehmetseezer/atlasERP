@@ -1,0 +1,44 @@
+{{-- Stok yönetimi · Değerleme · Dönem kilitleri --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Dönem kilitleri', active: true }],
+    groups: canLock ? [{ caption: 'Kilit', items: [{ text: 'Dönemi kilitle', icon: 'ti ti-lock', variant: 'primary', type: 'submit', form: 'lock-form' }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Dönem kilitleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Dönem kilitleri' }], meta: [{ text: rows.length ? rows[0].period + ' ve öncesi kilitli' : 'Kilitli dönem yok' }] })
+  @include('stock::partials/_messages')
+  @if(canLock)
+    <form id="lock-form" method="POST" action="{{ links.lock }}" data-turbo="false" class="ax-form-grid" style="margin-bottom: 12px">
+      {{ csrfField() }}
+      @component('ui::components/field_group', { title: 'Kilitlenecek ay' })
+        @!component('ui::components/input', { name: 'period', label: 'Ay (YYYY-AA)', value: period, error: err('period'), hint: 'Bu aya ve öncesine kabul, sevk, transfer, sayım ve üretim hareketi yazılamaz. Muhasebe dönemi ve maliyet kapanışından bağımsızdır.' })
+      @end
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Ay</th>
+        <th scope="col">Kilitlenme</th>
+        <th scope="col"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.period }}</td>
+          <td>{{ r.locked }}</td>
+          <td>
+            @if(canLock && r.canUnlock)
+              <form method="POST" action="{{ links.unlock }}" data-turbo="false">
+                {{ csrfField() }}
+                <input type="hidden" name="period" value="{{ r.period }}" />
+                @!component('ui::components/button', { text: 'Kilidi aç', icon: 'ti ti-lock-open', type: 'submit', size: 'sm' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-lock-open', title: 'Kilitli dönem yok', description: 'Ay sonunda stok hareketlerini dondurmak için ayı kilitleyin.' })
+  @end
+@end

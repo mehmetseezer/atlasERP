@@ -10,7 +10,7 @@
         ...(canResend ? [{ text: resendText, icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'resend-form' }] : []),
         ...(canPortal ? [{ text: 'Portal iptalini bildir', icon: 'ti ti-ban', href: '#portal' }] : [])
       ] }] : []),
-      { caption: 'Belge', items: [{ text: 'Fatura', icon: 'ti ti-file-invoice', href: links.invoice }, ...(links.xml ? [{ text: 'XML indir', icon: 'ti ti-download', href: links.xml }] : [])] }
+      { caption: 'Belge', items: [{ text: sourceLabel, icon: 'ti ti-file-invoice', href: links.source }, ...(links.preview ? [{ text: 'Önizleme', icon: 'ti ti-printer', href: links.preview }] : []), ...(links.pdf ? [{ text: 'PDF indir', icon: 'ti ti-download', href: links.pdf }] : []), ...(links.xml ? [{ text: 'XML indir', icon: 'ti ti-download', href: links.xml }] : [])] }
     ]
   })
   @if(canSend)
@@ -20,13 +20,13 @@
     <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
   @end
   <div style="height: 14px"></div>
-  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, { icon: 'ti ti-coins', text: total }], figs: [] })
+  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, ...(total ? [{ icon: 'ti ti-coins', text: total }] : [])], figs: [] })
   @include('edocument::partials/_messages')
   @if(problem)
     @component('ui::components/accordion', { title: 'Açıklama', open: true })
       <p style="margin: 0">{{ problem }}</p>
       @if(doc.status === 'error')
-        <p class="ax-muted" style="margin: 8px 0 0">Eksik ya da yanlış bilgiyi cari kartında veya şirket kartında düzeltip belgeyi yeniden gönderin. Numara ve ETTN değişmez.</p>
+        <p class="ax-muted" style="margin: 8px 0 0">{{ fixHint }}</p>
       @end
     @end
   @end
@@ -39,6 +39,11 @@
         @!component('ui::components/kv_list', { items: receiver })
       @end
     </div>
+  @end
+  @if(content)
+    @component('ui::components/accordion', { title: 'Belge içeriği', open: true })
+      @include('edocument::partials/_content')
+    @end
   @end
   @component('ui::components/accordion', { title: 'Durum geçmişi', open: true })
     @!component('ui::components/timeline', { items: history })

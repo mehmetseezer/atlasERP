@@ -3,7 +3,10 @@ import { readFile, readdir } from 'node:fs/promises'
 import { validateXML } from 'xmllint-wasm'
 import type { ValidateXml } from '../../application/ports/validator.ts'
 
-const ROOT = 'UBL-Invoice-2.1.xsd'
+const ROOTS: ReadonlyArray<readonly [element: string, schema: string]> = [
+  ['<Invoice ', 'UBL-Invoice-2.1.xsd'],
+  ['<DespatchAdvice ', 'UBL-DespatchAdvice-2.1.xsd'],
+]
 type SchemaFile = { fileName: string; contents: string }
 let schemas: Promise<SchemaFile[]> | undefined
 
@@ -20,12 +23,14 @@ const withExtension = (xml: string) =>
     '<ext:UBLExtensions xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"><ext:UBLExtension><ext:ExtensionContent><imza/></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:UBLVersionID>'
   )
 
-export const validateUblInvoice: ValidateXml = async (xml) => {
+export const validateUbl: ValidateXml = async (xml) => {
   const files = await (schemas ??= load())
+  const root = ROOTS.find(([element]) => xml.includes(element))?.[1]
+  if (!root) return ['Belgenin kök öğesi tanınmıyor.']
   const result = await validateXML({
     xml: [{ fileName: 'belge.xml', contents: withExtension(xml) }],
-    schema: files.filter((f) => f.fileName === ROOT),
-    preload: files.filter((f) => f.fileName !== ROOT),
+    schema: files.filter((f) => f.fileName === root),
+    preload: files.filter((f) => !ROOTS.some(([, schema]) => schema === f.fileName)),
   })
   // İletide ad alanı adresleri okunmaz; yalnızca öğe adı kalır.
   return result.valid ? [] : result.errors.map((e) => e.message.replace(/\{[^}]*\}/g, '').replace(/^Schemas validity error : /, ''))

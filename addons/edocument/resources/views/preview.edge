@@ -1,0 +1,17 @@
+{{-- e-Belge · Önizleme: giden ve gelen belgenin A4 görünümü --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Önizleme', active: true }],
+    groups: [{ caption: 'Çıktı', items: [
+      ...(links.pdf ? [{ text: 'PDF indir', icon: 'ti ti-download', variant: 'primary', href: links.pdf }] : []),
+      { text: 'Yazdır', icon: 'ti ti-printer', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } },
+      { text: 'Belgeye dön', icon: 'ti ti-x', href: links.back }
+    ] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <h1 style="margin: 0 0 16px; font-size: 24px; font-weight: 600">{{ content.title }} {{ content.number }}</h1>
+    @include('edocument::partials/_content')
+    <p class="ax-muted" style="margin-top: 24px">Bu görünüm bilgi içindir; belgenin aslı mali mühürlü XML dosyasıdır.</p>
+  </article>
+@end

@@ -10,14 +10,17 @@ import {
   CheckTransferAvailability,
   ConfirmTransfer,
   CreateTransfer,
+  GetStockSettings,
   GetTransfer,
   TransferPanel,
   ListLocations,
+  ListPackages,
   ListStockProducts,
   ListWarehouses,
   RecordTransferPrint,
   ReturnTransfer,
   UpdateTransfer,
+  UpdateTransport,
   ValidateTransfer,
   PageTransfers,
   type TransferDto,
@@ -40,7 +43,7 @@ export type Kind = keyof typeof KINDS
 /** Elle açılabilen türler; üretim hareketi iş emrinden doğar */
 export const MANUAL_KINDS: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((kind) => kind !== 'production')
 
-const kindOf = (type: TransferType): Kind =>
+export const kindOf = (type: TransferType): Kind =>
   type === 'receipt' ? 'receipts' : type === 'delivery' ? 'deliveries' : type === 'internal' ? 'internal' : type === 'production_in' || type === 'production_out' ? 'production' : 'returns'
 
 export const TYPE_LABEL: Record<TransferType, string> = {
@@ -155,14 +158,35 @@ const asLineInput = (l: TransferDto['lines'][number]): TransferLineInput => ({
   ...(l.unitCost ? { unitCost: l.unitCost } : {}),
 })
 
-interface PageExtra {
+export interface PageExtra {
   failure?: FormFailure
   lineFailure?: FormFailure
   lineValues?: LineValues
   saved?: string
 }
 
-async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | undefined, header: Header, extra: PageExtra, status?: number) {
+/** Emrin sıradaki depo işi: toplama, paketleme, sevk ya da rafa yerleştirme */
+type Work = '' | 'pick' | 'pack' | 'ship' | 'putaway'
+function workOf(doc: TransferDto): Work {
+  if (doc.status !== 'ready' && doc.status !== 'waiting') return ''
+  if (doc.stage === 'inspect' || doc.stage === 'putaway') return 'putaway'
+  if (doc.type !== 'delivery' || doc.steps === 1) return ''
+  if (doc.stage === '') return 'pick'
+  return doc.steps === 3 && doc.stage === 'picked' ? 'pack' : 'ship'
+}
+
+/** Süreç çubuğu: adımlı sevkte toplama ve paketleme ayrı görünür. */
+function progress(doc: TransferDto): Array<{ label: string; state: 'done' | 'current' | 'todo' }> {
+  const work = workOf(doc)
+  const stepped = doc.type === 'delivery' && doc.steps > 1
+  const labels = stepped
+    ? ['Taslak', doc.status === 'waiting' ? 'Stok bekliyor' : 'Toplama', ...(doc.steps === 3 ? ['Paketleme'] : []), 'Sevk', 'Tamamlandı']
+    : ['Taslak', doc.status === 'waiting' ? 'Stok bekliyor' : doc.stage === 'inspect' ? 'Kontrol' : doc.stage === 'putaway' ? 'Yerleştirme' : 'Hazır', 'Tamamlandı']
+  const at = doc.status === 'draft' ? 0 : doc.status === 'done' ? labels.length - 1 : work === 'pack' ? 2 : work === 'ship' ? labels.length - 2 : 1
+  return labels.map((label, i) => ({ label, state: doc.status === 'cancelled' ? 'todo' : i < at ? 'done' : i === at ? 'current' : 'todo' }))
+}
+
+export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | undefined, header: Header, extra: PageExtra, status?: number) {
   const k = KINDS[kind]
   const [warehouses, locations, products, can] = await Promise.all([
     ctx.queries.ask(ListWarehouses, { activeOnly: true }),
@@ -171,12 +195,30 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
     Promise.all(['create', 'update', 'confirm', 'validate', 'cancel'].map((a) => ctx.can(`stock.transfer.${a}`))),
   ])
   const [canCreate, canUpdate, canConfirm, canValidate, canCancel] = can
+  const work = doc ? workOf(doc) : ''
+  const stepped = doc?.type === 'delivery' && doc.steps > 1
+  const [settings, packages, origin] = await Promise.all([
+    ctx.queries.ask(GetStockSettings, {}),
+    doc && doc.steps === 3 && stepped ? ctx.queries.ask(ListPackages, { transferId: doc.id }) : [],
+    doc?.originTransferId ? ctx.queries.ask(GetTransfer, { id: doc.originTransferId }) : null,
+  ])
+  const packed = new Map<string, Quantity>()
+  for (const l of packages.flatMap((p) => p.lines)) {
+    const q = Quantity.parse(l.qty, l.uomCode, 3)
+    packed.set(l.transferLineId, packed.get(l.transferLineId)?.add(q) ?? q)
+  }
   const s = doc?.status
+  // Toplanmış sevkte miktar bellidir; satır girişi yalnızca toplama, kabul ve tek adımlı doğrulamadadır.
+  const validating = !!doc && (s === 'ready' || s === 'waiting') && !!canValidate && work !== 'pack' && work !== 'ship'
   const editable = doc ? s === 'draft' && canUpdate : canCreate
+  // e-İrsaliye eksik plaka ya da sürücüyle gönderilmez; bilgi sevkten sonra da tamamlanabilir.
+  const transportOnly = !!doc && s !== 'draft' && s !== 'cancelled' && canUpdate
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc) {
     if (s === 'draft' && canConfirm) actions.push({ text: 'Onayla', icon: 'ti ti-check', form: 'act-confirm' })
     if (s === 'waiting' && canConfirm) actions.push({ text: 'Stoku denetle', icon: 'ti ti-refresh', form: 'act-check' })
+    if (work === 'ship' && canValidate) actions.push({ text: 'Sevk et', icon: 'ti ti-truck-delivery', form: 'act-validate' })
+    if ((work === 'pack' || work === 'ship') && canValidate) actions.push({ text: 'Toplamayı geri al', icon: 'ti ti-arrow-back-up', form: 'act-undo-pick' })
     if ((s === 'draft' || s === 'waiting' || s === 'ready') && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
     if (s === 'done' && canCreate && kind !== 'production') actions.push({ text: 'İade belgesi aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
   }
@@ -196,27 +238,32 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
       typeLabel: TYPE_LABEL[type] ?? '',
       header,
       editable,
-      validating: !!doc && (s === 'ready' || s === 'waiting') && canValidate,
+      transportOnly,
+      validating,
+      work,
+      stepped,
+      packing: work === 'pack' && !!canValidate,
+      packages: packages.map((p) => ({ ...p, content: p.lines.map((l) => `${l.variantCode}: ${l.qty} ${l.uomCode}`).join(', ') })),
+      canUnpack: !!canValidate && (s === 'ready' || s === 'waiting'),
+      barcodeRequired: settings.barcodeRequired,
+      submitText: work === 'pick' ? 'Topla' : work === 'putaway' ? (doc!.stage === 'inspect' ? 'Kontrolü tamamla' : 'Yerleştir') : 'Doğrula',
       incoming: type === 'receipt' || type === 'return_in' || type === 'production_in',
       badge: doc ? STATUS_BADGE[doc.status] : null,
       actions,
-      steps: doc
-        ? (['draft', 'ready', 'done'] as const).map((st, i) => ({
-            label: st === 'draft' ? 'Taslak' : st === 'ready' ? (s === 'waiting' ? 'Stok bekliyor' : 'Hazır') : 'Tamamlandı',
-            state: s === 'cancelled' ? 'todo' : i < ['draft', 'ready', 'done'].indexOf(s === 'waiting' ? 'ready' : s!) ? 'done' : st === (s === 'waiting' ? 'ready' : s) ? 'current' : 'todo',
-          }))
-        : [],
+      steps: doc ? progress(doc) : [],
       lines: (doc?.lines ?? []).map((l) => ({
         ...l,
         from: byId.get(l.fromLocationId)?.path ?? '',
         to: byId.get(l.toLocationId)?.path ?? '',
         remaining: Quantity.parse(l.qtyDemand, l.uomCode, 3).subtract(Quantity.parse(l.qtyDone, l.uomCode, 3)).toDecimalString(),
+        toPack: Quantity.parse(l.qtyPicked, l.uomCode, 3).subtract(packed.get(l.id) ?? Quantity.parse('0', l.uomCode, 3)).toDecimalString(),
         lotText: l.lots.map((x) => `${x.code}: ${x.qty}`).join(', '),
       })),
       options: {
         types: k.types.map((t) => ({ value: t, label: TYPE_LABEL[t] })),
         warehouses: warehouses.map((w) => ({ value: w.id, label: w.name, sublabel: w.code })),
         stock: stockOptions,
+        shelves: doc && work === 'putaway' ? stockOptions.filter((o) => o.value === doc.toLocationId || o.label.startsWith(`${doc.toLocationPath}/`)) : [],
         products: products.map((p) => ({ value: p.variantId, label: `${p.code} · ${p.name}`, sublabel: `${p.uomCode}${p.tracking === 'none' ? '' : p.tracking === 'lot' ? ' · lot takipli' : ' · seri takipli'}` })),
       },
       text: { scheduled: trDate(doc?.scheduledDate ?? null), done: trDate(doc?.doneDate ?? null) },
@@ -224,13 +271,17 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
       lv: extra.lineValues ?? { variantId: '', qty: '', unitCost: '' },
       links: {
         index: ctx.url(`${kind}.index`),
-        action: doc ? ctx.url('transfers.update', { id: doc.id }) : ctx.url(`${kind}.store`),
+        action: doc ? ctx.url(transportOnly ? 'transfers.transport' : 'transfers.update', { id: doc.id }) : ctx.url(`${kind}.store`),
         lines: doc ? ctx.url('transfers.lines.store', { id: doc.id }) : '',
         removeLine: (lineId: string) => (doc ? ctx.url('transfers.lines.remove', { id: doc.id, lineId }) : ''),
         act: (a: string) => (doc ? ctx.url(`transfers.${a}`, { id: doc.id }) : ''),
         validate: doc ? ctx.url('transfers.validate', { id: doc.id }) : '',
         backorder: doc?.backorderOfId ? ctx.url('transfers.show', { id: doc.backorderOfId }) : '',
         returnOf: doc?.returnOfId ? ctx.url('transfers.show', { id: doc.returnOfId }) : '',
+        scan: doc ? ctx.url('transfers.scan', { id: doc.id }) : '',
+        packages: doc ? ctx.url('transfers.packages.store', { id: doc.id }) : '',
+        unpack: (packageId: string) => (doc ? ctx.url('transfers.packages.remove', { id: doc.id, packageId }) : ''),
+        origin: origin ? ctx.url('transfers.show', { id: origin.id }) : '',
         moves: doc ? `${ctx.url('moves.index')}?transferId=${doc.id}` : '',
         print: doc ? ctx.url('transfers.print', { id: doc.id }) : '',
       },
@@ -239,7 +290,7 @@ async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto | unde
   )
 }
 
-const headerOf = (d: TransferDto): Header => ({
+export const headerOf = (d: TransferDto): Header => ({
   type: d.type,
   warehouseId: d.warehouseId,
   fromLocationId: d.fromLocationId,
@@ -311,6 +362,19 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+/** Onaylı ve tamamlanmış çıkışta yalnızca taşıma bilgisi değişir. */
+export async function transport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
+  const { carrier, carrierTaxId, vehiclePlate, trailerPlate, driverName, driverNationalId } = readHeader(ctx)
+  const given = { carrier, carrierTaxId, vehiclePlate, trailerPlate, driverName, driverNationalId }
+  try {
+    await ctx.commands.dispatch(UpdateTransport, { id: doc.id, version: Number(ctx.body.version) || doc.version, ...given })
+    return respond.redirect(`${ctx.url('transfers.show', { id: doc.id })}?saved=1`)
+  } catch (error) {
+    return page(ctx, kindOf(doc.type), doc, { ...headerOf(doc), ...given }, { failure: formFailure(error) }, 422)
+  }
+}
+
 async function saveLines(ctx: HttpRequestContext, doc: TransferDto, lines: TransferLineInput[]) {
   await ctx.commands.dispatch(UpdateTransfer, { id: doc.id, version: doc.version, ...headerInput(headerOf(doc)), lines })
 }
@@ -353,20 +417,43 @@ export function parseLots(text: string, tracking: string): NonNullable<ValidateL
   })
 }
 
-export async function validate(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
-  const lines: ValidateLineInput[] = doc.lines
+/** Satır hataları tabloda ayrı alan olarak gösterilmez; hangi satırda ne eksik olduğu mesajda yazılır. */
+export function lineFailure(error: unknown, doc: TransferDto): FormFailure {
+  const failure = formFailure(error)
+  const named = Object.entries(failure.fields).flatMap(([path, message]) => {
+    const line = doc.lines[Number(/^lines\.(\d+)\./.exec(path)?.[1] ?? NaN)]
+    return line ? [message.startsWith(line.variantCode) ? message : `${line.variantCode}: ${message}`] : []
+  })
+  return named.length ? { ...failure, message: `${named.join('; ')}.` } : failure
+}
+
+/** Satır başına yapılan miktar, lot, hedef raf ve okutulan barkod (`qty_<satır>`, `lots_`, `to_`, `scan_`) */
+export function readLines(ctx: HttpRequestContext, doc: TransferDto): ValidateLineInput[] {
+  return doc.lines
     .filter((l) => Number(l.qtyDemand) > Number(l.qtyDone))
     .map((l) => {
-      const qtyDone = str(ctx.body[`qty_${l.id}`]).trim().replace(',', '.') || '0'
       const lotText = str(ctx.body[`lots_${l.id}`])
-      return { lineId: l.id, qtyDone, ...(lotText.trim() ? { lots: parseLots(lotText, l.tracking) } : {}) }
+      const toLocationId = str(ctx.body[`to_${l.id}`])
+      const barcode = str(ctx.body[`scan_${l.id}`]).trim()
+      return {
+        lineId: l.id,
+        qtyDone: str(ctx.body[`qty_${l.id}`]).trim().replace(',', '.') || '0',
+        ...(lotText.trim() ? { lots: parseLots(lotText, l.tracking) } : {}),
+        ...(toLocationId ? { toLocationId } : {}),
+        ...(barcode ? { barcode } : {}),
+      }
     })
+}
+
+export async function validate(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
+  // Toplanmış sevkte sevk edilen, toplanan miktardır.
+  const picked = doc.stage === 'picked' || doc.stage === 'packed'
   try {
-    const r = await ctx.commands.dispatch(ValidateTransfer, { id: doc.id, lines })
+    const r = await ctx.commands.dispatch(ValidateTransfer, picked ? { id: doc.id } : { id: doc.id, lines: readLines(ctx, doc) })
     return respond.redirect(`${ctx.url('transfers.show', { id: r.transfer.id })}?saved=1`)
   } catch (error) {
-    return page(ctx, kindOf(doc.type), doc, headerOf(doc), { failure: formFailure(error) }, 422)
+    return page(ctx, kindOf(doc.type), doc, headerOf(doc), { failure: lineFailure(error, doc) }, 422)
   }
 }
 

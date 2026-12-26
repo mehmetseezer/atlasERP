@@ -30,6 +30,15 @@ import { lotHandlers } from './application/lots.ts'
 import { consistencyCommandHandlers } from './application/consistency.ts'
 import { valuationHandlers } from './application/valuation.ts'
 import { outputCommandHandlers } from './application/output.ts'
+import { reorderRuleCommandHandlers, reorderRuleQueryHandlers } from './application/reorder-rule.ts'
+import { reorderRuleRefs } from './infrastructure/adapters/reorder-rule-refs.ts'
+import { reorderRuleLinkQueryHandlers } from './application/reorder-rule-links.ts'
+import { reorderRuleLinks } from './infrastructure/adapters/reorder-rule-links.ts'
+import { reorderRuleReportQueryHandlers } from './application/reorder-rule-reports.ts'
+import { pickPackCommandHandlers, pickPackQueryHandlers } from './application/pick-pack.ts'
+import { periodLockHandlers } from './application/period-lock.ts'
+import { replenishmentCommandHandlers, replenishmentQueryHandlers } from './application/replenishment.ts'
+import { scanQueryHandlers } from './application/scan.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -54,6 +63,7 @@ export default defineModule({
     for (const s of Object.values(SEQUENCES)) ctx.sequences.define(s)
     const lots = lotHandlers(deps)
     const valuation = valuationHandlers(deps)
+    const locks = periodLockHandlers(deps)
     const commands: unknown[] = [
       ...warehouseCommandHandlers(deps),
       ...locationCommandHandlers(deps),
@@ -71,6 +81,10 @@ export default defineModule({
       ...consistencyCommandHandlers(deps),
       ...outputCommandHandlers(deps),
       ...valuation.commands,
+      ...reorderRuleCommandHandlers(deps.t.reorderRules, reorderRuleRefs(deps.t, bus)),
+      ...pickPackCommandHandlers(deps),
+      ...replenishmentCommandHandlers(deps),
+      ...locks.commands,
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -87,11 +101,18 @@ export default defineModule({
       ...subcontractQueryHandlers(deps),
       ...lots.queries,
       ...valuation.queries,
+      ...reorderRuleQueryHandlers(deps.t.reorderRules),
+      ...reorderRuleLinkQueryHandlers(reorderRuleLinks(bus)),
+      ...reorderRuleReportQueryHandlers(deps.t.reorderRules),
+      ...pickPackQueryHandlers(deps),
+      ...replenishmentQueryHandlers(deps),
+      ...scanQueryHandlers(deps),
+      ...locks.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
-    // Bildirim taraması her sabah 07:00'de (ATLAS_STOCK_ALERTS_CRON ile değişir).
+    // Bildirim taraması ve ikmal önerileri her sabah 07:00'de (ATLAS_STOCK_ALERTS_CRON ile değişir).
     const alerts = alertJobs()
     ctx.jobs.register(alerts.job as never)
     ctx.jobs.schedule(alerts.schedule(process.env.ATLAS_STOCK_ALERTS_CRON || '0 7 * * *'))

@@ -1,6 +1,6 @@
-/** e-Belge · Çalışma alanı: bekleyen, hatalı ve reddedilen belgeler. */
+/** e-Belge · Çalışma alanı: bekleyen, hatalı ve reddedilen giden belgeler, işlem ve yanıt bekleyen gelen belgeler. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetEDocumentSettings, ListEDocuments, type DocumentStatusDto } from '../../../contracts/index.ts'
+import { GetEDocumentSettings, GetInboxSummary, ListEDocuments, type DocumentStatusDto } from '../../../contracts/index.ts'
 
 interface Tile {
   title: string
@@ -11,8 +11,9 @@ interface Tile {
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const [canRead, canQuery, canSetup, canProvider] = await Promise.all([
+  const [canRead, canInbox, canQuery, canSetup, canProvider] = await Promise.all([
     ctx.can('edocument.document.read'),
+    ctx.can('edocument.inbox.read'),
     ctx.can('edocument.taxpayer.query'),
     ctx.can('edocument.settings.manage'),
     ctx.can('edocument.provider.manage'),
@@ -24,12 +25,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const tile = (title: string, icon: string, statuses: DocumentStatusDto[], alert = false) => {
       const found = all.filter((d) => statuses.includes(d.status))
       // Kutucuk, belgelerin bulunduğu listeyi açar.
-      const route = found.length && found.every((d) => d.kind === 'earsiv') ? 'earsiv.index' : 'efatura.index'
+      const kind = (['earsiv', 'eirsaliye'] as const).find((k) => found.length && found.every((d) => d.kind === k)) ?? 'efatura'
       tiles.push({
         title,
         value: String(found.length),
         icon,
-        href: `${ctx.url(route)}?view=${statuses.includes('error') ? 'problem' : statuses[0]!}`,
+        href: `${ctx.url(`${kind}.index`)}?view=${statuses.includes('error') ? 'problem' : statuses[0]!}`,
         alert: alert && found.length > 0,
       })
     }
@@ -38,12 +39,28 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     tile('Alıcının reddettiği', 'ti ti-x', ['rejected'], true)
     links.push({ label: 'e-Faturalar', href: ctx.url('efatura.index') })
     links.push({ label: 'e-Arşiv faturalar', href: ctx.url('earsiv.index') })
+    links.push({ label: 'e-İrsaliyeler', href: ctx.url('eirsaliye.index') })
+  }
+  if (canInbox) {
+    const s = await ctx.queries.ask(GetInboxSummary, {})
+    const inboxTile = (title: string, icon: string, counts: { efatura: number; eirsaliye: number }, view: string, alert = false) =>
+      tiles.push({
+        title,
+        value: String(counts.efatura + counts.eirsaliye),
+        icon,
+        href: `${ctx.url(counts.eirsaliye && !counts.efatura ? 'inbox-eirsaliye.index' : 'inbox-efatura.index')}?view=${view}`,
+        alert,
+      })
+    inboxTile('Gelen, işlem bekleyen', 'ti ti-inbox', s.todo, 'todo')
+    inboxTile(s.urgent ? `Yanıt bekleyen (${s.urgent} tanesinin süresi doluyor)` : 'Yanıt bekleyen', 'ti ti-clock', s.waiting, 'waiting', s.urgent + s.failed > 0)
+    links.push({ label: 'Gelen e-Faturalar', href: ctx.url('inbox-efatura.index') })
+    links.push({ label: 'Gelen e-İrsaliyeler', href: ctx.url('inbox-eirsaliye.index') })
   }
   if (canQuery) links.push({ label: 'Mükellef sorgula', href: ctx.url('taxpayers.index') })
   let started = true
   if (canSetup) {
     const s = await ctx.queries.ask(GetEDocumentSettings, {})
-    started = !!(s.efaturaSince || s.earsivSince)
+    started = !!(s.efaturaSince || s.earsivSince || s.eirsaliyeSince)
     links.push({ label: 'e-Belge ayarları', href: ctx.url('settings.show') })
     links.push({ label: 'Seriler', href: ctx.url('series.index') })
   }

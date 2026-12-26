@@ -274,7 +274,7 @@ export function providerHandlers(deps: EDocumentDeps) {
 
       if (isActive && (previous.providerCode !== input.providerCode || previous.environment !== input.environment)) {
         // Önceki entegratörün (ör. test) mükellef bilgisi geçersizdir; belge türü yanlış seçilmesin diye yeniden sorulur.
-        await deps.t.taxpayers.update({}, { checked_at: '' })
+        await deps.t.taxpayers.update({}, { checked_at: '', eirsaliye_checked_at: '' })
         await ctx.jobs.enqueue(RefreshTaxpayersJob, undefined)
       }
 

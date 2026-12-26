@@ -124,6 +124,7 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
         action: ctx.url('counts.store'),
         act: (a: string) => (doc ? ctx.url(`counts.${a}`, { id: doc.id }) : ''),
         entries: doc ? ctx.url('counts.entries', { id: doc.id }) : '',
+        mobile: doc ? ctx.url('counts.mobile', { id: doc.id }) : '',
         moves: ctx.url('moves.index'),
       },
     },

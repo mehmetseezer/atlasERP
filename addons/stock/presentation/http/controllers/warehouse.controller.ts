@@ -3,6 +3,7 @@ import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateWarehouse,
   DeleteWarehouse,
+  GetStockSettings,
   GetWarehouse,
   ListWarehouses,
   UpdateWarehouse,
@@ -21,11 +22,18 @@ export const TYPE_LABEL: Record<string, string> = {
   consignment: 'Konsinye',
 }
 const TYPE_OPTIONS = Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))
-const STEP_OPTIONS = [
-  { value: '1', label: 'Tek adım' },
-  { value: '2', label: 'İki adım (sonraki sürüm)', disabled: true },
-  { value: '3', label: 'Üç adım (sonraki sürüm)', disabled: true },
-]
+const STEP_OPTIONS = {
+  receipt: [
+    { value: '1', label: 'Tek adım: doğrudan rafa' },
+    { value: '2', label: 'İki adım: kabul, yerleştirme' },
+    { value: '3', label: 'Üç adım: kabul, kontrol, yerleştirme' },
+  ],
+  delivery: [
+    { value: '1', label: 'Tek adım: doğrudan sevk' },
+    { value: '2', label: 'İki adım: topla, sevk et' },
+    { value: '3', label: 'Üç adım: topla, paketle, sevk et' },
+  ],
+}
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [rows, canCreate] = await Promise.all([ctx.queries.ask(ListWarehouses, {}), ctx.can(MANAGE)])
@@ -113,8 +121,11 @@ const inputOf = (v: Values) =>
     isActive: v.isActive === 'true',
   }) as WarehouseInput
 
-export const create = (ctx: HttpRequestContext) =>
-  form(ctx, undefined, { type: 'main', deliverySteps: '1', receiptSteps: '1', isActive: 'true' }, {})
+/** Adım sayıları stok ayarlarındaki yeni depo varsayılanından gelir */
+export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const s = await ctx.queries.ask(GetStockSettings, {})
+  return form(ctx, undefined, { type: 'main', deliverySteps: String(s.deliverySteps), receiptSteps: String(s.receiptSteps), isActive: 'true' }, {})
+}
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = read(ctx)

@@ -1,7 +1,7 @@
 {
   "id": "edocument",
   "name": "e-Belge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -14,7 +14,10 @@
       "contacts": "^1.0.0",
       "finance": ">=0.1.0 <2.0.0"
     },
-    "optional": {}
+    "optional": {
+      "product": "^1.0.0",
+      "stock": ">=0.9.0 <2.0.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -59,6 +62,18 @@
       {
         "name": "edocument_settings",
         "scope": "company"
+      },
+      {
+        "name": "edocument_inbox",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_inbox_contents",
+        "scope": "company"
+      },
+      {
+        "name": "edocument_item_matches",
+        "scope": "company"
       }
     ]
   },
@@ -79,13 +94,19 @@
       {
         "name": "edocument.document-failed.v1",
         "realtime": true
+      },
+      {
+        "name": "edocument.inbox-received.v1",
+        "realtime": true
       }
     ],
     "subscribes": [
       "finance.invoice-posted.v1",
       "finance.invoice-cancelled.v1",
       "contacts.partner-created.v1",
-      "contacts.partner-updated.v1"
+      "contacts.partner-updated.v1",
+      "stock.delivery-done.v1",
+      "stock.return-shipped.v1"
     ]
   },
   "permissions": [
@@ -96,6 +117,9 @@
     "edocument.document.cancel",
     "edocument.document.record",
     "edocument.retail.issue",
+    "edocument.inbox.read",
+    "edocument.inbox.respond",
+    "edocument.inbox.convert",
     "edocument.taxpayer.query",
     "edocument.settings.manage",
     "edocument.provider.manage"

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ratio } from '@atlas/kernel'
 import { buildInvoiceXml, contentIssues, partyIssues, percentText, splitName, type UblInvoice, type UblParty, type UblTax } from '../../domain/ubl.ts'
-import { validateUblInvoice } from '../../infrastructure/ubl-tr/validator.ts'
+import { validateUbl } from '../../infrastructure/ubl-tr/validator.ts'
 
 const party = (over: Partial<UblParty> = {}): UblParty => ({
   taxId: '1234567801',
@@ -68,11 +68,11 @@ describe('UBL-TR fatura', () => {
   for (const [name, data] of Object.entries(cases))
     it(`${name}: GİB şemasına uyar`, async () => {
       expect(contentIssues(data)).toEqual([])
-      expect(await validateUblInvoice(buildInvoiceXml(data))).toEqual([])
+      expect(await validateUbl(buildInvoiceXml(data))).toEqual([])
     })
   it('şemaya uymayan belge yakalanır', async () => {
     const xml = buildInvoiceXml(invoice([vat()])).replace(/<cbc:DocumentCurrencyCode>.*?<\/cbc:DocumentCurrencyCode>/, '')
-    expect((await validateUblInvoice(xml))[0]).toContain('DocumentCurrencyCode')
+    expect((await validateUbl(xml))[0]).toContain('DocumentCurrencyCode')
   })
 
   it('metin kaçışlanır; denetim karakterleri atılır', () => {

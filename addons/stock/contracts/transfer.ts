@@ -5,6 +5,9 @@ import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@
 export type TransferType = 'receipt' | 'delivery' | 'internal' | 'return_in' | 'return_out' | 'production_in' | 'production_out'
 export type TransferStatus = 'draft' | 'waiting' | 'ready' | 'done' | 'cancelled'
 
+/** Sevkte `picked` (sevk alanında) ve `packed` (kolilendi); kabulden doğan iç transferde `inspect` ve `putaway`. */
+export type TransferStage = '' | 'picked' | 'packed' | 'inspect' | 'putaway'
+
 /** Kaynak belge: satış siparişi için `{ type: 'sales.order', id, no }` */
 export interface SourceRef {
   readonly type: string
@@ -22,6 +25,8 @@ export interface TransferLineDto {
   readonly uomCode: string
   readonly qtyDemand: string
   readonly qtyDone: string
+  /** Adımlı sevkte sevk alanına toplanan miktar */
+  readonly qtyPicked: string
   /** Açık emirde rezerve edilen miktar (stok biriminde) */
   readonly qtyReserved: string
   readonly fromLocationId: string
@@ -55,6 +60,11 @@ export interface TransferDto {
   readonly driverNationalId: string
   readonly backorderOfId: string | null
   readonly returnOfId: string | null
+  /** Sevk ve kabulde deponun adım sayısı (1, 2, 3); diğer türlerde 1 */
+  readonly steps: number
+  readonly stage: TransferStage
+  /** Kontrol ve yerleştirme emrinin doğduğu mal kabul */
+  readonly originTransferId: string | null
   readonly notes: string
   readonly lines: readonly TransferLineDto[]
   readonly version: number
@@ -115,6 +125,10 @@ export interface ValidateLineInput {
   readonly qtyDone: string
   /** Lot takibinde { code, qty, expiryDate? }; seri takibinde her seri qty 1 */
   readonly lots?: ReadonlyArray<{ readonly code: string; readonly qty: string; readonly expiryDate?: string }>
+  /** İç transfer ve girişte malın konduğu raf; emrin hedef lokasyonunun altında olmalı */
+  readonly toLocationId?: string
+  /** Okutulan barkod; stok ayarında okutma zorunluysa satırın ürününe ait olmalı */
+  readonly barcode?: string
 }
 
 export interface ValidateTransferResult {
@@ -127,6 +141,7 @@ export interface TransferFilter {
   readonly types?: readonly TransferType[]
   readonly status?: TransferStatus
   readonly warehouseId?: string
+  readonly partnerId?: string
 }
 
 /** İzin: stock.transfer.read */
@@ -147,6 +162,17 @@ export const UpdateTransfer = defineCommand<
   Omit<TransferInput, 'type' | 'warehouseId'> & { readonly id: string; readonly version: number },
   TransferDto
 >('stock.update-transfer.v1')
+/**
+ * İzin: stock.transfer.update. Taşıyıcı, araç ve sürücü; onaylı ve tamamlanmış çıkışta da değişir: e-İrsaliye bu
+ * bilgiyle düzenlenir ve eksiği sevkten sonra fark edilebilir. Verilmeyen alan boşalır.
+ */
+export const UpdateTransport = defineCommand<
+  Pick<TransferInput, 'carrier' | 'carrierTaxId' | 'vehiclePlate' | 'trailerPlate' | 'driverName' | 'driverNationalId'> & {
+    readonly id: string
+    readonly version: number
+  },
+  TransferDto
+>('stock.update-transport.v1')
 /** İzin: stock.transfer.confirm. `draft` → `ready` ya da (stok yetmiyorsa) `waiting`. */
 export const ConfirmTransfer = defineCommand<{ readonly id: string }, TransferDto>('stock.confirm-transfer.v1')
 /** İzin: stock.transfer.confirm. `waiting` emirde stoku yeniden dener. */
@@ -155,7 +181,8 @@ export const CheckTransferAvailability = defineCommand<{ readonly id: string }, 
 )
 /**
  * İzin: stock.transfer.validate. Hareketleri oluşturur ve `done` yapar; satır verilmezse talep
- * edilen miktarın tamamı. Kısmi ise kalan miktar için backorder açılır (kabul 3).
+ * edilen miktarın tamamı. Kısmi ise kalan miktar için backorder açılır (kabul 3). Adımlı sevkte önce toplama (üç
+ * adımda paketleme) biter ve toplanan miktar sevk edilir; adımlı kabulde mal kabul alanına girer, yerleştirme emri açılır.
  */
 export const ValidateTransfer = defineCommand<
   { readonly id: string; readonly lines?: readonly ValidateLineInput[]; readonly date?: string },

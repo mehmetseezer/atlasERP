@@ -1,0 +1,49 @@
+{{-- e-Belge · Gelen: e-Faturalar ve e-İrsaliyeler --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: title, active: true }], groups: [{ caption: 'Gelen kutusu', items: [{ text: 'Şimdi al', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'sync-form' }] }] })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Gelen' }, { label: title }], meta: [{ text: grid.total + ' belge' }, ...(syncedAt ? [{ text: 'Son alma ' + syncedAt }] : [])], view: { label: active, items: views } })
+  @include('edocument::partials/_messages')
+  @if(syncError)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Gelen belgeler alınırken hata oluştu: ' + syncError, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="sync-form" method="POST" action="{{ links.sync }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Belge no</th>
+        <th scope="col">Geliş</th>
+        <th scope="col">Gönderen</th>
+        <th scope="col">VKN / TCKN</th>
+        <th scope="col">Senaryo</th>
+        @if(kind === 'efatura')
+          <th scope="col" class="ax-num">Ödenecek</th>
+        @end
+        <th scope="col">Yanıt</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.no }}</a></td>
+          <td style="white-space: nowrap">{{ r.received }}</td>
+          <td>{{ r.sender }}</td>
+          <td style="white-space: nowrap">{{ r.vkn }}</td>
+          <td style="white-space: nowrap">{{ r.profile }}</td>
+          @if(kind === 'efatura')
+            <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          @end
+          <td style="white-space: nowrap">
+            @if(r.response)
+              @!component('ui::components/badge', { text: r.response.text, variant: r.response.variant })
+            @end
+          </td>
+          <td style="white-space: nowrap">
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-inbox', title: 'Belge yok', description: kind === 'efatura' ? 'Tedarikçilerin gönderdiği e-Faturalar 15 dakikada bir alınır ve burada listelenir.' : 'Tedarikçilerin gönderdiği e-İrsaliyeler 15 dakikada bir alınır ve burada listelenir.' })
+  @end
+@end
