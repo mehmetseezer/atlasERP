@@ -47,5 +47,6 @@ export const SEQUENCES = {
   internal: { code: 'stock.internal', pattern: 'TR-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Depo transferi' },
   return: { code: 'stock.return', pattern: 'IA-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok iadesi' },
   production: { code: 'stock.production', pattern: 'UH-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Üretim hareketi' },
+  package: { code: 'stock.package', pattern: 'KL-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Koli' },
   count: { code: 'stock.count', pattern: 'SY-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Stok sayımı' },
 } as const

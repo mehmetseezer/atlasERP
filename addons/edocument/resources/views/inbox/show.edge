@@ -1,0 +1,131 @@
+{{-- e-Belge · Gelen belge: içerik, kabul/ret yanıtı ve kayda dönüştürme --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: kindLabel, active: true }],
+    groups: [
+      ...(canRespond || conversion || canIgnore || canRestore ? [{ caption: 'İşlem', items: [
+        ...(conversion && !conversion.blocker ? [{ text: conversion.action, icon: conversion.target === 'bill' ? 'ti ti-file-invoice' : 'ti ti-package', variant: 'primary', type: 'submit', form: 'convert-form' }] : []),
+        ...(canRespond ? [{ text: 'Yanıt ver', icon: 'ti ti-check', href: '#yanit' }] : []),
+        ...(canIgnore ? [{ text: 'Yok say', icon: 'ti ti-eye-off', type: 'submit', form: 'ignore-form' }] : []),
+        ...(canRestore ? [{ text: 'Geri al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'ignore-form' }] : [])
+      ] }] : []),
+      { caption: 'Belge', items: [
+        ...(links.target ? [{ text: targetLabel, icon: 'ti ti-link', href: links.target }] : []),
+        { text: 'Önizleme', icon: 'ti ti-printer', href: links.preview },
+        ...(links.pdf ? [{ text: 'PDF indir', icon: 'ti ti-download', href: links.pdf }] : []),
+        { text: 'XML indir', icon: 'ti ti-download', href: links.xml }
+      ] }
+    ]
+  })
+  @if(canIgnore || canRestore)
+    <form id="ignore-form" method="POST" action="{{ links.ignore }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /><input type="hidden" name="ignored" value="{{ canIgnore ? 'true' : 'false' }}" /></form>
+  @end
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', { number: doc.documentNo, title: doc.senderName, variant: 'neutral', badge: badge, meta: meta, figs: [] })
+  @include('edocument::partials/_messages')
+  @each(w in warnings)
+    @!component('ui::components/alert', { variant: 'warning', message: w, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(response)
+    @component('ui::components/accordion', { title: 'Yanıt', open: true })
+      @!component('ui::components/kv_list', { items: response })
+    @end
+  @end
+  @if(conversion && conversion.blocker)
+    @!component('ui::components/alert', { variant: 'info', message: conversion.blocker, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(conversion && !conversion.blocker)
+    <form id="convert-form" method="POST" action="{{ links.convert }}" data-turbo="false">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+      @component('ui::components/accordion', { title: conversion.target === 'bill' ? 'Alış faturasına dönüştür' : 'Mal kabule dönüştür', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Tedarikçi' })
+            @if(conversion.partner)
+              <p style="margin: 0"><a href="/contacts/partners/{{ conversion.partner.id }}">{{ conversion.partner.name }}</a></p>
+            @else
+              <p style="margin: 0">{{ doc.senderVkn }} numaralı cari yok. Dönüştürürken belgedeki unvan, vergi dairesi ve adresle tedarikçi kartı açılır.</p>
+            @end
+          @end
+          @if(conversion.candidates.length)
+            @component('ui::components/field_group', { title: 'Kayıt' })
+              @!component('ui::components/select', { name: 'targetId', label: conversion.target === 'bill' ? 'Alış faturası' : 'Mal kabul', value: conversion.targetId, options: conversion.candidates, placeholder: conversion.target === 'bill' ? 'Yeni taslak fatura aç' : 'Yeni mal kabul aç', error: err('targetId'), hint: 'Belge siparişten açılmış bir kaydın karşılığıysa yenisini açmak yerine onu seçin.' })
+            @end
+          @end
+        </div>
+        @if(conversion.hasProducts)
+          <div style="height: 12px"></div>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Satır</th>
+              <th scope="col">Tedarikçinin ürünü</th>
+              <th scope="col" class="ax-num">Miktar</th>
+              <th scope="col" style="min-width: 280px">Ürün kartı</th>
+            @end
+            @each((l, i) in conversion.lines)
+              <tr>
+                <td>{{ l.no }}</td>
+                <td>{{ l.code ? l.code + ' · ' : '' }}{{ l.name }}</td>
+                <td class="ax-num" style="white-space: nowrap">{{ l.qty }}</td>
+                <td>
+                  <input type="hidden" name="{{ 'line_' + i }}" value="{{ l.no }}" />
+                  @!component('ui::components/select', { name: 'variant_' + i, id: 'variant-' + i, value: l.variantId, options: conversion.products, searchable: true, placeholder: conversion.target === 'bill' ? 'Ürünsüz, açıklamasıyla' : 'Ürün seçin', error: err('lines.' + i + '.variantId') })
+                </td>
+              </tr>
+            @end
+          @end
+          <p class="ax-muted" style="margin: 8px 0 0">Seçtiğiniz ürünler bu tedarikçinin sonraki belgelerinde hazır gelir.</p>
+        @end
+      @end
+    </form>
+  @end
+  @if(canRespond)
+    <section id="yanit">
+      @component('ui::components/accordion', { title: 'Yanıt ver', open: true })
+        <form method="POST" action="{{ links.respond }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <p style="margin: 0 0 12px">{{ deadlineText }}</p>
+          @if(answerLines.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Satır</th>
+                <th scope="col">Ürün</th>
+                <th scope="col" class="ax-num">Sevk edilen</th>
+                <th scope="col" style="width: 180px">Reddedilen</th>
+              @end
+              @each((l, i) in answerLines)
+                <tr>
+                  <td>{{ l.no }}</td>
+                  <td>{{ l.name }}</td>
+                  <td class="ax-num" style="white-space: nowrap">{{ l.qty }}</td>
+                  <td>
+                    <input type="hidden" name="{{ 'line_' + i }}" value="{{ l.no }}" />
+                    @!component('ui::components/input', { name: 'rejected_' + i, id: 'rejected-' + i, value: l.rejected, error: err('lines.' + i + '.rejected'), attributes: { inputmode: 'decimal', 'aria-label': 'Reddedilen miktar' } })
+                  </td>
+                </tr>
+              @end
+            @end
+            <div style="height: 12px"></div>
+          @end
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Karar' })
+              @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe', value: reason, rows: 2, error: err('reason'), hint: doc.kind === 'efatura' ? 'Rette zorunlu; gönderene iletilir.' : 'Rette ve reddedilen miktar varsa zorunlu; gönderene iletilir.' })
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <button type="submit" class="ax-btn ax-btn--primary" name="accept" value="true"><i class="ti ti-check" aria-hidden="true"></i> Kabul et</button>
+                <button type="submit" class="ax-btn ax-btn--danger" name="accept" value="false"><i class="ti ti-x" aria-hidden="true"></i> Reddet</button>
+              </div>
+            @end
+          </div>
+        </form>
+      @end
+    </section>
+  @end
+  @component('ui::components/accordion', { title: 'Belge içeriği', open: true })
+    @include('edocument::partials/_content')
+  @end
+@end

@@ -40,7 +40,37 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'earsiv.index',
             permission: 'edocument.document.read',
           },
+          {
+            id: 'edocument.eirsaliye-list',
+            label: 'e-İrsaliyeler',
+            icon: 'ti ti-truck-delivery',
+            route: 'eirsaliye.index',
+            permission: 'edocument.document.read',
+          },
           // atlas:navigation
+        ],
+      },
+      {
+        id: 'edocument.incoming',
+        label: 'Gelen',
+        icon: 'ti ti-inbox',
+        route: 'inbox-efatura.index',
+        permission: 'edocument.inbox.read',
+        children: [
+          {
+            id: 'edocument.inbox-efatura-list',
+            label: 'Gelen e-Faturalar',
+            icon: 'ti ti-inbox',
+            route: 'inbox-efatura.index',
+            permission: 'edocument.inbox.read',
+          },
+          {
+            id: 'edocument.inbox-eirsaliye-list',
+            label: 'Gelen e-İrsaliyeler',
+            icon: 'ti ti-truck',
+            route: 'inbox-eirsaliye.index',
+            permission: 'edocument.inbox.read',
+          },
         ],
       },
       {

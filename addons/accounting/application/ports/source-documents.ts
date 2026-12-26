@@ -2,6 +2,7 @@
 import type { CashEntryDocument, FxDifferenceDocument, FxRevaluationDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
 import type { AssetDisposalDocument, DepreciationDocument } from './asset-events.ts'
 import type { PayrollPeriodDocument, TerminationDocument } from './payroll-events.ts'
+import type { ExpenseSource } from '../../domain/posting.ts'
 import type { StockValuationDocument } from './stock-events.ts'
 
 export interface SourceDocument {
@@ -20,6 +21,7 @@ export interface SourceDocument {
     | 'stock_move'
     | 'depreciation'
     | 'disposal'
+    | 'expense'
   readonly id: string
   readonly no: string
   /** İptalde ters kaydın tarihi; olayda yoksa boş */
@@ -38,6 +40,7 @@ export type SourceEventDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'stock'; readonly payload: StockValuationDocument }
   | { readonly kind: 'depreciation'; readonly payload: DepreciationDocument }
   | { readonly kind: 'disposal'; readonly payload: AssetDisposalDocument }
+  | { readonly kind: 'expense'; readonly payload: ExpenseSource }
   | { readonly kind: 'cancelled'; readonly reason: string }
 )
 

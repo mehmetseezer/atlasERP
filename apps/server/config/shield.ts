@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
+import { isPublicLinkRequest } from '../http/public_links.ts'
 
 /**
  * PDF 8.10: CSP, HSTS, X-Content-Type-Options, frame koruması, CSRF.
@@ -29,7 +30,8 @@ const shieldConfig = defineConfig({
   csrf: {
     enabled: true,
     // API uçları çerez kullanmaz (yalnızca Bearer token, PDF 8.5): CSRF yüzeyi yoktur
-    exceptRoutes: (ctx) => ctx.request.url().startsWith('/api/'),
+    // Dışarıya açık bağlantılar oturumu kullanmaz (ADR-0042).
+    exceptRoutes: (ctx) => ctx.request.url().startsWith('/api/') || isPublicLinkRequest(ctx),
     enableXsrfCookie: false,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
   },

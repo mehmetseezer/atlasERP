@@ -14,6 +14,7 @@
         <th scope="col">Kişi</th>
         <th scope="col">E-posta</th>
         <th scope="col">Telefon</th>
+        <th scope="col" class="ax-num">Puan</th>
         <th scope="col">Durum</th>
       @end
       @each(r in rows)
@@ -24,6 +25,13 @@
           <td>{{ r.cells[3] }}</td>
           <td>{{ r.cells[4] }}</td>
           <td>{{ r.cells[5] }}</td>
+          <td class="ax-num">
+            @if(r.hot)
+              @!component('ui::components/badge', { text: r.cells[7] + ' · Sıcak', variant: 'warning', icon: 'ti ti-flame' })
+            @else
+              {{ r.cells[7] }}
+            @end
+          </td>
           <td>
             @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
           </td>

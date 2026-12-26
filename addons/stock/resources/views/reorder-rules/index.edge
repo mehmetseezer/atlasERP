@@ -1,0 +1,32 @@
+{{-- Stok yönetimi · Yeniden sipariş kuralları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yeniden sipariş kuralları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yeniden sipariş kuralı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Yeniden sipariş kuralları', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Yeniden sipariş kuralları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col">Depo</th>
+        <th scope="col" class="ax-num">En az miktar</th>
+        <th scope="col" class="ax-num">En çok miktar</th>
+        <th scope="col" class="ax-num">Sipariş katı</th>
+        <th scope="col">Temin yolu</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td class="ax-num">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td>{{ r.cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-refresh', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni yeniden sipariş kuralı" düğmesiyle açın.' })
+  @end
+@end

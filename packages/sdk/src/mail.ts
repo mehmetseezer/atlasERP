@@ -17,6 +17,7 @@ export interface OutgoingMail {
   readonly references?: readonly string[]
   /** Kendiliğinden gönderilen ileti: karşı tarafın otomatik yanıtlayıcıları buna yanıt vermez */
   readonly automatic?: boolean
+  readonly attachments?: ReadonlyArray<{ readonly name: string; readonly mime: string; readonly data: Uint8Array }>
 }
 
 export interface MailboxAccount {

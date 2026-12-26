@@ -5,7 +5,7 @@ import { readSettingsInput, SETTINGS_DEFAULTS } from '../../application/settings
 
 describe('hr · ayarlar', () => {
   it('geçerli girdiyi kabul eder', () => {
-    const r = new InputReader({ saturdayWorkday: true, sundayWorkday: true, allowAdvance: true, probationMonths: 3, accrualFrom: '2026-01-31' })
+    const r = new InputReader({ saturdayWorkday: true, sundayWorkday: true, allowAdvance: true, probationMonths: 3, accrualFrom: '2026-01-31', expensePaymentDays: 3 })
     readSettingsInput(r)
     expect(r.issues).toEqual([])
   })

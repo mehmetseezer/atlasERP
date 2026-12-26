@@ -6,6 +6,7 @@
 import { Money, UnitPrice, convertMoney, ratio, type Ratio } from '@atlas/kernel'
 import { ID, InputReader, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { SalesLineInput } from '../contracts/index.ts'
+import { agreementApplies, pickAgreements } from '../domain/commercial.ts'
 import {
   LINE_TYPES,
   computeSalesLine,
@@ -18,6 +19,7 @@ import {
   type SalesLineAmounts,
 } from '../domain/sales.ts'
 import { LOCAL_CURRENCY, OVERRIDE_PRICE, type SalesDeps } from './deps.ts'
+import { toDiscountAgreement } from './discount-agreement.ts'
 import type { CustomerRef } from './ports/catalog.ts'
 import type { LineRow } from './rows.ts'
 
@@ -92,6 +94,7 @@ export async function buildLines(
   const lines: BuiltLine[] = []
   const canOverride = await ctx.can(OVERRIDE_PRICE)
   const variants = new Map((await deps.products.variants()).map((v) => [v.id, v]))
+  const agreements = (await deps.t.discountAgreements.find({ active: 1 })).map(toDiscountAgreement)
   const foreign = lc.customer.countryCode !== 'TR'
   // Listenin para birimi belgeninkinden farklıysa fiyat belge tarihindeki kurla çevrilir.
   const rateOf = async (currency: string) =>
@@ -129,6 +132,7 @@ export async function buildLines(
       line_withholding: '0',
       line_total: '0',
       is_optional: 0,
+      agreement_codes: '',
     } satisfies BuiltLine['row']
     if (type !== 'product') {
       if (!input.description) at('description', 'zorunlu')
@@ -141,7 +145,8 @@ export async function buildLines(
     const qty = input.qty ? dot(input.qty) : ''
     if (!qty) at('qty', 'zorunlu')
     else if (Number(qty) <= 0) at('qty', 'sıfırdan büyük olmalı')
-    const discounts = [input.discount1, input.discount2, input.discount3].map((d, k) => {
+    const typedDiscounts = [input.discount1, input.discount2, input.discount3]
+    let discounts = typedDiscounts.map((d, k) => {
       const parsed = parsePercent(d ?? '')
       if (!parsed) at(`discount${k + 1}`, '0 ile 100 arasında, en çok 2 ondalık')
       else if (k >= lc.discountLevels && parsed.numerator > 0)
@@ -202,15 +207,43 @@ export async function buildLines(
         withholdingCode = sellable.withholdingCode
       }
     }
-    const amounts = computeSalesLine({
-      qty,
-      unitPrice,
-      currency: lc.currency,
-      discounts,
-      taxRate: vat,
-      withholding,
-      includesTax: includesTax && !foreign,
-    })
+    const calculate = (given: readonly Ratio[]) =>
+      computeSalesLine({
+        qty,
+        unitPrice,
+        currency: lc.currency,
+        discounts: given,
+        taxRate: vat,
+        withholding,
+        includesTax: includesTax && !foreign,
+      })
+    // İskonto anlaşmaları (iş kuralı 2): iskonto girilmemiş satıra uygulanır; girilen iskonto (0 dahil) korunur.
+    let discountTexts = typedDiscounts.map((d) => dot(d ?? '0') || '0')
+    let agreementCodes = ''
+    if (agreements.length && typedDiscounts.every((d) => d === undefined)) {
+      const gross = calculate([]).gross
+      const currencyRate = await rateOf(lc.currency)
+      const facts = {
+        customerId: lc.customer.id,
+        partnerGroupId: lc.customer.groupId,
+        variantId: variant.id,
+        categoryIds: await deps.products.categoryIds(variant.id),
+        qty,
+        grossLocal:
+          lc.currency === LOCAL_CURRENCY ? gross : currencyRate ? convertMoney(gross, currencyRate, LOCAL_CURRENCY) : undefined,
+        date: lc.date,
+      }
+      const picked = pickAgreements(
+        agreements.filter((a) => agreementApplies(a, facts)),
+        lc.discountLevels
+      )
+      if (picked) {
+        discountTexts = [0, 1, 2].map((k) => picked.discounts[k] ?? '0')
+        discounts = discountTexts.map((d) => parsePercent(d) ?? ratio(0))
+        agreementCodes = picked.codes.join(',')
+      }
+    }
+    const amounts = calculate(discounts)
     lines.push({
       amounts,
       row: {
@@ -222,9 +255,10 @@ export async function buildLines(
         list_price: list?.price ?? null,
         unit_price: UnitPrice.parse(unitPrice, lc.currency).toDecimalString(),
         price_includes_tax: includesTax && !foreign ? 1 : 0,
-        discount1: dot(input.discount1 ?? '0') || '0',
-        discount2: dot(input.discount2 ?? '0') || '0',
-        discount3: dot(input.discount3 ?? '0') || '0',
+        discount1: discountTexts[0]!,
+        discount2: discountTexts[1]!,
+        discount3: discountTexts[2]!,
+        agreement_codes: agreementCodes,
         tax_ids: taxes.map((t) => t.id).join(','),
         tax_rate: rateText(vat),
         exemption_code: foreign ? EXPORT_EXEMPTION : '',

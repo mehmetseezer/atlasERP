@@ -1,6 +1,6 @@
 /** Destek · Çalışma alanı: kişinin biletleri, atanmamışlar, süresi yaklaşanlar ve bağlantılar. */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListMailboxStatuses, ListTicketSlas, ListTickets, TicketMachine, TicketPriorityOptions } from '../../../contracts/index.ts'
+import { ListMailboxStatuses, ListTicketSlas, ListTickets, ReportSatisfaction, TicketMachine, TicketPriorityOptions } from '../../../contracts/index.ts'
 import { slaBadge } from '../ticket-view.ts'
 // atlas:imports
 
@@ -14,6 +14,7 @@ interface Tile {
 const MY_TICKETS = 15
 /** Hedefe bu kadar kala "süresi yaklaşan" sayılır */
 const SOON_MS = 4 * 3_600_000
+const daysAgo = (n: number) => localDate(new Date(Date.now() - n * 86_400_000))
 const ACTIVE = ['new', 'open', 'pending_customer']
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -51,11 +52,16 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     }))
     links.push({ label: 'Ekibimin biletleri', href: ctx.url('tickets.team') }, { label: 'Tüm biletler', href: ctx.url('tickets.index') }, { label: 'Bilet panosu', href: ctx.url('tickets.board') })
   }
-  if (await ctx.can('helpdesk.ticket.report')) links.push({ label: 'Bilet raporu', href: ctx.url('tickets.report-summary') })
+  if (await ctx.can('helpdesk.ticket.report')) {
+    links.push({ label: 'Bilet raporu', href: ctx.url('tickets.report-summary') }, { label: 'Memnuniyet raporu', href: ctx.url('satisfaction.index') })
+    const { total } = await ctx.queries.ask(ReportSatisfaction, { group: 'month', from: daysAgo(30) })
+    if (total.answered) tiles.push({ title: 'Memnuniyet (son 30 gün)', value: `${total.average} / 5`, icon: 'ti ti-mood-smile', href: ctx.url('satisfaction.index') })
+  }
   if (await ctx.can('helpdesk.mailbox.read')) {
     const broken = (await ctx.queries.ask(ListMailboxStatuses, {})).filter((x) => x.lastError).length
     if (broken) tiles.push({ title: 'Okunamayan posta kutusu', value: String(broken), icon: 'ti ti-alert-triangle', href: ctx.url('mailboxes.index'), color: 'rose' })
   }
+  if (await ctx.can('helpdesk.article.read')) links.push({ label: 'Bilgi bankası', href: ctx.url('articles.index') })
   // atlas:tiles
   return respond.view('helpdesk::workspace', {
     charts: (await ctx.can('helpdesk.ticket.report')) ? ctx.url('tickets.report-summary') : '', tiles, mine, sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [] })

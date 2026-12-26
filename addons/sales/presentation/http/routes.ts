@@ -5,6 +5,15 @@ import * as reports from './controllers/reports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
 import * as setup from './controllers/setup.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
+import { GetTeam } from '../../contracts/team.ts'
+import * as team from './controllers/team.controller.ts'
+import * as teamReports from './controllers/team-reports.controller.ts'
+import { GetTarget } from '../../contracts/target.ts'
+import * as target from './controllers/target.controller.ts'
+import * as targetReports from './controllers/target-reports.controller.ts'
+import { GetDiscountAgreement } from '../../contracts/discount-agreement.ts'
+import * as discountAgreement from './controllers/discount-agreement.controller.ts'
+import * as discountAgreementReports from './controllers/discount-agreement-reports.controller.ts'
 // atlas:imports
 
 /** Menü kısayolları: [ad, hedef yol, menüde görünme izni]. */
@@ -22,14 +31,20 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'return-reasons.index': {},
   'quotations.index': { mine: true, open: true },
   'orders.index': { mine: true, open: true },
+  'teams.index': { mine: true },
+  'targets.index': { mine: true },
+  'discount-agreements.index': { mine: true },
   // atlas:lists
 }
 
 /** Ortak yan paneli (Bilgi, Etkinlik, Ekler) gösterilen kayıt sayfaları */
 const RECORDS: Readonly<Record<string, RecordDefinition>> = {
-  'quotations.show': { type: 'sales.quotation', read: GetQuotation, edit: 'sales.quotation.update' },
-  'orders.show': { type: 'sales.order', read: GetSalesOrder, edit: 'sales.order.update' },
+  'quotations.show': { type: 'sales.quotation', read: GetQuotation, edit: 'sales.quotation.update', messages: { permission: 'sales.quotation.write-message' } },
+  'orders.show': { type: 'sales.order', read: GetSalesOrder, edit: 'sales.order.update', messages: { permission: 'sales.order.write-message' } },
   'returns.show': { type: 'sales.return', read: GetSalesReturn, edit: 'sales.return.create' },
+  'teams.show': { type: 'sales.team', read: GetTeam, edit: 'sales.team.update' },
+  'targets.show': { type: 'sales.target', read: GetTarget, edit: 'sales.target.update' },
+  'discount-agreements.show': { type: 'sales.discount-agreement', read: GetDiscountAgreement, edit: 'sales.discount-agreement.update' },
   // atlas:records
 }
 
@@ -41,6 +56,30 @@ export function registerRoutes(http: HttpRegistry): void {
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     // /orders/:id'den önce: sabit yol parametreli yola takılmasın.
     ['GET', '/orders/export', 'orders.export', p('sales.order.export'), reports.exportOrders],
+    ['GET', '/teams', 'teams.index', p('sales.team.read'), team.index],
+    ['GET', '/teams/new', 'teams.new', p('sales.team.create'), team.create],
+    ['GET', '/teams/export', 'teams.export', p('sales.team.export'), teamReports.exportAll],
+    ['POST', '/teams', 'teams.store', p('sales.team.create'), team.store],
+    ['GET', '/teams/:id', 'teams.show', p('sales.team.read'), team.show],
+    ['POST', '/teams/:id', 'teams.update', p('sales.team.update'), team.update],
+    ['GET', '/teams/:id/delete', 'teams.delete', p('sales.team.delete'), team.confirmDelete],
+    ['POST', '/teams/:id/delete', 'teams.destroy', p('sales.team.delete'), team.destroy],
+    ['GET', '/targets', 'targets.index', p('sales.target.read'), target.index],
+    ['GET', '/targets/new', 'targets.new', p('sales.target.create'), target.create],
+    ['GET', '/targets/export', 'targets.export', p('sales.target.export'), targetReports.exportAll],
+    ['POST', '/targets', 'targets.store', p('sales.target.create'), target.store],
+    ['GET', '/targets/:id', 'targets.show', p('sales.target.read'), target.show],
+    ['POST', '/targets/:id', 'targets.update', p('sales.target.update'), target.update],
+    ['GET', '/targets/:id/delete', 'targets.delete', p('sales.target.delete'), target.confirmDelete],
+    ['POST', '/targets/:id/delete', 'targets.destroy', p('sales.target.delete'), target.destroy],
+    ['GET', '/discount-agreements', 'discount-agreements.index', p('sales.discount-agreement.read'), discountAgreement.index],
+    ['GET', '/discount-agreements/new', 'discount-agreements.new', p('sales.discount-agreement.create'), discountAgreement.create],
+    ['GET', '/discount-agreements/export', 'discount-agreements.export', p('sales.discount-agreement.export'), discountAgreementReports.exportAll],
+    ['POST', '/discount-agreements', 'discount-agreements.store', p('sales.discount-agreement.create'), discountAgreement.store],
+    ['GET', '/discount-agreements/:id', 'discount-agreements.show', p('sales.discount-agreement.read'), discountAgreement.show],
+    ['POST', '/discount-agreements/:id', 'discount-agreements.update', p('sales.discount-agreement.update'), discountAgreement.update],
+    ['GET', '/discount-agreements/:id/delete', 'discount-agreements.delete', p('sales.discount-agreement.delete'), discountAgreement.confirmDelete],
+    ['POST', '/discount-agreements/:id/delete', 'discount-agreements.destroy', p('sales.discount-agreement.delete'), discountAgreement.destroy],
     // atlas:routes
   ]
   for (const kind of ['quotation', 'order'] as const) {
@@ -59,6 +98,7 @@ export function registerRoutes(http: HttpRegistry): void {
       ['GET', `/${prefix}/:id/delete`, `${prefix}.delete`, perm('delete'), docs.confirmDelete(kind)],
       ['POST', `/${prefix}/:id/delete`, `${prefix}.destroy`, perm('delete'), docs.destroy(kind)],
       ['GET', `/${prefix}/:id/proforma`, `${prefix}.proforma`, perm('read'), reports.proforma(kind)],
+      ['GET', `/${prefix}/:id/pdf`, `${prefix}.pdf`, perm('read'), docs.pdf(kind)],
       ['GET', `/${prefix}/:id/print`, `${prefix}.print`, perm('read'), reports.print(kind)]
     )
   }
@@ -74,6 +114,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/returns/:id/delete', 'returns.delete', p('sales.return.create'), returns.confirmDelete],
     ['POST', '/returns/:id/delete', 'returns.destroy', p('sales.return.create'), returns.destroy],
     ['GET', '/reports/summary', 'reports.summary', p('sales.report.read'), reports.summary],
+    ['GET', '/reports/target-performance', 'reports.targets', p('sales.report.read'), reports.targets],
     ['GET', '/reports/order-aging', 'reports.aging', p('sales.report.read'), reports.aging],
     ['GET', '/reports/pending-deliveries', 'reports.pending', p('sales.report.read'), reports.pending],
     ['GET', '/reports/uninvoiced-deliveries', 'reports.uninvoiced', p('sales.report.read'), reports.uninvoiced],

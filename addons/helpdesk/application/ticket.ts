@@ -299,6 +299,8 @@ export function ticketCommandHandlers(d: HelpdeskDeps, refs: TicketRefs) {
       if (!row || !(await visibleTicket(ctx, t))(row)) throw new NotFoundError('Bilet bulunamadı.')
       assertDeletable(row)
       try {
+        if ((await t.timeEntries.count({ ticket_id: row.id })) || (await t.tickets.count({ merged_into_id: row.id })))
+          throw new ValidationError('Süre yazılmış ya da başka bilet birleştirilmiş bilet silinmez; iptal edebilirsiniz.', [])
         await t.clocks.delete({ ticket_id: row.id })
         await t.messages.delete({ ticket_id: row.id })
         await t.tickets.delete({ id: row.id })

@@ -8,7 +8,7 @@
     tabs: [{ label: doc ? 'Sayım' : 'Yeni sayım', active: true }],
     groups: [
       ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'header-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []),
-      ...(entering ? [{ caption: 'Sayım girişi', items: [{ text: 'Sayımı kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entries-form' }] }] : []),
+      ...(entering ? [{ caption: 'Sayım girişi', items: [{ text: 'Sayımı kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'entries-form' }, { text: 'Mobil sayım', icon: 'ti ti-device-mobile', href: links.mobile }] }] : []),
       ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: a.icon, type: 'submit', form: a.form })) }] : [])
     ]
   })

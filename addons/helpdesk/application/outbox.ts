@@ -1,5 +1,6 @@
 /** Müşteriye gidecek iletinin yazılması; gönderim arka plan işindedir (mail-jobs.ts). */
 import { defineJob, type HandlerContext } from '@atlas/sdk'
+import { surveyText } from '../domain/survey.ts'
 import type { MailboxRow } from './mailbox.ts'
 import type { MessageRow, TicketRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
@@ -46,10 +47,17 @@ export async function sendToCustomer(t: Pick<HelpdeskTables, 'messages' | 'mailb
   return row
 }
 
-/** Çözüm bildirimi (ayar): yanıtla birlikte çözülen bilette ayrıca gönderilmez. */
-export async function noticeResolved(d: { readonly t: HelpdeskTables }, ctx: HandlerContext, ticket: TicketRow): Promise<void> {
+/**
+ * Çözüm bildirimi ve memnuniyet anketi (ayar), tek iletide. Yanıtla birlikte çözülen bilette bildirim ayrıca
+ * gönderilmez; puan verilmiş bilette anket yinelenmez.
+ */
+export async function noticeResolved(d: { readonly t: HelpdeskTables }, ctx: HandlerContext, ticket: TicketRow, answered = false): Promise<void> {
   const settings = await loadSettings(d.t.settings)
-  if (!settings.notifyResolved || !ticket.requester_email || !(await mailboxOf(d.t, ticket))) return
+  const notice = settings.notifyResolved && !answered
+  const survey = settings.sendSurvey && ticket.csat_score === null
+  if ((!notice && !survey) || !ticket.requester_email || !(await mailboxOf(d.t, ticket))) return
   const again = settings.reopenDays > 0 ? ` Sorununuz sürüyorsa ${settings.reopenDays} gün içinde bu e-postayı yanıtlayın; talebiniz yeniden açılır.` : ''
-  await sendToCustomer(d.t, ctx, ticket, { author_type: 'system', body: `${ticket.number} numaralı talebiniz çözüldü olarak işaretlendi.${again}` })
+  const parts = [...(notice ? [`${ticket.number} numaralı talebiniz çözüldü olarak işaretlendi.${again}`] : []), ...(survey ? [surveyText(ticket.number)] : [])]
+  await sendToCustomer(d.t, ctx, ticket, { author_type: 'system', body: parts.join('\n\n') })
+  if (survey) await d.t.tickets.update({ id: ticket.id }, { survey_sent_at: ctx.now().toISOString() })
 }

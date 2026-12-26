@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "name": "asset-issue",
+  "plural": "asset-issues",
+  "label": "Zimmet",
+  "pluralLabel": "Zimmetler",
+  "icon": "ti ti-device-laptop",
+  "menu": "Zimmet ve belge",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Zimmet no",
+      "pattern": "ZMT-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "item",
+      "type": "text",
+      "required": true,
+      "label": "Verilen eşya"
+    },
+    {
+      "name": "category",
+      "type": "select",
+      "required": true,
+      "label": "Tür",
+      "default": "computer",
+      "options": [
+        {
+          "value": "computer",
+          "label": "Bilgisayar"
+        },
+        {
+          "value": "phone",
+          "label": "Telefon ve hat"
+        },
+        {
+          "value": "vehicle",
+          "label": "Araç"
+        },
+        {
+          "value": "tool",
+          "label": "Alet ve ekipman"
+        },
+        {
+          "value": "clothing",
+          "label": "Kıyafet ve koruyucu donanım"
+        },
+        {
+          "value": "card",
+          "label": "Kart ve anahtar"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "assetRef",
+      "type": "text",
+      "label": "Demirbaş no"
+    },
+    {
+      "name": "serialNo",
+      "type": "text",
+      "label": "Seri no"
+    },
+    {
+      "name": "issuedOn",
+      "type": "date",
+      "required": true,
+      "label": "Teslim tarihi",
+      "default": "today"
+    },
+    {
+      "name": "dueOn",
+      "type": "date",
+      "label": "İade beklenen tarih",
+      "help": "Süresiz verilen eşyada boş bırakın"
+    },
+    {
+      "name": "issueCondition",
+      "type": "text",
+      "label": "Teslimdeki durumu",
+      "help": "Örnek: sıfır, kullanılmış, ekranı çizik"
+    },
+    {
+      "name": "issuedByUserId",
+      "type": "relation",
+      "label": "Teslim eden",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "returnedOn",
+      "type": "date",
+      "label": "İade tarihi",
+      "readOnly": true
+    },
+    {
+      "name": "returnCondition",
+      "type": "text",
+      "label": "İadedeki durumu",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Hazırlık"
+    },
+    {
+      "id": "issued",
+      "label": "Personelde",
+      "tone": "info"
+    },
+    {
+      "id": "returned",
+      "label": "İade alındı",
+      "tone": "success"
+    },
+    {
+      "id": "lost",
+      "label": "Kayıp ya da hasarlı",
+      "tone": "danger",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "issue",
+      "label": "Teslim et",
+      "from": [
+        "draft"
+      ],
+      "to": "issued"
+    },
+    {
+      "id": "return",
+      "label": "İade al",
+      "from": [
+        "issued"
+      ],
+      "to": "returned",
+      "ask": [
+        {
+          "field": "returnedOn",
+          "required": true
+        },
+        {
+          "field": "returnCondition"
+        }
+      ]
+    },
+    {
+      "id": "lose",
+      "label": "Kayıp ya da hasarlı",
+      "from": [
+        "issued"
+      ],
+      "to": "lost",
+      "ask": [
+        {
+          "field": "returnedOn",
+          "required": true
+        },
+        {
+          "field": "returnCondition",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "Zimmetler"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Zimmet listesi",
+      "date": "issuedOn",
+      "filters": [
+        "status",
+        "employeeId",
+        "category"
+      ],
+      "groups": [
+        "employeeId",
+        "category",
+        "status"
+      ],
+      "totals": []
+    }
+  ],
+  "reminders": [
+    {
+      "id": "due",
+      "date": "dueOn",
+      "to": [
+        "issuedByUserId"
+      ],
+      "title": "Zimmetin iade günü geldi",
+      "days": 0,
+      "states": [
+        "issued"
+      ]
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "issuedByUserId"
+  },
+  "customFields": true,
+  "title": "item",
+  "list": {
+    "columns": [
+      "number",
+      "employeeId",
+      "item",
+      "category",
+      "serialNo",
+      "issuedOn",
+      "dueOn"
+    ],
+    "sort": {
+      "field": "issuedOn",
+      "desc": true
+    }
+  }
+}

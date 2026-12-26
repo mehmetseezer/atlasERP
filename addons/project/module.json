@@ -14,7 +14,10 @@
       "contacts": "^1.0.0"
     },
     "optional": {
-      "finance": ">=0.1.0 <2.0.0"
+      "finance": ">=0.1.0 <2.0.0",
+      "hr": ">=0.1.0 <2.0.0",
+      "product": "^1.0.0",
+      "sales": "^1.0.0"
     }
   },
   "capabilities": [
@@ -52,6 +55,22 @@
       {
         "name": "project_timesheets",
         "scope": "company"
+      },
+      {
+        "name": "project_task_links",
+        "scope": "company"
+      },
+      {
+        "name": "project_milestones",
+        "scope": "company"
+      },
+      {
+        "name": "project_progress_bills",
+        "scope": "company"
+      },
+      {
+        "name": "project_expenses",
+        "scope": "company"
       }
     ]
   },
@@ -72,11 +91,19 @@
       {
         "name": "project.timesheet-approved.v1",
         "realtime": false
+      },
+      {
+        "name": "project.milestone-reached.v1",
+        "realtime": false
       }
     ],
     "subscribes": [
       "finance.invoice-cancelled.v1",
-      "finance.invoice-draft-deleted.v1"
+      "finance.invoice-draft-deleted.v1",
+      "base.approval-granted.v1",
+      "base.approval-rejected.v1",
+      "base.approval-withdrawn.v1",
+      "sales.order-confirmed.v1"
     ]
   },
   "permissions": [
@@ -121,6 +148,36 @@
     "project.timesheet.report",
     "project.timesheet.read-all",
     "project.cost.read",
-    "project.overview-page.read"
+    "project.overview-page.read",
+    "project.task-link.read",
+    "project.task-link.create",
+    "project.task-link.update",
+    "project.task-link.delete",
+    "project.milestone.read",
+    "project.milestone.create",
+    "project.milestone.update",
+    "project.milestone.delete",
+    "project.milestone.reach",
+    "project.milestone.reopen",
+    "project.milestone.invoice",
+    "project.milestone.export",
+    "project.progress-bill.read",
+    "project.progress-bill.create",
+    "project.progress-bill.update",
+    "project.progress-bill.delete",
+    "project.progress-bill.approve",
+    "project.progress-bill.reopen",
+    "project.progress-bill.invoice",
+    "project.progress-bill.export",
+    "project.expense.read",
+    "project.expense.create",
+    "project.expense.update",
+    "project.expense.delete",
+    "project.expense.approve",
+    "project.expense.reopen",
+    "project.expense.invoice",
+    "project.expense.export",
+    "project.expense.report",
+    "project.capacity.read"
   ]
 }

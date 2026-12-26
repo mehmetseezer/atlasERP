@@ -194,6 +194,9 @@ const BANK_ROLES: Record<string, AccountRole> = { pos: 'pos', credit_card: 'cred
 const placeRole = (place: Place, bankType: string): AccountRole =>
   place.cashboxId ? 'cash' : (BANK_ROLES[bankType] ?? 'bank')
 
+/** Ödeme talebini açan modül ve kapanan borcun rolü */
+const PAID_DEBTS: Readonly<Record<string, AccountRole>> = { payroll: 'payroll_net', hr: 'expense_payable' }
+
 /** Kasa ve banka fişi: hesap / karşı hesap. Virman: hedef hesap / kaynak hesap. */
 export function cashEntryLines(
   doc: MoneySource &
@@ -215,8 +218,8 @@ export function cashEntryLines(
     bankAccountId: doc.bankAccountId,
   }
   if (doc.type === 'in') return [own, { role: 'cash_entry_in', side: 'credit', ...amounts(doc) }]
-  // Net ücret ve çıkış ödemesi bordro fişindeki personel borcunu kapatır; ikinci kez gider yazılmaz.
-  if (doc.type === 'out') return [{ role: doc.requestedBy === 'payroll' ? 'payroll_net' : 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
+  // Net ücret, çıkış ve masraf ödemesi personel borcunu kapatır; ikinci kez gider yazılmaz.
+  if (doc.type === 'out') return [{ role: PAID_DEBTS[doc.requestedBy ?? ''] ?? 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
   const target = { cashboxId: doc.targetCashboxId, bankAccountId: doc.targetBankAccountId }
   return [{ role: placeRole(target, doc.targetBankAccountType), side: 'debit', ...amounts(doc), ...target }, own]
 }
@@ -366,13 +369,26 @@ export function payrollLines(
 type Center = { readonly id: string; readonly type: CostCenterType }
 type CenterOf = (code: string) => Center | undefined
 const tl = (text: string) => Money.parse(text, LOCAL_CURRENCY)
-const costLine = (prefix: 'payroll_cost' | 'depreciation', center: Center | undefined, amount: Money): DraftLine => ({
+const costLine = (prefix: 'payroll_cost' | 'depreciation' | 'expense_cost', center: Center | undefined, amount: Money): DraftLine => ({
   role: `${prefix}_${center?.type ?? 'admin'}`,
   side: 'debit',
   amount,
   ...(center ? { costCenterId: center.id } : {}),
 })
 const filled = (lines: readonly DraftLine[]) => lines.filter((l) => !l.amount.isZero())
+
+export interface ExpenseSource {
+  readonly costCenter: string
+  /** KDV dahil */
+  readonly amount: string
+  readonly taxAmount: string
+}
+export const expenseLines = (doc: ExpenseSource, centerOf: (code: string) => Center | undefined): DraftLine[] =>
+  filled([
+    costLine('expense_cost', centerOf(doc.costCenter), tl(doc.amount).subtract(tl(doc.taxAmount))),
+    { role: 'expense_vat', side: 'debit', amount: tl(doc.taxAmount) },
+    { role: 'expense_payable', side: 'credit', amount: tl(doc.amount) },
+  ])
 
 export interface TerminationSource {
   readonly costCenter?: string

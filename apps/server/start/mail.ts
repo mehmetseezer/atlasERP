@@ -47,6 +47,9 @@ export class SmtpMailTransport implements MailTransport {
       to: message.to,
       subject: message.subject,
       text: message.text,
+      ...(message.attachments?.length
+        ? { attachments: message.attachments.map((a) => ({ filename: a.name, contentType: a.mime, content: Buffer.from(a.data) })) }
+        : {}),
       ...(message.html ? { html: message.html } : {}),
       ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       ...(message.messageId ? { messageId: message.messageId } : {}),

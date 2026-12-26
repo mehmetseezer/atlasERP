@@ -6,10 +6,12 @@ import { NotFoundError } from '@atlas/kernel'
 import { allow, deny, type CommandBus, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   CanCancelInvoice,
+  CreateVendorBillDraft,
   GetInvoice,
   GetVendorBill,
   InvoiceNumbering,
   InvoicePanel,
+  ListVendorBills,
 } from '@atlas/addon-finance/contracts'
 import {
   GetDocumentStatusBySource,
@@ -19,6 +21,7 @@ import {
 } from '../../contracts/index.ts'
 import { AssignDocument, CheckInvoiceCancel } from '../../application/documents.ts'
 import type { Invoices } from '../../application/ports/sources.ts'
+import type { Bills } from '../../application/ports/targets.ts'
 
 export {
   InvoiceCancelledV1,
@@ -42,6 +45,36 @@ export function financeInvoices(bus: () => QueryBus): Invoices {
     async supplierReference(id) {
       const bill = await bus().ask(GetVendorBill, { id })
       return { number: bill.supplierInvoiceNo, date: bill.invoiceDate }
+    },
+  }
+}
+
+/** Gelen e-Faturanın alış faturası; taslak açma yetkisi finansta denetlenir. */
+export function financeBills(bus: () => QueryBus, commands: () => CommandBus): Bills {
+  return {
+    async find(id) {
+      try {
+        const b = await bus().ask(GetVendorBill, { id })
+        return b.status === 'cancelled' ? undefined : { id: b.id, number: b.number }
+      } catch (error) {
+        if (error instanceof NotFoundError) return undefined
+        throw error
+      }
+    },
+    async drafts(partnerId) {
+      const found = await bus().ask(ListVendorBills, { partnerId, status: 'draft', type: 'purchase' })
+      return found.map((b) => ({
+        id: b.id,
+        supplierNo: b.supplierInvoiceNo,
+        label: [b.supplierInvoiceNo || 'Taslak', b.invoiceDate.split('-').reverse().join('.'), `${b.totals.payable} ${b.currencyCode}`].join(' · '),
+      }))
+    },
+    async create({ inboxId, ...input }) {
+      const b = await commands().dispatch(CreateVendorBillDraft, {
+        ...input,
+        source: { module: 'edocument', type: 'inbox', id: inboxId },
+      })
+      return { id: b.id, number: b.number, payable: b.totals.payable }
     },
   }
 }

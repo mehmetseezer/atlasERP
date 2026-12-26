@@ -4,9 +4,10 @@
  * (sayım onaylanınca). Alıcılar stok ayarlarındaki "depo sorumluları"dır.
  */
 import { localDate, defineJob, type CommandHandlerRegistration, type HandlerContext, type JobRegistration, type ScheduleRegistration } from '@atlas/sdk'
-import { LowStockV1, SendStockAlerts, type StockAlertsResult } from '../contracts/index.ts'
+import { LowStockV1, RunReplenishment, SendStockAlerts, type StockAlertsResult } from '../contracts/index.ts'
 import { QTY, VALUE, format, parse } from '../domain/decimal.ts'
 import { COUNT_RESOURCE, SETTINGS, TRANSFER_RESOURCE, type StockDeps } from './deps.ts'
+import { ruleQty } from './replenishment.ts'
 import { isStock, type PostedMove } from './moves.ts'
 import type { CountRow, TransferRow } from './rows.ts'
 import { alertUsers, loadSettings } from './settings.ts'
@@ -41,14 +42,15 @@ export async function countDifferenceAlert(deps: StockDeps, ctx: Ctx, c: CountRo
 
 /**
  * Çıkış yapan transfer doğrulanınca: depodaki kullanılabilir miktarı sıfıra ya da altına düşen
- * ürünler için `stock.low-stock.v1` yayınlar ve bildirir. Kritik seviye, yeniden sipariş kuralları
- * (v1.1) gelene kadar sıfırdır.
+ * ürünler için `stock.low-stock.v1` yayınlar ve bildirir. Yeniden sipariş kuralı varsa kritik seviye
+ * kuralın en az miktarıdır.
  */
 export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, variantIds: readonly string[]): Promise<void> {
   const all = await locationMap(deps)
   const from = all.get(t.from_location_id)
   if (!from || !isStock(from)) return
   const low: string[] = []
+  let empty = 0
   for (const variantId of new Set(variantIds)) {
     let onHand = 0n
     let free = 0n
@@ -59,15 +61,21 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
       onHand += qty
       free += qty - parse(q.reserved_qty, QTY) - (isHeld(l) ? qty : 0n)
     }
-    if (free > 0n) continue
-    ctx.publish(LowStockV1, { variantId, warehouseId: t.warehouse_id, onHand: format(onHand, QTY), available: format(free, QTY), threshold: format(0n, QTY) })
+    const rule = await deps.t.reorderRules.findOne({ variant_id: variantId, warehouse_id: t.warehouse_id, active: 1 })
+    const threshold = ruleQty(rule?.min_qty ?? null)
+    if (rule ? free >= threshold && free > 0n : free > 0n) continue
+    ctx.publish(LowStockV1, { variantId, warehouseId: t.warehouse_id, onHand: format(onHand, QTY), available: format(free, QTY), threshold: format(threshold, QTY) })
     const p = await deps.catalog.product(variantId)
     low.push(p ? p.code : variantId)
+    if (free <= 0n) empty++
   }
   if (low.length)
     await notify(deps, ctx, {
       kind: 'stock.low-stock',
-      title: low.length === 1 ? `${low[0]}: stokta kullanılabilir miktar kalmadı` : `${low.length} üründe kullanılabilir stok kalmadı`,
+      title:
+        low.length === 1
+          ? `${low[0]}: ${empty ? 'stokta kullanılabilir miktar kalmadı' : 'stok en az miktarın altına indi'}`
+          : `${low.length} üründe ${empty === low.length ? 'kullanılabilir stok kalmadı' : 'stok kritik seviyede'}`,
       body: `${t.number} sonrası: ${list(low)}.`,
       link: `/stock/transfers/${t.id}`,
       resource: { type: TRANSFER_RESOURCE, id: t.id },
@@ -127,6 +135,8 @@ export function alertJobs(): { job: JobRegistration<void>; schedule: (cron: stri
       maxAttempts: 3,
       handle: async (_payload, ctx) => {
         await ctx.commands.dispatch(SendStockAlerts, {})
+        // Kuralı olan ürünlerin eksiği satın almada ve üretimde taslak olarak hazır bekler.
+        await ctx.commands.dispatch(RunReplenishment, {})
       },
     },
     schedule: (cron) => ({ name: 'stock.daily-alerts', job: DailyStockAlertsJob, cron }),

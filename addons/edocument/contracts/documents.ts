@@ -1,10 +1,14 @@
 /** Giden e-belge sözleşmeleri (Modül Kitapçığı edocument, "Sözleşmeler"). */
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
+import type { DocumentContentDto } from './content.ts'
 
-export type DocumentKindDto = 'efatura' | 'earsiv'
+export type DocumentKindDto = 'efatura' | 'earsiv' | 'eirsaliye'
+export type InvoiceKindDto = Exclude<DocumentKindDto, 'eirsaliye'>
 export type InvoiceProfileDto = 'TEMELFATURA' | 'TICARIFATURA'
-export type DocumentProfileDto = InvoiceProfileDto | 'EARSIVFATURA'
+export type DocumentProfileDto = InvoiceProfileDto | 'EARSIVFATURA' | 'TEMELIRSALIYE'
 export type UblInvoiceTypeDto = 'SATIS' | 'IADE' | 'TEVKIFAT' | 'ISTISNA' | 'OZELMATRAH' | 'IHRACKAYITLI'
+/** e-İrsaliyede `SEVK` */
+export type DocumentTypeDto = UblInvoiceTypeDto | 'SEVK'
 export type DocumentStatusDto =
   | 'queued'
   | 'sending'
@@ -19,7 +23,10 @@ export type DocumentStatusDto =
 
 export type DocumentActionDto = 'send' | 'resend' | 'retry-cancel' | 'confirm-portal'
 
-/** Kaynak belge: finans faturası `{ module: 'finance', type: 'invoice', id }` ya da perakende satış fişi */
+/**
+ * Kaynak belge: finans faturası `{ module: 'finance', type: 'invoice', id }`, perakende satış fişi ya da stok sevki
+ * `{ module: 'stock', type: 'transfer', id }`
+ */
 export interface DocumentSourceDto {
   readonly module: string
   readonly type: string
@@ -30,10 +37,12 @@ export interface EDocumentDto {
   readonly id: string
   readonly kind: DocumentKindDto
   readonly profile: DocumentProfileDto
-  readonly invoiceType: UblInvoiceTypeDto
+  readonly invoiceType: DocumentTypeDto
   readonly source: DocumentSourceDto
-  /** Finansta fatura türü: `sale` ya da `purchase_return`; finans faturası olmayan perakende satışta `retail` */
+  /** Finansta fatura türü: `sale` ya da `purchase_return`; finans faturası olmayan perakende satışta `retail`; stokta transferin türü */
   readonly sourceKind: string
+  /** Kaynağın numarası; yalnızca e-İrsaliyede (transfer no) */
+  readonly sourceNo: string
   readonly documentNo: string
   /** ETTN */
   readonly uuid: string
@@ -43,7 +52,7 @@ export interface EDocumentDto {
   readonly receiverAlias: string
   readonly issueDate: string
   readonly currencyCode: string
-  /** Ödenecek tutar */
+  /** Ödenecek tutar; e-İrsaliyede sıfır */
   readonly total: string
   readonly status: DocumentStatusDto
   /** Hata ya da son durum açıklaması */
@@ -85,7 +94,7 @@ export type InvoicePlanDto =
   | { readonly outcome: 'blocked'; readonly issues: readonly string[]; readonly taxpayerToCheck: string }
   | {
       readonly outcome: 'document'
-      readonly kind: DocumentKindDto
+      readonly kind: InvoiceKindDto
       readonly profile: DocumentProfileDto
       readonly invoiceType: UblInvoiceTypeDto
     }
@@ -110,6 +119,12 @@ export const GetEDocument = defineQuery<{ readonly id: string }, EDocumentDetail
 export const GetEDocumentXml = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly xml: string }>(
   'edocument.get-document-xml.v1'
 )
+/** Belgenin A4 çıktısı. İzin: edocument.document.read */
+export const GetEDocumentPdf = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly data: Uint8Array }>(
+  'edocument.get-document-pdf.v1'
+)
+/** Belgenin okunmuş içeriği: önizleme ve PDF. İzin: edocument.document.read */
+export const GetEDocumentContent = defineQuery<{ readonly id: string }, DocumentContentDto>('edocument.get-document-content.v1')
 /** Kaynağın e-belgesi yoksa null */
 export const GetDocumentStatusBySource = defineQuery<DocumentSourceDto, EDocumentDto | null>(
   'edocument.get-document-status-by-source.v1'
@@ -117,6 +132,12 @@ export const GetDocumentStatusBySource = defineQuery<DocumentSourceDto, EDocumen
 export const GetInvoicePlan = defineQuery<{ readonly invoiceId: string; readonly type: string }, InvoicePlanDto>(
   'edocument.get-invoice-plan.v1'
 )
+
+/**
+ * Tamamlanmış sevke e-İrsaliye düzenler. Sevk doğrulanınca kendiliğinden çalışır; elle yalnızca e-İrsaliye açılmadan
+ * ya da serisi yokken tamamlanmış sevk için gerekir. İzin: edocument.document.send
+ */
+export const IssueDespatch = defineCommand<{ readonly transferId: string }, EDocumentDto>('edocument.issue-despatch.v1')
 
 /** Kuyrukta bekleyen belgeyi gönderir (otomatik gönderim kapalıyken). İzin: edocument.document.send */
 export const SendDocument = defineCommand<Ref, EDocumentDetailDto>('edocument.send-document.v1')

@@ -17,6 +17,9 @@
           @!component('ui::components/input', { name: 'dailyLimit', label: 'Kişi başına günlük üst sınır (saat)', value: values.dailyLimit, error: err('dailyLimit'), required: true, inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/switch', { name: 'requireApproval', value: 'true', checked: values.requireApproval === 'true', label: 'Zaman kaydı onay ister', disabled: !editable })
           @!component('ui::components/input', { name: 'budgetAlert', label: 'Bütçe uyarısı (yüzde)', value: values.budgetAlert, error: err('budgetAlert'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/select', { name: 'linkRule', label: 'Öncül görev bitmeden ardılı başlatılırsa', value: values.linkRule, error: err('linkRule'), required: true, options: options.linkRule, disabled: !editable })
+          @!component('ui::components/input', { name: 'weeklyHours', label: 'Kişi başına haftalık çalışma (saat)', value: values.weeklyHours, error: err('weeklyHours'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'projectFromOrder', value: 'true', checked: values.projectFromOrder === 'true', label: 'Hizmet satırı olan satış siparişinden proje aç (yöneticisi satış temsilcisi, yoksa siparişi onaylayan olur)', disabled: !editable })
         @end
       </div>
     @end

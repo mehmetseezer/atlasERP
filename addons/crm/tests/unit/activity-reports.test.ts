@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { RunActivityReport, ActivityReports } from '../../contracts/index.ts'
 import { activityReportQueryHandlers } from '../../application/activity-reports.ts'
 
-const handlers = activityReportQueryHandlers({} as never)
+const handlers = activityReportQueryHandlers({} as never, {} as never)
 const validate = (input: unknown) => handlers.find((h) => h.query === RunActivityReport)!.validate!(input)
 
 it('her raporun gruplamaları kabul edilir; bilinmeyen rapor, gruplama ve tarih reddedilir', () => {

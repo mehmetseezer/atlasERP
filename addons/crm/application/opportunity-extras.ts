@@ -3,6 +3,7 @@ import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type CustomFieldDefinition, type CustomFieldValues, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetOpportunityCustomFields, GetOpportunityTimeline, type OpportunityTimelineItem } from '../contracts/index.ts'
 import { visibleOpportunity, type OpportunityRow } from './opportunity.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 const READ = { permission: 'crm.opportunity.read' } as const
 const RESOURCE = 'crm.opportunity'
@@ -20,10 +21,10 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
 }
 const LABELS: Readonly<Record<string, string>> = { name: 'Ad', partnerId: 'Cari', stageId: 'Aşama', expectedRevenue: 'Beklenen gelir', expectedClose: 'Beklenen kapanış', probability: 'Olasılık (%)', ownerId: 'Sahip', campaignId: 'Kampanya', quotationId: 'Teklif', lostReasonId: 'Kayıp nedeni', lostNote: 'Kayıp notu', amountTotal: 'Ürün toplamı' }
 
-export function opportunityExtraQueryHandlers(table: ScopedTable<OpportunityRow>) {
+export function opportunityExtraQueryHandlers(teams: TeamDirectory, table: ScopedTable<OpportunityRow>) {
   async function assertReadable(id: string, ctx: Parameters<typeof visibleOpportunity>[0]) {
     const row = await table.findOne({ id })
-    if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+    if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
   }
   const timeline: QueryHandlerRegistration<{ id: string }, OpportunityTimelineItem[]> = {
     query: GetOpportunityTimeline,

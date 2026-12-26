@@ -1,0 +1,24 @@
+{{-- İnsan kaynakları · Belge zorunlulukları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Belge zorunlulukları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni belge zorunluluğu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Belge zorunlulukları', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Belge zorunlulukları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Belge türü</th>
+        <th scope="col">Pozisyon</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-alert', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni belge zorunluluğu" düğmesiyle açın.' })
+  @end
+@end

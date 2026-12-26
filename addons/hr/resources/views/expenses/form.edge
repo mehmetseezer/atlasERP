@@ -1,0 +1,91 @@
+{{-- İnsan kaynakları · Masraf talebi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Masraf talebi' : 'Yeni masraf talebi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Masraf talepleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps, figs: totals ? [totals.grand || totals.rows[0]] : [] })
+  @end
+  @include('hr::partials/_messages')
+  @if(approval)
+    @component('ui::components/alert', { variant: approval.variant, layout: 'singleline' })
+      {{ approval.text }}
+      @slot('actions')
+        @if(approval.href)
+          @!component('ui::components/button', { text: 'Onay talebini aç', icon: 'ti ti-arrow-right', variant: 'subtle', size: 'sm', href: approval.href })
+        @end
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @each(w in warnings)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      {{ w }}
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Masraf talebi' })
+          @!component('ui::components/input', { name: 'number', label: 'Talep no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'subject', label: 'Konu', value: values.subject, error: err('subject'), required: true, readonly: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'approverUserId', label: 'Onaylayan', value: system.approverUserId, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'rejectReason', label: 'Ret nedeni', value: system.rejectReason, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'paymentNo', label: 'Ödeme fişi', value: system.paymentNo, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Açıklama', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+    @include('hr::expenses/_lines')
+  </form>
+  @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+  @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+  @if(record)
+    @if(actions.some((a) => a.id === 'reject' && !a.disabled))
+      <div x-data="{ ask_reject: {{ asking && asking.id === 'reject' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_reject', title: 'Reddet', mode: 'dialog' })
+          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/input', { id: 'ask-reject-rejectReason', name: 'rejectReason', label: 'Ret nedeni', value: asked('reject', 'rejectReason'), error: askError('reject', 'rejectReason'), required: true })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_reject = false' } })
+            @!component('ui::components/button', { text: 'Reddet', variant: 'primary', type: 'submit', attributes: { form: 'act-reject' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+@end

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "task-link",
+  "plural": "task-links",
+  "label": "Görev bağımlılığı",
+  "pluralLabel": "Görev bağımlılıkları",
+  "icon": "ti ti-arrow-ramp-right",
+  "fields": [
+    {
+      "name": "fromTaskId",
+      "type": "relation",
+      "required": true,
+      "label": "Öncül görev",
+      "target": "task",
+      "help": "Bu görev bitmeden ardıl görev başlamaz"
+    },
+    {
+      "name": "toTaskId",
+      "type": "relation",
+      "required": true,
+      "label": "Ardıl görev",
+      "target": "task"
+    },
+    {
+      "name": "lagDays",
+      "type": "int",
+      "required": true,
+      "label": "Bekleme (gün)",
+      "default": "0",
+      "min": "0",
+      "max": "365"
+    },
+    {
+      "name": "projectId",
+      "type": "relation",
+      "label": "Proje",
+      "target": "project",
+      "readOnly": true
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.task-panel",
+      "input": "taskId",
+      "field": "toTaskId",
+      "title": "Öncül görevler"
+    }
+  ],
+  "unique": [
+    {
+      "fields": [
+        "fromTaskId",
+        "toTaskId"
+      ]
+    }
+  ]
+}

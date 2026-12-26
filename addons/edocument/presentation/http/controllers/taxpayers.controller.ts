@@ -54,6 +54,7 @@ async function listPage(
             badge: statusOf(found),
             pending: !found.checkedAt,
             aliases: found.aliases.join(', '),
+            despatch: found.isDespatchUser === null ? 'Sorgulanmadı' : found.isDespatchUser ? 'Kullanıcı' : 'Kullanıcı değil',
             since: dmy(found.efaturaSince),
             profile: found.profile,
             checkedAt: dateTime(found.checkedAt),

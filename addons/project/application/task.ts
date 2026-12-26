@@ -28,7 +28,7 @@ import {
 } from '../contracts/index.ts'
 import { signalTask } from './task-signals.ts'
 import { visibleTask, taskScope } from './access.ts'
-import { assertRules, statusesOf, withStatus } from './task-rules.ts'
+import { assertRules, checkPredecessors, statusesOf, withStatus } from './task-rules.ts'
 import { isClosed } from './time.ts'
 import type { ProjectAppTables, TaskRow } from './rows.ts'
 
@@ -246,6 +246,7 @@ export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {
       if (input.parentId === before.id)
         throw new ValidationError('Geçersiz girdi', [{ path: 'parentId', message: 'kayıt kendisine bağlanamaz' }])
       await assertRefs(refs, input, before, ctx.principal?.userId)
+      await checkPredecessors(t, ctx, before, input.statusId ?? null)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
@@ -298,6 +299,7 @@ export function taskCommandHandlers(t: ProjectAppTables, refs: TaskRefs) {
       const project = (await t.projects.findOne({ id: before.project_id }))!
       if (isClosed(project)) throw new ValidationError('Kapalı projenin görevi taşınamaz.', [])
       if (!(await statusesOf(t, project.id)).some((s) => s.id === input.statusId)) throw new ValidationError('Bu durum görevin projesinde kullanılmıyor.', [{ path: 'statusId', message: 'bu projede kullanılmıyor' }])
+      await checkPredecessors(t, ctx, before, input.statusId)
       const patch = { status_id: input.statusId, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, before.version, patch)
       const after: TaskRow = { ...before, ...patch, version }

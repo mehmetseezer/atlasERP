@@ -41,6 +41,29 @@ export function sortForPicking(quants: QuantRow[], lots: ReadonlyMap<string, Lot
 /** SKT'si geçmiş lot FEFO'da rezerve edilmez ve otomatik seçilmez. */
 export const expired = (lot: LotRow | undefined, today: string) => !!lot?.expiry_date && lot.expiry_date < today
 
+/** Tek quant'tan rezerve eder; miktarın serbest olduğunu çağıran bilir. */
+export async function reserveQuant(deps: StockDeps, ctx: Ctx, q: QuantRow, qty: bigint, warehouseId: string, req: Omit<ReserveRequest, 'from' | 'qty'>): Promise<void> {
+  const now = ctx.now().toISOString()
+  await deps.t.quants.update({ id: q.id }, { reserved_qty: format(parse(q.reserved_qty, QTY) + qty, QTY), updated_at: now })
+  const row: ReservationRow = {
+    id: ctx.newId(),
+    company_id: ctx.companyId!,
+    variant_id: req.variantId,
+    warehouse_id: warehouseId,
+    location_id: q.location_id,
+    lot_id: q.lot_id,
+    qty: format(qty, QTY),
+    source_type: req.sourceType,
+    source_id: req.sourceId,
+    source_line_id: req.sourceLineId,
+    transfer_line_id: req.transferLineId,
+    status: 'active',
+    created_at: now,
+    updated_at: now,
+  }
+  await deps.t.reservations.insert(row)
+}
+
 /** Serbest quants'tan rezerve eder; rezerve edilen miktarı döner (yetmezse daha az). */
 export async function reserve(deps: StockDeps, ctx: Ctx, s: StockSettings, all: Map<string, LocationRow>, req: ReserveRequest): Promise<bigint> {
   if (req.qty <= 0n) return 0n
@@ -50,28 +73,10 @@ export async function reserve(deps: StockDeps, ctx: Ctx, s: StockSettings, all: 
     (q) => free(q) > 0n && !(s.fefo === 1 && q.lot_id && expired(lots.get(q.lot_id), today))
   )
   let left = req.qty
-  const now = ctx.now().toISOString()
   for (const q of quants) {
     if (left === 0n) break
     const take = min(left, free(q))
-    await deps.t.quants.update({ id: q.id }, { reserved_qty: format(parse(q.reserved_qty, QTY) + take, QTY), updated_at: now })
-    const row: ReservationRow = {
-      id: ctx.newId(),
-      company_id: ctx.companyId!,
-      variant_id: req.variantId,
-      warehouse_id: all.get(q.location_id)!.warehouse_id!,
-      location_id: q.location_id,
-      lot_id: q.lot_id,
-      qty: format(take, QTY),
-      source_type: req.sourceType,
-      source_id: req.sourceId,
-      source_line_id: req.sourceLineId,
-      transfer_line_id: req.transferLineId,
-      status: 'active',
-      created_at: now,
-      updated_at: now,
-    }
-    await deps.t.reservations.insert(row)
+    await reserveQuant(deps, ctx, q, take, all.get(q.location_id)!.warehouse_id!, req)
     left -= take
   }
   return req.qty - left

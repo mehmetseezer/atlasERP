@@ -109,7 +109,9 @@
                         <span class="truncate">{{ item.subtitle }}</span>
                       @end
                       @if(item.dateLabel)
-                        <span>·</span>
+                        @if(item.subtitle)
+                          <span>·</span>
+                        @end
                         <span class="shrink-0 {{ item.isOverdue ? 'text-[var(--ax-danger)] font-semibold' : '' }}">
                           {{ item.dateLabel }}
                         </span>

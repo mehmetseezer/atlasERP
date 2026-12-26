@@ -170,7 +170,9 @@
         ]
       },
       "8": {
-        "pending": "Stok dönem kilidi kitapçıkta v1.1."
+        "tests": [
+          "apps/server/tests/stock-flow.e2e.test.ts::dönem kilidi: kilitli aya hareket yazılamaz"
+        ]
       }
     }
   },
@@ -398,7 +400,10 @@
         ]
       },
       "6": {
-        "pending": "Gelen kutusu ve alış faturasına dönüştürme v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/edocument-inbox.e2e.test.ts::e-Faturadan taslak alış faturası açılır",
+          "apps/server/tests/edocument-inbox.e2e.test.ts::ticari fatura gerekçeyle reddedilir"
+        ]
       },
       "7": {
         "tests": [

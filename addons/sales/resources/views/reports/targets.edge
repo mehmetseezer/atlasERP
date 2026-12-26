@@ -1,0 +1,71 @@
+{{-- Satış ve pazarlama · Raporlar · Hedef gerçekleşme --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }, ...(links.manage ? [{ text: 'Hedefleri düzenle', icon: 'ti ti-target', href: links.manage }] : [])] }]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Hedef gerçekleşme',
+    breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Hedef gerçekleşme' }],
+    meta: [{ text: values.year }, { text: scopeLabel + ' bazında' }]
+  })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/input', { name: 'year', label: 'Yıl', value: values.year, attributes: { inputmode: 'numeric' } })
+        @end
+        @component('ui::components/field_group', { title: 'Gruplama' })
+          @!component('ui::components/select', { name: 'scope', label: 'Hedef kime', value: values.scope, options: options.scopes })
+          <p class="ax-muted" style="margin: 0">Onaylı ve tamamlanmış siparişlerin KDV hariç TRY tutarı sayılır.</p>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">{{ scopeLabel }}</th>
+        <th scope="col" class="ax-num">Hedef (TRY)</th>
+        <th scope="col" class="ax-num">Gerçekleşen (TRY)</th>
+        <th scope="col" class="ax-num">Gerçekleşme</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.label }}</td>
+          <td class="ax-num">{{ r.target || 'Hedef yok' }}</td>
+          <td class="ax-num">{{ r.actual }}</td>
+          <td class="ax-num">
+            @if(r.percent)
+              @!component('ui::components/badge', { text: r.percent, variant: r.reached ? 'success' : 'neutral' })
+            @else
+              –
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    @each(r in rows)
+      <div style="height: 12px"></div>
+      @component('ui::components/accordion', { title: r.label + ' · aylar', open: rows.length === 1, summary: [{ label: 'Gerçekleşme', value: r.percent || '–' }] })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Ay</th>
+            <th scope="col" class="ax-num">Hedef (TRY)</th>
+            <th scope="col" class="ax-num">Gerçekleşen (TRY)</th>
+          @end
+          @each((m, i) in r.months)
+            <tr>
+              <td>{{ monthNames[i] }}</td>
+              <td class="ax-num">{{ m.target }}</td>
+              <td class="ax-num">{{ m.actual }}</td>
+            </tr>
+          @end
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-target', title: 'Bu yıl için hedef ya da satış yok', description: 'Satış hedeflerinden ekip veya kişi hedefi girin.' })
+  @end
+@end

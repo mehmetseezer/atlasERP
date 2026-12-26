@@ -68,6 +68,8 @@ export const EVENT_TYPE: Record<string, string> = {
   'stock.valuation-posted.v1': 'Stok değeri değişti',
   'assets.depreciation-posted.v1': 'Amortisman kesinleşti',
   'assets.disposed.v1': 'Sabit kıymet elden çıkarıldı',
+  'hr.expense-approved.v1': 'Personel masrafı onaylandı',
+  'hr.expense-cancelled.v1': 'Personel masrafı iptal edildi',
 }
 export const COST_SET: Record<string, string> = { '7A': '7/A', '7B': '7/B' }
 export const COST_CENTER_TYPE: Record<string, string> = {

@@ -5,6 +5,7 @@ import {
   CreateEmployment,
   DeleteEmployment,
   GetEmployment,
+  GetEmploymentWarnings,
   UpdateEmployment,
   StartEmployment,
   TerminateEmployment,
@@ -202,6 +203,7 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === EmploymentMachine.initial,
       ...flow,
+      warnings: record ? await ctx.queries.ask(GetEmploymentWarnings, { id: record.id }) : [],
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
       links: {

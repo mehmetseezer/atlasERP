@@ -1,0 +1,67 @@
+{{-- Okunmuş UBL-TR belgesi: `content` (presentation/http/content-view.ts) --}}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; align-items: start">
+  @each(p in content.parties)
+    <section>
+      <div class="ax-muted">{{ p.title }}</div>
+      <div style="font-weight: 600">{{ p.name }}</div>
+      @each(l in p.lines)
+        <div>{{ l }}</div>
+      @end
+    </section>
+  @end
+  @!component('ui::components/kv_list', { items: content.facts })
+</div>
+<div style="height: 16px"></div>
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Sıra</th>
+    <th scope="col">Kod</th>
+    <th scope="col">Ürün / hizmet</th>
+    <th scope="col" class="ax-num">Miktar</th>
+    @if(content.priced)
+      <th scope="col" class="ax-num">Birim fiyat</th>
+      <th scope="col" class="ax-num">İskonto</th>
+      <th scope="col">Vergi</th>
+      <th scope="col" class="ax-num">Tutar</th>
+    @end
+  @end
+  @each(l in content.lines)
+    <tr>
+      <td>{{ l.no }}</td>
+      <td>{{ l.code }}</td>
+      <td>
+        {{ l.name }}
+        @if(l.note)
+          <div class="ax-muted">{{ l.note }}</div>
+        @end
+      </td>
+      <td class="ax-num" style="white-space: nowrap">{{ l.qty }}</td>
+      @if(content.priced)
+        <td class="ax-num" style="white-space: nowrap">{{ l.price }}</td>
+        <td class="ax-num" style="white-space: nowrap">{{ l.discount }}</td>
+        <td>{{ l.taxes }}</td>
+        <td class="ax-num" style="white-space: nowrap">{{ l.net }}</td>
+      @end
+    </tr>
+  @end
+@end
+@if(content.totals.length)
+  <div style="display: flex; justify-content: flex-end; margin-top: 12px">
+    <table style="border-collapse: collapse; min-width: 280px">
+      @each(t in content.totals)
+        <tr style="{{ t.strong ? 'font-weight: 600; border-top: 1px solid var(--ax-border, #ddd)' : '' }}">
+          <td style="padding: 4px 24px 4px 0">{{ t.label }}</td>
+          <td class="ax-num" style="padding: 4px 0; white-space: nowrap; text-align: right">{{ t.value }}</td>
+        </tr>
+      @end
+    </table>
+  </div>
+@end
+@if(content.notes.length)
+  <div style="margin-top: 16px">
+    <div class="ax-muted">Notlar</div>
+    @each(n in content.notes)
+      <div>{{ n }}</div>
+    @end
+  </div>
+@end

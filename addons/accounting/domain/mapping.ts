@@ -17,6 +17,7 @@ export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
 export const STOCK_VALUED = 'stock.valuation-posted.v1'
 export const DEPRECIATION_POSTED = 'assets.depreciation-posted.v1'
 export const ASSET_DISPOSED = 'assets.disposed.v1'
+export const EXPENSE_APPROVED = 'hr.expense-approved.v1'
 
 export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
 
@@ -95,6 +96,8 @@ const depreciation = (label: string, account: string): RoleInfo => ({
   conditions: ['costCenter'],
   defaults: [account, '796'],
 })
+/** Personel masrafı: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de çeşitli giderler. */
+const staffExpense = (label: string, defaults: readonly string[], conditions: readonly Condition[] = []): RoleInfo => ({ label, events: [EXPENSE_APPROVED], conditions, defaults })
 const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED]): RoleInfo => ({
   label,
   events,
@@ -159,6 +162,13 @@ export const ROLES = {
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
   fx_gain: fx('Kur farkı geliri', '646'),
   fx_loss: fx('Kur farkı gideri', '656'),
+  expense_cost_admin: staffExpense('Personel masrafı (yönetim)', ['770', '794'], ['costCenter']),
+  expense_cost_sales: staffExpense('Personel masrafı (satış ve pazarlama)', ['760', '794'], ['costCenter']),
+  expense_cost_production: staffExpense('Personel masrafı (üretim)', ['730', '794'], ['costCenter']),
+  expense_cost_service: staffExpense('Personel masrafı (hizmet üretimi)', ['740', '794'], ['costCenter']),
+  expense_vat: staffExpense('Personel masrafının indirilecek KDV\'si', ['191']),
+  // Onayda doğan borcu finansın ödeme fişi kapatır (ADR-0047).
+  expense_payable: staffExpense('Personele ödenecek masraf', ['335']),
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
   stock_count_surplus: stock('Sayım fazlası', '397'),

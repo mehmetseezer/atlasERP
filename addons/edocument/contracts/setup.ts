@@ -7,6 +7,8 @@ export interface EDocumentSettingsDto {
   /** e-Fatura kullanımına başlama tarihi; boşsa kapalı */
   readonly efaturaSince: string
   readonly earsivSince: string
+  /** e-İrsaliye kullanımına başlama tarihi; boşsa kapalı. Önce serisi tanımlanır. */
+  readonly eirsaliyeSince: string
   readonly defaultProfile: InvoiceProfileDto
   readonly earsivDelivery: 'electronic' | 'paper'
   /** Fatura kesinleşince hemen gönder; değilse belge kuyrukta elle gönderilmeyi bekler */
@@ -14,12 +16,18 @@ export interface EDocumentSettingsDto {
   readonly taxpayerCacheHours: number
   readonly senderCity: string
   readonly senderDistrict: string
+  /** Gelen belge, yanıt süresi ve gönderilemeyen yanıt bildirimlerinin alıcıları */
+  readonly inboxUserIds: readonly string[]
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }
 /** İzin: edocument.settings.manage */
 export const GetEDocumentSettings = defineQuery<Record<string, never>, EDocumentSettingsDto>(
   'edocument.get-settings.v1'
+)
+/** Bildirim alıcısı seçilebilecek kullanıcılar. İzin: edocument.settings.manage */
+export const ListInboxUsers = defineQuery<Record<string, never>, ReadonlyArray<{ readonly id: string; readonly name: string }>>(
+  'edocument.list-inbox-users.v1'
 )
 /** Verilmeyen alan değişmez. */
 export const UpdateEDocumentSettings = defineCommand<
@@ -123,6 +131,8 @@ export interface TaxpayerDto {
   readonly title: string
   readonly isEInvoiceUser: boolean
   readonly efaturaSince: string
+  /** Sorgulanmadıysa ya da entegratör bildirmiyorsa null */
+  readonly isDespatchUser: boolean | null
   /** Alıcı posta kutusu etiketleri (PK) */
   readonly aliases: readonly string[]
   /** Alıcıya özel senaryo; boşsa şirket varsayılanı */

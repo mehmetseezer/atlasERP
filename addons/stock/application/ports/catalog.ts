@@ -13,6 +13,8 @@ export interface StockProduct {
 export interface Catalog {
   /** Bulunamazsa undefined */
   product(variantId: string): Promise<StockProduct | undefined>
+  /** Barkodun ürünü ve ambalaj miktarı (`uomCode` biriminde); tanımsızsa undefined */
+  byBarcode(barcode: string): Promise<{ readonly product: StockProduct; readonly uomCode: string; readonly qty: string } | undefined>
   /** Etkin stoklu ürünler (en çok 100) */
   find(search?: string): Promise<StockProduct[]>
   /** Ürüne özel çevrim dahil birim çevrimi; sonuç hedef birimin basamağına yuvarlanır. */

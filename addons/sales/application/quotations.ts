@@ -27,8 +27,10 @@ import {
   MarkQuotationLost,
   MarkQuotationWon,
   QuotationLostV1,
+  QuotationRevisedV1,
   QuotationSentV1,
   QuotationWonV1,
+  ReviseQuotation,
   SaveQuotationLines,
   SendQuotation,
   UpdateQuotation,
@@ -115,7 +117,7 @@ const notFound = () => new NotFoundError('Teklif bulunamadı.')
 async function load(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<QuotationRow> {
   const row = lock ? await deps.t.quotations.lockForUpdate({ id }) : await deps.t.quotations.findOne({ id })
   if (!row) throw notFound()
-  return assertVisible(ctx, row, 'teklif')
+  return assertVisible(ctx, deps.t, row, 'teklif')
 }
 
 export async function quotationDetail(deps: SalesDeps, ctx: Ctx, id: string): Promise<QuotationDetailDto> {
@@ -125,13 +127,28 @@ export async function quotationDetail(deps: SalesDeps, ctx: Ctx, id: string): Pr
     variantCodes(deps),
     customerNames(deps),
   ])
-  return { ...toQuotation(q, names, today(ctx)), lines: lines.map((l) => toLineDto(l, codes)) }
+  const day = today(ctx)
+  const revisions = (await revisionsOf(deps, q)).map((r) => ({
+    id: r.id,
+    revision: r.revision,
+    status: quotationState(r.status, r.valid_until, day),
+    documentDate: r.document_date,
+    total: r.total,
+    currencyCode: r.currency_code,
+  }))
+  return { ...toQuotation(q, names, day), revisions, lines: lines.map((l) => toLineDto(l, codes)) }
 }
+
+/** Teklifin bütün sürümleri; numarasız taslak hiç gönderilmediği için tek sürümdür. */
+const revisionsOf = async (deps: SalesDeps, q: QuotationRow): Promise<QuotationRow[]> =>
+  q.revision === 1 && q.status !== 'superseded'
+    ? [q]
+    : deps.t.quotations.find({ number: q.number }, { orderBy: [['revision', 'asc']] })
 
 /** Açık teklif (taslak/gönderildi ve süresi dolmamış) mı; değilse işlem reddedilir. */
 function assertOpen(q: QuotationRow, day: string, action: keyof typeof QUOTATION_ACTIONS, message: string) {
   const state = quotationState(q.status, q.valid_until, day)
-  if (state === 'expired') throw new ValidationError('Teklifin geçerlilik süresi doldu; kopyalayıp yenileyin.', [])
+  if (state === 'expired') throw new ValidationError('Teklifin geçerlilik süresi doldu; revize ederek yenileyin.', [])
   assertStatus(QUOTATION_ACTIONS[action], state, message)
 }
 
@@ -210,7 +227,7 @@ export function quotationQueryHandlers(deps: SalesDeps) {
           ],
         }),
         customerNames(deps),
-        documentScope(ctx),
+        documentScope(ctx, deps.t),
       ])
       const day = today(ctx)
       return rows
@@ -228,7 +245,7 @@ export function quotationQueryHandlers(deps: SalesDeps) {
         deps.t.quotations,
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(QUOTATION_RESOURCE) } }], open: [...inState('draft', day), ...inState('sent', day)] },
-          anyOf: [await documentRule(ctx), ...(input.status ? [inState(input.status, day)] : [])],
+          anyOf: [await documentRule(ctx, deps.t), ...(input.status ? [inState(input.status, day)] : [])],
           orderBy: [
             ['document_date', 'desc'],
             ['number', 'desc'],
@@ -262,6 +279,30 @@ const numbered = async (ctx: HandlerContext, q: QuotationRow): Promise<Quotation
   number: await issueNumber(q.number, () => ctx.sequences.next(QUOTATION_SEQUENCE.code)),
 })
 
+/** Teklifi "gönderildi" yapar ve taslaksa numarasını verir. */
+export async function markSent(deps: SalesDeps, ctx: HandlerContext, id: string, version: number): Promise<QuotationDetailDto> {
+  const row = await load(deps, ctx, id, true)
+  assertOpen(row, today(ctx), 'send', 'Yalnızca açık teklif gönderilebilir.')
+  const q = await numbered(ctx, row)
+  if ((await deps.t.quotationLines.count({ document_id: q.id, type: 'product' })) === 0)
+    throw new ValidationError('Ürün satırı olmayan teklif gönderilemez.', [])
+  await deps.t.quotations.updateVersioned({ id: q.id }, version, {
+    number: q.number,
+    status: 'sent',
+    updated_at: ctx.now().toISOString(),
+  })
+  ctx.publish(QuotationSentV1, {
+    quotationId: q.id,
+    number: q.number,
+    customerId: q.customer_id,
+    total: q.total,
+    currencyCode: q.currency_code,
+    opportunityRef: q.source || null,
+  })
+  ctx.audit.resource(QUOTATION_RESOURCE, q.id, { status: { before: q.status, after: 'sent' } })
+  return quotationDetail(deps, ctx, q.id)
+}
+
 export function quotationCommandHandlers(deps: SalesDeps) {
   const create: CommandHandlerRegistration<QuotationInput, QuotationDetailDto> = {
     command: CreateQuotation,
@@ -283,6 +324,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         company_id: ctx.companyId!,
         number: draftNumber(id),
         revision: 1,
+        revised_from_id: null,
         status: 'draft',
         ...header,
         valid_until: validUntil,
@@ -321,7 +363,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         throw new ValidationError('Geçersiz girdi', [{ path: 'validUntil', message: 'teklif tarihinden önce olamaz' }])
       // Başlık değişince (müşteri, para birimi, tarih, liste) satırlar baştan hesaplanır.
       const current = await deps.t.quotationLines.find({ document_id: before.id }, { orderBy: [['sequence', 'asc']] })
-      const built = await computeLines(deps, ctx, header, customer, current.map(lineInput))
+      const built = await computeLines(deps, ctx, header, customer, current.map((l) => lineInput(l, header.customer_id !== before.customer_id)))
       if (built.issues.length)
         throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', built.issues)
       await deps.t.quotations.updateVersioned({ id: before.id }, input.version, {
@@ -373,27 +415,51 @@ export function quotationCommandHandlers(deps: SalesDeps) {
       r.done()
       return { id, version }
     },
+    handle: (input, ctx) => markSent(deps, ctx, input.id, input.version),
+  }
+
+  const revise: CommandHandlerRegistration<{ id: string; version: number }, QuotationDetailDto> = {
+    command: ReviseQuotation,
+    access: Q_UPDATE,
+    validate(input) {
+      const { r, id, version } = idVersion(input)
+      r.done()
+      return { id, version }
+    },
     async handle(input, ctx) {
-      const row = await load(deps, ctx, input.id, true)
-      assertOpen(row, today(ctx), 'send', 'Yalnızca açık teklif gönderilebilir.')
-      const q = await numbered(ctx, row)
-      if ((await deps.t.quotationLines.count({ document_id: q.id, type: 'product' })) === 0)
-        throw new ValidationError('Ürün satırı olmayan teklif gönderilemez.', [])
-      await deps.t.quotations.updateVersioned({ id: q.id }, input.version, {
-        number: q.number,
-        status: 'sent',
-        updated_at: ctx.now().toISOString(),
+      const old = await load(deps, ctx, input.id, true)
+      const day = today(ctx)
+      assertStatus(
+        QUOTATION_ACTIONS.revise,
+        quotationState(old.status, old.valid_until, day),
+        'Yalnızca gönderilmiş ya da süresi dolmuş teklif revize edilebilir.'
+      )
+      const now = ctx.now().toISOString()
+      const settings = await loadSettings(deps)
+      // Müşteriye hiç gönderilmeden süresi dolan taslak da numara alır: sürümler numarayla bağlanır.
+      const { number } = await numbered(ctx, old)
+      await deps.t.quotations.updateVersioned({ id: old.id }, input.version, { number, status: 'superseded', updated_at: now })
+      const id = ctx.newId()
+      await deps.t.quotations.insert({
+        ...old,
+        id,
+        number,
+        revision: old.revision + 1,
+        revised_from_id: old.id,
+        status: 'draft',
+        valid_until: addDays(day, settings.quotation_validity_days),
+        proforma_no: '',
+        version: 1,
+        created_at: now,
+        updated_at: now,
       })
-      ctx.publish(QuotationSentV1, {
-        quotationId: q.id,
-        number: q.number,
-        customerId: q.customer_id,
-        total: q.total,
-        currencyCode: q.currency_code,
-        opportunityRef: q.source || null,
-      })
-      ctx.audit.resource(QUOTATION_RESOURCE, q.id, { status: { before: q.status, after: 'sent' } })
-      return quotationDetail(deps, ctx, q.id)
+      // Satırlar müşteriye verilen fiyatla aynen gelir; düzenlenince yeniden hesaplanır.
+      for (const l of await deps.t.quotationLines.find({ document_id: old.id }, { orderBy: [['sequence', 'asc']] }))
+        await deps.t.quotationLines.insert({ ...l, id: ctx.newId(), document_id: id })
+      ctx.publish(QuotationRevisedV1, { quotationId: id, previousId: old.id, revision: old.revision + 1, opportunityRef: old.source || null })
+      ctx.audit.resource(QUOTATION_RESOURCE, old.id, { status: { before: old.status, after: 'superseded' } })
+      ctx.audit.resource(QUOTATION_RESOURCE, id, { revision: { before: old.revision, after: old.revision + 1 } })
+      return quotationDetail(deps, ctx, id)
     },
   }
 
@@ -519,6 +585,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         payment_term_id: q.payment_term_id,
         incoterm: q.incoterm,
         sales_rep_user_id: q.sales_rep_user_id,
+        team_id: q.team_id,
         customer_po_no: '',
         customer_po_date: '',
         requested_date: '',
@@ -553,6 +620,7 @@ export function quotationCommandHandlers(deps: SalesDeps) {
           qty_returned: '0',
           qty_waived: '0',
           requested_date: '',
+          cost_snapshot: null,
         }
         await deps.t.orderLines.insert(row)
       }
@@ -587,24 +655,31 @@ export function quotationCommandHandlers(deps: SalesDeps) {
         throw new ValidationError('Yalnızca taslak teklif silinebilir; diğerlerini kaybedildi olarak kapatın.', [])
       await deps.t.quotationLines.delete({ document_id: q.id })
       await deps.t.quotations.delete({ id: q.id })
+      // Vazgeçilen revizyonun önceki sürümü yeniden geçerli teklif olur.
+      if (q.revised_from_id) {
+        await deps.t.quotations.update({ id: q.revised_from_id }, { status: 'sent', updated_at: ctx.now().toISOString() })
+        ctx.publish(QuotationRevisedV1, { quotationId: q.revised_from_id, previousId: q.id, revision: q.revision - 1, opportunityRef: q.source || null })
+        ctx.audit.resource(QUOTATION_RESOURCE, q.revised_from_id, { status: { before: 'superseded', after: 'sent' } })
+      }
       ctx.audit.resource(QUOTATION_RESOURCE, q.id, { number: { before: q.number } })
     },
   }
 
-  return [create, update, saveLines, send, won, lost, confirm, remove]
+  return [create, update, saveLines, send, revise, won, lost, confirm, remove]
 }
 
 /** Kayıtlı satırı yeniden hesaplama girdisine çevirir (başlık değişince). */
-export function lineInput(l: LineRow): SalesLineInput {
+export function lineInput(l: LineRow, customerChanged = false): SalesLineInput {
+  // Anlaşmadan gelen iskonto yeniden aranır; müşteri değişince iskontosuz satır da yeni müşterinin anlaşmasını alır.
+  const undiscounted = [l.discount1, l.discount2, l.discount3].every((d) => Number(d) === 0)
+  const search = l.type === 'product' && (l.agreement_codes !== '' || (customerChanged && undiscounted))
   return {
     type: l.type,
     ...(l.variant_id ? { variantId: l.variant_id } : {}),
     description: l.description,
     ...(l.type === 'product' ? { qty: l.qty, unitPrice: l.unit_price } : {}),
     ...(l.uom_code ? { uomCode: l.uom_code } : {}),
-    discount1: l.discount1,
-    discount2: l.discount2,
-    discount3: l.discount3,
+    ...(search ? {} : { discount1: l.discount1, discount2: l.discount2, discount3: l.discount3 }),
     ...(l.is_optional ? { isOptional: true } : {}),
   }
 }

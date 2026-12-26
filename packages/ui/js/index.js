@@ -35,6 +35,7 @@ import { registerPageBuilder } from './components/page_builder.js'
 import { registerLineRows } from './components/line_rows.js'
 import { registerHomeEditor } from './components/home_editor.js'
 import { registerPosTerminal } from './components/pos_terminal.js'
+import { registerScanInput } from './components/scan_input.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
 import { installBulkSelect } from './modules/bulk_select.js'
@@ -86,6 +87,7 @@ registerModuleBuilder(Alpine)
 registerPageBuilder(Alpine)
 registerLineRows(Alpine)
 registerPosTerminal(Alpine)
+registerScanInput(Alpine)
 registerHomeEditor(Alpine)
 
 registerLoadingStore(Alpine)

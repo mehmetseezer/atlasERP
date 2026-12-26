@@ -11,12 +11,16 @@ import {
   ConvertLead,
   DisqualifyLead,
   LeadMachine,
+  LeadIndustryOptions,
+  LeadCompanySizeOptions,
   ListSources,
   ListCampaigns,
   ListOpportunities,
   ListStages,
   ListLeadLinkChoices,
   GetLeadCustomFields,
+  GetLeadScore,
+  GetLeadScoring,
   PageLeads,
   type LeadDto,
   type LeadInput,
@@ -152,13 +156,14 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     outputs(ctx),
   ])
   const grid = pageRequest(ctx.query, FIELDS)
-  const page = await ctx.queries.ask(PageLeads, { grid })
+  const [page, { hotScore }] = await Promise.all([ctx.queries.ask(PageLeads, { grid }), ctx.queries.ask(GetLeadScoring, {})])
   return respond.view('crm::leads/index', {
     canCreate,
     reports,
     ...pageGrid(grid, page, FIELDS, (d) => ({
       id: d.id,
-      cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status)],
+      cells: [d.number, d.title, d.companyName, d.contactName, d.email, d.phone, statusLabel(d.status), d.score === null ? '' : String(d.score)],
+      hot: (LeadMachine.editable as readonly string[]).includes(d.status) && (d.score ?? 0) >= hotScore,
       tone: stateTone(LeadMachine, d.status),
     })),
     links: { create: ctx.url(`${PREFIX}.new`), show: (id: string) => ctx.url(`${PREFIX}.show`, { id }) },
@@ -171,6 +176,9 @@ interface Values {
   contactName: string
   email: string
   phone: string
+  industry: string
+  companySize: string
+  message: string
   taxNumber: string
   taxOfficeId: string
   sourceId: string
@@ -204,6 +212,8 @@ async function form(
       number: record ? record.number : '',
       values,
       options: {
+        industry: LeadIndustryOptions,
+        companySize: LeadCompanySizeOptions,
         taxOfficeId: withCurrent(baseTaxOfficeChoices, values.taxOfficeId),
         sourceId: withCurrent(sourceChoices, values.sourceId),
         campaignId: withCurrent(campaignChoices, values.campaignId),
@@ -215,6 +225,7 @@ async function form(
       editable: record ? canUpdate && open : canCreate,
       deletable: !!record && canDelete && record.status === LeadMachine.initial,
       ...flow,
+      score: record ? await ctx.queries.ask(GetLeadScore, { id: record.id }) : { ...(await ctx.queries.ask(GetLeadScoring, {})), hot: false, parts: [] },
       duplicates: record ? await leadDuplicates(ctx, record) : null,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
@@ -235,6 +246,9 @@ const valuesOf = (d: LeadDto): Values => ({
   contactName: d.contactName,
   email: d.email,
   phone: d.phone,
+  industry: d.industry ?? '',
+  companySize: d.companySize ?? '',
+  message: d.message,
   taxNumber: d.taxNumber,
   taxOfficeId: d.taxOfficeId ?? '',
   sourceId: d.sourceId ?? '',
@@ -254,6 +268,9 @@ const read = (ctx: HttpRequestContext): Values => ({
   contactName: str(ctx.body.contactName),
   email: str(ctx.body.email),
   phone: str(ctx.body.phone),
+  industry: str(ctx.body.industry),
+  companySize: str(ctx.body.companySize),
+  message: str(ctx.body.message),
   taxNumber: str(ctx.body.taxNumber),
   taxOfficeId: str(ctx.body.taxOfficeId),
   sourceId: str(ctx.body.sourceId),
@@ -278,6 +295,9 @@ const inputOf = (v: Values) =>
     contactName: v.contactName,
     email: v.email,
     phone: v.phone,
+    ...(v.industry ? { industry: v.industry } : {}),
+    ...(v.companySize ? { companySize: v.companySize } : {}),
+    message: v.message,
     taxNumber: v.taxNumber,
     ...(v.taxOfficeId ? { taxOfficeId: v.taxOfficeId } : {}),
     ...(v.sourceId ? { sourceId: v.sourceId } : {}),

@@ -1,7 +1,7 @@
 {
   "id": "stock",
   "name": "Stok yönetimi",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -88,6 +88,22 @@
       {
         "name": "stock_cost_closings",
         "scope": "company"
+      },
+      {
+        "name": "stock_reorder_rules",
+        "scope": "company"
+      },
+      {
+        "name": "stock_packages",
+        "scope": "company"
+      },
+      {
+        "name": "stock_package_lines",
+        "scope": "company"
+      },
+      {
+        "name": "stock_period_locks",
+        "scope": "company"
       }
     ]
   },
@@ -154,6 +170,11 @@
     "stock.settings.manage",
     "stock.count.read",
     "stock.count.create",
-    "stock.count.validate"
+    "stock.count.validate",
+    "stock.reorder-rule.read",
+    "stock.reorder-rule.create",
+    "stock.reorder-rule.update",
+    "stock.reorder-rule.delete",
+    "stock.reorder-rule.export"
   ]
 }

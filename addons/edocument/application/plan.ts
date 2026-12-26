@@ -3,7 +3,7 @@
  * önbellekten okunur; ağ çağrısı yapılmaz.
  */
 import { Money, ratio, type Ratio } from '@atlas/kernel'
-import type { DocumentKindDto } from '../contracts/index.ts'
+import type { InvoiceKindDto } from '../contracts/index.ts'
 import {
   DOCUMENT_NO,
   FOREIGN_VKN,
@@ -27,7 +27,7 @@ export type Plan =
   | { outcome: 'blocked'; issues: string[]; taxpayerToCheck: string }
   | {
       outcome: 'document'
-      kind: DocumentKindDto
+      kind: InvoiceKindDto
       profile: Profile
       invoiceType: UblInvoiceType
       receiver: UblParty
@@ -186,7 +186,7 @@ export async function documentContent(
   const customer = receiverParty(receiver)
   const data: UblInvoice = {
     profile: doc.profile,
-    type: doc.invoice_type,
+    type: doc.invoice_type as UblInvoiceType,
     number: doc.document_no,
     uuid: doc.uuid,
     issueDate: doc.issue_date,

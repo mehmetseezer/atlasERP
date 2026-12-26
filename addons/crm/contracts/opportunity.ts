@@ -28,6 +28,8 @@ export interface OpportunityDto {
   readonly status: OpportunityStatus
   /** Ürün toplamı */
   readonly amountTotal: string
+  /** Kazanıldığı ya da kaybedildiği gün (YYYY-AA-GG) */
+  readonly closedOn: string | null
   /** Ağırlıklı gelir: Beklenen gelir × Olasılık (%); biri boşsa null */
   readonly weightedRevenue: string | null
   readonly version: number

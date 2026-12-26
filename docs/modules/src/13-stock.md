@@ -96,6 +96,9 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Komut | `CreateDeliveryOrder(source, lines, warehouse, address, date)` | sales, pos, purchase (iade) kullanır; transfer `ready`/`waiting`. `kind: return_out` tedarikçiye iade emri açar, `fromQuarantine` malı karantinadan çıkarır (ADR-0039) |
 | Komut | `CreateReceiptOrder(source, lines, warehouse, date)` | purchase, sales (iade) kullanır |
 | Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
+| Komut | `PickTransfer(id, lines?)`, `UndoPick(id)`, `AddPackage(transferId, lines?, weight?)`, `RemovePackage(id)` | Adımlı sevk (ADR-0043) |
+| Komut | `UpdateTransport(id, …)` | Taşıyıcı, araç ve sürücü; tamamlanmış çıkışta da değişir, e-İrsaliye bu bilgiyle düzenlenir |
+| Sorgu | `GetWarehouseWork(warehouseId?)` | Toplanacak, paketlenecek, sevk edilecek ve yerleştirilecek işler |
 | Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
 | Komut | `ConsumeMaterials(workOrder, lines)`, `ReceiveProduction(workOrder, lines)` | manufacturing |
 | Komut | `ShipToSubcontractor(source, reservedFor, partner, lines)`, `ReturnFromSubcontractor(source, lines)`, `RequestSubcontractService(source, serviceVariant, qty, qtyReceived)` | manufacturing; fason (ADR-0020). `ConsumeMaterials` fasoncu verilince onun lokasyonundan düşer |
@@ -161,3 +164,14 @@ Depo, lokasyon, transfer emri, lot.
 - **MVP:** Depo, lokasyon, tek adımlı kabul/sevk/transfer, hareket, quants, rezervasyon, lot/seri, ortalama maliyet, sayım, stok raporları, satış/satın alma komutları ve olayları.
 - **v1.1:** İki/üç adımlı akış, FIFO, FEFO, yeniden sipariş kuralları, fatura fiyat farkı dağıtımı, dönem kilidi, mobil sayım.
 - **Sonra:** Dalga toplama, konsinye, el terminali uygulaması, standart maliyet (manufacturing ile).
+
+## Uygulama durumu
+
+MVP ve v1.1 kapsamı tamamdır. Kitapçıktan ayrılan ya da sonraya kalan noktalar:
+
+- **Adım sayısı depodadır** ve emir açılırken emre yazılır; ayar sonradan değişse de süren emrin akışı değişmez. İki adımda toplama ve sevk, üç adımda araya paketleme girer. Kabulde ikinci adım yerleştirme, üçüncü adım araya giren kontroldür (ADR-0043).
+- **Barkod okutma zorunluyken** okutulmayan satır doğrulanmaz.
+- **Dönem kilidi** (`stock_period_locks`) maliyet kapanışından ayrıdır: yalnızca bitmiş ay kilitlenir ve yalnızca son kilit açılabilir.
+- **Mobil sayım** beklenen miktarı göstermez; raf ve ürün okutulur.
+- **Yeniden sipariş kuralı** izinleri `stock.reorder-rule.*` kayıt izinleridir. Üretim rotalı öneri manufacturing modülünde iş emrine döner.
+- **Sonraya kalanlar:** dalga toplama, konsinye, el terminali uygulaması.

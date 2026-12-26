@@ -2,7 +2,7 @@
 @let(err = (k) => failure && failure.fields[k])
 @let(v = values)
 @let(locked = !canEdit)
-@let(steps = [{ value: '1', label: 'Tek adım' }, { value: '2', label: 'İki adım (sonraki sürüm)', disabled: true }, { value: '3', label: 'Üç adım (sonraki sürüm)', disabled: true }])
+@let(steps = { receipt: [{ value: '1', label: 'Tek adım: doğrudan rafa' }, { value: '2', label: 'İki adım: kabul, yerleştirme' }, { value: '3', label: 'Üç adım: kabul, kontrol, yerleştirme' }], delivery: [{ value: '1', label: 'Tek adım: doğrudan sevk' }, { value: '2', label: 'İki adım: topla, sevk et' }, { value: '3', label: 'Üç adım: topla, paketle, sevk et' }] })
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Stok ayarları', active: true }],
@@ -29,12 +29,12 @@
     @component('ui::components/accordion', { title: 'Akış ve rezervasyon', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Yeni depo varsayılanı' })
-          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: v.receiptSteps, options: steps, disabled: locked, error: err('receiptSteps') })
-          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: v.deliverySteps, options: steps, disabled: locked, error: err('deliverySteps') })
+          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: v.receiptSteps, options: steps.receipt, disabled: locked, error: err('receiptSteps') })
+          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: v.deliverySteps, options: steps.delivery, disabled: locked, error: err('deliverySteps') })
         @end
         @component('ui::components/field_group', { title: 'Rezervasyon ve okutma' })
           @!component('ui::components/select', { name: 'autoReserve', label: 'Otomatik rezervasyon', value: v.autoReserve, options: [{ value: 'on_confirm', label: 'Sipariş onayında' }, { value: 'on_delivery', label: 'Sevk emri oluşunca' }, { value: 'manual', label: 'Elle' }], disabled: locked, error: err('autoReserve') })
-          @!component('ui::components/switch', { name: 'barcodeRequired', value: 'true', checked: !!v.barcodeRequired, label: 'Transferde barkod okutma zorunlu', disabled: locked })
+          @!component('ui::components/switch', { name: 'barcodeRequired', value: 'true', checked: !!v.barcodeRequired, label: 'Transferde barkod okutma zorunlu', disabled: locked, description: 'Açıkken toplama, kabul ve sevkte her satırın ürün barkodu okutulmadan doğrulama yapılmaz.' })
           @!component('ui::components/switch', { name: 'countFreeze', value: 'true', checked: !!v.countFreeze, label: 'Yeni sayımda hareketleri dondur (varsayılan)', disabled: locked })
         @end
       </div>

@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "name": "employee-document",
+  "plural": "employee-documents",
+  "label": "Personel belgesi",
+  "pluralLabel": "Personel belgeleri",
+  "icon": "ti ti-files",
+  "menu": "Zimmet ve belge",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Kayıt no",
+      "pattern": "BLG-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "typeId",
+      "type": "relation",
+      "required": true,
+      "label": "Belge türü",
+      "target": "document-type"
+    },
+    {
+      "name": "documentNo",
+      "type": "text",
+      "label": "Belge no"
+    },
+    {
+      "name": "issuedOn",
+      "type": "date",
+      "required": true,
+      "label": "Belge tarihi",
+      "default": "today"
+    },
+    {
+      "name": "validUntil",
+      "type": "date",
+      "label": "Geçerlilik bitişi",
+      "help": "Boş bırakılırsa belge türünün süresinden hesaplanır"
+    },
+    {
+      "name": "responsibleUserId",
+      "type": "relation",
+      "label": "Takip eden",
+      "default": "me",
+      "target": "base.user",
+      "help": "Süre dolmadan 30 gün önce bu kişiye haber verilir"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "Belgeler"
+    }
+  ],
+  "export": true,
+  "reminders": [
+    {
+      "id": "expiring",
+      "date": "validUntil",
+      "to": [
+        "responsibleUserId"
+      ],
+      "title": "Personel belgesinin süresi 30 gün sonra doluyor",
+      "days": 30
+    },
+    {
+      "id": "expired",
+      "date": "validUntil",
+      "to": [
+        "responsibleUserId"
+      ],
+      "title": "Personel belgesinin süresi doldu",
+      "days": -1
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "responsibleUserId"
+  },
+  "customFields": true,
+  "list": {
+    "columns": [
+      "number",
+      "employeeId",
+      "typeId",
+      "documentNo",
+      "issuedOn",
+      "validUntil"
+    ],
+    "sort": {
+      "field": "issuedOn",
+      "desc": true
+    }
+  }
+}

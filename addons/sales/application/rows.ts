@@ -1,5 +1,10 @@
 import type { ScopedTable } from '@atlas/sdk'
 import type { LineType, OrderStatus, QuotationStatus } from '../domain/sales.ts'
+import type { TeamRow } from './team.ts'
+import type { TeamLineRow } from './team-line.ts'
+import type { TargetRow } from './target.ts'
+import type { TargetLineRow } from './target-line.ts'
+import type { DiscountAgreementRow } from './discount-agreement.ts'
 
 type InvoicePolicy = 'ordered' | 'delivered'
 
@@ -19,6 +24,8 @@ export type HeaderRow = {
   payment_term_id: string | null
   incoterm: string | null
   sales_rep_user_id: string | null
+  /** Temsilcinin belge kaydedilirkenki satış ekibi */
+  team_id: string | null
   subtotal: string
   discount_total: string
   tax_total: string
@@ -34,6 +41,8 @@ export type HeaderRow = {
 
 export type QuotationRow = HeaderRow & {
   revision: number
+  /** Bir önceki revizyon */
+  revised_from_id: string | null
   status: QuotationStatus
   valid_until: string
   lost_reason_id: string | null
@@ -93,6 +102,8 @@ export type LineRow = {
   line_withholding: string
   line_total: string
   is_optional: number
+  /** İskontonun geldiği anlaşma kodları (virgülle); elle girilen iskontoda boş */
+  agreement_codes: string
 }
 
 export type OrderLineRow = LineRow & {
@@ -102,6 +113,8 @@ export type OrderLineRow = LineRow & {
   /** İade edilip iade faturası kesilmemiş miktar (faturalanmaz) */
   qty_waived: string
   requested_date: string
+  /** Onay anındaki toplam maliyet (yerel para birimi); bilinmiyorsa null */
+  cost_snapshot: string | null
 }
 
 export type CustomerTermsRow = {
@@ -218,5 +231,10 @@ export interface SalesTables {
   readonly returnReasons: ScopedTable<ReturnReasonRow>
   readonly returns: ScopedTable<ReturnRow>
   readonly returnLines: ScopedTable<ReturnLineRow>
+  teams: ScopedTable<TeamRow>
+  teamLines: ScopedTable<TeamLineRow>
+  targets: ScopedTable<TargetRow>
+  targetLines: ScopedTable<TargetLineRow>
+  discountAgreements: ScopedTable<DiscountAgreementRow>
   // atlas:table-types
 }

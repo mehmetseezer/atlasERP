@@ -1,0 +1,81 @@
+{{-- Müşteri ilişkileri · Raporlar · Aylık satış tahmini --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }, ...(links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', 'download': '' } }] : [])] }]
+  })
+  @!component('ui::components/page_header', { title: 'Satış tahmini', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Raporlar' }, { label: 'Satış tahmini' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/select', { name: 'from', label: 'İlk ay', value: values.from, options: options.from })
+          @!component('ui::components/select', { name: 'months', label: 'Süre', value: values.months, options: options.months })
+        @end
+        @component('ui::components/field_group', { title: 'Gruplama' })
+          @!component('ui::components/select', { name: 'group', label: 'Kırılım', value: values.group, options: options.groups })
+          <p class="ax-muted" style="margin: 0">Tahmin, kazanılan fırsatlar ile açık fırsatların olasılıkla çarpılmış gelirinin toplamıdır. Tutarlar TRY'dir.</p>
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(left.overdue || left.undated || left.incomplete)
+    @component('ui::components/alert', { variant: 'warning', title: 'Tahmine girmeyen açık fırsatlar var' })
+      <ul style="margin: 4px 0 0; padding-left: 18px">
+        @if(left.overdue)
+          <li>{{ left.overdue }} fırsatın beklenen kapanışı dönemden önce kalmış.</li>
+        @end
+        @if(left.undated)
+          <li>{{ left.undated }} fırsatın beklenen kapanış tarihi yok.</li>
+        @end
+        @if(left.incomplete)
+          <li>{{ left.incomplete }} fırsatın geliri ya da olasılığı boş.</li>
+        @end
+      </ul>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @!component('ui::components/chart', chart)
+  <div style="height: 12px"></div>
+  @let(tables = [{ head: 'Ay', rows: [...monthRows, { label: 'Toplam', ...total, strong: true }] }, ...(groupLabel ? [{ head: groupLabel, rows: groupRows }] : [])])
+  @each(t in tables)
+    @if(t.rows.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">{{ t.head }}</th>
+          <th scope="col" class="ax-num">Açık fırsat</th>
+          <th scope="col" class="ax-num">Beklenen gelir</th>
+          <th scope="col" class="ax-num">Ağırlıklı</th>
+          <th scope="col" class="ax-num">Kazanılan</th>
+          <th scope="col" class="ax-num">Tahmin</th>
+          @if(targeted)
+            <th scope="col" class="ax-num">Hedef</th>
+            <th scope="col" class="ax-num">Karşılama</th>
+          @end
+        @end
+        @each(r in t.rows)
+          <tr style="{{ r.strong ? 'font-weight: 600' : '' }}">
+            <td>{{ r.label }}</td>
+            <td class="ax-num">{{ r.count }}</td>
+            <td class="ax-num">{{ r.pipeline }}</td>
+            <td class="ax-num">{{ r.weighted }}</td>
+            <td class="ax-num">{{ r.won }}</td>
+            <td class="ax-num">{{ r.forecast }}</td>
+            @if(targeted)
+              <td class="ax-num">{{ r.target }}</td>
+              <td class="ax-num">
+                @if(r.reach)
+                  @!component('ui::components/badge', { text: r.reach, variant: r.reached ? 'success' : 'neutral' })
+                @else
+                  –
+                @end
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+      <div style="height: 12px"></div>
+    @end
+  @end
+@end

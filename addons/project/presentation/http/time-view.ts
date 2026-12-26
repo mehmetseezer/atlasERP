@@ -4,7 +4,7 @@ import type { HttpRequestContext } from '@atlas/sdk'
 import { ListProjects, ListTasks, ListTimesheetLinkChoices } from '../../contracts/index.ts'
 
 export const dmy = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '')
-export const hourText = (v: string | null) => (v === null || v === '' ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 4 }))
+export const hourText = (v: string | null, digits = 4) => (v === null || v === '' ? '' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: digits }))
 export const moneyText = (v: string | null, currency: string) =>
   v === null ? '' : `${Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
 

@@ -42,6 +42,36 @@
       "required": true,
       "label": "Bütçe uyarısı (yüzde)",
       "default": "80"
+    },
+    {
+      "name": "linkRule",
+      "type": "select",
+      "required": true,
+      "label": "Öncül görev bitmeden ardılı başlatılırsa",
+      "default": "block",
+      "options": [
+        {
+          "value": "block",
+          "label": "Engelle"
+        },
+        {
+          "value": "warn",
+          "label": "Haber ver, engelleme"
+        }
+      ]
+    },
+    {
+      "name": "weeklyHours",
+      "type": "int",
+      "required": true,
+      "label": "Kişi başına haftalık çalışma (saat)",
+      "default": "45"
+    },
+    {
+      "name": "projectFromOrder",
+      "type": "bool",
+      "label": "Hizmet satırı olan satış siparişinden proje aç",
+      "default": "false"
     }
   ]
 }

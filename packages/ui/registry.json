@@ -2002,6 +2002,21 @@
       ],
       "note": "Topbar, sidebar, workspace tabs, mobil dock ve global overlay partial'larını birleştiren uygulama kabuğu"
     },
+    "guest-layout": {
+      "partial": "ui::components/guest_layout",
+      "file": "views/components/guest_layout.edge",
+      "label": "Public page layout",
+      "icon": "ti ti-world",
+      "category": "shell",
+      "builder": false,
+      "slots": ["main"],
+      "props": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "note": "Dışarıya açık bağlantı sayfalarının kabuğu (ADR-0042): menü, oturum ve betik yok"
+    },
     "field.root": {
       "partial": "ui::components/field/root",
       "file": "views/components/field/root.edge",

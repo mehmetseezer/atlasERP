@@ -1,6 +1,6 @@
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
 import type { ScopedTable } from '@atlas/sdk'
-import type { ContentRow, DocumentRow, ProviderRow, RetailSaleRow, SeriesRow, SettingsRow, StatusLogRow, TaxpayerRow } from './rows.ts'
+import type { ContentRow, DocumentRow, InboxContentRow, InboxRow, ItemMatchRow, ProviderRow, RetailSaleRow, SeriesRow, SettingsRow, StatusLogRow, TaxpayerRow } from './rows.ts'
 // atlas:row-imports
 
 export interface EDocumentTables {
@@ -12,5 +12,8 @@ export interface EDocumentTables {
   taxpayers: ScopedTable<TaxpayerRow>
   providers: ScopedTable<ProviderRow>
   settings: ScopedTable<SettingsRow>
+  inbox: ScopedTable<InboxRow>
+  inboxContents: ScopedTable<InboxContentRow>
+  itemMatches: ScopedTable<ItemMatchRow>
   // atlas:table-types
 }
