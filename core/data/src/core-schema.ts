@@ -456,6 +456,18 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
     id: '0025_core_files_owner',
     sql: `ALTER TABLE core_files ADD COLUMN owner TEXT;`,
   },
+  {
+    // Parola sıfırlama bağlantısı (ADR-0057): kullanıcı başına bir tane, yalnızca özeti saklanır.
+    id: '0026_core_password_resets',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_password_resets (
+        user_id TEXT PRIMARY KEY NOT NULL,
+        token_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS core_password_resets_token_uq ON core_password_resets (token_hash);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -479,6 +491,7 @@ export const CORE_TABLES = [
   'core_schedule_locks',
   'core_secrets',
   'core_credentials',
+  'core_password_resets',
   'core_parameters',
   'core_notifications',
   'core_notification_prefs',

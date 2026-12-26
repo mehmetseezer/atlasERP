@@ -1874,12 +1874,17 @@ a.ax-kpi:hover,
 }
 
 /* ── Sayfa başlığı ─────────────────────────────────────── */
+/* İşlem bölmesi ve kayıt bandı gibi karttır: yazı doğrudan zeminde kalmaz. Açılır menüler taşar, overflow kısıtlanmaz. */
 .ax-page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 12px 16px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  padding: 10px 16px 12px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-page-header__back {
   align-self: center;

@@ -4,13 +4,20 @@
  * içinde READY olduktan sonra dinlemeye başlanır. SIGTERM: yeni istek alma →
  * HTTP drain → modül shutdown (ters topolojik) → DB kapat (PDF 3.3).
  *
- * Doğrudan çalıştırılınca gözetmen olur ve sunucuyu alt süreçte açar (bin/supervise.ts).
+ * Doğrudan çalıştırılınca gözetmen olur ve sunucuyu alt süreçte açar (bin/supervise.ts). ATLAS_EMBEDDED_WORKER tanımlı
+ * değilse olay, iş ve zamanlama işçileri ikinci bir alt süreçte (bin/worker.ts) çalışır: ağır iş web isteklerini bekletmez.
  */
 import { fileURLToPath } from 'node:url'
-import { isSupervised, stopWithSupervisor, supervise } from './supervise.ts'
+import { loadEnv } from '../start/load_env.ts'
+import { READY_MESSAGE, isSupervised, stopWithSupervisor, supervise } from './supervise.ts'
 
 if (isSupervised()) await serve()
-else supervise(fileURLToPath(import.meta.url))
+else {
+  await loadEnv()
+  const separate = !process.env.ATLAS_EMBEDDED_WORKER
+  if (separate) process.env.ATLAS_EMBEDDED_WORKER = 'false'
+  supervise(fileURLToPath(import.meta.url), separate ? { companion: fileURLToPath(new URL('./worker.ts', import.meta.url)) } : {})
+}
 
 async function serve() {
   const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
@@ -38,6 +45,7 @@ async function serve() {
     })
     .httpServer()
     .start()
+    .then(() => process.send?.(READY_MESSAGE))
     .catch((error) => {
       process.exitCode = 1
       void prettyPrintError(error)

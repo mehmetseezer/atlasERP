@@ -217,7 +217,11 @@ a.ax-apane__tab:hover::after {
 }
 /* `~`: araya gizli form giren sayfalarda da boşluk kalır. */
 .ax-apane ~ .ax-page-header {
-  margin-top: 14px;
+  margin-top: 12px;
+}
+/* Kayıt bandıyla ortak formlarda boşluğu zaten aradaki boş satır verir. */
+.ax-apane ~ div:not([class]) + .ax-page-header {
+  margin-top: 0;
 }
 /* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
 .ax-apane ~ * section[id] {
@@ -293,6 +297,78 @@ a.ax-apane__tab:hover::after {
   top: calc(100% + 4px);
   left: 10px;
   z-index: 30;
+}
+
+/* Liste araçları (grafik, sütunlar) D365'teki gibi başlık satırının sağ ucundadır. */
+.ax-page-header__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.ax-page-header__tools .ax-viewsel {
+  padding-left: 0;
+  border-left: 0;
+}
+.ax-page-header__tools .ax-menu {
+  right: 0;
+  left: auto;
+}
+
+/* ── Liste kartı ────────────────────────────────────────────
+   D365 liste sayfası: görünüm adı, araçlar ve tablo tek karttır. Başlığın hemen ardından liste gelirse ikisi
+   birleşir; araya ileti, süzgeç formu ya da grafik girerse başlık kendi kartında kalır. */
+.ax-page-header:has(+ :is(.ax-grid, .ax-empty, .ax-workarea--list)) {
+  position: relative;
+  /* Menüler sabit tablo başlığının (5) üstünde, işlem bölmesinin (20) altında */
+  z-index: 10;
+  margin-bottom: 0;
+  border-radius: var(--ax-r-lg) var(--ax-r-lg) 0 0;
+  box-shadow: none;
+}
+/* Gölge yalnızca üstte ve yanlarda: iki parçanın birleştiği yerde çizgi oluşmaz. */
+.ax-page-header:has(+ :is(.ax-grid, .ax-empty, .ax-workarea--list))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--ax-card-shadow);
+  clip-path: inset(-12px -12px 0);
+  pointer-events: none;
+}
+/* Modülün adı kenar menüde yazar; liste kartında yinelenmez. */
+.ax-page-header:has(+ :is(.ax-grid, .ax-empty, .ax-workarea--list)) .ax-breadcrumb:not(:has([aria-current])) {
+  display: none;
+}
+.ax-content > .ax-page-header + :is(.ax-grid, .ax-empty, .ax-workarea--list) {
+  background: var(--ax-surface);
+  border-radius: 0 0 var(--ax-r-lg) var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-page-header + .ax-workarea--list {
+  align-items: stretch;
+  gap: 0;
+}
+.ax-page-header + .ax-workarea--list > .ax-workarea__main {
+  align-content: start;
+}
+.ax-page-header + .ax-workarea--list > .ax-workarea__main > :is(.ax-grid, .ax-empty),
+.ax-page-header + .ax-workarea--list > .ax-workarea__main > div > .ax-chart,
+.ax-page-header + .ax-workarea--list .ax-factbox {
+  background: none;
+  border-radius: 0 0 var(--ax-r-lg) var(--ax-r-lg);
+  box-shadow: none;
+}
+.ax-page-header + .ax-workarea--list > .ax-factpane {
+  position: static;
+  border-left: 1px solid var(--ax-border);
+}
+@media (max-width: 1279px) {
+  .ax-page-header + .ax-workarea--list > .ax-factpane {
+    border-left: 0;
+    border-top: 1px solid var(--ax-border);
+  }
 }
 
 /* ── Filtre çipleri ─────────────────────────────────────── */

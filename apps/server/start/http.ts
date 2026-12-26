@@ -2,7 +2,7 @@
  * HTTP middleware zinciri — PDF 8.4 istek güvenlik hattının HTTP tarafı.
  * Sıra sabittir:
  *
- *   1 TLS/Proxy        reverse proxy (dağıtım); trustProxy kapalı (config/app.ts)
+ *   1 TLS/Proxy        reverse proxy (dağıtım); yalnızca TRUST_PROXY adreslerine güvenilir (config/app.ts)
  *   2 Başlık + CORS    security_headers + shield (CSP/HSTS/frame/nosniff) + cors
  *   3 Limitler         rate_limit (429) → bodyparser limiti (413); giriş uçlarında
  *                      ek olarak middleware.authThrottle (sıkı IP sınırı + hesap/IP kademeli kilit)

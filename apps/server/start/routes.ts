@@ -7,6 +7,7 @@
  *   GET  /addon-assets/:module/icon.svg   modülün ikonu (addons/<modül>/icon.svg; durağan görsel)
  *   GET  /addon-assets/:module/pages/:file   tasarlanan sayfanın CSS ve JS dosyası (oturum ister)
  *   POST /login    e-posta + parola ile oturum açar (deneme sınırlamalı)
+ *   GET, POST /password/forgot, /password/reset/:token   parola sıfırlama (deneme sınırlamalı; http/password_routes.ts)
  *   POST /logout   oturumu kapatır (CSRF korumalı)
  *   POST /company/switch   oturumdaki şirketi değiştirir (üyelik doğrulanır)
  *   POST /_dev/login   yalnızca ATLAS_DEV_LOGIN=true iken (geliştirme)
@@ -21,6 +22,8 @@
  *   /home/*                                    ana sayfayı düzenleme (http/home_routes.ts)
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
+ *   /system/backups                            yedekleme ayarları (base.backup.manage; http/backup_routes.ts)
+ *   /account/password                          parola değiştirme (ADR-0057)
  *   /account/api-tokens                        API anahtarları (PDF 8.5)
  *
  * Yalnızca Bearer token ile çalışan uçlar (oturum çerezi kullanılmaz):
@@ -41,10 +44,12 @@ import { registerNotificationRoutes } from '../http/notification_routes.ts'
 import { registerListViewRoutes } from '../http/list_views.ts'
 import { registerRecordRoutes } from '../http/record_routes.ts'
 import { registerApiTokenRoutes } from '../http/api_token_routes.ts'
+import { registerBackupRoutes } from '../http/backup_routes.ts'
+import { registerPasswordRoutes } from '../http/password_routes.ts'
 import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
 import { DEV_USER_ID } from '../http/dev_login.ts'
-import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
+import { SESSION_COMPANY_KEY, SESSION_MUST_CHANGE_KEY } from '../http/middleware/request_context_middleware.ts'
 
 const atlas = atlasApplication()
 
@@ -84,6 +89,7 @@ if (atlas.config.devLogin) {
       session.regenerate()
       session.put(SESSION_USER_KEY, DEV_USER_ID)
       session.forget(SESSION_COMPANY_KEY)
+      session.forget(SESSION_MUST_CHANGE_KEY)
       return response.redirect().status(303).toPath('/')
     })
     .use(middleware.authThrottle())
@@ -123,6 +129,8 @@ router
     session.regenerate()
     session.put(SESSION_USER_KEY, user.id)
     session.forget(SESSION_COMPANY_KEY)
+    if (verified.mustChange) session.put(SESSION_MUST_CHANGE_KEY, true)
+    else session.forget(SESSION_MUST_CHANGE_KEY)
     await atlas.context.run(
       { correlationId: request.id() ?? 'login', principal: userPrincipal(user.id, { authMethod: 'session' }) },
       () => audit.record({ action: 'auth.login', outcome: 'success', resourceType: 'user', resourceId: user.id })
@@ -160,6 +168,8 @@ registerHomeRoutes()
 registerNotificationRoutes()
 registerRecordRoutes()
 registerListViewRoutes()
+registerPasswordRoutes()
+registerBackupRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()
 // @atlas/cli yalnızca geliştirme bağımlılığıdır; kapalıyken hiç yüklenmez.

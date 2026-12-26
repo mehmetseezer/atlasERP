@@ -16,6 +16,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @atlas/server",
+    "env:key": "node apps/server/bin/env-key.ts",
     "build:assets": "npm run build:assets -w @atlas/server",
     "atlas": "node packages/cli/bin/atlas.ts",
     "typecheck": "tsc -p tsconfig.json",

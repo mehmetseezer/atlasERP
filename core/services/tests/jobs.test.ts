@@ -139,6 +139,26 @@ describe('JobQueue ve JobWorker', () => {
     clock.advance(8 * 24 * 60 * MIN)
     expect(await queue.purge(new Date(clock.now().getTime() - 7 * 24 * 60 * MIN))).toBe(1)
   })
+
+  it('drain arka plan turunun aldığı işi de bekler', async () => {
+    const Slow = defineJob<void>('mail.slow')
+    let finished = false
+    const started = Promise.withResolvers<void>()
+    queue.register('mail', {
+      job: Slow,
+      handle: async () => {
+        started.resolve()
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        finished = true
+      },
+    })
+    worker.start()
+    await as('c1', () => queue.enqueue(Slow, undefined))
+    await started.promise
+    await worker.drain()
+    expect(finished).toBe(true)
+    expect(await queue.status()).toMatchObject({ done: 1, processing: 0 })
+  })
 })
 
 describe('Scheduler', () => {

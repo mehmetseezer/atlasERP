@@ -41,6 +41,7 @@ describe('SqliteDatabaseManager', () => {
       'core_notifications',
       'core_outbox',
       'core_parameters',
+      'core_password_resets',
       'core_public_links',
       'core_saved_views',
       'core_schedule_locks',

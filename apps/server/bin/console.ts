@@ -30,8 +30,8 @@
  *   node apps/server/bin/console.ts token:list [<e-posta>]   (değerleri göstermeden)
  *   node apps/server/bin/console.ts token:revoke <token-id>
  *   node apps/server/bin/console.ts ops:health        (ayrıntılı sağlık + metrikler)
- *   node apps/server/bin/console.ts db:backup         (yedek dizinine anlık yedek)
- *   node apps/server/bin/console.ts db:restore <yedek-dosyası>   (uygulama durmuşken; önce güvenlik yedeği alır)
+ *   node apps/server/bin/console.ts db:backup         (veritabanı ve yüklenen dosyaların tam yedeği)
+ *   node apps/server/bin/console.ts db:restore <yedek>   (yedek dizini ya da .db; uygulama durmuşken, önce güvenlik yedeği alır)
  *
  * Gizli değerler terminalde gizli girilir (parolalar iki kez sorulur); borudan da verilebilir:
  *   echo <değer> | node apps/server/bin/console.ts secret:set <ad>
@@ -41,9 +41,8 @@
 import { SYSTEM_PRINCIPAL, describeError } from '@atlas/kernel'
 import { MessagingTokens } from '@atlas/core-messaging'
 import { SecurityTokens, generateFieldKey } from '@atlas/core-security'
-import { ServicesTokens } from '@atlas/core-services'
-import { restoreDatabase } from '@atlas/core-data'
-import { basename, join, resolve } from 'node:path'
+import { ServicesTokens, restoreBackup } from '@atlas/core-services'
+import { resolve } from 'node:path'
 import { createApplication } from '../start/kernel.ts'
 import { loadEnv } from '../start/load_env.ts'
 import { readSecret } from './secret-input.ts'
@@ -55,14 +54,16 @@ let app = createApplication({ profile: 'console' })
 // Geri yükleme veritabanı açılmadan yapılır: kernel boot edilmez.
 if (command === 'db:restore') {
   try {
-    if (!id) throw new Error('db:restore bir yedek dosyası bekler')
-    const result = restoreDatabase({
-      backupFile: resolve(id),
+    if (!id) throw new Error('db:restore bir yedek dizini ya da dosyası bekler')
+    const result = restoreBackup({
+      source: resolve(id),
+      storageDir: app.paths.storage,
       targetFile: app.paths.database,
       safetyBackupDir: app.paths.backups,
       now: app.context.now(),
     })
     console.log(`geri yüklendi: ${result.restoredFrom} → ${app.paths.database}`)
+    if (result.files) console.log(`geri yüklenen dosya: ${result.files}`)
     if (result.safetyBackup) console.log(`önceki veritabanının yedeği: ${result.safetyBackup}`)
   } catch (error) {
     console.error(`hata: ${error instanceof Error ? error.message : String(error)}`)
@@ -163,10 +164,12 @@ try {
       break
     }
     case 'db:backup': {
-      const db = app.database()
-      const stamp = app.context.now().toISOString().replace(/[:.]/g, '-')
-      const target = await db.backup(join(app.paths.backups, `${basename(db.filename, '.db')}-manual-${stamp}.db`))
-      console.log(`yedek: ${target}`)
+      const backup = await app.container.resolve(ServicesTokens.Backups).create('manual')
+      console.log(`yedek: ${backup.path} (${backup.files} dosya)`)
+      if (backup.missing.length) {
+        console.error(`depoda bulunamayan dosyalar: ${backup.missing.join(', ')}`)
+        process.exitCode = 1
+      }
       break
     }
     case 'outbox:purge': {
