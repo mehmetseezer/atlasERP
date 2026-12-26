@@ -1,0 +1,56 @@
+{
+  "module": "Şirket araçlarını, sürücülerini, yakıt ve servis giderlerini, muayene ve sigorta gibi yasal tarihleri izler.",
+  "pages": {
+    "vehicles.index": {
+      "text": "Şirketin araçları. Kartı açınca aracın sürücüsünü, kilometresini ve giderlerini görürsünüz."
+    },
+    "drivers.index": {
+      "text": "Araç kullanan kişiler ve ehliyet bilgileri."
+    },
+    "assignments.index": {
+      "text": "Hangi aracın hangi tarihte kimde olduğunu gösterir."
+    },
+    "odometer-logs.index": {
+      "text": "Araçların kilometre okumaları."
+    },
+    "fuel-logs.index": {
+      "text": "Yakıt alımları ve tüketim."
+    },
+    "reports.index": {
+      "text": "Filonun gider ve kullanım raporları."
+    },
+    "fuel-logs.report-summary": {
+      "text": "Yakıt giderini araç ve döneme göre özetler."
+    },
+    "card-lines.index": {
+      "text": "Yakıt kartı firmasının ekstresi. Satırları yakıt kayıtlarıyla karşılaştırırsınız."
+    },
+    "compliances.index": {
+      "text": "Muayene, trafik sigortası ve kasko gibi süresi dolan işler."
+    },
+    "compliances.calendar": {
+      "text": "Yasal takip tarihlerini takvimde gösterir."
+    },
+    "services.index": {
+      "text": "Bakım ve onarım kayıtları."
+    },
+    "services.report-summary": {
+      "text": "Servis giderini araç ve türe göre özetler."
+    },
+    "incidents.index": {
+      "text": "Kaza, hasar ve trafik cezaları."
+    },
+    "incidents.report-summary": {
+      "text": "Hasar ve cezaların özeti."
+    },
+    "vehicle-models.index": {
+      "text": "Araç kartında seçilen marka ve modeller."
+    },
+    "service-types.index": {
+      "text": "Periyodik bakım ve lastik gibi servis türleri."
+    },
+    "settings.show": {
+      "text": "Filo modülünün genel tercihleri."
+    }
+  }
+}

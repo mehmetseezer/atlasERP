@@ -1,0 +1,83 @@
+{
+  "module": "Depolardaki malın giriş, çıkış, sayım ve değerini izler. Satış, satın alma ve üretim hareketleri buraya düşer.",
+  "pages": {
+    "work.index": {
+      "text": "Depo personelinin yapacağı toplama, yerleştirme ve sevk işleri."
+    },
+    "receipts.index": {
+      "text": "Tedarikçiden gelen malın depoya alınması."
+    },
+    "deliveries.index": {
+      "text": "Müşteriye çıkan mal. Doğrulanan sevkiyat stoktan düşer."
+    },
+    "internal.index": {
+      "text": "Depolar ve lokasyonlar arası taşımalar."
+    },
+    "returns.index": {
+      "text": "Müşteriden gelen ve tedarikçiye giden iadeler."
+    },
+    "production.index": {
+      "text": "Üretime verilen malzeme ve üretimden gelen ürünler."
+    },
+    "transfers.show": {
+      "text": "Belgenin ürünleri ve miktarları burada. Doğrulayınca stok değişir."
+    },
+    "quants.index": {
+      "text": "Hangi üründen hangi lokasyonda ne kadar olduğu."
+    },
+    "lots.index": {
+      "text": "Lot ve seri numaraları ile son kullanma tarihleri."
+    },
+    "moves.index": {
+      "text": "Stoku değiştiren bütün hareketlerin geçmişi."
+    },
+    "counts.index": {
+      "text": "Stok sayımları. Onaylanan sayım farkı stoka işlenir."
+    },
+    "valuations.index": {
+      "text": "Stokun maliyet hareketleri ve değeri."
+    },
+    "cost-closings.index": {
+      "text": "Dönemin birim maliyetlerini hesaplayıp kesinleştirirsiniz."
+    },
+    "period-locks.index": {
+      "text": "Geçmiş dönemlere stok hareketi girilmesini engelleyen kilitler."
+    },
+    "reports.inventory": {
+      "text": "Eldeki stokun miktarı ve değeri."
+    },
+    "reports.expiry": {
+      "text": "Son kullanma tarihi yaklaşan ve geçen lotlar."
+    },
+    "reports.count-differences": {
+      "text": "Sayımlarda çıkan eksik ve fazlalar."
+    },
+    "reports.aging": {
+      "text": "Stokun depoda ne kadar süredir beklediği."
+    },
+    "reports.abc": {
+      "text": "Ürünleri değer ağırlığına göre A, B ve C sınıflarına ayırır."
+    },
+    "reports.turnover": {
+      "text": "Stokun dönem içinde kaç kez yenilendiği."
+    },
+    "reports.dead-stock": {
+      "text": "Uzun süredir hareket görmeyen ürünler."
+    },
+    "replenishment.index": {
+      "text": "Azalan ürünler için ikmal önerileri."
+    },
+    "reorder-rules.index": {
+      "text": "Hangi ürünün hangi seviyede yeniden sipariş edileceği."
+    },
+    "warehouses.index": {
+      "text": "Şirketin depoları."
+    },
+    "locations.index": {
+      "text": "Depoların içindeki raf ve alanlar."
+    },
+    "settings.show": {
+      "text": "Stok modülünün genel kuralları."
+    }
+  }
+}

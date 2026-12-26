@@ -79,6 +79,7 @@ import {
   NotificationService,
   ParameterStore,
   SavedViewService,
+  TourService,
   CustomFieldService,
   Scheduler,
   SequenceService,
@@ -439,6 +440,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       })
       container.register(ServicesTokens.Cache, { useValue: cache })
       container.register(ServicesTokens.SavedViews, { useValue: new SavedViewService({ tx, context, ids }) })
+      container.register(ServicesTokens.Tours, { useValue: new TourService({ tx, context }) })
       const customFields = new CustomFieldService({ tx, context, ids })
       container.register(ServicesTokens.CustomFields, { useValue: customFields })
       container.register(ServicesTokens.Files, { useValue: files })

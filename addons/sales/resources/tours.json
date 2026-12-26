@@ -1,0 +1,56 @@
+{
+  "module": "Tekliften faturaya satışın bütün adımları bu modüldedir. Onaylanan sipariş depoda sevkiyat, finansta fatura olarak devam eder.",
+  "pages": {
+    "orders.index": {
+      "text": "Müşteri siparişleri; sevk ve fatura durumlarıyla."
+    },
+    "orders.new": {
+      "text": "Müşteriyi seçince fiyat listesi, para birimi ve ödeme koşulu carisinden gelir. Ürünleri satır satır eklersiniz."
+    },
+    "orders.show": {
+      "text": "Siparişin satırları, sevkiyatı ve faturası burada izlenir. Onaylama ve faturalama üstteki düğmelerdedir."
+    },
+    "quotations.index": {
+      "text": "Müşterilere verilen teklifler. Kabul edilen teklif siparişe dönüşür."
+    },
+    "returns.index": {
+      "text": "Müşteriden geri alınan mallar."
+    },
+    "reports.summary": {
+      "text": "Satışları dönem, müşteri ve ürüne göre özetler."
+    },
+    "reports.aging": {
+      "text": "Açık siparişlerin ne kadar süredir beklediğini gösterir."
+    },
+    "reports.pending": {
+      "text": "Onaylanmış ama henüz sevk edilmemiş siparişler."
+    },
+    "reports.uninvoiced": {
+      "text": "Sevk edilmiş ama faturası kesilmemiş siparişler."
+    },
+    "reports.targets": {
+      "text": "Satış hedeflerinin ne kadarına ulaşıldığını gösterir."
+    },
+    "terms.index": {
+      "text": "Müşteriye özel fiyat listesi, ödeme koşulu ve iskonto."
+    },
+    "teams.index": {
+      "text": "Satış ekipleri ve üyeleri."
+    },
+    "targets.index": {
+      "text": "Kişi ya da ekip için dönemlik satış hedefleri."
+    },
+    "discount-agreements.index": {
+      "text": "Müşteri ya da ürün grubuna uygulanan iskontolar."
+    },
+    "lost-reasons.index": {
+      "text": "Teklif kaybedilince seçilen nedenler."
+    },
+    "return-reasons.index": {
+      "text": "İade alınırken seçilen nedenler."
+    },
+    "settings.show": {
+      "text": "Satışın genel kuralları ve varsayılanları."
+    }
+  }
+}

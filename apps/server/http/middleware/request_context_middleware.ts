@@ -6,6 +6,7 @@ import { RuntimeTokens } from '@atlas/core-runtime'
 import { FoundationTokens } from '@atlas/core-kernel'
 import { atlasApplication } from '../atlas_state.ts'
 import { BUILDER_MENU, BUILDER_PERMISSION, menusFor } from '../shell.ts'
+import { pageTourOf } from '../tours.ts'
 import { ServicesTokens, notificationChannel } from '@atlas/core-services'
 
 /** API uçları (/api/…) yalnızca Bearer token ile kimlik doğrular; oturum çerezi kullanılmaz. */
@@ -78,18 +79,19 @@ export default class RequestContextMiddleware {
     const user = principal?.userId ? await identity.user(principal.userId) : undefined
     const companies = principal?.userId ? await identity.companiesOf(principal.userId) : []
     const active = companies.find((c) => c.id === companyId)
+    const menus = [
+      ...(await menusFor(presentation.navigation(), principal, identity, companyId)),
+      ...(atlas.config.moduleBuilder && principal && (await identity.can(principal, BUILDER_PERMISSION, companyId)) ? [BUILDER_MENU] : []),
+    ]
     ctx.view.share({
       auth: principal
         ? { user: { id: principal.id, fullName: user?.name ?? principal.userId ?? principal.id, email: user?.email ?? '' } }
         : null,
       activeCompany: companyId ? { id: companyId, ...(active ? { name: active.name } : {}) } : null,
       userCompanies: companies,
-      sidebarMenus: [
-        ...(await menusFor(presentation.navigation(), principal, identity, companyId)),
-        ...(atlas.config.moduleBuilder && principal && (await identity.can(principal, BUILDER_PERMISSION, companyId))
-          ? [BUILDER_MENU]
-          : []),
-      ],
+      sidebarMenus: menus,
+      // Yalnızca yerleşim çağırır; JSON, indirme ve Turbo Stream yanıtlarında tur okunmaz.
+      pageTour: () => pageTourOf(ctx, menus),
       activeAddons: [],
       addonAssets: { styles: [], scripts: [] },
       addonGlobalWidgets: [],

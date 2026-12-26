@@ -246,6 +246,10 @@ JS `el` ve `signal` ile çalışır ve sayfayı açan herkesin oturumunda koşar
 **Hazır kayıtlar.** `--seeds '[{"code":"KG","name":"Kilogram"}]'` verilirse liste ekranında "Hazır kayıtları ekle"
 düğmesi çıkar. Kayıt koddan tanınır (zorunlu bir `code` alanı gerekir): eksik olan eklenir, var olana dokunulmaz.
 
+**Tanıtım turu.** Sayfa ilk açıldığında ekrandaki öğeleri sırayla anlatan tur başlar; üst çubuktaki soru işareti yeniden açar
+(ADR-0062). Ortak parçalar kendiliğinden anlatılır. Modülün ve sayfalarının metni `addons/<modül>/resources/tours.json` dosyasındadır; modül
+sayfasındaki "Tanıtım turu" düğmesinden düzenlenir. Elle yazılan şablonda bir yer `data-tour="ad"` ile işaretlenip `mark:ad` hedefiyle gösterilir.
+
 **Tanım dosyası.** `make:entity` her üretimde kaydın tanımını `addons/<modül>/builder/<kayıt>.json` dosyasına yazar;
 dosya commit edilir. `make:entity <modül> --from tanım.json` aynı biçimden üretir ve komut satırıyla aynı
 denetimlerden geçer.

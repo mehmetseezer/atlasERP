@@ -1,0 +1,50 @@
+{
+  "module": "Aylık bordroyu hesaplar: puantaj, ek ödemeler, kesintiler, SGK ve vergi. Personel bilgileri insan kaynaklarından gelir.",
+  "pages": {
+    "periods.index": {
+      "text": "Her ay için bir bordro dönemi açılır. Dönemi açınca hesaplama ve onay adımlarını görürsünüz."
+    },
+    "timesheets.index": {
+      "text": "Personelin o ayki çalışma, izin ve fazla mesai günleri."
+    },
+    "adjustments.index": {
+      "text": "Prim ve kesinti gibi o aya özel tutarlar."
+    },
+    "retro-runs.index": {
+      "text": "Geçmiş aylara yansıyan ücret değişikliklerinin farkı."
+    },
+    "contracts.index": {
+      "text": "Personelin ücreti ve ödeme biçimi."
+    },
+    "advances.index": {
+      "text": "Verilen avanslar ve bordrodan kesilen kısımları."
+    },
+    "garnishments.index": {
+      "text": "İcra dairelerinin bildirdiği maaş kesintileri."
+    },
+    "terminations.index": {
+      "text": "Ayrılan personelin kıdem ve ihbar tazminatı hesabı."
+    },
+    "severance-provisions.index": {
+      "text": "Çalışan personel için ayrılan kıdem tazminatı karşılığı."
+    },
+    "reports.index": {
+      "text": "Bordro özetleri ve yasal bildirim listeleri."
+    },
+    "reports.payments": {
+      "text": "Net ücret listesi ve bankaya yüklenecek ödeme dosyası."
+    },
+    "parameters.index": {
+      "text": "Asgari ücret, vergi dilimleri ve SGK oranları gibi yasal değerler."
+    },
+    "items.index": {
+      "text": "Bordrodaki ödeme ve kesinti türleri."
+    },
+    "incentives.index": {
+      "text": "Uygulanabilen SGK teşvikleri."
+    },
+    "settings.show": {
+      "text": "Bordro modülünün genel tercihleri."
+    }
+  }
+}

@@ -1,3 +1,5 @@
+{{-- Tanıtım turunun verisi (host `pageTour` paylaşır): js/modules/page_tour.js --}}
+@let(tour = pageTour ? await pageTour() : null)
 <!DOCTYPE html>
 <html lang="tr" class="h-full">
   <head>
@@ -72,6 +74,10 @@
     {{-- Active module pages for dynamic search (refreshed on every Turbo navigation) --}}
     @let(flatMenuItems = flattenMenusForSearch(sidebarMenus))
     <script id="atlas-menus" type="application/json">{{{ JSON.stringify(flatMenuItems).replace(/</g, '\\u003c') }}}</script>
+
+    @if(tour)
+      <script id="atlas-tour" type="application/json">{{{ JSON.stringify(tour).replace(/</g, '\\u003c') }}}</script>
+    @end
 
     {{-- Bekleme göstergesi, onay penceresi ve bildirimler --}}
     @include('ui::partials/loading_feedback')

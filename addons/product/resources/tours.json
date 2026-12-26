@@ -1,0 +1,44 @@
+{
+  "module": "Alınan, satılan ve üretilen bütün ürün ve hizmetlerin kartları bu modüldedir. Fiyat, vergi ve birim bilgisi diğer modüllere buradan gider.",
+  "pages": {
+    "products.index": {
+      "text": "Bütün ürünler. Yeni ürün önce taslaktır; etkinleştirince belgelerde seçilebilir."
+    },
+    "products.new": {
+      "text": "Yeni ürün ya da hizmet kartı açarsınız. Vergi grubu ve birim, belgelerde kendiliğinden kullanılır."
+    },
+    "products.show": {
+      "text": "Ürünün bilgileri, varyantları, görselleri ve fiyatları burada."
+    },
+    "variants.index": {
+      "text": "Renk ve beden gibi özelliklerle ayrılan ürün çeşitleri. Barkod varyanta verilir."
+    },
+    "products.services": {
+      "text": "Stoku tutulmayan hizmet kartları."
+    },
+    "pricelists.index": {
+      "text": "Müşteriye ya da döneme göre değişen fiyatlar."
+    },
+    "price-update.show": {
+      "text": "Seçtiğiniz ürünlerin fiyatını oran ya da tutarla topluca değiştirirsiniz."
+    },
+    "products.import": {
+      "text": "Ürünleri CSV dosyasıyla topluca eklersiniz. Hatalı satırlar kaydedilmeden önce gösterilir."
+    },
+    "categories.index": {
+      "text": "Ürünleri ağaç halinde sınıflayan kategoriler."
+    },
+    "brands.index": {
+      "text": "Ürün kartında seçilen markalar."
+    },
+    "attributes.index": {
+      "text": "Renk ve beden gibi varyant oluşturan özellikler."
+    },
+    "tax-groups.index": {
+      "text": "Ürünün alış ve satışta kullanılan vergileri."
+    },
+    "settings.show": {
+      "text": "Ürün kartlarının genel kuralları ve varsayılanları."
+    }
+  }
+}

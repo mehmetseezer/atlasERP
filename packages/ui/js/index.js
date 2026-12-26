@@ -34,11 +34,13 @@ import { registerListFactbox } from './components/list_factbox.js'
 import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
 import { registerQueryDesigner } from './components/query_designer.js'
+import { registerTourEditor } from './components/tour_editor.js'
 import { registerProgramBuilder } from './components/program_builder.js'
 import { registerLineRows } from './components/line_rows.js'
 import { registerHomeEditor } from './components/home_editor.js'
 import { registerPosTerminal } from './components/pos_terminal.js'
 import { registerScanInput } from './components/scan_input.js'
+import { installPageTour } from './modules/page_tour.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
 import { installBulkSelect } from './modules/bulk_select.js'
@@ -91,12 +93,14 @@ registerModuleBuilder(Alpine)
 registerPageBuilder(Alpine)
 registerQueryDesigner(Alpine)
 registerProgramBuilder(Alpine)
+registerTourEditor(Alpine)
 registerLineRows(Alpine)
 registerPosTerminal(Alpine)
 registerScanInput(Alpine)
 registerHomeEditor(Alpine)
 
 registerLoadingStore(Alpine)
+installPageTour(Alpine)
 
 // Document-level lifecycle
 installTurboHooks(Alpine)

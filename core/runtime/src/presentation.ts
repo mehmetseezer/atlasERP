@@ -1,10 +1,12 @@
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { ConflictError, ValidationError } from '@atlas/kernel'
+import { readTours } from '@atlas/sdk'
 import type {
   HttpMethod,
   HttpRegistry,
   ModuleManifest,
+  ModuleTours,
   NavigationItem,
   NavigationRegistry,
   RouteDefinition,
@@ -106,6 +108,7 @@ export class PresentationRegistry {
   readonly #actions: RegisteredQuickAction[] = []
   readonly #icons = new Map<string, RegisteredIcon>()
   readonly #roots = new Map<string, string>()
+  readonly #tours = new Map<string, ModuleTours>()
 
   /** Modül için HttpRegistry üretir; 'routes' kabiliyeti bildirilmemişse her kayıt reddedilir. */
   httpFor(manifest: ModuleManifest): HttpRegistry {
@@ -264,6 +267,21 @@ export class PresentationRegistry {
     this.#icons.set(manifest.id, Object.freeze({ owner: manifest.id, path }))
   }
 
+  /** Modülün tanıtım turu metinleri: resources/tours.json (isteğe bağlı, ADR-0062). */
+  registerTours(manifest: ModuleManifest, moduleDir: string | undefined): void {
+    const path = moduleDir && join(moduleDir, 'resources', 'tours.json')
+    if (!path || !existsSync(path)) return
+    try {
+      this.#tours.set(manifest.id, readTours(JSON.parse(readFileSync(path, 'utf8'))))
+    } catch (error) {
+      throw new ValidationError(`${manifest.id}: resources/tours.json okunamadı. ${(error as Error).message}`)
+    }
+  }
+
+  tours(owner: string): ModuleTours | undefined {
+    return this.#tours.get(owner)
+  }
+
   /** Tasarlanan sayfanın CSS ya da JS dosyası: <modül>/resources/pages/<sayfa>.css */
   pageFile(owner: string, file: string): string | undefined {
     const root = this.#roots.get(owner)
@@ -309,6 +327,7 @@ export class PresentationRegistry {
     this.#views.delete(owner)
     this.#icons.delete(owner)
     this.#roots.delete(owner)
+    this.#tours.delete(owner)
   }
 }
 

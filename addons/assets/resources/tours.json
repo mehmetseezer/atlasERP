@@ -1,0 +1,47 @@
+{
+  "module": "Demirbaş, makine ve taşıt gibi sabit kıymetlerin alınmasından elden çıkarılmasına kadar bütün yaşamını izler. Amortisman hesaplanır ve muhasebeye aktarılır.",
+  "pages": {
+    "assets.index": {
+      "text": "Şirketin bütün sabit kıymetleri. Kartı açınca maliyetini, birikmiş amortismanını ve geçmişini görürsünüz."
+    },
+    "pending-acquisitions.index": {
+      "text": "Alış faturasından gelen ve henüz kıymet kartı açılmamış kalemler. Buradan karta dönüştürürsünüz."
+    },
+    "depreciation-runs.index": {
+      "text": "Dönemin amortismanını topluca hesaplayan çalıştırmalar. Sonucu inceleyip kesinleştirirsiniz."
+    },
+    "improvements.index": {
+      "text": "Kıymetin değerini artıran harcamalar. Kesinleşen kayıt kıymetin maliyetine eklenir."
+    },
+    "revaluations.index": {
+      "text": "Kıymetlerin yeniden değerleme kayıtları ve değer artışları."
+    },
+    "transfers.index": {
+      "text": "Kıymetin yer ya da sorumlu değişiklikleri."
+    },
+    "disposals.index": {
+      "text": "Satılan, hurdaya ayrılan ya da kaybolan kıymetler. Kâr ya da zarar burada hesaplanır."
+    },
+    "counts.index": {
+      "text": "Kıymetlerin yerinde olup olmadığını denetleyen sayımlar."
+    },
+    "assets.report-list": {
+      "text": "Kıymetleri maliyet, birikmiş amortisman ve net değerleriyle listeler."
+    },
+    "disposals.report-summary": {
+      "text": "Elden çıkarılan kıymetlerin kâr ve zarar özeti."
+    },
+    "pages.overview": {
+      "text": "Sabit kıymetlerin genel durumunu sayılar ve grafiklerle gösteren pano."
+    },
+    "classes.index": {
+      "text": "Kıymet türleri ve amortisman kuralları. Yeni kıymet kartı, sınıfının kurallarıyla açılır."
+    },
+    "locations.index": {
+      "text": "Kıymetlerin bulunduğu yerler."
+    },
+    "settings.show": {
+      "text": "Sabit kıymet modülünün genel tercihleri."
+    }
+  }
+}

@@ -63,7 +63,13 @@
     </div>
   @end
 
-  <button type="button" class="ax-header__btn ax-header__hide-sm" x-show="$store.workspaceTabs" x-cloak
+  @if(tour)
+    <button type="button" class="ax-header__btn ax-header__hide-sm" data-tour="help" x-on:click="$store.tour.start()" aria-label="Bu sayfayı tanıt" title="Bu sayfayı tanıt">
+      <i class="ti ti-help-circle" aria-hidden="true"></i>
+    </button>
+  @end
+
+  <button type="button" class="ax-header__btn ax-header__hide-sm" data-tour="pin" x-show="$store.workspaceTabs" x-cloak
     x-on:click="$store.workspaceTabs.togglePinCurrent()" :class="{ 'is-on': $store.workspaceTabs && $store.workspaceTabs.isPinned() }"
     :aria-pressed="($store.workspaceTabs && $store.workspaceTabs.isPinned()).toString()"
     :title="$store.workspaceTabs && $store.workspaceTabs.isPinned() ? 'Çalışma sekmesinden çıkar (Alt+T)' : 'Çalışma sekmesine sabitle (Alt+T)'" aria-label="Çalışma sekmesine sabitle">
@@ -167,6 +173,17 @@
             <span class="ax-menu__text">Klavye kısayolları</span>
             <span class="ax-menu__hint">?</span>
           </button>
+          @if(tour)
+            <button type="button" class="ax-menu__item" role="menuitem" x-on:click="open = false; $store.tour.start()">
+              <i class="ti ti-help-circle" aria-hidden="true"></i>
+              <span class="ax-menu__text">Bu sayfayı tanıt</span>
+            </button>
+            <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="$store.tour.enabled.toString()" x-on:click="$store.tour.setEnabled(!$store.tour.enabled)">
+              <i class="ti ti-bulb" aria-hidden="true"></i>
+              <span class="ax-menu__text">Yeni sayfalarda tur başlasın</span>
+              <i class="ti ti-check" x-show="$store.tour.enabled" aria-hidden="true"></i>
+            </button>
+          @end
           @if(typeof realtimeConfig !== 'undefined' && realtimeConfig && realtimeConfig.preferences)
             <div class="ax-menu__divider"></div>
             <a href="{{ realtimeConfig.preferences }}" class="ax-menu__item" role="menuitem"><i class="ti ti-bell" aria-hidden="true"></i><span class="ax-menu__text">Bildirim tercihleri</span></a>

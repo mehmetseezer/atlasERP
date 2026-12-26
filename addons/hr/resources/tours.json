@@ -1,0 +1,95 @@
+{
+  "module": "Personel kartları, izin, vardiya, masraf, zimmet ve belge takibi bu modüldedir. Bordro bilgileri buradan alır.",
+  "pages": {
+    "me.show": {
+      "text": "Kendi personel bilgileriniz, izinleriniz ve masraflarınız."
+    },
+    "employees.index": {
+      "text": "Bütün personelin kartları."
+    },
+    "employments.index": {
+      "text": "İşe giriş ve çıkış dönemleri. Aynı kişinin birden çok dönemi olabilir."
+    },
+    "leave-requests.index": {
+      "text": "İzin talepleri ve onay durumları."
+    },
+    "leave-requests.calendar": {
+      "text": "Kimin ne zaman izinli olduğunu takvimde gösterir."
+    },
+    "leave-balances.index": {
+      "text": "Personelin kalan izin günleri."
+    },
+    "leave-entitlements.index": {
+      "text": "Kıdeme göre kazanılan izin hakları."
+    },
+    "asset-issues.index": {
+      "text": "Personele teslim edilen bilgisayar ve telefon gibi eşyalar."
+    },
+    "document-gaps.index": {
+      "text": "Özlük dosyasında eksik ya da süresi dolan belgeler."
+    },
+    "employee-documents.index": {
+      "text": "Personelin yüklenmiş belgeleri."
+    },
+    "expenses.index": {
+      "text": "Personelin masraf talepleri. Onaylanan talep ödemeye gider."
+    },
+    "shift-plan.index": {
+      "text": "Haftalık vardiya planı."
+    },
+    "shift-assignments.index": {
+      "text": "Hangi personelin hangi vardiyada çalıştığı."
+    },
+    "shifts.index": {
+      "text": "Vardiyaların başlangıç ve bitiş saatleri."
+    },
+    "departments.index": {
+      "text": "Şirketin departmanları."
+    },
+    "positions.index": {
+      "text": "Görev unvanları."
+    },
+    "organization.index": {
+      "text": "Departman ve yöneticileri şema halinde gösterir."
+    },
+    "pages.overview": {
+      "text": "Personel, izin ve masrafların genel durumunu gösteren pano."
+    },
+    "employees.report-headcount": {
+      "text": "Personel sayısının departman ve pozisyonlara dağılımı."
+    },
+    "employments.report-turnover": {
+      "text": "Dönem içinde işe giren ve ayrılanlar."
+    },
+    "leave-requests.report-usage": {
+      "text": "Kullanılan izinlerin türe ve kişiye göre özeti."
+    },
+    "expenses.report-summary": {
+      "text": "Masrafların türe ve kişiye göre özeti."
+    },
+    "asset-issues.report-summary": {
+      "text": "Kimde hangi zimmet olduğu."
+    },
+    "leave-types.index": {
+      "text": "Yıllık, mazeret ve rapor gibi izin türleri."
+    },
+    "holidays.index": {
+      "text": "İzin hesabında düşülmeyen resmî tatiller."
+    },
+    "termination-codes.index": {
+      "text": "SGK çıkış bildiriminde kullanılan nedenler."
+    },
+    "document-types.index": {
+      "text": "Özlük dosyasında tutulan belge türleri."
+    },
+    "document-requirements.index": {
+      "text": "Hangi personelden hangi belgenin isteneceği."
+    },
+    "expense-categories.index": {
+      "text": "Yol, yemek ve konaklama gibi masraf türleri."
+    },
+    "settings.show": {
+      "text": "İnsan kaynaklarının genel tercihleri."
+    }
+  }
+}

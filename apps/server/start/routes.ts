@@ -21,6 +21,7 @@
  * Oturum isteyen platform uçları (modül dışı):
  *   /home/*                                    ana sayfayı düzenleme (http/home_routes.ts)
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
+ *   /tours/seen, /tours/auto                   tanıtım turu: görülen adımlar ve tercih (http/tours.ts)
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
  *   /system/backups                            yedekleme ayarları (base.backup.manage; http/backup_routes.ts)
  *   /account/password                          parola değiştirme (ADR-0057)
@@ -42,6 +43,7 @@ import transmit from '@adonisjs/transmit/services/main'
 import { registerHomeRoutes } from '../http/home_routes.ts'
 import { registerNotificationRoutes } from '../http/notification_routes.ts'
 import { registerListViewRoutes } from '../http/list_views.ts'
+import { registerTourRoutes } from '../http/tours.ts'
 import { registerRecordRoutes } from '../http/record_routes.ts'
 import { registerApiTokenRoutes } from '../http/api_token_routes.ts'
 import { registerBackupRoutes } from '../http/backup_routes.ts'
@@ -168,6 +170,7 @@ registerHomeRoutes()
 registerNotificationRoutes()
 registerRecordRoutes()
 registerListViewRoutes()
+registerTourRoutes()
 registerPasswordRoutes()
 registerBackupRoutes()
 registerApiTokenRoutes()

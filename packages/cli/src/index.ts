@@ -13,6 +13,7 @@ export {
   type SettingsDefinition,
   type Seed,
 } from './definition.ts'
+export { makeToursFrom, toursOf } from './generators/tours.ts'
 export { parseFields, FieldSpecError, FIELD_TYPES, type Field, type FieldType } from './fields.ts'
 export { teamChoices, type FeaturesInput, type TeamChoice } from './features.ts'
 export { NOT_IN_LINES } from './lines.ts'
