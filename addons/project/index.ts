@@ -51,13 +51,46 @@ import { lookupQueryHandlers } from './application/queries.ts'
 import { timesheetWeekCommandHandlers, timesheetWeekQueryHandlers } from './application/timesheet-week.ts'
 import { projectInvoicing, registerFinanceEvents } from './infrastructure/adapters/finance.ts'
 import { TaskDoneV1, parseTaskDoneV1 } from './contracts/events/task-done.v1.ts'
+import { MilestoneReachedV1, parseMilestoneReachedV1 } from './contracts/events/milestone-reached.v1.ts'
 import { TimesheetApprovedV1, parseTimesheetApprovedV1 } from './contracts/events/timesheet-approved.v1.ts'
 import { overviewPageQueryHandler } from './infrastructure/adapters/overview-page.ts'
+import { taskLinkCommandHandlers, taskLinkQueryHandlers as dependencyQueryHandlers } from './application/task-link.ts'
+import { taskLinkRefs } from './infrastructure/adapters/task-link-refs.ts'
+import { taskLinkPanelQueryHandlers } from './application/task-link-panels.ts'
+import { registerTaskLinkPanels } from './infrastructure/adapters/task-link-panels.ts'
+import { milestoneCommandHandlers, milestoneQueryHandlers } from './application/milestone.ts'
+import { milestoneRefs } from './infrastructure/adapters/milestone-refs.ts'
+import { milestonePanelQueryHandlers } from './application/milestone-panels.ts'
+import { registerMilestonePanels } from './infrastructure/adapters/milestone-panels.ts'
+import { milestoneReportQueryHandlers } from './application/milestone-reports.ts'
+import { milestoneExtraQueryHandlers } from './application/milestone-extras.ts'
+import { ProgressBillSequence, progressBillCommandHandlers, progressBillQueryHandlers } from './application/progress-bill.ts'
+import { progressBillRefs } from './infrastructure/adapters/progress-bill-refs.ts'
+import { progressBillActions } from './infrastructure/adapters/progress-bill-actions.ts'
+import { progressBillEventCommandHandlers } from './application/progress-bill-events.ts'
+import { registerProgressBillEvents } from './infrastructure/adapters/progress-bill-events.ts'
+import { progressBillPanelQueryHandlers } from './application/progress-bill-panels.ts'
+import { registerProgressBillPanels } from './infrastructure/adapters/progress-bill-panels.ts'
+import { progressBillReportQueryHandlers } from './application/progress-bill-reports.ts'
+import { progressBillExtraQueryHandlers } from './application/progress-bill-extras.ts'
+import { expenseCommandHandlers, expenseQueryHandlers } from './application/expense.ts'
+import { expenseRefs } from './infrastructure/adapters/expense-refs.ts'
+import { expensePanelQueryHandlers } from './application/expense-panels.ts'
+import { registerExpensePanels } from './infrastructure/adapters/expense-panels.ts'
+import { expenseReportQueryHandlers } from './application/expense-reports.ts'
+import { expenseExtraQueryHandlers } from './application/expense-extras.ts'
+import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
+import { capacityQueryHandlers } from './application/capacity.ts'
+import { profitabilityQueryHandlers } from './application/profitability.ts'
+import { orderProjectCommandHandlers } from './application/order-project.ts'
+import { staffCalendar } from './infrastructure/adapters/hr.ts'
+import { orderRevenue, registerSalesEvents } from './infrastructure/adapters/sales.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
 let commandBus: CommandBus | undefined
-let financeReady: (() => boolean) | undefined
+let available: ((id: string) => boolean) | undefined
+const ready = (id: string) => available?.(id) ?? false
 
 export default defineModule({
   register(ctx) {
@@ -71,7 +104,7 @@ export default defineModule({
       if (!commandBus) throw new Error('project modülü henüz hazır değil')
       return commandBus
     }
-    const invoicing = projectInvoicing(bus, commandsBus, () => financeReady?.() ?? false)
+    const invoicing = projectInvoicing(bus, commandsBus, () => ready('finance'))
     const t = projectTables(ctx.data)
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
@@ -85,6 +118,13 @@ export default defineModule({
       ...timesheetCommandHandlers(t, timesheetRefs(t, bus)),
       ...timesheetWeekCommandHandlers(t),
       ...billingCommandHandlers(t, invoicing),
+      ...taskLinkCommandHandlers(t, taskLinkRefs(t)),
+      ...milestoneCommandHandlers(t, milestoneRefs(t), invoicing),
+      ...progressBillCommandHandlers(t, progressBillRefs(t), progressBillActions(commandsBus), invoicing),
+      ...progressBillEventCommandHandlers(t, progressBillActions(commandsBus)),
+      ...expenseCommandHandlers(t, expenseRefs(t), invoicing),
+      ...planningCommandHandlers(t),
+      ...orderProjectCommandHandlers(t),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -114,6 +154,23 @@ export default defineModule({
       ...budgetQueryHandlers(t),
       ...lookupQueryHandlers(t),
       overviewPageQueryHandler(bus),
+      ...dependencyQueryHandlers(t),
+      ...taskLinkPanelQueryHandlers(t),
+      ...milestoneQueryHandlers(t),
+      ...milestonePanelQueryHandlers(t),
+      ...milestoneReportQueryHandlers(t),
+      ...milestoneExtraQueryHandlers(t),
+      ...progressBillQueryHandlers(t),
+      ...progressBillPanelQueryHandlers(t),
+      ...progressBillReportQueryHandlers(t),
+      ...progressBillExtraQueryHandlers(t),
+      ...expenseQueryHandlers(t),
+      ...expensePanelQueryHandlers(t),
+      ...expenseReportQueryHandlers(t),
+      ...expenseExtraQueryHandlers(t),
+      ...planningQueryHandlers(t),
+      ...capacityQueryHandlers(t, staffCalendar(bus, () => ready('hr'))),
+      ...profitabilityQueryHandlers(t, orderRevenue(bus, () => ready('sales'))),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -136,7 +193,15 @@ export default defineModule({
     ctx.customFields.target({ type: 'project.timesheet', label: 'Zaman kaydı' })
     ctx.events.publish.register({ event: TaskDoneV1, validate: parseTaskDoneV1 })
     ctx.events.publish.register({ event: TimesheetApprovedV1, validate: parseTimesheetApprovedV1 })
+    ctx.events.publish.register({ event: MilestoneReachedV1, validate: parseMilestoneReachedV1 })
     registerFinanceEvents(ctx.events.subscribe)
+    registerSalesEvents(ctx.events.subscribe, bus)
+    registerTaskLinkPanels(ctx.extensions)
+    registerMilestonePanels(ctx.extensions)
+    ctx.sequences.define(ProgressBillSequence)
+    registerProgressBillPanels(ctx.extensions)
+    registerProgressBillEvents(ctx.events.subscribe)
+    registerExpensePanels(ctx.extensions)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
@@ -145,7 +210,7 @@ export default defineModule({
   boot(ctx) {
     queryBus = ctx.queries
     commandBus = ctx.commands
-    financeReady = () => ctx.isModuleAvailable('finance')
+    available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('project modülü hazır')
   },
 })

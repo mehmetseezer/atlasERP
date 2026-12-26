@@ -1,11 +1,11 @@
-{{-- Proje · Zaman faturalama --}}
+{{-- Proje · Zaman ve masraf faturalama --}}
 @let(err = (k) => failure && failure.fields[k])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'Zaman faturalama', active: true }],
-    groups: rows.length ? [{ caption: 'Fatura', items: [{ text: 'Fatura taslağı aç', icon: 'ti ti-file-invoice', variant: 'primary', type: 'submit', form: 'billing-form', disabled: !ready }] }] : []
+    tabs: [{ label: 'Zaman ve masraf faturalama', active: true }],
+    groups: rows.length + expenses.length ? [{ caption: 'Fatura', items: [{ text: 'Fatura taslağı aç', icon: 'ti ti-file-invoice', variant: 'primary', type: 'submit', form: 'billing-form', disabled: !ready }] }] : []
   })
-  @!component('ui::components/page_header', { title: project ? project.title : 'Zaman faturalama', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman faturalama' }], meta: project ? [{ text: rows.length + ' kayıt faturalanmayı bekliyor' }] : [] })
+  @!component('ui::components/page_header', { title: project ? project.title : 'Zaman ve masraf faturalama', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman ve masraf faturalama' }], meta: project ? [{ text: rows.length + expenses.length + ' kayıt faturalanmayı bekliyor' }] : [] })
   @include('project::partials/_messages')
   @each(w in warnings)
     @!component('ui::components/alert', { variant: 'warning', message: w, layout: 'singleline' })
@@ -13,13 +13,14 @@
   @end
   <div class="ax-ws">
     <div class="ax-ws__main">
-      @if(rows.length)
+      @if(rows.length + expenses.length)
         <form id="billing-form" method="POST" action="{{ links.invoice }}" data-turbo="false" x-data>
           {{ csrfField() }}
           <input type="hidden" name="projectId" value="{{ project.id }}" />
           <div style="max-width: 260px; margin-bottom: 16px">
             @!component('ui::components/datepicker', { name: 'invoiceDate', label: 'Fatura tarihi', value: invoiceDate, error: err('invoiceDate') })
           </div>
+          @if(rows.length)
           @component('ui::components/data_table', {})
             @slot('header')
               <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" {{ rows.some((r) => r.rated) && rows.every((r) => r.checked || !r.rated) ? html.attrs({ checked: true }) : '' }} x-on:change="$el.closest('form').querySelectorAll('input[name^=pick_]:not(:disabled)').forEach((c) => (c.checked = $el.checked))" /></th>
@@ -44,9 +45,31 @@
               </tr>
             @end
           @end
+          @end
+          @if(expenses.length)
+          <h2 style="font-size: 14px; font-weight: 600; margin: 20px 0 8px">Müşteriye yansıtılacak masraflar</h2>
+          @component('ui::components/data_table', {})
+            @slot('header')
+              <th scope="col" class="ax-grid__check" data-no-filter><span class="sr-only">Seç</span></th>
+              <th scope="col">Tarih</th>
+              <th scope="col">Masraf</th>
+              <th scope="col">Belge no</th>
+              <th scope="col" class="ax-num">Faturalanacak tutar</th>
+            @end
+            @each(r in expenses)
+              <tr>
+                <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" name="pick_{{ r.id }}" value="1" aria-label="{{ r.cells[1] }} seç" {{ r.checked ? html.attrs({ checked: true }) : '' }} /></td>
+                <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.cells[0] }}</a></td>
+                <td>{{ r.cells[1] }}</td>
+                <td>{{ r.cells[2] }}</td>
+                <td class="ax-num">{{ r.cells[3] }}</td>
+              </tr>
+            @end
+          @end
+          @end
         </form>
       @elseif(project)
-        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Bu projede faturalanacak zaman yok', description: 'Onaylı ve faturalanabilir kayıtlar burada görünür.' })
+        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Bu projede faturalanacak kayıt yok', description: 'Onaylı ve faturalanabilir zaman ve masraflar burada görünür.' })
       @elseif(waiting.length)
         @component('ui::components/data_table', {})
           @slot('header')
@@ -61,7 +84,7 @@
           @end
         @end
       @else
-        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Faturalanacak zaman yok', description: '"Zaman ve malzeme" projelerinin onaylı kayıtları burada görünür.' })
+        @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Faturalanacak kayıt yok', description: '"Zaman ve malzeme" projelerinin onaylı zamanı ve müşteriye yansıtılacak masraflar burada görünür.' })
       @end
     </div>
     @if(project && waiting.some((p) => !p.current))

@@ -1,0 +1,37 @@
+{{-- İnsan kaynakları · Zimmet tutanağı, A4 çıktı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: back,
+    tabs: [{ label: 'Çıktı', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Zimmete dön', icon: 'ti ti-x', href: back }] }]
+  })
+  <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
+    <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
+      <div>
+        <div style="font-size: 18px; font-weight: 600">{{ company.name }}</div>
+        @if(company.address)
+          <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
+        @end
+      </div>
+      @!component('ui::components/kv_list', { items: company.facts })
+    </header>
+    <h1 style="margin: 16px 0 8px; font-size: 24px; font-weight: 600">{{ title }}</h1>
+    <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
+      @!component('ui::components/kv_list', { items: employee })
+      @!component('ui::components/kv_list', { items: record })
+    </div>
+    <h2 style="margin: 24px 0 8px; font-size: 16px; font-weight: 600">Teslim konusu</h2>
+    @!component('ui::components/kv_list', { items: goods })
+    <p style="margin-top: 24px">
+      @if(returned)
+        Yukarıda bilgileri yazılı varlık belirtilen durumda iade edilmiş ve teslim alınmıştır.
+      @else
+        Yukarıda bilgileri yazılı varlığı belirtilen durumda, çalışır hâlde teslim aldım. İşimde kullanacağımı, özenle koruyacağımı ve istendiğinde ya da işten ayrılırken iade edeceğimi kabul ederim.
+      @end
+    </p>
+    <footer style="display: flex; justify-content: space-between; margin-top: 48px">
+      <div>{{ returned ? 'Teslim alan' : 'Teslim eden' }}<br />{{ issuer }}<br /><br />Tarih ve imza</div>
+      <div>{{ returned ? 'İade eden' : 'Teslim alan' }}<br />{{ employeeName }}<br /><br />Tarih ve imza</div>
+    </footer>
+  </article>
+@end

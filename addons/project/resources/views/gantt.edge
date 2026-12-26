@@ -1,0 +1,33 @@
+{{-- Proje · Zaman çizelgesi (Gantt) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Zaman çizelgesi', active: true }],
+    groups: [
+      ...(canShift && conflicts ? [{ caption: 'Plan', items: [{ text: 'Planı kaydır', icon: 'ti ti-arrow-right-circle', variant: 'primary', type: 'submit', form: 'shift-form' }] }] : []),
+      ...(canLink ? [{ caption: 'Yeni', items: [{ text: 'Bağımlılık ekle', icon: 'ti ti-arrow-ramp-right', href: links.link }] }] : []),
+      { caption: 'Görünüm', items: [{ text: 'Görev panosu', icon: 'ti ti-layout-kanban', href: links.board }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Zaman çizelgesi', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman çizelgesi' }], meta: project ? [{ text: project.title }] : [] })
+  @include('project::partials/_messages')
+  @if(project)
+    <form id="shift-form" method="POST" action="{{ links.shift }}" data-turbo="false">
+      {{ csrfField() }}
+    </form>
+    <form method="GET" action="{{ links.self }}" x-data style="max-width: 420px; margin-bottom: 16px">
+      @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: project.id, options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
+    </form>
+    @if(conflicts)
+      @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: conflicts + ' görev, öncülü bitmeden başlıyor.' + (canShift ? ' "Planı kaydır" bu görevleri ve ardıllarını ileri taşır.' : '') })
+      <div style="height: 12px"></div>
+    @end
+    @!component('ui::components/gantt_timeline', { id: 'project-gantt', data: chart })
+    @if(unplanned.length)
+      <div style="margin-top: 16px">
+        @!component('ui::components/link_list', { label: 'Tarihi olmayan görevler', groups: [{ title: 'Tarihi olmayan görevler', links: unplanned }] })
+      </div>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-timeline', title: 'Açık proje yok', description: 'Görev planı olan projeler burada çizelge olarak görünür.' })
+  @end
+@end

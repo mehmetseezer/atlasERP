@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "name": "expense",
+  "plural": "expenses",
+  "label": "Masraf talebi",
+  "pluralLabel": "Masraf talepleri",
+  "icon": "ti ti-receipt-2",
+  "menu": "Masraf",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Talep no",
+      "pattern": "MSR-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "subject",
+      "type": "text",
+      "required": true,
+      "label": "Konu"
+    },
+    {
+      "name": "approverUserId",
+      "type": "relation",
+      "label": "Onaylayan",
+      "target": "base.user",
+      "readOnly": true
+    },
+    {
+      "name": "rejectReason",
+      "type": "text",
+      "label": "Ret nedeni",
+      "readOnly": true
+    },
+    {
+      "name": "paymentNo",
+      "type": "text",
+      "label": "Ödeme fişi",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Açıklama"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "submitted",
+      "label": "Yönetici onayında",
+      "tone": "warning"
+    },
+    {
+      "id": "pending_approval",
+      "label": "Onay bekliyor",
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı",
+      "tone": "success"
+    },
+    {
+      "id": "paid",
+      "label": "Ödendi",
+      "tone": "success"
+    },
+    {
+      "id": "rejected",
+      "label": "Reddedildi",
+      "editable": true,
+      "tone": "danger",
+      "aside": true
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "submit",
+      "label": "Onaya gönder",
+      "from": [
+        "draft",
+        "rejected"
+      ],
+      "to": "submitted",
+      "requireLines": true
+    },
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "submitted"
+      ],
+      "to": "approved",
+      "group": "Onay",
+      "approval": {
+        "amount": "amountTotal"
+      }
+    },
+    {
+      "id": "reject",
+      "label": "Reddet",
+      "from": [
+        "submitted"
+      ],
+      "to": "rejected",
+      "group": "Onay",
+      "ask": [
+        {
+          "field": "rejectReason",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "pay",
+      "label": "Ödendi olarak işaretle",
+      "from": [
+        "approved"
+      ],
+      "to": "paid",
+      "group": "Ödeme"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "draft",
+        "submitted",
+        "pending_approval",
+        "approved"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "lines": {
+    "label": "Masraf satırları",
+    "fields": [
+      {
+        "name": "spentOn",
+        "type": "date",
+        "required": true,
+        "label": "Tarih",
+        "default": "today"
+      },
+      {
+        "name": "categoryId",
+        "type": "relation",
+        "required": true,
+        "label": "Masraf türü",
+        "target": "expense-category"
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "label": "Açıklama"
+      },
+      {
+        "name": "receiptNo",
+        "type": "text",
+        "label": "Fiş ya da fatura no"
+      },
+      {
+        "name": "taxAmount",
+        "type": "money",
+        "label": "İçindeki KDV",
+        "min": "0"
+      },
+      {
+        "name": "amount",
+        "type": "money",
+        "required": true,
+        "label": "Tutar (KDV dahil, TL)",
+        "min": "0"
+      }
+    ],
+    "totals": [
+      {
+        "field": "taxAmount",
+        "label": "KDV toplamı"
+      },
+      {
+        "field": "amount",
+        "label": "Toplam"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "Masraf talepleri"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Masraf raporu",
+      "date": "createdAt",
+      "filters": [
+        "status",
+        "employeeId"
+      ],
+      "groups": [
+        "employeeId",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "taxAmountTotal",
+        "amountTotal"
+      ]
+    }
+  ],
+  "notifies": [
+    {
+      "id": "requested",
+      "on": "submit",
+      "to": [
+        "approverUserId"
+      ],
+      "title": "Onayınızı bekleyen masraf talebi"
+    }
+  ],
+  "timeline": true,
+  "ownership": {
+    "field": "approverUserId"
+  },
+  "customFields": true,
+  "title": "subject"
+}

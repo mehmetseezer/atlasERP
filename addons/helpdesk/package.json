@@ -12,6 +12,7 @@
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
     "@atlas/addon-hr": "*",
+    "@atlas/addon-project": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

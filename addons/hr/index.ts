@@ -53,10 +53,65 @@ import { EmployeeTerminatedV1, parseEmployeeTerminatedV1 } from './contracts/eve
 import { EmployeeUpdatedV1, parseEmployeeUpdatedV1 } from './contracts/events/employee-updated.v1.ts'
 import { LeaveApprovedV1, parseLeaveApprovedV1 } from './contracts/events/leave-approved.v1.ts'
 import { LeaveCancelledV1, parseLeaveCancelledV1 } from './contracts/events/leave-cancelled.v1.ts'
+import { AssetIssueSequence, assetIssueCommandHandlers, assetIssueQueryHandlers } from './application/asset-issue.ts'
+import { assetIssueRefs } from './infrastructure/adapters/asset-issue-refs.ts'
+import { assetIssueLinkQueryHandlers } from './application/asset-issue-links.ts'
+import { assetIssueLinks } from './infrastructure/adapters/asset-issue-links.ts'
+import { assetIssuePanelQueryHandlers } from './application/asset-issue-panels.ts'
+import { registerAssetIssuePanels } from './infrastructure/adapters/asset-issue-panels.ts'
+import { assetIssueReportQueryHandlers } from './application/asset-issue-reports.ts'
+import { assetIssueReminderCommandHandlers, assetIssueReminders } from './application/asset-issue-reminders.ts'
+import { assetIssueExtraQueryHandlers } from './application/asset-issue-extras.ts'
+import { documentTypeCommandHandlers, documentTypeQueryHandlers } from './application/document-type.ts'
+import { DocumentTypePanel } from './contracts/document-type.ts'
+import { documentRequirementCommandHandlers, documentRequirementQueryHandlers } from './application/document-requirement.ts'
+import { documentRequirementRefs } from './infrastructure/adapters/document-requirement-refs.ts'
+import { documentRequirementPanelQueryHandlers } from './application/document-requirement-panels.ts'
+import { registerDocumentRequirementPanels } from './infrastructure/adapters/document-requirement-panels.ts'
+import { EmployeeDocumentSequence, employeeDocumentCommandHandlers, employeeDocumentQueryHandlers } from './application/employee-document.ts'
+import { employeeDocumentRefs } from './infrastructure/adapters/employee-document-refs.ts'
+import { employeeDocumentLinkQueryHandlers } from './application/employee-document-links.ts'
+import { employeeDocumentLinks } from './infrastructure/adapters/employee-document-links.ts'
+import { employeeDocumentPanelQueryHandlers } from './application/employee-document-panels.ts'
+import { registerEmployeeDocumentPanels } from './infrastructure/adapters/employee-document-panels.ts'
+import { employeeDocumentReportQueryHandlers } from './application/employee-document-reports.ts'
+import { employeeDocumentReminderCommandHandlers, employeeDocumentReminders } from './application/employee-document-reminders.ts'
+import { employeeDocumentExtraQueryHandlers } from './application/employee-document-extras.ts'
+import { shiftCommandHandlers, shiftQueryHandlers } from './application/shift.ts'
+import { shiftAssignmentCommandHandlers, shiftAssignmentQueryHandlers } from './application/shift-assignment.ts'
+import { shiftAssignmentRefs } from './infrastructure/adapters/shift-assignment-refs.ts'
+import { shiftAssignmentLinkQueryHandlers } from './application/shift-assignment-links.ts'
+import { shiftAssignmentLinks } from './infrastructure/adapters/shift-assignment-links.ts'
+import { shiftAssignmentPanelQueryHandlers } from './application/shift-assignment-panels.ts'
+import { registerShiftAssignmentPanels } from './infrastructure/adapters/shift-assignment-panels.ts'
+import { shiftAssignmentReportQueryHandlers } from './application/shift-assignment-reports.ts'
+import { shiftAssignmentExtraQueryHandlers } from './application/shift-assignment-extras.ts'
+import { expenseCategoryCommandHandlers, expenseCategoryQueryHandlers } from './application/expense-category.ts'
+import { ExpenseSequence, expenseCommandHandlers, expenseQueryHandlers } from './application/expense.ts'
+import { expenseRefs } from './infrastructure/adapters/expense-refs.ts'
+import { expenseLineRefs } from './infrastructure/adapters/expense-line-refs.ts'
+import { expenseLinkQueryHandlers } from './application/expense-links.ts'
+import { expenseLinks } from './infrastructure/adapters/expense-links.ts'
+import { expenseActions } from './infrastructure/adapters/expense-actions.ts'
+import { expenseEventCommandHandlers } from './application/expense-events.ts'
+import { registerExpenseEvents } from './infrastructure/adapters/expense-events.ts'
+import { expensePanelQueryHandlers } from './application/expense-panels.ts'
+import { registerExpensePanels } from './infrastructure/adapters/expense-panels.ts'
+import { expenseReportQueryHandlers } from './application/expense-reports.ts'
+import { expenseExtraQueryHandlers } from './application/expense-extras.ts'
+import { expenseCheckHandler } from './application/expense-rules.ts'
+import { expensePaymentHandlers } from './application/expense-payment.ts'
+import { registerExpensePayments } from './infrastructure/adapters/finance.ts'
+import { selfServiceHandlers } from './application/self-service.ts'
+import { staffQueryHandlers } from './application/staff-queries.ts'
+import { ExpenseApprovedV1, parseExpenseApprovedV1 } from './contracts/events/expense-approved.v1.ts'
+import { ExpenseCancelledV1, parseExpenseCancelledV1 } from './contracts/events/expense-cancelled.v1.ts'
+import { handoverSource } from './infrastructure/adapters/handover.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
 let commandBus: CommandBus | undefined
+let financeReady: (() => boolean) | undefined
 
 export default defineModule({
   register(ctx) {
@@ -73,6 +128,8 @@ export default defineModule({
     const t = hrTables(ctx.data)
     registerPermissions(ctx.permissions)
     const identity = identityHandlers(t)
+    const selfService = selfServiceHandlers(t)
+    const financePays = () => financeReady?.() ?? false
     const commands: unknown[] = [
       ...departmentCommandHandlers(t.departments, departmentRefs(t)),
       ...positionCommandHandlers(t.positions, positionRefs(t)),
@@ -87,6 +144,19 @@ export default defineModule({
       updateSettings(t.settings),
       ...identity.commands,
       dailyCommandHandler(t),
+      ...assetIssueCommandHandlers(t, t.assetIssues, assetIssueRefs(t, bus)),
+      ...assetIssueReminderCommandHandlers(t.assetIssues),
+      ...documentTypeCommandHandlers(t.documentTypes),
+      ...documentRequirementCommandHandlers(t.documentRequirements, documentRequirementRefs(t)),
+      ...employeeDocumentCommandHandlers(t, t.employeeDocuments, employeeDocumentRefs(t, bus)),
+      ...employeeDocumentReminderCommandHandlers(t.employeeDocuments),
+      ...shiftCommandHandlers(t.shifts),
+      ...shiftAssignmentCommandHandlers(t, t.shiftAssignments, shiftAssignmentRefs(t, bus)),
+      ...expenseCategoryCommandHandlers(t.expenseCategories),
+      ...expenseCommandHandlers(t, t.expenses, t.expenseLines, expenseRefs(t), expenseLineRefs(t), expenseActions(commandsBus, financePays)),
+      ...expenseEventCommandHandlers(t, t.expenses, t.expenseLines, expenseActions(commandsBus, financePays)),
+      ...expensePaymentHandlers(t),
+      ...selfService.commands,
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -115,6 +185,34 @@ export default defineModule({
       overviewPageQueryHandler(bus),
       ...identity.queries,
       ...peopleQueryHandlers(t),
+      ...assetIssueQueryHandlers(t, t.assetIssues),
+      ...assetIssueLinkQueryHandlers(assetIssueLinks(bus)),
+      ...assetIssuePanelQueryHandlers(t, t.assetIssues),
+      ...assetIssueReportQueryHandlers(t, t.assetIssues),
+      ...assetIssueExtraQueryHandlers(t, t.assetIssues),
+      ...documentTypeQueryHandlers(t.documentTypes),
+      ...documentRequirementQueryHandlers(t.documentRequirements),
+      ...documentRequirementPanelQueryHandlers(t.documentRequirements),
+      ...employeeDocumentQueryHandlers(t, t.employeeDocuments),
+      ...employeeDocumentLinkQueryHandlers(employeeDocumentLinks(bus)),
+      ...employeeDocumentPanelQueryHandlers(t, t.employeeDocuments),
+      ...employeeDocumentReportQueryHandlers(t, t.employeeDocuments),
+      ...employeeDocumentExtraQueryHandlers(t, t.employeeDocuments),
+      ...shiftQueryHandlers(t.shifts),
+      ...shiftAssignmentQueryHandlers(t, t.shiftAssignments),
+      ...shiftAssignmentLinkQueryHandlers(shiftAssignmentLinks(bus)),
+      ...shiftAssignmentPanelQueryHandlers(t, t.shiftAssignments),
+      ...shiftAssignmentReportQueryHandlers(t, t.shiftAssignments),
+      ...shiftAssignmentExtraQueryHandlers(t, t.shiftAssignments),
+      ...expenseCategoryQueryHandlers(t.expenseCategories),
+      ...expenseQueryHandlers(t, t.expenses, t.expenseLines),
+      ...expenseLinkQueryHandlers(expenseLinks(bus)),
+      ...expensePanelQueryHandlers(t, t.expenses, t.expenseLines),
+      ...expenseReportQueryHandlers(t, t.expenses, t.expenseLines),
+      ...expenseExtraQueryHandlers(t, t.expenses),
+      expenseCheckHandler(t, financePays),
+      ...staffQueryHandlers(t, handoverSource(bus)),
+      ...selfService.queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -139,6 +237,26 @@ export default defineModule({
     ctx.events.publish.register({ event: LeaveCancelledV1, validate: parseLeaveCancelledV1 })
     ctx.jobs.register(daily.job as never)
     ctx.jobs.schedule(daily.schedule(process.env.ATLAS_HR_DAILY_CRON || '0 6 * * *'))
+    ctx.sequences.define(AssetIssueSequence)
+    registerAssetIssuePanels(ctx.extensions)
+    ctx.customFields.target({ type: 'hr.asset-issue', label: 'Zimmet' })
+    ctx.jobs.register(assetIssueReminders.job as never)
+    ctx.jobs.schedule(assetIssueReminders.schedule(process.env.ATLAS_HR_ASSET_ISSUE_REMINDERS_CRON || '0 8 * * *'))
+    ctx.extensions.declare(DocumentTypePanel)
+    registerDocumentRequirementPanels(ctx.extensions)
+    ctx.sequences.define(EmployeeDocumentSequence)
+    registerEmployeeDocumentPanels(ctx.extensions)
+    ctx.customFields.target({ type: 'hr.employee-document', label: 'Personel belgesi' })
+    ctx.jobs.register(employeeDocumentReminders.job as never)
+    ctx.jobs.schedule(employeeDocumentReminders.schedule(process.env.ATLAS_HR_EMPLOYEE_DOCUMENT_REMINDERS_CRON || '0 8 * * *'))
+    registerShiftAssignmentPanels(ctx.extensions)
+    ctx.sequences.define(ExpenseSequence)
+    registerExpensePanels(ctx.extensions)
+    registerExpenseEvents(ctx.events.subscribe)
+    ctx.customFields.target({ type: 'hr.expense', label: 'Masraf talebi' })
+    registerExpensePayments(ctx.events.subscribe, financePays)
+    ctx.events.publish.register({ event: ExpenseApprovedV1, validate: parseExpenseApprovedV1 })
+    ctx.events.publish.register({ event: ExpenseCancelledV1, validate: parseExpenseCancelledV1 })
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
@@ -147,6 +265,7 @@ export default defineModule({
   boot(ctx) {
     commandBus = ctx.commands
     queryBus = ctx.queries
+    financeReady = () => ctx.isModuleAvailable('finance')
     ctx.logger.info('hr modülü hazır')
   },
 })

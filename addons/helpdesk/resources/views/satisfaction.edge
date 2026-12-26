@@ -1,0 +1,74 @@
+{{-- Destek · Memnuniyet raporu --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Memnuniyet', active: true }], groups: [{ caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] }] })
+  @!component('ui::components/page_header', { title: 'Memnuniyet raporu', breadcrumbs: [{ label: 'Destek' }, { label: 'Memnuniyet raporu' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Anketin gönderildiği dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @component('ui::components/field_group', { title: 'Gruplama' })
+          @!component('ui::components/select', { name: 'group', label: 'Grupla', value: values.group, options: groups })
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">{{ groupLabel }}</th>
+        <th scope="col" class="ax-num">Anket</th>
+        <th scope="col" class="ax-num">Puan veren</th>
+        <th scope="col" class="ax-num">Ortalama</th>
+        <th scope="col" class="ax-num">1 puan</th>
+        <th scope="col" class="ax-num">2 puan</th>
+        <th scope="col" class="ax-num">3 puan</th>
+        <th scope="col" class="ax-num">4 puan</th>
+        <th scope="col" class="ax-num">5 puan</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>{{ r.label }}</td>
+          <td class="ax-num">{{ r.sent }}</td>
+          <td class="ax-num">{{ r.answered }}</td>
+          <td class="ax-num">{{ r.average }}</td>
+          @each(n in r.scores)
+            <td class="ax-num">{{ n }}</td>
+          @end
+        </tr>
+      @end
+    @end
+    @if(comments.length)
+      <h2 class="ax-ws__title" style="margin-top: 20px">Son yorumlar</h2>
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Bilet</th>
+          <th scope="col">Puan</th>
+          <th scope="col">Yorum</th>
+          <th scope="col">Tarih</th>
+        @end
+        @each(c in comments)
+          <tr>
+            <td><a href="{{ c.href }}">{{ c.number }}</a> {{ c.subject }}</td>
+            <td>
+              @!component('ui::components/badge', { text: c.score, variant: c.tone })
+            </td>
+            <td style="white-space: pre-wrap; overflow-wrap: anywhere">{{ c.comment }}</td>
+            <td style="white-space: nowrap">{{ c.at }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-mood-smile', title: 'Bu dönemde anket yok', description: 'Anket, Destek ayarlarında açılınca bilet çözüldüğünde müşteriye gönderilir.' })
+  @end
+@end

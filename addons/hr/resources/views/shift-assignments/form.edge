@@ -1,0 +1,29 @@
+{{-- İnsan kaynakları · Vardiya ataması kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Vardiya ataması' : 'Yeni vardiya ataması', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Vardiya atamaları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Vardiya ataması' })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'shiftId', label: 'Vardiya', value: values.shiftId, error: err('shiftId'), required: true, options: options.shiftId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'startDate', label: 'Başlangıç', value: values.startDate, error: err('startDate'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'endDate', label: 'Bitiş (dahil)', value: values.endDate, error: err('endDate'), hint: 'Süresiz atamada boş bırakın', disabled: !editable })
+          @!component('ui::components/select', { name: 'plannedByUserId', label: 'Planlayan', value: values.plannedByUserId, error: err('plannedByUserId'), options: options.plannedByUserId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

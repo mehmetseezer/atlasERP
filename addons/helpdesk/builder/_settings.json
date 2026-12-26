@@ -46,6 +46,12 @@
       "type": "bool",
       "label": "Çözülünce müşteriye e-posta gönder",
       "default": "true"
+    },
+    {
+      "name": "sendSurvey",
+      "type": "bool",
+      "label": "Çözülünce memnuniyet anketi gönder",
+      "default": "false"
     }
   ]
 }

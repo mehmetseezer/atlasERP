@@ -1,0 +1,36 @@
+{{-- Proje · Kilometre taşları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kilometre taşları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kilometre taşı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Kilometre taşları', breadcrumbs: [{ label: 'Proje' }, { label: 'Kilometre taşları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Proje</th>
+        <th scope="col">Kilometre taşı</th>
+        <th scope="col">Hedef tarih</th>
+        <th scope="col" class="ax-num">Faturalanacak tutar</th>
+        <th scope="col">Bağlı görev</th>
+        <th scope="col">Ulaşıldığı gün</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-flag', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kilometre taşı" düğmesiyle açın.' })
+  @end
+@end

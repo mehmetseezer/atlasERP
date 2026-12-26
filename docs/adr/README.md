@@ -48,5 +48,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0042](0042-disariya-acik-baglantilar.md) | Dışarıya açık bağlantılar | Öneri |
 | [0043](0043-adimli-depo-akisi.md) | Adımlı depo akışı ve stok dönem kilidi | Öneri |
 | [0044](0044-gelen-e-belge-ve-e-irsaliye.md) | Gelen e-belge kutusu ve e-İrsaliye | Öneri |
+| [0047](0047-ik-proje-destek-baglari.md) | İnsan kaynakları, proje ve destek modüllerinin isteğe bağlı bağları | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

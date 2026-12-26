@@ -7,7 +7,8 @@ import type { CategoryRow } from '../application/category.ts'
 import type { SlaPolicyRow } from '../application/sla-policy.ts'
 import type { MacroRow } from '../application/macro.ts'
 import type { MailboxRow } from '../application/mailbox.ts'
-import type { ClockRow, MailboxStateRow, MessageRow, TicketRow } from '../application/rows.ts'
+import type { ClockRow, MailboxStateRow, MessageRow, TicketRow, TimeRow } from '../application/rows.ts'
+import type { ArticleRow } from '../application/article.ts'
 // atlas:row-imports
 
 export function helpdeskTables(data: RegisterContext['data']): HelpdeskTables {
@@ -23,6 +24,8 @@ export function helpdeskTables(data: RegisterContext['data']): HelpdeskTables {
     messages: data.table<MessageRow>('helpdesk_messages'),
     clocks: data.table<ClockRow>('helpdesk_ticket_clocks'),
     mailboxStates: data.table<MailboxStateRow>('helpdesk_mailbox_states'),
+    articles: data.table<ArticleRow>('helpdesk_articles'),
+    timeEntries: data.table<TimeRow>('helpdesk_time_entries'),
     // atlas:tables
   }
 }

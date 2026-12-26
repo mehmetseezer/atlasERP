@@ -13,6 +13,7 @@
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-hr": "*",
     "@atlas/addon-payroll": "*",
     "@atlas/addon-product": "*",
     "@atlas/addon-stock": "*",

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "name": "progress-bill",
+  "plural": "progress-bills",
+  "label": "Hakediş",
+  "pluralLabel": "Hakedişler",
+  "icon": "ti ti-percentage",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Hakediş no",
+      "pattern": "HAK-{YYYY}-{SEQ:4}"
+    },
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "periodEnd",
+      "type": "date",
+      "required": true,
+      "label": "Dönem sonu",
+      "default": "today"
+    },
+    {
+      "name": "progressPercent",
+      "type": "decimal",
+      "required": true,
+      "label": "Kümülatif ilerleme (%)",
+      "help": "İşin başından bu dönemin sonuna kadar",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "contractAmount",
+      "type": "money",
+      "label": "Sözleşme bedeli",
+      "readOnly": true
+    },
+    {
+      "name": "cumulativeAmount",
+      "type": "money",
+      "label": "Kümülatif tutar",
+      "readOnly": true
+    },
+    {
+      "name": "previousAmount",
+      "type": "money",
+      "label": "Önceki hakedişler",
+      "readOnly": true
+    },
+    {
+      "name": "thisAmount",
+      "type": "money",
+      "label": "Bu dönem tutarı",
+      "readOnly": true
+    },
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Fatura",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "pending_approval",
+      "label": "Onay bekliyor",
+      "tone": "warning",
+      "aside": true
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı",
+      "tone": "info"
+    },
+    {
+      "id": "invoiced",
+      "label": "Faturalandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "draft"
+      ],
+      "to": "approved",
+      "group": "Onay",
+      "approval": {
+        "amount": "thisAmount"
+      }
+    },
+    {
+      "id": "reopen",
+      "label": "Taslağa al",
+      "from": [
+        "approved",
+        "pending_approval"
+      ],
+      "to": "draft",
+      "group": "Onay"
+    },
+    {
+      "id": "invoice",
+      "label": "Faturala",
+      "from": [
+        "approved"
+      ],
+      "to": "invoiced",
+      "group": "Fatura"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Hakedişler"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "title": "number"
+}

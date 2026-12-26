@@ -12,7 +12,9 @@
     "required": {
       "base": "^1.0.0"
     },
-    "optional": {}
+    "optional": {
+      "finance": ">=0.1.0 <2.0.0"
+    }
   },
   "capabilities": [
     "routes",
@@ -69,6 +71,42 @@
       {
         "name": "hr_employee_identities",
         "scope": "company"
+      },
+      {
+        "name": "hr_asset_issues",
+        "scope": "company"
+      },
+      {
+        "name": "hr_document_types",
+        "scope": "company"
+      },
+      {
+        "name": "hr_document_requirements",
+        "scope": "company"
+      },
+      {
+        "name": "hr_employee_documents",
+        "scope": "company"
+      },
+      {
+        "name": "hr_shifts",
+        "scope": "company"
+      },
+      {
+        "name": "hr_shift_assignments",
+        "scope": "company"
+      },
+      {
+        "name": "hr_expense_categories",
+        "scope": "company"
+      },
+      {
+        "name": "hr_expenses",
+        "scope": "company"
+      },
+      {
+        "name": "hr_expense_lines",
+        "scope": "company"
       }
     ]
   },
@@ -93,12 +131,24 @@
       {
         "name": "hr.leave-cancelled.v1",
         "realtime": false
+      },
+      {
+        "name": "hr.expense-approved.v1",
+        "realtime": false
+      },
+      {
+        "name": "hr.expense-cancelled.v1",
+        "realtime": false
       }
     ],
     "subscribes": [
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
-      "base.approval-withdrawn.v1"
+      "base.approval-withdrawn.v1",
+      "hr.expense-approved.v1",
+      "hr.expense-cancelled.v1",
+      "finance.cash-entry-posted.v1",
+      "finance.cash-entry-cancelled.v1"
     ]
   },
   "permissions": [
@@ -156,6 +206,57 @@
     "hr.holiday.delete",
     "hr.settings.manage",
     "hr.employee.sensitive",
-    "hr.overview-page.read"
+    "hr.overview-page.read",
+    "hr.asset-issue.read",
+    "hr.asset-issue.create",
+    "hr.asset-issue.update",
+    "hr.asset-issue.delete",
+    "hr.asset-issue.issue",
+    "hr.asset-issue.return",
+    "hr.asset-issue.lose",
+    "hr.asset-issue.export",
+    "hr.asset-issue.report",
+    "hr.asset-issue.read-all",
+    "hr.document-type.read",
+    "hr.document-type.create",
+    "hr.document-type.update",
+    "hr.document-type.delete",
+    "hr.document-requirement.read",
+    "hr.document-requirement.create",
+    "hr.document-requirement.update",
+    "hr.document-requirement.delete",
+    "hr.employee-document.read",
+    "hr.employee-document.create",
+    "hr.employee-document.update",
+    "hr.employee-document.delete",
+    "hr.employee-document.export",
+    "hr.employee-document.read-all",
+    "hr.shift.read",
+    "hr.shift.create",
+    "hr.shift.update",
+    "hr.shift.delete",
+    "hr.shift-assignment.read",
+    "hr.shift-assignment.create",
+    "hr.shift-assignment.update",
+    "hr.shift-assignment.delete",
+    "hr.shift-assignment.export",
+    "hr.shift-assignment.read-all",
+    "hr.expense-category.read",
+    "hr.expense-category.create",
+    "hr.expense-category.update",
+    "hr.expense-category.delete",
+    "hr.expense.read",
+    "hr.expense.create",
+    "hr.expense.update",
+    "hr.expense.delete",
+    "hr.expense.submit",
+    "hr.expense.approve",
+    "hr.expense.reject",
+    "hr.expense.pay",
+    "hr.expense.cancel",
+    "hr.expense.export",
+    "hr.expense.report",
+    "hr.expense.read-all",
+    "hr.self-service.use"
   ]
 }

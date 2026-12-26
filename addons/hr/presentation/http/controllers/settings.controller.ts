@@ -13,6 +13,7 @@ interface Values {
   allowAdvance: string
   probationMonths: string
   accrualFrom: string
+  expensePaymentDays: string
 }
 
 const valuesOf = (s: HrSettingsDto): Values => ({
@@ -21,6 +22,7 @@ const valuesOf = (s: HrSettingsDto): Values => ({
   allowAdvance: s.allowAdvance ? 'true' : '',
   probationMonths: s.probationMonths === null ? '' : String(s.probationMonths),
   accrualFrom: s.accrualFrom ?? '',
+  expensePaymentDays: s.expensePaymentDays === null ? '' : String(s.expensePaymentDays),
 })
 
 async function page(
@@ -52,6 +54,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     allowAdvance: flag(ctx.body.allowAdvance) ? 'true' : '',
     probationMonths: str(ctx.body.probationMonths).trim(),
     accrualFrom: str(ctx.body.accrualFrom).trim(),
+    expensePaymentDays: str(ctx.body.expensePaymentDays).trim(),
   }
   const version = Number(ctx.body.version)
   try {
@@ -61,6 +64,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       allowAdvance: v.allowAdvance === 'true',
       ...(v.probationMonths ? { probationMonths: Number(v.probationMonths) } : {}),
       ...(v.accrualFrom ? { accrualFrom: v.accrualFrom } : {}),
+      ...(v.expensePaymentDays ? { expensePaymentDays: Number(v.expensePaymentDays) } : {}),
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

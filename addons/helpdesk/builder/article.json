@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "name": "article",
+  "plural": "articles",
+  "label": "Makale",
+  "pluralLabel": "Makaleler",
+  "icon": "ti ti-book",
+  "menu": "Bilgi bankası",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Makale no",
+      "pattern": "BLG-{SEQ:5}"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "required": true,
+      "label": "Başlık"
+    },
+    {
+      "name": "categoryId",
+      "type": "relation",
+      "label": "Kategori",
+      "target": "category"
+    },
+    {
+      "name": "body",
+      "type": "textarea",
+      "required": true,
+      "label": "Metin"
+    },
+    {
+      "name": "isPublic",
+      "type": "bool",
+      "label": "Müşteriyle paylaşılabilir",
+      "default": "false",
+      "help": "Kapalıysa yalnızca ekip içinde kullanılır; bilet yanıtına eklenmez"
+    },
+    {
+      "name": "helpfulCount",
+      "type": "int",
+      "label": "Yanıtta kullanım",
+      "readOnly": true
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "published",
+      "label": "Yayında",
+      "editable": true,
+      "tone": "success"
+    },
+    {
+      "id": "archived",
+      "label": "Arşivde",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "publish",
+      "label": "Yayımla",
+      "from": [
+        "draft",
+        "archived"
+      ],
+      "to": "published"
+    },
+    {
+      "id": "archive",
+      "label": "Arşivle",
+      "from": [
+        "draft",
+        "published"
+      ],
+      "to": "archived"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "title": "title"
+}

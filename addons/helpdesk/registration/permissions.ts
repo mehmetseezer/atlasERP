@@ -43,5 +43,15 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('helpdesk.ticket.read-all', { label: 'Biletler: başkalarının kayıtlarını da gör' })
   permissions.define('helpdesk.ticket.assign', { label: 'Bileti başkasına ata' })
   permissions.define('helpdesk.ticket.reply', { label: 'Bilete yanıt ve iç not yaz' })
+  permissions.define('helpdesk.article.read', { label: 'Makaleler kayıtlarını görüntüle' })
+  permissions.define('helpdesk.article.create', { label: 'Yeni makale kaydı aç' })
+  permissions.define('helpdesk.article.update', { label: 'Makale kaydını düzenle' })
+  permissions.define('helpdesk.article.delete', { label: 'Makale kaydını sil' })
+  permissions.define('helpdesk.article.publish', { label: 'Makale: Yayımla' })
+  permissions.define('helpdesk.article.archive', { label: 'Makale: Arşivle' })
+  permissions.define('helpdesk.article.export', { label: 'Makaleler kayıtlarını dışa aktar (CSV)' })
+  permissions.define('helpdesk.ticket.merge', { label: 'Bileti başka bir biletle birleştir' })
+  permissions.define('helpdesk.ticket.log-time', { label: 'Bilete harcanan süreyi yaz' })
+  permissions.define('helpdesk.ticket.survey', { label: 'Memnuniyet puanını elle kaydet' })
   // atlas:permissions
 }

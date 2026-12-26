@@ -18,12 +18,14 @@ import {
   type TicketMessageDto,
 } from '../contracts/index.ts'
 import { bareSubject, isReply, numbersIn, replySubject } from '../domain/mail.ts'
+import { surveyAnswer } from '../domain/survey.ts'
 import { teamsOf, visibleTicket } from './access.ts'
 import { markFirstResponse } from './clock.ts'
 import { changeTicket, openTicket, type HelpdeskDeps } from './flow.ts'
 import { addMessage, mailboxOf, NO_MAILBOX, SendMessageJob, sendToCustomer } from './outbox.ts'
 import type { ContactMatch, MessageRow, TicketRow } from './rows.ts'
 import { loadSettings } from './settings.ts'
+import { keepAnswer, survivor } from './ticket-work.ts'
 import { toTicket } from './ticket-row.ts'
 
 export { fillTemplate } from '../domain/mail.ts'
@@ -131,7 +133,7 @@ async function findTicket({ t }: HelpdeskDeps, input: ReceiveEmailInput, contact
   const related = (x: TicketRow) => x.requester_email === input.fromAddress || (!!contact && x.partner_id === contact.partnerId)
   for (const number of numbersIn(input.subject)) {
     const ticket = await t.tickets.findOne({ number })
-    if (ticket && related(ticket)) return ticket
+    if (ticket && related(ticket)) return survivor(t, ticket)
   }
   if (!isReply(input.subject)) return undefined
   const subject = bareSubject(input.subject)
@@ -156,8 +158,9 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       const body = r.text('body', { required: true, max: 20_000 }) ?? ''
       const internal = r.bool('internal') ?? false
       const status = r.text('status', { pattern: /^(pending_customer|resolved)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+      const articleId = r.text('articleId', { pattern: ID }) || undefined
       r.done()
-      return { id, body, internal, ...(status ? { status: status as ReplyStatus } : {}) }
+      return { id, body, internal, ...(articleId ? { articleId } : {}), ...(status ? { status: status as ReplyStatus } : {}) }
     },
     async handle(input, ctx) {
       const ticket = await locked(ctx, input.id)
@@ -171,6 +174,8 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       if (ticket.status === 'resolved' && input.status === 'pending_customer') throw new ValidationError('Çözülmüş bileti önce yeniden açın.', [])
       const message = await sendToCustomer(t, ctx, ticket, author)
       await markFirstResponse(t, ctx, ticket)
+      const article = input.articleId ? await t.articles.lockForUpdate({ id: input.articleId }) : undefined
+      if (article) await t.articles.update({ id: article.id }, { helpful_count: article.helpful_count + 1 })
       const claim = !ticket.assignee_id && me ? { assignee_id: me } : {}
       const status = input.status ?? (ticket.status === 'new' ? 'open' : ticket.status)
       if (status !== ticket.status || claim.assignee_id) await changeTicket(d, ctx, ticket, { status, ...claim }, 'reply', { answered: true })
@@ -275,6 +280,13 @@ export function messageCommandHandlers(d: HelpdeskDeps) {
       }
 
       const ticket = found && (await t.tickets.lockForUpdate({ id: found.id }))
+      // Anket yanıtı bileti yeniden açmaz; yalnızca talebi açan kişinin puanı sayılır.
+      const answer = ticket?.survey_sent_at && ticket.csat_score === null && ['resolved', 'closed'].includes(ticket.status) && ticket.requester_email === input.fromAddress ? surveyAnswer(input.text) : null
+      if (ticket && answer) {
+        await addMessage(t, ctx, ticket, message)
+        await keepAnswer(t, ctx, ticket, answer)
+        return { outcome: 'added', ticketId: ticket.id }
+      }
       if (ticket && (await accepts(ctx, ticket))) {
         await addMessage(t, ctx, ticket, message)
         const after = ['pending_customer', 'resolved'].includes(ticket.status) ? await changeTicket(d, ctx, ticket, { status: ticket.assignee_id ? 'open' : 'new' }, 'email') : ticket

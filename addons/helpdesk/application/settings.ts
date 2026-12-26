@@ -20,6 +20,7 @@ export type SettingsRow = {
   reopen_days: number
   auto_close_days: number
   notify_resolved: number
+  send_survey: number
   version: number
   updated_at: string
 }
@@ -33,6 +34,7 @@ export const SETTINGS_DEFAULTS: HelpdeskSettingsDto = {
   reopenDays: 7,
   autoCloseDays: 7,
   notifyResolved: true,
+  sendSurvey: false,
   version: 0,
 }
 
@@ -45,6 +47,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Hel
     reopenDays: row.reopen_days,
     autoCloseDays: row.auto_close_days,
     notifyResolved: row.notify_resolved === 1,
+    sendSurvey: row.send_survey === 1,
     version: row.version,
   }
 }
@@ -56,11 +59,13 @@ export function readSettingsInput(r: InputReader) {
   const reopenDays = r.int('reopenDays', { required: true, min: 0 })
   const autoCloseDays = r.int('autoCloseDays', { required: true, min: 0 })
   const notifyResolved = r.bool('notifyResolved') ?? true
+  const sendSurvey = r.bool('sendSurvey') ?? false
   return {
     defaultPriority: defaultPriority as HelpdeskSettingsDefaultPriority,
     reopenDays: reopenDays as number,
     autoCloseDays: autoCloseDays as number,
     notifyResolved,
+    sendSurvey,
   }
 }
 
@@ -93,6 +98,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         reopen_days: input.reopenDays,
         auto_close_days: input.autoCloseDays,
         notify_resolved: input.notifyResolved ? 1 : 0,
+        send_survey: input.sendSurvey ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

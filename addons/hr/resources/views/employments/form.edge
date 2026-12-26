@@ -19,6 +19,12 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('hr::partials/_messages')
+  @each(w in warnings)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      {{ w }}
+    @end
+    <div style="height: 12px"></div>
+  @end
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     @if(record)

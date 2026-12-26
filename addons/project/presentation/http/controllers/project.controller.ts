@@ -178,6 +178,7 @@ interface Values {
   endDate: string
   budgetHours: string
   budgetAmount: string
+  contractAmount: string
   currencyCode: string
   hourlyRate: string
   taxId: string
@@ -246,6 +247,7 @@ async function form(
         taxId: withCurrent(baseTaxChoices, values.taxId),
       },
       editable: record ? canUpdate && open : canCreate,
+      system: record ? { salesOrderRef: record.salesOrderRef } : {},
       deletable: !!record && canDelete && record.status === ProjectMachine.initial,
       ...flow,
       panels,
@@ -273,6 +275,7 @@ const valuesOf = (d: ProjectDto): Values => ({
   endDate: d.endDate ?? '',
   budgetHours: d.budgetHours ?? '',
   budgetAmount: d.budgetAmount ?? '',
+  contractAmount: d.contractAmount ?? '',
   currencyCode: d.currencyCode ?? '',
   hourlyRate: d.hourlyRate ?? '',
   taxId: d.taxId ?? '',
@@ -290,6 +293,7 @@ const read = (ctx: HttpRequestContext): Values => ({
   endDate: str(ctx.body.endDate),
   budgetHours: str(ctx.body.budgetHours),
   budgetAmount: str(ctx.body.budgetAmount),
+  contractAmount: str(ctx.body.contractAmount),
   currencyCode: str(ctx.body.currencyCode),
   hourlyRate: str(ctx.body.hourlyRate),
   taxId: str(ctx.body.taxId),
@@ -312,6 +316,7 @@ const inputOf = (v: Values) =>
     ...(v.endDate ? { endDate: v.endDate } : {}),
     ...(v.budgetHours ? { budgetHours: v.budgetHours } : {}),
     ...(v.budgetAmount ? { budgetAmount: v.budgetAmount } : {}),
+    ...(v.contractAmount ? { contractAmount: v.contractAmount } : {}),
     ...(v.currencyCode ? { currencyCode: v.currencyCode } : {}),
     ...(v.hourlyRate ? { hourlyRate: v.hourlyRate } : {}),
     ...(v.taxId ? { taxId: v.taxId } : {}),

@@ -1,0 +1,12 @@
+{{-- Bir günün vardiyası: izin vardiyanın önüne geçer, tatil adı ayrıca yazar --}}
+@if(c.onLeave)
+  @!component('ui::components/badge', { text: 'İzinli', variant: 'info' })
+@elseif(c.code)
+  <strong>{{ c.code }}</strong>
+  <div>{{ c.hours }}</div>
+@else
+  <span class="ax-muted">Yok</span>
+@end
+@if(c.holiday)
+  <div>{{ c.holiday }}</div>
+@end

@@ -65,10 +65,12 @@ export function toProject(r: ProjectRow): ProjectDto {
     endDate: r.end_date,
     budgetHours: r.budget_hours,
     budgetAmount: r.budget_amount,
+    contractAmount: r.contract_amount,
     currencyCode: r.currency_code as ProjectCurrencyCode,
     hourlyRate: r.hourly_rate,
     taxId: r.tax_id,
     description: r.description,
+    salesOrderRef: r.sales_order_ref,
     status: r.status as ProjectStatus,
     version: r.version,
     createdAt: r.created_at,
@@ -89,6 +91,8 @@ export function readProjectInput(r: InputReader): ProjectInput {
   const endDate = r.text('endDate', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
   const budgetHours = r.text('budgetHours', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
   const budgetAmount = r.text('budgetAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  const contractAmount = r.text('contractAmount', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
+  r.range('contractAmount', contractAmount, { min: '0' })
   const currencyCode = r.text('currencyCode', { required: true, pattern: /^(TRY|USD|EUR|GBP)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   const hourlyRate = r.text('hourlyRate', { max: 20, pattern: DECIMAL, patternMessage: 'en çok 4 ondalıklı sayı' })?.replace(',', '.') || undefined
   const taxId = r.text('taxId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
@@ -104,6 +108,7 @@ export function readProjectInput(r: InputReader): ProjectInput {
     ...(endDate !== undefined ? { endDate } : {}),
     ...(budgetHours !== undefined ? { budgetHours } : {}),
     ...(budgetAmount !== undefined ? { budgetAmount } : {}),
+    ...(contractAmount !== undefined ? { contractAmount } : {}),
     currencyCode: currencyCode as ProjectCurrencyCode,
     ...(hourlyRate !== undefined ? { hourlyRate } : {}),
     ...(taxId !== undefined ? { taxId } : {}),
@@ -122,6 +127,7 @@ const columnsOf = (input: ProjectInput) => ({
     end_date: input.endDate ?? null,
     budget_hours: input.budgetHours ?? null,
     budget_amount: input.budgetAmount ?? null,
+    contract_amount: input.contractAmount ?? null,
     currency_code: input.currencyCode,
     hourly_rate: input.hourlyRate ?? null,
     tax_id: input.taxId ?? null,
@@ -200,7 +206,7 @@ async function assignOwner<T extends Pick<ProjectInput, 'managerUserId'>>(ctx: H
 
 /** Geçmişte görünen alan farkı */
 export const projectChanges = (before: ProjectRow, after: ProjectRow) =>
-  auditDiff({ ...toProject(before) }, { ...toProject(after) }, ['code', 'name', 'partnerId', 'billingType', 'managerUserId', 'privacy', 'startDate', 'endDate', 'budgetHours', 'budgetAmount', 'currencyCode', 'hourlyRate', 'taxId', 'description', 'status'])
+  auditDiff({ ...toProject(before) }, { ...toProject(after) }, ['code', 'name', 'partnerId', 'billingType', 'managerUserId', 'privacy', 'startDate', 'endDate', 'budgetHours', 'budgetAmount', 'contractAmount', 'currencyCode', 'hourlyRate', 'taxId', 'description', 'salesOrderRef', 'status'])
 
 const statusLabel = (id: string) => ProjectMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -311,6 +317,7 @@ export function projectCommandHandlers(t: ProjectAppTables, refs: ProjectRefs) {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        sales_order_ref: '',
         status: ProjectMachine.initial,
         version: 1,
         created_at: now,

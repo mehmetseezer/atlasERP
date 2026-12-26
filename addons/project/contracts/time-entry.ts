@@ -60,9 +60,21 @@ export interface BillableTimeDto extends TimesheetDto {
 }
 /** İzin: project.timesheet.invoice. Onaylı, faturalanabilir ve faturalanmamış zaman (kural 3). */
 export const ListBillableTime = defineQuery<{ readonly projectId?: string }, BillableTimeDto[]>('project.list-billable-time.v1')
-/** İzin: project.timesheet.invoice ve finance.invoice.create. Satış faturası taslağı açar, kayıtlar faturalandı olur. */
+export interface BillableExpenseDto {
+  readonly id: string
+  readonly projectId: string
+  readonly spentOn: string
+  readonly description: string
+  readonly documentNo: string
+  /** Kâr yüzdesi eklenmiş, vergi hariç */
+  readonly amount: string
+  readonly currencyCode: string
+}
+/** İzin: project.timesheet.invoice. Onaylı, müşteriye yansıtılacak ve faturalanmamış masraflar. */
+export const ListBillableExpenses = defineQuery<{ readonly projectId?: string }, BillableExpenseDto[]>('project.list-billable-expenses.v1')
+/** İzin: project.timesheet.invoice ve finance.invoice.create. Zaman ve masraflardan tek satış faturası taslağı açar; kayıtlar faturalandı olur. */
 export const InvoiceTimesheets = defineCommand<
-  { readonly projectId: string; readonly ids: readonly string[]; readonly invoiceDate?: string },
+  { readonly projectId: string; readonly ids?: readonly string[]; readonly expenseIds?: readonly string[]; readonly invoiceDate?: string },
   { readonly invoiceId: string; readonly count: number }
 >('project.invoice-timesheets.v1')
 /** İzin: project.timesheet.invoice. finance kurulu ve etkin mi. */
