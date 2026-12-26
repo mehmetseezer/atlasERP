@@ -3,6 +3,7 @@ import { AuthorizationError, NotFoundError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
   ComputePaymentSchedule,
+  GetCompany,
   GetCurrencyRate,
   ListBanks,
   ListColleagues,
@@ -45,6 +46,10 @@ export function baseReferences(bus: () => QueryBus): References {
       }
     },
     currencies: async () => (await bus().ask(ListCurrencies, {})).map((c) => c.code),
+    async company() {
+      const c = await bus().ask(GetCompany, {})
+      return { name: c.legalName, address: c.address, taxNumber: c.taxNumber, taxOffice: c.taxOffice, phone: c.phone, email: c.email }
+    },
     banks: async () => (await bus().ask(ListBanks, {})).map((b) => ({ id: b.id, name: b.name })),
     users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
     paymentTerms: async () => (await bus().ask(ListPaymentTerms, {})).map((t) => ({ id: t.id, name: t.name })),

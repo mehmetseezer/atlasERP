@@ -6,6 +6,8 @@ import {
   depreciationLines,
   disposalLines,
   revaluationLines,
+  fxDifferenceLines,
+  fxRevaluationLines,
   expenseLines,
   instrumentLines,
   invoiceLines,
@@ -25,6 +27,8 @@ const INVOICE_LABEL = {
   purchase: 'Alış faturası',
   sale_return: 'Satış iade faturası',
   purchase_return: 'Alış iade faturası',
+  freelance: 'Serbest meslek makbuzu',
+  expense_slip: 'Gider pusulası',
 } as const
 
 const SLIP_LABEL: Record<string, string> = {
@@ -78,6 +82,8 @@ const hasNoPartner = (doc: PostedDocument): doc is Extract<PostedDocument, { kin
 /** Belgenin carileri; çek/senet bordrosunda birden çok olabilir. */
 export function partnersOf(doc: PostedDocument): string[] {
   if (hasNoPartner(doc)) return []
+  if (doc.kind === 'fx_revaluation')
+    return [...new Set(doc.payload.lines.flatMap((l) => (l.kind === 'customer' || l.kind === 'supplier' ? [l.refId] : [])))]
   if (doc.kind !== 'instrument_slip') return [doc.payload.partnerId]
   return [...new Set(doc.payload.instruments.flatMap((i) => [i.partnerId, ...(i.endorsedToPartnerId ? [i.endorsedToPartnerId] : [])]))]
 }
@@ -145,6 +151,30 @@ export function draftOf(
       documentType: p.kind === 'cheque' ? 'check' : 'voucher',
       documentNo: p.slipNo,
       lines: instrumentLines(p, (id) => partners.get(id)?.roles ?? []),
+    }
+  }
+  if (doc.kind === 'fx_difference') {
+    const p = doc.payload
+    return {
+      type: 'general',
+      title: `Kur farkı ${p.differenceNo}: ${p.description}`,
+      currencyCode: p.currencyCode,
+      rate: '1',
+      documentType: 'other',
+      documentNo: p.differenceNo,
+      lines: fxDifferenceLines(p),
+    }
+  }
+  if (doc.kind === 'fx_revaluation') {
+    const p = doc.payload
+    return {
+      type: 'general',
+      title: `${p.currencyCode} kur değerlemesi ${p.revaluationNo}${p.reversal ? ' geri alma' : ''}`,
+      currencyCode: p.currencyCode,
+      rate: p.rate,
+      documentType: 'other',
+      documentNo: p.revaluationNo,
+      lines: fxRevaluationLines(p),
     }
   }
   if (doc.kind === 'payroll') {

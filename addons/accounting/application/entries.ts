@@ -294,38 +294,40 @@ export const sums = (lines: readonly NewLine[]) => {
   return { total_debit: t.debit.toDecimalString(), total_credit: t.credit.toDecimalString() }
 }
 
-/** Modülün kendi kestiği fişi (KDV mahsubu, yıl sonu) kesinleşmiş olarak yazar. */
+/** Modülün kendi kestiği fişi (KDV mahsubu, yıl sonu, dağıtım) yazar; `draft` onay eşiğindeki dağıtım fişidir. */
 export async function writeSystemEntry(
   deps: AccountingDeps,
   ctx: HandlerContext,
   head: Pick<EntryRow, 'date' | 'type' | 'description' | 'source_type' | 'source_id' | 'source_no'>,
   period: PeriodRow,
-  lines: readonly NewLine[]
+  lines: readonly NewLine[],
+  status: 'posted' | 'draft' = 'posted'
 ): Promise<EntryRow> {
+  const posted = status === 'posted'
   const now = ctx.now().toISOString()
   const entry: EntryRow = {
     id: ctx.newId(),
     company_id: ctx.companyId!,
-    number: await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: head.date }),
+    number: posted ? await ctx.sequences.next(ENTRY_SEQUENCE.code, { date: head.date }) : null,
     journal_no: null,
     period_id: period.id,
-    status: 'posted',
+    status,
     source_module: 'accounting',
     source_event: '',
     ...head,
     ...sums(lines),
     reversal_of_id: null,
     reversal_reason: '',
-    posted_at: now,
-    posted_by: ctx.principal?.userId ?? null,
+    posted_at: posted ? now : '',
+    posted_by: posted ? (ctx.principal?.userId ?? null) : null,
     approval_request_id: null,
     version: 1,
     created_at: now,
     updated_at: now,
   }
   await deps.t.entries.insert(entry)
-  await writeLines(deps, ctx, { id: entry.id, period_id: period.id, posted: true }, lines)
-  publishPosted(ctx, entry)
+  await writeLines(deps, ctx, { id: entry.id, period_id: period.id, posted }, lines)
+  if (posted) publishPosted(ctx, entry)
   ctx.audit.resource(ENTRY_RESOURCE, entry.id, { number: { after: entry.number }, source: { after: head.description } })
   return entry
 }
@@ -756,9 +758,10 @@ export function entryHandlers(deps: AccountingDeps) {
       if (r.reversal_of_id) throw new DomainError('Ters kayıt fişi yeniden ters kaydedilemez; doğru kaydı yeni fişle girin.')
       if (r.source_module === 'accounting' && r.source_type.startsWith('year_'))
         throw new DomainError('Yıl sonu fişi Dönem › Yıl sonu kapanışı ekranından geri alınır; ters fişi orada oluşur.')
-      if (r.source_module === 'accounting')
+      if (r.source_module === 'accounting' && r.source_type === 'vat_offset')
         throw new DomainError('KDV mahsubu fişi Vergi › KDV mahsubu ekranından iptal edilir; ters fişi orada oluşur.')
-      if (r.source_module)
+      // Dağıtım fişi buradan ters kaydedilir; ayı şablonda yeniden açılır.
+      if (r.source_module && !(r.source_module === 'accounting' && r.source_type === 'recurring'))
         throw new DomainError(`Bu fiş ${r.source_no || 'bir belgeden'} üretildi; kaynak belgeyi iptal edin, ters fiş kendiliğinden oluşur.`)
       const date = input.date ?? (today(ctx) > r.date ? today(ctx) : r.date)
       if (date < r.date) failOn([{ path: 'date', message: 'ters kayıt asıl fişten önce olamaz' }])

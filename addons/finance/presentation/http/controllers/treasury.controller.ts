@@ -385,6 +385,8 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
       blockOnBounce: flag(ctx.body.blockOnBounce),
       ...(str(ctx.body.instrumentNoticeDays) ? { instrumentNoticeDays: Number(ctx.body.instrumentNoticeDays) } : {}),
       instrumentOwnerUserId: str(ctx.body.instrumentOwnerUserId),
+      ...(str(ctx.body.bankMatchDays) ? { bankMatchDays: Number(ctx.body.bankMatchDays) } : {}),
+      ...(str(ctx.body.bankMatchTolerance) ? { bankMatchTolerance: str(ctx.body.bankMatchTolerance) } : {}),
       version: Number(ctx.body.version) || 0,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

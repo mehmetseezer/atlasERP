@@ -3,6 +3,7 @@ import { ConflictError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import { GetFinanceSettings, UpdateFinanceSettings, type FinanceSettingsDto } from '../contracts/index.ts'
 import type { FinanceDeps } from './deps.ts'
+import { readAmount } from './documents.ts'
 
 const SETTINGS = { permission: 'finance.settings.manage' } as const
 
@@ -16,6 +17,8 @@ export async function loadSettings(deps: FinanceDeps): Promise<FinanceSettingsDt
     blockOnBounce: s ? s.block_on_bounce === 1 : false,
     instrumentNoticeDays: s ? s.instrument_notice_days : 3,
     instrumentOwnerUserId: s?.instrument_owner_user_id ?? null,
+    bankMatchDays: s ? s.bank_match_days : 3,
+    bankMatchTolerance: s ? s.bank_match_tolerance : '0.00',
     version: s?.version ?? 0,
   }
 }
@@ -28,6 +31,8 @@ type Input = {
   blockOnBounce?: boolean
   instrumentNoticeDays?: number
   instrumentOwnerUserId?: string
+  bankMatchDays?: number
+  bankMatchTolerance?: string
   version: number
 }
 
@@ -50,6 +55,8 @@ export function settingsHandlers(deps: FinanceDeps) {
       const blockOnBounce = r.bool('blockOnBounce')
       const instrumentNoticeDays = r.int('instrumentNoticeDays', { min: 0, max: 60 })
       const instrumentOwnerUserId = r.text('instrumentOwnerUserId', { pattern: ID })
+      const bankMatchDays = r.int('bankMatchDays', { min: 0, max: 60 })
+      const bankMatchTolerance = readAmount(r, 'bankMatchTolerance', false)
       r.done()
       return {
         version,
@@ -60,6 +67,8 @@ export function settingsHandlers(deps: FinanceDeps) {
         ...(blockOnBounce === undefined ? {} : { blockOnBounce }),
         ...(instrumentNoticeDays === undefined ? {} : { instrumentNoticeDays }),
         ...(instrumentOwnerUserId === undefined ? {} : { instrumentOwnerUserId }),
+        ...(bankMatchDays === undefined ? {} : { bankMatchDays }),
+        ...(bankMatchTolerance ? { bankMatchTolerance } : {}),
       }
     },
     async handle(input, ctx) {
@@ -75,6 +84,8 @@ export function settingsHandlers(deps: FinanceDeps) {
       const owner = input.instrumentOwnerUserId === undefined ? before.instrumentOwnerUserId : input.instrumentOwnerUserId || null
       if (owner && owner !== before.instrumentOwnerUserId && !(await deps.refs.users()).some((u) => u.id === owner))
         throw new ValidationError('Geçersiz girdi', [{ path: 'instrumentOwnerUserId', message: 'kullanıcı bulunamadı' }])
+      const matchDays = input.bankMatchDays ?? before.bankMatchDays
+      const matchTolerance = input.bankMatchTolerance ?? before.bankMatchTolerance
       const patch = {
         auto_reconcile: auto ? 1 : 0,
         allow_negative_cash: negative ? 1 : 0,
@@ -83,6 +94,8 @@ export function settingsHandlers(deps: FinanceDeps) {
         block_on_bounce: block ? 1 : 0,
         instrument_notice_days: noticeDays,
         instrument_owner_user_id: owner,
+        bank_match_days: matchDays,
+        bank_match_tolerance: matchTolerance,
         updated_at: ctx.now().toISOString(),
       }
       const row = await deps.t.settings.findOne({})
@@ -96,6 +109,8 @@ export function settingsHandlers(deps: FinanceDeps) {
         blockOnBounce: { before: before.blockOnBounce, after: block },
         instrumentNoticeDays: { before: before.instrumentNoticeDays, after: noticeDays },
         instrumentOwnerUserId: { before: before.instrumentOwnerUserId, after: owner },
+        bankMatchDays: { before: before.bankMatchDays, after: matchDays },
+        bankMatchTolerance: { before: before.bankMatchTolerance, after: matchTolerance },
       })
       return loadSettings(deps)
     },

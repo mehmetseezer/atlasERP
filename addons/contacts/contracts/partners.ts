@@ -246,6 +246,11 @@ export const ListPartnerNames = defineQuery<
   { readonly roles?: readonly PartnerRoleDto[]; readonly ids?: readonly string[]; readonly name?: string; readonly code?: string },
   PartnerNameDto[]
 >('contacts.list-partner-names.v1')
+/** Etkin carilerin banka hesapları (ekstre eşleştirme ve ödeme listesi için); `ids` verilirse yalnızca o cariler */
+export const ListPartnerBankAccounts = defineQuery<
+  { readonly ids?: readonly string[] },
+  Array<Pick<BankAccountDto, 'partnerId' | 'iban' | 'currencyCode' | 'isDefault'>>
+>('contacts.list-partner-bank-accounts.v1')
 export const GetPartner = defineQuery<{ readonly id: string }, PartnerDetailDto>('contacts.get-partner.v1')
 /** Lookup: kod veya unvanı metinle başlayan etkin cariler (kural 8: pasif cari seçilemez) */
 export const FindPartners = defineQuery<

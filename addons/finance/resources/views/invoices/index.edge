@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     tabs: [{ label: k.plural, active: true }],
     groups: [
-      { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni fatura', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
+      { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni fatura', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...createDocuments.map((d) => ({ text: d.text, icon: 'ti ti-file-plus', href: d.href }))] : [] },
       { caption: 'Görünüm', items: status ? [{ text: 'Durum filtresini kaldır', icon: 'ti ti-filter-off', href: links.all }] : [] },
       { caption: 'Veri', items: canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
     ]
@@ -12,8 +12,8 @@
   @!component('ui::components/page_header', {
     title: k.plural,
     breadcrumbs: [{ label: 'Finans' }, { label: k.plural }],
-    meta: [{ text: grid.total + ' fatura' }, ...(statusLabel ? [{ text: statusLabel }] : [])],
-    view: { label: statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status }, ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
+    meta: [{ text: grid.total + ' fatura' }, ...(typeLabel ? [{ text: typeLabel }] : []), ...(statusLabel ? [{ text: statusLabel }] : [])],
+    view: { label: typeLabel || statusLabel || 'Tümü', items: [{ label: 'Tümü', href: links.all, active: !status && !typeLabel }, ...typeFilters.map((f) => ({ label: f.text, href: f.href, active: f.active })), ...statusFilters.map((f) => ({ label: f.text, href: f.href, active: f.value === status }))] }
   })
   @include('finance::partials/_messages')
   @if(grid.shown)
@@ -32,7 +32,11 @@
       @end
       @each(r in rows)
         <tr>
-          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a>
+            @if(r.type)
+              <div class="ax-muted">{{ r.type }}</div>
+            @end
+          </td>
           <td>{{ r.partner }} <span class="ax-muted" style="white-space: nowrap">{{ r.partnerCode }}</span></td>
           @if(k.direction === 'in')
             <td class="ax-mono">{{ r.supplierNo || '–' }}</td>

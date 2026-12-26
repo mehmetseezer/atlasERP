@@ -10,7 +10,7 @@ import { Money, Quantity, UnitPrice, computeLine, ratio, type Ratio } from '@atl
 
 export const QTY_SCALE = 3
 
-export const INVOICE_TYPES = ['sale', 'purchase', 'sale_return', 'purchase_return'] as const
+export const INVOICE_TYPES = ['sale', 'purchase', 'sale_return', 'purchase_return', 'freelance', 'expense_slip'] as const
 export type InvoiceType = (typeof INVOICE_TYPES)[number]
 export type Direction = 'out' | 'in'
 export const INVOICE_STATUSES = ['draft', 'pending_approval', 'posted', 'cancelled'] as const
@@ -40,7 +40,14 @@ export const TYPE_INFO: Record<
   purchase_return: { direction: 'out', side: 'debit', taxScope: 'purchase', role: 'supplier' },
   purchase: { direction: 'in', side: 'credit', taxScope: 'purchase', role: 'supplier' },
   sale_return: { direction: 'in', side: 'credit', taxScope: 'sale', role: 'customer' },
+  // Alış yönlü iki özel belge: serbest meslek makbuzu bize gelir, gider pusulasını biz düzenleriz.
+  freelance: { direction: 'in', side: 'credit', taxScope: 'purchase', role: 'supplier' },
+  expense_slip: { direction: 'in', side: 'credit', taxScope: 'purchase', role: 'supplier' },
 }
+
+/** Tedarikçiye borç doğuran belgeler; ödeme önerisi, KDV indirimi ve alış listesi bunları birlikte alır. */
+export const PURCHASE_TYPES = ['purchase', 'freelance', 'expense_slip'] as const satisfies readonly InvoiceType[]
+export const isPurchase = (type: InvoiceType | undefined) => (PURCHASE_TYPES as readonly unknown[]).includes(type)
 
 export const isReturn = (type: InvoiceType) => type === 'sale_return' || type === 'purchase_return'
 

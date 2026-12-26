@@ -41,6 +41,8 @@ export interface InvoicePostedV1Payload {
   /** İade faturasında asıl fatura (elle açılan iadede null) */
   readonly returnOfInvoiceId: string | null
   readonly source: { readonly module: string; readonly type: string; readonly id: string } | null
+  /** Yalnızca kur farkı faturasında: farkın yazıldığı cari hesabı (alıcı ya da satıcı) */
+  readonly partnerRole?: 'customer' | 'supplier'
   readonly totals: {
     readonly subtotal: string
     readonly discount: string
@@ -136,6 +138,7 @@ export function parseInvoicePostedV1(payload: unknown): InvoicePostedV1Payload {
     supplierInvoiceNo: any(v, 'supplierInvoiceNo'),
     returnOfInvoiceId: any(v, 'returnOfInvoiceId') || null,
     source: source(v.source),
+    ...(v.partnerRole === 'customer' || v.partnerRole === 'supplier' ? { partnerRole: v.partnerRole } : {}),
     totals: {
       subtotal: text(t, 'subtotal'),
       discount: text(t, 'discount'),

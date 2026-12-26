@@ -351,8 +351,8 @@ describe('Finans · tahsilat, ödeme, kasa ve banka', () => {
     const p = await post(await receipt(c, '1000', { bankAccountId: eur.id }))
     expect(p.settlements).toMatchObject([{ amount: '1000.00', fxDiff: '1000.00' }])
     expect((await getInvoice(i.id)).paymentState).toBe('paid')
-    // Kur farkı cariye yazılmaz: yerel bakiyede (50 TL avansla birlikte) görünür.
-    expect(await balance(c)).toBe('-1050.00')
+    // Kur farkı cariye yazılır; yerel bakiyede yalnızca 50 TL avans kalır.
+    expect(await balance(c)).toBe('-50.00')
   })
 
   it('ekranlar: faturadan tahsilat, dağıtım, kesinleştirme, kasa, banka, fiş, ayar ve cari kapatma', async () => {

@@ -1,0 +1,64 @@
+{{-- Finans · Dönem sonu kur değerlemesi: önizleme, kayıt ve geçmiş --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kur değerlemesi', active: true }],
+    groups: [
+      { caption: 'Değerleme', items: [{ text: 'Hesapla', icon: 'ti ti-calculator', type: 'submit', form: 'preview-form', variant: canPost ? undefined : 'primary' }, ...(canPost ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'post-form', variant: 'primary' }] : [])] },
+      { caption: 'Rapor', items: [{ text: 'Kur farkları', icon: 'ti ti-arrows-exchange', href: links.report }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Dönem sonu kur değerlemesi', breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: 'Kur değerlemesi' }], meta: [{ text: rows.length + ' kayıt' }] })
+  @include('finance::partials/_messages')
+  <form id="preview-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'date', label: 'Değerleme günü', value: date, required: true })
+  </form>
+  <p class="ax-muted" style="margin: 0 0 12px">Açık döviz cari kalemleri, kasa ve banka bakiyeleri seçilen günün kuruyla değerlenir. Cari farkları ertesi gün geri alınır, kasa ve banka farkları kalıcıdır.</p>
+  @if(canPost)
+    <form id="post-form" method="POST" action="{{ links.post }}" data-turbo="false" data-confirm="Aşağıdaki farklar 646 ve 656 hesaplarına yazılır." data-confirm-title="Değerlemeyi kaydet">
+      {{ csrfField() }}
+      <input type="hidden" name="date" value="{{ date }}" />
+    </form>
+  @end
+  @if(preview)
+    @each(c in preview)
+      @component('ui::components/accordion', { title: c.title, open: true })
+        @if(c.problem)
+          @!component('ui::components/alert', { variant: 'warning', message: c.problem, layout: 'singleline' })
+        @end
+        @if(c.lines.length)
+          @include('finance::fx-revaluations/_preview')
+        @end
+      @end
+    @end
+    @if(!preview.length)
+      @!component('ui::components/empty_state', { icon: 'ti ti-check', title: 'Değerlenecek fark yok', description: 'Seçilen günde kur farkı doğuran döviz bakiyesi bulunmuyor.' })
+    @end
+  @end
+  @if(rows.length)
+    <h2 style="margin: 16px 0 8px; font-size: 16px">Yapılan değerlemeler</h2>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">No</th>
+        <th scope="col">Para birimi</th>
+        <th scope="col" class="ax-num">Kur</th>
+        <th scope="col" class="ax-num">Gelir (TRY)</th>
+        <th scope="col" class="ax-num">Gider (TRY)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td>{{ r.currency }}</td>
+          <td class="ax-num">{{ r.rate }}</td>
+          <td class="ax-num">{{ r.gain }}</td>
+          <td class="ax-num">{{ r.loss }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+@end

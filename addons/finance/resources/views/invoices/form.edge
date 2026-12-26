@@ -62,6 +62,7 @@
           <input type="hidden" name="version" value="{{ doc.version }}" />
         @else
           <input type="hidden" name="isReturn" value="{{ k.returning ? '1' : '' }}" />
+          <input type="hidden" name="document" value="{{ v.document || '' }}" />
         @end
         @component('ui::components/accordion', { title: 'Genel', open: !doc || !!failure, summary: doc ? [{ label: k.partner, value: partner ? partner.name : doc.partnerName }, { label: 'Tarih', value: text.date }, { label: 'Vade', value: text.due }] : null })
           <div class="ax-form-grid">
@@ -160,9 +161,14 @@
                     @!component('ui::components/input', { name: 'discount', label: 'İskonto (%)', value: lv.discount, placeholder: '0', error: lerr('discount'), attributes: { inputmode: 'decimal' } })
                   @end
                   @component('ui::components/field_group', { title: 'Vergi' })
-                    @!component('ui::components/select', { name: 'taxId', label: 'Vergi', value: lv.taxId, options: options.taxes, searchable: true, placeholder: 'Ürünün vergisi', error: lerr('taxId') })
-                    @!component('ui::components/select', { name: 'withholdingCode', label: 'KDV tevkifatı', value: lv.withholdingCode, options: options.withholdings, searchable: true, placeholder: 'Yok', error: lerr('withholdingCode') })
-                    @!component('ui::components/select', { name: 'exemptionCode', label: 'İstisna kodu', value: lv.exemptionCode, options: options.exemptions, searchable: true, placeholder: 'Yok', error: lerr('exemptionCode') })
+                    @if(k.stopaj)
+                      @!component('ui::components/select', { name: 'stopajId', label: 'Stopaj', value: lv.stopajId, options: options.stopaj, searchable: true, placeholder: 'Yok', error: k.vat ? '' : lerr('taxId'), hint: 'Ödenecek tutardan düşülür, muhtasar beyannameyle vergi dairesine ödenir.' })
+                    @end
+                    @if(k.vat)
+                      @!component('ui::components/select', { name: 'taxId', label: k.stopaj ? 'KDV' : 'Vergi', value: lv.taxId, options: options.taxes, searchable: true, placeholder: k.stopaj ? 'Yok' : 'Ürünün vergisi', error: lerr('taxId') })
+                      @!component('ui::components/select', { name: 'withholdingCode', label: 'KDV tevkifatı', value: lv.withholdingCode, options: options.withholdings, searchable: true, placeholder: 'Yok', error: lerr('withholdingCode') })
+                      @!component('ui::components/select', { name: 'exemptionCode', label: 'İstisna kodu', value: lv.exemptionCode, options: options.exemptions, searchable: true, placeholder: 'Yok', error: lerr('exemptionCode') })
+                    @end
                   @end
                 </div>
                 <div style="margin-top: 8px">

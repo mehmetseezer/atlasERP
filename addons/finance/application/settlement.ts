@@ -18,9 +18,10 @@ import { fxDifference, isSettling, matchSlices, oldestFirst, type OpenSlice, typ
 import type { InvoiceType } from '../domain/invoice.ts'
 import { INVOICE_RESOURCE, LEDGER_READ, LOCAL_CURRENCY, PAYMENT_RESOURCE, type FinanceDeps } from './deps.ts'
 import { readAmount, readId, validator } from './documents.ts'
+import { postFxDifference, undoFxDifference } from './fx-posting.ts'
 import type { InstallmentRow, LedgerRow, ReconciliationRow } from './rows.ts'
 
-type Ctx = Omit<HandlerContext, 'publish'>
+type Ctx = HandlerContext
 const SETTLE = { permission: 'finance.payment.post' } as const
 
 export interface OpenItem extends OpenSlice {
@@ -155,6 +156,7 @@ export async function applyMatches(
       created_at: ctx.now().toISOString(),
     }
     await deps.t.reconciliations.insert(row)
+    await postFxDifference(deps, ctx, row, debit, credit)
     rows.push(row)
   }
   return rows
@@ -162,6 +164,7 @@ export async function applyMatches(
 
 export async function undoMatch(deps: FinanceDeps, ctx: Ctx, row: ReconciliationRow): Promise<void> {
   const amount = Money.parse(row.amount_currency, row.currency_code)
+  await undoFxDifference(deps, ctx, row.id)
   const debit = await shiftResidual(deps, ctx, row.debit_entry_id, row.debit_installment_id, amount)
   const credit = await shiftResidual(deps, ctx, row.credit_entry_id, row.credit_installment_id, amount)
   await deps.t.reconciliations.delete({ id: row.id })

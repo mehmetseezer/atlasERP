@@ -1,0 +1,56 @@
+{{-- Finans · Kur farkları (Modül Kitapçığı finance, "Raporlar" ve iş kuralı 8) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kur farkları', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: [...(rows.length ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : []), ...(canManage ? [{ text: 'Dönem sonu değerleme', icon: 'ti ti-calendar-dollar', href: links.revaluations }] : [])] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Kur farkları', breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Kur farkları' }], meta: [{ text: periodText }, { text: 'Gelir ' + gain + ' TRY' }, { text: 'Gider ' + loss + ' TRY' }] })
+  @include('finance::partials/_messages')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">Kayıt no</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Kapanan belgeler</th>
+        <th scope="col" class="ax-num">Kapanan tutar</th>
+        <th scope="col" class="ax-num">Kur farkı (TRY)</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Kur farkı faturası</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td class="ax-mono">{{ r.number }}</td>
+          <td>{{ r.partner }}</td>
+          <td>{{ r.description }}</td>
+          <td class="ax-num">{{ r.currency }}</td>
+          <td class="ax-num">{{ r.amount }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td style="white-space: nowrap">
+            @if(r.invoice)
+              <a href="{{ r.invoice.href }}">{{ r.invoice.text }}</a>
+            @elseif(r.create)
+              <form method="POST" action="{{ r.create }}" data-turbo="false" style="display: inline">
+                {{ csrfField() }}
+                @!component('ui::components/button', { text: 'Taslak aç', icon: 'ti ti-file-plus', variant: 'subtle', size: 'sm', type: 'submit' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-arrows-exchange', title: 'Bu dönemde kur farkı yok', description: 'Dövizli fatura, kendi kurundan farklı kurla yapılan tahsilat ya da ödemeyle kapanınca fark burada görünür.' })
+  @end
+  <p class="ax-muted" style="margin: 12px 0 0">Eksi tutar kur farkı gideridir. Gelirde satış, giderde alış faturası taslağı açılır; KDV, asıl faturanın oranlarıyla farkın içinden ayrılır.</p>
+@end

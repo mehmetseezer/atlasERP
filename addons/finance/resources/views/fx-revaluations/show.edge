@@ -1,0 +1,18 @@
+{{-- Finans · Kur değerlemesi kaydı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Kur değerlemesi', active: true }], groups: revaluation.status === 'posted' ? [{ caption: 'Değerleme', items: [{ text: 'İptal et', icon: 'ti ti-ban', type: 'submit', form: 'cancel-form' }] }] : [] })
+  @!component('ui::components/page_header', { title: revaluation.number, breadcrumbs: [{ label: 'Finans' }, { label: 'Kur değerlemesi' }, { label: revaluation.number }], badges: [revaluation.badge], meta: [{ text: revaluation.date }, { text: revaluation.currencyCode + ' ' + revaluation.rate }, { text: 'Gelir ' + revaluation.gain + ' TRY' }, { text: 'Gider ' + revaluation.loss + ' TRY' }] })
+  @include('finance::partials/_messages')
+  @if(revaluation.status === 'cancelled')
+    @!component('ui::components/alert', { variant: 'info', message: 'İptal edildi: ' + revaluation.cancelReason, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @include('finance::fx-revaluations/_lines')
+  @if(revaluation.status === 'posted')
+    <form id="cancel-form" method="POST" action="{{ links.cancel }}" data-turbo="false" style="max-width: 480px; margin-top: 16px">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ revaluation.version }}" />
+      @!component('ui::components/input', { name: 'reason', label: 'İptal gerekçesi', value: reason, required: true, hint: 'Yalnızca para biriminin son değerlemesi iptal edilebilir.', error: failure ? failure.fields.reason : undefined })
+    </form>
+  @end
+@end

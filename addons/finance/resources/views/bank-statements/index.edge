@@ -1,0 +1,62 @@
+{{-- Finans · Banka ekstreleri: yükleme ve liste --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Banka ekstreleri', active: true }],
+    groups: [{ caption: 'Ekstre', items: [{ text: 'Yükle', icon: 'ti ti-upload', variant: 'primary', type: 'submit', form: 'import-form' }, { text: 'Eşleştirme kuralları', icon: 'ti ti-filter-cog', href: links.rules }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Banka ekstreleri', breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: 'Banka ekstreleri' }], meta: [{ text: rows.length + ' ekstre' }] })
+  @include('finance::partials/_messages')
+  <form id="import-form" method="POST" action="{{ links.import }}" enctype="multipart/form-data" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Yeni ekstre', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yükleme' })
+          @!component('ui::components/select', { name: 'bankAccountId', label: 'Banka hesabı', value: values.bankAccountId, options: accounts, searchable: true, required: true, placeholder: 'Hesap seçin', error: failure ? failure.fields.bankAccountId : undefined })
+          <div class="ax-field">
+            <div class="ax-field__top"><label for="file" class="ax-field__label">Ekstre dosyası<span class="ax-field__req" aria-hidden="true">*</span></label></div>
+            <input id="file" name="file" type="file" accept=".csv,.txt,.sta,.mt940,.940,.xml" required class="ax-file" />
+            <p class="ax-field__hint">CSV, MT940 ya da CAMT.053 (XML). En çok 5 MB ve 2.000 hareket.</p>
+            @if(failure && failure.fields.file)
+              <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ failure.fields.file }}</span></p>
+            @end
+          </div>
+        @end
+        @component('ui::components/field_group', { title: 'Nasıl çalışır' })
+          <ul class="ax-muted" style="margin: 0; padding-left: 18px; line-height: 1.7">
+            <li>CSV'de Tarih ile Tutar ya da Borç ve Alacak sütunları olmalı.</li>
+            <li>Daha önce yüklenmiş hareketler atlanır.</li>
+            <li>Yükleme kayıt açmaz; tahsilat, ödeme ve fişler satırı onaylayınca oluşur.</li>
+          </ul>
+        @end
+      </div>
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Dönem</th>
+        <th scope="col">Hesap</th>
+        <th scope="col">Dosya</th>
+        <th scope="col">Biçim</th>
+        <th scope="col" class="ax-num">Hareket</th>
+        <th scope="col" class="ax-num">Bekleyen</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.period }}</a></td>
+          <td>{{ r.account }}</td>
+          <td>{{ r.file }}</td>
+          <td>{{ r.format }}</td>
+          <td class="ax-num">{{ r.lines }}</td>
+          <td class="ax-num">{{ r.open }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-import', title: 'Henüz ekstre yok', description: 'Bankanın internet şubesinden indirdiğiniz hesap hareketleri dosyasını yükleyin.' })
+  @end
+@end

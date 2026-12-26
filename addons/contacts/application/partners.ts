@@ -47,6 +47,7 @@ import {
   GetPartnerCustomFields,
   PagePartners,
   ListPartnerNames,
+  ListPartnerBankAccounts,
   type ContactMatchDto,
   type AddressDto,
   type AddressInput,
@@ -626,6 +627,24 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
+  const bankAccounts: QueryHandlerRegistration<
+    { ids?: readonly string[] },
+    Array<Pick<BankAccountDto, 'partnerId' | 'iban' | 'currencyCode' | 'isDefault'>>
+  > = {
+    query: ListPartnerBankAccounts,
+    access: READ,
+    async handle({ ids }, ctx) {
+      const [partners, rows] = await Promise.all([
+        deps.t.partners.select({ where: { is_active: 1, ...(ids ? { id: { in: ids } } : {}) }, anyOf: [await partnerRule(ctx)] }),
+        deps.t.bankAccounts.select(ids ? { where: { partner_id: { in: ids } } } : {}),
+      ])
+      const visible = new Set(partners.map((p) => p.id))
+      return rows
+        .filter((b) => visible.has(b.partner_id))
+        .map((b) => ({ partnerId: b.partner_id, iban: b.iban, currencyCode: b.currency_code, isDefault: b.is_default === 1 }))
+    },
+  }
+
   const find: QueryHandlerRegistration<{ text: string; role?: PartnerRoleDto; limit?: number }, PartnerSummaryDto[]> = {
     query: FindPartners,
     access: READ,
@@ -853,7 +872,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     },
   }
 
-  return [list, page, names, find, get, addresses, taxProfile, groups, group, byEmail, lookups, customFields]
+  return [list, page, names, bankAccounts, find, get, addresses, taxProfile, groups, group, byEmail, lookups, customFields]
 }
 
 const toGroup = (g: GroupRow, partnerCount: number): PartnerGroupDto => ({

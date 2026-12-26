@@ -1,5 +1,5 @@
 /** Dinlenen olayın çözülmüş hâli: fişi oluşturulacak belge ya da asıl belgenin iptali. */
-import type { CashEntryDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
+import type { CashEntryDocument, FxDifferenceDocument, FxRevaluationDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
 import type { AssetDisposalDocument, AssetRevaluationDocument, DepreciationDocument } from './asset-events.ts'
 import type { PayrollPeriodDocument, SeveranceProvisionDocument, TerminationDocument } from './payroll-events.ts'
 import type { ExpenseSource } from '../../domain/posting.ts'
@@ -11,6 +11,9 @@ export interface SourceDocument {
     | 'payment'
     | 'cash_entry'
     | 'instrument_slip'
+    | 'fx_difference'
+    | 'fx_revaluation'
+    | 'fx_revaluation_reversal'
     | 'payroll_period'
     | 'termination'
     | 'severance_provision'
@@ -32,6 +35,8 @@ export type SourceEventDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'payment'; readonly payload: PaymentDocument }
   | { readonly kind: 'cash_entry'; readonly payload: CashEntryDocument }
   | { readonly kind: 'instrument_slip'; readonly payload: InstrumentSlipDocument }
+  | { readonly kind: 'fx_difference'; readonly payload: FxDifferenceDocument }
+  | { readonly kind: 'fx_revaluation'; readonly payload: FxRevaluationDocument }
   | { readonly kind: 'payroll'; readonly payload: PayrollPeriodDocument }
   | { readonly kind: 'termination'; readonly payload: TerminationDocument }
   | { readonly kind: 'severance_provision'; readonly payload: SeveranceProvisionDocument }

@@ -183,7 +183,7 @@ async function form(
       values: { ...values, lines: editable ? [...values.lines, ...Array.from({ length: BLANK_ROWS }, blank)] : [] },
       editable,
       canPost: canPost && !pending && (doc ? doc.status === 'draft' : canCreate),
-      canReverse: canReverse && doc?.status === 'posted' && !doc.reversalOf && !doc.source,
+      canReverse: canReverse && doc?.status === 'posted' && !doc.reversalOf && (!doc.source || doc.source.type === 'recurring'),
       noYear: !doc && years.length === 0,
       ...extra,
       approvalUrl: doc?.approvalRequestId ? `/base/approvals/${doc.approvalRequestId}` : '',

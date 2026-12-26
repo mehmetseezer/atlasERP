@@ -1,0 +1,86 @@
+{{-- Finans · Ödeme önerisi kaydı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Ödeme önerisi', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Öneri', items: [
+        { text: 'Seçimi kaydet', icon: 'ti ti-device-floppy', type: 'submit', form: 'run-form' },
+        ...(canPost ? [{ text: 'Öde ve kesinleştir', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'run-form', attributes: { name: 'action', value: 'post' } }] : []),
+        { text: 'Sil', icon: 'ti ti-trash', type: 'submit', form: 'delete-form' }
+      ] }] : []),
+      ...(canFile ? [{ caption: 'Banka talimatı', items: [
+        { text: 'ISO 20022 (XML)', icon: 'ti ti-file-type-xml', href: links.pain001, attributes: { 'data-turbo': 'false' } },
+        { text: 'CSV', icon: 'ti ti-download', href: links.csv, attributes: { 'data-turbo': 'false' } }
+      ] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: run.number, breadcrumbs: [{ label: 'Finans' }, { label: 'Ödeme önerisi' }, { label: run.number }], badges: [run.badge], meta: [{ text: run.bankAccountName }, { text: 'Ödeme ' + run.dateText }, { text: 'Vade sınırı ' + run.dueUntil }, { text: 'Toplam ' + run.total }] })
+  @include('finance::partials/_messages')
+  @if(missing)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Cari kartında ' + run.currencyCode + ' IBAN\'ı olmayanlar talimat dosyasına giremez: ' + missing, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(editable)
+    <form id="delete-form" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="Öneri silinir; faturalar değişmez." data-confirm-title="Öneriyi sil">
+      {{ csrfField() }}
+    </form>
+  @end
+  <form id="run-form" method="POST" action="{{ links.update }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ run.version }}" />
+    @if(editable)
+      <div style="max-width: 280px; margin-bottom: 12px">
+        @!component('ui::components/datepicker', { name: 'date', label: 'Ödeme tarihi', value: run.date, error: failure ? failure.fields.date : undefined })
+      </div>
+    @end
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        @if(editable)
+          <th scope="col">Seç</th>
+        @end
+        <th scope="col">Fatura</th>
+        <th scope="col">Vade</th>
+        @if(editable)
+          <th scope="col" class="ax-num">Açık tutar</th>
+        @end
+        <th scope="col" class="ax-num">Ödenecek ({{ run.currencyCode }})</th>
+      @end
+      @each(p in partners)
+        <tr>
+          <td colspan="{{ editable ? 5 : 3 }}">
+            <strong>{{ p.name }}</strong>
+            <span class="ax-muted">{{ p.iban || 'IBAN yok' }} · {{ p.total }}</span>
+            @if(p.offset && editable)
+              <span class="ax-muted">· mahsup edilebilir avans ve iade {{ p.offset }}</span>
+            @end
+            @if(p.payment)
+              <a href="{{ p.payment.href }}">{{ p.payment.number }}</a>
+              @!component('ui::components/badge', { text: p.payment.badge.text, variant: p.payment.badge.variant })
+            @end
+          </td>
+        </tr>
+        @each(l in p.lines)
+          <tr>
+            @if(editable)
+              <td><input type="checkbox" name="pick_{{ l.id }}" value="1" aria-label="{{ l.no }}" {{ l.picked ? 'checked' : '' }} /></td>
+            @end
+            <td><a href="{{ l.href }}">{{ l.no }}</a></td>
+            <td style="white-space: nowrap; {{ l.late ? 'color: var(--ax-danger)' : '' }}">{{ l.due }}</td>
+            @if(editable)
+              <td class="ax-num">{{ l.residual }}</td>
+              <td class="ax-num">
+                <input class="ax-input" type="text" inputmode="decimal" name="amount_{{ l.id }}" value="{{ l.amount }}" aria-label="{{ l.no }} ödenecek tutar" style="width: 130px; text-align: right" />
+                @if(l.error)
+                  <div class="ax-field__error"><span>{{ l.error }}</span></div>
+                @end
+              </td>
+            @else
+              <td class="ax-num">{{ l.amountText }}</td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+  </form>
+@end

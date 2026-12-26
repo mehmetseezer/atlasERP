@@ -1,0 +1,56 @@
+{{-- Genel muhasebe · Fişler · Dağıtım şablonları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Dağıtım şablonları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni şablon', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Dağıtım şablonları', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: 'Dağıtım şablonları' }] })
+  @include('accounting::partials/_messages')
+  @if(skipped.length)
+    @component('ui::components/alert', { variant: 'warning', message: 'Şu aylar yazılmadı:' })
+      <ul style="margin: 4px 0 0; padding-left: 18px">
+        @each(s in skipped)
+          <li>{{ s }}</li>
+        @end
+      </ul>
+    @end
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    @if(canPost)
+      <form method="POST" action="{{ links.run }}" data-turbo="false" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+        {{ csrfField() }}
+        @!component('ui::components/input', { name: 'until', label: 'Bu aya kadar', type: 'month', value: until, required: true, placeholder: 'YYYY-AA' })
+        @!component('ui::components/button', { text: 'Fişleri oluştur', icon: 'ti ti-player-play', variant: 'secondary', type: 'submit' })
+      </form>
+    @end
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Şablon</th>
+        <th scope="col">Hesaplar</th>
+        <th scope="col">Masraf merkezi</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col" class="ax-num">Tutar</th>
+        <th scope="col" class="ax-num">Dağıtılan</th>
+        <th scope="col" class="ax-num">Ay</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td class="ax-mono" style="white-space: nowrap">{{ r.accounts }}</td>
+          <td>{{ r.center }}</td>
+          <td style="white-space: nowrap">{{ r.start }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+          <td class="ax-num">{{ r.posted }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.progress }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-repeat', title: 'Dağıtım şablonu yok', description: 'Peşin ödenen sigorta ve kira gibi giderleri (180, 280) ya da peşin alınan gelirleri (380, 480) aylara böler.' })
+  @end
+@end

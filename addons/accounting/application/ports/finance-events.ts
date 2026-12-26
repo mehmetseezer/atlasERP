@@ -11,6 +11,8 @@ export interface InvoiceDocument {
   readonly currencyCode: string
   readonly rate: string
   readonly supplierInvoiceNo: string
+  /** Yalnızca kur farkı faturasında: farkın yazıldığı cari hesabı */
+  readonly partnerRole?: 'customer' | 'supplier'
   readonly totals: { readonly payable: string; readonly payableLocal: string }
   readonly taxes: ReadonlyArray<{
     readonly taxId: string
@@ -23,6 +25,32 @@ export interface InvoiceDocument {
     readonly netAmount: string
     readonly taxAmount: string
     readonly accountRole: string
+  }>
+}
+
+export interface FxDifferenceDocument {
+  readonly differenceId: string
+  readonly differenceNo: string
+  readonly date: string
+  readonly partnerId: string
+  readonly partnerRole: 'customer' | 'supplier'
+  readonly currencyCode: string
+  readonly amount: string
+  readonly description: string
+}
+
+export interface FxRevaluationDocument {
+  readonly revaluationId: string
+  readonly revaluationNo: string
+  readonly date: string
+  readonly currencyCode: string
+  readonly rate: string
+  readonly reversal: boolean
+  readonly lines: ReadonlyArray<{
+    readonly kind: 'customer' | 'supplier' | 'cashbox' | 'bank'
+    readonly refId: string
+    readonly bankAccountType: string
+    readonly difference: string
   }>
 }
 
