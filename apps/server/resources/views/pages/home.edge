@@ -32,7 +32,9 @@
         @!component('ui::components/input', { name: 'password', type: 'password', label: 'Parola', autocomplete: 'current-password', required: true, icon: 'ti ti-lock' })
         @!component('ui::components/button', { text: 'Oturum aç', type: 'submit', variant: 'primary', icon: 'ti ti-login', attributes: { style: 'width: 100%; justify-content: center' } })
       </form>
-      <p style="margin: 12px 0 0">@!component('ui::components/link', { href: '/password/forgot', text: 'Parolamı unuttum' })</p>
+      <p style="margin: 12px 0 0">
+        @!component('ui::components/button', { href: '/password/forgot', text: 'Parolamı unuttum', variant: 'transparent', size: 'sm' })
+      </p>
       @if(devLogin)
         <form method="POST" action="/_dev/login" data-turbo="false" style="margin-top: 12px">
           {{ csrfField() }}

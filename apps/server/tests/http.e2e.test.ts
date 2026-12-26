@@ -225,6 +225,8 @@ describe('HTTP adaptörü (Aşama 4)', () => {
   it('izinsiz route yok: modül dışı her route açıkça listelenmiş public uçtur (PDF 3.7)', async () => {
     const moduleRoutes = new Set((await harness.moduleRoutes()).map((r) => r.name))
     const platformPublic = ['home', 'health', 'login', 'logout', 'company.switch', 'dev.login', 'addon.icon']
+    // Unutulan parola (password.e2e.test.ts)
+    platformPublic.push('password.forgot', 'password.forgot.send', 'password.reset', 'password.reset.save')
     // Oturum isteyen platform uçları (notifications.e2e.test.ts oturumsuz 401'i doğrular)
     const platformSignedIn = [
       'notifications.flyout',
@@ -232,6 +234,8 @@ describe('HTTP adaptörü (Aşama 4)', () => {
       'notifications.read-all',
       'account.notifications',
       'account.notifications.save',
+      'account.password',
+      'account.password.update',
       'account.api-tokens',
       'account.api-tokens.create',
       'account.api-tokens.revoke',
