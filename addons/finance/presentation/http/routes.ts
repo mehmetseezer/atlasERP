@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetBalanceLetter, GetBankAccount, GetCashEntry, GetCashbox, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
+import { GetBalanceLetter, GetBankAccount, GetBankStatement, GetCashEntry, GetCashbox, GetFxRevaluation, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetPaymentRun, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
@@ -42,6 +42,9 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'issued-instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
   'instrument-slips.show': { type: 'finance.instrument-slip', read: GetInstrumentSlip, edit: 'finance.instrument.manage' },
   'balance-letters.show': { type: 'finance.balance-letter', read: GetBalanceLetter, edit: 'finance.balance-letter.manage', messages: { permission: 'finance.balance-letter.manage', email: 'partnerEmail' } },
+  'bank-statements.show': { type: 'finance.bank-statement', read: GetBankStatement, edit: 'finance.bank.reconcile' },
+  'fx-revaluations.show': { type: 'finance.fx-revaluation', read: GetFxRevaluation, edit: 'finance.fx.manage' },
+  'payment-runs.show': { type: 'finance.payment-run', read: GetPaymentRun, edit: 'finance.payment.create' },
   // atlas:records
 }
 
@@ -199,7 +202,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/bank-statements/:id/confirm', 'bank-statements.confirm', reconcile, bank.confirm],
     ['POST', '/bank-statements/:id/refresh', 'bank-statements.refresh', reconcile, bank.refresh],
     ['POST', '/bank-statements/:id/delete', 'bank-statements.delete', reconcile, bank.remove],
-    ['GET', '/bank-lines/:id', 'bank-lines.show', reconcile, bank.line],
+    ['GET', '/bank-lines/:id', 'bank-lines.candidates', reconcile, bank.line],
     ['POST', '/bank-lines/:id', 'bank-lines.match', reconcile, bank.match],
     ['POST', '/bank-lines/:id/undo', 'bank-lines.undo', reconcile, bank.undo],
     ['GET', '/bank-rules', 'bank-rules.index', reconcile, bank.rules],

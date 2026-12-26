@@ -54,7 +54,8 @@ export interface VatReturnDto extends VatReturnPeriodDto {
 }
 
 export const ListVatReturns = defineQuery<{ readonly year?: number }, VatReturnPeriodDto[]>('accounting.list-vat-returns.v1')
-export const GetVatReturn = defineQuery<{ readonly periodId: string }, VatReturnDto>('accounting.get-vat-return.v1')
+/** `id`: dönem */
+export const GetVatReturn = defineQuery<{ readonly id: string }, VatReturnDto>('accounting.get-vat-return.v1')
 
 type Ref = { readonly periodId: string; readonly version: number }
 /** Önceki dönem devrini ve elle eklenen satırları kaydeder. `carriedIn` boşsa kendiliğinden bulunur. */

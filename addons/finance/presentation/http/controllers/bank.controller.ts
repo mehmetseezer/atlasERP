@@ -143,7 +143,7 @@ async function detail(ctx: HttpRequestContext, extra: Extra = {}, status?: numbe
         proposal: proposal(l),
         document: l.matched ? { no: l.matched.docNo, href: documentUrl(ctx, l.matched) } : null,
         open: l.status === 'unmatched' || l.status === 'suggested',
-        href: ctx.url('bank-lines.show', { id: l.id }),
+        href: ctx.url('bank-lines.candidates', { id: l.id }),
         undo: ctx.url('bank-lines.undo', { id: l.id }),
       })),
       links: {

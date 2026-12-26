@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent, GetRecurringEntry } from '../../contracts/index.ts'
+import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent, GetRecurringEntry, GetVatReturn } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
@@ -39,6 +39,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'postings.show': { type: 'accounting.posting-event', read: GetPostingEvent, edit: 'accounting.entry.create' },
   'year-end.show': { type: 'accounting.fiscal-year', read: GetFiscalYear, edit: 'accounting.year.close' },
   'recurring.show': { type: 'accounting.recurring-entry', read: GetRecurringEntry, edit: 'accounting.entry.create' },
+  'vat-returns.show': { type: 'accounting.vat-return', read: GetVatReturn, edit: 'accounting.vat.manage' },
   // atlas:records
 }
 

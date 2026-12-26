@@ -66,7 +66,7 @@ const SAVED: Record<string, string> = {
 }
 
 async function page(ctx: HttpRequestContext, failure?: FormFailure): Promise<HttpResponse> {
-  const v = await ctx.queries.ask(GetVatReturn, { periodId: ctx.params.id! })
+  const v = await ctx.queries.ask(GetVatReturn, { id: ctx.params.id! })
   const saved = failure ? undefined : SAVED[str(ctx.query.saved)]
   const final = v.status === 'final'
   // Elle satırlar tabloda bölüm sırasındadır; bölüm içinde giriş sırası korunur.
@@ -138,7 +138,7 @@ async function run(ctx: HttpRequestContext, saved: string, action: () => Promise
 const ref = (ctx: HttpRequestContext) => ({ periodId: ctx.params.id!, version: Number(ctx.body.version) || 0 })
 /** Devir ve satırlar birlikte kaydedilir; ekran birini değiştirirken diğerini korur. */
 async function save(ctx: HttpRequestContext, patch: (v: VatReturnDto) => { carriedIn?: string; adjustments?: readonly VatAdjustmentDto[] }) {
-  const v = await ctx.queries.ask(GetVatReturn, { periodId: ctx.params.id! })
+  const v = await ctx.queries.ask(GetVatReturn, { id: ctx.params.id! })
   const { carriedIn = v.carriedInSource === 'manual' ? v.carriedIn : '', adjustments = v.adjustments } = patch(v)
   return ctx.commands.dispatch(SaveVatReturn, { ...ref(ctx), adjustments, ...(carriedIn ? { carriedIn } : {}) })
 }
@@ -165,7 +165,7 @@ export const finalize = (ctx: HttpRequestContext) => run(ctx, 'finalize', () => 
 export const reopen = (ctx: HttpRequestContext) => run(ctx, 'reopen', () => ctx.commands.dispatch(ReopenVatReturn, ref(ctx)))
 
 export async function exportCsv(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const v = await ctx.queries.ask(GetVatReturn, { periodId: ctx.params.id! })
+  const v = await ctx.queries.ask(GetVatReturn, { id: ctx.params.id! })
   const titles = new Map(SECTIONS)
   const total = (label: string, value: string) => ['Toplam', label, '', '', '', '', value]
   return csv(

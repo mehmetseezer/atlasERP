@@ -21,7 +21,7 @@ import { INPUT_VAT, OUTPUT_VAT } from '../domain/vat-offset.ts'
 import { ADJUSTABLE, vatReturn } from '../domain/vat-return.ts'
 import { CLOSING_STEPS } from '../domain/year-end.ts'
 import { accountMap, isYearEnd, readLines } from './book.ts'
-import { VAT_RETURN_RESOURCE, today, validator, type AccountingDeps, type Ctx } from './deps.ts'
+import { VAT_RETURN_RESOURCE, readId, today, validator, type AccountingDeps, type Ctx } from './deps.ts'
 import type { PeriodRow, VatReturnRecord } from './rows.ts'
 import { loadSettings } from './settings.ts'
 import { VAT_OFFSET_SOURCE } from './vat-offsets.ts'
@@ -163,12 +163,12 @@ export function vatReturnHandlers(deps: AccountingDeps) {
       return periods.map((p) => head(p, records.get(p.id)))
     },
   }
-  const get: QueryHandlerRegistration<{ periodId: string }, VatReturnDto> = {
+  const get: QueryHandlerRegistration<{ id: string }, VatReturnDto> = {
     query: GetVatReturn,
     access: MANAGE,
-    validate: validator((r) => ({ periodId: r.text('periodId', { required: true, pattern: ID }) ?? '' })),
-    async handle({ periodId }, ctx) {
-      const period = await deps.t.periods.findOne({ id: periodId })
+    validate: validator(readId),
+    async handle({ id }, ctx) {
+      const period = await deps.t.periods.findOne({ id })
       if (!period) throw new NotFoundError('Dönem bulunamadı.')
       return detail(deps, ctx, period)
     },

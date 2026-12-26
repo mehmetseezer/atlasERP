@@ -248,5 +248,14 @@
   "chart-step": "steps",
   "chart-percent": "data_bar_vertical_ascending",
   "maximize": "full_screen_maximize",
-  "minimize": "full_screen_minimize"
+  "minimize": "full_screen_minimize",
+  "calendar-repeat": "calendar_arrow_repeat_all",
+  "player-stop": "stop",
+  "mail-check": "mail_checkmark",
+  "list-check": "text_bullet_list_checkmark",
+  "filter-cog": "filter_sync",
+  "list-search": "text_bullet_list_square_search",
+  "mail-plus": "mail_add",
+  "file": "document",
+  "file-type-xml": "document_code"
 }

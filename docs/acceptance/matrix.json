@@ -292,7 +292,9 @@
         ]
       },
       "5": {
-        "pending": "Kur farkı kapatmada hesaplanıp saklanır (finance-payments.e2e.test.ts); kur farkı faturası taslağı v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/finance-fx.e2e.test.ts::kapatma farkı cariye ve 646 hesabına yazılır; faturası kaydın yerini alır, iptali kaydı geri getirir"
+        ]
       },
       "6": {
         "tests": [

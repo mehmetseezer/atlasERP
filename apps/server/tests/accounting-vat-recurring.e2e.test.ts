@@ -43,7 +43,7 @@ describe('Genel muhasebe · KDV hazırlık, dağıtım ve masraf merkezi', () =>
     const d = await cmd(`finance.create-${side}`, { partnerId, ...(side === 'vendor-bill' ? { supplierInvoiceNo: `T-${++serial}` } : {}), invoiceDate: date, lines: [{ description: 'Hizmet', qty: '1', unitPrice, taxIds: [vat20] }] })
     return cmd(`finance.post-${side}`, { id: d.id, version: d.version })
   }
-  const vat = (month: number) => q<VatReturn>('accounting.get-vat-return', { periodId: periods[month - 1]!.periodId })
+  const vat = (month: number) => q<VatReturn>('accounting.get-vat-return', { id: periods[month - 1]!.periodId })
 
   beforeAll(async () => {
     harness = await startHttpApp({ installModules: ['base', 'contacts', 'finance', 'accounting'] })
