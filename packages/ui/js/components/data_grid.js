@@ -33,6 +33,13 @@ export function registerDataGrid(Alpine) {
         })
       },
 
+      /** Canlı yenileme satırları değiştirdi: süzgeç ve sıralama yeni satırlara uygulanır. */
+      afterRefresh() {
+        if (!this.enabled) return
+        this.setupGrid()
+        this.applyFiltersAndSort()
+      },
+
       getCellText(row, idx) {
         const cell = row.cells[idx]
         if (!cell) return ''

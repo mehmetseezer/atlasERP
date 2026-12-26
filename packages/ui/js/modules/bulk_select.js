@@ -44,5 +44,5 @@ export function installBulkSelect() {
     if (target.matches?.('form[data-bulk]')) fillBulkForm(target)
   })
   // Tarayıcı geri dönüşte seçimi hatırlayabilir; düğmeler ona göre açılır.
-  for (const event of ['turbo:load', 'pageshow']) window.addEventListener(event, syncBulk)
+  for (const event of ['turbo:load', 'turbo:render', 'pageshow']) window.addEventListener(event, syncBulk)
 }

@@ -15,7 +15,8 @@ Tur sonradan yeniden açılabilmeli ve Modül Oluşturucu'nun ürettiği modüll
   metinle anlatılır (`packages/ui` tour_steps.js). Modül ve sayfanın ne işe yaradığı modülün `resources/tours.json` dosyasındadır. Dosya
   isteğe bağlıdır; onsuz da tur çalışır.
 - **Görülen adım bir kez anlatılır.** Kayıt sayfa, modül ve ortak parça bazındadır. Süzgeci bir listede öğrenen kullanıcıya başka listede
-  yeniden anlatılmaz; yeni sayfada yalnızca o sayfanın tanıtımı ve görmediği parçalar açılır. Kendiliğinden tur en çok yedi adımdır.
+  yeniden anlatılmaz; yeni sayfada yalnızca o sayfanın tanıtımı ve görmediği parçalar açılır. Kendiliğinden tur en çok yedi adımdır ve
+  sayfanın yalnızca ilk açılışında başlar.
 - **Kayıt sunucudadır ve kullanıcıya aittir** (`core_tour_seen`). Başka bilgisayarda ya da şirkette tur baştan başlamaz.
 - **Kendiliğinden tur işi bölmez.** Kullanıcı sayfada işe başladıysa, pencere açıksa, form hatayla döndüyse başlamaz. İlk kartta ve kullanıcı
   menüsünde kalıcı kapatma vardır. Üst çubuktaki soru işareti ya da adresin sonuna `#tour` turu her zaman açar.

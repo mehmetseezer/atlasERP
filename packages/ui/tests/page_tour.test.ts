@@ -39,10 +39,10 @@ describe('tur adımları', () => {
     ])
   })
 
-  it('görülen parça başka sayfada yeniden anlatılmaz; hepsi görüldüyse tur başlamaz', () => {
+  it('görülen parça başka sayfada yeniden anlatılmaz; açılmış sayfada tur kendiliğinden başlamaz', () => {
     const find = on('filter', 'views')
     expect(steps({ steps: [], seen: ['module:sales', 'part:filter'] }, { manual: false, find }).map((s) => s.item)).toEqual(['page:sales.orders.index', 'part:views'])
-    expect(steps({ seen: ['module:sales', 'page:sales.orders.index', 'part:filter', 'part:views'] }, { manual: false, find })).toEqual([])
+    expect(steps({ seen: ['page:sales.orders.index'] }, { manual: false, find })).toEqual([])
   })
 
   it('düğmeyle açılınca sayfanın hepsi anlatılır; uygulama çerçevesi yalnızca ana sayfada', () => {

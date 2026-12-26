@@ -151,7 +151,7 @@ export function installPageTour(Alpine) {
   function stop(done = false) {
     if (!open) return
     const { root, frame, back, steps } = open
-    const items = done ? new Set(steps.map((s) => s.item)) : open.shown
+    const items = done ? new Set([...open.shown, ...steps.map((s) => s.item)]) : open.shown
     open = null
     cancelAnimationFrame(frame)
     root.remove()
@@ -176,7 +176,7 @@ export function installPageTour(Alpine) {
     for (const [name, value] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ax-tour-title', 'aria-describedby': 'ax-tour-text' })) card.setAttribute(name, value)
     root.append(hole, card)
     document.documentElement.append(root)
-    open = { steps, root, hole, card, auto: !manual, shown: new Set(), back: document.activeElement }
+    open = { steps, root, hole, card, auto: !manual, shown: new Set([`page:${data.page}`]), back: document.activeElement }
     document.addEventListener('keydown', onKey, true)
     show(0)
     draw()

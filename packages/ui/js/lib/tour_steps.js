@@ -40,12 +40,12 @@ export const AUTO_LIMIT = 7
 export function tourSteps(data, { manual, find, heading = '', seen = new Set(data.seen) }) {
   const page = `page:${data.page}`
   const fresh = (item) => manual || !seen.has(item)
+  // Sayfa bir kez açıldıysa tur bir daha kendiliğinden başlamaz; anlatılmayan ortak parçalar sonraki yeni sayfaya kalır.
+  if (!fresh(page)) return []
   const steps = []
   if (data.module && (manual ? data.root : fresh(`module:${data.module.id}`))) steps.push({ target: '', title: data.module.name, text: data.module.text, item: `module:${data.module.id}` })
-  if (fresh(page)) {
-    if (manual || data.introduce) steps.push({ target: '', title: data.title || heading || 'Bu sayfa', text: data.text, item: page })
-    for (const step of data.steps) if (find(step.target)) steps.push({ ...step, item: page })
-  }
+  if (manual || data.introduce) steps.push({ target: '', title: data.title || heading || 'Bu sayfa', text: data.text, item: page })
+  for (const step of data.steps) if (find(step.target)) steps.push({ ...step, item: page })
   const told = new Set(data.steps.map((s) => s.target))
   for (const [key, { shell, title, text }] of Object.entries(PARTS)) {
     // Çerçeve her sayfada aynıdır: düğmeyle açılan turda yalnızca ana sayfada anlatılır.
