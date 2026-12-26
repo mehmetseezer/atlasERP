@@ -70,13 +70,9 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
           const movedQty = lineMoves.reduce((sum, m) => sum + parse(m.qty, QTY), 0n)
           for (const m of lineMoves) {
             const moveCost = parse(m.unit_cost, COST)
-            // Birim dönüşümü olduysa hareket maliyeti satır maliyetiyle aynı oranda değişir.
-            // Kısmi kapsamada fark, satırın kabul maliyetine göre bulunup hareketin tamamına yayılır.
-            const next = whole
-              ? lineCost > 0n
-                ? divRound(moveCost * target, lineCost)
-                : target
-              : moveCost + divRound((target - lineCost) * covered, movedQty)
+            // Fark, satırın kabul maliyetine göre bulunup hareketin tamamına yayılır: birim dönüşümü ve
+            // sonradan eklenen masraf payı (landed-cost.ts) korunur.
+            const next = whole && lineCost === 0n ? target : moveCost + divRound((target - lineCost) * covered, movedQty)
             const delta = next - moveCost
             if (delta === 0n) continue
             const q = parse(m.qty, QTY)

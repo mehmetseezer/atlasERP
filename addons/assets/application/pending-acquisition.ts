@@ -136,7 +136,7 @@ const statusLabel = (id: string) => PendingAcquisitionMachine.states.find((st) =
 
 /** Kart işleri; komutlar çağıranın transaction'ına ve izinlerine tabidir (infrastructure/adapters/acquisition-cards.ts). */
 export interface AcquisitionCards {
-  /** Tutarı taslak karta ekler. */
+  /** Tutarı taslak karta ekler; kullanımdaki kart için değer artışı taslağı açar. */
   addTo(assetId: string, record: PendingAcquisitionDto): Promise<void>
   /** Yeni taslak kart açar; kimliğini döner. */
   open(card: { code: string; name: string; classId: string; cost: string }, record: PendingAcquisitionDto): Promise<string>

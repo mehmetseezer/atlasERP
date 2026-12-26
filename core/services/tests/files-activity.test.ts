@@ -70,6 +70,19 @@ describe('FileService', () => {
     expect(await as('c1', () => files.get(f.id, { includeHidden: true }))).toBeTruthy()
   })
 
+  it('modül yalnızca kendi yazdığı dosyayı okur ve gizler', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1])
+    const own = files.accessFor('product')
+    const f = await as('c1', () => own.store({ name: 'kapak.png', data: png }))
+    expect([...(await as('c1', () => own.read(f.id))).data]).toEqual([...png])
+    const attached = await as('c1', () => files.store({ name: 'sozlesme.pdf', data: PDF }))
+    await expect(as('c1', () => files.accessFor('crm').read(f.id))).rejects.toThrow(/bulunamadı/)
+    await expect(as('c1', () => own.read(attached.id))).rejects.toThrow(/bulunamadı/)
+    await expect(as('c1', () => files.accessFor('crm').hide(f.id))).rejects.toThrow(/bulunamadı/)
+    await as('c1', () => own.hide(f.id))
+    await expect(as('c1', () => own.read(f.id))).rejects.toThrow(/bulunamadı/)
+  })
+
   it('dosya adı ve anahtar güvenliği', async () => {
     expect(sanitizeFileName('C:\\temp\\rapor<1>.csv')).toBe('rapor1.csv')
     expect(() => sanitizeFileName('...')).toThrow()

@@ -5,19 +5,27 @@
     groups: [
       { caption: 'Kayıt', items: canCreate ? [{ text: 'Yeni cari', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] },
       { caption: 'Veri', items: [...(canExport ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : []), ...(canImport ? [{ text: 'İçe aktar', icon: 'ti ti-upload', href: links.import }] : [])] },
+      ...(bulk && rows.length ? [{ caption: 'Seçilenler', items: [{ text: bulk.text, icon: 'ti ti-checklist', disabled: true, attributes: { 'data-bulk-button': bulk.id, 'x-on:click': "$dispatch('open-modal', '" + bulk.modal + "')" } }] }] : []),
       { caption: 'Görünüm', items: [{ text: includeInactive ? 'Yalnızca etkinler' : 'Pasifleri de göster', icon: 'ti ti-filter', href: links.toggleInactive }] }
     ]
   })
   @!component('ui::components/page_header', {
     title: title,
     breadcrumbs: [{ label: 'Cariler' }, { label: title }],
-    meta: [{ text: grid.total + ' cari' }]
+    meta: [{ text: grid.total + ' cari' }, ...(filterName ? [{ icon: 'ti ti-filter', text: filterName }] : [])]
   })
   @include('contacts::partials/_messages')
+  @if(message)
+    @!component('ui::components/alert', { variant: 'success', message: message, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
   @if(grid.shown)
     @component('ui::components/list_factbox', {})
       @component('ui::components/data_table', grid)
         @slot('header')
+          @if(bulk)
+            <th scope="col" class="ax-grid__check" data-no-filter><input type="checkbox" class="ax-native-choice" aria-label="Tümünü seç" data-bulk-all /></th>
+          @end
           <th scope="col">Kod</th>
           <th scope="col">Unvan</th>
           <th scope="col">Rol</th>
@@ -29,6 +37,9 @@
         @end
         @each(p in rows)
           <tr>
+            @if(bulk)
+              <td class="ax-grid__check"><input type="checkbox" class="ax-native-choice" name="pick_{{ p.id }}" value="{{ p.version }}" data-bulk-pick="update" aria-label="{{ p.name }} seç" autocomplete="off" /></td>
+            @end
             <td style="white-space: nowrap"><a href="{{ links.show(p.id) }}">{{ p.code }}</a></td>
             <td>{{ p.name }}</td>
             <td style="white-space: nowrap">
@@ -55,5 +66,19 @@
     @end
   @else
     @!component('ui::components/empty_state', { icon: 'ti ti-address-book', title: empty, description: 'Müşteri ve tedarikçilerinizi cari kartı olarak açın; adres, iletişim kişisi ve banka hesaplarını kartta tutun.' })
+  @end
+  @if(bulk)
+    @component('ui::components/bulk_dialog', { id: bulk.id, modal: bulk.modal, text: bulk.text, href: bulk.href, back: bulk.back, csrf: csrfField() })
+      @slot('main')
+        @!component('ui::components/select', { name: 'groupId', id: 'bulk-group', label: 'Cari grubu', options: bulk.groups, placeholder: 'Değiştirme' })
+        @!component('ui::components/select', { name: 'salesRepUserId', id: 'bulk-rep', label: 'Satış temsilcisi', options: bulk.users, searchable: bulk.users.length > 8, placeholder: 'Değiştirme' })
+        @!component('ui::components/select', { name: 'paymentTermCustomerId', id: 'bulk-term-customer', label: 'Satışta ödeme koşulu', options: bulk.terms, placeholder: 'Değiştirme' })
+        @!component('ui::components/select', { name: 'paymentTermSupplierId', id: 'bulk-term-supplier', label: 'Alışta ödeme koşulu', options: bulk.terms, placeholder: 'Değiştirme' })
+        @if(bulk.segments.length)
+          @!component('ui::components/select', { name: 'addSegmentId', id: 'bulk-segment-add', label: 'Segmente ekle', options: bulk.segments, placeholder: 'Değiştirme' })
+          @!component('ui::components/select', { name: 'removeSegmentId', id: 'bulk-segment-remove', label: 'Segmentten çıkar', options: bulk.segments, placeholder: 'Değiştirme' })
+        @end
+      @end
+    @end
   @end
 @end

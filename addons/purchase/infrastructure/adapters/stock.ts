@@ -2,6 +2,7 @@
 import { AuthorizationError, ValidationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import {
+  AddReceiptCost,
   AdjustReceiptCost,
   CancelTransferBySource,
   CreateDeliveryOrder,
@@ -96,6 +97,16 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
       } catch (error) {
         // Tamamlanmış kabul yoksa düzeltilecek stok değeri de yoktur.
         if (error instanceof ValidationError && error.issues.length === 0) return undefined
+        throw explain(error)
+      }
+    },
+    async addCost(input) {
+      try {
+        return await commands().dispatch(AddReceiptCost, {
+          documentNo: input.documentNo,
+          lines: input.lines.map((l) => ({ source: { type: 'purchase.order', id: l.orderId, no: l.orderNo }, sourceLineId: l.lineId, qty: l.qty, skipQty: l.skipQty, amount: l.amount })),
+        })
+      } catch (error) {
         throw explain(error)
       }
     },

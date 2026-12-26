@@ -34,6 +34,7 @@ export interface PartnerSummaryDto {
   readonly salesRepUserId: string | null
   readonly riskStatus: RiskStatusDto
   readonly isActive: boolean
+  readonly version: number
   readonly createdAt: string
 }
 
@@ -118,6 +119,7 @@ export interface BankAccountDto {
 }
 
 export interface PartnerDetailDto extends PartnerDto {
+  readonly segmentIds: readonly string[]
   readonly addresses: readonly AddressDto[]
   readonly people: readonly PersonDto[]
   readonly bankAccounts: readonly BankAccountDto[]
@@ -138,6 +140,8 @@ export interface PartnerInput {
   readonly foreignTaxId?: string
   readonly roles: readonly PartnerRoleDto[]
   readonly groupId?: string
+  /** Verilmezse güncellemede segmentler değişmez */
+  readonly segmentIds?: readonly string[]
   readonly salesRepUserId?: string
   readonly currencyCode?: string
   readonly paymentTermCustomerId?: string
@@ -226,7 +230,7 @@ export const ListPartners = defineQuery<
 >('contacts.list-partners.v1')
 /** İzin: contacts.partner.read. Liste ekranının bir sayfası, unvana göre */
 export const PagePartners = defineQuery<
-  { readonly role?: PartnerRoleDto; readonly includeInactive?: boolean; readonly grid: PageRequest },
+  { readonly role?: PartnerRoleDto; readonly includeInactive?: boolean; readonly segmentId?: string; readonly groupId?: string; readonly salesRepUserId?: string; readonly grid: PageRequest },
   PageResult<PartnerSummaryDto>
 >('contacts.page-partners.v1')
 export interface PartnerNameDto {

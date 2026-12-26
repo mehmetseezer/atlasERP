@@ -51,5 +51,10 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0045](0045-kur-farki-banka-eslestirme-ve-odeme-onerisi.md) | Kur farkı, banka eşleştirme, ödeme önerisi ve mutabakat | Öneri |
 | [0046](0046-kdv-hazirlik-ve-dagitim.md) | KDV hazırlık, dağıtım şablonları ve masraf merkezi raporu | Öneri |
 | [0047](0047-ik-proje-destek-baglari.md) | İnsan kaynakları, proje ve destek modüllerinin isteğe bağlı bağları | Öneri |
+| [0050](0050-oee-ve-surec-yeterliligi.md) | OEE ve süreç yeterliliği raporları | Öneri |
+| [0051](0051-ithalat-dosyasi-ve-masraf-dagitimi.md) | İthalat dosyası ve alış masrafının maliyete dağıtılması | Öneri |
+| [0052](0052-fark-bordrosu-ve-kidem-karsiligi.md) | Fark bordrosu ve kıdem tazminatı karşılığı | Öneri |
+| [0053](0053-sabit-kiymet-olaylari-ve-sayim.md) | Sabit kıymette değer artışı, yeniden değerleme, transfer ve sayım | Öneri |
+| [0054](0054-modul-dosyalari-ve-formullu-fiyat.md) | Modülün kendi dosyaları ve formüllü fiyat | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

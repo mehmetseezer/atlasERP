@@ -1,19 +1,16 @@
 /** Bordro raporları ve yasal hazırlık listeleri: hepsi aynı tablo biçimindedir, ekran ve CSV aynı veriyi gösterir. */
-import { NotFoundError, ValidationError, type Money } from '@atlas/kernel'
+import { NotFoundError, ratio, type Money } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ContractSgkStatusOptions, GetPayrollReport, PayrollReportOptions, type PayrollReportDto, type PayrollReportKind } from '../contracts/index.ts'
-import { monthEnd } from '../domain/calendar.ts'
-import { sum, tl, ZERO } from '../domain/legal.ts'
-import { seniority, severancePay } from '../domain/termination.ts'
+import { sum, tl } from '../domain/legal.ts'
+import { MONTH_DAYS } from '../domain/slip.ts'
+import { noticeWeeks } from '../domain/termination.ts'
 import type { Ctx, PayrollDeps } from './deps.ts'
-import { legalReader, missingText } from './legal-values.ts'
 import { costCenters, type CostKey } from './payroll-run.ts'
 import type { PeriodRow } from './period.ts'
+import { severanceBasis } from './severance-provision.ts'
 import type { SlipRow } from './slip.ts'
 import type { TerminationRow } from './termination.ts'
-import { grossWage } from './termination-calc.ts'
-import { monthPeople, requireAllPeople } from './timesheet-fill.ts'
-import { contractAt } from './year-base.ts'
 
 type Cell = string | Money
 interface Table {
@@ -36,7 +33,7 @@ const exitText = 'Onaylı çıkış hesaplarının izin ücreti primi ve vergile
 const withExit = (x: Source, s: SlipRow, slipValue: string, key: 'sgk_base' | 'tax_base' | 'income_tax' | 'stamp_tax') =>
   sum([tl(slipValue), ...x.exits.filter((e) => e.employee_id === s.employee_id).map((e) => tl(e[key]))])
 
-const TABLES: Record<Exclude<PayrollReportKind, 'kidem' | 'yillik' | 'odeme'>, (x: Source) => Table> = {
+const TABLES: Record<Exclude<PayrollReportKind, 'kidem' | 'yillik' | 'odeme' | 'fark'>, (x: Source) => Table> = {
   icmal: ({ slips }) => ({
     columns: ['No', 'Personel', 'Departman', 'Gün', 'Brüt', 'SGK işçi', 'İşsizlik işçi', 'Vergi matrahı', 'Gelir vergisi', 'GV istisnası', 'Damga vergisi', 'DV istisnası', 'Net', 'Kesintiler', 'Ödenecek', 'İşveren maliyeti'],
     rows: slips.map((s) => [...who(s), s.department, String(s.days), ...[s.gross, s.sgk_employee, s.unemployment_employee, s.gv_base, s.gv, s.gv_exemption, s.dv, s.dv_exemption, s.net, s.deductions, s.payable, s.employer_cost].map(tl)]),
@@ -86,35 +83,37 @@ async function yearly(deps: PayrollDeps, month: string): Promise<Table> {
   }
 }
 
-/** Bugün ayrılsalar ödenecek kıdem: çıplak ücretle, bir yılını dolduranlar */
+/** Ay sonunda ayrılsalar ödenecek kıdem ve ihbar: çıplak ücretle, kıdem bir yılını dolduranlara */
 async function severance(deps: PayrollDeps, ctx: Ctx, period: PeriodRow): Promise<Table> {
-  await requireAllPeople(ctx)
-  const date = monthEnd(period.month)
-  const legal = (await legalReader(deps.t))(date)
-  const missing = missingText(legal, ['kidem_tavani', 'asgari_ucret_brut'])
-  if (missing.length) throw new ValidationError(missing.join(' '))
-  const contracts = await deps.t.contracts.find()
+  const { legal, date, people, skipped } = await severanceBasis(deps, ctx, period.month, ['ihbar_sureleri'])
+  const steps = legal.brackets('ihbar_sureleri')
+  return {
+    columns: ['No', 'Personel', 'İşe giriş', 'Kıdem', 'Aylık brüt', 'Kıdem yükü', 'İhbar haftası', 'İhbar yükü'],
+    rows: people.map(({ person: p, hiredOn, seniority: s, wage, liability }) => {
+      const weeks = noticeWeeks(hiredOn, date, steps)
+      return [p.number, p.name, dmy(hiredOn), `${s.years} yıl ${s.days} gün`, wage, liability, String(weeks), wage.multiply(ratio(weeks * 7, MONTH_DAYS))]
+    }),
+    notes: ['Yan haklar dahil değildir; bir yılını doldurmayan personelde kıdem yükü sıfırdır.', ...(skipped.length ? [`Brüt ücreti bulunamadığı için hesaplanmayanlar: ${skipped.join(', ')}.`] : [])],
+  }
+}
+
+/** Dönemde ödenen fark bordrolarının ek prim bildirimi: fark, ait olduğu ayın kazancına eklenir. */
+async function retro(deps: PayrollDeps, period: PeriodRow): Promise<Table> {
+  const runs = await deps.t.retroRuns.find({ period_id: period.id }, { orderBy: [['number', 'asc']] })
   const rows: Cell[][] = []
-  const skipped: string[] = []
-  for (const p of await monthPeople(deps, period.month)) {
-    const current = p.employments.at(-1)!
-    if (current.endDate && current.endDate <= date) continue
-    const contract = contractAt(contracts, p.employeeId, date)
-    const wage = contract && (await grossWage(deps, { employee_id: p.employeeId, monthly_wage: null }, contract, legal).catch((error: unknown) => {
-      if (error instanceof ValidationError) return undefined
-      throw error
-    }))
-    if (!wage) {
-      skipped.push(p.name)
-      continue
+  for (const run of runs) {
+    const people = new Map((await deps.t.retroPeople.find({ run_id: run.id })).map((p) => [p.employee_id, p]))
+    for (const l of await deps.t.retroLines.find({ run_id: run.id }, { orderBy: [['month', 'asc']] })) {
+      if (tl(l.gross).isZero()) continue
+      const slip = await deps.t.slips.findOne({ employee_id: l.employee_id, month: l.month })
+      const amounts = [l.gross, l.sgk_base, l.sgk_employee, l.unemployment_employee, l.sgk_employer, l.unemployment_employer].map(tl)
+      rows.push([run.number, l.month, slip?.sgk_workplace ?? '', slip?.sgk_no ?? '', people.get(l.employee_id)?.employee_name ?? '', slip ? statusLabel(slip) : '', ...amounts])
     }
-    const s = seniority(current.startDate, date)
-    rows.push([p.number, p.name, dmy(current.startDate), `${s.years} yıl ${s.days} gün`, wage, s.years ? severancePay(legal, s, wage) : ZERO])
   }
   return {
-    columns: ['No', 'Personel', 'İşe giriş', 'Kıdem', 'Aylık brüt', 'Kıdem yükü'],
+    columns: ['Fark bordrosu', 'Ait olduğu ay', 'İşyeri sicil no', 'SGK sicil no', 'Personel', 'Sigortalılık', 'Fark (brüt)', 'Ek prime esas kazanç', 'SGK işçi', 'İşsizlik işçi', 'SGK işveren', 'İşsizlik işveren'],
     rows,
-    notes: ['Yan haklar dahil değildir; bir yılını doldurmayan personelde yük sıfırdır.', ...(skipped.length ? [`Brüt ücreti bulunamadığı için hesaplanmayanlar: ${skipped.join(', ')}.`] : [])],
+    notes: ['Ek belge her ay için ayrı verilir; gün sayısı sıfır yazılır. Ek belgede teşvik uygulanmaz.', 'Gelir ve damga vergisi farkın ödendiği dönemin MUHSGK listesindedir.'],
   }
 }
 
@@ -135,7 +134,7 @@ export const payrollReportHandler = (deps: PayrollDeps): QueryHandlerRegistratio
     const slips = await deps.t.slips.find({ period_id: period.id }, { orderBy: [['employee_no', 'asc']] })
     const exits = await deps.t.terminations.select({ where: { status: 'approved', last_day: { from: period.month, before: `${period.month}~` } } })
     const table =
-      kind === 'odeme' ? await payments(deps, slips) : kind === 'yillik' ? await yearly(deps, period.month) : kind === 'kidem' ? await severance(deps, ctx, period) : TABLES[kind]({ period, slips, exits })
+      kind === 'odeme' ? await payments(deps, slips) : kind === 'yillik' ? await yearly(deps, period.month) : kind === 'kidem' ? await severance(deps, ctx, period) : kind === 'fark' ? await retro(deps, period) : TABLES[kind]({ period, slips, exits })
     const amounts = table.columns.map((_, i) => table.rows.length > 0 && table.rows.every((r) => isMoney(r[i]!)))
     return {
       kind,

@@ -33,6 +33,7 @@ import {
 } from '../contracts/index.ts'
 import { signalAsset } from './asset-signals.ts'
 import { assertAssetRules, assertInServiceRules, postedLines, replan } from './schedule.ts'
+import { loadSettings } from './settings.ts'
 import type { AssetRow, ScheduleTables } from './rows.ts'
 
 export type { AssetRow } from './rows.ts'
@@ -56,13 +57,17 @@ export function toAsset(r: AssetRow): AssetDto {
     inServiceDate: r.in_service_date,
     acquisitionCost: r.acquisition_cost,
     salvageValue: r.salvage_value,
+    costAdjustment: r.cost_adjustment,
+    accumulatedAdjustment: r.accumulated_adjustment,
     usefulLifeMonths: r.useful_life_months,
     method: r.method as AssetMethod | null,
     isPassengerCar: r.is_passenger_car === 1,
+    prorata: r.prorata === 1,
     locationId: r.location_id,
     custodianUserId: r.custodian_user_id,
     costCenter: r.cost_center,
     serialNo: r.serial_no,
+    barcode: r.barcode,
     vendorBillId: r.vendor_bill_id,
     warrantyUntil: r.warranty_until,
     notes: r.notes,
@@ -86,10 +91,12 @@ export function readAssetInput(r: InputReader): AssetInput {
   const usefulLifeMonths = r.int('usefulLifeMonths', { min: 0 })
   const method = r.text('method', { pattern: /^(straight|declining)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
   const isPassengerCar = r.bool('isPassengerCar') ?? false
+  const prorata = r.bool('prorata')
   const locationId = r.text('locationId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const custodianUserId = r.text('custodianUserId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const costCenter = r.text('costCenter', { max: 200 }) ?? ''
   const serialNo = r.text('serialNo', { max: 200 }) ?? ''
+  const barcode = r.text('barcode', { max: 200 }) ?? ''
   const vendorBillId = r.text('vendorBillId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const warrantyUntil = r.text('warrantyUntil', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
   const notes = r.text('notes', { max: 2000 }) ?? ''
@@ -104,10 +111,12 @@ export function readAssetInput(r: InputReader): AssetInput {
     ...(usefulLifeMonths !== undefined ? { usefulLifeMonths } : {}),
     ...(method !== undefined ? { method: method as AssetMethod } : {}),
     isPassengerCar,
+    ...(prorata !== undefined ? { prorata } : {}),
     ...(locationId !== undefined ? { locationId } : {}),
     ...(custodianUserId !== undefined ? { custodianUserId } : {}),
     costCenter,
     serialNo,
+    barcode,
     ...(vendorBillId !== undefined ? { vendorBillId } : {}),
     ...(warrantyUntil !== undefined ? { warrantyUntil } : {}),
     notes,
@@ -125,10 +134,13 @@ const columnsOf = (input: AssetInput) => ({
     useful_life_months: input.usefulLifeMonths ?? null,
     method: input.method ?? null,
     is_passenger_car: input.isPassengerCar ? 1 : 0,
+    // Binek otomobilde ilk yıl kıst zorunludur (iş kuralı 3).
+    prorata: input.isPassengerCar || input.prorata ? 1 : 0,
     location_id: input.locationId ?? null,
     custodian_user_id: input.custodianUserId ?? null,
     cost_center: input.costCenter ?? '',
     serial_no: input.serialNo ?? '',
+    barcode: input.barcode ?? '',
     vendor_bill_id: input.vendorBillId ?? null,
     warranty_until: input.warrantyUntil ?? null,
     notes: input.notes ?? '',
@@ -148,6 +160,13 @@ async function assertUnique(table: ScopedTable<AssetRow>, value: string, selfId?
   const clash = await table.findOne({ code: value })
   if (clash && clash.id !== selfId)
     throw new ValidationError('Geçersiz girdi', [{ path: 'code', message: 'bu kod kullanılıyor' }])
+}
+
+/** Etiket sayımda kıymeti tek başına tanıtır; iki kartta aynı olamaz. */
+async function assertBarcode(table: ScopedTable<AssetRow>, value: string | undefined, selfId?: string) {
+  const clash = value ? await table.findOne({ barcode: value }) : undefined
+  if (clash && clash.id !== selfId)
+    throw new ValidationError('Geçersiz girdi', [{ path: 'barcode', message: `bu etiket ${clash.code} kartında` }])
 }
 
 /** Sınıf kaydından okunan değerler */
@@ -208,7 +227,7 @@ async function applyLinks<T extends Pick<AssetInput, 'classId' | 'usefulLifeMont
 
 /** Geçmişte görünen alan farkı */
 export const assetChanges = (before: AssetRow, after: AssetRow) =>
-  auditDiff({ ...toAsset(before) }, { ...toAsset(after) }, ['code', 'name', 'classId', 'acquisitionDate', 'inServiceDate', 'acquisitionCost', 'salvageValue', 'usefulLifeMonths', 'method', 'isPassengerCar', 'locationId', 'custodianUserId', 'costCenter', 'serialNo', 'vendorBillId', 'warrantyUntil', 'notes', 'status'])
+  auditDiff({ ...toAsset(before) }, { ...toAsset(after) }, ['code', 'name', 'classId', 'acquisitionDate', 'inServiceDate', 'acquisitionCost', 'salvageValue', 'costAdjustment', 'accumulatedAdjustment', 'usefulLifeMonths', 'method', 'isPassengerCar', 'prorata', 'locationId', 'custodianUserId', 'costCenter', 'serialNo', 'barcode', 'vendorBillId', 'warrantyUntil', 'notes', 'status'])
 
 const statusLabel = (id: string) => AssetMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -340,14 +359,18 @@ export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {
       return value
     },
     async handle(given, ctx) {
-      const input = await applyLinks(refs, given)
+      const linked = await applyLinks(refs, given)
+      const input = { ...linked, prorata: linked.prorata ?? (await loadSettings(t.settings)).prorataAll }
       await assertUnique(table, input.code)
+      await assertBarcode(table, input.barcode)
       await assertRefs(refs, input)
       const now = ctx.now().toISOString()
       const row: AssetRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         ...columnsOf(input),
+        cost_adjustment: '0',
+        accumulated_adjustment: '0',
         status: AssetMachine.initial,
         version: 1,
         created_at: now,
@@ -378,7 +401,9 @@ export function assetCommandHandlers(t: ScheduleTables, refs: AssetRefs) {
       const before = await table.lockForUpdate({ id: given.id })
       if (!before) throw new NotFoundError('Sabit kıymet bulunamadı.')
       assertEditable(before)
-      const input = await applyLinks(refs, given, before)
+      const linked = await applyLinks(refs, given, before)
+      const input = { ...linked, prorata: linked.prorata ?? before.prorata === 1 }
+      await assertBarcode(table, input.barcode, before.id)
       await assertUnique(table, input.code, before.id)
       await assertRefs(refs, input, before)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }

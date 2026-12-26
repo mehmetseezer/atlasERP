@@ -321,6 +321,104 @@ describe('Ürün bilgileri · fiyat, vergi ve yaşam döngüsü', () => {
     expect(exported.rows.find((r) => r.name === 'Çay 500 g')!.tax_group).toBe('KDV20')
   })
 
+  it('formüllü fiyat başka listeden ve maliyetten hesaplanır; döngü ve yetkisiz maliyet reddedilir', async () => {
+    const lists = await q<Array<{ id: string; code: string }>>('product.list-pricelists.v1', {})
+    const wholesale = lists.find((l) => l.code === 'TOPTAN')!.id
+    const dealer = (await run<{ id: string }>('product.create-pricelist.v1', { code: 'BAYI', name: 'Bayi', currencyCode: 'TRY', priority: 50, includesTax: true })).id
+    const rule = { pricelistId: dealer, appliesTo: 'template', targetId: product.id }
+    const saved = await run<{ formula: string; price: string }>('product.save-pricelist-item.v1', {
+      ...rule,
+      basis: 'list',
+      basePricelistId: wholesale,
+      percent: '-10',
+      roundTo: '0.5',
+    })
+    expect(saved).toMatchObject({ price: '', formula: 'Toptan − %10 · 0,5 katına yuvarlanır' })
+    const price = (qty: string) =>
+      q<Resolved>('product.resolve-price.v1', { variantId: product.variants[0]!.id, qty, date: '2026-06-01', pricelistId: dealer })
+    // 100 × 1,20 KDV × 0,90 = 108; 10 adette kaynak kademesi 90 → 97,20 → 97,00
+    expect(await price('1')).toMatchObject({ price: '108.0000', includesTax: true })
+    expect((await price('10')).price).toBe('97.0000')
+    await expect(
+      run('product.save-pricelist-item.v1', { pricelistId: wholesale, appliesTo: 'all', basis: 'list', basePricelistId: dealer })
+    ).rejects.toThrow(/Geçersiz girdi/)
+    await expect(run('product.save-pricelist-item.v1', { ...rule, minQty: '5', basis: 'cost', percent: '20' }, clerkId)).rejects.toThrow()
+    // Maliyet 3,25 × 1,20 KDV × 1,20 = 4,68
+    await run('product.save-pricelist-item.v1', { ...rule, minQty: '100', basis: 'cost', percent: '20' })
+    expect((await price('100')).price).toBe('4.6800')
+    const catalog = await q<Array<{ code: string; prices: Array<{ price: string }> }>>('product.list-sale-catalog.v1', { pricelistId: dealer, date: '2026-06-01' })
+    expect(catalog.find((c) => c.code === 'SU-05')!.prices[0]!.price).toBe('108.0000')
+  })
+
+  it('toplu fiyat güncelleme önizlenir; tarihle uygulanınca eski fiyat bir gün önce biter', async () => {
+    const brand = await run<{ id: string }>('product.create-brand.v1', { name: 'Pınar' })
+    const card = await q<Detail & { name: string; type: string; uomCode: string; categoryId: string }>('product.get-product-template.v1', { id: product.id })
+    await run('product.update-product.v1', {
+      id: card.id,
+      version: card.version,
+      name: card.name,
+      type: card.type,
+      uomCode: card.uomCode,
+      categoryId: card.categoryId,
+      taxGroupId,
+      standardCost: '3.25',
+      brandId: brand.id,
+    })
+    await expect(run('product.delete-brand.v1', { id: brand.id })).rejects.toThrow(/kullanılıyor/)
+    const wholesale = (await q<Array<{ id: string; code: string }>>('product.list-pricelists.v1', {})).find((l) => l.code === 'TOPTAN')!.id
+    const input = { pricelistId: wholesale, brandId: brand.id, mode: 'percent', value: '10', roundTo: '1', validFrom: '2026-07-01' }
+    const preview = await q<{ rows: Array<{ oldPrice: string; newPrice: string }>; stamp: string }>('product.preview-price-update.v1', input)
+    expect(preview.rows.map((r) => [r.oldPrice, r.newPrice])).toEqual([
+      ['100.0000', '110.0000'],
+      ['90.0000', '99.0000'],
+    ])
+    await expect(run('product.apply-price-update.v1', { ...input, stamp: 'eski' })).rejects.toThrow(/önizlemeden sonra/)
+    expect(await run('product.apply-price-update.v1', { ...input, stamp: preview.stamp })).toEqual({ updated: 2 })
+    const at = async (date: string) =>
+      (await q<Resolved>('product.resolve-price.v1', { variantId: product.variants[0]!.id, qty: '1', date, pricelistId: wholesale })).price
+    expect([await at('2026-06-30'), await at('2026-07-01')]).toEqual(['100.0000', '110.0000'])
+    await expect(q('product.preview-price-update.v1', { ...input, value: '0' })).rejects.toThrow(/Geçersiz/)
+    const below = await q<{ rows: unknown[]; negative: string[] }>('product.preview-price-update.v1', { ...input, mode: 'amount', value: '-500' })
+    expect(below).toMatchObject({ rows: [], negative: [expect.stringContaining('SU-05'), expect.stringContaining('SU-05')] })
+  })
+
+  it('görsel yüklenir, gösterilir, kapak yapılır ve kaldırılır; başka tür dosya reddedilir', async () => {
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const card = `/product/products/${product.id}`
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    for (const name of ['on.png', 'arka.png']) expect((await client.upload(`${card}/images`, {}, { field: 'image', name, content: png })).status).toBe(303)
+    expect((await client.upload(`${card}/images`, {}, { field: 'image', name: 'kotu.png', content: new Uint8Array([1, 2, 3]) })).text).toContain('uyuşmuyor')
+    expect((await client.upload(`${card}/images`, {}, { field: 'image', name: 'liste.pdf', content: png })).text).toContain('PNG, JPG, WEBP ya da GIF olmalı')
+    const images = () => q<Array<{ id: string; name: string }>>('product.list-images.v1', { templateId: product.id })
+    const [front, back] = await images()
+    expect([front!.name, back!.name]).toEqual(['on.png', 'arka.png'])
+    expect((await client.get(card)).text).toContain(`/product/images/${front!.id}`)
+    const shown = await client.get(`/product/images/${front!.id}`)
+    expect(shown.status).toBe(200)
+    expect(shown.headers.get('content-type')).toContain('image/png')
+    expect((await client.post(`${card}/images/${back!.id}/first`)).status).toBe(303)
+    expect((await images()).map((i) => i.name)).toEqual(['arka.png', 'on.png'])
+    expect((await client.post(`${card}/images/${front!.id}/delete`)).status).toBe(303)
+    expect((await images()).map((i) => i.name)).toEqual(['arka.png'])
+    expect((await client.get(`/product/images/${front!.id}`)).status).toBe(404)
+  })
+
+  it('toplu güncelleme ve marka ekranları açılır', async () => {
+    const client = harness.client()
+    await client.login(ADMIN.email, ADMIN.password)
+    const wholesale = (await q<Array<{ id: string; code: string }>>('product.list-pricelists.v1', {})).find((l) => l.code === 'TOPTAN')!.id
+    expect((await client.get('/product/price-update')).text).toContain('Fiyat listesi')
+    const page = await client.get(`/product/price-update?pricelistId=${wholesale}&mode=percent&value=5&roundTo=`)
+    expect(page.text).toContain('fiyatı güncelle')
+    const bad = await client.get(`/product/price-update?pricelistId=${wholesale}&mode=percent&value=abc`)
+    expect(bad.status).toBe(200)
+    expect(bad.text).toContain('en çok 4 ondalık')
+    expect((await client.get('/product/brands')).text).toContain('Pınar')
+    expect((await client.get('/product/products')).text).toContain('Pınar')
+    expect((await client.get(`/product/pricelists/${wholesale}`)).text).toContain('Fiyatın kaynağı')
+  })
+
   it('ürün silinir; varyant, barkod ve ürüne özel fiyat satırları da silinir', async () => {
     const temp = await run<Detail>('product.create-product.v1', {
       code: 'SIL-1',

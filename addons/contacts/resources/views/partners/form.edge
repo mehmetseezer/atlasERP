@@ -69,6 +69,17 @@
                 @end
               </div>
               @!component('ui::components/select', { name: 'groupId', label: 'Cari grubu', value: v.groupId, options: groupOptions, placeholder: groupOptions.length ? 'Yok' : 'Henüz grup tanımlanmadı', disabled: locked || !groupOptions.length, error: err('groupId') })
+              @if(segmentOptions.length)
+                <div class="ax-field">
+                  <span class="ax-field__label">Segmentler</span>
+                  @each(o in segmentOptions)
+                    @!component('ui::components/checkbox', { name: 'segmentIds[]', id: 'segment-' + o.value, value: o.value, checked: (v.segmentIds || []).includes(o.value), label: o.label, disabled: locked })
+                  @end
+                  @if(err('segmentIds'))
+                    <span class="ax-field__error">{{ err('segmentIds') }}</span>
+                  @end
+                </div>
+              @end
               @if(partner)
                 @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: v.isActive, label: 'Etkin', description: 'Pasif cari yeni belgede seçilemez.', disabled: locked })
               @end
@@ -244,6 +255,75 @@
             </div>
           @else
             @!component('ui::components/kv_list', { items: [{ label: 'Risk durumu', value: riskLabels[partner.riskStatus] }, { label: 'Kredi limiti', value: summary.creditLimit || 'Tanımsız' }, { label: 'Son gerekçe', value: partner.riskReason || '–' }] })
+          @end
+        @end
+        <div id="consents"></div>
+        @component('ui::components/accordion', { title: 'KVKK ve ileti izinleri', open: consents.open, summary: consents.summary })
+          @if(consentFailure)
+            @!component('ui::components/alert', { variant: 'danger', message: consentFailure.message, layout: 'singleline' })
+            <div style="height: 10px"></div>
+          @end
+          @if(consents.rows.length)
+            @component('ui::components/data_table', { columnFilters: false })
+              @slot('header')
+                <th scope="col">Tür</th>
+                <th scope="col">Kişi</th>
+                <th scope="col">Durum</th>
+                <th scope="col">Tarih</th>
+                <th scope="col">Kanal</th>
+                <th scope="col">Belge ve not</th>
+              @end
+              @each(c in consents.rows)
+                <tr>
+                  <td>{{ c.typeText }}</td>
+                  <td>{{ c.who }}</td>
+                  <td style="white-space: nowrap">
+                    @!component('ui::components/badge', { text: c.badge.text, variant: c.current ? c.badge.variant : 'neutral' })
+                    {{ c.current ? '' : 'eski kayıt' }}
+                  </td>
+                  <td style="white-space: nowrap">{{ c.dateText }}</td>
+                  <td>{{ c.channelText }}</td>
+                  <td>
+                    @if(c.documentHref)
+                      <a href="{{ c.documentHref }}" data-turbo="false">{{ c.documentName }}</a>
+                    @end
+                    {{ c.note }}
+                  </td>
+                </tr>
+              @end
+            @end
+          @else
+            <p class="ax-muted" style="margin: 0 0 8px">İzin kaydı yok.</p>
+          @end
+          @if(canEdit)
+            <form method="POST" action="{{ links.consents }}" enctype="multipart/form-data" data-turbo="false" style="margin-top: 16px">
+              {{ csrfField() }}
+              @let(ce = (k) => consentFailure && consentFailure.fields[k])
+              <div class="ax-form-grid">
+                @component('ui::components/field_group', { title: 'Yeni izin kaydı' })
+                  @!component('ui::components/select', { name: 'type', id: 'consent-type', label: 'Tür', value: consents.values.type, options: consents.typeOptions, required: true, error: ce('type') })
+                  @!component('ui::components/select', { name: 'granted', id: 'consent-granted', label: 'Durum', value: consents.values.granted, options: [{ value: 'true', label: 'Yapıldı / izin verildi' }, { value: 'false', label: 'İzin geri alındı' }], error: ce('granted'), hint: 'Kayıt silinmez; geri alınan izin için yeni kayıt açın.' })
+                  @if(consents.personOptions.length)
+                    @!component('ui::components/select', { name: 'personId', id: 'consent-person', label: 'Kişi', value: consents.values.personId, options: consents.personOptions, placeholder: 'Carinin kendisi', error: ce('personId') })
+                  @end
+                @end
+                @component('ui::components/field_group', { title: 'Nasıl alındı' })
+                  @!component('ui::components/datepicker', { name: 'grantedAt', id: 'consent-date', label: 'Tarih', value: consents.values.grantedAt, required: true, error: ce('grantedAt') })
+                  @!component('ui::components/select', { name: 'channel', id: 'consent-channel', label: 'Kanal', value: consents.values.channel, options: consents.channelOptions, required: true, error: ce('channel') })
+                @end
+                @component('ui::components/field_group', { title: 'Kanıt' })
+                  <div class="ax-field">
+                    <div class="ax-field__top"><label for="consent-document" class="ax-field__label">Belge</label></div>
+                    <input id="consent-document" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg" class="ax-file" />
+                    <p class="ax-field__hint">İmzalı form ya da ekran görüntüsü, en çok 5 MB.</p>
+                  </div>
+                  @!component('ui::components/input', { name: 'note', id: 'consent-note', label: 'Not', value: consents.values.note, error: ce('note') })
+                  <div>
+                    @!component('ui::components/button', { text: 'Kaydı ekle', icon: 'ti ti-plus', type: 'submit', size: 'sm', variant: 'secondary' })
+                  </div>
+                @end
+              </div>
+            </form>
           @end
         @end
       @end

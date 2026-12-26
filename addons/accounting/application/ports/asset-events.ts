@@ -1,5 +1,5 @@
 /** Muhasebenin sabit kıymet olaylarından okuduğu alanlar; biçim assets sözleşmesinin alt kümesidir. */
-import type { DepreciationSource, DisposalSource } from '../../domain/posting.ts'
+import type { DepreciationSource, DisposalSource, RevaluationSource } from '../../domain/posting.ts'
 
 export interface DepreciationDocument extends DepreciationSource {
   /** YYYY-AA */
@@ -13,4 +13,11 @@ export interface AssetDisposalDocument extends DisposalSource {
   readonly number?: string
   readonly date: string
   readonly costCenter?: string
+}
+
+export interface AssetRevaluationDocument extends RevaluationSource {
+  readonly revaluationId: string
+  readonly number: string
+  readonly date: string
+  readonly rate: string
 }

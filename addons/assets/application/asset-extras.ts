@@ -13,7 +13,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'assets.update-asset.v1': ['Düzenlendi', 'ti ti-pencil'],
   'assets.commission-asset.v1': ['Kullanıma al', 'ti ti-arrow-right'],
 }
-const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', classId: 'Sınıf', acquisitionDate: 'Edinim tarihi', inServiceDate: 'Kullanıma alma tarihi', acquisitionCost: 'Edinim bedeli (TL)', salvageValue: 'Hurda değeri (TL)', usefulLifeMonths: 'Faydalı ömür (ay)', method: 'Amortisman yöntemi', isPassengerCar: 'Binek otomobil', locationId: 'Yer', custodianUserId: 'Sorumlu', costCenter: 'Masraf merkezi kodu', serialNo: 'Seri no', vendorBillId: 'Alış faturası', warrantyUntil: 'Garanti bitişi', notes: 'Not' }
+const LABELS: Readonly<Record<string, string>> = { code: 'Kod', name: 'Ad', classId: 'Sınıf', acquisitionDate: 'Edinim tarihi', inServiceDate: 'Kullanıma alma tarihi', acquisitionCost: 'Edinim bedeli (TL)', salvageValue: 'Hurda değeri (TL)', costAdjustment: 'Değer artışı ve yeniden değerleme (TL)', accumulatedAdjustment: 'Birikmiş amortismanın yeniden değerlemesi (TL)', usefulLifeMonths: 'Faydalı ömür (ay)', method: 'Amortisman yöntemi', isPassengerCar: 'Binek otomobil', prorata: 'Kıst amortisman', locationId: 'Yer', custodianUserId: 'Sorumlu', costCenter: 'Masraf merkezi kodu', serialNo: 'Seri no', barcode: 'Etiket (barkod)', vendorBillId: 'Alış faturası', warrantyUntil: 'Garanti bitişi', notes: 'Not' }
 
 export function assetExtraQueryHandlers(table: ScopedTable<AssetRow>) {
   async function assertReadable(id: string, _ctx: unknown) {

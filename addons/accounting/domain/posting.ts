@@ -417,13 +417,32 @@ export function terminationLines(doc: TerminationSource, centerOf: CenterOf): Dr
   ])
 }
 
+export interface SeveranceProvisionSource {
+  /** Merkezin önceki karşılığa göre farkı; azalışta eksi */
+  readonly costCenters: ReadonlyArray<{ readonly costCenter: string; readonly change: string }>
+}
+
+/** Kıdem karşılığı: artış gidere borç, karşılığa alacak; azalış aynı hesapların tersine yazılır (ADR-0052). */
+export function severanceProvisionLines(doc: SeveranceProvisionSource, centerOf: CenterOf): DraftLine[] {
+  return filled(
+    doc.costCenters.flatMap((c): DraftLine[] => {
+      const change = tl(c.change)
+      const cost = costLine('payroll_cost', centerOf(c.costCenter), change.isNegative() ? change.negate() : change)
+      return [
+        { ...cost, side: change.isNegative() ? 'credit' : 'debit' },
+        { role: 'payroll_severance_provision', side: change.isNegative() ? 'debit' : 'credit', amount: cost.amount },
+      ]
+    })
+  )
+}
+
 /** Bakım iş emri parçayı üretim hareketiyle çeker (ADR-0027), ama ürettiği bir mal yoktur. */
 const MAINTENANCE_ORDER = 'maintenance.work-order'
 
 export interface StockSource {
   readonly currencyCode: string
   /** Maliyet düzeltmesiyse düzeltilen giriş */
-  readonly adjusts?: 'receipt' | 'production'
+  readonly adjusts?: 'receipt' | 'production' | 'landed'
   /** Hareketi isteyen belgenin türü */
   readonly sourceType?: string
   readonly entries: ReadonlyArray<{
@@ -438,6 +457,7 @@ export interface StockSource {
  * Stok değerleme kayıtları (ADR-0034). Satın alınan malın girişini ve iadesini fatura yazar; burada atlanır.
  * Çıkış: 621 / stok. Sayım: stok / 397 ya da 197 / stok. Fire: 659 / stok. Üretime çıkış: 710 / stok ve
  * 151 / 711; üretimden giriş: stok / 151. Bakımda kullanılan parça gider yazılır, yarı mamule girmez: 770 / stok. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
+ * Sonradan eklenen masraf payı: stok ve 621 / 159.
  */
 export function stockLines(doc: StockSource): DraftLine[] {
   if (doc.currencyCode !== LOCAL_CURRENCY)
@@ -451,6 +471,7 @@ export function stockLines(doc: StockSource): DraftLine[] {
         { role: up ? debit : credit, side: 'debit', amount, variantId: e.variantId },
         { role: up ? credit : debit, side: 'credit', amount, variantId: e.variantId },
       ])
+    if (doc.adjusts === 'landed') return pair(e.accountRole === 'variance' ? 'stock_price_variance' : 'purchase_goods', 'stock_landed_cost')
     if (doc.adjusts) {
       if (e.accountRole === 'variance')
         return pair('stock_price_variance', doc.adjusts === 'production' ? 'stock_wip' : 'purchase_goods')
@@ -506,24 +527,46 @@ export const depreciationLines = (doc: DepreciationSource, centerOf: CenterOf): 
     ])
   )
 
+export interface RevaluationSource {
+  readonly lines: ReadonlyArray<{ readonly accountGroup: string; readonly costIncrease: string; readonly accumulatedIncrease: string }>
+}
+
+/** Yeniden değerleme: kıymetin hesabı borç, birikmiş amortisman ve değer artış fonu (522) alacak. */
+export const revaluationLines = (doc: RevaluationSource): DraftLine[] =>
+  filled(
+    doc.lines.flatMap((l): DraftLine[] => {
+      const { cost, accumulated } = assetRoles(l.accountGroup)
+      return [
+        { role: cost, side: 'debit', amount: tl(l.costIncrease) },
+        { role: accumulated, side: 'credit', amount: tl(l.accumulatedIncrease) },
+        { role: 'asset_revaluation', side: 'credit', amount: tl(l.costIncrease).subtract(tl(l.accumulatedIncrease)) },
+      ]
+    })
+  )
+
 export interface DisposalSource {
   readonly kind: string
   readonly cost: string
   readonly accumulated: string
   readonly saleAmount: string
   readonly accountGroup?: string
+  /** Kıymetin değer artış fonundaki (522) payı */
+  readonly revaluationSurplus?: string
 }
 
 /**
  * Elden çıkarma: birikmiş amortisman borç, maliyet alacak. Satışta faturanın "sabit kıymet satışı" alacağı kapanır;
  * bedel ile net defter değerinin farkı kâr (679) ya da zarardır (689). Hurda ve kayıpta net değerin tamamı zarardır.
+ * Yeniden değerlenmiş kıymetin fondaki payı birikmiş amortisman gibi kapanır (VUK mükerrer 298/Ç, 537 sıra no.lu tebliğ md. 12).
  */
 export function disposalLines(doc: DisposalSource): DraftLine[] {
   const { cost, accumulated } = assetRoles(doc.accountGroup)
   const sale = tl(doc.saleAmount)
-  const result = sale.add(tl(doc.accumulated)).subtract(tl(doc.cost))
+  const surplus = tl(doc.revaluationSurplus ?? '0')
+  const result = sale.add(tl(doc.accumulated)).add(surplus).subtract(tl(doc.cost))
   return filled([
     { role: accumulated, side: 'debit', amount: tl(doc.accumulated) },
+    { role: 'asset_revaluation', side: 'debit', amount: surplus },
     { role: 'sales_asset', side: 'debit', amount: sale },
     { role: cost, side: 'credit', amount: tl(doc.cost) },
     result.isNegative()

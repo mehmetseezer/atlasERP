@@ -57,6 +57,34 @@
       {
         "name": "assets_depreciation_lines",
         "scope": "company"
+      },
+      {
+        "name": "assets_events",
+        "scope": "company"
+      },
+      {
+        "name": "assets_count_lines",
+        "scope": "company"
+      },
+      {
+        "name": "assets_improvements",
+        "scope": "company"
+      },
+      {
+        "name": "assets_revaluations",
+        "scope": "company"
+      },
+      {
+        "name": "assets_transfers",
+        "scope": "company"
+      },
+      {
+        "name": "assets_transfer_lines",
+        "scope": "company"
+      },
+      {
+        "name": "assets_counts",
+        "scope": "company"
       }
     ]
   },
@@ -72,6 +100,14 @@
       },
       {
         "name": "assets.disposed.v1",
+        "realtime": false
+      },
+      {
+        "name": "assets.revalued.v1",
+        "realtime": false
+      },
+      {
+        "name": "assets.transferred.v1",
         "realtime": false
       }
     ],
@@ -115,6 +151,29 @@
     "assets.pending-acquisition.ignore",
     "assets.pending-acquisition.restore",
     "assets.settings.manage",
-    "assets.overview-page.read"
+    "assets.overview-page.read",
+    "assets.improvement.read",
+    "assets.improvement.create",
+    "assets.improvement.update",
+    "assets.improvement.delete",
+    "assets.improvement.complete",
+    "assets.improvement.export",
+    "assets.revaluation.read",
+    "assets.revaluation.create",
+    "assets.revaluation.update",
+    "assets.revaluation.delete",
+    "assets.revaluation.post",
+    "assets.transfer.read",
+    "assets.transfer.create",
+    "assets.transfer.update",
+    "assets.transfer.delete",
+    "assets.transfer.complete",
+    "assets.count.read",
+    "assets.count.create",
+    "assets.count.update",
+    "assets.count.delete",
+    "assets.count.start",
+    "assets.count.complete",
+    "assets.count.cancel"
   ]
 }

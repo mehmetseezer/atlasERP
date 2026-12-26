@@ -37,7 +37,8 @@ import {
 import { CURRENCY, periodOf } from '../domain/depreciation.ts'
 import type { AssetRow, ScheduleTables } from './rows.ts'
 import { groupOf } from './asset-class.ts'
-import { postedLines, postLines, sum } from './schedule.ts'
+import { accumulatedOf, costOf, postedLines, postLines, sum } from './schedule.ts'
+import { recordEvent } from './value-change.ts'
 
 export type DisposalRow = {
   id: string
@@ -194,8 +195,13 @@ async function dispose(t: DisposalTables, ctx: HandlerContext, row: DisposalRow,
   await t.depreciationLines.delete({ asset_id: asset.id, status: 'planned' })
   await t.assets.updateVersioned({ id: asset.id }, asset.version, { status: 'disposed', updated_at: ctx.now().toISOString() })
 
-  const cost = Money.parse(asset.acquisition_cost, CURRENCY).toDecimalString()
-  const accumulated = (lines.at(-1) ?? last)?.accumulated ?? '0.00'
+  const cost = costOf(asset).toDecimalString()
+  const accumulated = accumulatedOf(asset, await postedLines(t.depreciationLines, asset.id)).toDecimalString()
+  const surplus = (await t.events.find({ asset_id: asset.id, type: 'revaluation' })).reduce(
+    (s, e) => s.add(Money.parse(e.cost_delta!, CURRENCY)).subtract(Money.parse(e.accumulated_delta!, CURRENCY)),
+    Money.zero(CURRENCY)
+  )
+  await recordEvent(t, ctx, asset, { type: 'disposal', happened_on: row.disposed_on, source_id: row.id, source_no: row.number })
   const assetClass = (await t.classes.findOne({ id: asset.class_id }))!
   const invoiceId = sale ? await invoice(toDisposal(row), asset) : null
   ctx.publish(
@@ -212,6 +218,7 @@ async function dispose(t: DisposalTables, ctx: HandlerContext, row: DisposalRow,
       saleAmount: sale ? Money.parse(row.sale_amount!, CURRENCY).toDecimalString() : '0.00',
       ...(asset.cost_center ? { costCenter: asset.cost_center } : {}),
       accountGroup: groupOf(assetClass),
+      ...(surplus.isZero() ? {} : { revaluationSurplus: surplus.toDecimalString() }),
     },
     { aggregateId: asset.id }
   )

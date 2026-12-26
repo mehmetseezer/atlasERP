@@ -7,7 +7,7 @@ import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ListSaleCatalog, type SaleCatalogItemDto } from '../contracts/index.ts'
 import { formatRatio, ratio, type Ratio } from '../domain/product.ts'
 import { READ, type ProductDeps } from './deps.ts'
-import { DATE, findPrice, unavailable } from './pricing.ts'
+import { DATE, costOf, findPrice, saleVat, unavailable } from './pricing.ts'
 import { ratiosOf, unitMap, variantName } from './products.ts'
 import type { BarcodeRow } from './rows.ts'
 import { idList } from './settings.ts'
@@ -32,10 +32,11 @@ export function saleCatalogQueryHandlers(deps: ProductDeps) {
     async handle({ pricelistId, date }) {
       const list = await deps.t.pricelists.findOne({ id: pricelistId, is_active: 1 })
       if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
-      const [templates, variants, items, categories, groups, units, conversions, barcodes] = await Promise.all([
+      const [templates, variants, lists, items, categories, groups, units, conversions, barcodes] = await Promise.all([
         deps.t.templates.find({ is_active: 1 }),
         deps.t.variants.find({ is_active: 1 }),
-        deps.t.items.find({ pricelist_id: list.id }),
+        deps.t.pricelists.find({}),
+        deps.t.items.find({}),
         deps.t.categories.find({}),
         deps.t.taxGroups.find({}),
         unitMap(deps),
@@ -49,6 +50,10 @@ export function saleCatalogQueryHandlers(deps: ProductDeps) {
         return chain
       }
       const taxesOf = new Map(groups.map((g) => [g.id, idList(g.sale_tax_ids)]))
+      // Formüllü fiyat başka listeden, maliyetten ve KDV oranından beslenir.
+      const listById = new Map(lists.map((l) => [l.id, l]))
+      const vatOf = new Map<string, Ratio>()
+      for (const [id, taxIds] of taxesOf) vatOf.set(id, await saleVat(deps, taxIds, date))
       const barcodesOf = groupBy(barcodes, (b) => b.variant_id)
       const conversionsOf = groupBy(conversions, (c) => c.template_id)
       const byTemplate = new Map(templates.map((t) => [t.id, t]))
@@ -68,6 +73,7 @@ export function saleCatalogQueryHandlers(deps: ProductDeps) {
             uom,
             saleUom: t.sale_uom_code,
             ratios,
+            formula: { lists: listById, cost: costOf(t), vat: vatOf.get(t.tax_group_id ?? '') ?? ratio(0n, 1n) },
           })?.price
         const own: BarcodeRow[] = barcodesOf.get(v.id) ?? []
         const prices = [...new Set([t.sale_uom_code, ...own.map((b) => b.uom_code ?? t.uom_code)])].flatMap((uomCode) => {

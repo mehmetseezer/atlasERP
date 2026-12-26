@@ -16,12 +16,19 @@ import {
   SavePricelistItem,
   UpdatePricelist,
   type AppliesToDto,
+  type PriceBasisDto,
   type PricelistDetailDto,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 import { dmy, trDecimal, trPrice } from './products.controller.ts'
 
 const MANAGE = 'product.pricelist.manage'
+const BASIS_OPTIONS = [
+  { value: 'fixed', label: 'Sabit fiyat' },
+  { value: 'list', label: 'Başka fiyat listesinden' },
+  { value: 'cost', label: 'Standart maliyetten' },
+]
+export const ROUND_OPTIONS = ['0.01', '0.05', '0.1', '0.5', '1', '5', '10'].map((value) => ({ value, label: value.replace('.', ',') }))
 export const APPLIES_LABELS: Record<AppliesToDto, string> = {
   all: 'Tüm ürünler',
   category: 'Kategori',
@@ -61,13 +68,15 @@ async function form(
   status?: number
 ): Promise<HttpResponse> {
   const list = data.list
-  const [currencies, canManage, categories, products, variants, units] = await Promise.all([
+  const [currencies, canManage, categories, products, variants, units, lists, canCost] = await Promise.all([
     ctx.queries.ask(ListPriceCurrencies, {}),
     ctx.can(MANAGE),
     list ? ctx.queries.ask(ListCategories, {}) : Promise.resolve([]),
     list ? ctx.queries.ask(ListProducts, {}) : Promise.resolve([]),
     list ? ctx.queries.ask(ListVariants, {}) : Promise.resolve([]),
     list ? ctx.queries.ask(ListProductUnits, {}) : Promise.resolve([]),
+    list ? ctx.queries.ask(ListPricelists, {}) : Promise.resolve([]),
+    ctx.can('product.cost.read'),
   ])
   const id = list?.id ?? ''
   return respond.view(
@@ -83,17 +92,24 @@ async function form(
         template: products.map((p) => ({ value: p.id, label: p.name, sublabel: p.code })),
         variant: variants.map((v) => ({ value: v.id, label: v.code, sublabel: v.name })),
       },
+      // Maliyet formülü maliyeti görebilene ve maliyetin para birimindeki listede açıktır.
+      basisOptions: BASIS_OPTIONS.filter((b) => b.value !== 'cost' || (canCost && list?.currencyCode === 'TRY')),
+      baseListOptions: lists
+        .filter((l) => l.id !== id && l.currencyCode === list?.currencyCode)
+        .map((l) => ({ value: l.id, label: l.name, sublabel: l.code })),
+      roundOptions: ROUND_OPTIONS,
       unitOptions: units.map((u) => ({ value: u.code, label: u.name, sublabel: u.code })),
       appliesLabels: APPLIES_LABELS,
       items: (list?.items ?? []).map((i) => ({
         ...i,
-        priceText: trPrice(i.price),
+        priceText: i.formula || trPrice(i.price),
         qtyText: Number(i.minQty) > 0 ? `${trDecimal(i.minQty)} ve üstü` : 'Her miktar',
         period: period(i.validFrom, i.validTo),
       })),
       links: {
         index: ctx.url('pricelists.index'),
         action: list ? ctx.url('pricelists.update', { id }) : ctx.url('pricelists.store'),
+        priceUpdate: list ? `${ctx.url('price-update.show')}?pricelistId=${id}` : '',
         items: list ? ctx.url('pricelists.items.store', { id }) : '',
         removeItem: (childId: string) => ctx.url('pricelists.items.remove', { id, childId }),
       },
@@ -184,6 +200,10 @@ export function saveItem(ctx: HttpRequestContext): Promise<HttpResponse> {
     minQty: str(b.minQty),
     uomCode: str(b.uomCode),
     price: str(b.price),
+    basis: str(b.basis) || 'fixed',
+    basePricelistId: str(b.basePricelistId),
+    percent: str(b.percent),
+    roundTo: str(b.roundTo),
     validFrom: str(b.validFrom),
     validTo: str(b.validTo),
   }
@@ -195,7 +215,10 @@ export function saveItem(ctx: HttpRequestContext): Promise<HttpResponse> {
         pricelistId: ctx.params.id!,
         appliesTo,
         ...(s('targetId') ? { targetId: s('targetId') } : {}),
-        price: s('price').replace(',', '.'),
+        basis: s('basis') as PriceBasisDto,
+        ...(s('basis') === 'fixed'
+          ? { price: s('price').replace(',', '.') }
+          : { percent: s('percent'), roundTo: s('roundTo'), ...(s('basePricelistId') ? { basePricelistId: s('basePricelistId') } : {}) }),
         ...(s('minQty') ? { minQty: s('minQty').replace(',', '.') } : {}),
         ...(s('uomCode') ? { uomCode: s('uomCode') } : {}),
         ...(s('validFrom') ? { validFrom: s('validFrom') } : {}),

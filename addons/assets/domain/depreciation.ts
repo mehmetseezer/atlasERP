@@ -1,9 +1,9 @@
 /**
  * Amortisman planı (Modül Kitapçığı assets, iş kuralları 1 ve 2). Saf TypeScript: I/O yok, hesap kuruş üzerindedir.
  *
- * Yıl içinde kullanıma alınan kıymette o yılın amortismanı tamdır (kıst amortisman v1.1): yılbaşından kullanıma
- * alma ayına kadar biriken aylar ilk döneme yazılır, sonraki aylar eşit gider. Binek otomobilin kıst zorunluluğu
- * `prorataBlocker` ile korunur.
+ * Yıl içinde kullanıma alınan kıymette o yılın amortismanı tamdır: yılbaşından kullanıma alma ayına kadar biriken
+ * aylar ilk döneme yazılır, sonraki aylar eşit gider. Kıst amortismanda (iş kuralı 3, VUK 320) bu aylar yazılmaz,
+ * tutarları ömrün son yılına eklenir. Değer artışı ve yeniden değerleme kalan ömre yayılır (iş kuralı 5).
  */
 import { DomainError, Money, ratio, type Ratio } from '@atlas/kernel'
 
@@ -27,6 +27,14 @@ export interface PlanInput {
   readonly maxRate: string
   /** Kullanıma alma dönemi YYYY-AA */
   readonly start: string
+  /** Kıst amortisman: kullanıma almadan önceki ayların payı son yıla kalır */
+  readonly prorata?: boolean
+  /** Son yıla kalan payın hesaplandığı tutar; değer artışı içermez. Verilmezse bugünkü bedel. */
+  readonly prorataBase?: Money
+  /** Yeniden değerlemede birikmiş amortismana eklenen fark */
+  readonly accumulatedAdjustment?: Money
+  /** Kesinleşmiş aylardan sonra plan bu dönemden önce başlamaz (ömrü bitmiş kıymete değer artışı) */
+  readonly notBefore?: string
   /** Kesinleşmiş satırlar, dönem sırasıyla; değişmez, plan bunların ardından gelir */
   readonly posted: ReadonlyArray<{ readonly period: string; readonly amount: Money }>
 }
@@ -57,35 +65,50 @@ export function planDepreciation(input: PlanInput): PlannedLine[] {
   if (lifeMonths < 1) throw new DomainError('Faydalı ömür en az bir ay olmalı.')
   if (method === 'declining' && lifeMonths % 12) throw new DomainError('Azalan bakiyeler yönteminde faydalı ömür tam yıl olmalı (12 ayın katı).')
   const origin = indexOf(`${start.slice(0, 4)}-01`)
-  // Kesinleşmiş ayların sonu: plan bir sonraki aydan başlar.
+  const startMonth = indexOf(start) - origin
   const last = posted.at(-1)
-  const elapsed = last ? indexOf(last.period) - origin + 1 : 0
-  let accumulated = posted.reduce((sum, l) => sum.add(l.amount), Money.zero(CURRENCY))
+  const skipped = input.prorata ? startMonth : 0
+  // Kesinleşmiş ayların sonu: plan bir sonraki aydan başlar.
+  const elapsed = last ? Math.max(indexOf(last.period) - origin + 1, input.notBefore ? indexOf(input.notBefore) - origin : 0) : skipped
+  let accumulated = posted.reduce((sum, l) => sum.add(l.amount), input.accumulatedAdjustment ?? Money.zero(CURRENCY))
   const left = base.subtract(accumulated)
   if (left.isNegative()) throw new DomainError('Hurda değeri, kesinleşmiş amortismandan sonra kalan değerden büyük olamaz.')
   if (left.isZero()) return []
-  if (elapsed >= lifeMonths) throw new DomainError(`Faydalı ömür, amortismanı kesinleşmiş ${elapsed} aydan uzun olmalı.`)
+  if (last && elapsed >= lifeMonths) throw new DomainError(`Faydalı ömür, amortismanı kesinleşmiş ${elapsed} aydan uzun olmalı.`)
+
+  const lastYear = Math.floor((lifeMonths - 1) / 12)
+  const rate = method === 'declining' ? decliningRate(lifeMonths, input.maxRate) : ratio(12, lifeMonths)
+  // Ömrü bir yılı aşmayan kıymette son yıl ilk yıldır; ertelenecek pay kalmaz.
+  const share = lastYear > 0 ? (input.prorataBase ?? base).multiply(rate).multiply(ratio(skipped, 12)) : Money.zero(CURRENCY)
+  const reserve = share.compare(left) > 0 ? left : share
 
   const months: Money[] = []
-  if (method === 'straight') months.push(...spread(left, lifeMonths - elapsed))
-  else {
-    const rate = decliningRate(lifeMonths, input.maxRate)
+  if (elapsed >= lifeMonths) months.push(left)
+  else if (method === 'straight') {
+    // Son yıldan önceki aylar normal payını alır, son yıl kalanın tamamını.
+    const head = Math.max(lastYear * 12 - elapsed, 0)
+    const early = reserve.isZero() ? Money.zero(CURRENCY) : left.subtract(reserve).multiply(ratio(head, lifeMonths - elapsed))
+    if (reserve.isZero() || !head) months.push(...spread(left, lifeMonths - elapsed))
+    else months.push(...spread(early, head), ...spread(left.subtract(early), lifeMonths - lastYear * 12))
+  } else {
     let taken = accumulated
-    for (let year = Math.floor(elapsed / 12); year < lifeMonths / 12; year++) {
+    for (let year = Math.floor(elapsed / 12); year <= lastYear; year++) {
       const from = Math.max(elapsed - year * 12, 0)
       const inYear = posted
         .filter((l) => Math.floor((indexOf(l.period) - origin) / 12) === year)
         .reduce((sum, l) => sum.add(l.amount), Money.zero(CURRENCY))
-      // Oran yıl başındaki net değere uygulanır; son yılda kalanın tamamı ayrılır.
+      // Oran yıl başındaki net değere uygulanır; ertelenen pay ilk yıldan sonra ayrılmış sayılır, son yılda eklenir.
       const rest = base.subtract(taken)
-      const target = year === lifeMonths / 12 - 1 ? rest : rest.add(inYear).multiply(rate).subtract(inYear)
+      const before = year === 0 ? inYear : inYear.subtract(reserve)
+      const target =
+        year === lastYear ? rest : rest.add(before).multiply(rate).subtract(inYear).subtract(year === 0 ? reserve : Money.zero(CURRENCY))
       const amount = target.isNegative() ? Money.zero(CURRENCY) : target
       months.push(...spread(amount, 12 - from))
       taken = taken.add(amount)
     }
   }
 
-  const first = last ? elapsed : indexOf(start) - origin
+  const first = last ? elapsed : startMonth
   const lines: PlannedLine[] = []
   let carried = Money.zero(CURRENCY)
   for (const [i, amount] of months.entries()) {
@@ -111,11 +134,11 @@ function spread(total: Money, months: number): Money[] {
   })
 }
 
-/**
- * Binek otomobilde ilk yıl ay kıstelyevmi zorunludur (VUK 320). Kıst hesabı v1.1'de geleceği için yıl içinde
- * kullanıma alınan otomobile tam yıl amortismanı yazılmaz; kart kullanıma alınmaz. Ocak ayında kıst ile tam yıl aynıdır.
- */
-export function prorataBlocker(isPassengerCar: boolean, inServiceDate: string): string | undefined {
-  if (!isPassengerCar || inServiceDate.slice(5, 7) === '01') return undefined
-  return 'Yıl içinde kullanıma alınan binek otomobilde kıst amortisman zorunludur; bu hesap henüz desteklenmiyor. Kart taslakta kalabilir.'
+/** Yüzde oranını (en çok dört ondalık) tutara uygular: 27,83 → tutarın %27,83'ü, kuruşa yuvarlanır. */
+export function percentOf(amount: Money, percent: string): Money {
+  const [whole = '0', fraction = ''] = percent.split('.')
+  return amount.multiply(ratio(Number(whole + fraction.padEnd(4, '0')), 1_000_000))
 }
+
+/** Kullanıma alma yılının ocağından bu döneme kadar geçen ay */
+export const monthsSince = (start: string, period: string) => indexOf(period) - indexOf(`${start.slice(0, 4)}-01`)

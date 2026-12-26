@@ -19,6 +19,8 @@ export interface DisposedV1Payload {
   readonly costCenter?: string
   /** Sınıfın muhasebe hesap grubu (`AssetAccountGroup`) */
   readonly accountGroup?: string
+  /** Yeniden değerlemelerin net artışı; kıymet değerlenmemişse yoktur */
+  readonly revaluationSurplus?: string
 }
 
 export const DisposedV1 = defineEvent<DisposedV1Payload>('assets.disposed.v1')
@@ -47,5 +49,6 @@ export function parseDisposedV1(payload: unknown): DisposedV1Payload {
     ...(v.costCenter !== undefined ? { costCenter: v.costCenter } : {}),
     ...(typeof v.number === 'string' ? { number: v.number } : {}),
     ...(typeof v.accountGroup === 'string' ? { accountGroup: v.accountGroup } : {}),
+    ...(typeof v.revaluationSurplus === 'string' ? { revaluationSurplus: v.revaluationSurplus } : {}),
   }
 }

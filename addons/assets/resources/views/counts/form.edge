@@ -1,0 +1,100 @@
+{{-- Sabit kıymetler · Kıymet sayımı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Kıymet sayımı' : 'Yeni kıymet sayımı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Kıymet sayımları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('assets::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kıymet sayımı' })
+          @!component('ui::components/input', { name: 'number', label: 'Sayım no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/datepicker', { name: 'countedOn', label: 'Sayım tarihi', value: values.countedOn, error: err('countedOn'), required: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'locationId', label: 'Yer', value: values.locationId, error: err('locationId'), hint: 'Boş bırakılırsa bütün yerler sayılır', options: options.locationId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'counterUserId', label: 'Sayan', value: values.counterUserId, error: err('counterUserId'), options: options.counterUserId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @if(sheet)
+    @component('ui::components/accordion', { title: 'Sayılan kıymetler', open: true, summary: sheet.summary })
+      @if(sheet.open)
+        <form method="POST" action="{{ links.scan }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px">
+          {{ csrfField() }}
+          <div style="flex: 1 1 260px; max-width: 420px">
+            @!component('ui::components/input', { name: 'code', label: 'Etiket okut', value: '', error: err('code'), hint: 'Etiket, kıymet kodu ya da seri no', attributes: { autofocus: true, autocomplete: 'off', enterkeyhint: 'done' } })
+          </div>
+          @!component('ui::components/button', { text: 'Bulundu işaretle', variant: 'primary', type: 'submit', icon: 'ti ti-barcode' })
+        </form>
+      @end
+      <form id="count-lines" method="POST" action="{{ links.lines }}" data-turbo="false">
+        {{ csrfField() }}
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Bulundu</th>
+            <th scope="col">Kod</th>
+            <th scope="col">Ad</th>
+            <th scope="col">Seri no</th>
+            <th scope="col">Karttaki yer</th>
+            <th scope="col">Sonuç</th>
+            <th scope="col">Not</th>
+          @end
+          @each(l in sheet.rows)
+            <tr>
+              <td>
+                <input type="checkbox" name="found_{{ l.id }}" value="true" aria-label="{{ l.code }} bulundu" {{ l.checked ? 'checked' : '' }} {{ sheet.open ? '' : 'disabled' }} />
+              </td>
+              <td style="white-space: nowrap"><a href="{{ l.href }}">{{ l.code }}</a></td>
+              <td>{{ l.name }}</td>
+              <td>{{ l.serialNo }}</td>
+              <td>{{ l.location }}</td>
+              <td>
+                @!component('ui::components/badge', { text: l.label, variant: l.tone })
+              </td>
+              <td>
+                @if(sheet.open)
+                  @!component('ui::components/input', { name: 'note_' + l.id, id: 'note_' + l.id, value: l.note, attributes: { 'aria-label': l.code + ' notu' } })
+                @else
+                  {{ l.note }}
+                @end
+              </td>
+            </tr>
+          @end
+        @end
+        @if(sheet.open && sheet.rows.length)
+          <div style="margin-top: 12px">
+            @!component('ui::components/button', { text: 'İşaretleri kaydet', variant: 'secondary', type: 'submit' })
+          </div>
+        @end
+      </form>
+      @if(sheet.canTransfer)
+        <form method="POST" action="{{ links.transfer }}" data-turbo="false" style="margin-top: 12px">
+          {{ csrfField() }}
+          @!component('ui::components/button', { text: 'Beklenmeyenler için transfer aç', variant: 'primary', type: 'submit', icon: 'ti ti-arrows-exchange' })
+        </form>
+      @end
+    @end
+  @end
+@end

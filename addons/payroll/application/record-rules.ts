@@ -61,6 +61,8 @@ export const periodRules = (t: PayrollTables): RecordRules<PeriodInput, PeriodRo
   },
   async remove(row) {
     if (await t.adjustments.count({ period_id: row.id })) throw new ConflictError('Dönemin değişken girişleri var; önce onları silin.')
+    const retro = await t.retroRuns.find({ period_id: row.id })
+    if (retro.length) throw new ConflictError(`Dönemde ödenecek fark bordrosu var (${retro.map((r) => r.number).join(', ')}); önce onayını geri alın.`)
     for (const sheet of await t.timesheets.find({ period_id: row.id })) await t.timesheets.delete({ id: sheet.id })
   },
 })

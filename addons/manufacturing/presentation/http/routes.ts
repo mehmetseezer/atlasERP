@@ -3,6 +3,7 @@ import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import { GetWorkcenter, GetWorkcenterTimeline } from '../../contracts/workcenter.ts'
 import * as workcenter from './controllers/workcenter.controller.ts'
+import * as oee from './controllers/oee.controller.ts'
 import * as workcenterReports from './controllers/workcenter-reports.controller.ts'
 import { GetRouting } from '../../contracts/routing.ts'
 import * as routing from './controllers/routing.controller.ts'
@@ -72,6 +73,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/workcenters', 'workcenters.index', p('manufacturing.workcenter.read'), workcenter.index],
     ['GET', '/workcenters/new', 'workcenters.new', p('manufacturing.workcenter.create'), workcenter.create],
     ['GET', '/workcenters/export', 'workcenters.export', p('manufacturing.workcenter.export'), workcenterReports.exportAll],
+    ['GET', '/workcenters/reports/oee', 'workcenters.oee', p('manufacturing.workcenter.report'), oee.show],
+    ['GET', '/workcenters/reports/oee/export', 'workcenters.oee-export', p('manufacturing.workcenter.export'), oee.exportCsv],
     ['POST', '/workcenters', 'workcenters.store', p('manufacturing.workcenter.create'), workcenter.store],
     ['GET', '/workcenters/:id', 'workcenters.show', p('manufacturing.workcenter.read'), workcenter.show],
     ['POST', '/workcenters/:id', 'workcenters.update', p('manufacturing.workcenter.update'), workcenter.update],

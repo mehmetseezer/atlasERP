@@ -114,6 +114,11 @@ export interface Warehouses {
     skipQty: string
     reason: string
   }): Promise<{ adjusted: number; inventoryValue: string; varianceValue: string } | undefined>
+  /** İthalat dosyasındaki masraf payını kabul edilmiş malın stok maliyetine ekler; eksi tutar geri alır. */
+  addCost(input: {
+    documentNo: string
+    lines: ReadonlyArray<{ orderId: string; orderNo: string; lineId: string; qty: string; skipQty: string; amount: string }>
+  }): Promise<{ inventoryValue: string; varianceValue: string }>
 }
 
 /** Kaynak siparişten açılmış fatura (finance). */

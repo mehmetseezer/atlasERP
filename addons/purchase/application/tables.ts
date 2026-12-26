@@ -5,6 +5,9 @@ import type {
   AgreementRow,
   BidLineRow,
   CreditRow,
+  ImportCostRow,
+  ImportFileRow,
+  ImportLineRow,
   ReorderSuggestionRow,
   BidRow,
   MatchExceptionRow,
@@ -45,5 +48,8 @@ export interface PurchaseTables {
   agreementLines: ScopedTable<AgreementLineRow>
   reorderSuggestions: ScopedTable<ReorderSuggestionRow>
   subcontracts: ScopedTable<SubcontractRow>
+  importFiles: ScopedTable<ImportFileRow>
+  importLines: ScopedTable<ImportLineRow>
+  importCosts: ScopedTable<ImportCostRow>
   // atlas:table-types
 }

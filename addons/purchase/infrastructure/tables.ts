@@ -9,6 +9,9 @@ import type {
   BidRow,
   MatchExceptionRow,
   RfqLineRow,
+  ImportCostRow,
+  ImportFileRow,
+  ImportLineRow,
   RfqRow,
   MoveRow,
   OrderLineRow,
@@ -46,6 +49,9 @@ export function purchaseTables(data: RegisterContext['data']): PurchaseTables {
     reorderSuggestions: data.table<ReorderSuggestionRow>('purchase_reorder_suggestions'),
     subcontracts: data.table<SubcontractRow>('purchase_subcontracts'),
     credits: data.table<CreditRow>('purchase_order_credits'),
+    importFiles: data.table<ImportFileRow>('purchase_import_files'),
+    importLines: data.table<ImportLineRow>('purchase_import_lines'),
+    importCosts: data.table<ImportCostRow>('purchase_import_costs'),
     // atlas:tables
   }
 }

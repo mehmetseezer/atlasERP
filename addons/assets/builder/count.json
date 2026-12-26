@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "name": "count",
+  "plural": "counts",
+  "label": "Kıymet sayımı",
+  "pluralLabel": "Kıymet sayımları",
+  "icon": "ti ti-clipboard-check",
+  "menu": "Sayım",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "Sayım no",
+      "pattern": "KS-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "countedOn",
+      "type": "date",
+      "required": true,
+      "label": "Sayım tarihi",
+      "default": "today"
+    },
+    {
+      "name": "locationId",
+      "type": "relation",
+      "label": "Yer",
+      "target": "location",
+      "help": "Boş bırakılırsa bütün yerler sayılır"
+    },
+    {
+      "name": "counterUserId",
+      "type": "relation",
+      "label": "Sayan",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "counting",
+      "label": "Sayılıyor",
+      "tone": "info"
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı",
+      "tone": "success"
+    },
+    {
+      "id": "cancelled",
+      "label": "İptal",
+      "tone": "neutral",
+      "aside": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "Sayımı başlat",
+      "from": [
+        "draft"
+      ],
+      "to": "counting"
+    },
+    {
+      "id": "complete",
+      "label": "Sayımı bitir",
+      "from": [
+        "counting"
+      ],
+      "to": "done"
+    },
+    {
+      "id": "cancel",
+      "label": "İptal et",
+      "from": [
+        "draft",
+        "counting"
+      ],
+      "to": "cancelled"
+    }
+  ],
+  "timeline": true
+}

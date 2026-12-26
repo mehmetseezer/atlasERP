@@ -10,6 +10,11 @@ import {
   PayrollReversedV1,
   parsePayrollPostedV1,
   parsePayrollReversedV1,
+  SeveranceProvisionPanel,
+  SeveranceProvisionPostedV1,
+  SeveranceProvisionReversedV1,
+  parseSeveranceProvisionPostedV1,
+  parseSeveranceProvisionReversedV1,
   TerminationCalculatedV1,
   TerminationPanel,
   TerminationReversedV1,
@@ -22,6 +27,7 @@ import { sourceEntries, type PanelView } from './panels.ts'
 
 const TYPE = 'payroll_period'
 const TERMINATION = 'termination'
+const PROVISION = 'severance_provision'
 
 export function registerPayrollExtensions(extensions: ExtensionRegistry, view: PanelView): void {
   extensions.decide(CanPostPayrollOnDate, async ({ date }, ctx) => {
@@ -47,6 +53,16 @@ export function registerPayrollExtensions(extensions: ExtensionRegistry, view: P
     async load({ terminationId: id, status }, ctx) {
       const { entries, events } = await sourceEntries(ctx.queries, { module: 'payroll', type: TERMINATION, id })
       return status === 'approved' || entries.length || events.length ? view(entries, events) : undefined
+    },
+  })
+  extensions.panel(SeveranceProvisionPanel, {
+    id: 'severance-provision-entries',
+    title: 'Muhasebe kaydı',
+    template: 'accounting::panels/entries',
+    permission: 'accounting.entry.read',
+    async load({ provisionId: id }, ctx) {
+      const { entries, events } = await sourceEntries(ctx.queries, { module: 'payroll', type: PROVISION, id })
+      return entries.length || events.length ? view(entries, events) : undefined
     },
   })
 }
@@ -80,6 +96,21 @@ export const PAYROLL_READERS: readonly SourceEventReader[] = [
     (raw) => {
       const { terminationId: id, number: no, lastDay: date, reason } = parseTerminationReversedV1(raw)
       return { kind: 'cancelled', reason, source: { type: TERMINATION, id, no, date } }
+    },
+  ],
+  [
+    SeveranceProvisionPostedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseSeveranceProvisionPostedV1(raw)
+      const { provisionId: id, number: no, date } = payload
+      return { kind: 'severance_provision', payload, source: { type: PROVISION, id, no, date } }
+    },
+  ],
+  [
+    SeveranceProvisionReversedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const { provisionId: id, number: no, date, reason } = parseSeveranceProvisionReversedV1(raw)
+      return { kind: 'cancelled', reason, source: { type: PROVISION, id, no, date } }
     },
   ],
 ]

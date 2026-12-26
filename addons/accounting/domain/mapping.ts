@@ -14,9 +14,11 @@ export const FX_REVALUATION_POSTED = 'finance.fx-revaluation-posted.v1'
 
 export const PAYROLL_POSTED = 'payroll.payroll-posted.v1'
 export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
+export const SEVERANCE_PROVISION_POSTED = 'payroll.severance-provision-posted.v1'
 export const STOCK_VALUED = 'stock.valuation-posted.v1'
 export const DEPRECIATION_POSTED = 'assets.depreciation-posted.v1'
 export const ASSET_DISPOSED = 'assets.disposed.v1'
+export const ASSET_REVALUED = 'assets.revalued.v1'
 export const EXPENSE_APPROVED = 'hr.expense-approved.v1'
 
 export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
@@ -86,7 +88,7 @@ const payroll = (label: string, defaults: readonly string[], conditions: readonl
   defaults,
 })
 /** Ücret gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
-const wages = (label: string, account: string): RoleInfo => payroll(label, [account, '791'], ['costCenter'])
+const wages = (label: string, account: string): RoleInfo => ({ ...payroll(label, [account, '791'], ['costCenter']), events: [PAYROLL_POSTED, TERMINATION_CALCULATED, SEVERANCE_PROVISION_POSTED] })
 /** Stok fişinin stok dışındaki tarafı; ürün kategorisine göre ayrı hesap verilebilir (ör. mamulün maliyeti 620). */
 const stock = (label: string, ...defaults: string[]): RoleInfo => ({ label, events: [STOCK_VALUED], conditions: ['category'], defaults })
 /** Amortisman gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
@@ -98,7 +100,7 @@ const depreciation = (label: string, account: string): RoleInfo => ({
 })
 /** Personel masrafı: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de çeşitli giderler. */
 const staffExpense = (label: string, defaults: readonly string[], conditions: readonly Condition[] = []): RoleInfo => ({ label, events: [EXPENSE_APPROVED], conditions, defaults })
-const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED]): RoleInfo => ({
+const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED, ASSET_REVALUED]): RoleInfo => ({
   label,
   events,
   conditions: [],
@@ -160,6 +162,7 @@ export const ROLES = {
   payroll_union: payroll('Sendika aidatı kesintisi', ['369']),
   payroll_insurance: payroll('Sigorta primi kesintisi', ['369']),
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
+  payroll_severance_provision: { ...payroll('Kıdem tazminatı karşılığı', ['472']), events: [SEVERANCE_PROVISION_POSTED] },
   fx_gain: fx('Kur farkı geliri', '646'),
   fx_loss: fx('Kur farkı gideri', '656'),
   expense_cost_admin: staffExpense('Personel masrafı (yönetim)', ['770', '794'], ['costCenter']),
@@ -171,6 +174,8 @@ export const ROLES = {
   expense_payable: staffExpense('Personele ödenecek masraf', ['335']),
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
+  // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0051).
+  stock_landed_cost: stock('Dağıtılacak alış masrafı (navlun, gümrük)', '159'),
   stock_count_surplus: stock('Sayım fazlası', '397'),
   stock_count_shortage: stock('Sayım noksanı', '197'),
   stock_scrap: stock('Fire ve hurda', '659'),
@@ -182,8 +187,8 @@ export const ROLES = {
   depreciation_sales: depreciation('Amortisman gideri (satış ve pazarlama)', '760'),
   depreciation_production: depreciation('Amortisman gideri (üretim)', '730'),
   depreciation_service: depreciation('Amortisman gideri (hizmet üretimi)', '740'),
-  accumulated_tangible: asset('Birikmiş amortisman (maddi)', '257', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
-  accumulated_intangible: asset('Birikmiş amortisman (maddi olmayan)', '268', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
+  accumulated_tangible: asset('Birikmiş amortisman (maddi)', '257', [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]),
+  accumulated_intangible: asset('Birikmiş amortisman (maddi olmayan)', '268', [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]),
   asset_land: asset('Arazi ve arsalar', '250'),
   asset_building: asset('Binalar', '252'),
   asset_machinery: asset('Tesis, makine ve cihazlar', '253'),
@@ -193,8 +198,9 @@ export const ROLES = {
   asset_rights: asset('Haklar', '260'),
   asset_leasehold: asset('Özel maliyetler', '264'),
   asset_other_intangible: asset('Diğer maddi olmayan duran varlıklar', '267'),
-  asset_gain: asset('Sabit kıymet satış kârı', '679'),
-  asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689'),
+  asset_revaluation: asset('Yeniden değerleme artışı', '522'),
+  asset_gain: asset('Sabit kıymet satış kârı', '679', [ASSET_DISPOSED]),
+  asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689', [ASSET_DISPOSED]),
 } as const satisfies Record<string, RoleInfo>
 
 export type AccountRole = keyof typeof ROLES

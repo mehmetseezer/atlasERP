@@ -1,6 +1,7 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
 import * as sheet from './controllers/inspection-sheet.controller.ts'
 import * as goods from './controllers/ncr-goods.controller.ts'
+import * as capability from './controllers/capability.controller.ts'
 import * as suppliers from './controllers/supplier-quality.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
@@ -101,6 +102,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/inspections/export', 'inspections.export', p('quality.inspection.export'), inspectionReports.exportAll],
     ['GET', '/inspections/reports/summary', 'inspections.report-summary', p('quality.inspection.report'), inspectionReports.report('summary')],
     ['GET', '/inspections/reports/summary/export', 'inspections.report-summary-export', p('quality.inspection.export'), inspectionReports.exportReport('summary')],
+    ['GET', '/inspections/reports/capability', 'inspections.capability', p('quality.inspection.report'), capability.show],
+    ['GET', '/inspections/reports/capability/export', 'inspections.capability-export', p('quality.inspection.export'), capability.exportCsv],
     ['GET', '/inspections/reports/suppliers', 'inspections.suppliers', p('quality.inspection.report'), suppliers.show],
     ['GET', '/inspections/reports/suppliers/export', 'inspections.suppliers-export', p('quality.inspection.export'), suppliers.exportCsv],
     ['POST', '/inspections', 'inspections.store', p('quality.inspection.create'), inspection.store],

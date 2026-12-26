@@ -64,9 +64,13 @@ import { payrollServices, type Buses } from './infrastructure/adapters/services.
 import { registerPeopleEvents } from './infrastructure/adapters/people-events.ts'
 import { PayrollPostedV1, parsePayrollPostedV1 } from './contracts/events/payroll-posted.v1.ts'
 import { PayrollReversedV1, parsePayrollReversedV1 } from './contracts/events/payroll-reversed.v1.ts'
-import { CanPostPayrollOnDate, PayrollPeriodPanel, TerminationPanel } from './contracts/extensions.ts'
+import { CanPostPayrollOnDate, PayrollPeriodPanel, SeveranceProvisionPanel, TerminationPanel } from './contracts/extensions.ts'
 import { TerminationCalculatedV1, parseTerminationCalculatedV1 } from './contracts/events/termination-calculated.v1.ts'
 import { TerminationReversedV1, parseTerminationReversedV1 } from './contracts/events/termination-reversed.v1.ts'
+import { SEVERANCE_PROVISION, SeveranceProvisionSequence, severanceProvisionCommandHandlers, severanceProvisionQueryHandlers } from './application/severance-provision.ts'
+import { RETRO_RUN, RetroRunSequence, retroRunCommandHandlers, retroRunQueryHandlers } from './application/retro-run.ts'
+import { SeveranceProvisionPostedV1, parseSeveranceProvisionPostedV1 } from './contracts/events/severance-provision-posted.v1.ts'
+import { SeveranceProvisionReversedV1, parseSeveranceProvisionReversedV1 } from './contracts/events/severance-provision-reversed.v1.ts'
 // atlas:imports
 
 let buses: Buses | undefined
@@ -102,6 +106,8 @@ export default defineModule({
       openTerminationHandler(deps),
       prepareBankFileHandler(deps),
       loadParameterPack(t, parameterPack),
+      ...severanceProvisionCommandHandlers(deps),
+      ...retroRunCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -139,6 +145,8 @@ export default defineModule({
       checkPeriodHandler(deps),
       payrollReportHandler(deps),
       overviewHandler(deps),
+      ...severanceProvisionQueryHandlers(deps),
+      ...retroRunQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -148,6 +156,7 @@ export default defineModule({
     ctx.extensions.declare(CanPostPayrollOnDate)
     ctx.extensions.declare(PayrollPeriodPanel)
     ctx.extensions.declare(TerminationPanel)
+    ctx.extensions.declare(SeveranceProvisionPanel)
     ctx.customFields.target({ type: 'payroll.contract', label: 'Ücret tanımı' })
     ctx.sequences.define(PeriodSequence)
     registerPeriodEvents(ctx.events.subscribe)
@@ -158,6 +167,12 @@ export default defineModule({
     ctx.events.publish.register({ event: TerminationReversedV1, validate: parseTerminationReversedV1 })
     ctx.sequences.define(AdvanceSequence)
     ctx.sequences.define(TerminationSequence)
+    ctx.events.publish.register({ event: SeveranceProvisionPostedV1, validate: parseSeveranceProvisionPostedV1 })
+    ctx.events.publish.register({ event: SeveranceProvisionReversedV1, validate: parseSeveranceProvisionReversedV1 })
+    ctx.sequences.define(SeveranceProvisionSequence)
+    ctx.sequences.define(RetroRunSequence)
+    ctx.customFields.target({ type: SEVERANCE_PROVISION, label: 'Kıdem karşılığı' })
+    ctx.customFields.target({ type: RETRO_RUN, label: 'Fark bordrosu' })
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

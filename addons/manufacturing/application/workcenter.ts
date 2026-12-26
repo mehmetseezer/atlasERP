@@ -37,6 +37,7 @@ import {
 import type { WorkcenterRow } from './rows.ts'
 import type { ProductionDeps } from './ports.ts'
 import { OPEN } from './production.ts'
+import { trackDowntime } from './oee.ts'
 import { signalWorkcenter } from './workcenter-signals.ts'
 
 export type { WorkcenterRow }
@@ -215,6 +216,7 @@ function transition(
       const patch = { status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: WorkcenterRow = { ...before, ...patch, version }
+      await trackDowntime(deps.t, ctx, after, step.to)
       ctx.audit.resource(RESOURCE, after.id, workcenterChanges(before, after))
       await signalWorkcenter(ctx, id, toWorkcenter(after), toWorkcenter(before))
       if (id === 'down') await warnWorkOrders(deps, ctx, after)
@@ -335,6 +337,7 @@ export function workcenterCommandHandlers(table: ScopedTable<WorkcenterRow>, ref
       if (!row) throw new NotFoundError('İş merkezi bulunamadı.')
       assertDeletable(row)
       try {
+        await deps.t.downtimes.delete({ workcenter_id: row.id })
         await table.delete({ id: row.id })
       } catch (error) {
         // Bu kayda bağlanan kayıtlar (REFERENCES) silmeyi engeller.

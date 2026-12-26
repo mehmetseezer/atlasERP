@@ -8,6 +8,8 @@ import * as depreciationRun from './controllers/depreciation-run.controller.ts'
 import * as disposal from './controllers/disposal.controller.ts'
 import * as disposalReports from './controllers/disposal-reports.controller.ts'
 import * as pendingAcquisition from './controllers/pending-acquisition.controller.ts'
+import * as countLines from './controllers/count-lines.controller.ts'
+import * as labels from './controllers/labels.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
 import * as overviewPage from './pages/overview.page.ts'
 import { GetAssetClass } from '../../contracts/asset-class.ts'
@@ -16,6 +18,15 @@ import { GetAsset, GetAssetTimeline } from '../../contracts/asset.ts'
 import { GetDepreciationRun, GetDepreciationRunTimeline } from '../../contracts/depreciation-run.ts'
 import { GetDisposal, GetDisposalTimeline } from '../../contracts/disposal.ts'
 import { GetPendingAcquisition, GetPendingAcquisitionTimeline } from '../../contracts/pending-acquisition.ts'
+import { GetImprovement, GetImprovementTimeline } from '../../contracts/improvement.ts'
+import * as improvement from './controllers/improvement.controller.ts'
+import * as improvementReports from './controllers/improvement-reports.controller.ts'
+import { GetRevaluation, GetRevaluationTimeline } from '../../contracts/revaluation.ts'
+import * as revaluation from './controllers/revaluation.controller.ts'
+import { GetTransfer, GetTransferTimeline } from '../../contracts/transfer.ts'
+import * as transfer from './controllers/transfer.controller.ts'
+import { GetCount, GetCountTimeline } from '../../contracts/count.ts'
+import * as count from './controllers/count.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -26,6 +37,10 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'depreciation-runs.index': { open: true },
   'disposals.index': { mine: true, open: true },
   'pending-acquisitions.index': { open: true },
+  'improvements.index': { mine: true, open: true },
+  'revaluations.index': { mine: true, open: true },
+  'transfers.index': { mine: true, open: true },
+  'counts.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -37,6 +52,10 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'depreciation-runs.show': { type: 'assets.depreciation-run', read: GetDepreciationRun, edit: 'assets.depreciation-run.update', timeline: GetDepreciationRunTimeline },
   'disposals.show': { type: 'assets.disposal', read: GetDisposal, edit: 'assets.disposal.update', timeline: GetDisposalTimeline },
   'pending-acquisitions.show': { type: 'assets.pending-acquisition', read: GetPendingAcquisition, edit: 'assets.pending-acquisition.card', timeline: GetPendingAcquisitionTimeline },
+  'improvements.show': { type: 'assets.improvement', read: GetImprovement, edit: 'assets.improvement.update', timeline: GetImprovementTimeline },
+  'revaluations.show': { type: 'assets.revaluation', read: GetRevaluation, edit: 'assets.revaluation.update', timeline: GetRevaluationTimeline },
+  'transfers.show': { type: 'assets.transfer', read: GetTransfer, edit: 'assets.transfer.update', timeline: GetTransferTimeline },
+  'counts.show': { type: 'assets.count', read: GetCount, edit: 'assets.count.update', timeline: GetCountTimeline },
   // atlas:records
 }
 
@@ -64,6 +83,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/locations/:id/delete', 'locations.destroy', p('assets.location.delete'), location.destroy],
     ['GET', '/assets', 'assets.index', p('assets.asset.read'), asset.index],
     ['GET', '/assets/new', 'assets.new', p('assets.asset.create'), asset.create],
+    ['GET', '/assets/labels', 'assets.labels', p('assets.asset.read'), labels.print],
     ['GET', '/assets/export', 'assets.export', p('assets.asset.export'), assetReports.exportAll],
     ['GET', '/assets/reports/list', 'assets.report-list', p('assets.asset.report'), assetReports.report('list')],
     ['GET', '/assets/reports/list/export', 'assets.report-list-export', p('assets.asset.export'), assetReports.exportReport('list')],
@@ -100,6 +120,44 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/settings', 'settings.show', p('assets.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('assets.settings.manage'), settings.update],
     ['GET', '/pages/overview', 'pages.overview', p('assets.overview-page.read'), overviewPage.show],
+    ['GET', '/improvements', 'improvements.index', p('assets.improvement.read'), improvement.index],
+    ['GET', '/improvements/new', 'improvements.new', p('assets.improvement.create'), improvement.create],
+    ['GET', '/improvements/export', 'improvements.export', p('assets.improvement.export'), improvementReports.exportAll],
+    ['POST', '/improvements', 'improvements.store', p('assets.improvement.create'), improvement.store],
+    ['GET', '/improvements/:id', 'improvements.show', p('assets.improvement.read'), improvement.show],
+    ['POST', '/improvements/:id', 'improvements.update', p('assets.improvement.update'), improvement.update],
+    ['GET', '/improvements/:id/delete', 'improvements.delete', p('assets.improvement.delete'), improvement.confirmDelete],
+    ['POST', '/improvements/:id/delete', 'improvements.destroy', p('assets.improvement.delete'), improvement.destroy],
+    ['POST', '/improvements/:id/complete', 'improvements.complete', p('assets.improvement.complete'), improvement.act('complete')],
+    ['GET', '/revaluations', 'revaluations.index', p('assets.revaluation.read'), revaluation.index],
+    ['GET', '/revaluations/new', 'revaluations.new', p('assets.revaluation.create'), revaluation.create],
+    ['POST', '/revaluations', 'revaluations.store', p('assets.revaluation.create'), revaluation.store],
+    ['GET', '/revaluations/:id', 'revaluations.show', p('assets.revaluation.read'), revaluation.show],
+    ['POST', '/revaluations/:id', 'revaluations.update', p('assets.revaluation.update'), revaluation.update],
+    ['GET', '/revaluations/:id/delete', 'revaluations.delete', p('assets.revaluation.delete'), revaluation.confirmDelete],
+    ['POST', '/revaluations/:id/delete', 'revaluations.destroy', p('assets.revaluation.delete'), revaluation.destroy],
+    ['POST', '/revaluations/:id/post', 'revaluations.post', p('assets.revaluation.post'), revaluation.act('post')],
+    ['GET', '/transfers', 'transfers.index', p('assets.transfer.read'), transfer.index],
+    ['GET', '/transfers/new', 'transfers.new', p('assets.transfer.create'), transfer.create],
+    ['POST', '/transfers', 'transfers.store', p('assets.transfer.create'), transfer.store],
+    ['GET', '/transfers/:id', 'transfers.show', p('assets.transfer.read'), transfer.show],
+    ['POST', '/transfers/:id', 'transfers.update', p('assets.transfer.update'), transfer.update],
+    ['GET', '/transfers/:id/delete', 'transfers.delete', p('assets.transfer.delete'), transfer.confirmDelete],
+    ['POST', '/transfers/:id/delete', 'transfers.destroy', p('assets.transfer.delete'), transfer.destroy],
+    ['POST', '/transfers/:id/complete', 'transfers.complete', p('assets.transfer.complete'), transfer.act('complete')],
+    ['GET', '/counts', 'counts.index', p('assets.count.read'), count.index],
+    ['GET', '/counts/new', 'counts.new', p('assets.count.create'), count.create],
+    ['POST', '/counts', 'counts.store', p('assets.count.create'), count.store],
+    ['GET', '/counts/:id', 'counts.show', p('assets.count.read'), count.show],
+    ['POST', '/counts/:id', 'counts.update', p('assets.count.update'), count.update],
+    ['GET', '/counts/:id/delete', 'counts.delete', p('assets.count.delete'), count.confirmDelete],
+    ['POST', '/counts/:id/delete', 'counts.destroy', p('assets.count.delete'), count.destroy],
+    ['POST', '/counts/:id/start', 'counts.start', p('assets.count.start'), count.act('start')],
+    ['POST', '/counts/:id/complete', 'counts.complete', p('assets.count.complete'), count.act('complete')],
+    ['POST', '/counts/:id/cancel', 'counts.cancel', p('assets.count.cancel'), count.act('cancel')],
+    ['POST', '/counts/:id/scan', 'counts.scan', p('assets.count.update'), countLines.scan],
+    ['POST', '/counts/:id/lines', 'counts.lines', p('assets.count.update'), countLines.save],
+    ['POST', '/counts/:id/transfer', 'counts.transfer', p('assets.transfer.create'), countLines.transfer],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

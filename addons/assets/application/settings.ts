@@ -17,6 +17,7 @@ export type SettingsRow = {
   company_id: string
   declining_max_rate: string
   direct_expense_limit: string
+  prorata_all: number
   version: number
   updated_at: string
 }
@@ -29,6 +30,7 @@ const DECIMAL = /^-?\d{1,13}([.,]\d{1,4})?$/
 export const SETTINGS_DEFAULTS: AssetsSettingsDto = {
   decliningMaxRate: '50',
   directExpenseLimit: '12000',
+  prorataAll: false,
   version: 0,
 }
 
@@ -39,6 +41,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Ass
   return {
     decliningMaxRate: row.declining_max_rate,
     directExpenseLimit: row.direct_expense_limit,
+    prorataAll: row.prorata_all === 1,
     version: row.version,
   }
 }
@@ -51,9 +54,11 @@ export function readSettingsInput(r: InputReader) {
   if (decliningMaxRate && !/^(100(\.0+)?|[1-9]\d?(\.\d{1,2})?)$/.test(decliningMaxRate))
     r.issues.push({ path: 'decliningMaxRate', message: '1 ile 100 arasında, en çok 2 ondalıklı yüzde' })
   if (directExpenseLimit?.startsWith('-')) r.issues.push({ path: 'directExpenseLimit', message: 'eksi olamaz' })
+  const prorataAll = r.bool('prorataAll') ?? false
   return {
     decliningMaxRate: decliningMaxRate as string,
     directExpenseLimit: directExpenseLimit as string,
+    prorataAll,
   }
 }
 
@@ -84,6 +89,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
       const values = {
         declining_max_rate: input.decliningMaxRate,
         direct_expense_limit: input.directExpenseLimit,
+        prorata_all: input.prorataAll ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

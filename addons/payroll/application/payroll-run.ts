@@ -6,8 +6,8 @@ import { ConflictError, DomainError, NotFoundError, ValidationError, type Money 
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { CanPostPayrollOnDate, CheckPeriod, PayrollPostedV1, PayrollReversedV1, type ItemAccountRole, type PayrollDeductionAccount, type PayrollDeductionV1, type PeriodCheckDto, type PeriodStatus } from '../contracts/index.ts'
 import { monthEnd, monthStart } from '../domain/calendar.ts'
-import { max, min, sum, tl, ZERO, type Legal, type ParameterCode } from '../domain/legal.ts'
-import { calculateSlip, minimumTaxBase, MONTH_DAYS, requiredParameters, type Deduction, type Earning, type SgkStatus, type Slip } from '../domain/slip.ts'
+import { max, min, sum, tl, ZERO, type ParameterCode } from '../domain/legal.ts'
+import { calculateSlip, minimumTaxBase, requiredParameters, type Deduction, type Earning, type SgkStatus, type Slip } from '../domain/slip.ts'
 import type { AdjustmentRow } from './adjustment.ts'
 import type { AdvanceRow } from './advance.ts'
 import type { ContractRow } from './contract.ts'
@@ -16,7 +16,9 @@ import type { GarnishmentRow } from './garnishment.ts'
 import type { IncentiveRow } from './incentive.ts'
 import type { ItemRow } from './item.ts'
 import { legalReader, missingText } from './legal-values.ts'
+import { monthlyWage } from './monthly-wage.ts'
 import type { PeriodRow, PeriodSteps } from './period.ts'
+import { periodRetro, retroRunsOver } from './retro-run.ts'
 import { loadSettings } from './settings.ts'
 import type { SlipRow } from './slip.ts'
 import type { TimesheetRow } from './timesheet.ts'
@@ -24,14 +26,7 @@ import { fillPeriod, monthPeople, requireAllPeople } from './timesheet-fill.ts'
 import { baseBeforeSlip, contractAt, yearRecords } from './year-base.ts'
 
 const PERIOD = 'payroll.period'
-const DAILY = MONTH_DAYS
 
-/** Ücretin aylık karşılığı: günlük ücret 30 günle, saatlik ücret aylık çalışma saatiyle çarpılır. */
-export function monthlyWage(contract: Pick<ContractRow, 'is_minimum_wage' | 'wage_period' | 'amount'>, legal: Legal, monthlyHours: number): Money {
-  if (contract.is_minimum_wage) return legal.money('asgari_ucret_brut')
-  const amount = tl(contract.amount)
-  return amount.multiply(contract.wage_period === 'daily' ? DAILY : contract.wage_period === 'hourly' ? monthlyHours : 1)
-}
 /** Taksit yukarı yuvarlanır; son taksit kalan kadardır, kuruş kalmaz. */
 const installmentOf = (amount: string, count: number): Money => tl('0.01').multiply(Math.ceil(tl(amount).amount / count))
 const months = (month: string): string[] => Array.from({ length: Number(month.slice(5)) - 1 }, (_, i) => `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`)
@@ -81,6 +76,8 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
   const advances = groupBy((await t.advances.find({}, { orderBy: [['paid_on', 'asc']] })).filter((a) => a.paid_on <= to && !tl(a.remaining).isZero()))
   const garnishments = groupBy((await t.garnishments.find({ is_active: 1 })).filter((g) => g.received_on <= to && (g.kind === 'alimony' || !tl(g.remaining).isZero())))
 
+  const retro = await periodRetro(t, period.id)
+  if ([...retro.keys()].some((id) => !names.has(id))) blockers.push('Fark bordrosunda bu ay çalışmayan personel var; fark bordrosunun onayını geri alıp personeli çıkarın.')
   for (const id of new Set(adjustments.map((a) => a.employee_id)))
     if (!names.has(id)) blockers.push('Bu ay çalışmayan bir personele değişken giriş yapılmış; girişi silin.')
 
@@ -142,6 +139,7 @@ export async function draftPeriod(deps: PayrollDeps, period: PeriodRow): Promise
         advances: advances(id).map(({ id, number, amount, installments, remaining }: AdvanceRow) => ({ id, number, installment: min(installmentOf(amount, installments), tl(remaining)) })),
         garnishments: garnishments(id).map((g: GarnishmentRow) => ({ id: g.id, kind: g.kind as 'execution' | 'alimony', fileNo: g.file_no, priority: g.priority, due: tl(g.kind === 'alimony' ? g.monthly_amount : g.remaining), rate: g.rate })),
         incentive: incentive ? { method: incentive.method as 'points' | 'share', rate: incentive.rate, base: incentive.base as 'actual' | 'minimum' } : null,
+        retro: retro.get(id) ?? [],
         year: { prior: base.taxBase, minimumPrior },
         insurance: { yearlyLimit: legal.money('asgari_ucret_brut').multiply(12), used: base.insuranceRelief },
       })
@@ -351,6 +349,8 @@ export function periodSteps(deps: PayrollDeps): PeriodSteps {
       await ctx.extensions.require(CanPostPayrollOnDate, { date, periodId: row.id })
       const later = await t.periods.select({ where: { month: { from: `${row.month}~` }, status: { not: 'open' } } })
       if (later.length) throw new ConflictError(`Sonraki dönem hesaplanmış (${later.map((p) => p.month).join(', ')}); önce o dönemi girişlere geri alın.`)
+      const retro = await retroRunsOver(t, row.month)
+      if (retro.length) throw new ConflictError(`Bu ayın ücret farkı hesaplanmış (${retro.join(', ')}); önce fark bordrosunun onayını geri alın.`)
       const slips = await slipsOf(deps, row)
       const payments = deps.s.payments()
       if (payments) for (const s of slips) if (!tl(s.payable).isZero()) await payments.cancel(s.id)

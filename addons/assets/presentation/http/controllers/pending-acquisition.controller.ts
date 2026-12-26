@@ -131,7 +131,7 @@ async function page(
       belowLimit: record.status === 'pending' && Money.parse(record.amount, 'TRY').compare(allowance) <= 0 ? money(settings.directExpenseLimit) : '',
       canCard: canCard && record.status === 'pending',
       values,
-      options: { assetId: assets.filter((d) => d.status === 'draft').map(option), classId: classes.map(option) },
+      options: { assetId: assets.filter((d) => d.status !== 'disposed').map(option), classId: classes.map(option) },
       ...flow,
       ...extra,
       links: {

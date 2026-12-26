@@ -2,14 +2,24 @@
 import { Money, ValidationError } from '@atlas/kernel'
 import type { CommandBus, QueryBus } from '@atlas/sdk'
 import type { AcquisitionCards } from '../../application/pending-acquisition.ts'
-import { CreateAsset, GetAsset, UpdateAsset, type AssetInput } from '../../contracts/index.ts'
+import { CreateAsset, CreateImprovement, GetAsset, UpdateAsset, type AssetInput } from '../../contracts/index.ts'
 import { CURRENCY } from '../../domain/depreciation.ts'
 
 export const acquisitionCards = (commands: () => CommandBus, queries: () => QueryBus): AcquisitionCards => ({
   async addTo(assetId, record) {
     const asset = await queries().ask(GetAsset, { id: assetId })
-    if (asset.status !== 'draft')
-      throw new ValidationError('Geçersiz girdi', [{ path: 'assetId', message: 'tutar yalnızca taslak karta eklenir' }])
+    if (asset.status === 'disposed') throw new ValidationError('Geçersiz girdi', [{ path: 'assetId', message: 'elden çıkarılmış karta eklenmez' }])
+    // Kullanımdaki kıymette harcama değer artışıdır (iş kuralı 5); tarihi ve ömre etkisi taslakta gözden geçirilir.
+    if (asset.status !== 'draft') {
+      await commands().dispatch(CreateImprovement, {
+        assetId,
+        happenedOn: record.invoiceDate,
+        amount: record.amount,
+        description: (record.description || `${record.invoiceNo} faturası`).slice(0, 200),
+        vendorBillId: record.vendorBillId,
+      })
+      return
+    }
     // Boş (null) alanlar girdi biçiminde yer almaz.
     const { id, version, status: _s, createdAt: _c, updatedAt: _u, ...fields } = asset
     const input = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)) as unknown as AssetInput

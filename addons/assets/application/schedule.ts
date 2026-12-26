@@ -11,8 +11,8 @@ import {
   type DepreciationLineDto,
   type DepreciationRunLineDto,
 } from '../contracts/index.ts'
-import { CURRENCY, periodOf, periodsBetween, planDepreciation, prorataBlocker, type DepreciationMethod } from '../domain/depreciation.ts'
-import type { AssetRow, DepreciationLineRow, DepreciationRunRow, ScheduleTables } from './rows.ts'
+import { CURRENCY, percentOf, periodOf, periodsBetween, planDepreciation, type DepreciationMethod } from '../domain/depreciation.ts'
+import type { AssetEventRow, AssetRow, DepreciationLineRow, DepreciationRunRow, ScheduleTables } from './rows.ts'
 import { groupOf } from './asset-class.ts'
 import { loadSettings } from './settings.ts'
 
@@ -23,6 +23,21 @@ const invalid = (path: string, message: string) => new ValidationError('Geçersi
 export const postedLines = (lines: ScopedTable<DepreciationLineRow>, assetId: string) =>
   lines.find({ asset_id: assetId, status: 'posted' }, { orderBy: [['period', 'asc']] })
 
+/** Kartın bugünkü bedeli: edinim bedeli, değer artışları ve yeniden değerleme farkı */
+export const costOf = (row: Pick<AssetRow, 'acquisition_cost' | 'cost_adjustment'>) => tl(row.acquisition_cost).add(tl(row.cost_adjustment))
+/** Birikmiş amortisman: kesinleşmiş satırlar ve yeniden değerlemede eklenen fark */
+export const accumulatedOf = (row: Pick<AssetRow, 'accumulated_adjustment'>, posted: readonly DepreciationLineRow[]) =>
+  sum(posted).add(tl(row.accumulated_adjustment))
+
+/**
+ * Kıst amortismanda son yıla kalan payın tutarı. Değer artışı girmez (kalan ömre yayılır), yeniden değerleme aynı
+ * oranla artırır; hurda değeri kartta zaten artırılmış durur.
+ */
+function prorataBase(row: AssetRow, events: readonly AssetEventRow[]): Money {
+  const cost = events.filter((e) => e.type === 'revaluation').reduce((c, e) => c.add(percentOf(c, e.rate!)), tl(row.acquisition_cost))
+  return cost.subtract(tl(row.salvage_value))
+}
+
 /** Kesinleşmiş amortismanı olan kartta plana temel olan bu alanlar değişmez. */
 const FIXED = [
   ['class_id', 'classId'],
@@ -30,6 +45,7 @@ const FIXED = [
   ['in_service_date', 'inServiceDate'],
   ['acquisition_cost', 'acquisitionCost'],
   ['is_passenger_car', 'isPassengerCar'],
+  ['prorata', 'prorata'],
 ] as const satisfies ReadonlyArray<readonly [keyof AssetRow, string]>
 const PLAN = [
   ['salvage_value', 'salvageValue'],
@@ -42,7 +58,7 @@ export function assertAssetRules(after: AssetRow, before: AssetRow | undefined, 
   for (const [column, path] of [['acquisition_cost', 'acquisitionCost'], ['salvage_value', 'salvageValue']] as const)
     if (!/^\d+(\.\d{1,2})?$/.test(after[column] ?? '0')) throw invalid(path, 'eksi olmayan, en çok 2 ondalıklı tutar')
   if (tl(after.acquisition_cost).isZero()) throw invalid('acquisitionCost', 'sıfırdan büyük olmalı')
-  if (tl(after.salvage_value).compare(tl(after.acquisition_cost)) >= 0) throw invalid('salvageValue', 'edinim bedelinden küçük olmalı')
+  if (tl(after.salvage_value).compare(costOf(after)) >= 0) throw invalid('salvageValue', 'kıymetin bedelinden küçük olmalı')
   if (after.useful_life_months !== null && (after.useful_life_months < 1 || after.useful_life_months > 1200))
     throw invalid('usefulLifeMonths', '1 ile 1200 ay arasında olmalı')
   if (after.in_service_date && after.in_service_date < after.acquisition_date)
@@ -64,8 +80,6 @@ const same = (a: string | number | null, b: string | number | null) =>
 export function assertInServiceRules(row: AssetRow): void {
   if (row.useful_life_months === null) throw invalid('usefulLifeMonths', 'zorunlu')
   if (!row.method) throw invalid('method', 'zorunlu')
-  const blocker = prorataBlocker(row.is_passenger_car === 1, row.in_service_date!)
-  if (blocker) throw new ValidationError(blocker, [])
 }
 
 /** Kesinleşmemiş dönemleri kartın son değerleriyle yeniden planlar (iş kuralı 1). */
@@ -75,15 +89,21 @@ export async function replan(t: ScheduleTables, ctx: Pick<HandlerContext, 'newId
   if (!row.in_service_date || row.useful_life_months === null || !row.method) return
   const posted = await postedLines(t.depreciationLines, row.id)
   const settings = await loadSettings(t.settings)
+  const events = await t.events.find({ asset_id: row.id }, { orderBy: [['happened_on', 'asc'], ['created_at', 'asc']] })
+  const improved = events.filter((e) => e.type === 'improvement').at(-1)
   let plan
   try {
     plan = planDepreciation({
-      cost: tl(row.acquisition_cost),
+      cost: costOf(row),
       salvage: tl(row.salvage_value),
       method: row.method as DepreciationMethod,
       lifeMonths: row.useful_life_months,
       maxRate: settings.decliningMaxRate,
       start: periodOf(row.in_service_date),
+      prorata: row.prorata === 1,
+      prorataBase: prorataBase(row, events),
+      accumulatedAdjustment: tl(row.accumulated_adjustment),
+      ...(improved ? { notBefore: periodOf(improved.happened_on) } : {}),
       posted: posted.map((l) => ({ period: l.period, amount: tl(l.amount) })),
     })
   } catch (error) {
