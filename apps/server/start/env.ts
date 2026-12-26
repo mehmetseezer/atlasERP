@@ -4,6 +4,7 @@
  * config/atlas.ts şemasındadır.
  */
 import { Env } from '@adonisjs/core/env'
+import { explainMissingAppKey } from './env_file.ts'
 
 export default await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
@@ -25,4 +26,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   /** PDF 8.10: dakika başına istek sınırı (IP bazlı). */
   RATE_LIMIT_PER_MINUTE: Env.schema.number.optional(),
 
+}).catch((error: unknown) => {
+  // Başlangıç hatası yalnızca değişkenin adını söyler; dosyanın neden okunamadığını da ekle.
+  if (!process.env.APP_KEY && error instanceof Error && 'help' in error) error.help = `${String(error.help)}\n\n${explainMissingAppKey()}`
+  throw error
 })
