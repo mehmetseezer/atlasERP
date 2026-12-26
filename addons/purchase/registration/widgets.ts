@@ -5,6 +5,7 @@ const confirmed = (ctx: WidgetContext) => ctx.queries.ask(ListPurchaseOrders, { 
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni satın alma talebi', route: 'requisitions.new', order: 40 })
   const order = 'purchase.order.read'
   widgets.define({
     id: 'requisitions-awaiting',

@@ -7,6 +7,7 @@ const agingHref = (ctx: WidgetContext, side: Side) => `${ctx.url('aging.index')}
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni fatura', route: 'invoices.new', order: 20 })
   const ledger = 'finance.ledger.read'
   for (const [side, id, noun, suggest] of [
     ['receivable', 'receivable', 'alacak', 12],

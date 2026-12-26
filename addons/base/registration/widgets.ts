@@ -13,6 +13,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Kararınızı bekleyen onay talebi sayısı.',
     icon: 'ti ti-clipboard-check',
     permission: 'base.approval.read',
+    brief: 'onay bekleyen',
     suggest: 5,
     async load(ctx) {
       const count = (await waiting(ctx)).length

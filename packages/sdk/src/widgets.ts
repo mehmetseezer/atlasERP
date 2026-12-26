@@ -74,11 +74,23 @@ export interface WidgetDefinition<K extends WidgetKind = WidgetKind> {
   readonly size?: WidgetSize
   /** Düzenini değiştirmemiş kullanıcının sayfasındaki sıra; verilmezse yalnızca bileşen listesinde bulunur */
   readonly suggest?: number
+  /** Karşılama alanındaki özet: listede geciken satır sayısının, sayıda değerin yanına yazılır ("geciken görev"); sıfırsa görünmez */
+  readonly brief?: string
   load(ctx: WidgetContext): Promise<WidgetContents[K]>
+}
+
+/** Karşılama alanındaki hızlı işlem düğmesi. İzni route'unun iznidir. */
+export interface QuickAction {
+  readonly label: string
+  /** Modülün kendi route adı: 'orders.new' */
+  readonly route: string
+  /** Küçük olan önce; en çok ikisi gösterilir */
+  readonly order: number
 }
 
 export interface WidgetRegistry {
   define<K extends WidgetKind>(definition: WidgetDefinition<K>): void
+  action(action: QuickAction): void
 }
 
 /** "1234.5" → "1.234,50" (tutar metni sayıya çevrilmeden biçimlenir) */
