@@ -31,5 +31,13 @@
         @end
       </div>
     @end
+    @component('ui::components/accordion', { title: 'Banka ekstresi', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Eşleştirme toleransı' })
+          @!component('ui::components/input', { name: 'bankMatchDays', label: 'Gün farkı', value: String(settings.bankMatchDays), error: failure ? failure.fields.bankMatchDays : undefined, hint: 'Ekstre satırı ile defter kaydı ya da fatura vadesi arasındaki en çok gün.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'bankMatchTolerance', label: 'Tutar farkı', value: settings.bankMatchTolerance.replace('.', ','), error: failure ? failure.fields.bankMatchTolerance : undefined, hint: 'Yalnızca fatura önerisinde kullanılır; kayıt her zaman ekstredeki tutarla açılır.', attributes: { inputmode: 'decimal' } })
+        @end
+      </div>
+    @end
   </form>
 @end

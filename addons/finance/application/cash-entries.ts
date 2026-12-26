@@ -37,6 +37,7 @@ import type { EntryType } from '../domain/settlement.ts'
 import { accountNames, addMove, findAccount, hiddenCashboxes, requireCancelDates, reversalDate, accountSearch, type Account } from './accounts.ts'
 import { CASH_ENTRY_RESOURCE, CASH_ENTRY_SEQUENCE, allowed, today, type FinanceDeps } from './deps.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
+import { releaseBankLines } from './bank-release.ts'
 import type { CashEntryRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
@@ -371,6 +372,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         updated_at: now,
       })
       await writeMoves(deps, ctx, r, await lockAccounts(deps, ctx, r), { number, date, reverse: true })
+      await releaseBankLines(deps, ctx, r.id)
       // Bu fişle ödenen talepler yeniden ödenebilir.
       await deps.t.paymentRequests.update({ cash_entry_id: r.id }, { status: 'open', cash_entry_id: null, updated_at: now })
       ctx.publish(r.type === 'transfer' ? BankTransferCancelledV1 : CashEntryCancelledV1, {

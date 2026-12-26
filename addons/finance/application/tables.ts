@@ -3,6 +3,9 @@ import type { ScopedTable } from '@atlas/sdk'
 import type {
   AllocationRow,
   BankAccountRow,
+  BankLineRow,
+  BankRuleRow,
+  BankStatementRow,
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
@@ -43,5 +46,8 @@ export interface FinanceTables {
   instrumentSlipLines: ScopedTable<InstrumentSlipLineRow>
   instrumentMoves: ScopedTable<InstrumentMoveRow>
   paymentRequests: ScopedTable<PaymentRequestRow>
+  bankStatements: ScopedTable<BankStatementRow>
+  bankLines: ScopedTable<BankLineRow>
+  bankRules: ScopedTable<BankRuleRow>
   // atlas:table-types
 }

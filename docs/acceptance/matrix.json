@@ -312,7 +312,9 @@
         "note": "accounting kurulu değilken kesinleşme ikinci kabul testinde görülür."
       },
       "9": {
-        "pending": "Banka ekstresi içe aktarma v1.1 diliminde."
+        "tests": [
+          "apps/server/tests/finance-bank.e2e.test.ts::referansı fatura numarası olan satır önerilir; onaydan önce cari harekete yazılmaz (kabul 9)"
+        ]
       }
     }
   },

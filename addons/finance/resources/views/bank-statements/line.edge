@@ -1,0 +1,36 @@
+{{-- Finans · Ekstre satırını elle eşleştirme --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.statement, tabs: [{ label: 'Eşleştir', active: true }], groups: [{ caption: 'Satır', items: [{ text: 'Onayla', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'match-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.statement }] }] })
+  @!component('ui::components/page_header', { title: 'Hareketi eşleştir', breadcrumbs: [{ label: 'Finans' }, { label: 'Banka ekstresi', url: links.statement }, { label: 'Eşleştir' }] })
+  @include('finance::partials/_messages')
+  @component('ui::components/accordion', { title: 'Ekstredeki hareket', open: true })
+    @!component('ui::components/kv_list', { items: [{ label: 'Tarih', value: line.date }, { label: 'Valör', value: line.valueDate }, { label: 'Tutar', value: line.amount }, { label: 'Açıklama', value: line.description || '-' }, { label: 'Karşı taraf', value: [line.counterpartyName, line.counterpartyIban].filter(Boolean).join(' · ') || '-' }, { label: 'Referans', value: line.reference || '-' }, ...(line.proposal ? [{ label: 'Öneri', value: line.proposal }] : [])] })
+  @end
+  <form id="match-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ line.version }}" />
+    @component('ui::components/accordion', { title: 'Karşılık', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İşlem' })
+          @!component('ui::components/select', { name: 'kind', label: 'Ne yapılsın', value: values.kind, options: options.kinds, required: true, error: err('kind'), hint: 'Yeni kayıt bu hareketin tarihi ve tutarıyla açılıp hemen kesinleşir.' })
+        @end
+        @component('ui::components/field_group', { title: 'Ayrıntı' })
+          <fieldset data-when="kind" data-when-in="move" {{ values.kind === 'move' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'moveId', label: 'Defter kaydı', value: values.moveId, options: options.moves, searchable: true, placeholder: options.moves.length ? 'Kayıt seçin' : 'Aynı tutarda kayıt yok', error: err('moveId'), hint: 'Aynı tutarlı, eşleşmemiş kayıtlar listelenir.' })
+          </fieldset>
+          <fieldset data-when="kind" data-when-in="payment" {{ values.kind === 'payment' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'invoice', label: 'Fatura', value: values.invoice, options: options.invoices, searchable: true, placeholder: 'Fatura seçmeden devam et', error: err('invoice'), hint: 'Seçilirse cari faturadan alınır ve tutar bu faturayı kapatır.' })
+            @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, options: options.partners, searchable: true, placeholder: 'Cari seçin', error: err('partnerId'), hint: 'Fatura seçilmediyse zorunlu.' })
+          </fieldset>
+          <fieldset data-when="kind" data-when-in="transfer" {{ values.kind === 'transfer' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'accountId', label: 'Karşı hesap', value: values.accountId, options: options.accounts, searchable: true, placeholder: 'Hesap seçin', error: err('accountId') })
+          </fieldset>
+          <fieldset data-when="kind" data-when-in="entry" {{ values.kind === 'entry' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'description', label: 'Fiş açıklaması', value: values.description, error: err('description') })
+          </fieldset>
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -29,6 +29,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.bank.read', { label: 'Banka hesaplarını görüntüle' })
   permissions.define('finance.bank.manage', { label: 'Banka hesabı tanımla, banka hareketi ve virman gir' })
   permissions.define('finance.bank-balance.read', { label: 'Banka bakiyesi ve hareketlerini görüntüle' })
+  permissions.define('finance.bank.reconcile', { label: 'Banka ekstresi yükle, satırları eşleştir ve kural tanımla' })
   permissions.define('finance.instrument.read', { label: 'Çek, senet ve bordroları görüntüle' })
   permissions.define('finance.instrument.manage', { label: 'Çek/senet bordrosu aç, kesinleştir ve iptal et' })
   permissions.define('finance.report.read', { label: 'KDV dökümü ve Ba/Bs mutabakat listesini görüntüle' })

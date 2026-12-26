@@ -8,6 +8,7 @@ import * as treasury from './controllers/treasury.controller.ts'
 import * as instruments from './controllers/instruments.controller.ts'
 import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import * as bank from './controllers/bank.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -39,6 +40,9 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'instrument-slips.show': { type: 'finance.instrument-slip', read: GetInstrumentSlip, edit: 'finance.instrument.manage' },
   // atlas:records
 }
+
+/** Dosya kabul eden yollar */
+const UPLOADS: ReadonlySet<string> = new Set(['bank-statements.import'])
 
 /** Finans ekranları: /finance/... (Modül Kitapçığı finance, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -98,6 +102,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', `/${prefix}`, `${prefix}.index`, p('finance.instrument.read'), c.index],
     ['GET', `/${prefix}/:id`, `${prefix}.show`, p('finance.instrument.read'), c.show],
   ]
+  const reconcile = p('finance.bank.reconcile')
   const slip = p('finance.instrument.manage')
   // Fişin yetkisi dokunduğu hesaba göredir (kasa ya da banka); komut ve sorgu denetler.
   const entry = p('finance.workspace.read')
@@ -163,7 +168,20 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
+    ['GET', '/bank-statements', 'bank-statements.index', reconcile, bank.index],
+    ['POST', '/bank-statements', 'bank-statements.import', reconcile, bank.importFile],
+    ['GET', '/bank-statements/:id', 'bank-statements.show', reconcile, bank.show],
+    ['POST', '/bank-statements/:id/confirm', 'bank-statements.confirm', reconcile, bank.confirm],
+    ['POST', '/bank-statements/:id/refresh', 'bank-statements.refresh', reconcile, bank.refresh],
+    ['POST', '/bank-statements/:id/delete', 'bank-statements.delete', reconcile, bank.remove],
+    ['GET', '/bank-lines/:id', 'bank-lines.show', reconcile, bank.line],
+    ['POST', '/bank-lines/:id', 'bank-lines.match', reconcile, bank.match],
+    ['POST', '/bank-lines/:id/undo', 'bank-lines.undo', reconcile, bank.undo],
+    ['GET', '/bank-rules', 'bank-rules.index', reconcile, bank.rules],
+    ['POST', '/bank-rules', 'bank-rules.store', reconcile, bank.saveRule],
+    ['POST', '/bank-rules/:id', 'bank-rules.update', reconcile, bank.saveRule],
+    ['POST', '/bank-rules/:id/delete', 'bank-rules.delete', reconcile, bank.deleteRule],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name], ...(UPLOADS.has(name) ? { uploads: true } : {}) })
 }

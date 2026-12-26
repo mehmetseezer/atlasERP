@@ -40,6 +40,8 @@ import {
   InvoicePanel,
   UninvoicedDispatches,
 } from './contracts/index.ts'
+import { bankRuleCommandHandlers, bankRuleQueryHandlers } from './application/bank-rules.ts'
+import { bankStatementCommandHandlers, bankStatementQueryHandlers } from './application/bank-statements.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -87,6 +89,8 @@ export default defineModule({
       ...cashReportCommandHandlers(deps),
       ...instrumentSlipCommandHandlers(deps),
       ...instrumentReminderHandlers(deps),
+      ...bankStatementCommandHandlers(deps, { create: createEntry, post: postEntry }),
+      ...bankRuleCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -103,6 +107,8 @@ export default defineModule({
       ...cashReportQueryHandlers(deps),
       ...instrumentQueryHandlers(deps),
       ...instrumentSlipQueryHandlers(deps),
+      ...bankStatementQueryHandlers(deps),
+      ...bankRuleQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)

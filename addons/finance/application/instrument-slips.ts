@@ -79,6 +79,7 @@ import {
   today,
   type FinanceDeps,
 } from './deps.ts'
+import { releaseBankLines } from './bank-release.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import {
   INSTRUMENT_READ,
@@ -726,6 +727,7 @@ async function cancelSlip(
   }
   for (const entry of await entriesOf(deps, s.id))
     await reverseEntry(deps, ctx, entry, { doc_type: 'instrument_cancel', date, description: text })
+  await releaseBankLines(deps, ctx, s.id)
   ctx.publish(InstrumentSlipCancelledV1, {
     slipId: s.id,
     slipNo: s.number!,

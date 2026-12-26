@@ -35,6 +35,8 @@ export interface Partners {
   get(id: string): Promise<PartnerRef | undefined>
   list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
   names(filter: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Carilerin banka hesapları; görme yetkisi olmayan cariler gelmez */
+  bankAccounts(ids?: readonly string[]): Promise<Array<{ partnerId: string; iban: string; currencyCode: string; isDefault: boolean }>>
   /** Cariyi bloke eder (karşılıksız evrak ayarı); izin cariler modülünde denetlenir. */
   block(id: string, reason: string): Promise<void>
 }

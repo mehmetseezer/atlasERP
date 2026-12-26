@@ -3,6 +3,9 @@ import type { FinanceTables } from '../application/tables.ts'
 import type {
   AllocationRow,
   BankAccountRow,
+  BankLineRow,
+  BankRuleRow,
+  BankStatementRow,
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
@@ -44,6 +47,9 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     instrumentSlipLines: data.table<InstrumentSlipLineRow>('finance_instrument_slip_lines'),
     instrumentMoves: data.table<InstrumentMoveRow>('finance_instrument_moves'),
     paymentRequests: data.table<PaymentRequestRow>('finance_payment_requests'),
+    bankStatements: data.table<BankStatementRow>('finance_bank_statements'),
+    bankLines: data.table<BankLineRow>('finance_bank_lines', { sealed: { counterparty_iban: {} } }),
+    bankRules: data.table<BankRuleRow>('finance_bank_rules'),
     // atlas:tables
   }
 }

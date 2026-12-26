@@ -3,6 +3,7 @@ import { NotFoundError } from '@atlas/kernel'
 import { allow, deny, type ExtensionRegistry, type CommandBus, type QueryBus } from '@atlas/sdk'
 import {
   GetPartner,
+  ListPartnerBankAccounts,
   ListPartnerNames,
   PartnerDeleteCheck,
   PartnerMergeCheck,
@@ -62,6 +63,7 @@ export function contactsPartners(bus: () => QueryBus, commands: () => CommandBus
     },
     list: (role) => bus().ask(ListPartnerNames, role ? { roles: [role] } : {}),
     names: (filter) => bus().ask(ListPartnerNames, filter),
+    bankAccounts: (ids) => bus().ask(ListPartnerBankAccounts, ids ? { ids } : {}),
     async block(id, reason) {
       await commands().dispatch(SetPartnerRiskStatus, { id, status: 'blocked', reason })
     },

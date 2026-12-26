@@ -104,6 +104,18 @@
       {
         "name": "finance_payment_requests",
         "scope": "company"
+      },
+      {
+        "name": "finance_bank_statements",
+        "scope": "company"
+      },
+      {
+        "name": "finance_bank_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_bank_rules",
+        "scope": "company"
       }
     ]
   },
@@ -188,6 +200,7 @@
     "finance.bank.read",
     "finance.bank.manage",
     "finance.bank-balance.read",
+    "finance.bank.reconcile",
     "finance.instrument.read",
     "finance.instrument.manage",
     "finance.report.read",
