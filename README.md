@@ -304,7 +304,7 @@ bildirilmemiş import, işleyici izinleri, şirket kapsamlı tablolarda `company
 ## Yerelde çalıştırma
 
 ```sh
-cp apps/server/.env.example apps/server/.env      # APP_KEY'i doldurun (32 bayt rastgele, base64url)
+npm run env:key                                   # apps/server/.env dosyasını oluşturur, APP_KEY'i üretir (varsa değiştirmez)
 # İlk kurulum: base modülünü kurar, ilk şirketi ve sistem yöneticisini oluşturur.
 # Parola gizli girilir ve iki kez sorulur. Komut tek satırdır; Windows cmd'de de aynen çalışır.
 node apps/server/bin/console.ts setup --company-code ACME --company-name "Acme Ticaret A.Ş." --admin-name "Ad Soyad" --admin-email yonetici@ornek.com
