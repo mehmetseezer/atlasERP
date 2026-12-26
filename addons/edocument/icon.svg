@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- e-Belge: onaylı belge -->
+  <!-- e-Belge: katlanıp yola çıkan sayfa -->
   <defs>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="8" y1="4" x2="36" y2="44"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="4" x2="38" y2="18"><stop stop-color="#16854a"/><stop offset="1" stop-color="#084f33"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="24" y1="24" x2="44" y2="44"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="24" y2="32"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="42" y2="42"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#16854a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="8" y1="30" x2="42" y2="42"><stop stop-color="#084f33"/><stop offset="1" stop-color="#16854a"/></linearGradient>
   </defs>
-  <path d="M12 4H25L38 17V38A5 5 0 0 1 33 43H12A5 5 0 0 1 7 38V9A5 5 0 0 1 12 4Z" fill="url(#b)"/>
-  <path d="M25 4L38 17H28A3 3 0 0 1 25 14Z" fill="url(#c)"/>
-  <path d="M13.5 21H23M13.5 28H20" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="33" cy="33" r="11" fill="url(#d)"/>
-  <path d="M28 33.4L31.6 37L38.2 29.8" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 5.5H30L18 24L6 36Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M30 5.5L42 17.5V42.5L18 24Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 36L18 24L42 42.5H12.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Bordro: banknotlu cüzdan -->
+  <!-- Bordro: zarftan çıkan ödeme -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="38" y2="20"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="14" x2="44" y2="44"><stop stop-color="#a855f0"/><stop offset="1" stop-color="#6a22c4"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="30" y1="24" x2="44" y2="36"><stop stop-color="#6a22c4"/><stop offset="1" stop-color="#3c0f85"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="14" y1="5" x2="34" y2="28"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="6" y1="20" x2="24" y2="42"><stop stop-color="#a855f0"/><stop offset="1" stop-color="#6a22c4"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="42" y1="20" x2="26" y2="42"><stop stop-color="#e2b5ff"/><stop offset="1" stop-color="#a855f0"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="10" y1="42" x2="40" y2="36"><stop stop-color="#6a22c4"/><stop offset="1" stop-color="#3c0f85"/></linearGradient>
   </defs>
-  <rect x="9" y="5" width="29" height="20" rx="3" fill="url(#a)"/>
-  <path d="M4 19A5 5 0 0 1 9 14.5H37A6 6 0 0 1 43 20.5V37A6 6 0 0 1 37 43H10A6 6 0 0 1 4 37Z" fill="url(#b)"/>
-  <circle cx="23.5" cy="10" r="2.8" fill="#16854a"/>
-  <path d="M33 23.5H44.5V34H33A5.2 5.2 0 0 1 33 23.5Z" fill="url(#c)"/>
-  <circle cx="34.5" cy="28.7" r="2" fill="#facc2e"/>
+  <circle cx="24" cy="17" r="12.5" fill="url(#a)"/>
+  <path d="M5.5 20L24 32.5V42.5H5.5Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M42.5 20L24 32.5V42.5H42.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M5.5 42.5L24 30L42.5 42.5Z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

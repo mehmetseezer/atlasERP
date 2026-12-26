@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Satın alma: alışveriş arabası -->
+  <!-- Satın alma: içeri giren mal, onu karşılayan kap -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="42" y2="32"><stop stop-color="#b9d5ff"/><stop offset="1" stop-color="#8ab8ff"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="12" y1="36" x2="38" y2="44"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="34" y2="36"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="14" y1="6" x2="34" y2="25"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="22" x2="24" y2="43"><stop stop-color="#8ab8ff"/><stop offset="1" stop-color="#3f7cf4"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="40" x2="44" y2="22"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#1b1f7d"/></linearGradient>
   </defs>
-  <path d="M12 12H41.5A2.5 2.5 0 0 1 43.9 15.2L40.4 27.4A3.5 3.5 0 0 1 37 30H16Z" fill="url(#a)"/>
-  <path d="M4.5 6.5H8.6A2 2 0 0 1 10.6 8L16 32.5A3 3 0 0 0 19 35H38" stroke="url(#c)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="19.5" cy="41" r="4" fill="url(#b)"/>
-  <circle cx="36" cy="41" r="4" fill="url(#b)"/>
+  <path d="M24 4.5L34.5 15L24 25.5L13.5 15Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M4 22A20 20 0 0 0 24 43V32A10 10 0 0 1 14 22Z" fill="url(#b)"/>
+  <path d="M44 22A20 20 0 0 1 24 43V32A10 10 0 0 0 34 22Z" fill="url(#c)"/>
 </svg>

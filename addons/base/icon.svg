@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Sistem yönetimi: dişli -->
+  <!-- Sistem yönetimi: merkezde birleşen dört parça -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#c3d3e2"/><stop offset="1" stop-color="#7d97b0"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#46607a"/><stop offset="1" stop-color="#22364a"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
   </defs>
-  <path d="M19.9 9.4L20.6 4.3L27.4 4.3L28.1 9.4L31.5 10.8L35.5 7.7L40.3 12.5L37.2 16.5L38.6 19.9L43.7 20.6L43.7 27.4L38.6 28.1L37.2 31.5L40.3 35.5L35.5 40.3L31.5 37.2L28.1 38.6L27.4 43.7L20.6 43.7L19.9 38.6L16.5 37.2L12.5 40.3L7.7 35.5L10.8 31.5L9.4 28.1L4.3 27.4L4.3 20.6L9.4 19.9L10.8 16.5L7.7 12.5L12.5 7.7L16.5 10.8Z M24 16.5A7.5 7.5 0 1 0 24 31.5A7.5 7.5 0 1 0 24 16.5Z" fill="url(#a)" fill-rule="evenodd" stroke="url(#a)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#a)" transform="rotate(0 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#b)" transform="rotate(90 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#c)" transform="rotate(180 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#d)" transform="rotate(270 24 24)"/>
 </svg>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error tarayıcı betiği; tip tanımı yok
-import { addMonths, isoWeek, parseTyped, registerDatePicker } from '../js/components/date_picker.js'
+import { addMonths, parseTyped, registerDatePicker } from '../js/components/date_picker.js'
 
 interface Cell {
   iso?: string
@@ -18,7 +18,9 @@ interface Picker {
   text: string
   problem: string
   show(view: string): void
-  shift(step: number): void
+  onToday: boolean
+  shift(step: number, view?: string): void
+  goToday(): void
   pickMonth(index: number): void
   pickYear(year: number): void
   typed(text: string): void
@@ -107,6 +109,25 @@ describe('atlasDatePicker', () => {
   })
 })
 
+describe('Fluent 2 düzeni', () => {
+  it('bölmeler ayrı atlar; yıl seçilince ay seçimine dönülür', () => {
+    const { p } = picker({ value: '2026-12-16' })
+    p.shift(1, 'days')
+    expect([p.year, p.month]).toEqual([2027, 0])
+    p.shift(-1, 'months')
+    expect([p.year, p.month]).toEqual([2026, 0])
+    p.show('years')
+    p.pickYear(2024)
+    expect([p.view, p.year]).toEqual(['months', 2024])
+  })
+
+  it('"Bugüne git" seçimi değiştirmez', () => {
+    const { p, changes } = picker({ value: '2020-03-05' })
+    p.goToday()
+    expect([p.onToday, p.value, changes]).toEqual([true, '2020-03-05', []])
+  })
+})
+
 describe('parseTyped', () => {
   it.each([
     ['16.12.2026', '2026-12-16'],
@@ -138,13 +159,4 @@ describe('takvim hesapları', () => {
     expect(addMonths(new Date(2027, 0, 31), 1)).toEqual(new Date(2027, 1, 28))
     expect(addMonths(new Date(2028, 1, 29), 12)).toEqual(new Date(2029, 1, 28))
   })
-
-  it.each([
-    [new Date(2026, 0, 1), 1],
-    [new Date(2026, 11, 31), 53],
-    [new Date(2027, 0, 3), 53],
-    [new Date(2027, 0, 4), 1],
-    [new Date(2024, 11, 30), 1],
-    [new Date(2026, 6, 1), 27],
-  ])('%s haftası %i', (date, week) => expect(isoWeek(date)).toBe(week))
 })

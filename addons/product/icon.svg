@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Ürün: koli -->
+  <!-- Ürün: üç yüzü görünen birim -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="42" y2="24"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="5" y1="16" x2="24" y2="44"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="18" x2="43" y2="42"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#7f2608"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="14" y1="8" x2="34" y2="22"><stop stop-color="#fff3d0"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="40" y2="22"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="7" y1="16" x2="24" y2="42"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="41" y1="16" x2="26" y2="42"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#7f2608"/></linearGradient>
   </defs>
-  <path d="M24 4L43 13.5L24 23L5 13.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M5 15.5L23 24.5V44L5 35Z" fill="url(#b)" stroke="url(#b)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M43 15.5L25 24.5V44L43 35Z" fill="url(#c)" stroke="url(#c)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M12.5 9.7L31.5 19.2V27L36.5 24.5V16.8L17.5 7.2Z" fill="url(#d)"/>
+  <path d="M24 5L41 14.5L24 24L7 14.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M7 14.5L24 24V43L7 33.5Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M41 14.5V33.5L24 43V24Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

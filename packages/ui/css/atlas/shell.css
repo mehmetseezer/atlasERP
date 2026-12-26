@@ -621,8 +621,7 @@
 .ax-nav-item--module.is-peeked .ax-nav-item__more {
   opacity: 1;
 }
-.ax-nav-item.is-peeked,
-.ax-modfly__item.is-peeked {
+.ax-nav-item.is-peeked {
   background: var(--ax-fill-selected);
   color: var(--ax-fg);
 }
@@ -630,6 +629,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 100%;
   z-index: 60;
   width: calc(var(--_cols, 1) * 240px + 40px);
   background: var(--ax-surface);

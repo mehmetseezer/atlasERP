@@ -16,7 +16,7 @@ Mimari kurallar (`npm run arch:check`):
 ## Modül ikonu
 
 Modülün ikonu kendi klasörünün kökündeki `icon.svg` dosyasıdır (ör. `addons/sales/icon.svg`): 48×48 `viewBox`,
-renkli, saydam zeminli; 20 px'te de okunmalıdır. Modülün işini anlatan tanıdık bir nesne çizilir (kamyon, koli, hesap makinesi). `registration/navigation.ts` içindeki modül öğesi onu
+renkli, saydam zeminli; 20 px'te de okunmalıdır. Çizim soyuttur: iki dört katlı ya da kesişen yüzey modülün işini anlatır (üst üste katmanlar stok, kesişen iki çember müşteri ilişkileri); her modülün biçimi farklıdır. `registration/navigation.ts` içindeki modül öğesi onu
 `icon: 'svg:<modül-id>'` ile kullanır; dosya yoksa modül kaydı hata verir. Uygulama dosyayı
 `/addon-assets/<modül-id>/icon.svg` adresinden sunar. Alt menüler `ti ti-...` ikon sınıflarını kullanmaya devam eder.
 

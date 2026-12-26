@@ -1,5 +1,7 @@
 /**
  * Alpine.data('atlasDatePicker') — Türkçe takvim açılır paneli (ui::components/datepicker).
+ * Düzen ve ölçüler Fluent 2 DatePicker'ındır: solda günler, sağda ay (ya da yıl) seçimi, altta "Bugüne git".
+ * Dar ekranda tek bölme görünür; ay adına basınca ay seçimine geçilir.
  * Değer ISO tarih (YYYY-MM-DD) olarak tutulur ve yerel saatle işlenir; UTC kayması olmaz.
  * Tarih kutuya GG.AA.YYYY düzeninde ya da kısaltmayla (b, 15, 1503, +30, +2h) yazılabilir; panel
  * başlığındaki ay ve yıl kendi listesini açar. Klavye düzeni D365'teki gibidir: aşağı ok takvime geçer,
@@ -14,8 +16,10 @@ const DAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']
 const LONG_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 
 const WEEKS = 6
-const PANEL_WIDTH = 320
-const PANEL_HEIGHT = 400
+/** Fluent 2: her bölme 220 px, ikisi ve kenarlık 442 px. */
+const PANE_WIDTH = 222
+const PANEL_WIDTH = 442
+const PANEL_HEIGHT = 262
 const YEARS_PER_PAGE = 12
 const MIN_YEAR = 1900
 const MAX_YEAR = 2199
@@ -38,14 +42,6 @@ const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 
 export function addMonths(d, n) {
   const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate()
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last))
-}
-
-/** ISO 8601 hafta numarası: hafta pazartesi başlar, yılın ilk perşembesini içeren hafta 1'dir. */
-export function isoWeek(d) {
-  const thursday = addDays(d, 3 - ((d.getDay() + 6) % 7))
-  const first = new Date(thursday.getFullYear(), 0, 4)
-  // Yaz saati geçişi bir saat kaydırabilir; yuvarlama bunu giderir.
-  return 1 + Math.round(((thursday - first) / 86_400_000 - 3 + ((first.getDay() + 6) % 7)) / 7)
 }
 
 const WORDS = { b: 0, t: 0, bugün: 0, bugun: 0, d: -1, dün: -1, dun: -1, y: 1, yarın: 1, yarin: 1 }
@@ -113,6 +109,7 @@ export function registerDatePicker(Alpine) {
       month: base.getMonth(),
       year: base.getFullYear(),
       panelStyle: '',
+      narrow: false,
       months: MONTHS,
       days: DAYS,
       /** Klavyenin üzerinde durduğu gün. */
@@ -123,8 +120,9 @@ export function registerDatePicker(Alpine) {
       },
 
       get monthCells() {
-        return MONTHS.map((label, i) => ({
-          label,
+        return MONTHS.map((name, i) => ({
+          name,
+          label: name.slice(0, 3),
           index: i,
           selected: this.value.startsWith(`${this.year}-${pad(i + 1)}`),
           disabled: this.outOfRange(`${this.year}-${pad(i + 1)}-01`, `${this.year}-${pad(i + 1)}-31`),
@@ -138,8 +136,8 @@ export function registerDatePicker(Alpine) {
         })
       },
 
-      get stepLabel() {
-        return { days: 'ay', months: 'yıl', years: `${YEARS_PER_PAGE} yıl` }[this.view]
+      get pickerStep() {
+        return this.view === 'years' ? `${YEARS_PER_PAGE} yıl` : 'yıl'
       },
 
       get cells() {
@@ -156,7 +154,6 @@ export function registerDatePicker(Alpine) {
             iso,
             label: `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${LONG_DAYS[d.getDay()]}`,
             outside: d.getMonth() !== this.month,
-            weekend: d.getDay() % 6 === 0,
             today: iso === today,
             selected: iso === this.value,
             // Boolean şart: Alpine `:disabled="''"` değerini devre dışı sayar.
@@ -168,29 +165,12 @@ export function registerDatePicker(Alpine) {
 
       get weeks() {
         const cells = this.cells
-        return Array.from({ length: WEEKS }, (_, i) => {
-          const days = cells.slice(i * 7, i * 7 + 7)
-          return { key: days[0].iso, no: isoWeek(parseIso(days[0].iso)), days }
-        })
+        return Array.from({ length: WEEKS }, (_, i) => ({ key: cells[i * 7].iso, days: cells.slice(i * 7, i * 7 + 7) }))
       },
 
-      /** Hazır seçimler (bugüne göre); sınır dışında kalan seçilemez. */
-      get presets() {
+      get onToday() {
         const now = new Date()
-        return [
-          { label: 'Yarın', date: addDays(now, 1) },
-          { label: '+1 hafta', date: addDays(now, 7) },
-          { label: '+30 gün', date: addDays(now, 30) },
-          { label: 'Ay sonu', date: new Date(now.getFullYear(), now.getMonth() + 1, 0) },
-        ].map(({ label, date }) => {
-          const iso = toIso(date)
-          return { label, iso, title: formatIso(iso), disabled: this.outOfRange(iso, iso) }
-        })
-      },
-
-      get todayDisabled() {
-        const iso = toIso(new Date())
-        return this.outOfRange(iso, iso)
+        return this.view !== 'years' && this.month === now.getMonth() && this.year === now.getFullYear()
       },
 
       /** [from, to] aralığının tamamı min/max sınırının dışında mı? */
@@ -198,9 +178,9 @@ export function registerDatePicker(Alpine) {
         return Boolean((this.min && to < this.min) || (this.max && from > this.max))
       },
 
-      /** Oklar görünüme göre ay, yıl ya da yıl sayfası atlar. */
-      shift(step) {
-        const months = { days: 1, months: 12, years: 12 * YEARS_PER_PAGE }[this.view]
+      /** Oklar bölmeye göre ay, yıl ya da yıl sayfası atlar. */
+      shift(step, view = this.view) {
+        const months = { days: 1, months: 12, years: 12 * YEARS_PER_PAGE }[view]
         const d = new Date(this.year, this.month + step * months, 1)
         this.month = d.getMonth()
         this.year = d.getFullYear()
@@ -217,7 +197,7 @@ export function registerDatePicker(Alpine) {
 
       pickYear(year) {
         this.year = year
-        this.view = 'days'
+        this.view = 'months'
       },
 
       goTo(iso) {
@@ -232,7 +212,8 @@ export function registerDatePicker(Alpine) {
         if (isScrolledAway(this.$refs.trigger)) return this.close(false)
         const r = cssRect(this.$refs.trigger)
         const vp = cssViewport()
-        const left = Math.min(r.left, vp.width - PANEL_WIDTH - 8)
+        this.narrow = vp.width < PANEL_WIDTH + 16
+        const left = Math.min(r.left, vp.width - (this.narrow ? PANE_WIDTH : PANEL_WIDTH) - 8)
         this.panelStyle = `${anchorStyle(r, vp, PANEL_HEIGHT)}left:${Math.max(8, left)}px;`
       },
 
@@ -338,9 +319,14 @@ export function registerDatePicker(Alpine) {
       },
 
       today() {
-        const iso = toIso(new Date())
-        this.goTo(iso)
-        this.pick(iso)
+        this.pick(toIso(new Date()))
+      },
+
+      /** Fluent 2 "Go to today": seçimi değiştirmeden bugünün ayına döner. */
+      goToday() {
+        this.view = 'days'
+        this.cursor = toIso(new Date())
+        this.goTo(this.cursor)
       },
 
       clear() {

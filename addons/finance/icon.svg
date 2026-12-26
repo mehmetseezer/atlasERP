@@ -1,16 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Finans: madeni para yığını -->
+  <!-- Finans: el değiştiren iki yarım para -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="20" x2="30" y2="44"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#16854a"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="14" x2="30" y2="26"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="44" y2="44"><stop stop-color="#facc2e"/><stop offset="1" stop-color="#d68c0a"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="40" y2="34"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="7" y1="5" x2="23" y2="35"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="41" y1="14" x2="26" y2="44"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#084f33"/></linearGradient>
   </defs>
-  <path d="M4 13V36C4 40 9.8 43 17 43S30 40 30 36V13Z" fill="url(#a)"/>
-  <path d="M4.8 22C6 25 11 27.4 17 27.4S28 25 29.2 22" stroke="#c5f27c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M4.8 30.5C6 33.5 11 35.9 17 35.9S28 33.5 29.2 30.5" stroke="#c5f27c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <ellipse cx="17" cy="12" rx="13" ry="7" fill="url(#b)"/>
-  <circle cx="33" cy="32" r="11.5" fill="url(#c)"/>
-  <circle cx="33" cy="32" r="7.4" fill="url(#d)"/>
-  <path d="M33 28.4V35.6" stroke="#855000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.5 4.5V35.5A15.5 15.5 0 0 1 22.5 4.5Z" fill="url(#a)"/>
+  <path d="M25.5 12.5A15.5 15.5 0 0 1 25.5 43.5Z" fill="url(#b)"/>
+  <path d="M22.5 12.5H25.5V35.5H22.5Z" fill="#16854a"/>
 </svg>

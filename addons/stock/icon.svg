@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Stok: depoda koliler -->
+  <!-- Stok: üst üste katmanlar -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="44" y2="44"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="13" y1="22" x2="35" y2="43"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="13" y1="31" x2="35" y2="44"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="32" x2="42" y2="38"><stop stop-color="#7f2608"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="6" y1="24" x2="42" y2="30"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="40" y2="10"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
   </defs>
-  <path d="M4 17.5A4 4 0 0 1 6.4 13.8L22.4 5.2A3.5 3.5 0 0 1 25.6 5.2L41.6 13.8A4 4 0 0 1 44 17.5V41A3 3 0 0 1 41 44H7A3 3 0 0 1 4 41Z" fill="url(#a)"/>
-  <path d="M10 44V23A2 2 0 0 1 12 21H36A2 2 0 0 1 38 23V44Z" fill="#ffffff"/>
-  <rect x="18.5" y="23.5" width="11" height="9" rx="1.8" fill="url(#b)"/>
-  <rect x="12" y="34" width="11" height="10" rx="1.8" fill="url(#c)"/>
-  <rect x="25" y="34" width="11" height="10" rx="1.8" fill="url(#c)"/>
+  <path d="M24 23L42.5 32.5L24 42.5L5.5 32.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 14.5L42.5 24L24 34L5.5 24Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 5.5L42.5 15.5L24 25.5L5.5 15.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

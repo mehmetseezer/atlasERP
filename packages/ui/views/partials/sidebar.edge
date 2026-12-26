@@ -2,7 +2,7 @@
   Atlas v4 — Kenar menü (D365 düzeni)
   En altta modül seçici (D365 Sales alan seçicisi): etkin modülün ikonu ve adı; tıklanınca modüller yukarı doğru tek sütun listelenir.
   Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menüde etkin modülün sayfaları, altında bütün modüller durur.
-  Fare bir modülün üzerinde durunca modülün menüsü sağda açılır (D365 gezinti bölmesi; js/components/module_nav.js).
+  Menüdeki modüle tıklanınca modülün menüsü sağda açılır (D365 gezinti bölmesi; js/components/module_nav.js).
   Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
   Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
@@ -22,7 +22,7 @@
 
 <aside id="app-sidebar" class="ax-side" :class="{ 'is-open': $store.ui.isMobileOpen }" aria-label="Ana menü"
   x-data="atlasModuleNav()" x-on:keydown.escape="escape()" x-on:keydown.right="enterPane($event)"
-  x-on:pointerover="hover($event)" x-on:pointerleave="leave()" x-on:focusout="if (pane && $event.relatedTarget && !$root.contains($event.relatedTarget)) hidePane()"
+  x-on:click.outside="hidePane()" x-on:focusout="if (pane && $event.relatedTarget && !$root.contains($event.relatedTarget)) hidePane()"
   x-on:ax-modules.window="modFrom = $event.detail?.from || 'bottom'; modOpen = !modOpen">
   <div class="ax-side__top">
     <button type="button" class="ax-side__toggle" x-on:click="$store.ui.toggleSidebar()" aria-controls="app-sidebar"
@@ -31,11 +31,11 @@
     </button>
   </div>
 
-  <div class="ax-modfly" :class="modFrom === 'top' ? 'ax-modfly--top' : ''" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="if (!$event.target.closest('[data-modules-trigger], .ax-modpane')) modOpen = false" x-trap="modOpen">
+  <div class="ax-modfly" :class="modFrom === 'top' ? 'ax-modfly--top' : ''" id="ax-module-flyout" role="dialog" aria-label="Modül seç" x-show="modOpen" x-cloak x-on:click.outside="if (!$event.target.closest('[data-modules-trigger]')) modOpen = false" x-trap="modOpen">
     <div class="ax-modfly__head">Modül seç</div>
     <div class="ax-modfly__list">
       @each(mod in appModules)
-        <a href="{{ mod.route }}" class="ax-modfly__item {{ activeModule && activeModule.id === mod.id ? 'is-active' : '' }}" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }"
+        <a href="{{ mod.route }}" class="ax-modfly__item {{ activeModule && activeModule.id === mod.id ? 'is-active' : '' }}" title="{{ mod.name }}"
           @if(activeModule && activeModule.id === mod.id)
             aria-current="true"
           @end
@@ -111,7 +111,7 @@
       <button type="button" class="ax-nav-section" x-on:click="toggleList()" :aria-expanded="listOpen.toString()" aria-expanded="true">Modüller<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
       <div x-show="listOpen || $store.ui.isCollapsed">
         @each(mod in appModules)
-          <a href="{{ mod.route }}" class="ax-nav-item ax-nav-item--module" aria-label="{{ mod.name }}" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }"
+          <a href="{{ mod.route }}" class="ax-nav-item ax-nav-item--module" aria-label="{{ mod.name }}" title="{{ mod.name }}" x-on:click="openModule($event)" :aria-expanded="(pane?.id === $el.dataset.moduleId).toString()" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }"
             @if(activeModule && activeModule.id === mod.id)
               aria-current="true"
             @end
@@ -126,7 +126,7 @@
   </nav>
 
   <div class="ax-side__foot ax-side__foot--module">
-    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="(modOpen && modFrom === 'bottom').toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
+    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="hidePane(); modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="(modOpen && modFrom === 'bottom').toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
       <span class="ax-modicon" aria-hidden="true">
         @if(activeModule && activeModule.icon)
           @!component('ui::components/icon', { icon: activeModule.icon, size: 'md' })

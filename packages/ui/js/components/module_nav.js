@@ -1,18 +1,13 @@
 /**
  * Alpine.data('atlasModuleNav') — kenar menüdeki modül listesi ve menü paneli (D365 gezinti bölmesi).
  *
- * Fare bir modülün üzerinde durunca modülün bütün menüsü kenar menünün sağında açılır; klavyede sağ ok açar,
- * sol ok ya da Esc kapatır. Dokunmatikte panel açılmaz, bağlantı modülün ilk sayfasına gider.
+ * Modüle tıklanınca bütün menüsü kenar menünün sağında açılır; yeniden tıklamak, dışarı tıklamak ya da Esc kapatır.
+ * Klavyede Enter ya da sağ ok açar, sol ok kapatır. Dar ekranda bağlantı doğrudan modülün ilk sayfasına gider.
  * Menü verisi yerleşimdeki #atlas-menus adasından okunur; ayrı istek yapılmaz.
  */
 import { readScopedJson, writeScopedJson } from '../lib/storage_scope.js'
 import { cssViewport } from '../lib/zoom.js'
 
-const OPEN_DELAY = 120
-const SWITCH_DELAY = 60
-/** Fare panele doğru çapraz giderken aradaki modüller paneli değiştirmesin. */
-const AIM_DELAY = 280
-const CLOSE_DELAY = 300
 const ROWS_PER_COLUMN = 18
 const MAX_COLUMNS = 4
 const CLOSED_KEY = 'atlas_menu_closed'
@@ -60,8 +55,6 @@ export function columnCount(groups, available = MAX_COLUMNS) {
 export function registerModuleNav(Alpine) {
   Alpine.data('atlasModuleNav', () => {
     let tree = null
-    let timer = 0
-    let lastX = 0
     let opener = null
     return {
       modOpen: false,
@@ -80,10 +73,6 @@ export function registerModuleNav(Alpine) {
         }
       },
 
-      destroy() {
-        clearTimeout(timer)
-      },
-
       toggleList() {
         this.listOpen = !this.listOpen
         try {
@@ -93,29 +82,18 @@ export function registerModuleNav(Alpine) {
         }
       },
 
-      hover(event) {
-        if (event.pointerType !== 'mouse') return
-        const aiming = event.clientX > lastX + 2
-        lastX = event.clientX
-        if (event.target.closest('.ax-modpane')) return clearTimeout(timer)
-        const el = event.target.closest('[data-module-id]')
-        if (!el) return this.later(() => this.hidePane(), CLOSE_DELAY)
-        if (this.pane?.id === el.dataset.moduleId) return clearTimeout(timer)
-        this.later(() => this.showPane(el), !this.pane ? OPEN_DELAY : aiming ? AIM_DELAY : SWITCH_DELAY)
-      },
-
-      leave() {
-        this.later(() => this.hidePane(), CLOSE_DELAY)
-      },
-
-      later(run, delay) {
-        clearTimeout(timer)
-        timer = setTimeout(run, delay)
+      /** Modüle tıklama: menüyü açar ya da kapatır. Yeni sekme tıklamaları ve menüsüz modüller bağlantı olarak kalır. */
+      openModule(event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return
+        const el = event.currentTarget
+        if (this.pane?.id === el.dataset.moduleId) this.hidePane()
+        else if (!this.showPane(el)) return
+        else if (event.detail === 0) this.focusPane()
+        event.preventDefault()
       },
 
       showPane(el) {
-        clearTimeout(timer)
-        if (!el.isConnected || window.matchMedia('(max-width: 1023px)').matches) return false
+        if (window.matchMedia('(max-width: 1023px)').matches) return false
         if (!tree) {
           try {
             tree = moduleTree(JSON.parse(document.getElementById('atlas-menus').textContent))
@@ -128,19 +106,14 @@ export function registerModuleNav(Alpine) {
           this.hidePane()
           return false
         }
-        // Modül seçici listesi daraltılmış menüden geniştir; panel onun da sağından başlar.
-        const side = this.$root
-        const list = el.closest('.ax-modfly')
-        const left = Math.max(side.offsetWidth, list ? list.offsetLeft + list.offsetWidth : 0)
-        const room = Math.floor((cssViewport().width - left - 40) / 240)
-        this.paneStyle = `left:${left}px;--_cols:${columnCount(mod.groups, Math.max(1, room))}`
+        const room = Math.floor((cssViewport().width - this.$root.offsetWidth - 40) / 240)
+        this.paneStyle = `--_cols:${columnCount(mod.groups, Math.max(1, room))}`
         this.pane = mod
         opener = el
         return true
       },
 
       hidePane(refocus = false) {
-        clearTimeout(timer)
         if (!this.pane) return
         this.pane = null
         if (refocus) opener?.focus()
@@ -151,6 +124,10 @@ export function registerModuleNav(Alpine) {
         const el = event.target.closest('.ax-side__scroll [data-module-id]')
         if (!el || !this.showPane(el)) return
         event.preventDefault()
+        this.focusPane()
+      },
+
+      focusPane() {
         this.$nextTick(() => this.$refs.pane.querySelector('a, button')?.focus())
       },
 

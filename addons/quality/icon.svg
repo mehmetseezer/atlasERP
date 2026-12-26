@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Kalite: onaylı kalkan -->
+  <!-- Kalite: iki şeritten onay -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="24" y2="44"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="24" y1="4" x2="42" y2="40"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="22" y2="36"><stop stop-color="#16b8a6"/><stop offset="1" stop-color="#064a4d"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="42" y1="10" x2="18" y2="38"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
   </defs>
-  <path d="M24 4C18.5 8 13 9.6 7.5 10A2 2 0 0 0 5.8 12V23C5.8 33 12.5 40 24 44Z" fill="url(#a)"/>
-  <path d="M24 4C29.5 8 35 9.6 40.5 10A2 2 0 0 1 42.2 12V23C42.2 33 35.5 40 24 44Z" fill="url(#b)"/>
-  <path d="M15.5 24.5L21.5 30.5L33 18" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5.5 24L14 15.5L25 26.5L18.5 37Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M18.5 37L16 29L34 9.5L42.5 17.5L22 40Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>
