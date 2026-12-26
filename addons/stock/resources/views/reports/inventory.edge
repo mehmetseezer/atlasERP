@@ -5,14 +5,12 @@
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
   @!component('ui::components/page_header', { title: 'Envanter ve stok değeri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Envanter' }], meta: [{ text: day + ' itibarıyla' }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
-  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
     @if(warehouseId)
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
-    @component('ui::components/field_group', { title: 'Tarih' })
-      @!component('ui::components/datepicker', { name: 'asOf', label: 'Hangi tarih itibarıyla', value: report.asOf })
-      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
-    @end
+    @!component('ui::components/datepicker', { name: 'asOf', label: 'Hangi tarih itibarıyla', value: report.asOf })
+    @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
   </form>
   @if(report.rows.length)
     <div class="ax-charts">

@@ -160,7 +160,7 @@
                       <td style="white-space: nowrap">{{ l.taxText }}{{ l.withholdingCode ? ' · tevkifat ' + l.withholdingCode : '' }}</td>
                       <td class="ax-num" style="white-space: nowrap">{{ l.subtotalText }}</td>
                       @if(showMargin)
-                        <td class="ax-num" style="white-space: nowrap{{ l.margin && l.margin.negative ? '; color: var(--ax-danger-fg)' : '' }}" title="{{ l.margin ? 'Maliyet ' + l.margin.cost + ' TRY, kâr ' + l.margin.amount + ' TRY' : 'Maliyet bilinmiyor' }}">{{ l.margin ? (l.margin.percent || '–') : '–' }}</td>
+                        <td class="ax-num" style="white-space: nowrap{{ l.margin && l.margin.negative ? '; color: var(--ax-danger)' : '' }}" title="{{ l.margin ? 'Maliyet ' + l.margin.cost + ' TRY, kâr ' + l.margin.amount + ' TRY' : 'Maliyet bilinmiyor' }}">{{ l.margin ? (l.margin.percent || '–') : '–' }}</td>
                       @end
                       @if(fulfilment)
                         <td class="ax-num">{{ l.delivered }}</td>

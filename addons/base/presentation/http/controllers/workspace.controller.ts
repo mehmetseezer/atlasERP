@@ -3,7 +3,7 @@
  * bekleyen onaylar, kur güncelleme durumu ve kurulu modüller. Kullanıcı yalnızca izni olan
  * kutucukları görür; izin denetimi sorguların kendisinde de yapılır.
  */
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, workspaceList, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ListApprovalRequests,
   ListCurrencyRates,
@@ -11,7 +11,7 @@ import {
   ListUsers,
   type ApprovalRequestDto,
 } from '../../../contracts/index.ts'
-import { money, STATUS_BADGES } from './approval.controller.ts'
+import { money } from './approval.controller.ts'
 
 const istanbulToday = (now: Date) => now.toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' })
 
@@ -62,70 +62,75 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
   const ratesText = lastTcmb ? longDate(lastTcmb) : 'Alınmadı'
 
   const row = (r: ApprovalRequestDto) => ({
-    ...r,
-    amountText: money(r.amount, r.currency),
-    badge: STATUS_BADGES[r.status],
     href: ctx.url('approvals.show', { id: r.id }),
+    cells: [r.no, r.title, money(r.amount, r.currency), `${r.step}/${r.stepCount}`, r.requestedByName],
   })
   // Kapatılan modül eksik sayılmaz; açık olup çalışmayan sayılır.
   const enabled = (modules ?? []).filter((m) => m.installState === 'ENABLED')
   const ready = enabled.filter((m) => m.state === 'READY').length
 
+  const ratesWarning = ratesFresh
+    ? null
+    : lastTcmb
+      ? `TCMB kuru en son ${ratesText} tarihinde alındı. Kur alma işi hata vermiş olabilir; Döviz kurları ekranından elle alabilirsiniz.`
+      : 'Henüz TCMB kuru alınmadı. Döviz kurları ekranından ilk kuru alın.'
   return respond.view('base::workspace', {
-    tiles: [
-      ...(toMe
+    workspace: {
+      title: 'Sistem yönetimi',
+      alerts: ratesWarning ? [ratesWarning] : [],
+      tiles: [
+        ...(toMe
+          ? [
+              {
+                title: 'Onayımı bekleyenler',
+                value: String(toMe.length),
+                icon: 'ti ti-clipboard-check',
+                highlight: toMe.length > 0,
+                href: '#approvals',
+              },
+            ]
+          : []),
+        ...(allPending
+          ? [
+              {
+                title: 'Bekleyen onaylar (tümü)',
+                value: String(allPending.length),
+                icon: 'ti ti-clock',
+                href: `${ctx.url('approvals.index')}?scope=all`,
+              },
+            ]
+          : []),
+        ...(users
+          ? [{ title: 'Etkin kullanıcı', value: String(users.length), icon: 'ti ti-users', href: ctx.url('users.index') }]
+          : []),
+        {
+          title: 'Son TCMB kuru',
+          value: ratesText,
+          icon: 'ti ti-arrows-exchange',
+          alert: !ratesFresh,
+          href: ctx.url('currency-rates.index'),
+        },
+        ...(modules
+          ? [
+              {
+                title: 'Çalışan modül',
+                value: `${ready}/${enabled.length}`,
+                icon: 'ti ti-puzzle',
+                alert: ready < enabled.length,
+                href: ctx.url('modules.index'),
+              },
+            ]
+          : []),
+      ],
+      lists: canApprovals
         ? [
-            {
-              title: 'Onayımı bekleyenler',
-              value: String(toMe.length),
-              icon: 'ti ti-clipboard-check',
-              highlight: toMe.length > 0,
-              href: ctx.url('approvals.index'),
-            },
+            workspaceList('approvals', 'Onayımı bekleyenler', ['Talep no', 'Açıklama', '#Tutar', 'Adım', 'Talep eden'], toMe ?? [], row, {
+              more: ctx.url('approvals.index'),
+              empty: 'Onayınızı bekleyen talep yok. Bir belge onayınıza düştüğünde burada görünür.',
+            }),
           ]
-        : []),
-      ...(allPending
-        ? [
-            {
-              title: 'Bekleyen onaylar (tümü)',
-              value: String(allPending.length),
-              icon: 'ti ti-clock',
-              href: `${ctx.url('approvals.index')}?scope=all`,
-            },
-          ]
-        : []),
-      ...(users
-        ? [{ title: 'Etkin kullanıcı', value: String(users.length), icon: 'ti ti-users', href: ctx.url('users.index') }]
-        : []),
-      {
-        title: 'Son TCMB kuru',
-        value: ratesText,
-        icon: 'ti ti-arrows-exchange',
-        alert: !ratesFresh,
-        href: ctx.url('currency-rates.index'),
-      },
-      ...(modules
-        ? [
-            {
-              title: 'Çalışan modül',
-              value: `${ready}/${enabled.length}`,
-              icon: 'ti ti-puzzle',
-              alert: ready < enabled.length,
-              href: ctx.url('modules.index'),
-            },
-          ]
-        : []),
-    ],
-    ratesWarning: ratesFresh
-      ? null
-      : lastTcmb
-        ? `TCMB kuru en son ${ratesText} tarihinde alındı. Kur alma işi hata vermiş olabilir; Döviz kurları ekranından elle alabilirsiniz.`
-        : 'Henüz TCMB kuru alınmadı. Döviz kurları ekranından ilk kuru alın.',
-    pending: (toMe ?? []).slice(0, 10).map(row),
-    canApprovals,
-    links: {
-      approvals: ctx.url('approvals.index'),
-      groups: [
+        : [],
+      links: [
         {
           title: 'Kullanıcılar ve yetki',
           links: [

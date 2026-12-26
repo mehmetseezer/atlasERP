@@ -1,7 +1,7 @@
 {{--
   Atlas v4 — Kayıt kimlik bandı
   Props:
-    number, title, variant ('primary'|'success'|'warning'|'danger'|'neutral' — sol şerit rengi)
+    number, title, variant ('primary'|'success'|'warning'|'danger'|'neutral'; durumu rozet gösterir)
     badge: { text, variant }      saved: 'Kaydedildi · sürüm 3'
     meta:  [{ icon?, text }]
     steps: [{ label, hint?, state: 'done'|'current'|'todo' }]
@@ -13,7 +13,6 @@
 @let(steps = $props.get('steps') || [])
 @let(figs = $props.get('figs') || [])
 <section class="ax-record {{ variant === 'primary' ? '' : 'ax-record--' + variant }}" aria-label="{{ $props.get('title') }}">
-  <div class="ax-record__stripe" aria-hidden="true"></div>
   <div class="ax-record__main">
     <div class="ax-record__top">
       @if($props.get('number'))

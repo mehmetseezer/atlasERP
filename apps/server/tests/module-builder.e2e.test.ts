@@ -245,7 +245,7 @@ describe('Module builder · module:new ve make:entity', () => {
     const url = created.headers.get('location')!.split('?')[0]!
     const draft = await client.get(url)
     expect(draft.text).toContain('Süreç')
-    expect(draft.text).toMatch(/Onayla[\s\S]*Onay[\s\S]*Tamamla[\s\S]*Süreç/)
+    expect(draft.text).toMatch(/aria-label="Onay"[\s\S]*Onayla[\s\S]*aria-label="Süreç"[\s\S]*Tamamla/)
     expect(draft.text).toContain('ax-step--current')
     expect(draft.text).toMatch(/form="act-complete"[^>]*disabled|disabled[^>]*form="act-complete"/)
     expect(draft.text).toContain('Bu durumda yapılamaz (şu an: Taslak)')

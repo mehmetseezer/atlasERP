@@ -22,7 +22,7 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; align-items: start">
       @each(s in report.sides)
         <section style="min-width: 0">
-          <h2 style="margin: 0 0 8px; font-size: 15px">{{ s.title }}</h2>
+          <h2 style="margin: 0 0 8px; font-size: 16px">{{ s.title }}</h2>
           @!component('accounting::reports/_statement_table', { rows: s.rows, columns: report.columns })
         </section>
       @end

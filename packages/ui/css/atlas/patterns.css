@@ -5,7 +5,7 @@
  * Kaynak: docs/design/kurumsal-v4.
  */
 
-/* ── İşlem bölmesi: sekme satırı + başlıklı komut grupları ─── */
+/* ── İşlem bölmesi: komut satırı, varsa altında sekmeler ───── */
 .ax-apane {
   position: sticky;
   top: -8px;
@@ -34,12 +34,45 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 8px;
-  border-bottom: 1px solid var(--ax-border);
 }
-.ax-apane__bar:last-child {
-  border-bottom: 0;
+.ax-apane__title {
+  flex: none;
+  margin: 0;
+  padding: 0 12px 0 8px;
+  font: var(--ax-subtitle1);
+  color: var(--ax-fg);
+}
+.ax-apane__title ~ .ax-apane__cmds {
+  padding-left: 8px;
+}
+.ax-apane__filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 1px solid var(--ax-border);
+}
+/* Komutu olmayan sayfa: Paylaş ve Yenile, ardından gelen başlık kartının sağ üstünde durur. */
+.ax-apane--bare {
+  position: relative;
+  top: 0;
+  height: 0;
+  margin: 0;
+}
+.ax-apane--bare::before,
+.ax-apane--bare::after {
+  display: none;
+}
+.ax-apane--bare .ax-apane__bar {
+  position: absolute;
+  top: 4px;
+  right: 0;
+}
+.ax-apane--bare ~ .ax-page-header {
+  margin-top: 0;
+  padding-right: 128px;
 }
 .ax-apane__icon {
   display: grid;
@@ -69,7 +102,8 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  margin-left: 4px;
+  padding: 0 8px;
+  border-top: 1px solid var(--ax-border);
 }
 .ax-apane__tab {
   position: relative;
@@ -130,15 +164,16 @@ a.ax-apane__tab:hover::after {
 }
 .ax-apane__cmds {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: center;
   row-gap: 4px;
-  padding: 6px 8px 4px;
+  min-width: 0;
+  padding: 6px 0;
 }
 .ax-apane__group {
   display: flex;
   min-width: 0;
-  flex-direction: column;
   padding: 0 8px;
 }
 .ax-apane__group:first-child {
@@ -157,15 +192,8 @@ a.ax-apane__tab:hover::after {
   align-items: center;
   gap: 2px;
 }
-.ax-apane__caption {
-  margin-top: auto;
-  padding: 3px 0 2px;
-  font: var(--ax-caption1);
-  color: var(--ax-fg-3);
-  text-align: center;
-}
 .ax-apane__cmds .ax-btn {
-  height: 30px;
+  height: 32px;
   padding: 0 10px;
   font-weight: 400;
   white-space: nowrap;
@@ -243,9 +271,20 @@ a.ax-apane__tab:hover::after {
   .ax-apane__buttons {
     flex-wrap: nowrap;
   }
-  .ax-apane__caption,
   .ax-apane__links span {
     display: none;
+  }
+  /* Adı ve süzgeci olan sayfada komutlar ikinci satıra iner. */
+  .ax-apane__bar:has(> .ax-apane__title) {
+    flex-wrap: wrap;
+  }
+  .ax-apane__bar:has(> .ax-apane__title) > .ax-apane__links {
+    margin-left: auto;
+  }
+  .ax-apane__title ~ .ax-apane__cmds {
+    order: 1;
+    flex: 0 0 100%;
+    padding: 0 0 6px;
   }
   /* Kaydırılan satır menüyü kırpmasın. */
   .ax-apane__menu,
@@ -371,6 +410,15 @@ a.ax-apane__tab:hover::after {
   }
 }
 
+/* İlk sütun ve araç satırı başlıkla aynı hizada başlar. */
+.ax-page-header + :is(.ax-grid, .ax-workarea--list) .ax-grid__table :is(th, td):first-child,
+.ax-ws__list .ax-grid__table :is(th, td):first-child {
+  padding-left: 16px;
+}
+.ax-page-header + :is(.ax-grid, .ax-workarea--list) .ax-grid__toolbar {
+  padding-inline: 16px;
+}
+
 /* ── Filtre çipleri ─────────────────────────────────────── */
 .ax-chip {
   display: inline-flex;
@@ -439,12 +487,9 @@ html.dark .ax-chip__remove:hover {
 .ax-grid tr.is-selected > td {
   background: var(--ax-selected);
 }
-.ax-grid tr.is-selected > td:first-child {
-  box-shadow: inset 3px 0 0 var(--ax-primary);
-}
 .ax-mono {
   font-family: var(--ax-mono);
-  font-size: 13px;
+  font-size: 12px;
 }
 .ax-num {
   text-align: right;
@@ -509,24 +554,23 @@ html.dark .ax-chip__remove:hover {
 .ax-ctxp__tab[aria-selected='true']::after {
   content: '';
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: -1px;
-  height: 2px;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 3px;
   background: var(--ax-primary);
+  border-radius: 999px;
 }
 .ax-ctxp__count {
   padding: 0 5px;
   border-radius: var(--ax-r-sm, 2px);
   background: var(--ax-subtle);
   font: var(--ax-caption1-strong);
-  font-size: 11px;
 }
 .ax-ctxp__sec {
   padding: 12px 14px;
   border-bottom: 1px solid var(--ax-border);
   font: var(--ax-body1);
-  font-size: 13px;
 }
 .ax-ctxp__sec:last-child {
   border-bottom: 0;
@@ -536,8 +580,7 @@ html.dark .ax-chip__remove:hover {
   align-items: baseline;
   margin: 0 0 8px;
   font: var(--ax-body1-strong);
-  font-size: 13px;
-  color: var(--ax-fg-2);
+  color: var(--ax-fg);
 }
 .ax-ctxp__head a {
   margin-left: auto;
@@ -552,6 +595,16 @@ html.dark .ax-chip__remove:hover {
   row-gap: 6px;
   column-gap: 12px;
   margin: 0;
+}
+/* Sayfada tek başına duran özet (silme onayı gibi) karttır. */
+.ax-content > .ax-kv,
+.ax-content > form > .ax-kv {
+  max-width: 640px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-kv dt {
   color: var(--ax-fg-2);
@@ -572,9 +625,9 @@ html.dark .ax-chip__remove:hover {
   color: var(--ax-success);
 }
 .ax-meter {
-  height: 6px;
+  height: 4px;
   margin: 8px 0 4px;
-  border-radius: 3px;
+  border-radius: 999px;
   background: var(--ax-subtle);
   overflow: hidden;
 }
@@ -657,9 +710,19 @@ html.dark .ax-chip__remove:hover {
 }
 
 /* ── Çalışma alanı ──────────────────────────────────────── */
+.ax-apane ~ .ax-ws,
+.ax-ws__alert,
+.ax-ws__start {
+  margin-top: 16px;
+}
+.ax-ws__start {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
 .ax-ws {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 260px;
   gap: 16px;
   align-items: start;
 }
@@ -677,10 +740,49 @@ html.dark .ax-chip__remove:hover {
   margin: 0 0 8px;
   font: var(--ax-subtitle2);
 }
+.ax-ws__side {
+  gap: 0;
+}
+/* Sekmeli liste (D365 "tabbed list"): sekmeler ve tablo tek karttır. */
+.ax-ws__lists {
+  scroll-margin-top: 64px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-ws__lists > .ax-tabs {
+  padding: 4px 6px 0;
+  overflow-x: auto;
+}
+.ax-ws__list .ax-grid {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ax-ws__none {
+  margin: 0;
+  padding: 28px 16px;
+  color: var(--ax-fg-2);
+}
+.ax-ws__more {
+  display: block;
+  width: fit-content;
+  padding: 10px 16px 12px;
+  color: var(--ax-brand-fg);
+  text-decoration: none;
+}
+.ax-ws__more:hover {
+  text-decoration: underline;
+}
 .ax-tiles {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 10px;
+}
+/* Altı kutucuk dizüstü genişliğinde de tek satıra sığar. */
+.ax-ws .ax-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 }
 @media (max-width: 1023px) {
   .ax-ws {
@@ -697,10 +799,7 @@ html.dark .ax-chip__remove:hover {
 .ax-links h4 {
   margin: 12px 0 4px;
   font: var(--ax-caption1-strong);
-  font-size: 11.5px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ax-fg-3);
+  color: var(--ax-fg-2);
 }
 .ax-links h4:first-child {
   margin-top: 0;
@@ -728,7 +827,7 @@ html.dark .ax-chip__remove:hover {
   font-weight: 600;
 }
 .ax-grid th[aria-sort] .ti {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ax-brand-fg);
   vertical-align: -1px;
 }
@@ -736,10 +835,6 @@ html.dark .ax-chip__remove:hover {
   margin-left: 4px;
   font: var(--ax-body1);
   color: var(--ax-fg-3);
-}
-.ax-kpi--highlight .ax-kpi__value small {
-  color: inherit;
-  opacity: 0.8;
 }
 
 /* Satır çubuğundaki düğmeler işlem çubuğu gibi sade görünür */
@@ -861,7 +956,6 @@ html.dark .ax-chip__remove:hover {
   padding: 4px 14px 14px;
   border-top: 1px solid var(--ax-border);
   font: var(--ax-body1);
-  font-size: 13px;
 }
 .ax-factbox__body > * + * {
   margin-top: 8px;
@@ -931,16 +1025,24 @@ html.dark .ax-chip__remove:hover {
 }
 
 /* ── Filtre çubuğu (D365 filtre bölmesinin yatay biçimi) ── */
+/* Rapor ve sorgu süzgeci: sonuçların üstünde tek satır kart. */
 .ax-filterbar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
 }
 .ax-filterbar > * {
+  flex: 0 1 240px;
   min-width: 160px;
 }
 .ax-filterbar > .ax-btn {
+  flex: none;
   min-width: 0;
 }
 
@@ -1050,6 +1152,10 @@ html.dark .ax-chip__remove:hover {
   /* `hidden` kaydırma kabı kurar ve başlığın sayfaya göre sabitlenmesini engeller. */
   overflow: clip;
 }
+/* Gizli başlık metni (işlem sütunu) kaydırılan tablonun dışına çıkıp sayfayı yatay taşırmasın */
+:where(th:has(> .sr-only)) {
+  position: relative;
+}
 .ax-grid__scroll:not(.is-wide) {
   overflow: visible;
 }
@@ -1146,7 +1252,7 @@ html.dark .ax-chip__remove:hover {
   border-radius: var(--ax-r-lg);
   box-shadow: var(--ax-card-shadow);
 }
-.ax-ws .ax-empty {
+:is(.ax-ws, .ax-ws__start) .ax-empty {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -1157,28 +1263,28 @@ html.dark .ax-chip__remove:hover {
   box-shadow: var(--ax-card-shadow);
   text-align: left;
 }
-.ax-ws .ax-empty__mark {
+:is(.ax-ws, .ax-ws__start) .ax-empty__mark {
   grid-row: 1 / span 2;
   width: 36px;
   height: 36px;
   margin: 0;
-  font-size: 18px;
+  font-size: 24px;
 }
-.ax-ws .ax-empty__logo {
+:is(.ax-ws, .ax-ws__start) .ax-empty__logo {
   display: none;
 }
-.ax-ws .ax-empty__title {
+:is(.ax-ws, .ax-ws__start) .ax-empty__title {
   grid-column: 2;
   margin: 0;
   font: var(--ax-body1-strong);
 }
-.ax-ws .ax-empty__text {
+:is(.ax-ws, .ax-ws__start) .ax-empty__text {
   grid-column: 2;
   max-width: none;
   margin: 0;
   font: var(--ax-caption1);
 }
-.ax-ws .ax-empty > .ax-btn {
+:is(.ax-ws, .ax-ws__start) .ax-empty > .ax-btn {
   grid-row: 1 / span 2;
   grid-column: 3;
 }
@@ -1254,7 +1360,8 @@ html.dark .ax-chip__remove:hover {
   .ax-grid__table td {
     white-space: nowrap;
   }
-  .ax-tiles {
+  .ax-tiles,
+  .ax-ws .ax-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

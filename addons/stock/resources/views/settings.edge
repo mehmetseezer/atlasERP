@@ -13,51 +13,60 @@
   <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
-    @component('ui::components/accordion', { title: 'Stok ve maliyet', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Stok' })
-          @!component('ui::components/switch', { name: 'negativeStock', value: 'true', checked: !!v.negativeStock, label: 'Negatif stoka izin ver', disabled: locked })
-          <p class="ax-field__hint">Kapalıyken eldekinden fazla çıkış reddedilir. Açıkken çıkış son bilinen maliyetle değerlenir, düzeltme kaydı giriş geldiğinde oluşur.</p>
-          @!component('ui::components/switch', { name: 'fefo', value: 'true', checked: !!v.fefo, label: 'FEFO: rezervasyon en yakın son kullanma tarihli lottan başlar', disabled: locked })
-        @end
-        @component('ui::components/field_group', { title: 'Maliyet' })
-          @!component('ui::components/select', { name: 'defaultCostMethod', label: 'Varsayılan maliyet yöntemi', value: v.defaultCostMethod, options: [{ value: 'average', label: 'Hareketli ağırlıklı ortalama' }, { value: 'fifo', label: 'FIFO (ilk giren ilk çıkar)' }, { value: 'standard', label: 'Standart maliyet (üretimle gelecek)', disabled: true }], disabled: locked, error: err('defaultCostMethod'), hint: 'Kategoride yöntem seçilmemiş ürünler için. Türkiye’de LIFO kullanılmadığından seçenek yoktur.' })
-          @!component('ui::components/select', { name: 'costBasis', label: 'Ortalama maliyet', value: v.costBasis, options: [{ value: 'company', label: 'Şirket bazında' }, { value: 'warehouse', label: 'Depo bazında' }], disabled: locked, error: err('costBasis') })
-        @end
-      </div>
-    @end
-    @component('ui::components/accordion', { title: 'Akış ve rezervasyon', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Yeni depo varsayılanı' })
-          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: v.receiptSteps, options: steps.receipt, disabled: locked, error: err('receiptSteps') })
-          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: v.deliverySteps, options: steps.delivery, disabled: locked, error: err('deliverySteps') })
-        @end
-        @component('ui::components/field_group', { title: 'Rezervasyon ve okutma' })
-          @!component('ui::components/select', { name: 'autoReserve', label: 'Otomatik rezervasyon', value: v.autoReserve, options: [{ value: 'on_confirm', label: 'Sipariş onayında' }, { value: 'on_delivery', label: 'Sevk emri oluşunca' }, { value: 'manual', label: 'Elle' }], disabled: locked, error: err('autoReserve') })
-          @!component('ui::components/switch', { name: 'barcodeRequired', value: 'true', checked: !!v.barcodeRequired, label: 'Transferde barkod okutma zorunlu', disabled: locked, description: 'Açıkken toplama, kabul ve sevkte her satırın ürün barkodu okutulmadan doğrulama yapılmaz.' })
-          @!component('ui::components/switch', { name: 'countFreeze', value: 'true', checked: !!v.countFreeze, label: 'Yeni sayımda hareketleri dondur (varsayılan)', disabled: locked })
-        @end
-      </div>
-    @end
-    @component('ui::components/accordion', { title: 'Bildirimler', open: true })
-      <div class="ax-form-grid">
-        @component('ui::components/field_group', { title: 'Eşikler' })
-          @!component('ui::components/input', { name: 'expiryAlertDays', label: 'SKT uyarısı (gün)', type: 'number', value: v.expiryAlertDays, disabled: locked, error: err('expiryAlertDays'), hint: 'Son kullanma tarihine bu kadar gün kalan lotlar her sabah bildirilir.' })
-          @!component('ui::components/input', { name: 'countAlertValue', label: 'Sayım farkı eşiği (tutar)', value: v.countAlertValue, disabled: locked, error: err('countAlertValue'), hint: 'Onaylanan sayımın toplam fark değeri bu tutarı aşarsa bildirilir. Boş bırakılırsa kapalı.' })
-        @end
-        @component('ui::components/field_group', { title: 'Alıcılar' })
-          <div class="ax-field">
-            <span class="ax-field__label">Depo sorumluları</span>
-            @each(u in userOptions)
-              @!component('ui::components/checkbox', { name: 'alertUserIds[]', id: 'alert-' + u.value, value: u.value, checked: (v.alertUserIds || []).includes(u.value), label: u.label, disabled: locked })
-            @end
-            @if(err('alertUserIds'))
-              <span class="ax-field__error">{{ err('alertUserIds') }}</span>
-            @end
-            <p class="ax-field__hint">SKT yaklaşan lot, geciken transfer, stoğu tükenen ürün ve eşik üstü sayım farkı bu kişilere bildirilir.</p>
-          </div>
-        @end
-      </div>
+    @component('ui::components/parameters', {
+      errors: failure ? failure.fields : {},
+      sections: [
+        { id: 's1', title: 'Stok ve maliyet', fields: ['negativeStock', 'fefo', 'defaultCostMethod', 'costBasis'] },
+        { id: 's2', title: 'Akış ve rezervasyon', fields: ['receiptSteps', 'deliverySteps', 'autoReserve', 'barcodeRequired', 'countFreeze'] },
+        { id: 's3', title: 'Bildirimler', fields: ['expiryAlertDays', 'countAlertValue', 'alertUserIds'] }
+      ]
+    })
+      @slot('s1')
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Stok' })
+            @!component('ui::components/switch', { name: 'negativeStock', value: 'true', checked: !!v.negativeStock, label: 'Negatif stoka izin ver', disabled: locked })
+            <p class="ax-field__hint">Kapalıyken eldekinden fazla çıkış reddedilir. Açıkken çıkış son bilinen maliyetle değerlenir, düzeltme kaydı giriş geldiğinde oluşur.</p>
+            @!component('ui::components/switch', { name: 'fefo', value: 'true', checked: !!v.fefo, label: 'FEFO: rezervasyon en yakın son kullanma tarihli lottan başlar', disabled: locked })
+          @end
+          @component('ui::components/field_group', { title: 'Maliyet' })
+            @!component('ui::components/select', { name: 'defaultCostMethod', label: 'Varsayılan maliyet yöntemi', value: v.defaultCostMethod, options: [{ value: 'average', label: 'Hareketli ağırlıklı ortalama' }, { value: 'fifo', label: 'FIFO (ilk giren ilk çıkar)' }, { value: 'standard', label: 'Standart maliyet (üretimle gelecek)', disabled: true }], disabled: locked, error: err('defaultCostMethod'), hint: 'Kategoride yöntem seçilmemiş ürünler için. Türkiye’de LIFO kullanılmadığından seçenek yoktur.' })
+            @!component('ui::components/select', { name: 'costBasis', label: 'Ortalama maliyet', value: v.costBasis, options: [{ value: 'company', label: 'Şirket bazında' }, { value: 'warehouse', label: 'Depo bazında' }], disabled: locked, error: err('costBasis') })
+          @end
+        </div>
+      @end
+      @slot('s2')
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Yeni depo varsayılanı' })
+            @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: v.receiptSteps, options: steps.receipt, disabled: locked, error: err('receiptSteps') })
+            @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: v.deliverySteps, options: steps.delivery, disabled: locked, error: err('deliverySteps') })
+          @end
+          @component('ui::components/field_group', { title: 'Rezervasyon ve okutma' })
+            @!component('ui::components/select', { name: 'autoReserve', label: 'Otomatik rezervasyon', value: v.autoReserve, options: [{ value: 'on_confirm', label: 'Sipariş onayında' }, { value: 'on_delivery', label: 'Sevk emri oluşunca' }, { value: 'manual', label: 'Elle' }], disabled: locked, error: err('autoReserve') })
+            @!component('ui::components/switch', { name: 'barcodeRequired', value: 'true', checked: !!v.barcodeRequired, label: 'Transferde barkod okutma zorunlu', disabled: locked, description: 'Açıkken toplama, kabul ve sevkte her satırın ürün barkodu okutulmadan doğrulama yapılmaz.' })
+            @!component('ui::components/switch', { name: 'countFreeze', value: 'true', checked: !!v.countFreeze, label: 'Yeni sayımda hareketleri dondur (varsayılan)', disabled: locked })
+          @end
+        </div>
+      @end
+      @slot('s3')
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Eşikler' })
+            @!component('ui::components/input', { name: 'expiryAlertDays', label: 'SKT uyarısı (gün)', type: 'number', value: v.expiryAlertDays, disabled: locked, error: err('expiryAlertDays'), hint: 'Son kullanma tarihine bu kadar gün kalan lotlar her sabah bildirilir.' })
+            @!component('ui::components/input', { name: 'countAlertValue', label: 'Sayım farkı eşiği (tutar)', value: v.countAlertValue, disabled: locked, error: err('countAlertValue'), hint: 'Onaylanan sayımın toplam fark değeri bu tutarı aşarsa bildirilir. Boş bırakılırsa kapalı.' })
+          @end
+          @component('ui::components/field_group', { title: 'Alıcılar' })
+            <div class="ax-field">
+              <span class="ax-field__label">Depo sorumluları</span>
+              @each(u in userOptions)
+                @!component('ui::components/checkbox', { name: 'alertUserIds[]', id: 'alert-' + u.value, value: u.value, checked: (v.alertUserIds || []).includes(u.value), label: u.label, disabled: locked })
+              @end
+              @if(err('alertUserIds'))
+                <span class="ax-field__error">{{ err('alertUserIds') }}</span>
+              @end
+              <p class="ax-field__hint">SKT yaklaşan lot, geciken transfer, stoğu tükenen ürün ve eşik üstü sayım farkı bu kişilere bildirilir.</p>
+            </div>
+          @end
+        </div>
+      @end
     @end
   </form>
   @if(canEdit)

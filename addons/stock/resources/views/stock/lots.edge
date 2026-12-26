@@ -5,11 +5,9 @@
     groups: [{ caption: 'Göster', items: filters }]
   })
   @!component('ui::components/page_header', { title: 'Lot ve seriler', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Stok' }, { label: 'Lot ve seriler' }], meta: [{ text: grid.total + ' kayıt' }] })
-  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
-    @component('ui::components/field_group', { title: 'Ara' })
-      @!component('ui::components/input', { name: 'search', label: 'Lot / seri ya da tedarikçi lotu', value: search })
-      @!component('ui::components/button', { text: 'Ara', icon: 'ti ti-search', type: 'submit' })
-    @end
+  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+    @!component('ui::components/input', { name: 'search', label: 'Lot / seri ya da tedarikçi lotu', value: search })
+    @!component('ui::components/button', { text: 'Ara', icon: 'ti ti-search', type: 'submit' })
   </form>
   @if(grid.shown)
     @component('ui::components/data_table', grid)

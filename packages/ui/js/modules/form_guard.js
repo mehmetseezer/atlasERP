@@ -1,5 +1,5 @@
 /**
- * Kayıt formu koruması. İşlem bölmesinde Kaydet simgesi olan her sayfada kendiliğinden çalışır:
+ * Kayıt formu koruması. İşlem bölmesinde Kaydet komutu olan her sayfada kendiliğinden çalışır:
  *
  *   - Değişiklik varken "Kaydedilmedi" işareti görünür; sayfadan ayrılırken ya da sayfadaki başka bir
  *     form gönderilirken (ör. Satırı ekle, Onayla) sorulur.
@@ -24,7 +24,7 @@ export function serializeForm(form) {
   )
 }
 
-const saveButton = () => document.querySelector('#main-content .ax-apane__icon[type="submit"][form]')
+const saveButton = () => document.querySelector('#main-content [data-atlas-save]')
 
 export function isDirty() {
   if (!tracked?.form.isConnected) return false

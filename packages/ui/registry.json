@@ -2412,6 +2412,64 @@
         }
       }
     },
+    "workspace": {
+      "partial": "ui::components/workspace",
+      "file": "views/components/workspace.edge",
+      "label": "Workspace",
+      "icon": "ti ti-layout-dashboard",
+      "category": "layout",
+      "slots": [
+        "top",
+        "main"
+      ],
+      "description": "Çalışma alanı (D365): ad ve komutlar tek satırda, özet kutucukları, sekmeli listeler, göstergeler ve ilgili bağlantılar",
+      "props": {
+        "title": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array"
+        },
+        "filter": {
+          "type": "object"
+        },
+        "alerts": {
+          "type": "array"
+        },
+        "tiles": {
+          "type": "array"
+        },
+        "lists": {
+          "type": "array"
+        },
+        "charts": {
+          "type": "array"
+        },
+        "links": {
+          "type": "array"
+        },
+        "empty": {
+          "type": "object"
+        }
+      }
+    },
+    "parameters": {
+      "partial": "ui::components/parameters",
+      "file": "views/components/parameters.edge",
+      "label": "Parameters",
+      "icon": "ti ti-adjustments",
+      "category": "layout",
+      "slots": [],
+      "description": "Parametre sayfası (D365): solda bölüm listesi, sağda seçili bölümün alanları; her bölüm kendi id'siyle bir slottur",
+      "props": {
+        "sections": {
+          "type": "array"
+        },
+        "errors": {
+          "type": "object"
+        }
+      }
+    },
     "action-pane": {
       "partial": "ui::components/action_pane",
       "file": "views/components/action_pane.edge",
@@ -2420,8 +2478,14 @@
       "category": "layout",
       "builder": true,
       "slots": [],
-      "description": "Sekme satırı + başlıklı düğme grupları (D365 işlem çubuğu); içeriğin üstüne yapışır",
+      "description": "Komut çubuğu (D365): komutlar tek satırda, varsa altında sekmeler; içeriğin üstüne yapışır",
       "props": {
+        "title": {
+          "type": "string"
+        },
+        "filter": {
+          "type": "object"
+        },
         "backUrl": {
           "type": "string"
         },

@@ -1,31 +1,15 @@
-{{-- Genel muhasebe · Çalışma alanı (Modül Kitapçığı accounting, "Ekranlar ve menü") --}}
+{{-- Genel muhasebe · Çalışma alanı --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Genel muhasebe', active: true }], groups: [] })
-  @!component('ui::components/page_header', { title: 'Genel muhasebe', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Çalışma alanı' }] })
-  <div class="ax-ws">
-    <div class="ax-ws__main">
-      <section>
-        <h2 class="ax-ws__title">Özet</h2>
-        @if(tiles.length)
-          <div class="ax-tiles">
-            @each(t in tiles)
-              @!component('ui::components/stat_card', t)
-            @end
-          </div>
-        @end
-        @if(!started)
-          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Muhasebe henüz başlatılmadı', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı ve varsayılan hesap belirleme kuralları yüklenir, fiş girişi başlar.' })
-          @if(canSetup)
-            <div style="margin-top: 12px">
-              @!component('ui::components/button', { text: 'Mali yıl aç', icon: 'ti ti-calendar-event', href: setupUrl })
-            </div>
+  @component('ui::components/workspace', workspace)
+    @slot('top')
+      @if(start)
+        <div class="ax-ws__start">
+          @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Muhasebe henüz başlatılmadı', description: 'İlk mali yıl açılınca Tek Düzen Hesap Planı ve varsayılan hesap belirleme kuralları yüklenir, fiş girişi başlar.' })
+          @if(start.canSetup)
+            @!component('ui::components/button', { text: 'Mali yıl aç', icon: 'ti ti-calendar-event', href: start.href })
           @end
-        @end
-      </section>
-      @!component('ui::components/report_charts', { charts: charts })
-    </div>
-    <aside class="ax-ws__side">
-      @!component('ui::components/link_list', { groups: sideLinks })
-    </aside>
-  </div>
+        </div>
+      @end
+    @end
+  @end
 @end

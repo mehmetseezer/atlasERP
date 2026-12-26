@@ -45,8 +45,12 @@ Uygulama kabuğu (`ui::components/layout`) host'tan menü/oturum verisi bekler; 
 
 ## Sayfa şablonları (D365 düzeni)
 
-Modül ekranları iki kalıptan birine uyar. Liste ve kayıt ekranlarında hızlı arama ve hızlı filtre
+Modül ekranları aşağıdaki kalıplardan birine uyar. Liste ve kayıt ekranlarında hızlı arama ve hızlı filtre
 çubuğu kullanılmaz; liste filtrelemesi tablo kolon başlıklarındaki menüden yapılır.
+
+**Çalışma alanı:** `workspace` bileşeni sayfanın tamamını kurar: ad, süzgeç ve komutlar tek satırda; altında özet
+kutucukları (en çok 6), sekmeli listeler ve göstergeler, sağda ilgili bağlantılar. Verisi `@atlas/sdk` içindeki
+`workspaceList` ve `workspacePeriod` ile hazırlanır. Kutucuğun `href`i `#liste` ise o sekme açılır. Örnek: `addons/purchase`.
 
 **Liste sayfası:** `action_pane` (işlem çubuğu) → `page_header` (başlık, kayıt sayısı) → `list_factbox`
 içinde `data_table`. `list_factbox` seçili satırın bilgilerini sağdaki bilgi bölmesinde gösterir (D365 liste
@@ -56,9 +60,10 @@ kullanılmaz.
 
 **Kayıt sayfası (D365 F&O "Details" düzeni):**
 
-1. `action_pane`: iki satır. Üstte geri, kaydet simgesi, sekmeler, sağda Paylaş ve Yenile (bileşen
-   kendisi ekler); altta başlıklı düğme grupları (Kayıt, Onay, Süreç, Çıktı). Yalnızca sayfanın birincil
-   komutu mavidir. Seyrek komutlar `more` (üç nokta) menüsüne, bir düğmenin seçenekleri `menu`'ye yazılır.
+1. `action_pane`: tek satır. Geri, ince çizgiyle ayrılan komut grupları, sağda Paylaş ve Yenile (bileşen
+   kendisi ekler). Grup adı (`caption`) yalnızca ekran okuyucuya söylenir. Birden çok sekme varsa altta ikinci
+   satırdadır; tek sekme çizilmez. Sayfada `page_header` ya da `record_header` yoksa ad `title` ile verilir.
+   Yalnızca sayfanın birincil komutu mavidir. Seyrek komutlar `more` (üç nokta) menüsüne, bir düğmenin seçenekleri `menu`'ye yazılır.
 2. `record_header`: sade başlık. Kod, ad, durum rozeti ve 1–2 satır meta. Büyük değer kutucukları
    (`figs`) kayıt sayfalarında kullanılmaz. Yeni kayıtta `page_header` kullanılır.
 3. `.ax-workarea`: solda `.ax-workarea__main` içinde FastTab'lar (`accordion` + `ax-form-grid`).
@@ -67,8 +72,11 @@ kullanılmaz.
    bağlı kayıtlar, örnek hesap). Yardım metni için kullanılmaz; açıklama alanın `hint`'ine yazılır.
    Yeni kayıtta ve ayar sayfalarında bölme yoktur.
 
-**Parametre sayfası (ayarlar):** D365 "Parameters" düzeni: `.ax-toc` içinde solda bölüm listesi,
-sağda seçili bölümün alanları. Örnek: `addons/base/resources/views/system/settings.edge`.
+**Parametre sayfası (ayarlar):** D365 "Parameters" düzeni: birden çok bölüm varsa `parameters` bileşeni, solda bölüm
+listesi, sağda seçili bölümün alanları. Tek bölümlü ayar sayfası `accordion` kullanır. Örnek: `addons/stock/resources/views/settings.edge`.
+
+**Rapor sayfası:** `action_pane` → `page_header` → süzgeç (`<form method="GET" class="ax-filterbar">`, beyaz kart) →
+özet kutucukları (`.ax-tiles`) → grafik → tablo.
 
 **Gezinme bölmesi:** Ana sayfa, Sık kullanılanlar, Son kullanılanlar ve Modüller. Modüle tıklanınca
 bölmenin yanında modül menüsü açılır; sayfalar gruplar halinde, gruplar açılır kapanır, yıldızla sık
@@ -128,17 +136,19 @@ olarak yazılıdır, ayrı bir LICENSE dosyası yoktur. Depodaki Aptos fontu ve 
 | `.input`, `select`, `textarea` | `input`, `select`, `textarea`, `datepicker`, `quick_filter` | ortadan açılan odak çizgisi, alan yüksekliği değişmez |
 | `checkbox`, `radio`, `.switch`, `range` | `checkbox`, `radio`, `switch`, `slider` | |
 | `.tabs`, `.type-subtle`, `.vertical` | `tabs` (`variant: 'subtle'`, `vertical`), `action_pane` sekmeleri, `.ax-toc` | |
-| action bar | `command_bar`, `action_pane` | D365 grup başlıkları ve mavi komut simgeleri korunur |
+| action bar | `command_bar`, `action_pane` | komutlar tek satırda, 32 px; mavi komut simgeleri korunur |
 | `dialog`, `[popover]`, `.menu`, tooltip | `modal`, `popover`, `.ax-menu`, `tooltip` | |
 | `details` | `accordion` | |
 | `progress`, `.spinner`, `meter` | `progress_bar`, `spinner`, `meter` | |
-| `table` | `table`, `data_table` | satır yüksekliği ERP yoğunluğunda (36 px) kalır |
-| `.intent-*` | `alert`, `badge` | renkler Atlas durum paletinden |
+| `table` | `table`, `data_table` | satır 34 px (Fluent `small`), başlıklar normal kalınlıkta, seçim yalnızca zeminle; yan bölmede açık olan satır solda marka çizgisi taşır |
+| `.intent-*` | `alert`, `badge` | renkler Fluent 2 durum paletinden |
 | `templates/mainline-overview` kabuğu | `layout`, `topbar`, `sidebar` | D365 gibi üç katman: lacivert üst çubuk (`--ax-hdr-bg`), beyaz kenar menü, `--ax-canvas` (`#fafafa`) sayfa |
 | `.tabs.vertical.type-subtle` (yan menü) | `.ax-nav-item`, `.ax-nav-section` | 32 px satır, saydam gri seçim, solda marka çizgisi |
 | `bg-card border rounded-lg` | `card`, `accordion`, `stat_card`, `table`, `record_header`, `factbox_pane`, `action_pane` | D365 gibi beyaz, gölgeli kart: `--ax-card-shadow` |
 
-Marka rengi, durum renkleri ve satır yoğunluğu Atlas'ındır; `css/atlas/tokens.css` tek kaynaktır.
+Bileşen ölçüleri `@fluentui/react-*` stil dosyalarındandır: alan ve düğme 32 px, kart, düğme, alan ve rozet köşesi 4 px, pencere köşesi 8 px, simge 20 px, yazı boyutları 10, 12, 14, 16, 20, 24, 28. Yalın `<input class="ax-input">` (tablo hücresi, kasa ve atölye ekranı) aynı görünümü alır; kenar menü bu eşlemenin dışındadır.
+
+Nötr griler, durum renkleri ve köşeler Fluent 2 `webLightTheme` ve `webDarkTheme` değerleridir; satır yoğunluğu ve %90 ekran ölçeği Atlas'ındır. `css/atlas/tokens.css` tek kaynaktır.
 
 ## Kitchen sink
 

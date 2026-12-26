@@ -59,7 +59,7 @@
   height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   background: var(--ax-surface);
   box-shadow: var(--ax-card-shadow);
   color: var(--ax-fg-2);
@@ -189,7 +189,7 @@
 }
 .ax-dash__link > .ti {
   color: var(--ax-brand-fg);
-  font-size: 18px;
+  font-size: 20px;
 }
 .ax-dash__link span {
   display: grid;
