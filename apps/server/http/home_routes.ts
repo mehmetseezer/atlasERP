@@ -196,7 +196,7 @@ export function registerHomeRoutes(): void {
 
   router
     .get('/', async (ctx) => {
-      if (!ctx.atlas.principal) return ctx.view.render('pages/home', { signedIn: false, devLogin: atlas.config.devLogin })
+      if (!ctx.atlas.principal) return ctx.view.render('pages/home', { signedIn: false, devLogin: atlas.config.devLogin, passwordReset: ctx.request.qs().password === 'reset' })
       const catalog = await catalogOf(ctx)
       const { items } = await layoutOf(ctx, catalog)
       const queries = sharedQueries()

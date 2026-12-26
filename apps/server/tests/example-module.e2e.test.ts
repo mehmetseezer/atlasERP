@@ -249,7 +249,7 @@ describe('Example modülü uçtan uca', () => {
     // PDF 10.3 Operations: sağlık raporu ve metrikler
     const report = await worker.health.run()
     expect(report.status).toBe('ok')
-    expect(report.checks.map((c) => c.name).sort()).toEqual(['database', 'jobs', 'modules', 'outbox'])
+    expect(report.checks.map((c) => c.name).sort()).toEqual(['backup', 'database', 'jobs', 'modules', 'outbox'])
     const prometheus = worker.metrics.toPrometheus()
     expect(prometheus).toContain('atlas_outbox_events_total{outcome="done"} 1')
     expect(prometheus).toContain('atlas_db_write_queue_depth 0')

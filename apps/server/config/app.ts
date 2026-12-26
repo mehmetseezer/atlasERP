@@ -11,8 +11,8 @@ export const http = defineConfig({
   /** HTML formlarında PUT/PATCH/DELETE için _method alanı. */
   allowMethodSpoofing: true,
   useAsyncLocalStorage: false,
-  /** Yalnızca güvenilen proxy'nin X-Forwarded-* başlıkları okunur. */
-  trustProxy: () => false,
+  /** Yalnızca TRUST_PROXY'deki adreslerden gelen X-Forwarded-* başlıkları okunur; boşsa hiçbiri. Hatalı adres açılışı durdurur. */
+  trustProxy: env.get('TRUST_PROXY')?.trim() || (() => false),
   cookie: {
     domain: '',
     path: '/',
