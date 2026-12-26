@@ -51,7 +51,7 @@
           <td class="ax-num">{{ r.net }}</td>
           <td class="ax-num">{{ r.total }}</td>
           @if(showMargin)
-            <td class="ax-num" style="{{ r.margin && r.margin.negative ? 'color: var(--ax-danger)' : '' }}">{{ r.margin ? r.margin.amount : '–' }}</td>
+            <td class="ax-num" style="{{ r.margin && r.margin.negative ? 'color: var(--ax-danger-fg)' : '' }}">{{ r.margin ? r.margin.amount : '–' }}</td>
             <td class="ax-num">{{ r.margin ? r.margin.percent : '–' }}</td>
           @end
         </tr>

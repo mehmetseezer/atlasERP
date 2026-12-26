@@ -1,14 +1,6 @@
 /** Kalite · Çalışma alanı: bekleyen muayene, karantinadaki mal, açık uygunsuzluk, terminli DÖF işi ve red oranı. */
 import { AuthorizationError } from '@atlas/kernel'
-import {
-  localDate,
-  respond,
-  workspaceList,
-  type HttpRequestContext,
-  type HttpResponse,
-  type WorkspaceList,
-  type WorkspaceTile,
-} from '@atlas/sdk'
+import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   InspectionMachine,
   ListCapaActions,
@@ -26,12 +18,26 @@ import { dmy, qty } from '../outside.ts'
 import { supplierNames } from './supplier-quality.controller.ts'
 // atlas:imports
 
+interface Tile {
+  title: string
+  value: string
+  icon: string
+  href: string
+  color?: string
+}
+/** `late`: son hücre (termin) kırmızı gösterilir */
 interface Row {
   href: string
   cells: string[]
-  /** Son hücre (termin) kırmızı gösterilir */
   late?: boolean
 }
+interface Section {
+  title: string
+  heads: Array<{ text: string; num?: boolean }>
+  rows: Row[]
+  more: { text: string; href: string } | null
+}
+const ROWS = 10
 const DAY = 86_400_000
 const SCORE_DAYS = 90
 const CALIBRATION_DAYS = 30
@@ -56,13 +62,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     ['inspection.read', 'ncr.read', 'capa.read', 'capa-action.read', 'instrument.read', 'inspection.report', 'plan.read'].map((p) => ctx.can(`quality.${p}`))
   )
   const today = localDate(new Date())
-  const tiles: WorkspaceTile[] = []
-  const lists: WorkspaceList[] = []
+  const tiles: Tile[] = []
+  const sections: Section[] = []
   const links: Array<{ label: string; href: string }> = []
-  const add = (id: string, title: string, heads: readonly string[], rows: Row[], more: string, empty: string) =>
-    lists.push(
-      workspaceList(id, title, heads, rows, (r) => ({ href: r.href, cells: r.late ? [...r.cells.slice(0, -1), { text: `${r.cells.at(-1)} gecikti`, badge: 'danger' }] : r.cells }), { more, empty })
-    )
+  const add = (title: string, heads: Section['heads'], rows: Row[], href: string) => {
+    if (rows.length) sections.push({ title, heads, rows: rows.slice(0, ROWS), more: rows.length > ROWS ? { text: `Tümünü gör (${rows.length})`, href } : null })
+  }
   const goodsOf = canInspect || canNcr ? await goodsNames(ctx) : () => ''
   const inspections: readonly InspectionDto[] = canInspect ? await ctx.queries.ask(ListInspections, {}) : []
   const ncrs: readonly NcrDto[] = canNcr ? await ctx.queries.ask(ListNcrs, {}) : []
@@ -71,15 +76,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 
   if (canInspect) {
     const href = `${ctx.url('inspections.index')}?open=1`
-    tiles.push({ title: 'Bekleyen muayene', value: String(waiting.length), icon: 'ti ti-zoom-check', href: '#waiting', ...alarm(waiting.length, 'amber') })
+    tiles.push({ title: 'Bekleyen muayene', value: String(waiting.length), icon: 'ti ti-zoom-check', href, ...alarm(waiting.length, 'amber') })
     links.push({ label: 'Muayeneler', href: ctx.url('inspections.index') })
     add(
-      'waiting',
       'Bekleyen muayeneler',
-      ['Muayene', 'Ürün', 'Lot', '#Miktar', 'Belge', 'Durum'],
+      [{ text: 'Muayene' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Belge' }, { text: 'Durum' }],
       waiting.map((i) => ({ href: ctx.url('inspections.show', { id: i.id }), cells: [i.number, goodsOf(i.variantId), i.lotNo, qty(i.qtyReceived), i.sourceNo, label(InspectionMachine.states, i.status)] })),
-      href,
-      'Bekleyen muayene yok.'
+      href
     )
   }
   if (canInspect || canNcr) {
@@ -88,7 +91,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ...waiting.filter((i) => i.held).map((i) => ({ href: ctx.url('inspections.show', { id: i.id }), cells: [i.number, goodsOf(i.variantId), i.lotNo, qty(i.qtyReceived), 'Muayene bekliyor'] })),
       ...openNcrs.filter((n) => n.held).map((n) => ({ href: ctx.url('ncrs.show', { id: n.id }), cells: [n.number, goodsOf(n.variantId), n.lotNo, qty(n.qty), label(NcrMachine.states, n.status)] })),
     ]
-    add('held', 'Karantinadaki mal', ['Kayıt', 'Ürün', 'Lot', '#Miktar', 'Durum'], held, ctx.url(canNcr ? 'ncrs.index' : 'inspections.index'), 'Karantinada mal yok.')
+    add('Karantinadaki mal', [{ text: 'Kayıt' }, { text: 'Ürün' }, { text: 'Lot' }, { text: 'Miktar', num: true }, { text: 'Durum' }], held, ctx.url(canNcr ? 'ncrs.index' : 'inspections.index'))
   }
   if (canNcr) {
     const href = `${ctx.url('ncrs.index')}?open=1`
@@ -104,20 +107,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const href = `${ctx.url('capa-actions.index')}?open=1`
     const open = (await ctx.queries.ask(ListCapaActions, {})).filter((a) => a.status === 'open').sort((a, b) => a.dueOn.localeCompare(b.dueOn))
     const late = open.filter((a) => a.dueOn < today).length
-    tiles.push({ title: 'Geciken DÖF aksiyonu', value: String(late), icon: 'ti ti-clock-exclamation', href: '#actions', ...alarm(late, 'rose') })
-    add('actions', 'Açık DÖF aksiyonları', ['Aksiyon', 'Termin'], open.map((a) => ({ href: ctx.url('capa-actions.show', { id: a.id }), cells: [a.subject, dmy(a.dueOn)], late: a.dueOn < today })), href, 'Açık DÖF aksiyonu yok.')
+    tiles.push({ title: 'Geciken DÖF aksiyonu', value: String(late), icon: 'ti ti-clock-exclamation', href, ...alarm(late, 'rose') })
+    add('Açık DÖF aksiyonları', [{ text: 'Aksiyon' }, { text: 'Termin' }], open.map((a) => ({ href: ctx.url('capa-actions.show', { id: a.id }), cells: [a.subject, dmy(a.dueOn)], late: a.dueOn < today })), href)
   }
   if (canReport) {
     const href = ctx.url('inspections.suppliers')
     const scores = (await ctx.queries.ask(RunSupplierQuality, { from: shift(today, -SCORE_DAYS), to: today })).filter((s) => s.ppm > 0)
     const nameOf = scores.length ? await supplierNames(ctx) : () => ''
     add(
-      'suppliers',
       `Tedarikçi red oranları (son ${SCORE_DAYS} gün)`,
-      ['Tedarikçi', '#Muayene', '#Red oranı'],
+      [{ text: 'Tedarikçi' }, { text: 'Muayene', num: true }, { text: 'Red oranı', num: true }],
       scores.map((s) => ({ href, cells: [nameOf(s.supplierId), String(s.inspections), `%${s.rejectRate.replace('.', ',')}`] })),
-      href,
-      'Bu dönemde reddedilen mal yok.'
+      href
     )
     links.push({ label: 'Tedarikçi kalitesi', href })
   }
@@ -128,30 +129,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       .filter((i) => i.active && (i.nextDueOn === null || i.nextDueOn <= limit))
       .sort((a, b) => (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? ''))
     add(
-      'calibration',
-      'Kalibrasyonu yaklaşan aletler',
-      ['Ölçüm aleti', 'Kalibrasyon'],
+      'Kalibrasyonu yaklaşan ölçüm aletleri',
+      [{ text: 'Ölçüm aleti' }, { text: 'Kalibrasyon' }],
       due.map((i) => ({ href: ctx.url('instruments.show', { id: i.id }), cells: [`${i.code} · ${i.name}`, dmy(i.nextDueOn) || 'Kalibrasyon kaydı yok'], late: i.nextDueOn !== null && i.nextDueOn < today })),
-      href,
-      `${CALIBRATION_DAYS} gün içinde kalibrasyonu gelen alet yok.`
+      href
     )
     links.push({ label: 'Ölçüm aletleri', href })
   }
   if (canPlan) links.push({ label: 'Kontrol planları', href: ctx.url('plans.index') })
   // atlas:tiles
   return respond.view('quality::workspace', {
-    workspace: {
-      title: 'Kalite',
-      groups: [
-        {
-          caption: 'Kayıt',
-          items: (await ctx.can('quality.ncr.create')) ? [{ text: 'Uygunsuzluk bildir', icon: 'ti ti-alert-octagon', variant: 'primary', href: ctx.url('ncrs.new') }] : [],
-        },
-      ],
-      tiles,
-      lists,
-      charts: (await ctx.can('quality.ncr.report')) ? ctx.url('ncrs.report-summary') : [],
-      links: links.length ? [{ title: 'Kayıtlar', links }] : [],
-    },
+    charts: (await ctx.can('quality.ncr.report')) ? ctx.url('ncrs.report-summary') : '',
+    tiles,
+    sections,
+    create: (await ctx.can('quality.ncr.create')) ? ctx.url('ncrs.new') : '',
+    sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }

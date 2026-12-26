@@ -3,17 +3,19 @@
   @!component('ui::components/action_pane', { tabs: [{ label: 'Satın alma raporları', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'Satın alma raporları', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Raporlar' }], meta: [{ text: period }] })
   @include('purchase::partials/_messages')
-  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px; align-items: end">
     @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
     @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
-    @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    <div>
+      @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    </div>
   </form>
-  <div class="ax-tiles">
-    @!component('ui::components/stat_card', { title: 'Açık eşleştirme farkı', value: String(exceptions.open) })
-    @!component('ui::components/stat_card', { title: 'Kabul / ret edilen fark', value: exceptions.accepted + ' / ' + exceptions.rejected })
-    @!component('ui::components/stat_card', { title: 'Geciken teslimat', value: String(lateCount) })
-    @!component('ui::components/stat_card', { title: 'Talep onayından siparişe ortalama süre', value: requisitionLeadDays })
-  </div>
+  @!component('ui::components/kv_list', { items: [
+    { label: 'Açık eşleştirme farkı', value: String(exceptions.open) },
+    { label: 'Kabul / ret edilen fark', value: exceptions.accepted + ' / ' + exceptions.rejected },
+    { label: 'Geciken teslimat', value: String(lateCount) },
+    { label: 'Talep onayından siparişe ortalama süre', value: requisitionLeadDays }
+  ] })
   <div style="height: 12px"></div>
   @component('ui::components/accordion', { title: 'Satın alma özeti · tedarikçi', open: true })
     @if(bySupplier.length)

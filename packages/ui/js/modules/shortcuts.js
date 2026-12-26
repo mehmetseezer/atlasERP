@@ -17,7 +17,7 @@ export function shortcutFor(event, typing) {
 
 const visible = (el) => (el && el.offsetParent !== null ? el : null)
 const TARGETS = {
-  save: () => document.querySelector('#main-content [data-atlas-save]'),
+  save: () => document.querySelector('#main-content .ax-apane__icon[type="submit"]'),
   new: () => document.querySelector('#main-content .ax-apane__cmds a.ax-btn--primary[href]'),
   search: () => visible(document.querySelector('#main-content .ax-qf input[name="q"]')),
 }

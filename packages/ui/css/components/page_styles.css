@@ -75,12 +75,12 @@
 }
 .ax-st-size-large,
 .ax-st-size-large :is(h2, h3, p, li, td, th, span, b, a) {
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.35;
 }
 .ax-st-size-huge,
 .ax-st-size-huge :is(h2, h3, p, li, td, th, span, b, a) {
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.35;
 }
 .ax-st-weight-normal,

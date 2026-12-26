@@ -5,12 +5,14 @@
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
   @!component('ui::components/page_header', { title: 'Stok yaşlandırma', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Stok yaşlandırma' }], meta: [{ text: day + ' itibarıyla' }, { text: rows.length + ' satır' }] })
-  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
     @if(warehouseId)
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
-    @!component('ui::components/datepicker', { name: 'asOf', label: 'Hangi tarih itibarıyla', value: report.asOf })
-    @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @component('ui::components/field_group', { title: 'Tarih' })
+      @!component('ui::components/datepicker', { name: 'asOf', label: 'Hangi tarih itibarıyla', value: report.asOf })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
   </form>
   @if(rows.length)
     @!component('ui::components/chart', { title: 'Yaş dilimine göre miktar', type: 'stacked-bar', table: { label: 'Ürün', values: report.buckets.map((b) => b + ' gün') } })

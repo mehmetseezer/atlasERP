@@ -60,7 +60,7 @@
             @end
             @component('ui::components/field_group', { title: 'Rol ve sınıflandırma' })
               <div class="ax-field">
-                <span class="ax-field__label">Rol <span aria-hidden="true" style="color: var(--ax-danger)">*</span></span>
+                <span class="ax-field__label">Rol <span aria-hidden="true" style="color: var(--ax-danger-fg)">*</span></span>
                 @each(o in roleOptions)
                   @!component('ui::components/checkbox', { name: 'roles[]', id: 'role-' + o.value, value: o.value, checked: (v.roles || []).includes(o.value), label: o.label, disabled: locked })
                 @end

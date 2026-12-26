@@ -1,9 +1,17 @@
 /** Üretim · Çalışma alanı: bugünkü, geciken ve eksik malzemeli iş emirleri, iş merkezi doluluğu. */
 import { AuthorizationError } from '@atlas/kernel'
-import { respond, stateTone, workspaceList, type HttpRequestContext, type HttpResponse, type WorkspaceTile } from '@atlas/sdk'
+import { respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { CountMrpSuggestions, GetMrpRun, GetProductionOverview, ListWorkOrderLinkChoices, WorkOrderMachine, WorkcenterMachine, type WorkOrderDto } from '../../../contracts/index.ts'
 // atlas:imports
 
+const MAX_ROWS = 10
+interface Tile {
+  title: string
+  value: string
+  icon: string
+  href: string
+  color?: string
+}
 const LINKS = [
   {
     title: 'Planlama',
@@ -30,7 +38,7 @@ async function productNames(ctx: HttpRequestContext): Promise<ReadonlyMap<string
 }
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tiles: WorkspaceTile[] = []
+  const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
   if (await ctx.can('manufacturing.mrp.read')) {
     const [run, counts] = await Promise.all([ctx.queries.ask(GetMrpRun, {}), ctx.queries.ask(CountMrpSuggestions, {})])
@@ -48,55 +56,38 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     )
   )
   const sideLinks = [...groups, { title: 'Kayıtlar', links }].filter((g) => g.links.length)
-  if (!(await ctx.can('manufacturing.work-order.read'))) return respond.view('manufacturing::workspace', { workspace: { title: 'Üretim', tiles, links: sideLinks } })
+  if (!(await ctx.can('manufacturing.work-order.read'))) return respond.view('manufacturing::workspace', { tiles, sections: [], load: [], sideLinks })
 
   const [overview, names] = await Promise.all([ctx.queries.ask(GetProductionOverview, {}), productNames(ctx)])
   const href = ctx.url('work-orders.index')
   const row = (d: WorkOrderDto) => ({
     href: ctx.url('work-orders.show', { id: d.id }),
-    cells: [
-      d.number,
-      names.get(d.variantId) ?? '',
-      `${Number(d.qtyProduced ?? 0).toLocaleString('tr-TR')} / ${Number(d.qtyPlanned).toLocaleString('tr-TR')}`,
-      d.plannedEnd ? d.plannedEnd.split('-').reverse().join('.') : '',
-      { text: WorkOrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status, badge: stateTone(WorkOrderMachine, d.status) },
-    ],
+    number: d.number,
+    product: names.get(d.variantId) ?? '',
+    qty: `${Number(d.qtyProduced ?? 0).toLocaleString('tr-TR')} / ${Number(d.qtyPlanned).toLocaleString('tr-TR')}`,
+    due: d.plannedEnd ? d.plannedEnd.split('-').reverse().join('.') : '',
+    badge: { text: WorkOrderMachine.states.find((s) => s.id === d.status)?.label ?? d.status, variant: stateTone(WorkOrderMachine, d.status) },
   })
-  const heads = ['İş emri', 'Mamul', '#Üretilen / planlanan', 'Termin', 'Durum']
-  const number = (value: string) => Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 1 })
   const { today, late, missing, load } = overview
   return respond.view('manufacturing::workspace', {
-    workspace: {
-      title: 'Üretim',
-      groups: [
-        {
-          caption: 'Kayıt',
-          items: (await ctx.can('manufacturing.work-order.create')) ? [{ text: 'Yeni iş emri', icon: 'ti ti-plus', variant: 'primary', href: ctx.url('work-orders.new') }] : [],
-        },
-      ],
-      tiles: [
-        { title: 'Eksik malzemeli', value: String(missing.length), icon: 'ti ti-package', href: '#missing', ...(missing.length ? { color: 'warning' } : {}) },
-        { title: 'Geciken iş emirleri', value: String(late.length), icon: 'ti ti-clock', href: '#late', ...(late.length ? { color: 'danger' } : {}) },
-        { title: 'Bugünkü iş emirleri', value: String(today.length), icon: 'ti ti-clipboard-check', href: '#today' },
-        ...tiles,
-      ],
-      lists: [
-        workspaceList('missing', 'Eksik malzemeli iş emirleri', heads, missing, row, { more: href, empty: 'Malzemesi eksik iş emri yok.' }),
-        workspaceList('late', 'Geciken iş emirleri', heads, late, row, { more: href, empty: 'Geciken iş emri yok.' }),
-        workspaceList('today', 'Bugünkü iş emirleri', heads, today, row, { more: href, empty: 'Bugün için planlanmış iş emri yok.' }),
-        workspaceList(
-          'load',
-          'İş merkezi doluluğu',
-          ['İş merkezi', 'Durum', '#Bekleyen iş (saat)', '#Bekleyen iş (gün)'],
-          load,
-          (w) => ({
-            cells: [w.name, { text: WorkcenterMachine.states.find((s) => s.id === w.status)?.label ?? w.status, badge: stateTone(WorkcenterMachine, w.status) }, number(w.hours), w.days === null ? '' : number(w.days)],
-          }),
-          { empty: 'Tanımlı iş merkezi yok.' }
-        ),
-      ],
-      charts: (await ctx.can('manufacturing.work-order.report')) ? ctx.url('work-orders.report-summary') : [],
-      links: sideLinks,
-    },
+    charts: (await ctx.can('manufacturing.work-order.report')) ? ctx.url('work-orders.report-summary') : '',
+    tiles: [
+      { title: 'Bugünkü iş emirleri', value: String(today.length), icon: 'ti ti-clipboard-check', href },
+      { title: 'Geciken iş emirleri', value: String(late.length), icon: 'ti ti-clock', href, ...(late.length ? { color: 'danger' } : {}) },
+      { title: 'Eksik malzemeli', value: String(missing.length), icon: 'ti ti-package', href, ...(missing.length ? { color: 'warning' } : {}) },
+      ...tiles,
+    ],
+    sections: [
+      { title: 'Eksik malzemeli iş emirleri', rows: missing.slice(0, MAX_ROWS).map(row) },
+      { title: 'Geciken iş emirleri', rows: late.slice(0, MAX_ROWS).map(row) },
+      { title: 'Bugünkü iş emirleri', rows: today.slice(0, MAX_ROWS).map(row) },
+    ].filter((s) => s.rows.length),
+    load: load.map((w) => ({
+      name: w.name,
+      badge: { text: WorkcenterMachine.states.find((s) => s.id === w.status)?.label ?? w.status, variant: stateTone(WorkcenterMachine, w.status) },
+      hours: Number(w.hours).toLocaleString('tr-TR', { maximumFractionDigits: 1 }),
+      days: w.days === null ? '' : Number(w.days).toLocaleString('tr-TR', { maximumFractionDigits: 1 }),
+    })),
+    sideLinks,
   })
 }

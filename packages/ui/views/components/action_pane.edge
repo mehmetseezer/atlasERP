@@ -1,31 +1,22 @@
 {{--
-  Atlas v4 — İşlem bölmesi (D365 komut çubuğu). Tek kart:
-    1. Komut satırı: geri, varsa sayfa adı (`title`), komutlar; sağ uçta `end` komutları, üç nokta menüsü (`more`),
-       ek bağlantılar, Paylaş ve Yenile.
-    2. Sekme satırı: yalnızca gerçek sekme (birden çok ya da bağlantılı) varsa.
-  Sayfanın adını `page_header` ya da `record_header` yazar; tek ve bağlantısız sekme aynı adı yineleyeceği için çizilmez.
-  Başlığı ayrıca olmayan sayfa (çalışma alanı, yazdırma önizlemesi) adını `title` ile buraya verir.
-  Komut, sekme ve ad yoksa kart da çizilmez: Paylaş ve Yenile, ardından gelen başlık kartının sağ üstünde durur.
+  Atlas v4 — İşlem bölmesi (D365 işlem çubuğu). İki satır:
+    1. Sekme satırı: geri, kaydet simgesi, sekmeler; sağ uçta Paylaş, varsa ek bağlantılar ve Yenile.
+    2. Komut satırı: altında başlığı olan düğme grupları (Kayıt, Onay, Süreç, Çıktı); birincil komut
+       mavidir. Sağ uçta `end` komutları ve üç nokta menüsü (`more`). Komut yoksa çizilmez.
   Ana içeriğin en üstüne yapışır, kenarlara taşar.
   Props:
-    title:   sayfa adı (h1); yalnızca `page_header` kullanılmayan sayfada
-    filter:  { name, label, value, options [{ value, label }] } — sayfa adının yanındaki tek süzgeç; seçilince sayfa yeniden açılır
     backUrl: geri bağlantısı
     tabs:    [{ label, href, active }] — href '#bölüm' ise sayfadaki bölüme gider
-    links:   [{ label?, icon, href?, title? }] — satırın sağ ucu
+    links:   [{ label?, icon, href?, title? }] — sekme satırının sağ ucu
              Paylaş (bağlantıyı kopyalar) ve Yenile kendiliğinden eklenir.
     groups:  [{ caption?, items: [{ text, icon?, href?, variant?, type?, form?, disabled?, attributes?, group?, menu? }] }]
-             caption: grubun ekran okuyucudaki adı; gruplar ekranda ince çizgiyle ayrılır.
-             group: öğeyi o adlı gruba taşır (ör. Süreç eylemleri içindeki 'Çıktı').
+             group: öğeyi o başlıklı gruba taşır (ör. Süreç eylemleri içindeki 'Çıktı').
              menu:  [{ text, icon?, href?, variant?, type?, form?, disabled?, attributes? }] — düğmenin yanında açılır menü
     end:     groups[].items ile aynı (sağ uç komutları)
     more:    menu ile aynı (üç nokta menüsü)
-  Disket simgeli gönderim komutu sayfanın Kaydet'idir (`data-atlas-save`): Ctrl+S ve kaydedilmemiş değişiklik uyarısı onu izler.
+  Kaydet simgesi, disket simgeli gönderim komutundan türetilir; ayrıca verilmez.
 --}}
-@let(title = $props.get('title') || '')
-@let(filter = $props.get('filter'))
-@let(allTabs = $props.get('tabs') || [])
-@let(tabs = allTabs.length > 1 || allTabs.some((t) => t.href) ? allTabs : [])
+@let(tabs = $props.get('tabs') || [])
 @let(links = $props.get('links') || [])
 @let(more = $props.get('more') || [])
 @let(isIcon = (l, name) => String(l.icon || '').split(' ').includes(name))
@@ -39,57 +30,29 @@
 @let(save = groups.flatMap((g) => g.items).find((i) => i.type === 'submit' && i.form && !i.disabled && isIcon(i, 'ti-device-floppy')))
 @let(endItems = [...($props.get('end') || []), ...(more.length ? [{ icon: 'ti ti-dots', title: 'Diğer işlemler', menu: more, menuOnly: true }] : [])])
 @let(sections = endItems.length ? [...groups, { end: true, items: endItems }] : groups)
-@let(itemAttrs = (item) => Object.assign({}, item.title || !item.text ? { title: item.title, 'aria-label': item.title || item.text } : {}, item.attributes || {}, item.form ? { form: item.form } : {}, item === save ? { 'data-atlas-save': true } : {}))
-@let(bare = !title && !tabs.length && !sections.length && !$props.get('backUrl') && !filter)
-<div class="ax-apane{{ bare ? ' ax-apane--bare' : '' }}">
+@let(itemAttrs = (item) => Object.assign({}, item.title || !item.text ? { title: item.title, 'aria-label': item.title || item.text } : {}, item.attributes || {}, item.form ? { form: item.form } : {}))
+<div class="ax-apane">
   <div class="ax-apane__bar">
     @if($props.get('backUrl'))
       <a class="ax-apane__icon" href="{{ $props.get('backUrl') }}" aria-label="Geri dön" title="Geri dön">
         <i class="ti ti-arrow-left" aria-hidden="true"></i>
       </a>
     @end
-    @if(title)
-      <h1 class="ax-apane__title">{{ title }}</h1>
+    @if(save)
+      <button {{ html.attrs({ ...(save.attributes || {}), type: 'submit', form: save.form, class: 'ax-apane__icon', title: save.text, 'aria-label': save.text }) }}>
+        <i class="ti ti-device-floppy" aria-hidden="true"></i>
+      </button>
     @end
-    @if(filter)
-      <form method="GET" class="ax-apane__filter" x-data>
-        @!component('ui::components/select', { name: filter.name, id: 'pane-filter', value: filter.value, options: filter.options, size: 'sm', attributes: { 'aria-label': filter.label, 'x-on:change': '$el.form.requestSubmit()' } })
-      </form>
-    @end
-    @if(sections.length)
-      <div class="ax-apane__cmds" role="toolbar" aria-label="{{ $props.get('label') || 'İşlem bölmesi' }}">
-        @each(section in sections)
-          <div class="ax-apane__group{{ section.end ? ' ax-apane__group--end' : '' }}" role="group" aria-label="{{ section.caption || 'Diğer' }}">
-            <div class="ax-apane__buttons">
-              @each(item in section.items)
-                @if(item.menu && item.menu.length)
-                  <div class="ax-apane__split" x-data="{ open: false }" @keydown.escape="open = false" @click.outside="open = false">
-                    @if(!item.menuOnly)
-                      @!component('ui::components/button', { text: item.text, icon: item.icon, href: item.href, type: item.type || 'button', variant: item.variant === 'primary' || item.variant === 'danger' ? item.variant : 'subtle', disabled: item.disabled, attributes: itemAttrs(item) })
-                    @end
-                    <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon {{ item.menuOnly ? '' : 'ax-apane__chev' }}" aria-haspopup="menu" aria-expanded="false" :aria-expanded="open.toString()"
-                      title="{{ item.menuOnly ? item.title : item.text + ' seçenekleri' }}" aria-label="{{ item.menuOnly ? item.title : item.text + ' seçenekleri' }}" @click="open = !open">
-                      <i class="{{ item.menuOnly ? item.icon : 'ti ti-chevron-down' }}" aria-hidden="true"></i>
-                    </button>
-                    <div class="ax-menu ax-apane__menu" role="menu" x-show="open" x-cloak @click="open = false">
-                      @each(entry in item.menu)
-                        @let(entryAttrs = { ...(entry.attributes || {}), role: 'menuitem', class: 'ax-menu__item' + (entry.variant === 'danger' ? ' ax-menu__item--danger' : '') })
-                        @if(entry.href && !entry.disabled)
-                          <a {{ html.attrs({ ...entryAttrs, href: entry.href }) }}><i class="{{ entry.icon || '' }}" aria-hidden="true"></i><span>{{ entry.text }}</span></a>
-                        @else
-                          <button {{ html.attrs({ ...entryAttrs, type: entry.type || 'button', form: entry.form, disabled: Boolean(entry.disabled) }) }}><i class="{{ entry.icon || '' }}" aria-hidden="true"></i><span>{{ entry.text }}</span></button>
-                        @end
-                      @end
-                    </div>
-                  </div>
-                @else
-                  @!component('ui::components/button', { text: item.text, icon: item.icon, href: item.href, type: item.type || 'button', variant: item.variant === 'primary' || item.variant === 'danger' ? item.variant : 'subtle', disabled: item.disabled, attributes: itemAttrs(item) })
-                @end
-              @end
-            </div>
-          </div>
+    @if(tabs.length)
+      <nav class="ax-apane__tabs" aria-label="Sayfa bölümleri">
+        @each(tab in tabs)
+          @if(tab.href)
+            <a class="ax-apane__tab" href="{{ tab.href }}" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</a>
+          @else
+            <span class="ax-apane__tab" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</span>
+          @end
         @end
-      </div>
+      </nav>
     @end
     @if(save)
       {{-- js/modules/form_guard.js doldurur --}}
@@ -113,15 +76,42 @@
       </a>
     </div>
   </div>
-  @if(tabs.length)
-    <nav class="ax-apane__tabs" aria-label="Sayfa bölümleri">
-      @each(tab in tabs)
-        @if(tab.href)
-          <a class="ax-apane__tab" href="{{ tab.href }}" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</a>
-        @else
-          <span class="ax-apane__tab" {{ tab.active ? html.attrs({ 'aria-current': 'page' }) : '' }}>{{ tab.label }}</span>
-        @end
+  @if(sections.length)
+    <div class="ax-apane__cmds" role="toolbar" aria-label="{{ $props.get('label') || 'İşlem bölmesi' }}">
+      @each(section in sections)
+        <div class="ax-apane__group{{ section.end ? ' ax-apane__group--end' : '' }}" role="group" aria-label="{{ section.caption || 'Diğer' }}">
+          <div class="ax-apane__buttons">
+            @each(item in section.items)
+              @if(item.menu && item.menu.length)
+                <div class="ax-apane__split" x-data="{ open: false }" @keydown.escape="open = false" @click.outside="open = false">
+                  @if(!item.menuOnly)
+                    @!component('ui::components/button', { text: item.text, icon: item.icon, href: item.href, type: item.type || 'button', variant: item.variant === 'primary' || item.variant === 'danger' ? item.variant : 'subtle', disabled: item.disabled, attributes: itemAttrs(item) })
+                  @end
+                  <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon {{ item.menuOnly ? '' : 'ax-apane__chev' }}" aria-haspopup="menu" aria-expanded="false" :aria-expanded="open.toString()"
+                    title="{{ item.menuOnly ? item.title : item.text + ' seçenekleri' }}" aria-label="{{ item.menuOnly ? item.title : item.text + ' seçenekleri' }}" @click="open = !open">
+                    <i class="{{ item.menuOnly ? item.icon : 'ti ti-chevron-down' }}" aria-hidden="true"></i>
+                  </button>
+                  <div class="ax-menu ax-apane__menu" role="menu" x-show="open" x-cloak @click="open = false">
+                    @each(entry in item.menu)
+                      @let(entryAttrs = { ...(entry.attributes || {}), role: 'menuitem', class: 'ax-menu__item' + (entry.variant === 'danger' ? ' ax-menu__item--danger' : '') })
+                      @if(entry.href && !entry.disabled)
+                        <a {{ html.attrs({ ...entryAttrs, href: entry.href }) }}><i class="{{ entry.icon || '' }}" aria-hidden="true"></i><span>{{ entry.text }}</span></a>
+                      @else
+                        <button {{ html.attrs({ ...entryAttrs, type: entry.type || 'button', form: entry.form, disabled: Boolean(entry.disabled) }) }}><i class="{{ entry.icon || '' }}" aria-hidden="true"></i><span>{{ entry.text }}</span></button>
+                      @end
+                    @end
+                  </div>
+                </div>
+              @else
+                @!component('ui::components/button', { text: item.text, icon: item.icon, href: item.href, type: item.type || 'button', variant: item.variant === 'primary' || item.variant === 'danger' ? item.variant : 'subtle', disabled: item.disabled, attributes: itemAttrs(item) })
+              @end
+            @end
+          </div>
+          @if(section.caption)
+            <div class="ax-apane__caption" aria-hidden="true">{{ section.caption }}</div>
+          @end
+        </div>
       @end
-    </nav>
+    </div>
   @end
 </div>

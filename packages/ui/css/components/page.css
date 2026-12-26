@@ -52,7 +52,7 @@
   overflow: auto;
   padding: 12px;
   border: 1px solid var(--ax-border);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--ax-surface);
 }
 .ax-designer__palette {

@@ -195,21 +195,24 @@ export function registerRoutes(http: HttpRegistry): void {
 }
 
 export function workspaceController(c: ModuleContext): string {
-  return `/** ${c.name} · Çalışma alanı: kutucuklar, sekmeli listeler ve bağlantılar. Üreten: atlas module:new */
-import { respond, type HttpRequestContext, type HttpResponse, type WorkspaceTile } from '@atlas/sdk'
+  return `/** ${c.name} · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 // atlas:imports
 
+interface Tile {
+  title: string
+  value: string
+  icon: string
+  href: string
+}
+
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tiles: WorkspaceTile[] = []
+  const tiles: Tile[] = []
   const links: Array<{ label: string; href: string }> = []
   // atlas:tiles
   return respond.view(${q(`${c.id}::workspace`)}, {
-    workspace: {
-      title: ${q(c.name)},
-      tiles,
-      links: links.length ? [{ title: 'Kayıtlar', links }] : [],
-      empty: { title: 'Henüz kayıt türü yok', description: 'atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.' },
-    },
+    tiles,
+    sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }
 `
@@ -218,7 +221,27 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 export function workspaceView(c: ModuleContext): string {
   return `{{-- ${c.name} · Çalışma alanı (üreten: atlas module:new) --}}
 @component('ui::components/layout')
-  @!component('ui::components/workspace', workspace)
+  @!component('ui::components/action_pane', { tabs: [{ label: ${q(c.name)}, active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: ${q(c.name)}, breadcrumbs: [{ label: ${q(c.name)} }, { label: 'Çalışma alanı' }] })
+  <div class="ax-ws">
+    <div class="ax-ws__main">
+      <section>
+        <h2 class="ax-ws__title">Özet</h2>
+        @if(tiles.length)
+          <div class="ax-tiles">
+            @each(t in tiles)
+              @!component('ui::components/stat_card', t)
+            @end
+          </div>
+        @else
+          @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Henüz kayıt türü yok', description: 'atlas make:entity ile bu modüle ilk kayıt türünü ekleyin.' })
+        @end
+      </section>
+    </div>
+    <aside class="ax-ws__side">
+      @!component('ui::components/link_list', { groups: sideLinks })
+    </aside>
+  </div>
 @end
 `
 }

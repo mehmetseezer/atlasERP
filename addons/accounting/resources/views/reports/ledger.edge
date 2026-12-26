@@ -17,7 +17,7 @@
   </form>
   @if(report && report.sections.length)
     @each(s in report.sections)
-      <h2 style="margin: 20px 0 8px; font-size: 16px"><a href="{{ s.statement }}"><span class="ax-mono">{{ s.code }}</span> {{ s.name }}</a></h2>
+      <h2 style="margin: 20px 0 8px; font-size: 15px"><a href="{{ s.statement }}"><span class="ax-mono">{{ s.code }}</span> {{ s.name }}</a></h2>
       @include('accounting::reports/_section')
     @end
     <p class="ax-muted" style="margin: 12px 0 0">B: borç bakiyesi, A: alacak bakiyesi.</p>

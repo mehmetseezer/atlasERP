@@ -11,10 +11,12 @@
   @end
   @!component('ui::components/page_header', { title: 'Tedarikçi değerlendirme', breadcrumbs: [{ label: 'Satın alma' }, { label: 'Raporlar' }, { label: 'Tedarikçi değerlendirme' }], meta: [{ text: rows.length + ' tedarikçi' }] })
   @include('purchase::partials/_messages')
-  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px; align-items: end">
     @!component('ui::components/input', { name: 'from', label: 'Başlangıç dönemi (YYYY-AA)', value: from, attributes: { placeholder: 'Son 12 ay' } })
     @!component('ui::components/input', { name: 'to', label: 'Bitiş dönemi (YYYY-AA)', value: to, attributes: { placeholder: 'Bu ay' } })
-    @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    <div>
+      @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', type: 'submit' })
+    </div>
   </form>
   <p class="ax-muted" style="margin: 0 0 8px">Zamanında teslim: beklenen tarihi olan kabullerden zamanında gelenler. İade: iade edilen / kabul edilen miktar. Kalite red: kalite modülünden gelir. Fiyat sapması: fatura birim fiyatının sipariş fiyatından ortalama farkı.</p>
   @if(rows.length)

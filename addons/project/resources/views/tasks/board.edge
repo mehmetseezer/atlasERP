@@ -5,11 +5,13 @@
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni görev', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]
   })
   @!component('ui::components/page_header', { title: 'Görev panosu', breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler' }, { label: 'Görev panosu' }], meta: [{ text: count + ' kayıt' }] })
-  <form method="GET" action="{{ links.board }}" x-data class="ax-filterbar">
+  <form method="GET" action="{{ links.board }}" x-data style="display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px">
     @if(mine)
       <input type="hidden" name="mine" value="1" />
     @end
-    @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: projectId, placeholder: 'Bütün projeler', options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
+    <div style="width: 320px; max-width: 100%">
+      @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: projectId, placeholder: 'Bütün projeler', options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
+    </div>
     <noscript>
       @!component('ui::components/button', { text: 'Süz', type: 'submit' })
     </noscript>
