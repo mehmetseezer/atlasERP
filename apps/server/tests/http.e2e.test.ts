@@ -246,6 +246,8 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     // Kaydın ve listenin kendi iznini denetler (record-panel ve list-views.e2e.test.ts)
     platformSignedIn.push('records.info', 'records.activity', 'records.comment', 'records.follow', 'records.files', 'records.attach', 'records.download', 'records.hide', 'records.messages', 'records.message-file', 'records.write', 'records.resend', 'records.message-file')
     platformSignedIn.push('views.save', 'views.delete')
+    // Kullanıcının kendi tanıtım turu kaydı (tours.e2e.test.ts)
+    platformSignedIn.push('tours.seen', 'tours.auto')
     // Kişisel ana sayfa (home.e2e.test.ts)
     platformSignedIn.push('home.edit', 'home.widget', 'home.save', 'home.reset')
     // Oturumsuz 404 verir (module-builder-pages.e2e.test.ts)
