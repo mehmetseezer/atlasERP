@@ -1,0 +1,34 @@
+{{-- Cariler · İşlemler · KVKK ve ticari ileti izinlerinin durumu --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'KVKK ve ileti izinleri', active: true }], groups: active ? [{ caption: 'Görünüm', items: [{ text: 'Tüm cariler', icon: 'ti ti-filter-off', href: links.all }] }] : [] })
+  @!component('ui::components/page_header', { title: 'KVKK ve ileti izinleri', breadcrumbs: [{ label: 'Cariler' }, { label: 'KVKK ve ileti izinleri' }], meta: [{ text: grid.total + ' cari' }, ...(active ? [{ icon: 'ti ti-filter', text: active }] : [])] })
+  <p class="ax-muted" style="margin: 0 0 12px">
+    @each(f in filters)
+      <span style="margin-right: 18px; white-space: nowrap">{{ f.label }}: <a href="{{ f.links[0].href }}">{{ f.links[0].label }}</a> · <a href="{{ f.links[1].href }}">{{ f.links[1].label }}</a></span>
+    @end
+  </p>
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">Unvan</th>
+        @each(l in labels)
+          <th scope="col">{{ l }}</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}#consents">{{ r.code }}</a></td>
+          <td>{{ r.name }}</td>
+          @each(b in r.badges)
+            <td>
+              @!component('ui::components/badge', b)
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-shield-check', title: active ? 'Bu seçimde cari yok' : 'Henüz cari yok', description: 'İzinler cari kartının "KVKK ve ileti izinleri" bölümünden kaydedilir.' })
+  @end
+@end

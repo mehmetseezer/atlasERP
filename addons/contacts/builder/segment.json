@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "segment",
+  "plural": "segments",
+  "label": "Segment",
+  "pluralLabel": "Segmentler",
+  "icon": "ti ti-chart-pie",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "label": "Açıklama",
+      "help": "Hangi carilerin bu segmente girdiğini yazın."
+    }
+  ],
+  "unique": [
+    {
+      "fields": [
+        "name"
+      ]
+    }
+  ]
+}

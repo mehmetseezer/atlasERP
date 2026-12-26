@@ -45,6 +45,18 @@
       {
         "name": "contacts_merge_log",
         "scope": "company"
+      },
+      {
+        "name": "contacts_segments",
+        "scope": "company"
+      },
+      {
+        "name": "contacts_partner_segments",
+        "scope": "company"
+      },
+      {
+        "name": "contacts_consents",
+        "scope": "company"
       }
     ]
   },

@@ -30,9 +30,9 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         id: 'contacts.periodic',
         label: 'İşlemler',
         icon: 'ti ti-arrows-exchange',
-        route: 'partners.import',
-        permission: 'contacts.partner.import',
+        route: 'consents.index',
         children: [
+          { id: 'contacts.consents', label: 'KVKK ve ileti izinleri', icon: 'ti ti-shield-check', route: 'consents.index' },
           {
             id: 'contacts.import',
             label: 'Carileri içe aktar',
@@ -49,6 +49,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'partner-groups.index',
         children: [
           { id: 'contacts.groups', label: 'Cari grupları', icon: 'ti ti-folders', route: 'partner-groups.index' },
+          { id: 'contacts.segments', label: 'Segmentler', icon: 'ti ti-chart-pie', route: 'segments.index' },
           {
             id: 'contacts.settings',
             label: 'Cari ayarları',

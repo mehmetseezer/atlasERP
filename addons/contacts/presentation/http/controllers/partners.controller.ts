@@ -3,6 +3,8 @@
  */
 import { AuthorizationError } from '@atlas/kernel'
 import {
+  bulkMessage,
+  localDate,
   pageGrid,
   pageRequest,
   respond,
@@ -17,6 +19,8 @@ import {
   GetPartner,
   GetPartnerCustomFields,
   GetPartnerLookups,
+  ListPartnerConsents,
+  ListSegments,
   ListPartnerGroups,
   UpdatePartner,
   PartnerPanel,
@@ -26,6 +30,8 @@ import {
   type PartnerKindDto,
   type PartnerRoleDto,
 } from '../../../contracts/index.ts'
+import { partnerListState, CLEAR } from './bulk.controller.ts'
+import { CHANNEL_LABELS, CONSENT_LABELS, CONSENT_TYPES, consentBadge } from '../consent-labels.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 export const KIND_LABELS: Record<PartnerKindDto, string> = { company: 'Tüzel kişi', person: 'Gerçek kişi' }
@@ -62,6 +68,8 @@ const saved = (ctx: HttpRequestContext) =>
           ? { saved: 'Cari silindi.' }
           : ctx.query.saved === 'risk'
             ? { saved: 'Risk bilgisi kaydedildi.' }
+            : ctx.query.saved === 'consent'
+              ? { saved: 'İzin kaydı eklendi.' }
             : ctx.query.saved === 'merged'
               ? { saved: 'Kartlar birleştirildi; birleşen kart pasife alındı.' }
               : ctx.query.saved === 'anonymized'
@@ -86,15 +94,22 @@ const FIELDS = [
 
 async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
+  const segmentId = str(ctx.query.segment)
+  const groupId = str(ctx.query.group)
   const grid = pageRequest(ctx.query, FIELDS)
-  const [page, groups, cities, canCreate, canExport, canImport] = await Promise.all([
-    ctx.queries.ask(PagePartners, { ...(role ? { role } : {}), ...(includeInactive ? { includeInactive } : {}), grid }),
+  const [page, groups, cities, canCreate, canExport, canImport, segments, canUpdate] = await Promise.all([
+    ctx.queries.ask(PagePartners, { ...(role ? { role } : {}), ...(includeInactive ? { includeInactive } : {}), ...(segmentId ? { segmentId } : {}), ...(groupId ? { groupId } : {}), grid }),
     ctx.queries.ask(ListPartnerGroups, {}),
     ctx.queries.ask(GetPartnerLookups, { sets: ['cities'] }),
     ctx.can('contacts.partner.create'),
     ctx.can('contacts.partner.export'),
     ctx.can('contacts.partner.import'),
+    ctx.queries.ask(ListSegments, {}),
+    ctx.can('contacts.partner.update'),
   ])
+  // Seçenekler yalnızca toplu güncelleme penceresinde gerekir.
+  const lk = canUpdate ? await ctx.queries.ask(GetPartnerLookups, { sets: ['users', 'paymentTerms'] }) : undefined
+  const clearable = (options: Array<{ value: string; label: string }>, clear: string) => [{ value: CLEAR, label: clear }, ...options]
   const meta = LIST_TITLES[role ?? 'all']!
   const groupName = new Map(groups.map((g) => [g.id, g.name]))
   const cityName = new Map(cities.cities.map((c) => [c.code, c.name]))
@@ -114,6 +129,19 @@ async function partnerList(ctx: HttpRequestContext, role?: PartnerRoleDto): Prom
     riskLabels: RISK_LABELS,
     riskBadges: RISK_BADGES,
     kindLabels: KIND_LABELS,
+    filterName: [groupName.get(groupId), segments.find((s) => s.id === segmentId)?.name].filter(Boolean).join(' · '),
+    message: bulkMessage(ctx.query),
+    bulk: lk && {
+      id: 'update',
+      modal: 'bulk_update',
+      text: 'Toplu güncelle',
+      href: ctx.url('partners.bulk'),
+      back: partnerListState(ctx.query, role),
+      groups: clearable(groups.map((g) => ({ value: g.id, label: g.name })), 'Grubu kaldır'),
+      users: clearable(lk.users.map((u) => ({ value: u.id, label: u.name })), 'Temsilciyi kaldır'),
+      terms: clearable(lk.paymentTerms.map((t) => ({ value: t.id, label: t.name })), 'Koşulu kaldır'),
+      segments: segments.map((s) => ({ value: s.id, label: s.name })),
+    },
     canCreate,
     canExport,
     canImport,
@@ -135,11 +163,12 @@ export const prospects = (ctx: HttpRequestContext) => partnerList(ctx, 'prospect
 // --- Cari kartı --------------------------------------------------------------------------
 
 async function lookups(ctx: HttpRequestContext) {
-  const [lk, groups] = await Promise.all([
+  const [lk, groups, segments] = await Promise.all([
     ctx.queries.ask(GetPartnerLookups, {
       sets: ['countries', 'taxOffices', 'currencies', 'paymentTerms', 'incoterms', 'users'],
     }),
     ctx.queries.ask(ListPartnerGroups, {}),
+    ctx.queries.ask(ListSegments, {}),
   ])
   const { countries, taxOffices, currencies, paymentTerms: terms, incoterms, users } = lk
   return {
@@ -149,6 +178,7 @@ async function lookups(ctx: HttpRequestContext) {
     termOptions: terms.map((t) => ({ value: t.id, label: t.name, sublabel: t.summary })),
     incotermOptions: incoterms.map((i) => ({ value: i.code, label: `${i.code} · ${i.name}` })),
     groupOptions: groups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
+    segmentOptions: segments.map((s) => ({ value: s.id, label: s.name })),
     userOptions: users.map((u) => ({ value: u.id, label: u.name })),
     names: {
       user: new Map(users.map((u) => [u.id, u.name])),
@@ -202,6 +232,7 @@ const formValues = (ctx: HttpRequestContext): Values => ({
   foreignTaxId: str(ctx.body.foreignTaxId),
   roles: list(ctx.body.roles),
   groupId: str(ctx.body.groupId),
+  segmentIds: list(ctx.body.segmentIds),
   salesRepUserId: str(ctx.body.salesRepUserId),
   currencyCode: str(ctx.body.currencyCode),
   paymentTermCustomerId: str(ctx.body.paymentTermCustomerId),
@@ -259,6 +290,7 @@ function toInput(v: Values): PartnerInput {
     ...text('taxOfficeId'),
     ...text('foreignTaxId'),
     ...text('groupId'),
+    segmentIds: (v.segmentIds as string[]) ?? [],
     ...text('salesRepUserId'),
     ...text('currencyCode'),
     ...text('paymentTermCustomerId'),
@@ -284,7 +316,7 @@ export function formatAmount(value: string): string {
 export async function partnerForm(
   ctx: HttpRequestContext,
   data: { partner?: PartnerDetailDto; values: Values },
-  extra: { failure?: FormFailure; saved?: string; creditFailure?: FormFailure; creditValues?: Values },
+  extra: { failure?: FormFailure; saved?: string; creditFailure?: FormFailure; creditValues?: Values; consentFailure?: FormFailure; consentValues?: Values },
   status?: number
 ): Promise<HttpResponse> {
   const partner = data.partner
@@ -309,6 +341,7 @@ export async function partnerForm(
   const invoice = partner?.addresses.find((a) => a.type === 'invoice' && a.isDefault)
   const primary = partner?.people.find((p) => p.isPrimary)
   const existing = extra.failure?.existingPartnerId
+  const consents = partner ? await ctx.queries.ask(ListPartnerConsents, { partnerId: partner.id }) : []
   const panels = partner ? await ctx.panels(PartnerPanel, { partnerId: partner.id }) : []
   return respond.view(
     'contacts::partners/form',
@@ -339,6 +372,27 @@ export async function partnerForm(
         values: (data.values.custom as Record<string, unknown> | undefined) ?? custom.values,
         errors: customErrors,
       },
+      consents: {
+        // Özet carinin kendi izinleridir; kişilerin izinleri tabloda.
+        summary: CONSENT_TYPES.map((t) => {
+          const own = consents.find((c) => c.current && !c.personId && c.type === t)
+          return { label: CONSENT_LABELS[t], value: consentBadge(t, own ? own.granted : null).text }
+        }),
+        rows: consents.map((c) => ({
+          ...c,
+          typeText: CONSENT_LABELS[c.type],
+          badge: consentBadge(c.type, c.granted),
+          who: c.personId ? c.personName : 'Carinin kendisi',
+          dateText: c.grantedAt.split('-').reverse().join('.'),
+          channelText: CHANNEL_LABELS[c.channel],
+          documentHref: c.documentName ? ctx.url('consents.document', { id: c.id }) : '',
+        })),
+        values: extra.consentValues ?? { type: 'disclosure', granted: 'true', grantedAt: localDate(new Date()), channel: 'form', personId: '', note: '' },
+        typeOptions: CONSENT_TYPES.map((value) => ({ value, label: CONSENT_LABELS[value] })),
+        channelOptions: Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label })),
+        personOptions: (partner?.people ?? []).map((x) => ({ value: x.id, label: x.name })),
+        open: Boolean(extra.consentFailure) || ctx.query.saved === 'consent',
+      },
       riskOptions: Object.entries(RISK_LABELS).map(([value, label]) => ({ value, label })),
       creditValues: extra.creditValues ?? {
         creditLimit: partner?.creditLimit ?? '',
@@ -358,6 +412,7 @@ export async function partnerForm(
             taxId: partner.taxNumber || partner.nationalId || partner.foreignTaxId || '–',
             taxOffice: partner.taxOfficeId ? (l.names.taxOffice.get(partner.taxOfficeId) ?? '') : '',
             country: l.names.country.get(partner.countryCode) ?? partner.countryCode,
+            segments: l.segmentOptions.filter((s) => partner.segmentIds.includes(s.value)).map((s) => s.label).join(', '),
             group: partner.groupId ? (l.names.group.get(partner.groupId) ?? '') : '',
             salesRep: partner.salesRepUserId ? (l.names.user.get(partner.salesRepUserId) ?? '') : '',
             creditLimit: partner.creditLimit
@@ -381,6 +436,7 @@ export async function partnerForm(
         merge: partner ? ctx.url('partners.merge', { id }) : '',
         anonymize: partner ? ctx.url('partners.anonymize', { id }) : '',
         mergedInto: partner?.mergedIntoId ? ctx.url('partners.show', { id: partner.mergedIntoId }) : '',
+        consents: partner ? ctx.url('partners.consents', { id }) : '',
         risk: partner ? ctx.url('partners.risk', { id }) : '',
         addresses: childLinks('addresses'),
         people: childLinks('people'),

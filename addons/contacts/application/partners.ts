@@ -168,6 +168,7 @@ export function toSummary(r: PartnerRow, cityCode: string): PartnerSummaryDto {
     salesRepUserId: r.sales_rep_user_id,
     riskStatus: r.risk_status as PartnerSummaryDto['riskStatus'],
     isActive: r.is_active === 1,
+    version: r.version,
     createdAt: r.created_at,
   }
 }
@@ -234,6 +235,7 @@ export function readPartner(r: InputReader): PartnerInput {
   if (roles.length === 0) r.issues.push({ path: 'roles', message: 'en az bir rol seçin' })
   const isActive = r.bool('isActive')
   const isDesignatedBuyer = r.bool('isDesignatedBuyer')
+  const segmentIds = r.has('segmentIds') ? r.list('segmentIds', { pattern: ID, max: 50 }) : undefined
   return {
     ...opt('code', code),
     kind: kind as PartnerKind,
@@ -246,6 +248,7 @@ export function readPartner(r: InputReader): PartnerInput {
     ...opt('foreignTaxId', r.text('foreignTaxId', { max: 30 })),
     roles,
     ...opt('groupId', r.text('groupId', { pattern: ID })),
+    ...(segmentIds ? { segmentIds } : {}),
     ...opt('salesRepUserId', r.text('salesRepUserId', { pattern: ID })),
     ...opt('currencyCode', r.text('currencyCode', { pattern: CURRENCY })),
     ...opt('paymentTermCustomerId', r.text('paymentTermCustomerId', { pattern: ID })),
@@ -463,6 +466,31 @@ const FIELD_NAMES: Record<string, string> = {
   code: 'code',
 }
 
+/** Carinin segmentlerini verilen listeye eşitler; değişiklik yoksa undefined. */
+export async function setPartnerSegments(
+  deps: ContactsDeps,
+  ctx: HandlerContext,
+  partnerId: string,
+  ids: readonly string[]
+): Promise<{ before: string; after: string } | undefined> {
+  const [all, own] = await Promise.all([
+    deps.t.segments.find({}, { orderBy: [['name', 'asc']] }),
+    deps.t.partnerSegments.find({ partner_id: partnerId }),
+  ])
+  const want = new Set(ids)
+  if ([...want].some((id) => !all.some((s) => s.id === id)))
+    throw new ValidationError('Geçersiz girdi', [{ path: 'segmentIds', message: 'listede yok' }])
+  const has = new Set(own.map((o) => o.segment_id))
+  const text = (set: ReadonlySet<string>) => all.filter((s) => set.has(s.id)).map((s) => s.name).join(', ')
+  const added = [...want].filter((id) => !has.has(id))
+  const dropped = own.filter((o) => !want.has(o.segment_id))
+  if (!added.length && !dropped.length) return undefined
+  for (const o of dropped) await deps.t.partnerSegments.delete({ id: o.id })
+  for (const segment_id of added)
+    await deps.t.partnerSegments.insert({ id: ctx.newId(), company_id: ctx.companyId!, partner_id: partnerId, segment_id })
+  return { before: text(has), after: text(want) }
+}
+
 export function changedFields(before: PartnerRow, patch: Record<string, unknown>) {
   const names = new Set<string>()
   const diff: Record<string, { before: unknown; after: unknown }> = {}
@@ -530,7 +558,7 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
   }
 
   const page: QueryHandlerRegistration<
-    { role?: PartnerRoleDto; includeInactive?: boolean; grid: PageRequest },
+    { role?: PartnerRoleDto; includeInactive?: boolean; segmentId?: string; groupId?: string; salesRepUserId?: string; grid: PageRequest },
     PageResult<PartnerSummaryDto>
   > = {
     query: PagePartners,
@@ -540,16 +568,26 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
       const role = r.text('role')
       if (role && !PARTNER_ROLES.includes(role as PartnerRoleDto)) r.issues.push({ path: 'role', message: 'geçersiz' })
       const includeInactive = r.bool('includeInactive')
+      const only = {
+        ...opt('segmentId', r.text('segmentId', { pattern: ID })),
+        ...opt('groupId', r.text('groupId', { pattern: ID })),
+        ...opt('salesRepUserId', r.text('salesRepUserId', { pattern: ID })),
+      }
       const grid = readPageRequest(r)
       r.done()
-      return { ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}), grid }
+      return { ...only, ...opt('role', role as PartnerRoleDto), ...(includeInactive ? { includeInactive } : {}), grid }
     },
-    async handle({ role, includeInactive, grid }, ctx) {
+    async handle({ role, includeInactive, segmentId, groupId, salesRepUserId, grid }, ctx) {
+      const inSegment = segmentId ? (await deps.t.partnerSegments.find({ segment_id: segmentId })).map((s) => s.partner_id) : undefined
       const found = await tablePage(
         deps.t.partners,
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(PARTNER_RESOURCE) } }] },
-          where: { ...(includeInactive ? {} : { is_active: 1 }), ...(role ? { [ROLE_COLUMN[role]]: 1 } : {}) },
+          where: { ...(includeInactive ? {} : { is_active: 1 }), ...(role ? { [ROLE_COLUMN[role]]: 1 } : {}),
+            ...(inSegment ? { id: { in: inSegment } } : {}),
+            ...(groupId ? { group_id: groupId } : {}),
+            ...(salesRepUserId ? { sales_rep_user_id: salesRepUserId } : {}),
+          },
           anyOf: [await partnerRule(ctx)],
           orderBy: [['name', 'asc', 'text']],
         },
@@ -638,14 +676,16 @@ export function contactsQueryHandlers(deps: ContactsDeps) {
     access: READ,
     async handle(input, ctx) {
       const row = await loadPartner(deps, ctx, String(input?.id ?? ''))
-      const [addresses, people, banks] = await Promise.all([
+      const [addresses, people, banks, segments] = await Promise.all([
         deps.t.addresses.find({ partner_id: row.id }),
         deps.t.people.find({ partner_id: row.id }, { orderBy: [['created_at', 'asc']] }),
         deps.t.bankAccounts.find({ partner_id: row.id }, { orderBy: [['created_at', 'asc']] }),
+        deps.t.partnerSegments.find({ partner_id: row.id }),
       ])
       const partner = toPartner(row)
       return {
         ...partner,
+        segmentIds: segments.map((s) => s.segment_id),
         addresses: sortAddresses(addresses).map(toAddress),
         people: [...people].sort((a, b) => b.is_primary - a.is_primary).map(toPerson),
         bankAccounts: [...banks].sort((a, b) => b.is_default - a.is_default).map(toBankAccount),
@@ -868,6 +908,7 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
         updated_at: now,
       }
       await deps.t.partners.insert(row)
+      if (input.segmentIds) await setPartnerSegments(deps, ctx, row.id, input.segmentIds)
       if (input.custom) await ctx.customFields.set(PARTNER_RESOURCE, row.id, input.custom, { complete: true })
       ctx.audit.resource('contacts.partner', row.id)
       await notifyDuplicates(deps, ctx, row, settings)
@@ -917,6 +958,11 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
           diff[`custom.${code}`] = { before: was[code] ?? null, after: now[code] ?? null }
           changed.push(`custom.${code}`)
         }
+      }
+      const segments = input.segmentIds ? await setPartnerSegments(deps, ctx, before.id, input.segmentIds) : undefined
+      if (segments) {
+        diff.segments = segments
+        changed.push('segmentIds')
       }
       ctx.audit.resource('contacts.partner', before.id, diff)
       if (changed.length > 0)
@@ -1251,6 +1297,9 @@ export function contactsCommandHandlers(deps: ContactsDeps) {
       await deps.t.addresses.delete({ partner_id: row.id })
       await deps.t.people.delete({ partner_id: row.id })
       await deps.t.bankAccounts.delete({ partner_id: row.id })
+      await deps.t.partnerSegments.delete({ partner_id: row.id })
+      for (const c of await deps.t.consents.find({ partner_id: row.id })) if (c.document_file_id) await ctx.files.hide(c.document_file_id)
+      await deps.t.consents.delete({ partner_id: row.id })
       await ctx.customFields.remove(PARTNER_RESOURCE, row.id)
       await deps.t.partners.delete({ id: row.id })
       ctx.audit.resource('contacts.partner', row.id, {

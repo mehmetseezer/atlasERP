@@ -1,0 +1,10 @@
+{{-- Cariler · Toplu güncellemede yapılamayanlar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.index, tabs: [{ label: 'Toplu güncelleme', active: true }] })
+  @!component('ui::components/page_header', { title: 'Toplu güncelleme', breadcrumbs: [{ label: 'Cariler' }, { label: 'Liste', url: links.index }, { label: 'Toplu güncelleme' }] })
+  @if(message)
+    @!component('ui::components/alert', { variant: 'danger', message: message, layout: 'singleline' })
+  @else
+    @!component('ui::components/bulk_result', { done: done, failed: failed })
+  @end
+@end
