@@ -3,7 +3,7 @@
  * için migration, sözleşmeler, komut ve sorgu işleyicileri, controller, liste/kayıt/silme ekranları
  * ve birim testi. Kalıp contacts "Cari grupları" ve sales "Kayıp nedenleri" ekranlarıdır.
  */
-import { sumDecimals } from '@atlas/sdk'
+import { sumDecimals, type TextFormat } from '@atlas/sdk'
 import {
   dtoType,
   indexColumn,
@@ -21,9 +21,10 @@ import {
   resetOf,
   rowType,
   sqlColumn,
-  titleField,
+  textFormat,
   type Field,
 } from '../../src/fields.ts'
+import { listedFields, titleOf } from '../../src/design.ts'
 import type { LineTotal } from '../../src/lines.ts'
 import { lowerFirst, q } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
@@ -90,6 +91,7 @@ import {
   linkHint,
   linkMembers,
   linkTypes,
+  measureImports,
   measureMembers,
   measureValues,
   moveCommand,
@@ -130,6 +132,22 @@ const statusType = (c: EntityContext) => `${c.pascal}Status`
 /** `partial`: boş değer birden çok kayıtta olabilir (isteğe bağlı kod, sonradan eklenen kod ve numara). */
 const uniqueIndex = (c: EntityContext, f: Field, partial: boolean) =>
   `CREATE UNIQUE INDEX ${c.table}_${f.column}_uq ON ${c.table} (company_id, ${f.column})${partial ? ` WHERE ${f.column} <> ''` : ''};`
+
+/** Birlikte benzersiz alanlar; boş değer kurala girmez (NULL'lar zaten ayrı sayılır). */
+const setName = (c: EntityContext, set: readonly Field[]) => `${c.table}_${set.map((f) => f.column).join('_')}_uq`
+const setIndex = (c: EntityContext, set: readonly Field[]) => {
+  const filled = set.filter(isTextual).map((f) => `${f.column} <> ''`)
+  return `CREATE UNIQUE INDEX ${setName(c, set)} ON ${c.table} (company_id, ${set.map((f) => f.column).join(', ')})${filled.length ? ` WHERE ${filled.join(' AND ')}` : ''};`
+}
+/** Var olan tabloda değişen benzersizlik kuralları. Tekrar eden kayıt varsa güncelleme durur, veri değişmez. */
+export const alterUniques = (before: EntityContext, after: EntityContext): string[] => {
+  const names = (c: EntityContext) => new Set(c.design.unique.map((set) => setName(c, set)))
+  const [old, now] = [names(before), names(after)]
+  return [
+    ...[...old].filter((name) => !now.has(name)).map((name) => `DROP INDEX ${name};`),
+    ...after.design.unique.filter((set) => !old.has(setName(after, set))).map((set) => setIndex(after, set)),
+  ]
+}
 
 /** Gizli alanın kör indeksi */
 const addIndexColumn = (c: EntityContext, f: Field) => (indexColumn(f) ? [`ALTER TABLE ${c.table} ADD COLUMN ${indexColumn(f)} TEXT;`] : [])
@@ -192,7 +210,7 @@ ${cols.map((l) => `  ${l}`).join(',\n')}
 );
 ${index}${c.machine ? `\nCREATE INDEX ${c.table}_status_ix ON ${c.table} (company_id, status);` : ''}${relationFields(c)
     .map((f) => `\nCREATE INDEX ${c.table}_${f.column}_ix ON ${c.table} (company_id, ${f.column});`)
-    .join('')}${secretFields(c).flatMap((f) => secretIndex(c, f)).map((l) => `\n${l}`).join('')}
+    .join('')}${secretFields(c).flatMap((f) => secretIndex(c, f)).map((l) => `\n${l}`).join('')}${c.design.unique.map((set) => `\n${setIndex(c, set)}`).join('')}
 `
 }
 
@@ -341,7 +359,7 @@ export function readLine(f: Field): string {
       return `const ${f.name} = (r.text(${q(f.name)}, { ${req}max: 30 }) ?? '').toUpperCase()
   if (${f.name} && !CODE.test(${f.name})) r.issues.push({ path: ${q(f.name)}, message: 'büyük harf, rakam, - ve _' })`
     case 'text':
-      return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 200 }) ?? ''`
+      return `const ${f.name} = r.text(${q(f.name)}, { ${req}max: 200${textFormat(f) ? `, pattern: TEXT_FORMATS.${f.format}.pattern, patternMessage: TEXT_FORMATS.${f.format}.message` : ''} }) ?? ''`
     case 'secret':
       return `const ${f.name} = readSecret(r, ${q(f.name)}, { ${req}format: ${q(f.format!)} })`
     case 'textarea':
@@ -464,6 +482,7 @@ export function application(c: EntityContext): string {
   const code = c.fields.find((f) => f.type === 'code')
   const key = keyField(c.fields)
   const helpers = inputHelpers([...inputFields(c.fields), ...askedFields(c)])
+  const formats = [...inputFields(c.fields), ...askedFields(c)].some(textFormat)
   const rowFields = c.fields.map((f) => `  ${f.column}: ${rowType(f)}`).join('\n')
   const columns = inputFields(c.fields)
     .map((f) => `    ${f.column}: ${columnValue(f)},`)
@@ -478,12 +497,34 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
 }
 `
     : ''
+  const sets = c.design.unique
+  const uniqueSets = sets.length
+    ? `
+/** Birlikte benzersiz alanlar; biri boşsa kayıt kurala girmez. Eşzamanlı kaydı tablodaki benzersiz indeks durdurur. */
+async function assertUniqueSets(table: ScopedTable<${c.pascal}Row>, input: ${c.pascal}Input, selfId?: string) {
+  const sets: ReadonlyArray<{ where: Partial<${c.pascal}Row>; paths: readonly string[]; message: string }> = [
+${sets
+  .map((set) => {
+    const message = set.length > 1 ? `aynı ${set.map((f) => f.label).join(' + ')} ile kayıt var` : 'bu değerle kayıt var'
+    return `    { where: { ${set.map((f) => `${f.column}: ${columnValue(f)}`).join(', ')} }, paths: [${set.map((f) => q(f.name)).join(', ')}], message: ${q(message)} },`
+  })
+  .join('\n')}
+  ]
+  for (const { where, paths, message } of sets) {
+    if (Object.values(where).some((v) => v === null || v === '')) continue
+    const clash = await table.findOne(where)
+    if (clash && clash.id !== selfId) throw new ValidationError('Geçersiz girdi', paths.map((path) => ({ path, message })))
+  }
+}
+`
+    : ''
   const number = numberField(c)
   const secrets = secretFields(c)
   const secretImports = secrets.length
     ? ['keepSecret', 'maskSecret', ...(paged(c) && searchable(c).some((f) => f.type === 'secret') ? ['normalizeSecret'] : []), 'readSecret', ...(c.features.timeline ? ['secretChanges'] : [])]
     : []
-  const order = number ? `[['created_at', 'desc']]` : key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
+  const { sort } = c.design
+  const order = sort ? `[[${q(sort.column)}, '${sort.desc ? 'desc' : 'asc'}']]` : number ? `[['created_at', 'desc']]` : key ? `[[${q(key.column)}, 'asc']]` : `[['created_at', 'desc']]`
   const m = c.machine
   const refs = checkedRelations(c)
   const inputRefs = refs.filter((f) => !f.readOnly)
@@ -504,7 +545,7 @@ async function assertUnique(table: ScopedTable<${c.pascal}Row>, value: string, s
   const checkOnSave = !!L && !m
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
   const guarded = hasGuarded(c)
-  const needsValidation = !!code || !!m || refs.length > 0 || checkOnSave || c.features.customFields || guarded
+  const needsValidation = !!code || sets.length > 0 || !!m || refs.length > 0 || checkOnSave || c.features.customFields || guarded
   const given = givenName(c)
   const mine = refs.filter(ownFieldOf(c))
   // Düğmenin sorduğu bağlantı da aynı denetimden geçer.
@@ -691,7 +732,7 @@ function transition(
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${c.features.measures.length ? '\n  multiplyDecimals,' : ''}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}
+  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${measureImports(c).filter((n) => n !== 'subtractDecimals').map((n) => `\n  ${n},`).join('')}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}${measureImports(c).includes('subtractDecimals') ? '\n  subtractDecimals,' : ''}${formats ? '\n  TEXT_FORMATS,' : ''}
   type CommandHandlerRegistration,${step || c.features.owner || guarded ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
@@ -750,7 +791,7 @@ export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
 ${secrets.length ? '/** Maskeli gelen gizli alanda kayıttaki değer korunur. */\n' : ''}const columnsOf = (input: ${c.pascal}Input${secrets.length ? `, before?: ${c.pascal}Row` : ''}) => ({
 ${columns}
 })
-${customReader(c)}${unique}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
+${customReader(c)}${unique}${uniqueSets}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
 export function ${c.camel}QueryHandlers(${handlerParams}${teamsParam(c)}) {
   const list: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: List${c.pluralPascal},
@@ -787,7 +828,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
       r.done()
       return value
     },
-    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${inputRefs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
+    async handle(${given}, ctx) {${prepareInput(c)}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"})` : ''}${sets.length ? '\n      await assertUniqueSets(table, input)' : ''}${inputRefs.length ? '\n      await assertRefs(refs, input' + (mine.length ? ', undefined, ctx.principal?.userId' : '') + ')' : ''}${assertLines('')}
       const now = ctx.now().toISOString()
       const row: ${c.pascal}Row = {
         id: ctx.newId(),
@@ -815,7 +856,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     },
     async handle(${given}, ctx) {
       const before = await table.lockForUpdate({ id: ${given}.id })
-      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${selfCheck}${inputRefs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
+      if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${sets.length ? '\n      await assertUniqueSets(table, input, before.id)' : ''}${selfCheck}${inputRefs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
       const patch = { ...columnsOf(input${secrets.length ? ', before' : ''}),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
         hasAfter(c)
@@ -960,11 +1001,30 @@ function displayValue(c: EntityContext, f: Field, v: string): string {
 }
 
 
+/** Kopyada boş başlayan alanlar: benzersiz, gizli ve izne bağlı değerler */
+const notCopied = (c: EntityContext) => {
+  const single = new Set(c.design.unique.flatMap((set) => (set.length === 1 ? set : [])))
+  return inputFields(c.fields).filter((f) => ['code', 'secret'].includes(f.type) || f.permission || single.has(f))
+}
+const copyAction = (c: EntityContext, start: string): string => {
+  const skipped = notCopied(c)
+  // Satırların kimliği yeni kayda taşınmaz.
+  const changes = [...skipped.map((f) => `${f.name}: ''`), ...(c.lines ? ["lines: source.lines.map((l) => ({ ...l, id: '' }))"] : [])]
+  const values = changes.length ? `{ ...source, ${changes.join(', ')} }` : 'source'
+  return `/** Yeni kayıt formu; \`?from=<kayıt>\` ile var olan kaydın değerleri dolu gelir.${skipped.length ? ` ${skipped.map((f) => f.label).join(', ')} kopyalanmaz.` : ''} */
+export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const from = ctx.query.from
+  if (typeof from !== 'string' || !from) return form(ctx, undefined, ${start}, {})
+  const source = valuesOf(await ctx.queries.ask(Get${c.pascal}, { id: from }))
+  return form(ctx, undefined, ${values}, {})
+}`
+}
+
 export function controller(c: EntityContext): string {
   const selfPick = ownFieldOf(c)
   const key = keyField(c.fields)
-  const title = titleField(c.fields)
-  const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
+  const title = titleOf(c)
+  const listed = listedFields(c)
   const L = c.lines?.entity
   const totals = totalsOf(c)
   const system = readOnlyFields(c)
@@ -1159,7 +1219,7 @@ ${indent}  id: d.id,
 ${indent}  cells: [${cells}],${m ? `\n${indent}  tone: stateTone(${M}, d.status),` : ''}${bulk.length ? `\n${indent}  ...pickOf(d, actions),` : ''}
 ${indent}})`
     const code = c.fields.find((f) => f.type === 'code')?.name
-    return `${isPaged && !relations ? `/** Hızlı süzgecin alanları */\nconst FIELDS = [\n${listFields(c).replace(/^ +/gm, '  ')}\n]\n\n` : ''}export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
+    return `${isPaged && !relations ? `/** Hızlı süzgecin alanları */\nconst FIELDS${searchable(c).length ? '' : ': readonly ListField[]'} = [\n${listFields(c).replace(/^ +/gm, '  ')}\n]\n\n` : ''}export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 ${read}${
       isPaged
         ? `${relations ? `\n  const fields = [\n${listFields(c)}\n  ]` : ''}
@@ -1187,7 +1247,7 @@ ${gridFields(c)}
 }`
   }
   return `/** ${c.module.name} · ${c.pluralLabel}: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
-${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${bulk.length ? 'bulkMessage, bulkPicks, ' : ''}${paged(c) ? '' : 'gridPage, '}${bulk.length ? 'listState, ' : ''}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, ${bulk.length ? 'runBulk, type BulkPick, ' : ''}${asks ? 'type CommandDefinition, ' : ''}type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${targets.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { ${bulk.length ? 'bulkMessage, bulkPicks, ' : ''}${paged(c) ? '' : 'gridPage, '}${bulk.length ? 'listState, ' : ''}${today ? 'localDate, ' : ''}${!paged(c) && m ? 'openRows, openStates, ' : ''}${paged(c) ? 'pageGrid, pageRequest, ' : ''}${m ? 'processSteps, respond, stateTone' : 'respond'}, ${bulk.length ? 'runBulk, type BulkPick, ' : ''}${asks ? 'type CommandDefinition, ' : ''}type HttpRequestContext, type HttpResponse${paged(c) && !searchable(c).length ? ', type ListField' : ''} } from '@atlas/sdk'
 import {
   ${[
     `Create${c.pascal}`,
@@ -1339,7 +1399,7 @@ ${system.length ? `      system: record ? { ${system.map((f) => `${f.name}: ${di
       links: {
         index: ctx.url(\`\${PREFIX}.index\`),
         action: record ? ctx.url(\`\${PREFIX}.update\`, { id: record.id }) : ctx.url(\`\${PREFIX}.store\`),
-        remove: record ? ctx.url(\`\${PREFIX}.delete\`, { id: record.id }) : '',${secrets.length ? `\n        reveal: record ? ctx.url(\`\${PREFIX}.reveal\`, { id: record.id }) : '',` : ''}${
+        remove: record ? ctx.url(\`\${PREFIX}.delete\`, { id: record.id }) : '',${c.design.copy ? `\n        copy: record && canCreate ? \`\${ctx.url(\`\${PREFIX}.new\`)}?from=\${record.id}\` : '',` : ''}${secrets.length ? `\n        reveal: record ? ctx.url(\`\${PREFIX}.reveal\`, { id: record.id }) : '',` : ''}${
           m ? `\n        act: (t: string) => (record ? ctx.url(\`\${PREFIX}.\${t}\`, { id: record.id }) : ''),` : ''
         }
       },
@@ -1374,7 +1434,7 @@ const defaults = (${me ? 'ctx: HttpRequestContext' : ''}): Partial<Values> => ({
 
 `
     : ''
-}export const create = (ctx: HttpRequestContext) => form(ctx, undefined, ${defaults.length ? (me ? 'defaults(ctx)' : 'defaults()') : '{}'}, {})
+}${c.design.copy ? copyAction(c, defaults.length ? (me ? 'defaults(ctx)' : 'defaults()') : '{}') : `export const create = (ctx: HttpRequestContext) => form(ctx, undefined, ${defaults.length ? (me ? 'defaults(ctx)' : 'defaults()') : '{}'}, {})`}
 ${
   seeds
     ? `
@@ -1478,11 +1538,9 @@ export function act(transition: TransitionId) {
 /** Hazır kayıtlı tanımlar büyümez ve "Hazırları yükle" bütün kodlara bakar; öbür listeler sayfa sayfa okunur. */
 const paged = (c: EntityContext) => !c.seeds?.length
 
-/** Süzülebilen ilk altı kolon */
+/** Listenin süzülebilen kolonları */
 const searchable = (c: EntityContext) =>
-  c.fields
-    .filter((f) => f.type !== 'textarea')
-    .slice(0, 6)
+  listedFields(c)
     .filter((f) => !f.permission && ['text', 'code', 'number', 'relation', 'secret'].includes(f.type))
     .filter((f) => ['text', 'code', 'number', 'relation'].includes(f.type) || indexColumn(f))
 
@@ -1522,9 +1580,7 @@ const listFields = (c: EntityContext) =>
     .join('\n')
 
 const gridFields = (c: EntityContext) =>
-  c.fields
-    .filter((f) => f.type !== 'textarea')
-    .slice(0, 6)
+  listedFields(c)
     .flatMap((f, i) =>
       !f.permission && (f.type === 'text' || f.type === 'code' || f.type === 'number' || f.type === 'relation')
         ? [`        { value: ${q(f.name)}, label: ${q(f.label)}, text: (r) => r.cells[${i}]! },`]
@@ -1536,8 +1592,11 @@ const gridFields = (c: EntityContext) =>
 const guardedMarkup = (f: Field, markup: string, indent: string): string =>
   f.permission ? `${indent}@if(!withheld.includes(${q(f.name)}))\n${indent}  ${markup}\n${indent}@end` : `${indent}${markup}`
 
+/** Formda alanın çizilme koşulu: izne bağlı alan izni olana, sistemin yazdığı alan kayıt açılınca görünür. */
+const formCondition = (f: Field): string => [...(f.permission ? [`!withheld.includes(${q(f.name)})`] : []), ...(f.readOnly ? ['record'] : [])].join(' && ')
+
 export function listView(c: EntityContext): string {
-  const listed = c.fields.filter((f) => f.type !== 'textarea').slice(0, 6)
+  const listed = listedFields(c)
   // Kayda bağlantı izinden bağımsız bir sütundadır.
   const bulk = c.features.bulk
   const grouped = c.output.export || hasViews(c) || bulk.length > 0
@@ -1636,7 +1695,7 @@ function askControl(step: string, f: Field): string {
     case 'money':
       return `@!component('ui::components/input', { ${common}, inputmode: 'decimal' })`
     default:
-      return `@!component('ui::components/input', { ${common} })`
+      return `@!component('ui::components/input', { ${common}${formatType(f)} })`
   }
 }
 
@@ -1673,9 +1732,9 @@ const askModal = (step: string) => `ask_${step.replace(/-/g, '_')}`
 function askDialogs(c: EntityContext): string {
   if (!hasAsks(c)) return ''
   return `
-  @if(record)
-    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
-    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))${askingSteps(c)
+  @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+  @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+  @if(record)${askingSteps(c)
       .map(
         (t) => `
     @if(actions.some((a) => a.id === ${q(t.id)} && !a.disabled))
@@ -1699,9 +1758,14 @@ ${asksOf(c, t.id).map((f) => `            ${askControl(t.id, f)}`).join('\n')}
 }
 
 const rangeHint = (f: Field, hint?: string) => {
-  const text = [hint, f.type === 'secret' ? 'Maskeli görünür; değiştirmek için tamamını yazın' : '', f.min === undefined && f.max === undefined ? '' : rangeText(f)].filter(Boolean).join('. ')
+  const text = [f.help, hint, f.type === 'code' ? 'Büyük harf, rakam, - ve _' : '', f.type === 'secret' ? 'Maskeli görünür; değiştirmek için tamamını yazın' : '', f.min === undefined && f.max === undefined ? '' : rangeText(f)].filter(Boolean).join('. ')
   return text ? `, hint: ${q(text)}` : ''
 }
+/** Kullanıcının dolduramadığı alanda sınır söylenmez. */
+const systemHint = ({ min: _min, max: _max, ...f }: Field) => rangeHint(f)
+/** Biçimli metinde telefon klavyesi ve tarayıcı denetimi */
+const INPUT_TYPES: Readonly<Record<TextFormat, string>> = { email: 'email', phone: 'tel', url: 'url', time: 'time' }
+const formatType = (f: Field) => (textFormat(f) ? `, type: ${q(INPUT_TYPES[f.format as TextFormat])}` : '')
 const intLimits = (f: Field) => `type: 'number', step: '1', min: ${q(f.min ?? '0')}${f.max === undefined ? '' : `, max: ${q(f.max)}`}`
 
 export function formControl(f: Field, hint?: string): string {
@@ -1715,17 +1779,17 @@ export function formControl(f: Field, hint?: string): string {
   // Salt okunur alanı sistem yazar; gönderilmez.
   if (f.readOnly)
     return f.type === 'textarea'
-      ? `@!component('ui::components/textarea', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, rows: 3, readonly: true })`
-      : `@!component('ui::components/input', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, readonly: true })`
+      ? `@!component('ui::components/textarea', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, rows: 3, readonly: true${systemHint(f)} })`
+      : `@!component('ui::components/input', { name: '', id: ${q(f.name)}, label: ${q(f.label)}, value: system.${f.name}, readonly: true${systemHint(f)} })`
   // Numara kayıt açılınca verilir; `number` controller'dan gelir.
   if (f.type === 'number')
-    return `@!component('ui::components/input', { name: ${q(f.name)}, label: ${q(f.label)}, value: number, placeholder: 'Kaydedince verilir', readonly: true })`
+    return `@!component('ui::components/input', { name: ${q(f.name)}, label: ${q(f.label)}, value: number, placeholder: 'Kaydedince verilir', readonly: true${rangeHint(f)} })`
   const common = `name: ${q(f.name)}, label: ${q(f.label)}, value: values.${f.name}, error: err(${q(f.name)})${f.required ? ', required: true' : ''}${rangeHint(f, hint)}`
   switch (f.type) {
     case 'textarea':
       return `@!component('ui::components/textarea', { ${common}, rows: 3, readonly: !editable })`
     case 'bool':
-      return `@!component('ui::components/switch', { name: ${q(f.name)}, value: 'true', checked: values.${f.name} === 'true', label: ${q(f.label)}, disabled: !editable })`
+      return `@!component('ui::components/switch', { name: ${q(f.name)}, value: 'true', checked: values.${f.name} === 'true', label: ${q(f.label)}${f.help ? `, description: ${q(f.help)}` : ''}, disabled: !editable })`
     case 'select':
       return `@!component('ui::components/select', { ${common}, options: options.${f.name}, disabled: !editable })`
     case 'relation':
@@ -1740,41 +1804,48 @@ export function formControl(f: Field, hint?: string): string {
     case 'secret':
       return `@!component('ui::components/input', { ${common}, autocomplete: 'off', readonly: !editable })`
     case 'code':
-      return `@!component('ui::components/input', { ${common}, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })`
-    default:
       return `@!component('ui::components/input', { ${common}, readonly: !editable })`
+    default:
+      return `@!component('ui::components/input', { ${common}${formatType(f)}, readonly: !editable })`
   }
 }
 
+/** Formun bölümleri: bölümü seçilmemiş alanlar kaydın adıyla başta, uzun metinler "Notlar" ile sonda durur. */
+export function formSections(fields: readonly Field[], label: string, notes = 'Notlar'): ReadonlyArray<readonly [string, readonly Field[]]> {
+  const bySection = Map.groupBy(fields, (f) => f.section ?? (f.type === 'textarea' ? notes : label))
+  const middle = [...bySection.keys()].filter((name) => name !== label && name !== notes)
+  return [...new Set([label, ...middle, notes])].flatMap((name) => (bySection.has(name) ? [[name, bySection.get(name)!] as const] : []))
+}
+
 export function formView(c: EntityContext): string {
-  const main = c.fields.filter((f) => f.type !== 'textarea')
-  const notes = c.fields.filter((f) => f.type === 'textarea')
   const measureInputs = c.features.measures.length
     ? `
           @each(m in measures)
             @!component('ui::components/input', { name: '', label: m.label, value: m.value, readonly: true, hint: 'Hesaplanır' })
           @end`
     : ''
-  const group = (title: string, fields: readonly Field[]) => {
-    if (!fields.length) return ''
-    const all = [...new Set(fields.map((f) => f.permission))]
-    const markup = groupMarkup(title, fields)
-    // Bütün alanları izne bağlı grup, izni olmayana boş başlık olarak kalmaz.
-    return all.every(Boolean) ? `        @if(![${fields.map((f) => q(f.name)).join(', ')}].every((x) => withheld.includes(x)))\n${markup}\n        @end` : markup
-  }
-  const groupMarkup = (title: string, fields: readonly Field[]) =>
-    fields.length
-      ? `        @component('ui::components/field_group', { title: ${q(title)} })
-${fields.map((f) => guardedMarkup(f, formControl(f, linkHint(c, f)), '          ')).join('\n')}${title === c.label ? measureInputs : ''}
+  const groups = formSections(c.fields, c.label)
+  // Hesaplanan ölçüler ilk bölümün sonundadır.
+  const group = ([title, fields]: readonly [string, readonly Field[]], first: boolean) => {
+    const markup = `        @component('ui::components/field_group', { title: ${q(title)} })
+${fields
+  .map((f) => {
+    const [control, when] = [formControl(f, linkHint(c, f)), formCondition(f)]
+    return when ? `          @if(${when})\n            ${control}\n          @end` : `          ${control}`
+  })
+  .join('\n')}${first ? measureInputs : ''}
         @end`
-      : ''
+    // Bütün alanları koşullu bölüm, hiçbiri görünmüyorken boş başlık olarak kalmaz.
+    const conditions = fields.map(formCondition)
+    return conditions.every(Boolean) && !(first && measureInputs) ? `        @if(${[...new Set(conditions)].map((x) => (x.includes(' && ') ? `(${x})` : x)).join(' || ')})\n${markup}\n        @end` : markup
+  }
   return `{{-- ${c.module.name} · ${c.label} kaydı (üreten: atlas make:entity) --}}
 @let(err = (k) => failure && failure.fields[k])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? ${q(c.label)} : ${q(`Yeni ${lowerFirst(c.label)}`)}, active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])${secretFields(c).length ? ", ...(revealable ? [{ caption: 'Gizlilik', items: [{ text: 'Gizli alanları göster', icon: 'ti ti-lock-open', type: 'submit', form: 'reveal-form' }] }] : [])" : ''}${
+    groups: [...(editable || deletable${c.design.copy ? ' || links.copy' : ''} ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ${c.design.copy ? "...(links.copy ? [{ text: 'Kopyala', icon: 'ti ti-copy', href: links.copy }] : []), " : ''}...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])${secretFields(c).length ? ", ...(revealable ? [{ caption: 'Gizlilik', items: [{ text: 'Gizli alanları göster', icon: 'ti ti-lock-open', type: 'submit', form: 'reveal-form' }] }] : [])" : ''}${
       c.machine
         ? `, ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ${
             hasAsks(c)
@@ -1818,7 +1889,7 @@ ${fields.map((f) => guardedMarkup(f, formControl(f, linkHint(c, f)), '          
     @end
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">
-${[group(c.label, main), group('Notlar', notes)].filter(Boolean).join('\n')}
+${groups.map((g, i) => group(g, i === 0)).join('\n')}
       </div>
     @end${customView(c)}${linkedView(c)}${c.lines ? `\n    @include(${q(`${c.module.id}::${c.plural}/_lines`)})` : ''}
   </form>${askDialogs(c)}${panelsView(c)}
@@ -1850,6 +1921,7 @@ export function deleteView(c: EntityContext): string {
 
 // --- Test -------------------------------------------------------------------------------------
 
+const FORMAT_SAMPLES: Readonly<Record<TextFormat, string>> = { email: 'ad@ornek.com', phone: '+90 212 555 00 00', url: 'https://ornek.com', time: '09:30' }
 /** Doğrulama için geçerli örnek değer. */
 export function sample(f: Field): string {
   switch (f.type) {
@@ -1859,6 +1931,7 @@ export function sample(f: Field): string {
       return q(f.format === 'tckn' ? '10000000146' : f.format === 'iban' ? 'TR33 0006 1005 1978 6457 8413 26' : 'Örnek gizli değer')
     case 'text':
     case 'textarea':
+      if (textFormat(f)) return q(FORMAT_SAMPLES[f.format as TextFormat])
       return q(`Örnek ${lowerFirst(f.label)}`)
     case 'bool':
       return 'true'

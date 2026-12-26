@@ -8,7 +8,7 @@ export const fieldRules = (input = {}) => ({
   /** `by` alanın anahtarıdır; adı değişince bağ kopmaz. */
   show: { on: Boolean(input.showWhen), by: '', values: input.showWhen?.values || [], required: Boolean(input.showWhen?.required) },
   /** Ek ayarlar satırı açık */
-  more: Boolean(input.readOnly || input.min || input.max || input.showWhen || input.permission),
+  more: Boolean(input.help || input.section || input.readOnly || input.min || input.max || input.showWhen || input.permission),
 })
 
 export const ruleMethods = {
