@@ -57,7 +57,7 @@
       @end
     @end
     @component('ui::components/accordion', { title: 'İzinlerim', open: true, flush: true })
-      @component('ui::components/data_table', { columnFilters: false, emptyText: 'İzin talebiniz yok.' })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: leaves.length ? '' : 'İzin talebiniz yok.' })
         @slot('header')
           <th scope="col">Talep no</th>
           <th scope="col">İzin türü</th>
@@ -87,7 +87,7 @@
       @end
     @end
     @component('ui::components/accordion', { title: 'Masraflarım', open: true, flush: true })
-      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Masraf talebiniz yok.' })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: expenses.length ? '' : 'Masraf talebiniz yok.' })
         @slot('header')
           <th scope="col">Talep no</th>
           <th scope="col">Konu</th>
@@ -113,7 +113,7 @@
       @end
     @end
     @component('ui::components/accordion', { title: 'Belgelerim', open: true, flush: true })
-      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Kayıtlı belgeniz yok.' })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: documents.length || gaps.some((x) => x.state === 'missing') ? '' : 'Kayıtlı belgeniz yok.' })
         @slot('header')
           <th scope="col">Belge</th>
           <th scope="col">Veriliş</th>
@@ -141,7 +141,7 @@
       @end
     @end
     @component('ui::components/accordion', { title: 'Üzerimdeki zimmetler', open: true, flush: true })
-      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Üzerinizde zimmet yok.' })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: assets.length ? '' : 'Üzerinizde zimmet yok.' })
         @slot('header')
           <th scope="col">Zimmet no</th>
           <th scope="col">Varlık</th>

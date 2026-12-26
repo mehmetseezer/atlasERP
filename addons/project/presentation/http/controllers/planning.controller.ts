@@ -117,7 +117,7 @@ export async function capacity(ctx: HttpRequestContext): Promise<HttpResponse> {
         name: person(r.userId) || 'Adı görüntülenemeyen kişi',
         openTasks: r.openTasks,
         cells: r.weeks.map((w) => ({
-          hours: `${hourText(w.load)} / ${hourText(w.capacity)} saat`,
+          hours: `${hourText(w.load, 1)} / ${hourText(w.capacity, 1)} saat`,
           badge: w.percent === null ? { text: Number(w.load) > 0 ? 'Kapasite yok' : 'Çalışmıyor', variant: Number(w.load) > 0 ? 'danger' : 'default' } : { text: `%${w.percent}`, variant: tone(w.percent) },
           leave: w.leaveDays ? `${w.leaveDays} gün izinli` : '',
         })),
