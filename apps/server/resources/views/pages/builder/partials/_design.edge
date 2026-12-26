@@ -53,6 +53,40 @@
   </section>
 
   <section>
+    <h3 class="ax-builder__title">Kontroller</h3>
+    <p class="ax-muted" style="margin: 0 0 8px">Kaydederken denetlenir; uymayan kayıt açıklamasıyla geri döner. Örnek: bitiş tarihi başlangıçtan önce olamaz. Boş bırakılan alan karşılaştırılmaz.</p>
+    <div style="display: grid; gap: 8px" data-testid="builder-checks">
+      <template x-for="(r, i) in checks" :key="r.key">
+        <div class="ax-builder__card">
+          <div class="ax-builder__row">
+            @include('pages/builder/partials/_condition')
+            <span style="flex: 1"></span>
+            @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(checks, i)', 'aria-label': 'Kontrolü sil', 'title': 'Kontrolü sil' } })
+          </div>
+          <div class="ax-builder__row" x-show="checkScopes().length">
+            <label class="ax-check"><input type="checkbox" x-model="r.when.on" /><span class="ax-check__text"><span>Yalnızca belirli bir durumda</span></span></label>
+            <template x-if="r.when.on">
+              <div class="ax-builder__row">
+                <div style="width: 180px">
+                  @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: { 'x-model': 'r.when.by', 'aria-label': 'Koşul alanı', ':id': 'r.key + "-by"', 'x-on:change': 'r.when.values = []' } })
+                    <template x-for="f in checkScopes()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === r.when.by"></option></template>
+                  @end
+                </div>
+                <template x-for="v in scopeValues(r)" :key="v.value">
+                  <label class="ax-check"><input type="checkbox" :value="v.value" x-model="r.when.values" /><span class="ax-check__text"><span x-text="v.label"></span></span></label>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="ax-builder__add">
+      @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Kontrol ekle', attributes: { '@click': 'addCheck()', ':disabled': '!ruleFields().length', 'data-testid': 'builder-check-add' } })
+    </div>
+  </section>
+
+  <section>
     <h3 class="ax-builder__title">Tekrar eden kayıtlar</h3>
     <p class="ax-muted" style="margin: 0 0 8px">Seçilen alanların hepsi aynı olan ikinci kayıt açılmaz. Örnek: ekip ve kullanıcı. Alanlardan biri boşsa denetlenmez.
       @if(update)

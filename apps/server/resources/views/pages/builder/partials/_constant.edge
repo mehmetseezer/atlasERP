@@ -1,0 +1,13 @@
+{{-- Sabit değer: seçenekli alanda liste, tarihte takvim, diğerlerinde metin. v: { field, model, id } Alpine ifadeleri --}}
+<template x-if="ruleValues({{ v.field }}).length">
+  <div>
+    @component('ui::components/select', { size: 'sm', placeholder: 'Değer', attributes: { 'x-model': v.model, 'aria-label': 'Değer', ':id': v.id } })
+      <template x-for="o in ruleValues({{ v.field }})" :key="o.value"><option :value="o.value" x-text="o.label" :selected="o.value === {{ v.model }}"></option></template>
+    @end
+  </div>
+</template>
+<template x-if="!ruleValues({{ v.field }}).length">
+  <div>
+    @!component('ui::components/input', { size: 'sm', placeholder: 'değer', attributes: { 'x-model': v.model, 'aria-label': 'Değer', ':id': v.id, ':type': v.field + '?.type === "date" ? "date" : "text"' } })
+  </div>
+</template>

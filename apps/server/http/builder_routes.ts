@@ -1,5 +1,5 @@
 /**
- * YALNIZCA GELİŞTİRME (ATLAS_MODULE_BUILDER=true, NODE_ENV≠production): module builder ekranları
+ * YALNIZCA GELİŞTİRME (ATLAS_MODULE_BUILDER=true, NODE_ENV≠production): Modül Oluşturucu ekranları
  * (Modül Kitapçığı 02 · Module builder). Üretim @atlas/cli planlarıyla yapılır; komut satırı ile aynı
  * tanım ve denetimler geçerlidir. Çıktı depoya commit edilen kaynak koddur.
  *
@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
@@ -22,6 +22,7 @@ import {
   isIconShape,
   makeEntityFrom,
   makePageFrom,
+  makeProgram,
   makeSettingsFrom,
   NOT_IN_LINES,
   moduleIcon,
@@ -30,6 +31,7 @@ import {
   PlanError,
   readDefinition,
   readPageInput,
+  readProgram,
   readSettingsDefinition,
   relationChoices,
   SETTINGS_FILE,
@@ -46,15 +48,12 @@ import { isAtlasError } from '@atlas/kernel'
 import { REPO_ROOT } from '../start/kernel.ts'
 import { atlasApplication } from './atlas_state.ts'
 import { designState, drawCanvas, forgetSources, pagesOf } from './builder_pages.ts'
+import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, relationMap } from './builder_overview.ts'
+import { contractNames, relationNames } from './builder_names.ts'
+import { changed, definitionsOf, HOME, locate, locations, manifestOf, places, type Location } from './builder_places.ts'
 import { BUILDER_PERMISSION } from './shell.ts'
 
-const HOME = '/_dev/builder'
-const MODULE_ID = /^[a-z][a-z0-9_]*$/
 const ENTITY = /^[a-z][a-z0-9-]*$/
-/** Platform modülü: builder ile değiştirilmez (plan: kapsam dışı). */
-const PLATFORM = new Set(['base'])
-/** Yazılan ama çalışan sürece henüz yüklenmemiş modüller; sunucu yeniden başlayınca boşalır. */
-const changed = new Set<string>()
 
 const ICONS = Object.keys(
   JSON.parse(readFileSync(join(REPO_ROOT, 'packages/ui/icons/map.json'), 'utf8')) as Record<string, string>
@@ -78,42 +77,6 @@ const NOT_IN_SETTINGS = ['code', 'relation', 'number', 'secret']
 const typeChoices = (without: readonly string[]) =>
   FIELD_TYPES.filter((t) => !without.includes(t)).map((value) => ({ value, label: TYPE_LABELS[value] }))
 
-interface Location {
-  readonly root: string
-  readonly addons: string
-}
-
-interface Manifest {
-  readonly name: string
-  readonly version: string
-  readonly data: { readonly tablePrefix: string; readonly tables: ReadonlyArray<{ readonly name: string }> }
-}
-
-/** Yeni modül ilk addons köküne yazılır. */
-const locations = (): Location[] =>
-  atlasApplication()
-    .config.addonsPath.split(',')
-    .map((p) => p.trim())
-    .map((p) => (isAbsolute(p) ? p : resolve(REPO_ROOT, p)))
-    .map((p) => ({ root: dirname(p), addons: basename(p) }))
-
-const locate = (id: string): Location | undefined =>
-  MODULE_ID.test(id) && !PLATFORM.has(id)
-    ? locations().find((l) => existsSync(join(l.root, l.addons, id, 'module.json')))
-    : undefined
-
-const manifestOf = (l: Location, id: string) =>
-  JSON.parse(readFileSync(join(l.root, l.addons, id, 'module.json'), 'utf8')) as Manifest
-
-function definitionsOf(l: Location, id: string): EntityDefinition[] {
-  const dir = join(l.root, l.addons, id, 'builder')
-  if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .filter((f) => f.endsWith('.json') && !f.startsWith('_'))
-    .sort()
-    .map((f) => readDefinition(readFileSync(join(dir, f), 'utf8')))
-}
-
 /** Builder'ın bu modüle ekleme yapabilmesi için gereken düzen; değilse nedeni. */
 function unsupported(l: Location, id: string): string | undefined {
   try {
@@ -122,7 +85,7 @@ function unsupported(l: Location, id: string): string | undefined {
     const workspace = join(dir, 'presentation/http/controllers/workspace.controller.ts')
     return existsSync(workspace) && readFileSync(workspace, 'utf8').includes('atlas:tiles')
       ? undefined
-      : 'Bu modülde builder ekleme noktaları (// atlas: işaretçileri) yok; kayıt türü eklenemez.'
+      : 'Bu modülde oluşturucunun ekleme noktaları (// atlas: işaretçileri) yok; kayıt türü eklenemez.'
   } catch (error) {
     if (error instanceof PlanError) return error.message
     throw error
@@ -140,7 +103,7 @@ async function allowed(ctx: HttpContext): Promise<boolean> {
   }
   const identity = atlasApplication().container.resolve(SecurityTokens.IdentityBridge)
   if (await identity.can(principal, BUILDER_PERMISSION, ctx.atlas.companyId)) return true
-  ctx.response.status(403).send('Module builder için sistem ayarları izni gerekir.')
+  ctx.response.status(403).send('Modül Oluşturucu için sistem ayarları izni gerekir.')
   return false
 }
 
@@ -158,27 +121,20 @@ function moduleList(ctx: HttpContext) {
       .status()
       .map((s) => [s.id, s.state as string])
   )
-  const seen = new Set<string>()
-  const modules = locations().flatMap((l) =>
-    readdirSync(join(l.root, l.addons))
-      .sort()
-      .filter((id) => locate(id)?.root === l.root && !seen.has(id) && seen.add(id))
-      .map((id) => {
-        const m = manifestOf(l, id)
-        const entities = definitionsOf(l, id).length
-        return {
-          id,
-          name: m.name,
-          version: m.version,
-          tables: m.data.tables.length,
-          entities,
-          supported: !unsupported(l, id),
-          state: changed.has(id) ? 'changed' : (status.get(id) ?? 'NEW'),
-          href: `${HOME}/modules/${id}`,
-        }
-      })
-  )
-  return ctx.view.render('pages/builder/index', { modules, links: { create: `${HOME}/new` } })
+  const modules = places().map(({ id, at }) => {
+    const m = manifestOf(at, id)
+    return {
+      id,
+      name: m.name,
+      version: m.version,
+      tables: m.data.tables.length,
+      entities: definitionsOf(at, id).length,
+      supported: !unsupported(at, id),
+      state: changed.has(id) ? 'changed' : (status.get(id) ?? 'NEW'),
+      href: `${HOME}/modules/${id}`,
+    }
+  })
+  return ctx.view.render('pages/builder/index', { modules, links: { home: HOME, create: `${HOME}/new`, programs: `${HOME}/programs` } })
 }
 
 const newModule = (ctx: HttpContext) =>
@@ -186,7 +142,7 @@ const newModule = (ctx: HttpContext) =>
     shapes: choices(ICON_SHAPES),
     colors: choices(ICON_COLORS),
     iconBase: `${HOME}/icons`,
-    links: { back: HOME },
+    links: { home: HOME, back: `${HOME}/modules` },
     design: { kind: 'module', ...suggestedIcon() },
   })
 
@@ -261,7 +217,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       problem: 'problem' in database ? database.problem : null,
     },
     restart: changed.has(id),
-    links: { back: HOME, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, database: `${base}/database` },
+    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, database: `${base}/database` },
   })
 }
 
@@ -294,8 +250,8 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
       copied: Boolean(source),
       types: typeChoices(kind === 'entity' ? [] : NOT_IN_SETTINGS),
       lineTypes: kind === 'entity' ? typeChoices(NOT_IN_LINES) : [],
-      relations: kind === 'entity' ? relationChoices({ ...l, module: id }) : [],
-      ...(kind === 'entity' ? { contracts: contractChoices({ ...l, module: id }), entities: teamChoices(definitionsOf(l, id)) } : {}),
+      relations: kind === 'entity' ? relationNames(relationChoices({ ...l, module: id }), id) : [],
+      ...(kind === 'entity' ? { contracts: contractNames(contractChoices({ ...l, module: id })), entities: teamChoices(definitionsOf(l, id)) } : {}),
     },
   })
 }
@@ -354,6 +310,13 @@ function planOf(ctx: HttpContext): { plan: Plan; module: string } {
       ...(Number.isInteger(order) && order > 0 ? { order } : {}),
     })
     return { plan, module: id }
+  }
+  if (kind === 'program') {
+    const program = readProgram(parsePayload(payload))
+    const { id } = program.module
+    if (locations().some((l) => existsSync(join(l.root, l.addons, id || '?')))) throw new PlanError(`"${id}" zaten var.`)
+    for (const e of program.entities) assertIcon(e.icon)
+    return { plan: makeProgram({ ...locations()[0]!, program }), module: id }
   }
   const module = input('module')
   const l = locate(module)
@@ -460,8 +423,20 @@ async function database(ctx: HttpContext) {
   return ctx.response.redirect().status(303).toPath(`${HOME}/modules/${id}`)
 }
 
+const newProgram = (ctx: HttpContext) =>
+  programWizard(ctx, { shapes: choices(ICON_SHAPES), colors: choices(ICON_COLORS), suggested: suggestedIcon() })
+
 export function registerBuilderRoutes(): void {
-  router.get(HOME, guarded(moduleList)).as('dev.builder')
+  router.get(HOME, guarded(home)).as('dev.builder')
+  router.get(`${HOME}/programs`, guarded(programList)).as('dev.builder.programs')
+  router.get(`${HOME}/programs/new`, guarded(newProgram)).as('dev.builder.program.new')
+  router.get(`${HOME}/entities`, guarded(entityList)).as('dev.builder.entities')
+  router.get(`${HOME}/flows`, guarded(flowList)).as('dev.builder.flows')
+  router.get(`${HOME}/pages`, guarded(pageList)).as('dev.builder.pages')
+  router.get(`${HOME}/map`, guarded(relationMap)).as('dev.builder.map')
+  router.get(`${HOME}/check`, guarded(moduleCheck)).as('dev.builder.check')
+  router.get(`${HOME}/guide`, guarded(guide)).as('dev.builder.guide')
+  router.get(`${HOME}/modules`, guarded(moduleList)).as('dev.builder.modules')
   router.get(`${HOME}/new`, guarded(newModule)).as('dev.builder.new')
   router.get(`${HOME}/icons/:file`, guarded(iconPreview)).as('dev.builder.icon')
   router.post(`${HOME}/preview`, guarded(preview)).as('dev.builder.preview')

@@ -1,0 +1,7 @@
+{{-- Modül seçici: seçilince aynı sayfa o modülle açılır. pick: { action, value, options } --}}
+<form method="GET" action="{{ pick.action }}" class="ax-builder__row" style="margin-bottom: 12px">
+  <span class="ax-muted">Modül</span>
+  <div style="width: 260px">
+    @!component('ui::components/select', { size: 'sm', name: 'module', value: pick.value, options: pick.options, placeholder: 'Modül seçin', attributes: { 'aria-label': 'Modül', 'x-data': '', '@change': '$el.form.requestSubmit()' } })
+  </div>
+</form>

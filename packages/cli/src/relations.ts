@@ -52,7 +52,9 @@ function findList(contracts: Contracts, entity: string): MessageContract | undef
   const byName = lists.find((x) => x.const === `List${pascal(plural(entity))}`)
   if (byName) return byName
   const own = contracts.queries.find((x) => x.const === `Get${pascal(entity)}`)
-  const listed = JSON.stringify(own?.output)
+  // Satırlı belgenin kaydı satırlarıyla, listesi satırsız döner.
+  const out = own?.output
+  const listed = JSON.stringify(out?.kind === 'object' ? { ...out, members: out.members.filter((m) => m.name !== 'lines') } : out)
   const same = own ? lists.filter((x) => x.output.kind === 'array' && JSON.stringify(x.output.item) === listed) : []
   return same.length === 1 ? same[0] : undefined
 }

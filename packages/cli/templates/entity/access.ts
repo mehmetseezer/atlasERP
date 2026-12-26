@@ -27,6 +27,9 @@ import {
   relationName,
   relationTargets,
   selectOptions,
+  checksOnStep,
+  hasConditions,
+  setSpread,
   signalName,
   teamsImport,
   teamsParam,
@@ -330,9 +333,9 @@ export async function apply${c.pascal}Step(
   id: ${T},
   options: { readonly version?: number${asks ? `; readonly values?: Partial<${c.pascal}Row>` : ''}${approvals.length ? '; readonly approved?: boolean' : ''} } = {}
 ): Promise<${c.pascal}Row> {
-  const step = ${M}.transitions.find((t) => t.id === id)!${asks ? '\n  // Düğmenin sorduğu bilgiler geçişten önce yazılmış sayılır.\n  const current = { ...before, ...options.values }' : ''}${hasRequired(c) ? `\n  assertFilled(${now}, id)` : ''}${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
+  const step = ${M}.transitions.find((t) => t.id === id)!${asks ? '\n  // Düğmenin sorduğu bilgiler geçişten önce yazılmış sayılır.\n  const current = { ...before, ...options.values }' : ''}${hasRequired(c) ? `\n  assertFilled(${now}, id)` : ''}${hasConditions(c) ? `\n  ${approvals.length ? 'if (!options.approved) ' : ''}assertReady(${now}, id, ctx)` : ''}${c.lines ? `\n  if (step.requireLines) assertComplete(await find${c.lines.entity.pluralPascal}(s.lines, before.id))` : ''}
   const save = async (values: Partial<${c.pascal}Row>): Promise<${c.pascal}Row> => {
-    const patch = { ${asks ? '...options.values, ' : ''}...values, updated_at: ctx.now().toISOString() }
+    const patch = { ${asks ? '...options.values, ' : ''}...values, updated_at: ctx.now().toISOString() }${checksOnStep(c) ? '\n    assertChecks({ ...before, ...patch }, ctx)' : ''}
     const version = await s.table.updateVersioned({ id: before.id }, options.version ?? before.version, patch)
     return { ...before, ...patch, version }
   }${actions ? `\n  const record = ${record}` : ''}${
@@ -356,7 +359,7 @@ export async function apply${c.pascal}Step(
   await s.actions.run(id, record)`
       : ''
   }
-  ${hasSignals(c) ? 'const after = await' : 'return'} save({ status: step.to${approvals.length ? ", approval_request_id: null, approval_note: ''" : ''}${results.length ? ', ...(target && created ? { [target]: created } : {})' : ''} })${hasSignals(c) ? `
+  ${hasSignals(c) ? 'const after = await' : 'return'} save({ ${setSpread(c, now)}status: step.to${approvals.length ? ", approval_request_id: null, approval_note: ''" : ''}${results.length ? ', ...(target && created ? { [target]: created } : {})' : ''} })${hasSignals(c) ? `
   await ${signalName(c)}(ctx, id, to${c.pascal}(after), to${c.pascal}(before))
   return after` : ''}
 }
