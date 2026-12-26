@@ -6,9 +6,11 @@ import {
   CancelTransferBySource,
   CreateDeliveryOrder,
   CreateReceiptOrder,
+  ListTransfersBySource,
   ListWarehouses,
 } from '@atlas/addon-stock/contracts'
 import type { Warehouses } from '../../application/ports/catalog.ts'
+import { sumQty } from '../../domain/purchase.ts'
 import type { InboundReorder } from '../../application/reorder.ts'
 
 const explain = (error: unknown) => {
@@ -31,6 +33,7 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
           partnerId: input.supplierId,
           ...(input.warehouseId ? { warehouseId: input.warehouseId } : {}),
           date: input.date,
+          ...(input.remainder ? { remainder: true } : {}),
           lines: input.lines.map((l) => ({
             sourceLineId: l.lineId,
             variantId: l.variantId,
@@ -39,7 +42,7 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
             unitCost: l.unitCost,
           })),
         })
-        return { transferNo: r.transfer?.number ?? null, skippedLineIds: r.skippedLineIds }
+        return { transferNo: r.transfer?.number ?? null, skippedLineIds: r.skippedLineIds, existing: r.existing }
       } catch (error) {
         throw explain(error)
       }
@@ -55,6 +58,8 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
     async returnToSupplier(input) {
       try {
         const r = await commands().dispatch(CreateDeliveryOrder, {
+          kind: 'return_out',
+          ...(input.fromQuarantine ? { fromQuarantine: true } : {}),
           source: { type: 'purchase.return', id: input.returnId, no: input.returnNo },
           partnerId: input.supplierId,
           ...(input.warehouseId ? { warehouseId: input.warehouseId } : {}),
@@ -70,6 +75,13 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
       } catch (error) {
         throw explain(error)
       }
+    },
+    async returnShipped(returnId) {
+      const shipped = new Map<string, string[]>()
+      for (const t of await bus().ask(ListTransfersBySource, { type: 'purchase.return', id: returnId }))
+        if (t.status === 'done' && (t.type === 'return_out' || t.type === 'delivery'))
+          for (const l of t.lines) if (l.sourceLineId) shipped.set(l.sourceLineId, [...(shipped.get(l.sourceLineId) ?? []), l.qtyDone])
+      return new Map([...shipped].map(([lineId, qtys]) => [lineId, sumQty(qtys)]))
     },
     async adjustCost(input) {
       try {
@@ -91,7 +103,7 @@ export function stockWarehouses(bus: () => QueryBus, commands: () => CommandBus)
 }
 
 /** Mal kabul tamamlandı olayı (tüketici bu adaptör üzerinden dinler). */
-export { ExpectedSupply, ReceiptDoneV1, ReorderSuggestedV1, SubcontractChangedV1, SubcontractService, parseSubcontractChangedV1, parseTransferDoneV1 } from '@atlas/addon-stock/contracts'
+export { ExpectedSupply, ReceiptDoneV1, ReorderSuggestedV1, ReturnShippedV1, SubcontractChangedV1, SubcontractService, parseSubcontractChangedV1, parseTransferDoneV1, TransferCancelledV1, parseTransferCancelledV1 } from '@atlas/addon-stock/contracts'
 
 /** stock.reorder-suggested.v1 (Modül Kitapçığı 15.3 ve Bölüm 20): iş emrinin eksik malzemesi ve kritik stok önerisi. */
 const REORDER_QTY = /^\d{1,12}(\.\d{1,3})?$/

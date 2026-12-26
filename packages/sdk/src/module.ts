@@ -11,6 +11,7 @@ import type { ParameterRegistry } from './parameters.ts'
 import type { IdentityRegistry } from './identity.ts'
 import type { AdministrationRegistry } from './administration.ts'
 import type { CustomFieldRegistry } from './custom-fields.ts'
+import type { WidgetRegistry } from './widgets.ts'
 
 export type SqlValue = string | number | bigint | null
 
@@ -140,6 +141,8 @@ export interface RegisterContext {
   readonly data: DataAccess
   readonly http: HttpRegistry
   readonly navigation: NavigationRegistry
+  /** Ana sayfa bileşenleri (ADR-0035); route'lardan sonra kaydedilir. */
+  readonly widgets: WidgetRegistry
   /** Belge numara serileri (core_sequences). */
   readonly sequences: SequenceRegistry
   /** Arka plan işleri ve zamanlanmış işler. */

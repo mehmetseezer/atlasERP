@@ -14,6 +14,8 @@ export interface ValuationPostedV1Payload {
   readonly countId?: string
   /** Transferin, sayımın ya da hurdaya ayıran belgenin numarası */
   readonly documentNo?: string
+  /** Hareketi isteyen belgenin türü (ör. `manufacturing.work-order`, `maintenance.work-order`); elle açılan emirde yoktur */
+  readonly sourceType?: string
   /**
    * Maliyet düzeltmesiyse düzeltilen giriş. Bu kayıtlarda miktar sıfırdır; `variance`, stoktan çıkmış malın
    * maliyet artışıdır (artı) ya da azalışıdır (eksi).
@@ -42,6 +44,7 @@ export function parseValuationPostedV1(payload: unknown): ValuationPostedV1Paylo
     transferId: nullable(v, 'transferId'),
     ...(typeof v['countId'] === 'string' ? { countId: v['countId'] } : {}),
     ...(typeof v['documentNo'] === 'string' ? { documentNo: v['documentNo'] } : {}),
+    ...(typeof v['sourceType'] === 'string' && v['sourceType'] ? { sourceType: v['sourceType'] } : {}),
     ...(adjusts ? { adjusts } : {}),
     date: text(v, 'date'),
     currencyCode: text(v, 'currencyCode'),

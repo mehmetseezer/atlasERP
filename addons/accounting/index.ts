@@ -13,6 +13,7 @@ import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { entryPanel } from './presentation/panels.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { ENTRY_SEQUENCE, type AccountingDeps } from './application/deps.ts'
@@ -99,6 +100,7 @@ export default defineModule({
     for (const handler of queries) ctx.queries.register(handler as never)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

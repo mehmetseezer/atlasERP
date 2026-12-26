@@ -3,6 +3,7 @@ import { defineModule } from '@atlas/sdk'
 import { qualityTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { ncrTypeCommandHandlers, ncrTypeQueryHandlers } from './application/ncr-type.ts'
@@ -169,6 +170,7 @@ export default defineModule({
     registerStockPoints(ctx.extensions)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }

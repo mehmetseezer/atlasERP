@@ -2,7 +2,7 @@
  * Route'lar: modüllerin kaydettiği route'lar (Aşama 4, PDF 3.10) + platform uçları.
  *
  * Public uçlar (PDF 3.7: açıkça listelenir):
- *   GET  /         karşılama / ana sayfa (oturumsuz da açılır, veri göstermez)
+ *   GET  /         karşılama / ana sayfa (http/home_routes.ts; oturumsuz açılır, veri göstermez)
  *   GET  /health   READY/degraded durumu (ayrıntı içermez)
  *   GET  /addon-assets/:module/icon.svg   modülün ikonu (addons/<modül>/icon.svg; durağan görsel)
  *   GET  /addon-assets/:module/pages/:file   tasarlanan sayfanın CSS ve JS dosyası (oturum ister)
@@ -15,6 +15,7 @@
  *   /_dev/builder/*   module builder ekranları (http/builder_routes.ts)
  *
  * Oturum isteyen platform uçları (modül dışı):
+ *   /home/*                                    ana sayfayı düzenleme (http/home_routes.ts)
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
  *   /account/api-tokens                        API anahtarları (PDF 8.5)
@@ -31,6 +32,7 @@ import { middleware } from './http.ts'
 import { routeHandler } from '../http/module_routes.ts'
 import { uploadRoutes } from '../http/upload_routes.ts'
 import transmit from '@adonisjs/transmit/services/main'
+import { registerHomeRoutes } from '../http/home_routes.ts'
 import { registerNotificationRoutes } from '../http/notification_routes.ts'
 import { registerListViewRoutes } from '../http/list_views.ts'
 import { registerRecordRoutes } from '../http/record_routes.ts'
@@ -41,31 +43,6 @@ import { DEV_USER_ID } from '../http/dev_login.ts'
 import { SESSION_COMPANY_KEY } from '../http/middleware/request_context_middleware.ts'
 
 const atlas = atlasApplication()
-
-router
-  .get('/', async ({ view, atlas: state }) =>
-    view.render('pages/home', {
-      signedIn: !!state.principal,
-      devLogin: atlas.config.devLogin,
-      pendingApprovals: state.principal ? await pendingApprovals() : null,
-    })
-  )
-  .as('home')
-
-/**
- * Ana sayfadaki "Onayımı bekleyenler" kutucuğu (Modül Kitapçığı base, onay akışı). base
- * kurulu değilse ya da kullanıcının onay izni yoksa kutucuk gizlenir; hata sayfayı bozmaz.
- */
-async function pendingApprovals(): Promise<{ count: number; href: string } | null> {
-  if (!atlas.modules().isAvailable('base')) return null
-  try {
-    const { ListApprovalRequests } = await import('@atlas/addon-base/contracts')
-    const rows = await atlas.bus().ask(ListApprovalRequests, { scope: 'to-me' })
-    return { count: rows.length, href: '/base/approvals' }
-  } catch {
-    return null
-  }
-}
 
 router
   .get('/health', async ({ response }) => {
@@ -175,6 +152,7 @@ router
   .use(middleware.authThrottle())
   .as('logout')
 
+registerHomeRoutes()
 registerNotificationRoutes()
 registerRecordRoutes()
 registerListViewRoutes()

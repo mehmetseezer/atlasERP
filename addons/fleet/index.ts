@@ -3,6 +3,7 @@ import { defineModule } from '@atlas/sdk'
 import { fleetTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { vehicleModelCommandHandlers, vehicleModelQueryHandlers } from './application/vehicle-model.ts'
@@ -171,6 +172,7 @@ export default defineModule({
     ctx.jobs.schedule(daily.schedule(process.env.ATLAS_FLEET_DAILY_CRON || '30 6 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }

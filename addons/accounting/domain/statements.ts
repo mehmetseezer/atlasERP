@@ -17,13 +17,13 @@ const TARGET_CENTER: Record<string, string> = { production: WORK_IN_PROGRESS, se
 
 /**
  * 7. sınıf hesabın yansıtıldığı hesap. 7/A'da hesabın grubu, 7/B'de masraf merkezinin türü belirler; üretim
- * giderleri (710–730; 7/B'de 790 ve 799) stoka gider.
+ * giderleri (710–730; 7/B'de üretim merkezleri) stoka gider.
  */
 export function costTarget(code: string, centerType = ''): string {
   if (!code.startsWith('79')) return TARGET_7A[code.slice(0, 2)] ?? WORK_IN_PROGRESS
-  const main = mainCodeOf(code)
-  if (main === '797') return '660'
-  return TARGET_CENTER[centerType] ?? (main === '790' || main === '799' ? WORK_IN_PROGRESS : '632')
+  if (mainCodeOf(code) === '797') return '660'
+  // Üretime çıkan malzemede 790 ve 799 birbirini götürür; kalan 790, bakımda kullanılan parça gibi giderdir.
+  return TARGET_CENTER[centerType] ?? '632'
 }
 
 export interface StatementBalance {

@@ -68,7 +68,7 @@ Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket en
 6. FEFO: son kullanma tarihi takip edilen üründe rezervasyon en yakın SKT'li lottan başlar; SKT'si geçmiş lot rezerve edilmez.
 7. Maliyetlendirme yöntemi kategori bazında seçilir ve stok hareketi gördükten sonra değiştirilemez (değişiklik dönem başında, değerleme farkı fişiyle yapılır). Hareketli ağırlıklı ortalamada her girişte ortalama yeniden hesaplanır; çıkışlar o anki ortalamayla değerlenir. FIFO'da çıkış en eski katmandan düşer. Türkiye'de LIFO kullanılmaz (seçenek sunulmaz).
 8. Alış faturası mal kabulden farklı fiyatla gelirse `purchase` bunu fark eder ve `AdjustReceiptCost` komutunu gönderir (stok finansı bilmez). Fark, kalan stok oranında maliyete, satılmış kısım oranında satılan malın maliyetine dağıtılır ve ek değerleme kaydı üretilir.
-9. Kapalı stok dönemine tarihli hareket oluşturulamaz. Muhasebe kuruluysa kilitli muhasebe dönemi de engeldir (`stock.can-move-on-date`, ADR-0034).
+9. Kapalı stok dönemine (maliyet kapanışı yapılmış son aya ve öncesine) tarihli hareket oluşturulamaz. Muhasebe kuruluysa kilitli muhasebe dönemi de engeldir (`stock.can-move-on-date`, ADR-0034).
 10. Sevk tamamlandığında (`delivery`, `done`) olay yayınlanır; irsaliye bilgileri (araç plakası, sürücü) e-İrsaliye için transferde tutulur.
 11. Sayım freeze ise sayım süresince ilgili lokasyonlarda hareket engellenir; freeze değilse sayım tarihinden sonraki hareketler fark hesabından düşülür.
 12. Yeniden sipariş kuralı, kullanılabilir + gelecek (açık alış/üretim) miktar < min olduğunda (max − bu toplam) miktarını `multiple`'a yuvarlayarak öneri üretir; öneri `purchase` veya `manufacturing` tarafından olay ile alınır.
@@ -93,7 +93,7 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 
 | Tür | Ad | Açıklama |
 |---|---|---|
-| Komut | `CreateDeliveryOrder(source, lines, warehouse, address, date)` | sales, pos, purchase (iade) kullanır; transfer `ready`/`waiting` |
+| Komut | `CreateDeliveryOrder(source, lines, warehouse, address, date)` | sales, pos, purchase (iade) kullanır; transfer `ready`/`waiting`. `kind: return_out` tedarikçiye iade emri açar, `fromQuarantine` malı karantinadan çıkarır (ADR-0039) |
 | Komut | `CreateReceiptOrder(source, lines, warehouse, date)` | purchase, sales (iade) kullanır |
 | Komut | `CancelTransferBySource(source)` | Kaynak belge iptalinde |
 | Komut | `ReserveStock(source, lines)`, `ReleaseReservation(source)` | sales, manufacturing |
@@ -109,6 +109,7 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Olay | `stock.delivery-done.v1` | transfer, kaynak, satır bazında sevk edilen miktar, lot/seri, araç ve sürücü bilgisi |
 | Olay | `stock.receipt-done.v1` | transfer, kaynak, satır bazında kabul miktarı, lot |
 | Olay | `stock.return-received.v1` | müşteri iadesi girişi |
+| Olay | `stock.return-shipped.v1` | tedarikçiye iade çıkışı |
 | Olay | `stock.transfer-cancelled.v1` | kaynak |
 | Olay | `stock.subcontract-changed.v1` | fason hizmet ihtiyacının toplam durumu: fasoncu, hizmet, miktar, teslim alınan, iptal |
 | Olay | `stock.valuation-posted.v1` | değerleme kayıtları (hesap rolü, tutar) |

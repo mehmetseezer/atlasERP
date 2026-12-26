@@ -153,6 +153,8 @@ export function cashEntryLines(
       readonly targetCashboxId: string | null
       readonly targetBankAccountId: string | null
       readonly targetBankAccountType: string
+      /** Ödeme taleplerini kapatan fişte talebi açan modül */
+      readonly requestedBy?: string
     }
 ): DraftLine[] {
   const own: DraftLine = {
@@ -163,7 +165,8 @@ export function cashEntryLines(
     bankAccountId: doc.bankAccountId,
   }
   if (doc.type === 'in') return [own, { role: 'cash_entry_in', side: 'credit', ...amounts(doc) }]
-  if (doc.type === 'out') return [{ role: 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
+  // Net ücret ve çıkış ödemesi bordro fişindeki personel borcunu kapatır; ikinci kez gider yazılmaz.
+  if (doc.type === 'out') return [{ role: doc.requestedBy === 'payroll' ? 'payroll_net' : 'cash_entry_out', side: 'debit', ...amounts(doc) }, own]
   const target = { cashboxId: doc.targetCashboxId, bankAccountId: doc.targetBankAccountId }
   return [{ role: placeRole(target, doc.targetBankAccountType), side: 'debit', ...amounts(doc), ...target }, own]
 }
@@ -348,10 +351,15 @@ export function terminationLines(doc: TerminationSource, centerOf: CenterOf): Dr
   ])
 }
 
+/** Bakım iş emri parçayı üretim hareketiyle çeker (ADR-0027), ama ürettiği bir mal yoktur. */
+const MAINTENANCE_ORDER = 'maintenance.work-order'
+
 export interface StockSource {
   readonly currencyCode: string
   /** Maliyet düzeltmesiyse düzeltilen giriş */
   readonly adjusts?: 'receipt' | 'production'
+  /** Hareketi isteyen belgenin türü */
+  readonly sourceType?: string
   readonly entries: ReadonlyArray<{
     readonly variantId: string
     /** Artı: stok değeri arttı; düzeltmenin `variance` kaydında çıkmış malın maliyeti arttı */
@@ -363,7 +371,7 @@ export interface StockSource {
 /**
  * Stok değerleme kayıtları (ADR-0034). Satın alınan malın girişini ve iadesini fatura yazar; burada atlanır.
  * Çıkış: 621 / stok. Sayım: stok / 397 ya da 197 / stok. Fire: 659 / stok. Üretime çıkış: 710 / stok ve
- * 151 / 711; üretimden giriş: stok / 151. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
+ * 151 / 711; üretimden giriş: stok / 151. Bakımda kullanılan parça gider yazılır, yarı mamule girmez: 770 / stok. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
  */
 export function stockLines(doc: StockSource): DraftLine[] {
   if (doc.currencyCode !== LOCAL_CURRENCY)
@@ -392,6 +400,7 @@ export function stockLines(doc: StockSource): DraftLine[] {
       case 'scrap':
         return pair('purchase_goods', 'stock_scrap')
       case 'production':
+        if (doc.sourceType === MAINTENANCE_ORDER) return pair('purchase_goods', 'stock_maintenance')
         return up
           ? pair('purchase_goods', 'stock_wip')
           : [...pair('purchase_goods', 'stock_material'), ...pair('stock_material_applied', 'stock_wip')]

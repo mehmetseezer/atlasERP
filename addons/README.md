@@ -19,3 +19,10 @@ Modülün ikonu kendi klasörünün kökündeki `icon.svg` dosyasıdır (ör. `a
 renkli, saydam zeminli; 20 px'te de okunmalıdır. `registration/navigation.ts` içindeki modül öğesi onu
 `icon: 'svg:<modül-id>'` ile kullanır; dosya yoksa modül kaydı hata verir. Uygulama dosyayı
 `/addon-assets/<modül-id>/icon.svg` adresinden sunar. Alt menüler `ti ti-...` ikon sınıflarını kullanmaya devam eder.
+
+## Ana sayfa bileşenleri
+
+Modül ana sayfaya bileşen vermek için `registration/widgets.ts` yazar ve `index.ts` içinde `registerWidgets(ctx.widgets)`
+çağırır (ör. `addons/crm/registration/widgets.ts`). Bileşen `stat`, `list` ya da `chart` biçimindedir, en az bir izin
+bildirir ve verisini modülün sorgularından okur; görünümü host çizer. `suggest` verilen bileşen, düzenini değiştirmemiş
+kullanıcının sayfasında küçük sayıdan büyüğe sıralanır (ADR-0035).

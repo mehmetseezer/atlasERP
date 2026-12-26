@@ -3,6 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { assetsTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { assetClassCommandHandlers, assetClassQueryHandlers } from './application/asset-class.ts'
 import { assetClassExtraQueryHandlers } from './application/asset-class-extras.ts'
@@ -102,6 +103,7 @@ export default defineModule({
     registerFinanceEvents(ctx.events.subscribe)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
     void t
   },
   boot(ctx) {

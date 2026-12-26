@@ -36,6 +36,8 @@ export const PagePendingAcquisitions = defineQuery<{ readonly grid: PageRequest 
 export const GetPendingAcquisition = defineQuery<{ readonly id: string }, PendingAcquisitionDto>('assets.get-pending-acquisition.v1')
 /** Yalnızca olay tüketicisi çalıştırır: edinim alış faturasından düşer, elle açılmaz. */
 export const CreatePendingAcquisition = defineCommand<PendingAcquisitionInput, PendingAcquisitionDto>('assets.create-pending-acquisition.v1')
+/** Yalnızca olay tüketicisi çalıştırır: iptal edilen faturanın bekleyen edinimleri kapanır, kartı açılmışsa karta uyarı düşer. */
+export const CancelInvoiceAcquisitions = defineCommand<{ readonly vendorBillId: string; readonly invoiceNo: string }, void>('assets.cancel-invoice-acquisitions.v1')
 
 export type PendingAcquisitionStatus = 'pending' | 'carded' | 'ignored'
 

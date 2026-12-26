@@ -170,3 +170,26 @@ describe('PresentationRegistry — navigation ve views', () => {
     expect(registry.views()).toHaveLength(1)
   })
 })
+
+describe('PresentationRegistry — ana sayfa bileşenleri (ADR-0035)', () => {
+  const widget = (overrides: Record<string, unknown> = {}) =>
+    ({ id: 'today', kind: 'stat', title: 'Bugün', description: '', icon: 'ti ti-chart-bar', permission: 'sales.order.read', load: async () => ({ value: '1' }), ...overrides }) as never
+
+  it('bileşeni modül adıyla kaydeder, modülle birlikte kaldırır', () => {
+    const registry = new PresentationRegistry()
+    registry.widgetsFor(manifest()).define(widget({ permission: ['sales.order.read', 'sales.order.create'] }))
+    expect(registry.widgets().map((w) => [w.id, w.permissions])).toEqual([['sales.today', ['sales.order.read', 'sales.order.create']]])
+    registry.removeOwner('sales')
+    expect(registry.widgets()).toEqual([])
+  })
+
+  it('izinsiz, bildirilmemiş izinli, yinelenen ve kabiliyetsiz bileşeni reddeder', () => {
+    const widgets = new PresentationRegistry().widgetsFor(manifest())
+    expect(() => widgets.define(widget({ permission: [] }))).toThrow(/deny-by-default/)
+    expect(() => widgets.define(widget({ permission: 'finance.invoice.read' }))).toThrow(/bildirilmemiş bir izin/)
+    expect(() => widgets.define(widget({ id: 'Bugün' }))).toThrow(ValidationError)
+    widgets.define(widget())
+    expect(() => widgets.define(widget())).toThrow(ConflictError)
+    expect(() => new PresentationRegistry().widgetsFor(manifest({ capabilities: ['routes'] })).define(widget())).toThrow(/navigation/)
+  })
+})

@@ -169,10 +169,18 @@ async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
   }
 }
 
+/** Maliyet dönemi kapanmış aya hareket yazılamaz (iş kuralı 9): kapanıştaki stok değeri sonradan değişmez. */
+async function assertPeriodOpen(deps: StockDeps, req: MoveRequest) {
+  const last = (await deps.t.costClosings.find({}, { orderBy: [['period', 'desc']], limit: 1 }))[0]
+  if (last && req.date.slice(0, 7) <= last.period)
+    throw new ConflictError(`${last.period} stok maliyet dönemi kapalı; ${req.date} tarihli hareket yapılamaz. Sonraki aydan bir tarih seçin.`)
+}
+
 /** Hareketi yazar; quants, maliyet ve değerleme kaydını aynı transaction'da günceller. */
 export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req: MoveRequest): Promise<PostedMove> {
   if (req.qty <= 0n) throw new ConflictError('Hareket miktarı sıfırdan büyük olmalı.')
   await ctx.extensions.require(CanMoveStockOnDate, { date: req.date })
+  await assertPeriodOpen(deps, req)
   await assertNotFrozen(deps, req)
   const outOf = isStock(req.from)
   const into = isStock(req.to)

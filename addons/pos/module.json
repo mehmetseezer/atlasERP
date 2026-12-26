@@ -11,7 +11,7 @@
   "dependencies": {
     "required": {
       "base": "^1.0.0",
-      "stock": "^0.7.0",
+      "stock": ">=0.7.0 <2.0.0",
       "product": "^1.0.0",
       "contacts": "^1.0.0",
       "finance": "^0.1.0"

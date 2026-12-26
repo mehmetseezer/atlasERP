@@ -3,6 +3,7 @@ import { defineModule } from '@atlas/sdk'
 import { posTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { storeCommandHandlers, storeQueryHandlers } from './application/store.ts'
@@ -128,6 +129,7 @@ export default defineModule({
     ctx.jobs.register(posting.job as never)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }

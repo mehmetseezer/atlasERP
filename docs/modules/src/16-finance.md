@@ -79,7 +79,7 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 5. Kesinleşmiş fatura değiştirilemez. Düzeltme iade faturası veya iptal ile yapılır. e-Belge gönderilmiş faturanın iptali `edocument`'in onayına bağlıdır (genişleme noktası `finance.can-cancel-invoice` bir "hayır" ve gerekçe dönebilir).
 6. `CancelInvoice` yalnızca kapatılmamış (`residual = total`) faturada yapılabilir; önce kapatmalar geri alınır.
 7. Cari hareket defteri yalnızca ekleme ile değişir; silme yoktur. İptal ters kayıt olarak yazılır.
-8. Kapatma: tahsilat bir veya birden fazla faturaya dağıtılır; dağıtılmayan kısım avans olarak kalır. Otomatik kapatma vadesi en eski açık kalemden başlar (FIFO). Döviz kapatmada kapatma kuruyla belge kuru arasındaki fark `fx_diff` olarak yazılır ve kur farkı faturası önerisi oluşturulur (ayar: otomatik taslak / yalnızca rapor).
+8. Kapatma: tahsilat bir veya birden fazla faturaya dağıtılır; dağıtılmayan kısım avans olarak kalır. Otomatik kapatma vadesi en eski açık kalemden başlar (FIFO); ancak fatura kesinleşmeden önce aynı kaynak belgeye (ör. kasa vardiyası) ödeme alınmışsa önce o ödeme kapatılır. Döviz kapatmada kapatma kuruyla belge kuru arasındaki fark `fx_diff` olarak yazılır ve kur farkı faturası önerisi oluşturulur (ayar: otomatik taslak / yalnızca rapor).
 9. Dönem sonu kur değerlemesi açık dövizli cari, banka ve kasa bakiyelerini değerleme kuruyla yerel paraya çevirir; fark `finance.fx-revaluation-posted.v1` olarak yayımlanır ve bir sonraki gün ters çevrilir (ayar).
 10. Çek/senet: aynı seri numarası ve banka için mükerrer kayıt engellenir. Vadesi geçmiş ve portföyde duran çekler çalışma alanında çıkar. Karşılıksız çek müşterinin cari hesabına geri borç kaydı yazar ve risk kuralını tetikler.
 11. Risk kullanımı = cari açık bakiye + (ayar açıksa) portföydeki ve ciro edilmiş, vadesi gelmemiş müşteri çekleri. Sales açık siparişleri bu tutara kendi tarafında ekler. Risk kuralı "uyar" veya "engelle" olabilir; "engelle" seçiliyse kullanılan tutar limiti aştığında `contacts.SetPartnerRiskStatus(blocked)` çağrılabilir (ayar).
@@ -122,7 +122,7 @@ Modül seçicide **Finans** adıyla görünür.
 | Olay | `finance.invoice-draft-deleted.v1` | silinen taslak ve kaynağı; project zaman kayıtlarını yeniden faturalanabilir yapar |
 | Olay | `finance.payment-posted.v1` | ödeme/tahsilat, yöntem, kasa/banka, kapatılan faturalar |
 | Olay | `finance.payment-cancelled.v1` | |
-| Olay | `finance.cash-entry-posted.v1`, `finance.bank-transfer-posted.v1` | kasa ve banka hareketleri |
+| Olay | `finance.cash-entry-posted.v1`, `finance.bank-transfer-posted.v1` | kasa ve banka hareketleri; çıkış fişi ödeme talebinden doğduysa `requestedBy` isteyen modülü verir |
 | Olay | `finance.instrument-slip-posted.v1`, `finance.instrument-slip-cancelled.v1` | bordro; her çek/senedin eski/yeni durumu, tutarı ve carisi |
 | Olay | `finance.fx-difference-posted.v1`, `finance.fx-revaluation-posted.v1` | kur farkı |
 | Olay | `finance.invoice-overdue.v1` | günlük iş: vadesi geçen faturalar (bildirim ve portal için) |

@@ -3,6 +3,7 @@ import { defineModule } from '@atlas/sdk'
 import { payrollTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { parameterCommandHandlers, parameterQueryHandlers } from './application/parameter.ts'
@@ -159,6 +160,7 @@ export default defineModule({
     ctx.sequences.define(TerminationSequence)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }

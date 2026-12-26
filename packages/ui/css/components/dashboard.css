@@ -1,0 +1,276 @@
+/* Ana sayfa bileşenleri ve düzenleme ekranı (ADR-0035) */
+.ax-dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+}
+.ax-dash__alert {
+  margin-bottom: 12px;
+}
+.ax-dash__cell {
+  display: flex;
+  flex-direction: column;
+  grid-column: span 6;
+  min-width: 0;
+}
+.ax-dash__cell--small {
+  grid-column: span 3;
+}
+.ax-dash__cell--large {
+  grid-column: 1 / -1;
+}
+.ax-dash__body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ax-dash__card {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+  box-shadow: var(--ax-card-shadow);
+}
+/* Kutu genişliğine göre: dar kutuda tutar kesilmez, grafik kartın içinde ikinci bir kart çizmez */
+.ax-dash__body {
+  container-type: inline-size;
+}
+.ax-dash__cell .ax-kpi__value {
+  margin-top: 4px;
+}
+.ax-dash__card .ax-chart {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.ax-dash__card .ax-chart--column .ax-chart__items {
+  grid-auto-columns: minmax(max-content, 1fr);
+}
+@container (max-width: 220px) {
+  .ax-kpi__value {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+@container (max-width: 440px) {
+  .ax-dash__card .ax-chart--column .ax-chart__value {
+    font-size: 10px;
+  }
+  .ax-dash__card .ax-chart--column .ax-chart__items {
+    gap: 4px;
+  }
+}
+.ax-dash__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.ax-dash__title {
+  margin: 0;
+  font: var(--ax-body1-strong);
+}
+.ax-dash__title .ti {
+  margin-inline-end: 8px;
+  color: var(--ax-fg-3);
+}
+.ax-dash__note {
+  margin: 0;
+}
+.ax-dash__value {
+  color: var(--ax-fg-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ax-dash__value.is-late {
+  color: var(--ax-danger);
+  font-weight: 600;
+}
+.ax-dash__modules,
+.ax-dash__links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px;
+}
+.ax-dash__module,
+.ax-dash__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--ax-r-md);
+  color: var(--ax-fg);
+  text-decoration: none;
+}
+.ax-dash__module:hover,
+.ax-dash__link:hover {
+  background: var(--ax-hover);
+}
+.ax-dash__link > .ti {
+  color: var(--ax-brand-fg);
+  font-size: 18px;
+}
+.ax-dash__link span {
+  display: grid;
+  min-width: 0;
+}
+.ax-dash__link b {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ax-dash__link small {
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1);
+}
+
+/* Düzenleme */
+.ax-dashedit .ax-page-header__actions {
+  flex-wrap: wrap;
+}
+.ax-dashedit__area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 16px;
+}
+.ax-dash--editing .ax-dash__cell {
+  border: 1px dashed var(--ax-border-strong);
+  border-radius: var(--ax-r-lg);
+}
+.ax-dash--editing .is-ghost {
+  opacity: 0.4;
+}
+.ax-dash__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+}
+.ax-dash__grip {
+  margin-inline-end: auto;
+  padding: 4px;
+  color: var(--ax-fg-3);
+  cursor: grab;
+  touch-action: none;
+}
+.ax-dash__btn,
+.ax-dash__select {
+  height: 24px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: transparent;
+  color: var(--ax-fg-2);
+  font: var(--ax-caption1);
+  cursor: pointer;
+}
+.ax-dash__btn {
+  width: 24px;
+}
+.ax-dash__btn:hover,
+.ax-dash__select:hover {
+  background: var(--ax-hover);
+}
+.ax-dash__select option {
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+}
+.ax-dashedit__side {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-dashedit__side .ax-dash__title {
+  margin-bottom: 8px;
+}
+.ax-dashedit__group {
+  margin: 14px 0 4px;
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1-strong);
+}
+.ax-dashedit__item,
+.ax-dashedit__page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: transparent;
+  color: var(--ax-fg);
+  font: var(--ax-body1);
+  text-align: start;
+  cursor: pointer;
+}
+.ax-dashedit__item:not(:disabled):hover,
+.ax-dashedit__page:hover {
+  background: var(--ax-hover);
+}
+.ax-dashedit__item:disabled {
+  color: var(--ax-fg-3);
+  cursor: default;
+}
+.ax-dashedit__item span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ax-dashedit__item b {
+  font-weight: 600;
+}
+.ax-dashedit__item small {
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1);
+}
+.ax-dashedit__item > .ti {
+  color: var(--ax-brand-fg);
+}
+.ax-dashedit__done {
+  position: sticky;
+  bottom: -14px;
+  display: flex;
+  gap: 8px;
+  margin: 12px -14px -14px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ax-border);
+  background: var(--ax-surface);
+}
+.ax-dashedit__empty {
+  padding: 40px 0;
+  text-align: center;
+}
+
+@media (max-width: 1279px) {
+  .ax-dash__cell--small {
+    grid-column: span 4;
+  }
+  .ax-dash--editing .ax-dash__cell--small {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 1023px) {
+  .ax-dashedit__area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ax-dashedit__side {
+    position: static;
+    max-height: 420px;
+  }
+  .ax-dash__cell {
+    grid-column: 1 / -1;
+  }
+  .ax-dash__cell--small,
+  .ax-dash--editing .ax-dash__cell--small {
+    grid-column: span 6;
+  }
+}

@@ -21,7 +21,7 @@ karşılığının kaynağını ve geri almanın biçimini açık bırakır.
 | 71, 72, 73 | 151 |
 | 7/B: 797 | 660 |
 | 7/B: masraf merkezi üretim / hizmet / satış / yönetim | 151 / 622 / 631 / 632 |
-| 7/B: masraf merkezi yok | 632 (790 ve 799: 151) |
+| 7/B: masraf merkezi yok | 632 |
 
 - **Kapanış tek işlemde en çok altı fiştir.** 31 Aralık: (1) yansıtma ve 7'nin kapanışı (771, 761…; 7/B'de 798), (2) vergi karşılığı
   691/370 ve peşin ödenen verginin karşılık kadarı 371/193, (3) 6. sınıf → 690 → 692 → 590/591, (4) bilanço hesaplarının kapanışı.

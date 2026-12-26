@@ -135,7 +135,8 @@ import {
   returnableQty,
   type ReturnOrigin,
 } from './return-lines.ts'
-import { settleReturn, settlementsOf } from './settlement.ts'
+import { loadSettings } from './settings.ts'
+import { settleReturn, settleSource, settlementsOf } from './settlement.ts'
 import { ZERO, type InvoiceLineRow, type InvoiceRow, type InvoiceTaxRow, type LedgerRow } from './rows.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
@@ -824,6 +825,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   }
   await deps.t.ledger.insert(entry)
   if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
+  else if ((await loadSettings(deps)).autoReconcile) await settleSource(deps, ctx, entry, r)
   const [lines, taxes] = await Promise.all([invoiceLines(deps, r.id), deps.t.invoiceTaxes.find({ invoice_id: r.id })])
   ctx.publish(InvoicePostedV1, {
     invoiceId: r.id,

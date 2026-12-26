@@ -68,7 +68,8 @@ function unitsText(v: bigint): string {
 }
 const parseTenths = (text: string) => (text ? BigInt(text.replace('.', '')) : 0n)
 
-const period = (iso: string) => iso.slice(0, 7)
+/** Kaydın Türkiye saatine göre ayı; ay dönümündeki gece kabulü önceki aya yazılmaz. */
+const period = (at: string) => localDate(new Date(at)).slice(0, 7)
 
 /** Tedarikçinin bir dönemdeki puanını baştan hesaplar ve yazar (kalite verisi korunur). */
 export async function refreshSupplierScore(
@@ -149,7 +150,7 @@ export async function refreshScoresForOrder(deps: PurchaseDeps, ctx: Ctx, orderI
   if (!o) return
   const periods = new Set<string>()
   for (const m of await deps.t.moves.find({ order_id: o.id })) periods.add(period(m.created_at))
-  for (const r of await deps.t.returns.find({ order_id: o.id })) if (r.return_date) periods.add(period(r.return_date))
+  for (const r of await deps.t.returns.find({ order_id: o.id })) if (r.return_date) periods.add(r.return_date.slice(0, 7))
   for (const p of periods) await refreshSupplierScore(deps, ctx, o.supplier_id, p)
 }
 

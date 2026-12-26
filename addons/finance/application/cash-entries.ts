@@ -326,6 +326,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         updated_at: now,
       })
       await writeMoves(deps, ctx, r, accounts, { number, date: r.date, reverse: false })
+      const requesters = new Set((await deps.t.paymentRequests.find({ cash_entry_id: r.id })).map((x) => x.source_type.split('.')[0]!))
       ctx.publish(r.type === 'transfer' ? BankTransferPostedV1 : CashEntryPostedV1, {
         entryId: r.id,
         entryNo: number,
@@ -342,6 +343,7 @@ export function cashEntryCommandHandlers(deps: FinanceDeps) {
         amount: r.amount,
         amountLocal: r.amount_local,
         description: r.description,
+        ...(requesters.size === 1 ? { requestedBy: [...requesters][0]! } : {}),
       })
       ctx.audit.resource(CASH_ENTRY_RESOURCE, r.id, {
         status: { before: 'draft', after: 'posted' },

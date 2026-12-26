@@ -50,6 +50,10 @@ export interface DeliveryOrderInput extends ImmediateOrder {
    */
   readonly remainder?: boolean
   readonly date: string
+  /** Tedarikçiye iade çıkışı için `return_out`: mal müşteriye değil tedarikçiye gider, satış maliyeti oluşmaz. Varsayılan `delivery` */
+  readonly kind?: 'delivery' | 'return_out'
+  /** Yalnızca `return_out` ile: mal deponun karantinasından çıkar (reddedilen malın iadesi) */
+  readonly fromQuarantine?: boolean
 }
 
 export interface ReceiptOrderInput extends ImmediateOrder {
@@ -60,6 +64,8 @@ export interface ReceiptOrderInput extends ImmediateOrder {
   readonly date: string
   /** Müşteri iadesi girişi için `return_in`; varsayılan `receipt` */
   readonly kind?: 'receipt' | 'return_in'
+  /** Gelmeyen miktar için yeni emir: yalnızca kaynağın açık emri varsa o döner */
+  readonly remainder?: boolean
 }
 
 /** İzin: stock.order.request. Sevk emri açılır ve onaylanır (`ready` ya da `waiting`); kaynağın rezervasyonu emre geçer. */

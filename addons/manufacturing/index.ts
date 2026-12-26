@@ -3,6 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { manufacturingTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { workcenterCommandHandlers, workcenterQueryHandlers } from './application/workcenter.ts'
@@ -153,6 +154,7 @@ export default defineModule({
     registerEvents(ctx.events.subscribe)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

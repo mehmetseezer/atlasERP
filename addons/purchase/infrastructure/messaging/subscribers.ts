@@ -15,7 +15,8 @@ import { APPROVAL_ORDER } from '../../application/deps.ts'
 import { ApplyPurchaseOrderApproval } from '../../application/orders.ts'
 import { RecordStockReceipt } from '../../application/receipts.ts'
 import { APPROVAL_REQUISITION, ApplyPurchaseRequisitionApproval } from '../../application/requisitions.ts'
-import { ReceiptDoneV1, ReorderSuggestedV1, SubcontractChangedV1, parseSubcontractChangedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
+import { RecordReturnShipmentCancelled, RecordStockReturnToSupplier } from '../../application/returns.ts'
+import { ReceiptDoneV1, ReorderSuggestedV1, ReturnShippedV1, SubcontractChangedV1, TransferCancelledV1, parseTransferCancelledV1, parseSubcontractChangedV1, parseTransferDoneV1, toInboundReorder } from '../adapters/stock.ts'
 import { RecordReorderSuggestion } from '../../application/reorder.ts'
 import { RecordSubcontract } from '../../application/subcontracts.ts'
 import { RecordQualityScore } from '../../application/scores.ts'
@@ -89,6 +90,31 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         documentNo: e.transferNo,
         lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
       })
+    },
+  })
+  subscribe.register({
+    name: 'purchase.order-stock-return',
+    event: ReturnShippedV1,
+    async handle(envelope, ctx) {
+      const e = parseTransferDoneV1(envelope.payload)
+      if (e.sourceType !== 'purchase.order') return
+      await ctx.commands.dispatch(RecordStockReturnToSupplier, {
+        sourceType: e.sourceType,
+        orderId: e.sourceId,
+        documentId: e.transferId,
+        documentNo: e.transferNo,
+        date: e.doneDate,
+        lines: e.lines.filter((l) => l.sourceLineId).map((l) => ({ lineId: l.sourceLineId, qty: l.qty })),
+      })
+    },
+  })
+  subscribe.register({
+    name: 'purchase.return-shipment-cancelled',
+    event: TransferCancelledV1,
+    async handle(envelope, ctx) {
+      const e = parseTransferCancelledV1(envelope.payload)
+      if (e.sourceType !== 'purchase.return') return
+      await ctx.commands.dispatch(RecordReturnShipmentCancelled, { returnId: e.sourceId, documentNo: e.transferNo })
     },
   })
   subscribe.register({

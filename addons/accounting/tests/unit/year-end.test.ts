@@ -40,8 +40,8 @@ describe('mali tablolar', () => {
   ]
   it('gider hesabının hedefi: 7/A grubundan, 7/B masraf merkezinden', () => {
     expect(['710', '740', '750', '760.01', '771', '780'].map((c) => costTarget(c))).toEqual(['151', '622', '630', '631', '632', '660'])
-    expect([costTarget('791', 'production'), costTarget('791', 'sales'), costTarget('793'), costTarget('797', 'sales'), costTarget('799')]).toEqual(
-      ['151', '631', '632', '660', '151']
+    expect([costTarget('791', 'production'), costTarget('791', 'sales'), costTarget('793'), costTarget('797', 'sales'), costTarget('790')]).toEqual(
+      ['151', '631', '632', '660', '632']
     )
   })
   it('gelir tablosu: ara toplamlar yürür, yansıtılmamış gider fonksiyonuna eklenir, üretim gideri girmez', () => {

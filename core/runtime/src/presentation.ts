@@ -8,6 +8,8 @@ import type {
   NavigationItem,
   NavigationRegistry,
   RouteDefinition,
+  WidgetDefinition,
+  WidgetRegistry,
 } from '@atlas/sdk'
 
 /** Kayıtlı bir route: modül önekiyle birleştirilmiş tam yol ve tam ad. */
@@ -34,6 +36,16 @@ export interface RegisteredNavigation {
   readonly children: readonly RegisteredNavigation[]
 }
 
+/** Ana sayfa bileşeni (ADR-0035) */
+export interface RegisteredWidget {
+  readonly owner: string
+  /** '<modül>.<id>' */
+  readonly id: string
+  /** Bileşeni görmek için gereken izinlerin hepsi */
+  readonly permissions: readonly string[]
+  readonly definition: WidgetDefinition
+}
+
 export interface RegisteredViews {
   readonly owner: string
   /** Edge disk adı = modül id ('example::notes/index'). */
@@ -49,6 +61,7 @@ export interface RegisteredIcon {
 
 const SEGMENT = /^(?:[a-z0-9][a-z0-9_-]*|:[a-z][a-zA-Z0-9_]*)$/
 const ROUTE_NAME = /^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)*$/
+const WIDGET_ID = /^[a-z][a-z0-9-]*$/
 const METHODS: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 
 /** `menu` verilen öğeler modülün o adlı grubuna taşınır; olmayan grup sona eklenir, boşalan grup kalkar. */
@@ -80,6 +93,7 @@ export class PresentationRegistry {
   readonly #routes = new Map<string, RegisteredRoute>()
   readonly #routeKeys = new Map<string, string>()
   readonly #navigation = new Map<string, RegisteredNavigation>()
+  readonly #widgets = new Map<string, RegisteredWidget>()
   readonly #views = new Map<string, RegisteredViews>()
   readonly #icons = new Map<string, RegisteredIcon>()
   readonly #roots = new Map<string, string>()
@@ -186,6 +200,32 @@ export class PresentationRegistry {
     }
   }
 
+  /** Modül için WidgetRegistry üretir; bileşen modülün menüsü gibi 'navigation' kabiliyeti ister. */
+  widgetsFor(manifest: ModuleManifest): WidgetRegistry {
+    const owner = manifest.id
+    const declaredPermissions = new Set(manifest.permissions)
+    return {
+      define: (definition) => {
+        if (!manifest.capabilities.includes('navigation'))
+          throw new ValidationError(`${owner}: ana sayfa bileşeni için manifest capabilities içinde "navigation" bildirilmeli.`)
+        if (!WIDGET_ID.test(definition.id ?? '')) throw new ValidationError(`${owner}: geçersiz bileşen kimliği "${definition.id}".`)
+        const id = `${owner}.${definition.id}`
+        if (this.#widgets.has(id)) throw new ConflictError(`Ana sayfa bileşeni "${id}" zaten kayıtlı.`)
+        if (!definition.title?.trim() || typeof definition.load !== 'function') throw new ValidationError(`${owner}: "${id}" bileşeninin başlığı ve load() işlevi olmalı.`)
+        const permissions = [definition.permission].flat()
+        if (!permissions.length) throw new ValidationError(`${owner}: "${id}" bileşeni bir izin bildirmeli (deny-by-default).`)
+        for (const permission of permissions)
+          if (!declaredPermissions.has(permission))
+            throw new ValidationError(`${owner}: "${id}" bileşeni manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
+        this.#widgets.set(id, Object.freeze({ owner, id, permissions: Object.freeze(permissions), definition: definition as unknown as WidgetDefinition }))
+      },
+    }
+  }
+
+  widgets(): RegisteredWidget[] {
+    return [...this.#widgets.values()]
+  }
+
   /** 'views' kabiliyeti bildiren modülün resources/views klasörünü kaydeder. */
   registerViews(manifest: ModuleManifest, moduleDir: string | undefined): void {
     if (!manifest.capabilities.includes('views') || !moduleDir) return
@@ -245,6 +285,7 @@ export class PresentationRegistry {
       for (const [key, value] of this.#routeKeys) if (value === name) this.#routeKeys.delete(key)
     }
     for (const [id, item] of this.#navigation) if (item.owner === owner) this.#navigation.delete(id)
+    for (const [id, widget] of this.#widgets) if (widget.owner === owner) this.#widgets.delete(id)
     this.#views.delete(owner)
     this.#icons.delete(owner)
     this.#roots.delete(owner)
