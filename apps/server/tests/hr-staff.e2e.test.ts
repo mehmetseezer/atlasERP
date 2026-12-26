@@ -24,7 +24,8 @@ interface Gap {
   typeId: string
   state: string
 }
-const today = new Date().toISOString().slice(0, 10)
+// Uygulama günü Türkiye saatine göre alır; UTC günü 21.00'den sonra bir gün geride kalır.
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date())
 const shift = (date: string, by: number) => new Date(Date.parse(date) + by * 86_400_000).toISOString().slice(0, 10)
 
 describe('İnsan kaynakları: zimmet, belge, vardiya, masraf', () => {
