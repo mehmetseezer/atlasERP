@@ -23,6 +23,13 @@ interface SessionRow {
 /** Oturum verisinde kimliği taşıyan anahtar (Aşama 6 girişi bunu yazar). */
 export const SESSION_USER_KEY = 'atlas.userId'
 
+/** AdonisJS noktalı anahtarı iç içe saklar (`{ atlas: { userId } }`); düz anahtar da kabul edilir. */
+function userIdOf(values: SessionValues): string | null {
+  const nested = SESSION_USER_KEY.split('.').reduce<unknown>((v, key) => (v as Record<string, unknown> | undefined)?.[key], values)
+  const id = values[SESSION_USER_KEY] ?? nested
+  return typeof id === 'string' ? id : null
+}
+
 /**
  * Sunucu tarafı oturum deposu (PDF 8.5): core_sessions tablosu. Oturum
  * kimliği yalnızca SHA-256 özetiyle saklanır; veritabanı sızsa bile çerez
@@ -69,7 +76,7 @@ export class SqliteSessionStore {
     const nowIso = now.toISOString()
     const idle = new Date(now.getTime() + this.#options.idleTimeoutMs).toISOString()
     const absolute = new Date(now.getTime() + this.#options.absoluteTimeoutMs).toISOString()
-    const userId = typeof values[SESSION_USER_KEY] === 'string' ? (values[SESSION_USER_KEY] as string) : null
+    const userId = userIdOf(values)
     await this.#options.tx.transaction(async (uow) => {
       // absolute_expires_at ve created_at ilk yazımda belirlenir; sonraki yazımlar uzatamaz.
       await uow.connection.run(

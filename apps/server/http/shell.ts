@@ -40,6 +40,10 @@ export const BUILDER_MENU: ShellMenu = {
   ],
 }
 
+/** Yedekleme (http/backup_routes.ts) platform sayfasıdır; menüde base'in "Kurulum" grubunda durur. */
+export const BACKUP_PERMISSION = 'base.backup.manage'
+export const BACKUP_ROUTE = '/system/backups'
+
 export async function menusFor(
   navigation: readonly RegisteredNavigation[],
   principal: Principal | undefined,
@@ -70,6 +74,10 @@ export async function menusFor(
   for (const item of navigation) {
     const built = await build(item)
     if (built) menus.push(built)
+  }
+  const setup = flatten(menus).find((m) => m.id === 'base.admin.setup')
+  if (setup && (await authorizer.can(principal, BACKUP_PERMISSION, companyId))) {
+    setup.children.push({ id: 'base.admin.backups', name: 'Yedekleme', icon: 'ti ti-database', route: BACKUP_ROUTE, sequence: 0, module: setup.module, children: [] })
   }
   return menus
 }

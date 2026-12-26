@@ -15,6 +15,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   })
   permissions.define('base.access.manage', { label: 'Kullanıcıların modül yetkilerini düzenle' })
   permissions.define('base.module.manage', { label: 'Modülleri kur, aç ve kapat (bütün şirketleri etkiler)' })
+  permissions.define('base.backup.manage', { label: 'Yedekleme saatini belirle ve yedek al (bütün şirketleri kapsar)' })
   permissions.define('base.master-data.read', { label: 'Genel ana veri ekranlarını görüntüle' })
   permissions.define('base.master-data.manage', {
     label: 'Vergi dairesi, banka, ölçü birimi ve ödeme koşulu tanımla',

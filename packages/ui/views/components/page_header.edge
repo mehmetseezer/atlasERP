@@ -1,5 +1,6 @@
 {{--
   Atlas v4 — Sayfa başlığı (yol, başlık, durum, işlemler)
+  Hemen ardından liste gelirse D365 gibi onunla tek kart olur (css: patterns.css "Liste kartı").
   Props: title, statusText, badge, badgeVariant, backUrl, breadcrumbs [{label,url}], breadcrumb 'A / B',
          meta (dizi: [{ text, muted? }] — kaçışlı; dize: güvenilir HTML), view { label, items: [{ label, href, active }] }
   Slots: actions
@@ -103,6 +104,7 @@
         </div>
       @end
       @if(views)
+        <div class="ax-page-header__tools">
         <div class="ax-viewsel" x-data="axListChart" x-show="possible" x-cloak>
           <button type="button" class="ax-viewsel__btn" @click="toggle()" :aria-pressed="shown.toString()" aria-pressed="false">
             <i class="ti ti-chart-bar" aria-hidden="true"></i>
@@ -143,6 +145,7 @@
               <i class="ti" :class="comfortable ? 'ti-check' : 'ti-point'" aria-hidden="true"></i><span class="ax-menu__text">Rahat</span>
             </button>
           </div>
+        </div>
         </div>
       @end
     </div>

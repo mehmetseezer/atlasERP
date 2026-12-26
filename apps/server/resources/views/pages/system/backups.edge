@@ -1,0 +1,70 @@
+{{-- Sistem yönetimi · Kurulum · Yedekleme (ADR-0055) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Yedekleme', active: true }],
+    groups: [
+      { caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'backup-form' }] },
+      { caption: 'Yedek', items: [{ text: 'Şimdi yedekle', icon: 'ti ti-database', type: 'submit', form: 'backup-run' }] }
+    ]
+  })
+  @!component('ui::components/page_header', {
+    title: 'Yedekleme',
+    breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Yedekleme' }],
+    meta: [{ text: nextRun ? 'Sıradaki yedek: ' + formatDateTime(nextRun) : 'Otomatik yedek kapalı' }, { text: backups.length + ' yedek' }]
+  })
+  @if(notice)
+    @!component('ui::components/alert', { variant: 'success', message: notice, layout: 'singleline' })
+  @end
+  @if(failed)
+    @!component('ui::components/alert', { variant: 'danger', title: 'Son yedek alınamadı', message: html.escape(failed) })
+  @elseif(late)
+    @!component('ui::components/alert', { variant: 'warning', message: 'Zamanı gelen yedek alınmadı. Arka plan işçisinin çalıştığını denetleyin.' })
+  @elseif(running)
+    @!component('ui::components/alert', { variant: 'info', message: 'Bir yedek sırada ya da alınıyor. Sayfayı yenileyerek izleyebilirsiniz.', layout: 'singleline' })
+  @end
+
+  <form id="backup-run" method="POST" action="/system/backups/run" data-turbo="false">{{ csrfField() }}</form>
+  <form id="backup-form" method="POST" action="/system/backups" data-turbo="false" class="ax-card ax-card__body" style="display: grid; gap: 16px; margin-bottom: 16px">
+    {{ csrfField() }}
+    @!component('ui::components/switch', { name: 'enabled', value: 'on', checked: form.enabled, label: 'Otomatik yedek al', description: 'Bütün şirketlerin verisi ve yüklenen dosyalar birlikte yedeklenir.' })
+    <fieldset style="border: 0; padding: 0; margin: 0">
+      <legend style="font-weight: 600; margin-bottom: 6px">Günler</legend>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 16px">
+        @each(day in days)
+          @!component('ui::components/checkbox', { name: 'days[]', id: 'day-' + day.value, value: day.value, checked: form.days.includes(day.value), label: day.label })
+        @end
+      </div>
+      @if(errors.days)
+        <p role="alert" style="margin: 6px 0 0; color: var(--colorPaletteRedForeground1)">{{ errors.days }}</p>
+      @end
+    </fieldset>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 280px)); gap: 12px">
+      @!component('ui::components/input', { name: 'time', type: 'time', label: 'Saat', value: form.time, required: true, error: errors.time, hint: 'İstanbul saati. Az kullanılan bir saat seçin.' })
+      @!component('ui::components/input', { name: 'keep', type: 'number', label: 'Saklanacak otomatik yedek', value: Number.isNaN(form.keep) ? '' : form.keep, min: 1, max: 1000, required: true, error: errors.keep, hint: 'Fazlası, en eskiden başlayarak silinir. Elle alınanlar silinmez.' })
+    </div>
+  </form>
+
+  @component('ui::components/data_table', { title: 'Alınan yedekler' })
+    @slot('header')
+      <th scope="col">Tarih</th>
+      <th scope="col">Tür</th>
+      <th scope="col">Dosya</th>
+      <th scope="col">Boyut</th>
+      <th scope="col">Durum</th>
+    @end
+    @each(b in backups)
+      <tr>
+        <td class="ax-mono">{{ formatDateTime(b.createdAt) }}</td>
+        <td>{{ b.kind === 'auto' ? 'Otomatik' : 'Elle' }}</td>
+        <td class="ax-mono">{{ b.files }}</td>
+        <td class="ax-mono">{{ b.size }}</td>
+        <td>
+          @!component('ui::components/badge', { text: b.missing ? b.missing + ' dosya eksik' : 'Tamam', variant: b.missing ? 'warning' : 'success' })
+        </td>
+      </tr>
+    @else
+      <tr><td colspan="5" class="ax-muted">Henüz yedek yok.</td></tr>
+    @end
+  @end
+  <p class="ax-muted" style="margin: 12px 0 0">Yedekler sunucuda <span class="ax-mono">{{ directory }}</span> dizinindedir. Geri yükleme, uygulama durdurulup sunucuda komutla yapılır.</p>
+@end
