@@ -69,6 +69,7 @@ export class ModuleRuntime {
   #installStates = new Map<string, InstallState>()
   readonly #sealedTables = new Map<string, Array<{ reseal(): Promise<number> }>>()
   #started = false
+  #startedAt = ''
 
   constructor(options: ModuleRuntimeOptions) {
     this.#options = options
@@ -84,6 +85,7 @@ export class ModuleRuntime {
   async start(): Promise<void> {
     if (this.#started) throw new InfrastructureError('Module Runtime zaten başlatıldı.')
     this.#started = true
+    this.#startedAt = this.#options.context.now().toISOString()
     const { logger } = this.#options
     const log = logger.child({ component: 'module-runtime' })
 
@@ -205,6 +207,8 @@ export class ModuleRuntime {
   /** Yönetim ekranı için modül listesi: çalışma ve kurulum durumu, sürüm, bağımlılıklar. */
   async modulesInfo(): Promise<AdminModule[]> {
     const installed = new Map((await this.#options.installStore.list()).map((m) => [m.id, m]))
+    const manifests = this.#manifests()
+    const stateOf = (id: string): InstallState => installed.get(id)?.state ?? 'NOT_INSTALLED'
     return this.status().map((s) => {
       const manifest = this.registry.get(s.id)?.manifest
       return {
@@ -217,8 +221,21 @@ export class ModuleRuntime {
         installedAt: installed.get(s.id)?.installedAt ?? null,
         ...(s.failure ? { failure: s.failure.reason } : {}),
         dependencies: manifest ? Object.keys(manifest.dependencies.required) : [],
+        nextState: stateOf(s.id),
+        locked: this.#isLocked(s.id, manifest),
+        opensWith: openingOrder(s.id, manifests).filter((id) => id !== s.id && stateOf(id) !== 'ENABLED'),
+        closesWith: closingOrder(s.id, manifests).filter((id) => id !== s.id && stateOf(id) === 'ENABLED'),
       }
     })
+  }
+
+  #manifests(): Map<string, ModuleManifest> {
+    return new Map(this.registry.all().flatMap((r) => (r.manifest ? [[r.id, r.manifest] as const] : [])))
+  }
+
+  /** Kimlik ve yönetim ekranları core güvenli modüldedir; kapatılırsa uygulamaya girilemez. */
+  #isLocked(id: string, manifest: ModuleManifest | undefined): boolean {
+    return this.#required.has(id) || manifest?.trust === 'core'
   }
 
   isAvailable(id: string): boolean {
@@ -250,7 +267,18 @@ export class ModuleRuntime {
       const sealedTables: Array<{ reseal(): Promise<number> }> = []
       this.#sealedTables.set(id, sealedTables)
       await definition.register(
-        createRegisterContext(manifest, scope, { ...this.#options, sealedTables, modulesInfo: () => this.modulesInfo() }, record.dir)
+        createRegisterContext(
+          manifest,
+          scope,
+          {
+            ...this.#options,
+            sealedTables,
+            modulesInfo: () => this.modulesInfo(),
+            setModuleEnabled: (module, enabled) => this.setEnabled(module, enabled),
+            startedAt: this.#startedAt,
+          },
+          record.dir
+        )
       )
       this.registry.transition(id, 'REGISTERED')
     } catch (error) {
@@ -344,6 +372,31 @@ export class ModuleRuntime {
     await this.#assertNoDependents(id, ['ENABLED'])
     const version = await this.#installedVersion(id)
     await this.#options.tx.transaction(() => store.upsert(id, version, 'DISABLED'))
+  }
+
+  /**
+   * Yönetim ekranının aç/kapat işlemi: açarken eksik bağımlılıkları da kurar ve açar, kapatırken bağlı modülleri de
+   * kapatır. Hepsi tek transaction'dadır; etkisi yeniden başlatmada görülür. Değişen modülleri işlem sırasıyla döner.
+   */
+  async setEnabled(id: string, enabled: boolean): Promise<string[]> {
+    const manifests = this.#manifests()
+    if (!manifests.has(id)) throw new NotFoundError(`Modül "${id}" bulunamadı.`)
+    if (!enabled && this.#isLocked(id, manifests.get(id))) throw new ConflictError(`${manifests.get(id)!.name} kapatılamaz.`)
+    const store = this.#options.installStore
+    return this.#options.tx.transaction(async () => {
+      const changed: string[] = []
+      for (const next of enabled ? openingOrder(id, manifests) : closingOrder(id, manifests)) {
+        const state = await store.stateOf(next)
+        if ((state === 'ENABLED') === enabled) continue
+        if (enabled) {
+          if (state === 'NOT_INSTALLED' || state === 'UNINSTALLED') await this.install(next)
+          await this.enable(next)
+        } else if (state === 'ENABLED') await this.disable(next)
+        else continue
+        changed.push(next)
+      }
+      return changed
+    })
   }
 
   /** Veri varsayılan olarak korunur (PDF 5.4); --purge-data Aşama 7 CLI'ında. */
@@ -461,6 +514,22 @@ export class ModuleRuntime {
     if (dependents.length > 0)
       throw new ConflictError(`${id} şu modüllerin required bağımlılığı: ${dependents.join(', ')}`)
   }
+}
+
+/** Modül ve zorunlu bağımlılıkları; bağımlılık önce. */
+function openingOrder(id: string, manifests: ReadonlyMap<string, ModuleManifest>, seen = new Set<string>()): string[] {
+  if (seen.has(id)) return []
+  seen.add(id)
+  const required = Object.keys(manifests.get(id)?.dependencies.required ?? {})
+  return [...required.flatMap((dep) => openingOrder(dep, manifests, seen)), id]
+}
+
+/** Modül ve ona zorunlu bağlı modüller; bağlı olan önce. */
+function closingOrder(id: string, manifests: ReadonlyMap<string, ModuleManifest>, seen = new Set<string>()): string[] {
+  if (seen.has(id)) return []
+  seen.add(id)
+  const dependents = [...manifests].filter(([, m]) => id in m.dependencies.required).map(([other]) => other)
+  return [...dependents.flatMap((other) => closingOrder(other, manifests, seen)), id]
 }
 
 async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {

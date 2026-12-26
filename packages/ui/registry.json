@@ -2254,6 +2254,17 @@
       "props": {},
       "js": ["modules/confirm_dialog.js"]
     },
+    "shell.shortcuts-dialog": {
+      "partial": "ui::partials/shortcuts_dialog",
+      "file": "views/partials/shortcuts_dialog.edge",
+      "label": "Keyboard shortcuts",
+      "icon": "ti ti-keyboard",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": ["modules/shortcuts.js"]
+    },
     "shell.loading-feedback": {
       "partial": "ui::partials/loading_feedback",
       "file": "views/partials/loading_feedback.edge",

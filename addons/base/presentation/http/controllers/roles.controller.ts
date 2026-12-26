@@ -3,34 +3,16 @@ import { AddBusinessRoles, CreateRole, GetRole, ListMissingBusinessRoles, ListRo
 import { formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 /** İzin kataloğu modül bazında gruplanır; grup başlığı modülün adıdır. */
-export type PermissionCatalog = () => ReadonlyArray<{
-  readonly name: string
-  readonly owner: string
-  readonly label?: string
-}>
-
-const MODULE_LABELS: Record<string, string> = {
-  base: 'Sistem yönetimi',
-  contacts: 'Cariler',
-  product: 'Ürün bilgileri',
-  stock: 'Stok yönetimi',
-  sales: 'Satış ve pazarlama',
-  purchase: 'Satın alma',
-  finance: 'Finans',
-  edocument: 'e-Belge',
-  accounting: 'Genel muhasebe',
-  crm: 'Müşteri ilişkileri',
-  assets: 'Sabit kıymetler',
-  hr: 'İnsan kaynakları',
-  project: 'Proje',
-  helpdesk: 'Destek',
-  example: 'Örnek modül',
+export interface PermissionCatalog {
+  readonly permissions: () => ReadonlyArray<{ readonly name: string; readonly owner: string; readonly label?: string }>
+  readonly moduleNames: () => Promise<ReadonlyMap<string, string>>
 }
 
-function groups(catalog: PermissionCatalog, selected: readonly string[]) {
+async function groups(catalog: PermissionCatalog, selected: readonly string[]) {
+  const names = await catalog.moduleNames()
   const chosen = new Set(selected)
   const byOwner = new Map<string, Array<{ name: string; label: string; checked: boolean }>>()
-  for (const p of catalog()) {
+  for (const p of catalog.permissions()) {
     const items = byOwner.get(p.owner) ?? []
     items.push({
       name: p.name,
@@ -43,7 +25,7 @@ function groups(catalog: PermissionCatalog, selected: readonly string[]) {
     .sort(([a], [b]) => (a === 'base' ? -1 : b === 'base' ? 1 : a.localeCompare(b)))
     .map(([owner, items]) => ({
       owner,
-      label: MODULE_LABELS[owner] ?? owner,
+      label: names.get(owner) ?? owner,
       items,
       selected: items.filter((i) => i.checked).length,
     }))
@@ -88,7 +70,7 @@ export function roleControllers(catalog: PermissionCatalog) {
         ...data,
         ...extra,
         parentOptions: roles.filter((r) => r.id !== data.role?.id).map((r) => ({ value: r.id, label: r.name })),
-        groups: groups(catalog, data.values.permissions),
+        groups: await groups(catalog, data.values.permissions),
         links: { index: ctx.url('roles.index'), action },
       },
       status

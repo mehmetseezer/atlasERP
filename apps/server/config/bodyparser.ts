@@ -10,7 +10,8 @@ const bodyParserConfig = defineConfig({
     trimWhitespaces: true,
     limit: '1mb',
     // Varsayılan 1000 alan sınırı aşılınca fazlası sessizce düşer; satırlı belgede satır kaybolur.
-    queryString: { parameterLimit: 20_000 },
+    // 20'den uzun `alan[]` listesi diziye değil nesneye çevrilir ve boş okunur; rolün bütün izinleri silinirdi.
+    queryString: { parameterLimit: 20_000, arrayLimit: 20_000 },
     types: ['application/x-www-form-urlencoded'],
   },
   json: {

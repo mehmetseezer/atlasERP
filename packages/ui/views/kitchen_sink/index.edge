@@ -528,6 +528,9 @@
       @!component('ui::components/button', { text: 'Onay iste', variant: 'danger', type: 'submit', icon: 'ti ti-trash' })
     </form>
   @end
+  @component('ui::kitchen_sink/block', { key: 'shell.shortcuts-dialog' })
+    @!component('ui::components/button', { text: 'Kısayolları göster', variant: 'secondary', icon: 'ti ti-keyboard', attributes: { '@click': "$dispatch('open-modal', 'ax-shortcuts')" } })
+  @end
   @component('ui::kitchen_sink/block', { key: 'shell.table-column-filter', stack: true })
     <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[#0f6cbd] underline" href="#ks-table">table</a>).</p>
   @end

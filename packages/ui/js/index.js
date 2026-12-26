@@ -40,6 +40,8 @@ import { installFormGuard } from './modules/form_guard.js'
 import { installGridLayout } from './modules/grid_layout.js'
 import { installNotices } from './modules/notices.js'
 import { installShortcuts } from './modules/shortcuts.js'
+import { installAccessEditor } from './modules/access_editor.js'
+import { installRestartWatch } from './modules/restart_watch.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -91,5 +93,7 @@ installBulkSelect()
 installGridLayout()
 installNotices(Alpine)
 installShortcuts()
+installAccessEditor()
+installRestartWatch()
 
 Alpine.start()

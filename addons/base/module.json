@@ -41,6 +41,14 @@
         "scope": "global"
       },
       {
+        "name": "base_user_permissions",
+        "scope": "global"
+      },
+      {
+        "name": "base_access_delegates",
+        "scope": "global"
+      },
+      {
         "name": "base_countries",
         "scope": "global"
       },
@@ -178,6 +186,8 @@
     "base.user.manage",
     "base.role.read",
     "base.role.manage",
+    "base.access.manage",
+    "base.module.manage",
     "base.master-data.read",
     "base.master-data.manage",
     "base.currency.read",

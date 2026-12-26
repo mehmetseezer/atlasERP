@@ -67,7 +67,9 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
     badge: STATUS_BADGES[r.status],
     href: ctx.url('approvals.show', { id: r.id }),
   })
-  const ready = (modules ?? []).filter((m) => m.state === 'READY').length
+  // Kapatılan modül eksik sayılmaz; açık olup çalışmayan sayılır.
+  const enabled = (modules ?? []).filter((m) => m.installState === 'ENABLED')
+  const ready = enabled.filter((m) => m.state === 'READY').length
 
   return respond.view('base::workspace', {
     tiles: [
@@ -106,9 +108,9 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
         ? [
             {
               title: 'Çalışan modül',
-              value: `${ready}/${modules.length}`,
+              value: `${ready}/${enabled.length}`,
               icon: 'ti ti-puzzle',
-              alert: ready < modules.length,
+              alert: ready < enabled.length,
               href: ctx.url('modules.index'),
             },
           ]
@@ -129,6 +131,7 @@ export async function workspace(ctx: HttpRequestContext): Promise<HttpResponse> 
           links: [
             ...(canUsers ? [{ label: 'Kullanıcılar', href: ctx.url('users.index') }] : []),
             ...(canRoles ? [{ label: 'Roller', href: ctx.url('roles.index') }] : []),
+            ...((await ctx.can('base.access.manage')) ? [{ label: 'Yetki yönetimi', href: ctx.url('access.index') }] : []),
           ],
         },
         {
