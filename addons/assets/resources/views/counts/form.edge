@@ -64,7 +64,7 @@
           @each(l in sheet.rows)
             <tr>
               <td>
-                <input type="checkbox" name="found_{{ l.id }}" value="true" aria-label="{{ l.code }} bulundu" @if(l.checked) checked @end @if(!sheet.open) disabled @end />
+                <input type="checkbox" name="found_{{ l.id }}" value="true" aria-label="{{ l.code }} bulundu" {{ l.checked ? 'checked' : '' }} {{ sheet.open ? '' : 'disabled' }} />
               </td>
               <td style="white-space: nowrap"><a href="{{ l.href }}">{{ l.code }}</a></td>
               <td>{{ l.name }}</td>

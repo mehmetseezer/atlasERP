@@ -255,6 +255,10 @@ describe('Sabit kıymetler', () => {
     expect(await run('scan-count-asset', { id: c.id, code: 'SN-3' })).toMatchObject({ code: 'S3', result: 'unexpected' })
     await expect(run('scan-count-asset', { id: c.id, code: 'YOK' })).rejects.toThrow()
     expect((await web.post(`/assets/counts/${c.id}/scan`, { code: 'YOK' })).status).toBe(422)
+    // Sayılmayan satır işaretsiz ve düzenlenebilir gelir; görülen satır işaretlidir.
+    const boxes = [...(await web.get(`/assets/counts/${c.id}`)).text.matchAll(/<input type="checkbox"[^>]*aria-label="(\w+) bulundu"([^>]*)>/g)]
+    expect(Object.fromEntries(boxes.map(([, code, rest]) => [code, rest!.includes('checked')]))).toEqual({ S1: true, S2: false, S3: true })
+    expect(boxes.some(([, , rest]) => rest!.includes('disabled'))).toBe(false)
     await run('complete-count', { id: c.id, version: started.version })
     expect(await ask('get-count-lines', { id: c.id })).toMatchObject([{ code: 'S1', result: 'found' }, { code: 'S2', result: 'missing' }, { code: 'S3', result: 'unexpected' }])
     const { transferId } = await run<{ transferId: string }>('open-count-transfer', { id: c.id })
