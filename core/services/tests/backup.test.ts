@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userPrincipal } from '@atlas/kernel'
 import { ExecutionContext, FixedClock, Logger, UlidGenerator } from '@atlas/core-kernel'
 import { SqliteDatabaseManager, TransactionManager, ensureCoreSchema } from '@atlas/core-data'
-import { BackupService, FileService, JobQueue, LocalBlobStore, restoreBackup } from '../src/index.ts'
+import { AuditService } from '@atlas/core-security'
+import { BackupService, FileService, JobQueue, LocalBlobStore, ParameterStore, Scheduler, restoreBackup } from '../src/index.ts'
 
 const pdf = (n: number) => new Uint8Array([0x25, 0x50, 0x44, 0x46, n])
 const DAY = 24 * 60 * 60_000
@@ -15,6 +16,7 @@ let clock: FixedClock
 let db: SqliteDatabaseManager
 let backups: BackupService
 let queue: JobQueue
+let scheduler: Scheduler
 let upload: (n: number) => ReturnType<FileService['store']>
 const path = (...parts: string[]) => join(dir, ...parts)
 
@@ -36,9 +38,11 @@ beforeEach(async () => {
     queue,
     directory: path('backups'),
     storageDir: path('storage'),
-    cron: '0 2 * * *',
-    keep: 2,
+    tx,
+    parameters: new ParameterStore({ tx, context }),
+    audit: new AuditService({ tx, context, ids }),
   })
+  scheduler = new Scheduler({ queue, tx, context, ids, logger: new Logger({ level: 'fatal', context, sink: () => {} }) })
   upload = (n) => context.run({ principal: userPrincipal('u1'), companyId: 'c1' }, () => store.store({ name: `belge-${n}.pdf`, data: pdf(n) }))
 })
 afterEach(async () => {
@@ -68,6 +72,7 @@ describe('tam yedek (ADR-0055)', () => {
   })
 
   it('en yeni otomatik yedekleri saklar, elle alınanı ve başka dosyaları silmez', async () => {
+    await backups.configure({ ...(await backups.schedule()), keep: 2 })
     const manual = await backups.create('manual')
     writeFileSync(path('backups', 'atlas-finance-0.1.0-to-0.2.0.db'), 'x')
     const autos: string[] = []
@@ -93,6 +98,36 @@ describe('tam yedek (ADR-0055)', () => {
     rmSync(path('storage'), { recursive: true })
     expect((await backups.create('auto')).missing).toHaveLength(1)
     expect(await backups.health()).toMatchObject({ status: 'degraded', details: { missingFiles: 1 } })
+  })
+
+  it('yöneticinin saati worker yeniden başlamadan geçerli olur; geçmiş saat telafi edilmez', async () => {
+    const at = (iso: string) => {
+      clock.set(iso)
+      return scheduler.runDue()
+    }
+    await at('2026-06-01T10:00:00.000Z') // Pazartesi 13.00 İstanbul
+    // 12.00 bugün geçti: hemen değil, sıradaki seçili günde çalışır
+    await backups.configure({ enabled: true, days: [1, 3], time: '12:00', keep: 5 })
+    expect((await backups.nextRun())?.toISOString()).toBe('2026-06-03T09:00:00.000Z')
+    expect(await at('2026-06-01T10:01:00.000Z')).toBe(0)
+    expect(await at('2026-06-02T09:01:00.000Z')).toBe(0)
+    expect(await at('2026-06-03T09:01:00.000Z')).toBe(1)
+    await backups.configure({ enabled: false, days: [], time: '12:00', keep: 5 })
+    expect(await backups.nextRun()).toBeUndefined()
+    expect(await at('2026-06-08T09:01:00.000Z')).toBe(0)
+    expect((await scheduler.list())[0]).toMatchObject({ cron: 'kapalı', nextRunAt: null })
+    // Yeniden açılınca kapalı kaldığı günler telafi edilmez
+    expect(await backups.schedule()).toMatchObject({ days: [1, 3] })
+    await backups.configure({ enabled: true, days: [1, 3], time: '12:00', keep: 5 })
+    expect(await scheduler.runDue()).toBe(0)
+    expect(await db.reader().all("SELECT action FROM core_audit_log WHERE action = 'backup.configure'")).toHaveLength(3)
+  })
+
+  it('geçersiz ayarı reddeder', async () => {
+    await expect(backups.configure({ enabled: true, days: [], time: '25:00', keep: 0 })).rejects.toMatchObject({
+      issues: [{ path: 'days' }, { path: 'time' }, { path: 'keep' }],
+    })
+    await expect(backups.configure({ enabled: true, days: [9], time: '02:00', keep: 1 })).rejects.toThrow(/geçersiz/)
   })
 
   it('yarıda kalan yedek listede görünmez ve geri yüklenmez', async () => {

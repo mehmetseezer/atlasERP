@@ -370,22 +370,23 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       })
       const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
       container.register(ServicesTokens.Jobs, { useValue: jobs })
+      const parameters = new ParameterStore({ tx, context })
+      container.register(ServicesTokens.Parameters, { useValue: parameters })
       const backups = new BackupService({
         database: container.resolve(DataTokens.Database),
+        tx,
         context,
         logger,
         queue: jobs,
         directory: fromRoot(config.backupDir),
         storageDir: fromRoot(config.storageDir),
-        ...(config.backupCron === 'off' ? {} : { cron: config.backupCron }),
-        keep: config.backupKeep,
+        parameters,
+        audit,
       })
       container.register(ServicesTokens.Backups, { useValue: backups })
       health.register({ name: 'backup', check: () => backups.health() })
       const extensions = new ExtensionRegistry({ context })
       container.register(ServicesTokens.Extensions, { useValue: extensions })
-      const parameters = new ParameterStore({ tx, context })
-      container.register(ServicesTokens.Parameters, { useValue: parameters })
       const notifications = new NotificationService({ tx, context, ids })
       // Bildirim e-postası (Modül Kitapçığı 02): iş her profilde kayıtlı olmalı (kuyruğa alma da kaydı arar)
       const mailTransport = options.mailTransport ?? createMailTransport(config, logger)

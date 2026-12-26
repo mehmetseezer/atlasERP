@@ -348,8 +348,8 @@ node apps/server/bin/console.ts db:restore <yedek>          # yedek dizini ya da
   }
   ```
 
-- **Yedek (ADR-0055):** her gece 02.00'de veritabanı ve yüklenen dosyalar `ATLAS_BACKUP_DIR` altına yedeklenir, son 14'ü saklanır.
-  Dizini başka bir diske verin. `.env` yedeğe girmez: `APP_KEY` ve `ATLAS_FIELD_KEYS` olmadan şifreli alanlar okunamaz, ayrıca saklayın.
+- **Yedek (ADR-0055):** veritabanı ve yüklenen dosyalar `ATLAS_BACKUP_DIR` altına yedeklenir. Günleri, saati ve saklama sayısı
+  **Sistem yönetimi > Yedekleme** ekranından belirlenir (varsayılan her gece 02.00, son 14 yedek). Dizini başka bir diske verin. `.env` yedeğe girmez: `APP_KEY` ve `ATLAS_FIELD_KEYS` olmadan şifreli alanlar okunamaz, ayrıca saklayın.
 - **Parola sıfırlama (ADR-0057):** `ATLAS_MAIL_TRANSPORT=smtp` ve doğru `APP_URL` ister; yoksa parolayı yönetici belirler.
 
 Dayanıklılık ayarları:

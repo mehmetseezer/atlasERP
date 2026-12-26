@@ -3,13 +3,35 @@ import { chmod, copyFile, link, mkdir, readFile, readdir, rename, rm, stat, writ
 import { dirname, join, sep } from 'node:path'
 import { InfrastructureError, ValidationError } from '@atlas/kernel'
 import type { ExecutionContext, Logger } from '@atlas/core-kernel'
-import { restoreDatabase, type RestoreResult, type SqliteDatabaseManager } from '@atlas/core-data'
+import { restoreDatabase, type RestoreResult, type SqliteDatabaseManager, type TransactionManager } from '@atlas/core-data'
+import type { AuditService } from '@atlas/core-security'
 import { defineJob, type JobDefinition } from '@atlas/sdk'
 import { nextCronRun, parseCron } from './cron.ts'
-import type { JobQueue } from './jobs.ts'
+import type { JobQueue, LiveSchedule } from './jobs.ts'
+import type { ParameterStore } from './parameters.ts'
 import { STORAGE_KEY } from './storage.ts'
 
 export const BackupJob = defineJob<void>('core.backup')
+const ManualBackupJob = defineJob<void>('core.backup-manual')
+const SETTINGS = 'core.backup'
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+/** Yöneticinin ekrandan belirlediği otomatik yedek; saat İstanbul saatidir, günler 0 = Pazar. */
+export interface BackupSchedule {
+  readonly enabled: boolean
+  readonly days: readonly number[]
+  readonly time: string
+  /** Saklanan otomatik yedek sayısı; elle alınanlar silinmez. */
+  readonly keep: number
+}
+type StoredSchedule = BackupSchedule & { readonly since?: string }
+
+const DEFAULT_SCHEDULE: BackupSchedule = { enabled: true, days: [0, 1, 2, 3, 4, 5, 6], time: '02:00', keep: 14 }
+
+function cronOf(s: BackupSchedule): string {
+  const [hour, minute] = s.time.split(':').map(Number)
+  return `${minute} ${hour} * * ${s.days.length === 7 ? '*' : s.days.join(',')}`
+}
 
 const DATABASE = 'atlas.db'
 const FILES = 'files'
@@ -26,12 +48,15 @@ export interface BackupInfo {
   readonly kind: BackupKind
   readonly createdAt: string
   readonly files: number
+  /** Veritabanı ve dosyaların toplamı */
+  readonly bytes: number
   /** Veritabanında kaydı olan ama depoda bulunamayan dosyalar */
   readonly missing: readonly string[]
 }
 
 export interface BackupServiceOptions {
   readonly database: SqliteDatabaseManager
+  readonly tx: TransactionManager
   readonly context: ExecutionContext
   readonly logger: Logger
   readonly queue: JobQueue
@@ -39,10 +64,8 @@ export interface BackupServiceOptions {
   readonly directory: string
   /** Yüklenen dosyaların kökü (LocalBlobStore). */
   readonly storageDir: string
-  /** Boşsa otomatik yedek alınmaz. */
-  readonly cron?: string
-  /** Saklanan otomatik yedek sayısı; elle alınanlar silinmez. */
-  readonly keep: number
+  readonly parameters: ParameterStore
+  readonly audit: AuditService
 }
 
 /**
@@ -56,16 +79,87 @@ export class BackupService {
   constructor(options: BackupServiceOptions) {
     this.#o = options
     this.#logger = options.logger.child({ component: 'backup' })
-    options.queue.register('core', {
-      job: BackupJob as JobDefinition<unknown>,
-      maxAttempts: 3,
-      timeoutMs: 2 * HOUR_MS,
-      handle: async () => {
-        await this.create('auto')
-        await this.prune()
-      },
+    options.parameters.define('core', {
+      key: SETTINGS,
+      type: 'json',
+      label: 'Otomatik yedek',
+      perCompany: false,
+      defaults: [{ from: '2000-01-01', value: DEFAULT_SCHEDULE }],
     })
-    if (options.cron) options.queue.schedule('core', { name: BackupJob.name, job: BackupJob, cron: options.cron, perCompany: false })
+    const register = (job: JobDefinition<void>, handle: () => Promise<unknown>) =>
+      options.queue.register('core', { job: job as JobDefinition<unknown>, maxAttempts: 3, timeoutMs: 2 * HOUR_MS, handle: async () => void (await handle()) })
+    register(BackupJob, async () => {
+      await this.create('auto')
+      await this.prune()
+    })
+    register(ManualBackupJob, () => this.create('manual'))
+    // Zamanlayıcı ayarı her turda okur: ekrandaki değişiklik worker yeniden başlamadan geçerli olur
+    options.queue.schedule('core', { name: BackupJob.name, job: BackupJob, cron: cronOf(DEFAULT_SCHEDULE), perCompany: false }, () => this.#live())
+  }
+
+  get directory(): string {
+    return this.#o.directory
+  }
+
+  async schedule(): Promise<BackupSchedule> {
+    const { enabled, days, time, keep } = await this.#stored()
+    return { enabled, days, time, keep }
+  }
+
+  async configure(input: BackupSchedule): Promise<void> {
+    const issues: Array<{ path: string; message: string }> = []
+    const days = [...new Set(input.days)].sort()
+    if (days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) issues.push({ path: 'days', message: 'geçersiz gün' })
+    else if (input.enabled && days.length === 0) issues.push({ path: 'days', message: 'en az bir gün seçin' })
+    if (!TIME.test(input.time)) issues.push({ path: 'time', message: 'SS:DD biçiminde olmalı' })
+    if (!Number.isInteger(input.keep) || input.keep < 1 || input.keep > 1000) issues.push({ path: 'keep', message: '1 ile 1000 arasında tam sayı olmalı' })
+    if (issues.length) throw new ValidationError('Yedekleme ayarları geçersiz.', issues)
+    const { parameters, tx, audit, context } = this.#o
+    await tx.transaction(async () => {
+      const { since, ...before } = await this.#stored()
+      // Kapalıyken gün seçilmemişse önceki günler korunur; yeniden açınca boş kalmaz
+      const next: BackupSchedule = { enabled: input.enabled, days: days.length ? days : before.days, time: input.time, keep: input.keep }
+      const moved = next.enabled !== before.enabled || cronOf(next) !== cronOf(before)
+      const now = context.now()
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(now)
+      const changedAt = moved ? now.toISOString() : since
+      await parameters.set(SETTINGS, today, { ...next, ...(changedAt ? { since: changedAt } : {}) }, { companyId: '' })
+      await audit.record({ action: 'backup.configure', outcome: 'success', resourceType: 'backup', changes: { schedule: { before, after: next } } })
+    })
+  }
+
+  /** Elle yedeği arka plana bırakır; sırada bekleyen varsa yenisi eklenmez. */
+  async requestManual(): Promise<void> {
+    const { queue, tx, audit } = this.#o
+    await tx.transaction(async () => {
+      if (await queue.enqueue(ManualBackupJob, undefined, { uniqueKey: 'backup-manual', companyId: null }))
+        await audit.record({ action: 'backup.request', outcome: 'success', resourceType: 'backup' })
+    })
+  }
+
+  async nextRun(): Promise<Date | undefined> {
+    const live = await this.#live()
+    return live && nextCronRun(live.expr, this.#o.context.now())
+  }
+
+  /** Bitmemiş ya da başarısız son yedek işi */
+  async lastJob(): Promise<{ running: boolean; error: string | null; createdAt: string } | undefined> {
+    const row = await this.#o.tx
+      .connectionForRead()
+      .get<{ status: string; last_error: string | null; created_at: string }>(
+        "SELECT status, last_error, created_at FROM core_jobs WHERE name IN (?, ?) AND status <> 'done' ORDER BY created_at DESC LIMIT 1",
+        [BackupJob.name, ManualBackupJob.name]
+      )
+    return row && { running: row.status !== 'dead', error: row.last_error, createdAt: row.created_at }
+  }
+
+  async #stored(): Promise<StoredSchedule> {
+    return this.#o.parameters.require<StoredSchedule>(SETTINGS)
+  }
+
+  async #live(): Promise<LiveSchedule | undefined> {
+    const s = await this.#stored()
+    return s.enabled ? { expr: parseCron(cronOf(s)), ...(s.since ? { since: new Date(s.since) } : {}) } : undefined
   }
 
   async create(kind: BackupKind): Promise<BackupInfo> {
@@ -82,8 +176,12 @@ export class BackupService {
       // Dosya kaydından önce yazılır ve silinmez: yedekteki her kaydın içeriği bu listededir.
       const rows = await database.reader().all<{ storage_key: string; size: number }>('SELECT storage_key, size FROM core_files')
       const missing: string[] = []
-      for (const row of rows) if (!(await this.#copy(row.storage_key, row.size, partial, previous?.path))) missing.push(row.storage_key)
-      const info = { kind, createdAt: now.toISOString(), files: rows.length - missing.length, missing }
+      let bytes = (await stat(join(partial, DATABASE))).size
+      for (const row of rows) {
+        if (await this.#copy(row.storage_key, row.size, partial, previous?.path)) bytes += row.size
+        else missing.push(row.storage_key)
+      }
+      const info = { kind, createdAt: now.toISOString(), files: rows.length - missing.length, bytes, missing }
       await writeFile(join(partial, MANIFEST), JSON.stringify(info, null, 2), { mode: 0o600 })
       await rename(partial, target)
       if (missing.length) this.#logger.error('yedekte eksik dosya var: kaydı olan dosya depoda bulunamadı', { alert: 'backup.missing-files', count: missing.length })
@@ -110,19 +208,22 @@ export class BackupService {
     return found.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   }
 
-  /** En yeni `keep` otomatik yedeği bırakır. */
+  /** Ayarlanan sayıda en yeni otomatik yedeği bırakır. */
   async prune(): Promise<number> {
-    const old = (await this.list()).filter((b) => b.kind === 'auto').slice(this.#o.keep)
+    const { keep } = await this.#stored()
+    const old = (await this.list()).filter((b) => b.kind === 'auto').slice(keep)
     for (const { path } of old) await rm(path, { recursive: true, force: true })
     return old.length
   }
 
   async health(): Promise<{ status: 'ok' | 'degraded'; details: Record<string, unknown> }> {
     const last = (await this.list())[0]
-    const details = { schedule: this.#o.cron ?? 'kapalı', last: last?.createdAt ?? null, missingFiles: last?.missing.length ?? 0 }
+    const live = await this.#live()
     // Hiç yedek yoksa yeni kurulumdur; alınamayan yedek "jobs" denetiminde görünür.
-    const due = this.#o.cron && last ? nextCronRun(parseCron(this.#o.cron), new Date(last.createdAt)) : undefined
+    const taken = last && new Date(last.createdAt)
+    const due = live && taken ? nextCronRun(live.expr, live.since && live.since > taken ? live.since : taken) : undefined
     const late = due !== undefined && this.#o.context.now().getTime() > due.getTime() + GRACE_MS
+    const details = { schedule: live?.expr.source ?? 'kapalı', last: last?.createdAt ?? null, missingFiles: last?.missing.length ?? 0, late }
     return { status: late || details.missingFiles > 0 ? 'degraded' : 'ok', details }
   }
 

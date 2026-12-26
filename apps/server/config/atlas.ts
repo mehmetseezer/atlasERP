@@ -21,9 +21,6 @@ export const appConfigSchema = defineConfig({
   dbSynchronous: { type: 'enum', env: 'ATLAS_DB_SYNCHRONOUS', values: ['NORMAL', 'FULL'], default: 'NORMAL' },
   /** PDF 8: yedekler ayrı ve izinli dizinde (upgrade öncesi otomatik yedek buraya yazılır). */
   backupDir: { type: 'string', env: 'ATLAS_BACKUP_DIR', default: 'var/backups' },
-  /** Otomatik tam yedek (ADR-0055): cron ifadesi (İstanbul saati) ya da `off`; saklanan otomatik yedek sayısı. */
-  backupCron: { type: 'string', env: 'ATLAS_BACKUP_CRON', default: '0 2 * * *' },
-  backupKeep: { type: 'number', env: 'ATLAS_BACKUP_KEEP', default: 14, min: 1, max: 1000 },
   /** Dosya deposu (ekler) kök dizini (PDF: Storage, var/storage). */
   storageDir: { type: 'string', env: 'ATLAS_STORAGE_DIR', default: 'var/storage' },
   /** Azami ek boyutu (MB) ve izin verilen uzantılar (virgülle; boşsa varsayılan liste). */

@@ -46,6 +46,14 @@ export interface ScheduleEntry extends Required<Omit<ScheduleRegistration, 'job'
   readonly owner: string
   readonly job: JobDefinition<void>
   readonly expr: CronExpression
+  /** Ekrandan değişen zamanlama; `cron` yerine her turda okunur. undefined: kapalı. */
+  readonly current?: () => Promise<LiveSchedule | undefined>
+}
+
+export interface LiveSchedule {
+  readonly expr: CronExpression
+  /** Zamanlamanın değiştiği an: önceki saatler kaçırılmış çalışma sayılmaz. */
+  readonly since?: Date
 }
 
 interface Row {
@@ -112,7 +120,7 @@ export class JobQueue {
     this.#jobs.set(name, { owner, registration })
   }
 
-  schedule(owner: string, registration: ScheduleRegistration): void {
+  schedule(owner: string, registration: ScheduleRegistration, current?: ScheduleEntry['current']): void {
     if (!registration.name?.startsWith(`${owner}.`)) {
       throw new ValidationError(`Zamanlama adı modül önekiyle başlamalı: "${registration.name}" (${owner})`)
     }
@@ -125,6 +133,7 @@ export class JobQueue {
       cron: registration.cron,
       perCompany: registration.perCompany ?? true,
       expr: parseCron(registration.cron),
+      ...(current ? { current } : {}),
     })
   }
 
@@ -592,14 +601,19 @@ export class Scheduler {
       .all<{ name: string; last_run_at: string | null }>('SELECT name, last_run_at FROM core_schedule_locks')
     const last = new Map(rows.map((r) => [r.name, r.last_run_at]))
     const now = this.#o.context.now()
-    return this.#o.queue.schedules().map((s) => ({
-      name: s.name,
-      owner: s.owner,
-      cron: s.cron,
-      perCompany: s.perCompany,
-      lastRunAt: last.get(s.name) ?? null,
-      nextRunAt: nextCronRun(s.expr, now, this.#o.timeZone)?.toISOString() ?? null,
-    }))
+    return Promise.all(
+      this.#o.queue.schedules().map(async (s) => {
+        const live = s.current ? await s.current() : s
+        return {
+          name: s.name,
+          owner: s.owner,
+          cron: live?.expr.source ?? 'kapalı',
+          perCompany: s.perCompany,
+          lastRunAt: last.get(s.name) ?? null,
+          nextRunAt: live ? (nextCronRun(live.expr, now, this.#o.timeZone)?.toISOString() ?? null) : null,
+        }
+      })
+    )
   }
 
   /**
@@ -618,7 +632,10 @@ export class Scheduler {
         return false
       }
       if (!force) {
-        const next = nextCronRun(s.expr, new Date(row!.last_run_at ?? iso), this.#o.timeZone)
+        const live: LiveSchedule | undefined = s.current ? await s.current() : s
+        if (!live) return false
+        const last = new Date(row!.last_run_at ?? iso)
+        const next = nextCronRun(live.expr, live.since && live.since > last ? live.since : last, this.#o.timeZone)
         if (!next || next > now) return false
       }
       await uow.connection.run(

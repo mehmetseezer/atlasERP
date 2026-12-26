@@ -22,6 +22,7 @@
  *   /home/*                                    ana sayfayı düzenleme (http/home_routes.ts)
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
+ *   /system/backups                            yedekleme ayarları (base.backup.manage; http/backup_routes.ts)
  *   /account/password                          parola değiştirme (ADR-0057)
  *   /account/api-tokens                        API anahtarları (PDF 8.5)
  *
@@ -43,6 +44,7 @@ import { registerNotificationRoutes } from '../http/notification_routes.ts'
 import { registerListViewRoutes } from '../http/list_views.ts'
 import { registerRecordRoutes } from '../http/record_routes.ts'
 import { registerApiTokenRoutes } from '../http/api_token_routes.ts'
+import { registerBackupRoutes } from '../http/backup_routes.ts'
 import { registerPasswordRoutes } from '../http/password_routes.ts'
 import { registerApiRoutes } from '../http/api_routes.ts'
 import { registerRealtimeRoutes } from '../http/realtime.ts'
@@ -167,6 +169,7 @@ registerNotificationRoutes()
 registerRecordRoutes()
 registerListViewRoutes()
 registerPasswordRoutes()
+registerBackupRoutes()
 registerApiTokenRoutes()
 registerApiRoutes()
 // @atlas/cli yalnızca geliştirme bağımlılığıdır; kapalıyken hiç yüklenmez.

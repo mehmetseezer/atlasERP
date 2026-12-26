@@ -188,6 +188,7 @@
     "base.role.manage",
     "base.access.manage",
     "base.module.manage",
+    "base.backup.manage",
     "base.master-data.read",
     "base.master-data.manage",
     "base.currency.read",
