@@ -1,0 +1,131 @@
+{{-- Bilgi bankası önerileri, harcanan süre, birleştirme ve memnuniyet --}}
+@if(knowledge.articles.length || knowledge.create)
+  @component('ui::components/accordion', { title: 'Bilgi bankası', open: true, summary: [{ label: 'Uyan makale', value: String(knowledge.articles.length) }] })
+    @if(knowledge.articles.length)
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Makale no</th>
+          <th scope="col">Başlık</th>
+          <th scope="col"></th>
+        @end
+        @each(a in knowledge.articles)
+          <tr>
+            <td style="white-space: nowrap">{{ a.number }}</td>
+            <td><a href="{{ a.href }}">{{ a.title }}</a></td>
+            <td>
+              @if(a.use)
+                <a href="{{ a.use }}">Yanıta ekle</a>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+    @if(knowledge.create)
+      <p style="margin-top: 12px">
+        @!component('ui::components/button', { text: 'Bu çözümden makale oluştur', href: knowledge.create, icon: 'ti ti-book' })
+      </p>
+    @end
+  @end
+@end
+@component('ui::components/accordion', { title: 'Harcanan süre', open: work.time.entries.length > 0 || !!work.draft.hours, summary: [{ label: 'Toplam', value: work.time.total + ' saat' }, ...(work.time.project ? [{ label: 'Proje', value: work.time.project }] : [])] })
+  @if(work.time.projectAction)
+    <form method="POST" action="{{ work.time.projectAction }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+      {{ csrfField() }}
+      <div style="flex: 0 1 420px">
+        @!component('ui::components/select', { name: 'projectId', id: 'work-project', label: 'Proje', value: work.time.projectId, options: work.time.projects, searchable: true, error: err('projectId'), hint: 'Bağlandıktan sonra yazılan süreler projeye de işlenir' })
+      </div>
+      @!component('ui::components/button', { text: 'Projeyi kaydet', type: 'submit' })
+    </form>
+  @end
+  @if(work.time.action)
+    <form method="POST" action="{{ work.time.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+      {{ csrfField() }}
+      <div style="width: 160px">
+        @!component('ui::components/datepicker', { name: 'workDate', label: 'Tarih', value: work.draft.workDate || work.time.today, error: err('workDate') })
+      </div>
+      <div style="width: 110px">
+        @!component('ui::components/input', { name: 'hours', label: 'Süre (saat)', value: work.draft.hours, error: err('hours'), required: true, placeholder: '1,5' })
+      </div>
+      <div style="flex: 1 1 260px; max-width: 420px">
+        @!component('ui::components/input', { name: 'timeDescription', label: 'Yapılan iş', value: work.draft.timeDescription, error: err('description') })
+      </div>
+      <div>
+        @!component('ui::components/switch', { name: 'billable', value: 'true', checked: true, label: 'Faturalanabilir' })
+      </div>
+      @!component('ui::components/button', { text: 'Süre ekle', type: 'submit', icon: 'ti ti-clock-plus' })
+    </form>
+  @end
+  @if(work.time.entries.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Tarih</th>
+        <th scope="col">Kişi</th>
+        <th scope="col" class="ax-num">Saat</th>
+        <th scope="col">Yapılan iş</th>
+        <th scope="col">Faturalanabilir</th>
+        <th scope="col">Proje kaydı</th>
+        <th scope="col"></th>
+      @end
+      @each(e in work.time.entries)
+        <tr>
+          <td style="white-space: nowrap">{{ e.date }}</td>
+          <td>{{ e.person }}</td>
+          <td class="ax-num">{{ e.hours }}</td>
+          <td>{{ e.description }}</td>
+          <td>{{ e.billable }}</td>
+          <td>{{ e.inProject }}</td>
+          <td>
+            @if(e.remove)
+              <form method="POST" action="{{ e.remove }}" data-turbo="false">
+                {{ csrfField() }}
+                @!component('ui::components/button', { text: 'Sil', type: 'submit', size: 'sm' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    <p>Henüz süre yazılmadı.</p>
+  @end
+@end
+@if(work.merge)
+  @component('ui::components/accordion', { title: 'Birleştir', open: !!err('targetId') })
+    <form method="POST" action="{{ work.merge.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ record.version }}" />
+      <div style="flex: 0 1 480px">
+        @!component('ui::components/select', { name: 'targetId', label: 'Asıl bilet', value: work.draft.targetId, options: work.merge.options, searchable: true, required: true, error: err('targetId'), hint: 'Yazışma ve süreler asıl bilete taşınır, bu bilet iptal olur. Geri alınamaz.' })
+      </div>
+      @!component('ui::components/button', { text: 'Birleştir', type: 'submit', icon: 'ti ti-git-merge' })
+    </form>
+  @end
+@end
+@if(work.survey.score || work.survey.sent || work.survey.action)
+  @component('ui::components/accordion', { title: 'Memnuniyet', open: true })
+    @if(work.survey.score)
+      <p>
+        @!component('ui::components/badge', { text: work.survey.score, variant: work.survey.tone })
+        <span class="ax-timeline__time">{{ work.survey.at }}</span>
+      </p>
+      @if(work.survey.comment)
+        <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ work.survey.comment }}</p>
+      @end
+    @elseif(work.survey.sent)
+      <p>Anket {{ work.survey.sent }} tarihinde gönderildi; henüz puan verilmedi.</p>
+    @end
+    @if(work.survey.action)
+      <form method="POST" action="{{ work.survey.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
+        {{ csrfField() }}
+        <div style="width: 180px">
+          @!component('ui::components/select', { name: 'score', label: 'Müşterinin puanı', value: work.draft.score, required: true, error: err('score'), options: [{ value: '5', label: '5, çok iyi' }, { value: '4', label: '4, iyi' }, { value: '3', label: '3, orta' }, { value: '2', label: '2, kötü' }, { value: '1', label: '1, çok kötü' }] })
+        </div>
+        <div style="flex: 1 1 260px; max-width: 480px">
+          @!component('ui::components/input', { name: 'comment', label: 'Yorum', value: work.draft.comment, error: err('comment') })
+        </div>
+        @!component('ui::components/button', { text: 'Puanı kaydet', type: 'submit' })
+      </form>
+    @end
+  @end
+@end

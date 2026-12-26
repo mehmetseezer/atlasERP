@@ -14,6 +14,7 @@ interface Values {
   reopenDays: string
   autoCloseDays: string
   notifyResolved: string
+  sendSurvey: string
 }
 
 const valuesOf = (s: HelpdeskSettingsDto): Values => ({
@@ -21,6 +22,7 @@ const valuesOf = (s: HelpdeskSettingsDto): Values => ({
   reopenDays: s.reopenDays === null ? '' : String(s.reopenDays),
   autoCloseDays: s.autoCloseDays === null ? '' : String(s.autoCloseDays),
   notifyResolved: s.notifyResolved ? 'true' : '',
+  sendSurvey: s.sendSurvey ? 'true' : '',
 })
 
 async function page(
@@ -51,6 +53,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     reopenDays: str(ctx.body.reopenDays).trim(),
     autoCloseDays: str(ctx.body.autoCloseDays).trim(),
     notifyResolved: flag(ctx.body.notifyResolved) ? 'true' : '',
+    sendSurvey: flag(ctx.body.sendSurvey) ? 'true' : '',
   }
   const version = Number(ctx.body.version)
   try {
@@ -59,6 +62,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       ...(v.reopenDays ? { reopenDays: Number(v.reopenDays) } : {}),
       ...(v.autoCloseDays ? { autoCloseDays: Number(v.autoCloseDays) } : {}),
       notifyResolved: v.notifyResolved === 'true',
+      sendSurvey: v.sendSurvey === 'true',
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

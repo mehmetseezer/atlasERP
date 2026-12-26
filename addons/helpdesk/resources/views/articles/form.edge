@@ -1,0 +1,44 @@
+{{-- Destek · Makale kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Makale' : 'Yeni makale', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Destek' }, { label: 'Makaleler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('helpdesk::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Makale' })
+          @!component('ui::components/input', { name: 'number', label: 'Makale no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'title', label: 'Başlık', value: values.title, error: err('title'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: values.categoryId, error: err('categoryId'), options: options.categoryId, searchable: true, disabled: !editable })
+          @!component('ui::components/switch', { name: 'isPublic', value: 'true', checked: values.isPublic === 'true', label: 'Müşteriyle paylaşılabilir', description: 'Kapalıysa yalnızca ekip içinde kullanılır; bilet yanıtına eklenmez', disabled: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'helpfulCount', label: 'Yanıtta kullanım', value: system.helpfulCount, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'İçerik' })
+          @!component('ui::components/textarea', { name: 'body', label: 'Metin', value: values.body, error: err('body'), required: true, rows: 16, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

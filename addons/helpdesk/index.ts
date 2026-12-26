@@ -1,5 +1,5 @@
 /** Composition root (PDF 4.7): yalnızca register / boot; iş mantığı yok. Üreten: atlas module:new */
-import { defineModule, type QueryBus } from '@atlas/sdk'
+import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { helpdeskTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
@@ -44,10 +44,18 @@ import { slaQueryHandlers, sweepCommandHandler } from './application/sla-queries
 import { forgetMailbox, mailboxReadingCommandHandlers, mailboxReadingQueryHandlers } from './application/mailbox-reading.ts'
 import { fetchMail, schedules, sendMessage, sweep } from './application/mail-jobs.ts'
 import { helpdeskServices } from './infrastructure/adapters/services.ts'
+import { ArticleSequence, articleCommandHandlers, articleQueryHandlers } from './application/article.ts'
+import { articleRefs } from './infrastructure/adapters/article-refs.ts'
+import { articleReportQueryHandlers } from './application/article-reports.ts'
+import { articleExtraQueryHandlers } from './application/article-extras.ts'
+import { articleSuggestHandler, ticketWorkCommandHandlers, ticketWorkQueryHandlers } from './application/ticket-work-handlers.ts'
+import { satisfactionHandler } from './application/satisfaction.ts'
+import { ticketProjects } from './infrastructure/adapters/projects.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
-let hrReady: (() => boolean) | undefined
+let commandBus: CommandBus | undefined
+let available: ((id: string) => boolean) | undefined
 
 export default defineModule({
   register(ctx) {
@@ -57,7 +65,12 @@ export default defineModule({
       return queryBus
     }
     const t = helpdeskTables(ctx.data)
-    const deps = { t, s: helpdeskServices(bus, () => hrReady?.() ?? false) }
+    const commandsBus = () => {
+      if (!commandBus) throw new Error('helpdesk modülü henüz hazır değil')
+      return commandBus
+    }
+    const ready = (id: string) => () => available?.(id) ?? false
+    const deps = { t, s: { ...helpdeskServices(bus, ready('hr')), projects: ticketProjects(bus, commandsBus, ready('project')) } }
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       updateSettings(t.settings),
@@ -71,6 +84,8 @@ export default defineModule({
       ...messageCommandHandlers(deps),
       sweepCommandHandler(deps),
       ...mailboxReadingCommandHandlers(t),
+      ...articleCommandHandlers(t.articles, articleRefs(t)),
+      ...ticketWorkCommandHandlers(deps),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -93,6 +108,12 @@ export default defineModule({
       ...messageQueryHandlers(deps),
       ...slaQueryHandlers(deps),
       ...mailboxReadingQueryHandlers(t),
+      ...articleQueryHandlers(t.articles),
+      ...articleReportQueryHandlers(t.articles),
+      ...articleExtraQueryHandlers(t.articles),
+      ...ticketWorkQueryHandlers(deps),
+      articleSuggestHandler(t),
+      satisfactionHandler(t),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -110,13 +131,15 @@ export default defineModule({
     for (const job of [sendMessage, fetchMail, sweep]) ctx.jobs.register(job as never)
     const crons = { mail: process.env.ATLAS_HELPDESK_MAIL_CRON || '*/2 * * * *', sla: process.env.ATLAS_HELPDESK_SLA_CRON || '*/5 * * * *' }
     for (const schedule of schedules(crons)) ctx.jobs.schedule(schedule)
+    ctx.sequences.define(ArticleSequence)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries
-    hrReady = () => ctx.isModuleAvailable('hr')
+    commandBus = ctx.commands
+    available = (id) => ctx.isModuleAvailable(id)
     ctx.logger.info('helpdesk modülü hazır')
   },
 })

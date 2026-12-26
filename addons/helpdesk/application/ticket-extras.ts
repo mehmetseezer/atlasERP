@@ -19,6 +19,11 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'helpdesk.reopen-ticket.v1': ['Yeniden aç', 'ti ti-arrow-right'],
   'helpdesk.close-ticket.v1': ['Kapat', 'ti ti-arrow-right'],
   'helpdesk.cancel-ticket.v1': ['İptal et', 'ti ti-arrow-right'],
+  'helpdesk.merge-ticket.v1': ['Birleştirildi', 'ti ti-git-merge'],
+  'helpdesk.log-ticket-time.v1': ['Süre yazıldı', 'ti ti-clock'],
+  'helpdesk.delete-ticket-time.v1': ['Süre silindi', 'ti ti-clock-x'],
+  'helpdesk.set-ticket-project.v1': ['Proje bağlantısı değişti', 'ti ti-folder'],
+  'helpdesk.record-survey.v1': ['Memnuniyet puanı yazıldı', 'ti ti-mood-smile'],
 }
 const LABELS: Readonly<Record<string, string>> = { subject: 'Konu', description: 'Açıklama', channel: 'Kanal', partnerId: 'Müşteri', requesterName: 'Talep eden', requesterEmail: 'Talep edenin e-postası', categoryId: 'Kategori', priority: 'Öncelik', teamId: 'Ekip', assigneeId: 'Atanan', tags: 'Etiketler', relatedTicketId: 'İlişkili bilet' }
 

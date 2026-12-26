@@ -7,7 +7,7 @@ import { GetWorkCalendar, ListAbsentUsers } from '@atlas/addon-hr/contracts'
 import type { HelpdeskServices } from '../../application/rows.ts'
 import { weekdays } from '../../domain/sla.ts'
 
-export const helpdeskServices = (bus: () => QueryBus, hrReady: () => boolean): HelpdeskServices => ({
+export const helpdeskServices = (bus: () => QueryBus, hrReady: () => boolean): Omit<HelpdeskServices, 'projects'> => ({
   calendar: async (from, to) => (hrReady() ? bus().ask(GetWorkCalendar, { from, to }) : weekdays(from, to)),
   absent: async (date) => new Set(hrReady() ? await bus().ask(ListAbsentUsers, { date }) : []),
   colleagues: async () => new Map((await bus().ask(ListColleagues, {})).map((u) => [u.id, u.name])),

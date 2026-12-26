@@ -21,12 +21,15 @@ import {
   ListTeams,
   ListTicketLinkChoices,
   GetTicketCustomFields,
+  GetTicketWork,
+  SuggestArticles,
   TicketPanel,
   ListMacros,
   ListTicketMessages,
   ListTicketSlas,
   MacroNextStatusOptions,
   PageTickets,
+  type ArticleDto,
   type TicketDto,
   type TicketInput,
   type TicketListName,
@@ -34,6 +37,7 @@ import {
 import { fillTemplate } from '../../../application/messages.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { messageView, slaBadge, slaFigures } from '../ticket-view.ts'
+import { workView } from '../ticket-work-view.ts'
 
 const PREFIX = 'tickets'
 const can = (ctx: HttpRequestContext) =>
@@ -223,25 +227,43 @@ interface Extra {
   failure?: FormFailure
   saved?: string
   /** Hata alan yanıt; yazılan metin kaybolmaz */
-  reply?: { readonly body: string; readonly status: string }
+  reply?: { readonly body: string; readonly status: string; readonly articleId?: string }
+  /** Hata alan süre, birleştirme ya da puan formundaki değerler */
+  draft?: Readonly<Record<string, string>>
 }
 
 /** Yanıt bölümü: seçilen şablon alanları doldurularak gelir. İzin yoksa null. */
-async function replyForm(ctx: HttpRequestContext, record: TicketDto, draft: Extra['reply']) {
+async function replyForm(ctx: HttpRequestContext, record: TicketDto, draft: Extra['reply'], articles: readonly ArticleDto[]) {
   if (!(await ctx.can('helpdesk.ticket.reply'))) return null
   const [readsMacros, canWait, canResolve] = await Promise.all([ctx.can('helpdesk.macro.read'), ctx.can('helpdesk.ticket.wait'), ctx.can('helpdesk.ticket.resolve')])
   const macros = readsMacros ? (await ctx.queries.ask(ListMacros, {})).filter((m) => m.active) : []
   const picked = draft ? undefined : macros.find((m) => m.id === ctx.query.macro)
+  const article = draft ? undefined : articles.find((a) => a.isPublic && a.id === ctx.query.article)
   const canAnswer = record.status !== 'closed' && record.status !== 'cancelled'
   const statuses = MacroNextStatusOptions.filter((o) => (o.value === 'resolved' ? canResolve : canWait && record.status !== 'resolved'))
   return {
     macros: canAnswer ? macros.map((m) => ({ value: m.id, label: m.name })) : [],
     macro: picked?.id ?? '',
-    body: draft?.body ?? (picked ? fillTemplate(picked.body, { musteri: record.requesterName, bilet: record.number, konu: record.subject }) : ''),
+    body: draft?.body ?? article?.body ?? (picked ? fillTemplate(picked.body, { musteri: record.requesterName, bilet: record.number, konu: record.subject }) : ''),
     status: draft?.status ?? (statuses.some((o) => o.value === picked?.nextStatus) ? picked!.nextStatus! : ''),
+    articleId: draft?.articleId ?? article?.id ?? '',
     statuses: canAnswer ? statuses : [],
     canAnswer,
     hint: !canAnswer ? 'Kapalı bilete yalnızca iç not eklenir' : record.requesterEmail ? `Yanıt ${record.requesterEmail} adresine e-postayla gider; iç not gitmez` : 'Talep edenin e-postası yok: yanıt yalnızca bilette kalır',
+  }
+}
+
+/** Bilete uyan makaleler; müşteriyle paylaşılabilen makale yanıta eklenir. */
+async function knowledge(ctx: HttpRequestContext, record: TicketDto, articles: readonly ArticleDto[], canAnswer: boolean) {
+  const solved = record.status === 'resolved' || record.status === 'closed'
+  return {
+    articles: articles.map((a) => ({
+      number: a.number,
+      title: a.title,
+      href: ctx.url('articles.show', { id: a.id }),
+      use: a.isPublic && canAnswer ? `${ctx.url(`${PREFIX}.show`, { id: record.id })}?article=${a.id}` : '',
+    })),
+    create: solved && (await ctx.can('helpdesk.article.create')) ? `${ctx.url('articles.new')}?ticket=${record.id}` : '',
   }
 }
 
@@ -257,9 +279,10 @@ async function form(
   const open = !record || (TicketMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
   const panels = record ? await ctx.panels(TicketPanel, { ticketId: record.id, status: record.status }) : []
-  const [slas, messages, reply] = record
-    ? await Promise.all([ctx.queries.ask(ListTicketSlas, { ticketId: record.id }), ctx.queries.ask(ListTicketMessages, { ticketId: record.id }), replyForm(ctx, record, extra.reply)])
-    : [[], [], null]
+  const articles = record && (await ctx.can('helpdesk.article.read')) ? await ctx.queries.ask(SuggestArticles, { ticketId: record.id }) : []
+  const [slas, messages, reply, work] = record
+    ? await Promise.all([ctx.queries.ask(ListTicketSlas, { ticketId: record.id }), ctx.queries.ask(ListTicketMessages, { ticketId: record.id }), replyForm(ctx, record, extra.reply, articles), ctx.queries.ask(GetTicketWork, { ticketId: record.id })])
+    : [[], [], null, null]
   return respond.view(
     'helpdesk::tickets/form',
     {
@@ -282,6 +305,8 @@ async function form(
       figs: slaFigures(slas[0]),
       messages: messages.map(messageView),
       reply,
+      work: record && work ? await workView(ctx, record, work, baseUserChoices, extra.draft ?? {}) : null,
+      knowledge: record ? await knowledge(ctx, record, articles, !!reply?.canAnswer) : null,
       panels,
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       saved: extra.saved,
