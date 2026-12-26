@@ -231,6 +231,16 @@ describe('Sabit kıymetler', () => {
     expect(await run('restore-pending-acquisition', { id: n.id, version: ignored.version })).toMatchObject({ status: 'pending' })
   })
 
+  it('fatura iptal edilince bekleyen edinimi kapanır, karta dönüşmüşse karta uyarı düşer', async () => {
+    const posted = await bill([{ description: 'Yazıcı', qty: '1', unitPrice: '4000', accountRole: 'asset' }, { description: 'Tarayıcı', qty: '1', unitPrice: '3000', accountRole: 'asset' }])
+    const y = (await pendingOf(posted.id)).find((r) => r.description === 'Yazıcı')!
+    await run('card-pending-acquisition', { id: y.id, version: y.version, classId: furniture, code: 'YZC', name: 'Yazıcı' })
+    const now = await harness.query<Doc>('finance.get-vendor-bill.v1', { id: posted.id }, companyId)
+    await fin('cancel-vendor-bill', { id: posted.id, version: now.version, reason: 'Yanlış fatura' })
+    await harness.drainOutbox()
+    expect(Object.fromEntries((await pendingOf(posted.id)).map((r) => [r.description, r.status]))).toEqual({ Yazıcı: 'carded', Tarayıcı: 'ignored' })
+  })
+
   it('ekranlar açılır, form hatası alanında görünür, oturumsuz ve izinsiz erişim reddedilir', async () => {
     const [card] = await ask<Asset[]>('find-assets', { text: 'K1' })
     const [first] = await ask<Doc[]>('list-depreciation-runs')

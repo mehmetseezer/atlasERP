@@ -83,11 +83,14 @@ function readOrder(input: unknown, receipt: boolean) {
   const partnerId = r.text('partnerId', { pattern: ID })
   const deliveryAddress = r.text('deliveryAddress', { max: 2000 })
   const date = r.text('date', { required: true, pattern: DATE }) ?? ''
-  const remainder = receipt ? undefined : r.bool('remainder')
+  const remainder = r.bool('remainder')
+  const fromQuarantine = receipt ? undefined : r.bool('fromQuarantine')
   const complete = r.bool('complete') ?? false
   const allowNegative = r.bool('allowNegative') ?? false
-  const kind = receipt ? (r.text('kind') ?? 'receipt') : undefined
-  if (kind && kind !== 'receipt' && kind !== 'return_in') r.issues.push({ path: 'kind', message: 'receipt ya da return_in' })
+  const kinds: readonly string[] = receipt ? ['receipt', 'return_in'] : ['delivery', 'return_out']
+  const kind = r.text('kind') ?? kinds[0]!
+  if (!kinds.includes(kind)) r.issues.push({ path: 'kind', message: kinds.join(' ya da ') })
+  if (fromQuarantine && kind !== 'return_out') r.issues.push({ path: 'fromQuarantine', message: 'yalnızca tedarikçiye iadede' })
   r.done()
   return {
     source,
@@ -99,7 +102,8 @@ function readOrder(input: unknown, receipt: boolean) {
     ...(remainder ? { remainder } : {}),
     ...(complete ? { complete } : {}),
     ...(allowNegative ? { allowNegative } : {}),
-    ...(kind ? { kind: kind as 'receipt' | 'return_in' } : {}),
+    ...(fromQuarantine ? { fromQuarantine } : {}),
+    kind: kind as TransferType,
   }
 }
 
@@ -139,14 +143,14 @@ async function openOrder(
   deps: StockDeps,
   ctx: Ctx,
   type: TransferType,
-  input: DeliveryOrderInput | ReceiptOrderInput
+  input: Omit<DeliveryOrderInput, 'kind'> | Omit<ReceiptOrderInput, 'kind'>
 ): Promise<OrderResult> {
   const { stocked, skipped } = await split(deps, input.lines)
-  const prior = await existingFor(deps, input.source, type, 'remainder' in input && input.remainder === true)
+  const prior = await existingFor(deps, input.source, type, input.remainder === true)
   if (prior) return { transfer: await toDto(deps, prior), skippedLineIds: skipped, existing: true }
   if (!stocked.length) return { transfer: null, skippedLineIds: skipped, existing: false }
   const w = await warehouseFor(deps, input.warehouseId)
-  const incoming = type !== 'delivery'
+  const incoming = type === 'receipt' || type === 'return_in'
   const quarantine = incoming && stocked.some((l) => l.quarantine) ? await quarantineOf(deps, ctx, w) : undefined
   // Sevk emri açılınca kaynağın ön rezervasyonu çözülür; emir kendi rezervasyonunu yapar.
   if (type === 'delivery') await releaseUnbound(deps, ctx, input.source)
@@ -155,6 +159,7 @@ async function openOrder(
     warehouseId: w.id,
     ...(input.partnerId ? { partnerId: input.partnerId } : {}),
     ...('deliveryAddress' in input && input.deliveryAddress ? { deliveryAddress: input.deliveryAddress } : {}),
+    ...('fromQuarantine' in input && input.fromQuarantine ? { fromLocationId: (await quarantineOf(deps, ctx, w)).id } : {}),
     scheduledDate: input.date,
     source: input.source,
     lines: stocked.map((l) => ({
@@ -187,13 +192,13 @@ export function orderCommandHandlers(deps: StockDeps) {
   const delivery: CommandHandlerRegistration<DeliveryOrderInput, OrderResult> = {
     command: CreateDeliveryOrder,
     access: ORDER_REQUEST,
-    validate: (input) => readOrder(input, false),
-    handle: (input, ctx) => openOrder(deps, ctx, 'delivery', input),
+    validate: (input) => readOrder(input, false) as DeliveryOrderInput,
+    handle: (input, ctx) => openOrder(deps, ctx, input.kind ?? 'delivery', input),
   }
   const receipt: CommandHandlerRegistration<ReceiptOrderInput, OrderResult> = {
     command: CreateReceiptOrder,
     access: ORDER_REQUEST,
-    validate: (input) => readOrder(input, true),
+    validate: (input) => readOrder(input, true) as ReceiptOrderInput,
     handle: (input, ctx) => openOrder(deps, ctx, input.kind ?? 'receipt', input),
   }
   const cancel: CommandHandlerRegistration<{ source: SourceRef }, { cancelled: number }> = {

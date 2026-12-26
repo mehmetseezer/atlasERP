@@ -225,6 +225,11 @@ describe('Stok · analiz raporları, bildirimler, lotlar ve değerleme', () => {
     await expect(run('stock.close-cost-period.v1', { period: month(1) })).rejects.toThrow(/sırayla/)
     await run('stock.close-cost-period.v1', { period: month(2) })
     expect((await q<unknown[]>('stock.list-cost-closings.v1', {})).length).toBe(2)
+
+    // Kapanan döneme hareket yazılamaz; sonraki ay açıktır.
+    const item = await product('Dönem ürünü')
+    await expect(receive(item, '1', '10', `${month(2)}-15`)).rejects.toThrow(/maliyet dönemi kapalı/)
+    await receive(item, '1', '10', `${month(1)}-01`)
   })
 
   it('ekranlar: raporlar, değerleme, kapanış, lotlar ve ayarlar açılır', async () => {

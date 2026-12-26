@@ -48,6 +48,8 @@ export const DeliveryDoneV1 = defineEvent<TransferDoneV1Payload>('stock.delivery
 export const ReceiptDoneV1 = defineEvent<TransferDoneV1Payload>('stock.receipt-done.v1')
 /** Müşteri iadesi girişi tamamlandı. */
 export const ReturnReceivedV1 = defineEvent<TransferDoneV1Payload>('stock.return-received.v1')
+/** Tedarikçiye iade çıkışı tamamlandı: purchase, stokta açılan iadeyi siparişe işler. */
+export const ReturnShippedV1 = defineEvent<TransferDoneV1Payload>('stock.return-shipped.v1')
 
 /** Yayımlayanın şeması: yayım anında uygulanır ve tüketici sözleşme testlerinde kaynaktır. */
 export function parseTransferDoneV1(payload: unknown): TransferDoneV1Payload {

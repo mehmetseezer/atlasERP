@@ -83,8 +83,10 @@ export interface Warehouses {
     supplierId: string
     warehouseId: string | null
     date: string
+    /** Gelmeyen miktar için: yalnızca açık emir varsa o döner */
+    remainder?: boolean
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string; unitCost: string }>
-  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[] }>
+  }): Promise<{ transferNo: string | null; skippedLineIds: readonly string[]; existing: boolean }>
   /** Kaynağın açık emirlerini iptal eder; iptal edilen emir sayısı döner. */
   cancel(sourceType: 'purchase.order' | 'purchase.return', sourceId: string): Promise<number>
   /** Onaylanan iade için tedarikçiye sevk emri. */
@@ -93,9 +95,12 @@ export interface Warehouses {
     returnNo: string
     supplierId: string
     warehouseId: string | null
+    fromQuarantine: boolean
     date: string
     lines: ReadonlyArray<{ lineId: string; variantId: string; qty: string; uomCode: string }>
   }): Promise<string | null>
+  /** İadenin fiilen çıkan miktarı, iade satırına göre (satırın biriminde). */
+  returnShipped(returnId: string): Promise<ReadonlyMap<string, string>>
   /**
    * Kabul edilen fiyat farkı: siparişin tamamlanmış kabullerinde satırın birim maliyeti (yerel para,
    * kabul emrine verilen birimde) düzeltilir. Tamamlanmış kabul yoksa `undefined`.

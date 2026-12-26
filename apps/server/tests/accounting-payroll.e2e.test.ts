@@ -133,6 +133,26 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     expect(JSON.stringify(entry)).not.toContain('Yılmaz')
   })
 
+  it('ödeme talebiyle ödenen net ücret 335 borcunu kapatır, ikinci kez gider yazılmaz; elle açılan fiş kuralını bekler', async () => {
+    const bank = (await cmd('finance.create-bank-account', { code: 'BNK', name: 'Banka', currencyCode: 'TRY', type: 'current' })).id
+    const requests = await q<Array<{ id: string }>>('finance.list-payment-requests', { status: 'open' })
+    const cashEntry = async (id: string) => q<Entry[]>('accounting.get-entries-by-source', { module: 'finance', type: 'cash_entry', id })
+    const paid = await cmd<{ cashEntryId: string }>('finance.pay-payment-requests', { ids: requests.map((r) => r.id), bankAccountId: bank, date: '2026-01-31' })
+    await settle()
+    const [entry] = await cashEntry(paid.cashEntryId)
+    const net = byAccount(await live(), 'credit')['335']
+    expect(byAccount(entry!, 'debit')).toEqual({ 335: net })
+    expect(byAccount(entry!, 'credit')).toEqual({ 102: net })
+    const doc = await q<Doc>('finance.get-cash-entry', { id: paid.cashEntryId })
+    await cmd('finance.cancel-cash-entry', { id: doc.id, version: doc.version, reason: 'Deneme' })
+    const manual = await cmd('finance.create-cash-entry', { type: 'out', bankAccountId: bank, amount: '10', date: '2026-01-31' })
+    await cmd('finance.post-cash-entry', { id: manual.id, version: manual.version })
+    await settle()
+    expect(await cashEntry(manual.id)).toEqual([])
+    const failed = (await q<Array<{ id: string; version: number; status: string }>>('accounting.list-posting-events', { status: 'failed' }))[0]!
+    await cmd('accounting.skip-posting-event', { id: failed.id, version: failed.version, reason: 'Deneme fişi' })
+  })
+
   it('geri alınan bordronun fişi aynı aya ters kaydedilir; yeniden kesinleşince yeni fişi oluşur', async () => {
     const first = await live()
     await act('reverse', period, { reverseReason: 'Prim unutuldu' })

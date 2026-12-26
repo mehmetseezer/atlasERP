@@ -134,6 +134,8 @@ export type ReturnRow = {
   reason: string
   status: 'draft' | 'confirmed' | 'cancelled'
   transfer_no: string
+  /** 1: mal karantinadan çıkar */
+  from_quarantine: number
   confirmed_at: string
   version: number
   created_at: string

@@ -49,6 +49,8 @@ export interface PurchaseReturnDto {
   readonly reason: string
   readonly status: PurchaseReturnStatusDto
   readonly transferNo: string
+  /** Mal deponun karantinasından çıkar */
+  readonly fromQuarantine: boolean
   readonly confirmedAt: string
   readonly version: number
   readonly createdAt: string
@@ -76,11 +78,22 @@ export interface PurchaseReturnInput {
   readonly orderId: string
   readonly returnDate?: string
   readonly reason?: string
+  /** Kalitede reddedilip karantinada bekleyen mal iade edilir (stock kuruluysa) */
+  readonly fromQuarantine?: boolean
   readonly lines: ReadonlyArray<{ readonly orderLineId: string; readonly qty: string }>
 }
 
 /** İzin: purchase.order.receive. stock kurulu değilken onaylı siparişe elle mal kabulü işler. */
 export const RecordManualReceipt = defineCommand<ManualReceiptInput, void>('purchase.record-manual-receipt.v1')
+
+/**
+ * İzin: purchase.order.receive. Onaylı siparişin gelmeyen miktarı için stokta mal kabul emri açar: ayar emri onayda
+ * açmıyorsa ya da emir stokta iptal edildiyse. Açık emir varsa yenisi açılmaz, onun numarası döner.
+ */
+export const RequestOrderReceipt = defineCommand<
+  { readonly id: string; readonly version: number },
+  { readonly transferNo: string }
+>('purchase.request-order-receipt.v1')
 
 /** İzin: purchase.return.read */
 export const ListPurchaseReturns = defineQuery<

@@ -250,6 +250,10 @@ describe('Perakende satış', () => {
     // Finans kasası: +140 nakit satış − 40 çıkış − 50,01 noksan
     const after = await ask<{ balance: string }>('finance.get-cashbox', { id: cashboxId })
     expect((Number(after.balance) - Number(before.balance)).toFixed(2)).toBe('49.99')
+    // Taslak fatura sonradan kesinleşince vardiyanın kendi tahsilatlarıyla kapanır.
+    const { version } = await ask<{ version: number }>('finance.get-invoice', { id: done.invoiceId! })
+    await cmd('finance.post-invoice', { id: done.invoiceId!, version })
+    expect(await ask<Invoice>('finance.get-invoice', { id: done.invoiceId! })).toMatchObject({ status: 'posted', residual: '0.00' })
     // Onay bir kez kullanılır.
     const second = await open(k.id, '0')
     expect((await close(k.id, second.id, '60', { approvalId })).status).toBe(409)

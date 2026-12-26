@@ -138,8 +138,9 @@ export function paymentRequestCommandHandlers({ t }: FinanceDeps, entries: Entry
       const numbers = [...new Set(rows.map((r) => r.source_no))].join(', ')
       const entry = await entries.create.handle({ ...account, type: 'out', amount: total.toDecimalString(), description: `Ödeme talepleri (${rows.length}): ${numbers}`.slice(0, 500) }, ctx)
       if (entry.currencyCode !== CURRENCY) throw new ValidationError('Geçersiz girdi', [{ path: 'account', message: 'TL hesabı seçin' }])
-      await entries.post.handle({ id: entry.id, version: entry.version }, ctx)
+      // Bağ kesinleştirmeden önce yazılır: olay, fişin hangi modülün taleplerini ödediğini taşır.
       for (const row of rows) await t.paymentRequests.updateVersioned({ id: row.id }, row.version, { status: 'paid', cash_entry_id: entry.id, updated_at: ctx.now().toISOString() })
+      await entries.post.handle({ id: entry.id, version: entry.version }, ctx)
       return { cashEntryId: entry.id, paid: rows.length }
     },
   }

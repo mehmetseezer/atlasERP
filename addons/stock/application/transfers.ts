@@ -31,6 +31,7 @@ import {
   ReceiptDestination,
   ReceiptDoneV1,
   ReturnReceivedV1,
+  ReturnShippedV1,
   ReturnTransfer,
   TransferCancelledV1,
   UpdateTransfer,
@@ -56,7 +57,7 @@ import { isStock, lotFor, postMove, type PostedMove } from './moves.ts'
 import type { StockProduct } from './ports/catalog.ts'
 import type { LocationRow, QuantRow, TransferLineRow, TransferRow, WarehouseRow } from './rows.ts'
 import { loadSettings, type StockSettings } from './settings.ts'
-import { locationMap, pickable } from './stock-queries.ts'
+import { availableAt, locationMap, pickable } from './stock-queries.ts'
 import { expired, release, reserve, reservedFor, sortForPicking } from './reservations.ts'
 
 type Ctx = HandlerContext
@@ -750,11 +751,13 @@ export async function validateTransfer(
   if (t.type === 'delivery') ctx.publish(DeliveryDoneV1, payload)
   else if (t.type === 'receipt') ctx.publish(ReceiptDoneV1, payload)
   else if (t.type === 'return_in') ctx.publish(ReturnReceivedV1, payload)
+  else if (t.type === 'return_out') ctx.publish(ReturnShippedV1, payload)
   const entries = posted.flatMap((p) => p.valuations)
   if (entries.length)
     ctx.publish(ValuationPostedV1, {
       transferId: t.id,
       documentNo: t.number,
+      ...(t.source_type ? { sourceType: t.source_type } : {}),
       date,
       currencyCode: await deps.catalog.currencyCode(),
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),
@@ -993,7 +996,8 @@ export function transferCommandHandlers(deps: StockDeps) {
           if (l.return_of_line_id) returned.set(l.return_of_line_id, (returned.get(l.return_of_line_id) ?? 0n) + parse(x.status === 'done' ? l.qty_done : l.qty_demand, QTY))
       const wanted = new Map(input.lines?.map((l) => [l.lineId, parse(l.qty, QTY)]))
       const moves = await deps.t.moves.find({ transfer_id: t.id })
-      const picked: Array<{ l: TransferLineRow; qty: bigint; cost: string | null }> = []
+      const all = await locationMap(deps)
+      const picked: Array<{ l: TransferLineRow; qty: bigint; cost: string | null; fromLocationId: string }> = []
       for (const l of lines) {
         const open = parse(l.qty_done, QTY) - (returned.get(l.id) ?? 0n)
         const qty = input.lines ? (wanted.get(l.id) ?? 0n) : open
@@ -1004,7 +1008,10 @@ export function transferCommandHandlers(deps: StockDeps) {
         const q = own.reduce((s, m) => s + parse(m.qty, QTY), 0n)
         const v = own.reduce((s, m) => s + parse(m.value, 2), 0n)
         const cost = q > 0n ? format(divRound(rescale(v, 2, COST + QTY), q), COST) : l.unit_cost
-        picked.push({ l, qty, cost })
+        // Mal girdiği yerden sonradan taşındıysa (karantinadan serbest bırakma, raf değişimi) emrin deposundan çıkar.
+        const at = all.get(l.to_location_id)!
+        const moved = isStock(at) && l.to_location_id !== t.to_location_id && (await availableAt(deps, all, l.variant_id, at)) < (await toStock(deps, l, qty, (await deps.catalog.product(l.variant_id))?.uomCode ?? l.uom_code))
+        picked.push({ l, qty, cost, fromLocationId: moved ? t.to_location_id : l.to_location_id })
       }
       if (!picked.length) throw new ConflictError(`${t.number} için iade edilecek miktar kalmadı.`)
       const type = RETURN_TYPE[t.type]
@@ -1020,11 +1027,11 @@ export function transferCommandHandlers(deps: StockDeps) {
           scheduledDate: today(ctx),
           ...(t.source_type ? { source: { type: t.source_type, id: t.source_id, no: t.source_no } } : {}),
           notes: `${t.number} iadesi`,
-          lines: picked.map(({ l, qty, cost }) => ({
+          lines: picked.map(({ l, qty, cost, fromLocationId }) => ({
             variantId: l.variant_id,
             uomCode: l.uom_code,
             qty: format(qty, QTY),
-            fromLocationId: l.to_location_id,
+            fromLocationId,
             toLocationId: l.from_location_id,
             ...(l.source_line_id ? { sourceLineId: l.source_line_id } : {}),
             ...(cost ? { unitCost: cost } : {}),

@@ -7,6 +7,7 @@ import {
   ReceiptDoneV1,
   SubcontractChangedV1,
   ReturnReceivedV1,
+  ReturnShippedV1,
   TransferCancelledV1,
   ValuationPostedV1,
   parseDeliveryRequestedV1,
@@ -22,6 +23,7 @@ export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: DeliveryDoneV1, validate: parseTransferDoneV1 })
   publish.register({ event: ReceiptDoneV1, validate: parseTransferDoneV1 })
   publish.register({ event: ReturnReceivedV1, validate: parseTransferDoneV1 })
+  publish.register({ event: ReturnShippedV1, validate: parseTransferDoneV1 })
   publish.register({ event: TransferCancelledV1, validate: parseTransferCancelledV1 })
   publish.register({ event: ValuationPostedV1, validate: parseValuationPostedV1 })
   publish.register({ event: DeliveryRequestedV1, validate: parseDeliveryRequestedV1 })
