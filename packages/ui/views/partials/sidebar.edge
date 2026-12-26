@@ -1,8 +1,8 @@
 {{--
   Atlas v4 — Kenar menü (D365 düzeni)
   En altta modül seçici (D365 Sales alan seçicisi): etkin modülün ikonu ve adı; tıklanınca modüller yukarı doğru tek sütun listelenir.
-  Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menüde etkin modülün sayfaları, altında bütün modüller durur.
-  Menüdeki modüle tıklanınca modülün menüsü sağda açılır (D365 gezinti bölmesi; js/components/module_nav.js).
+  Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menüde etkin modülün sayfaları durur;
+  açık modül yokken (ana sayfa) bütün modüller listelenir ve listedeki modüle tıklanınca modülün menüsü sağda açılır (D365 gezinti bölmesi; js/components/module_nav.js).
   Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
   Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
@@ -104,18 +104,11 @@
           @!component('ui::partials/sidebar_item', { entry: item, bestRoute, moduleName })
         @end
       @end
-      <div class="ax-nav-divider" role="separator"></div>
-    @end
-
-    @if(appModules.length)
+    @elseif(appModules.length)
       <button type="button" class="ax-nav-section" x-on:click="toggleList()" :aria-expanded="listOpen.toString()" aria-expanded="true">Modüller<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
       <div x-show="listOpen || $store.ui.isCollapsed">
         @each(mod in appModules)
-          <a href="{{ mod.route }}" class="ax-nav-item ax-nav-item--module" aria-label="{{ mod.name }}" title="{{ mod.name }}" x-on:click="openModule($event)" :aria-expanded="(pane?.id === $el.dataset.moduleId).toString()" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }"
-            @if(activeModule && activeModule.id === mod.id)
-              aria-current="true"
-            @end
-          >
+          <a href="{{ mod.route }}" class="ax-nav-item ax-nav-item--module" aria-label="{{ mod.name }}" title="{{ mod.name }}" x-on:click="openModule($event)" :aria-expanded="(pane?.id === $el.dataset.moduleId).toString()" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }">
             @!component('ui::components/icon', { icon: mod.icon, size: 'md' })
             <span class="ax-nav-item__label">{{ mod.name }}</span>
             <i class="ti ti-chevron-right ax-nav-item__more" aria-hidden="true"></i>
