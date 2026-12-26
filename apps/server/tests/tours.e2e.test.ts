@@ -1,4 +1,4 @@
-/** Sayfa tanıtım turu (ADR-0062): yerleşimin verisi, görülen adımlar, kullanıcı tercihi ve modüllerin metinleri. */
+/** Sayfa tanıtım turu (ADR-0062): yerleşimin verisi, ana sayfada bir kez başlaması ve modüllerin metinleri. */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -14,11 +14,8 @@ interface Tour {
   page: string
   title: string
   text: string
-  introduce: boolean
   steps: Array<{ target: string }>
-  module: { id: string; name: string } | null
-  seen: string[]
-  enabled: boolean
+  module: { name: string } | null
   auto: boolean
 }
 
@@ -92,41 +89,24 @@ describe('sayfa tanıtım turu', () => {
 
   it('oturumsuz sayfada tur yoktur', async () => {
     expect(await tour('/', harness.client())).toBeNull()
-    expect((await harness.client().post('/tours/seen', { items: 'page:home' })).status).not.toBe(204)
+    expect((await harness.client().post('/tours/seen', {})).status).not.toBe(204)
   })
 
-  it('sayfanın metnini, modülün tanıtımını verir; görülen adım bir daha sorulmaz', async () => {
-    const first = await tour('/crm/leads')
-    expect(first).toMatchObject({ page: 'crm.leads.index', title: 'Adaylar', introduce: true, module: { id: 'crm', name: 'Müşteri ilişkileri' }, seen: [], enabled: true, auto: true })
-    expect((await admin.post('/tours/seen', { items: 'page:crm.leads.index,module:crm,part:filter' })).status).toBe(204)
-    expect((await tour('/crm/leads'))!.seen.sort()).toEqual(['module:crm', 'page:crm.leads.index', 'part:filter'])
-    // Başka sayfaya yalnızca kendi durumu ve ortak parçalar gider.
-    expect((await tour('/crm/opportunities'))!.seen.sort()).toEqual(['module:crm', 'part:filter'])
+  it('yalnızca ana sayfada ve kullanıcı başına bir kez kendiliğinden başlar', async () => {
+    expect(await tour('/')).toMatchObject({ page: 'home', auto: true, steps: expect.arrayContaining([expect.objectContaining({ target: 'help' })]) as unknown })
+    for (const path of ['/crm/leads', '/crm/workspace', '/crm/sources/new', HOME]) expect((await tour(path))!.auto, path).toBe(false)
+    expect((await admin.post('/tours/seen', {})).status).toBe(204)
+    expect((await admin.post('/tours/seen', {})).status).toBe(204)
+    expect((await tour('/'))!.auto).toBe(false)
     const other = harness.client()
     await other.login(OTHER.email, OTHER.password)
-    expect((await tour('/', other))!.seen).toEqual([])
+    expect((await tour('/', other))!.auto).toBe(true)
   })
 
-  it('metni olmayan sayfa türüne göre anlatılır; form sayfası kendini tanıtmaz', async () => {
-    expect(await tour('/crm/workspace')).toMatchObject({ page: 'crm.workspace.index', title: 'Çalışma alanı', introduce: true, root: true })
-    expect(await tour('/crm/sources/new')).toMatchObject({ introduce: false, text: expect.stringContaining('Yıldızlı alanlar') as string })
-  })
-
-  it('hatalı formda kendiliğinden başlamaz', async () => {
-    const failed = await admin.post('/crm/sources', { name: '' })
-    expect(failed.status).toBe(422)
-    expect(parse(failed.text)).toMatchObject({ enabled: true, auto: false })
-  })
-
-  it('kullanıcı kapatınca hiçbir sayfada kendiliğinden başlamaz, yeniden açabilir', async () => {
-    expect((await admin.post('/tours/auto', { on: '0' })).status).toBe(204)
-    expect(await tour('/sales/orders')).toMatchObject({ enabled: false, auto: false })
-    await admin.post('/tours/auto', { on: '1' })
-    expect(await tour('/sales/orders')).toMatchObject({ enabled: true, auto: true })
-  })
-
-  it.each(['page:yok.boyle', 'module:yok', 'part:constructor', 'baska', Array.from({ length: 61 }, () => 'part:filter').join(',')])('tanınmayan adımı yazmaz: %s', async (items) => {
-    expect((await admin.post('/tours/seen', { items })).status).toBe(422)
+  it('sayfanın metnini verir; modül yalnızca başlangıç sayfasında tanıtılır', async () => {
+    expect(await tour('/crm/leads')).toMatchObject({ page: 'crm.leads.index', title: 'Adaylar', module: null })
+    expect(await tour('/crm/workspace')).toMatchObject({ page: 'crm.workspace.index', title: 'Çalışma alanı', module: { name: 'Müşteri ilişkileri' } })
+    expect(await tour('/crm/sources/new')).toMatchObject({ text: expect.stringContaining('Yıldızlı alanlar') as string })
   })
 
   describe('Modül Oluşturucu', () => {
@@ -143,9 +123,8 @@ describe('sayfa tanıtım turu', () => {
     const file = () => JSON.parse(readFileSync(join(tmp, 'addons/servis/resources/tours.json'), 'utf8')) as unknown
 
     it('kendi sayfaları da turludur', async () => {
-      expect(await tour(HOME)).toMatchObject({ page: 'dev.builder', introduce: true, module: { id: 'dev', name: 'Modül Oluşturucu' } })
+      expect(await tour(HOME)).toMatchObject({ page: 'dev.builder', module: { name: 'Modül Oluşturucu' } })
       expect((await tour(`${HOME}/modules/crm/pages/new`))!.steps.map((s) => s.target)).toContain('mark:page-palette')
-      expect((await admin.post('/tours/seen', { items: 'page:dev.builder,module:dev' })).status).toBe(204)
     })
 
     it('yeni modülün açıklaması turunun ilk metnidir; düzenleyici yalnızca tur dosyasını değiştirir', async () => {

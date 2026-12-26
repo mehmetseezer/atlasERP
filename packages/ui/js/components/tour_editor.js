@@ -9,8 +9,8 @@ export function editorPages(pages, tours) {
   const known = new Set(pages.map((p) => p.name))
   const extra = Object.keys(tours.pages).filter((name) => !known.has(name))
   return [...pages, ...extra.map((name) => ({ name, label: name, href: null }))].map((page) => {
-    const { text = '', steps = [], auto = true } = tours.pages[page.name] ?? {}
-    return { ...page, text, auto, steps: steps.map(openStep) }
+    const { text = '', steps = [] } = tours.pages[page.name] ?? {}
+    return { ...page, text, steps: steps.map(openStep) }
   })
 }
 
@@ -28,7 +28,6 @@ export function writeTours(module, pages) {
       {
         ...(p.text.trim() ? { text: p.text.trim() } : {}),
         ...(p.steps.length ? { steps: p.steps.map((s) => ({ target: s.target === 'text:' ? `text:${s.words.trim()}` : s.target, title: s.title.trim(), text: s.text.trim() })) } : {}),
-        ...(p.auto ? {} : { auto: false }),
       },
     ])
     .filter(([, page]) => Object.keys(page).length)

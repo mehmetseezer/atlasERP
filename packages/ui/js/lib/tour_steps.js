@@ -26,35 +26,24 @@ export const PARTS = {
   modules: { at: '.ax-header [data-modules-trigger]', shell: true, title: 'Modüller', text: 'Yetkiniz olan bütün modülleri açar.' },
   pin: { at: '[data-tour="pin"]', shell: true, title: 'Çalışma sekmesi', text: 'Sık döndüğünüz sayfayı üstte sekme olarak tutar. Kısayolu Alt+T.' },
   notifications: { at: '#ax-notifications-bell', shell: true, title: 'Bildirimler', text: 'Onay istekleri, görevler ve sizi ilgilendiren gelişmeler buraya düşer.' },
-  help: { at: '[data-tour="help"]', shell: true, title: 'Turu yeniden açın', text: 'Bulunduğunuz sayfanın tanıtımını istediğiniz zaman bu düğmeyle yeniden başlatabilirsiniz.' },
+  help: { at: '[data-tour="help"], [data-tour="help-menu"]', shell: true, title: 'Turu yeniden açın', text: 'Bulunduğunuz sayfanın tanıtımını istediğiniz zaman bu düğmeyle yeniden başlatabilirsiniz.' },
 }
 
-/** Kendiliğinden başlayan tur en çok bu kadar adımdır; kalan parçalar sonraki sayfalarda anlatılır. */
-export const AUTO_LIMIT = 7
-
-/**
- * Gösterilecek adımlar: { target, title, text, item }. `item` adım görüldüğünde kaydedilen anahtardır.
- * `manual`: kullanıcı turu kendi açtı; sayfanın bütün adımları gösterilir, modül yalnızca başlangıç sayfasında anlatılır. Kendiliğinden başlayan turda yalnızca
- * görülmemişler kalır. `find(target)` ekrandaki öğeyi döner; olmayan öğenin adımı atlanır.
- */
-export function tourSteps(data, { manual, find, heading = '', seen = new Set(data.seen) }) {
-  const page = `page:${data.page}`
-  const fresh = (item) => manual || !seen.has(item)
-  // Sayfa bir kez açıldıysa tur bir daha kendiliğinden başlamaz; anlatılmayan ortak parçalar sonraki yeni sayfaya kalır.
-  if (!fresh(page)) return []
+/** Gösterilecek adımlar: { target, title, text }. `find(target)` ekrandaki öğeyi döner; olmayan öğenin adımı atlanır. */
+export function tourSteps(data, { find, heading = '' }) {
   const steps = []
-  if (data.module && (manual ? data.root : fresh(`module:${data.module.id}`))) steps.push({ target: '', title: data.module.name, text: data.module.text, item: `module:${data.module.id}` })
-  if (manual || data.introduce) steps.push({ target: '', title: data.title || heading || 'Bu sayfa', text: data.text, item: page })
-  for (const step of data.steps) if (find(step.target)) steps.push({ ...step, item: page })
+  if (data.module) steps.push({ target: '', title: data.module.name, text: data.module.text })
+  steps.push({ target: '', title: data.title || heading || 'Bu sayfa', text: data.text })
+  steps.push(...data.steps.filter((step) => find(step.target)))
   const told = new Set(data.steps.map((s) => s.target))
   for (const [key, { shell, title, text }] of Object.entries(PARTS)) {
-    // Çerçeve her sayfada aynıdır: düğmeyle açılan turda yalnızca ana sayfada anlatılır.
-    if (told.has(key) || (manual && shell && data.page !== 'home') || !fresh(`part:${key}`) || !find(key)) continue
+    // Çerçeve her sayfada aynıdır, yalnızca ana sayfada anlatılır.
+    if (told.has(key) || (shell && data.page !== 'home') || !find(key)) continue
     // Tek düğmesi "Yeni" olan satır iki kez anlatılmaz.
     if (key === 'commands' && find('new')) continue
-    steps.push({ target: key, title, text, item: `part:${key}` })
+    steps.push({ target: key, title, text })
   }
-  return manual ? steps : steps.slice(0, AUTO_LIMIT)
+  return steps
 }
 
 const GAP = 14

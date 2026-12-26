@@ -1,6 +1,6 @@
 /**
- * Sayfa tanıtım turu (ADR-0062): ekranı karartıp öğeleri tek tek gösterir. Sayfa ilk açıldığında kendiliğinden, sonra
- * üst çubuktaki soru işaretiyle ya da `#tour` ile biten adresle başlar. Adımlar lib/tour_steps.js içinde kurulur.
+ * Sayfa tanıtım turu (ADR-0062): ekranı karartıp öğeleri tek tek gösterir. Üst çubuktaki soru işaretiyle ya da `#tour`
+ * ile biten adresle başlar; kendiliğinden yalnızca ana sayfada, kullanıcı başına bir kez. Adımlar lib/tour_steps.js içinde kurulur.
  *
  * Katman <body> dışına eklenir: Turbo'nun sayfa değişimi ve canlı yenileme ona dokunmaz, sayfa önbelleğine girmez.
  * Hedef her karede yeniden ölçülür; kaydırma, açılan bölüm ya da yenilenen satır vurguyu kaydırmaz.
@@ -51,21 +51,19 @@ function pageData() {
   }
 }
 
-const post = (path, fields) =>
-  // Sayfadan ayrılırken de tamamlanır.
-  fetch(path, { method: 'POST', keepalive: true, body: new URLSearchParams({ _csrf: getCsrfToken(), ...fields }) }).then((r) => r.ok, () => false)
+/** Sayfadan ayrılırken de tamamlanır; yazılamazsa tur ana sayfanın sonraki açılışında yeniden başlar. */
+const markSeen = () => fetch('/tours/seen', { method: 'POST', keepalive: true, body: new URLSearchParams({ _csrf: getCsrfToken() }) }).catch(() => {})
 
 const el = (tag, className, props = {}) => Object.assign(document.createElement(tag), { className }, props)
 const button = (text, look, onclick) => el('button', `ax-btn ax-btn--${look} ax-btn--sm`, { type: 'button', textContent: text, onclick })
 
 export function installPageTour(Alpine) {
-  /** Bu pencerede görülenler: geri tuşuyla gelen sayfa, eski veriyle önbellekten açılır. */
-  const seen = new Set()
-  let open = null // { steps, index, target, root, hole, card, back, frame, auto, heading }
+  /** Geri tuşuyla gelen ana sayfa eski veriyle önbellekten açılır; tur orada yinelenmez. */
+  let introduced = false
+  let open = null // { steps, index, target, root, hole, card, back, frame }
   let timer = null
   let busy = false // kullanıcı bu sayfada işe başladı
 
-  const store = () => Alpine.store('tour')
   const calm = () => document.documentElement.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function draw() {
@@ -95,10 +93,9 @@ export function installPageTour(Alpine) {
 
   function show(index) {
     open.index = index
-    const { steps, card, auto } = open
+    const { steps, card } = open
     const step = steps[index]
     const last = index === steps.length - 1
-    open.shown.add(step.item)
     open.target = findTarget(step.target)
     const r = open.target?.getBoundingClientRect()
     if (r && (r.top < 0 || r.bottom > window.innerHeight)) open.target.scrollIntoView({ block: r.height > window.innerHeight / 2 ? 'start' : 'center', behavior: calm() ? 'auto' : 'smooth' })
@@ -115,19 +112,6 @@ export function installPageTour(Alpine) {
     if (index > 0) foot.append(button('Geri', 'secondary', () => show(index - 1)))
     foot.append(next)
     card.replaceChildren(head, el('p', 'ax-tour__text', { id: 'ax-tour-text', textContent: step.text }), foot)
-    // Tur istenmeden açıldıysa kapatmanın kalıcı yolu ilk kartta durur.
-    if (auto && index === 0) {
-      card.append(
-        el('button', 'ax-tour__off', {
-          type: 'button',
-          textContent: 'Yeni sayfalarda tur kendiliğinden başlamasın',
-          onclick: () => {
-            void store().setEnabled(false)
-            stop(true)
-          },
-        })
-      )
-    }
     next.focus({ preventScroll: true })
   }
 
@@ -147,36 +131,31 @@ export function installPageTour(Alpine) {
     event.preventDefault()
   }
 
-  /** `done`: kullanıcı bitirdi ya da kapattı, kalan adımlar da görülmüş sayılır. Sayfadan ayrılınca yalnızca gösterilenler. */
+  /** `done`: kullanıcı bitirdi ya da kapattı; odak turdan önceki yerine döner. */
   function stop(done = false) {
     if (!open) return
-    const { root, frame, back, steps } = open
-    const items = done ? new Set([...open.shown, ...steps.map((s) => s.item)]) : open.shown
+    const { root, frame, back } = open
     open = null
     cancelAnimationFrame(frame)
     root.remove()
     document.removeEventListener('keydown', onKey, true)
     if (done && back?.isConnected) back.focus({ preventScroll: true })
-    const fresh = [...items].filter((item) => !seen.has(item))
-    for (const item of fresh) seen.add(item)
-    if (fresh.length) void post('/tours/seen', { items: fresh.join(',') })
   }
 
-  function start(manual) {
+  function start() {
     const data = pageData()
     if (!data || open) return
     clearTimeout(timer)
     // Adı kutuda yazılan sayfada (tasarımcılar) başlık boştur; işlem bölmesindeki sekme kullanılır.
     const heading = [...document.querySelectorAll('#main-content h1, #main-content .ax-apane__tab[aria-current]')].map(wordsOf).find(Boolean)
-    const steps = tourSteps(data, { manual, find: findTarget, heading, seen: new Set([...data.seen, ...seen]) })
-    if (!steps.length) return
+    const steps = tourSteps(data, { find: findTarget, heading })
     const root = el('div', 'ax-tour')
     const hole = el('div', 'ax-tour__hole')
     const card = el('div', 'ax-tour__card')
     for (const [name, value] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ax-tour-title', 'aria-describedby': 'ax-tour-text' })) card.setAttribute(name, value)
     root.append(hole, card)
     document.documentElement.append(root)
-    open = { steps, root, hole, card, auto: !manual, shown: new Set([`page:${data.page}`]), back: document.activeElement }
+    open = { steps, root, hole, card, back: document.activeElement }
     document.addEventListener('keydown', onKey, true)
     show(0)
     draw()
@@ -184,29 +163,24 @@ export function installPageTour(Alpine) {
 
   const waiting = () => busy || document.hidden || firstShown(document.querySelectorAll('.ax-dialog-wrap, .ax-pageform, dialog[open]'))
 
-  Alpine.store('tour', {
-    enabled: false,
-    start: () => start(true),
-    async setEnabled(on) {
-      this.enabled = on
-      if (!(await post('/tours/auto', { on: on ? '1' : '0' }))) this.enabled = !on
-    },
-  })
+  Alpine.store('tour', { start })
 
   document.addEventListener('turbo:load', () => {
     stop()
     clearTimeout(timer)
     busy = false
     const data = pageData()
-    store().enabled = Boolean(data?.enabled)
     if (!data) return
     if (window.location.hash === '#tour') {
       // Yenilemede tur bir daha başlamasın.
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-      timer = setTimeout(() => start(true), 200)
-    } else if (data.auto) {
+      timer = setTimeout(start, 200)
+    } else if (data.auto && !introduced) {
       timer = setTimeout(() => {
-        if (!waiting()) start(false)
+        if (waiting()) return
+        introduced = true
+        void markSeen()
+        start()
       }, SETTLE_MS)
     }
   })

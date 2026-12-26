@@ -61,19 +61,6 @@
   font: var(--ax-caption1);
   color: var(--ax-fg-3);
 }
-.ax-tour__off {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: var(--ax-caption1);
-  color: var(--ax-brand-fg);
-  text-align: left;
-  cursor: pointer;
-}
-.ax-tour__off:hover {
-  text-decoration: underline;
-}
 .no-motion .ax-tour__hole {
   transition: none;
 }
