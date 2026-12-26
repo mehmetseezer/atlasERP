@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- İnsan kaynakları: ekip -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="31" y2="31"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#1aa0ea"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="19" y1="17" x2="43" y2="43"><stop stop-color="#1aa0ea"/><stop offset="1" stop-color="#0b2f6b"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="17" y1="17" x2="31" y2="31"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#7be3ff"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="24" y1="8" x2="44" y2="40"><stop stop-color="#e2b5ff"/><stop offset="1" stop-color="#a855f0"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="32" y2="44"><stop stop-color="#a855f0"/><stop offset="1" stop-color="#6a22c4"/></linearGradient>
   </defs>
-  <path d="M5 5h13a13 13 0 0 1 13 13v13H18A13 13 0 0 1 5 18z" fill="url(#a)"/>
-  <path d="M43 43H30a13 13 0 0 1-13-13V17h13a13 13 0 0 1 13 13z" fill="url(#b)"/>
-  <path d="M17 17h1a13 13 0 0 1 13 13v1h-1a13 13 0 0 1-13-13z" fill="url(#c)"/>
+  <circle cx="34.5" cy="15" r="6.2" fill="url(#a)"/>
+  <path d="M27 25H39A5 5 0 0 1 44 30C44 36.5 39.5 40 33 40H27Z" fill="url(#a)"/>
+  <circle cx="18" cy="14" r="8.6" fill="url(#b)"/>
+  <path d="M9 26H27A5 5 0 0 1 32 31C32 39 26.5 43.5 18 43.5S4 39 4 31A5 5 0 0 1 9 26Z" fill="url(#b)"/>
 </svg>

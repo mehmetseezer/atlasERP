@@ -120,14 +120,23 @@ function classIcon(menu: ShellMenu): string {
   return (items.find((m) => m.route === menu.route && !m.children.length) ?? items[0])?.icon ?? 'ti ti-apps'
 }
 
-export function flattenMenusForSearch(menus: ShellMenu[] | undefined) {
-  return flatten(menus).map((m) => ({
-    id: m.id,
-    name: m.name,
-    route: m.route,
-    icon: classIcon(m),
-    module: m.module,
-  }))
+interface MenuEntry {
+  id: string
+  name: string
+  route: string
+  icon: string
+  module: string
+  /** 0 modül, 1 grup ya da sayfa, 2 grubun sayfası (kenar menüdeki modül paneli ağacı bundan kurar). */
+  depth: number
+}
+
+export function flattenMenusForSearch(menus: ShellMenu[] | undefined): MenuEntry[] {
+  const list = (items: readonly ShellMenu[] | undefined, depth: number): MenuEntry[] =>
+    (items ?? []).flatMap((m) => [
+      { id: m.id, name: m.name, route: m.route, icon: classIcon(m), module: m.module, depth },
+      ...list(m.children, depth + 1),
+    ])
+  return list(menus, 0)
 }
 
 export function registerShellGlobals(edge: { global: (key: string, value: unknown) => unknown }): void {

@@ -178,5 +178,7 @@ PDF'teki blok adlarını eşler (`kpi-card` → `stat-card`, `form-field` → `f
 
 ## İkonlar ve yazı tipi
 
+- **Kenar menü:** Fare bir modülün üzerinde durunca modülün bütün menüsü sağda açılır (`js/components/module_nav.js`); klavyede sağ ok açar, sol ok ya da Esc kapatır. Veri yerleşimdeki `#atlas-menus` adasından gelir (`depth`: 0 modül, 1 grup ya da sayfa, 2 sayfa).
+- **Tarih alanı:** Formlarda `datepicker` kullanın, `input type="date"` değil. Kutuya `16.12.2026` ya da kısaltma yazılır: `b` bugün, `d` dün, `y` yarın, `15`, `1503`, `+30` gün, `+2h` hafta, `+1a` ay, `+1y` yıl. Aşağı ok takvime geçer; Page Up/Down ayı, Shift ile yılı değiştirir; `T` bugünü seçer, `C` temizler.
 - **İkonlar:** Fluent UI System Icons (MIT). Bileşenler `<i class="ti ti-<ad>">` sınıfını kullanır; her ad `icons/map.json` içinde bir Fluent ikonuna eşlenir (`"star-filled": "star:filled"` dolu varyantı seçer). `css/icons.css` üretilmiş dosyadır: yeni ikon için `map.json`'a satır ekleyip `npm run icons -w @atlas/ui` çalıştırın. `tests/icons.test.ts`, kodda geçen her `ti-*` adının tanımlı olduğunu denetler.
 - **Yazı tipi:** Fluent 2 yaklaşımıyla sistem fontu. Windows'ta Segoe UI Variable / Segoe UI kullanılır (Segoe lisansı web'den dağıtıma izin vermez, bu yüzden paketlenmez). Diğer platformlarda Microsoft'un açık kaynak, Segoe ile aynı ölçülerdeki **Selawik** fontu yüklenir. Kod ve numara alanları: Cascadia Mono / Consolas, yoksa Source Code Pro.

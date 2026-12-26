@@ -1,13 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Finans: karşılıklı akan iki yarım daire -->
+  <!-- Finans: madeni para yığını -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="24" y2="24"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#16854a"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="26" y1="6" x2="40" y2="24"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="8" y1="24" x2="24" y2="42"><stop stop-color="#16854a"/><stop offset="1" stop-color="#084f33"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="44" y1="42" x2="24" y2="24"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="20" x2="30" y2="44"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#16854a"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="14" x2="30" y2="26"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="44" y2="44"><stop stop-color="#facc2e"/><stop offset="1" stop-color="#d68c0a"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="40" y2="34"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
   </defs>
-  <path d="M8 6h16a18 18 0 0 1 0 0v18H8a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="url(#a)"/>
-  <path d="M24 6a18 18 0 0 1 18 18H24z" fill="url(#b)"/>
-  <path d="M24 42A18 18 0 0 1 6 24h18z" fill="url(#c)"/>
-  <path d="M24 24h16a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H24z" fill="url(#d)"/>
+  <path d="M4 13V36C4 40 9.8 43 17 43S30 40 30 36V13Z" fill="url(#a)"/>
+  <path d="M4.8 22C6 25 11 27.4 17 27.4S28 25 29.2 22" stroke="#c5f27c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.8 30.5C6 33.5 11 35.9 17 35.9S28 33.5 29.2 30.5" stroke="#c5f27c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="17" cy="12" rx="13" ry="7" fill="url(#b)"/>
+  <circle cx="33" cy="32" r="11.5" fill="url(#c)"/>
+  <circle cx="33" cy="32" r="7.4" fill="url(#d)"/>
+  <path d="M33 28.4V35.6" stroke="#855000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error tarayıcı betiği; tip tanımı yok
-import { parseTyped, registerDatePicker } from '../js/components/date_picker.js'
+import { addMonths, isoWeek, parseTyped, registerDatePicker } from '../js/components/date_picker.js'
 
 interface Cell {
   iso?: string
-  empty?: boolean
+  outside?: boolean
   disabled?: unknown
 }
 interface Picker {
@@ -41,7 +41,7 @@ function picker(config: Config): { p: Picker; validity: () => string; changes: s
   })
   return { p, validity: () => message, changes }
 }
-const days = (config: Config) => picker(config).p.cells.filter((c) => !c.empty)
+const days = (config: Config) => picker(config).p.cells.filter((c) => !c.outside)
 const now = new Date(2026, 11, 25)
 
 describe('atlasDatePicker', () => {
@@ -65,7 +65,7 @@ describe('atlasDatePicker', () => {
     p.show('months')
     p.pickMonth(1)
     expect([p.view, p.year, p.month]).toEqual(['days', 2014, 1])
-    expect(p.cells.filter((c) => !c.empty)).toHaveLength(28)
+    expect(p.cells.filter((c) => !c.outside)).toHaveLength(28)
     expect(p.value).toBe('2026-12-16')
   })
 
@@ -117,8 +117,34 @@ describe('parseTyped', () => {
     ['16.12.85', '1985-12-16'],
     ['2026-12-16', '2026-12-16'],
     ['29.02.2028', '2028-02-29'],
+    ['15', '2026-12-15'],
+    ['1503', '2026-03-15'],
+    ['b', '2026-12-25'],
+    ['Bugün', '2026-12-25'],
+    ['dün', '2026-12-24'],
+    ['YARIN', '2026-12-26'],
+    ['+30', '2027-01-24'],
+    ['-2h', '2026-12-11'],
+    ['+2a', '2027-02-25'],
+    ['+1y', '2027-12-25'],
   ])('%s → %s', (text, iso) => expect(parseTyped(text, now)).toBe(iso))
 
-  it.each(['', '29.02.2026', '16.13.2026', '12/31/2026', '16.12.202', '16.12.0202', 'yarın'])('"%s" kabul edilmez', (text) =>
+  it.each(['', '29.02.2026', '16.13.2026', '12/31/2026', '16.12.202', '16.12.0202', '32', 'öbür gün', '+5x', '+9999y'])('"%s" kabul edilmez', (text) =>
     expect(parseTyped(text, now)).toBe(''))
+})
+
+describe('takvim hesapları', () => {
+  it('ay eklerken olmayan gün ayın son gününe iner', () => {
+    expect(addMonths(new Date(2027, 0, 31), 1)).toEqual(new Date(2027, 1, 28))
+    expect(addMonths(new Date(2028, 1, 29), 12)).toEqual(new Date(2029, 1, 28))
+  })
+
+  it.each([
+    [new Date(2026, 0, 1), 1],
+    [new Date(2026, 11, 31), 53],
+    [new Date(2027, 0, 3), 53],
+    [new Date(2027, 0, 4), 1],
+    [new Date(2024, 11, 30), 1],
+    [new Date(2026, 6, 1), 27],
+  ])('%s haftası %i', (date, week) => expect(isoWeek(date)).toBe(week))
 })

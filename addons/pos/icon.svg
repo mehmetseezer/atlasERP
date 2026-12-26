@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Mağaza ve POS: tenteli dükkân -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="30" x2="18" y2="42"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="42"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="42" y2="42"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#7f2608"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="6"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="20" x2="40" y2="44"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#1aa0ea"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="5" x2="44" y2="22"><stop stop-color="#f0487f"/><stop offset="1" stop-color="#b0185f"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="4" y1="5" x2="44" y2="24"><stop stop-color="#ffb0c0"/><stop offset="1" stop-color="#f0487f"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="8" y1="20" x2="40" y2="44"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
   </defs>
-  <path d="M6 30L18 30L18 42L6 42z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 18L30 42L18 42z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M30 6L42 6L42 42L30 42z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 6L30 18z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M8 20H40V40A4 4 0 0 1 36 44H12A4 4 0 0 1 8 40Z" fill="url(#d)"/>
+  <rect x="13" y="28" width="9" height="9" rx="1.5" fill="#ffffff"/>
+  <path d="M27 44V30A2 2 0 0 1 29 28H34A2 2 0 0 1 36 30V44Z" fill="url(#a)"/>
+  <path d="M9.5 4H17.5L14.8 19A5.4 5.4 0 0 1 4 19V17.5Z" fill="url(#b)"/>
+  <path d="M17.5 4H24V19A5 5 0 0 1 14.2 19Z" fill="url(#c)"/>
+  <path d="M24 4H30.5L33.8 19A5 5 0 0 1 24 19Z" fill="url(#b)"/>
+  <path d="M30.5 4H38.5L44 17.5V19A5.4 5.4 0 0 1 33.4 19Z" fill="url(#c)"/>
 </svg>

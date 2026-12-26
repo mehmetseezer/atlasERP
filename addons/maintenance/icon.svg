@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Bakım: ingiliz anahtarı ve tornavida -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="22" x2="40" y2="14"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#1aa0ea"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="42" y1="26" x2="8" y2="34"><stop stop-color="#0a4f9e"/><stop offset="1" stop-color="#0b2f6b"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="19" x2="24" y2="29"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#1aa0ea"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="42" y2="42"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="4" y1="44" x2="24" y2="26"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="27" y1="21" x2="38" y2="10"><stop stop-color="#c3d3e2"/><stop offset="1" stop-color="#7d97b0"/></linearGradient>
   </defs>
-  <path d="M24 5L43 24L33 24L24 15L15 24L5 24z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M24 43L5 24L15 24L24 33L33 24L43 24z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M24 19L29 24L24 29L19 24z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M27 21L37 11" stroke="url(#d)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M35.5 7.5L41.5 5L43 6.5L40.5 12.5L37 13.5L34.5 11Z" fill="#7d97b0"/>
+  <path d="M10 38L21 27" stroke="url(#c)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15.5 4.6A11 11 0 0 1 25.4 18L41.6 33.6A5.6 5.6 0 0 1 33.6 41.6L18 25.4A11 11 0 0 1 4.6 15.5L11.4 18.6L18.6 11.4Z" fill="url(#a)"/>
 </svg>

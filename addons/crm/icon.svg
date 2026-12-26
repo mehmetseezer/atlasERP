@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Müşteri ilişkileri: konuşma balonu ve kalp -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="38" x2="22" y2="8"><stop stop-color="#ffb3a1"/><stop offset="1" stop-color="#f2543d"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="22" y1="8" x2="44" y2="40"><stop stop-color="#f2543d"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="14" y1="40" x2="40" y2="30"><stop stop-color="#6b0f14"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="16" y1="14" x2="32" y2="31"><stop stop-color="#ffb0c0"/><stop offset="1" stop-color="#f0487f"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="40" y2="42"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
   </defs>
-  <path d="M4 41V25a18 18 0 0 1 18-18v34z" fill="url(#a)"/>
-  <path d="M22 7a22 22 0 0 1 22 22v12H22z" fill="url(#b)"/>
-  <path d="M14 41a13 13 0 0 1 26 0z" fill="url(#c)"/>
+  <path d="M11 5H37A7 7 0 0 1 44 12V28A7 7 0 0 1 37 35H25L14.5 43.4A1.5 1.5 0 0 1 12 42.2V35H11A7 7 0 0 1 4 28V12A7 7 0 0 1 11 5Z" fill="url(#c)"/>
+  <path d="M24 30L15.6 21.6A5.4 5.4 0 0 1 23.2 14L24 14.8L24.8 14A5.4 5.4 0 0 1 32.4 21.6Z" fill="url(#b)"/>
 </svg>
