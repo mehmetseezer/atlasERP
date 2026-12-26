@@ -44,7 +44,9 @@
           <td class="ax-num">{{ r.total }}</td>
           <td class="ax-num">{{ r.posted }}</td>
           <td class="ax-num" style="white-space: nowrap">{{ r.progress }}</td>
-          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
         </tr>
       @end
     @end

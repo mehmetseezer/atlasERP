@@ -7,7 +7,7 @@
       { caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
     ]
   })
-  @!component('ui::components/page_header', { title: 'Nakit akış', breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Nakit akış' }], meta: [{ text: 'Bugünkü kasa ve banka: ' + opening }, { text: 'TRY' }] })
+  @!component('ui::components/page_header', { title: 'Nakit akış', breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Nakit akış' }], meta: [{ text: 'Bugünkü kasa ve banka: ' + opening }] })
   @if(warning)
     @!component('ui::components/alert', { variant: 'warning', message: warning, layout: 'singleline' })
     <div style="height: 12px"></div>
@@ -20,7 +20,7 @@
     @slot('header')
       <th scope="col">Dönem</th>
       @each(c in columns)
-        <th scope="col" class="ax-num">{{ c }}</th>
+        <th scope="col" class="ax-num" style="white-space: normal">{{ c }}</th>
       @end
       <th scope="col" class="ax-num">Net</th>
       @if(visible)

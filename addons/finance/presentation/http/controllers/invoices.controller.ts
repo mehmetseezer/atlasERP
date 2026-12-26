@@ -435,7 +435,9 @@ export function invoiceController(side: 'sales' | 'purchase') {
                     variant: 'neutral',
                     message: returning
                       ? 'Kesinleşmiş iade faturası değiştirilemez; düzeltme için iptal edilir.'
-                      : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
+                      : screen.stopaj
+                        ? 'Kesinleşmiş belge değiştirilemez; düzeltme için iptal edilir.'
+                        : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
                   }
                 : doc?.withholdingBelowLimit
                   ? {

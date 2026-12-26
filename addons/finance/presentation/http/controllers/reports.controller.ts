@@ -323,9 +323,9 @@ export async function dispatches(ctx: HttpRequestContext): Promise<HttpResponse>
 
 const FLOW: ReadonlyArray<{ key: CashFlowKindDto; label: string; sign: '+' | '−' }> = [
   { key: 'receivables', label: 'Müşteri alacakları', sign: '+' },
-  { key: 'instruments_in', label: 'Alınan çek ve senetler', sign: '+' },
+  { key: 'instruments_in', label: 'Alınan çek, senet', sign: '+' },
   { key: 'payables', label: 'Satıcı borçları', sign: '−' },
-  { key: 'instruments_out', label: 'Verilen çek ve senetler', sign: '−' },
+  { key: 'instruments_out', label: 'Verilen çek, senet', sign: '−' },
   { key: 'requests', label: 'Ödeme talepleri', sign: '−' },
 ]
 const flowFilter = (ctx: HttpRequestContext) => ({

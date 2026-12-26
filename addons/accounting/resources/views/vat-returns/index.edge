@@ -16,7 +16,9 @@
       @each(r in rows)
         <tr>
           <td><a href="{{ r.href }}">{{ r.name }}</a></td>
-          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
           <td class="ax-num">{{ r.payable }}</td>
           <td class="ax-num">{{ r.carriedOut }}</td>
         </tr>

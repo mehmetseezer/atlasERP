@@ -32,9 +32,11 @@
       @end
       @each(r in rows)
         <tr>
-          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a>@if(r.type)
-            <div class="ax-muted">{{ r.type }}</div>
-          @end</td>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.number }}</a>
+            @if(r.type)
+              <div class="ax-muted">{{ r.type }}</div>
+            @end
+          </td>
           <td>{{ r.partner }} <span class="ax-muted" style="white-space: nowrap">{{ r.partnerCode }}</span></td>
           @if(k.direction === 'in')
             <td class="ax-mono">{{ r.supplierNo || '–' }}</td>

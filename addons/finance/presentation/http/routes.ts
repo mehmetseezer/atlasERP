@@ -26,6 +26,11 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'instruments.index': { mine: true, open: true },
   'issued-instruments.index': { mine: true, open: true },
   'instrument-slips.index': { mine: true, open: true },
+  'balance-letters.index': {},
+  'payment-runs.index': {},
+  'fx-revaluations.index': {},
+  'bank-statements.index': {},
+  'bank-rules.index': {},
   // atlas:lists
 }
 
