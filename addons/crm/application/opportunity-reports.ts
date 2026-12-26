@@ -14,6 +14,7 @@ import {
 } from '../contracts/index.ts'
 import { toOpportunity, visibleOpportunity, type OpportunityRow } from './opportunity.ts'
 import { withOpportunityTotals, type OpportunityLineRow } from './opportunity-line.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 const EXPORT = { permission: 'crm.opportunity.export' } as const
 const REPORT = { permission: 'crm.opportunity.report' } as const
@@ -92,19 +93,19 @@ function readInput(input: unknown): OpportunityReportInput {
   return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
 }
 
-export function opportunityReportQueryHandlers(table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>) {
+export function opportunityReportQueryHandlers(teams: TeamDirectory, table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>) {
   const all: QueryHandlerRegistration<Record<string, never>, OpportunityDto[]> = {
     query: ExportOpportunities,
     access: EXPORT,
     async handle(_input, ctx) {
-      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity)
+      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx, teams)))).map(toOpportunity)
     },
   }
   async function run(input: OpportunityReportInput, ctx: Parameters<typeof visibleOpportunity>[0]): Promise<OpportunityReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<OpportunityRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = (await withOpportunityTotals(lines, (await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity).filter((d) => !rule.states || rule.states.includes(d.status))
+    const found = (await withOpportunityTotals(lines, (await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx, teams)))).map(toOpportunity).filter((d) => !rule.states || rule.states.includes(d.status))
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

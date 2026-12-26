@@ -1,0 +1,39 @@
+{{-- Müşteri ilişkileri · Puanlama kuralı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Puanlama kuralı' : 'Yeni puanlama kuralı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Puanlama kuralları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('crm::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Puanlama kuralı' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'criterion', label: 'Ölçüt', value: values.criterion, error: err('criterion'), required: true, options: options.criterion, disabled: !editable })
+          <fieldset class="ax-when" data-when="criterion" data-when-in="source" {{ ['source'].includes(String(values.criterion || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'sourceId', label: 'Kaynak', value: values.sourceId, error: err('sourceId'), required: true, options: options.sourceId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="criterion" data-when-in="industry" {{ ['industry'].includes(String(values.criterion || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'industry', label: 'Sektör', value: values.industry, error: err('industry'), required: true, options: options.industry, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="criterion" data-when-in="companySize" {{ ['companySize'].includes(String(values.criterion || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'companySize', label: 'Şirket büyüklüğü', value: values.companySize, error: err('companySize'), required: true, options: options.companySize, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="criterion" data-when-in="activity" {{ ['activity'].includes(String(values.criterion || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/input', { name: 'minActivities', label: 'En az aktivite', value: values.minActivities, error: err('minActivities'), required: true, hint: 'En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+          </fieldset>
+          @!component('ui::components/input', { name: 'points', label: 'Puan', value: values.points, error: err('points'), required: true, hint: 'Uymayan adaydan düşmek için eksi puan verilebilir.', type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

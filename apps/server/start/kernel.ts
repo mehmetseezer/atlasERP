@@ -65,6 +65,7 @@ import { SDK_VERSION } from '@atlas/sdk'
 import {
   ActivityService,
   CorrespondenceService,
+  PublicLinkService,
   ExtensionRegistry,
   FileService,
   JobQueue,
@@ -83,6 +84,7 @@ import {
   type MailTransport,
 } from '@atlas/core-services'
 import { createMailTransport } from './mail.ts'
+import { PdfmakeRenderer } from './pdf.ts'
 import { ImapMailboxReader } from './mailbox.ts'
 import { appConfigSchema } from '../config/atlas.ts'
 
@@ -416,12 +418,15 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         context,
         ids,
         queue: jobs,
+        files,
         logger,
         audit,
         ...(mailTransport ? { transport: mailTransport } : {}),
         author: (userId) => container.resolve(SecurityTokens.IdentityBridge).user(userId),
         appUrl: config.appUrl,
       })
+      const publicLinks = new PublicLinkService({ tx, context })
+      container.register(ServicesTokens.PublicLinks, { useValue: publicLinks })
       container.register(ServicesTokens.Correspondence, { useValue: correspondence })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
@@ -436,6 +441,9 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         protection,
         parameters,
         notifications,
+        pdf: new PdfmakeRenderer(),
+        correspondence,
+        publicLinks,
         cache,
         customFields,
         ids,

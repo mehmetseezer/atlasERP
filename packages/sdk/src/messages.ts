@@ -1,3 +1,4 @@
+import type { PublicLinkAccess } from './public-links.ts'
 import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
@@ -8,6 +9,7 @@ import type { FileAccess } from './files.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
 import type { CacheAccess, NotificationAccess } from './notifications.ts'
+import type { CorrespondenceAccess, DocumentAccess } from './documents.ts'
 import type { CustomFieldAccess } from './custom-fields.ts'
 
 /**
@@ -70,6 +72,12 @@ export interface HandlerContext {
   readonly parameters: ParameterAccess
   /** Kullanıcılara bildirim (command transaction'ıyla; query'de hata verir). */
   readonly notifications: NotificationAccess
+  /** Belge modelinden PDF üretir (ADR-0041). */
+  readonly documents: DocumentAccess
+  /** Kayda bağlı e-posta (ADR-0024); gönderim yalnızca command'da. */
+  readonly correspondence: CorrespondenceAccess
+  /** Kaydın dışarıya açık adresi (ADR-0042); yalnızca command'da. */
+  readonly publicLinks: PublicLinkAccess
   /** Modül ve şirket kapsamlı önbellek. */
   readonly cache: CacheAccess
   /** Özel alan değerleri (ADR-0010); yazma command transaction'ı içinde. */

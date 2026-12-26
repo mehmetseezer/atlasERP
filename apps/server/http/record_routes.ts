@@ -190,6 +190,7 @@ export function registerRecordRoutes(): void {
         badge: DELIVERY[m.status],
         error: m.error,
         failed: m.status === 'failed',
+        files: m.attachments.map((f) => ({ id: f.id, text: `${f.name} (${size(f.size)})` })),
       })),
     })
   }
@@ -214,6 +215,14 @@ export function registerRecordRoutes(): void {
       return ctx.response.redirect().status(303).toPath(`${r.base}/messages`)
     })
     .as('records.write')
+
+  router
+    .get(`${BASE}/messages/:message/files/:file`, async (ctx) => {
+      const r = await openMessages(ctx)
+      const { file, data } = await correspondence().attachment(r.record.type, r.id, String(ctx.params.message), String(ctx.params.file))
+      return attachment(ctx, { filename: file.name, contentType: file.mime, body: data })
+    })
+    .as('records.message-file')
 
   router
     .post(`${BASE}/messages/:message/resend`, async (ctx) => {

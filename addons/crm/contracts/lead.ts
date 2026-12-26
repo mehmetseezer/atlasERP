@@ -9,6 +9,31 @@ import {
   type StateTone,
 } from '@atlas/sdk'
 
+/** Sektör seçenekleri */
+export const LeadIndustryOptions = [
+  { value: 'manufacturing', label: 'Üretim' },
+  { value: 'trade', label: 'Ticaret ve perakende' },
+  { value: 'food', label: 'Gıda' },
+  { value: 'construction', label: 'İnşaat' },
+  { value: 'logistics', label: 'Lojistik' },
+  { value: 'technology', label: 'Teknoloji' },
+  { value: 'health', label: 'Sağlık' },
+  { value: 'tourism', label: 'Turizm' },
+  { value: 'public', label: 'Kamu' },
+  { value: 'services', label: 'Hizmet' },
+  { value: 'other', label: 'Diğer' },
+] as const
+export type LeadIndustry = (typeof LeadIndustryOptions)[number]['value']
+
+/** Şirket büyüklüğü seçenekleri */
+export const LeadCompanySizeOptions = [
+  { value: 'micro', label: '1-9 çalışan' },
+  { value: 'small', label: '10-49 çalışan' },
+  { value: 'medium', label: '50-249 çalışan' },
+  { value: 'large', label: '250 ve üstü çalışan' },
+] as const
+export type LeadCompanySize = (typeof LeadCompanySizeOptions)[number]['value']
+
 export interface LeadDto {
   readonly id: string
   readonly number: string
@@ -17,6 +42,9 @@ export interface LeadDto {
   readonly contactName: string
   readonly email: string
   readonly phone: string
+  readonly industry: LeadIndustry | null
+  readonly companySize: LeadCompanySize | null
+  readonly message: string
   readonly taxNumber: string
   readonly taxOfficeId: string | null
   readonly sourceId: string | null
@@ -40,6 +68,9 @@ export interface LeadInput {
   readonly contactName?: string
   readonly email?: string
   readonly phone?: string
+  readonly industry?: LeadIndustry
+  readonly companySize?: LeadCompanySize
+  readonly message?: string
   readonly taxNumber?: string
   readonly taxOfficeId?: string
   readonly sourceId?: string

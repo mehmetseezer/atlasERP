@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userPrincipal, ValidationError } from '@atlas/kernel'
 import { ExecutionContext, FixedClock, UlidGenerator, type Logger } from '@atlas/core-kernel'
 import { ensureCoreSchema, SqliteDatabaseManager, TransactionManager } from '@atlas/core-data'
-import { CorrespondenceService, JobQueue, MemoryMailTransport, type MailTransport } from '../src/index.ts'
+import { CorrespondenceService, FileService, JobQueue, LocalBlobStore, MemoryMailTransport, type MailTransport } from '../src/index.ts'
 
 const TYPE = 'crm.lead'
 const LETTER = { recipient: 'musteri@ornek.test', subject: 'Teklif', body: 'Merhaba,\nteklifimiz ektedir.' }
@@ -25,6 +25,7 @@ function service(transport?: MailTransport) {
     context,
     ids,
     queue: new JobQueue({ tx, context, ids }),
+    files: new FileService({ tx, context, ids, blobs: new LocalBlobStore(join(dir, 'files')) }),
     logger: silent,
     author: (id) => Promise.resolve(id === 'u-ali' ? { name: 'Ali Veli', email: 'ali@acme.test' } : undefined),
     appUrl: 'https://erp.acme.test',
@@ -49,6 +50,22 @@ afterEach(async () => {
 })
 
 describe('kayda bağlı yazışma', () => {
+  it('eki saklar, iletiyle gönderir ve yalnızca kendi kaydından okutur', async () => {
+    const s = service(mail)
+    const data = Buffer.from('%PDF-1.7 teklif')
+    const id = await as('c1', () => s.write(TYPE, 'l1', LETTER, [{ name: 'TK-1.pdf', data }]))
+    const [message] = await as('c1', () => s.list(TYPE, 'l1'))
+    expect(message!.attachments).toMatchObject([{ name: 'TK-1.pdf', size: data.length }])
+    const fileId = message!.attachments[0]!.id
+    expect((await as('c1', () => s.attachment(TYPE, 'l1', id, fileId))).data.equals(data)).toBe(true)
+    await expect(as('c1', () => s.attachment(TYPE, 'l2', id, fileId))).rejects.toThrow('Ek bulunamadı')
+    await expect(as('c2', () => s.attachment(TYPE, 'l1', id, fileId))).rejects.toThrow('Ek bulunamadı')
+    await as('c1', () => s.deliver(id))
+    expect(mail.sent[0]!.attachments).toMatchObject([{ name: 'TK-1.pdf', mime: 'application/pdf' }])
+    await expect(as('c1', () => s.write(TYPE, 'l1', LETTER, [{ name: 'a.exe', data }]))).rejects.toThrow('izin verilmiyor')
+    expect(await as('c1', () => s.list(TYPE, 'l1'))).toHaveLength(1)
+  })
+
   it('iletiyi kuyruğa alır, yazanın adıyla ve yanıt adresiyle bir kez gönderir', async () => {
     const s = service(mail)
     const id = await as('c1', () => s.write(TYPE, 'l1', LETTER))

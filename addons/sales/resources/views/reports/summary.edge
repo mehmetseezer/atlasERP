@@ -36,6 +36,10 @@
         @end
         <th scope="col" class="ax-num">Matrah (TRY)</th>
         <th scope="col" class="ax-num">Genel toplam (TRY)</th>
+        @if(showMargin)
+          <th scope="col" class="ax-num">Kâr marjı (TRY)</th>
+          <th scope="col" class="ax-num">Marj %</th>
+        @end
       @end
       @each(r in rows)
         <tr>
@@ -46,6 +50,10 @@
           @end
           <td class="ax-num">{{ r.net }}</td>
           <td class="ax-num">{{ r.total }}</td>
+          @if(showMargin)
+            <td class="ax-num" style="{{ r.margin && r.margin.negative ? 'color: var(--ax-danger-fg)' : '' }}">{{ r.margin ? r.margin.amount : '–' }}</td>
+            <td class="ax-num">{{ r.margin ? r.margin.percent : '–' }}</td>
+          @end
         </tr>
       @end
       <tr style="font-weight: 600">
@@ -56,7 +64,14 @@
         @end
         <td class="ax-num">{{ totals.net }}</td>
         <td class="ax-num">{{ totals.total }}</td>
+        @if(showMargin)
+          <td class="ax-num">{{ totals.margin ? totals.margin.amount : '–' }}</td>
+          <td class="ax-num">{{ totals.margin ? totals.margin.percent : '–' }}</td>
+        @end
       </tr>
+    @end
+    @if(showMargin && missingCostCount)
+      <p class="ax-muted" style="margin: 8px 0 0">{{ missingCostCount }} satırın onay anındaki maliyeti bilinmiyor; bu satırlar marja girmez.</p>
     @end
   @else
     @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu dönemde satış yok', description: 'Dönemi genişletin ya da onaylı sipariş olup olmadığını kontrol edin.' })

@@ -20,7 +20,7 @@ Satıştan önceki süreci yönetir: potansiyel müşteriyi (aday) yakalamak, ni
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fırsatta ilgilenilen ürünler), `sales`. Komut verdiği: `sales` (`CreateQuotation`), `contacts` (`CreatePartner`). Dinlediği olaylar: `sales.quotation-sent.v1`, `sales.quotation-won.v1`, `sales.quotation-lost.v1`, `sales.order-confirmed.v1`.
+Zorunlu: `base`, `contacts`, `product` (fırsatta ilgilenilen ürünler), `sales` (teklif, ekip ve hedefler). Komut verdiği: `sales` (`CreateQuotation`), `contacts` (`CreatePartner`). Dinlediği olaylar: `sales.quotation-sent.v1`, `sales.quotation-won.v1`, `sales.quotation-lost.v1`, `sales.order-confirmed.v1`.
 
 ## Varlıklar
 
@@ -33,8 +33,8 @@ Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fırsatta ilgilenilen ürünl
 | `crm_lost_reasons` | Kayıp nedeni | `name`, `is_active` |
 | `crm_sources` | Kaynak | `name`, `kind` |
 | **`crm_activities`** | Aktivite | `type` (`call`, `meeting`, `email`, `task`), `subject`, `related_type`, `related_id`, `due_at`, `done_at`, `owner_user_id`, `outcome`, `duration_min` |
-| `crm_teams` | Satış ekibi | `name`, `leader_user_id`, `member_ids` |
-| `crm_targets` | Hedef | `team_id` veya `user_id`, `period`, `revenue_target`, `count_target` |
+| `crm_scoring_rules` | Puanlama kuralı | `name`, `criterion`, ölçütün değeri, `points` |
+| `crm_web_forms` | Web formu | `name`, `title`, sorulan alanlar, `privacy_text`, `source_id`, `campaign_id`, `token`, `submission_count` |
 | **`crm_campaigns`** | Kampanya | `name`, `channel`, `start`, `end`, `budget`, `segment_ids`, `status` |
 | `crm_competitors` | Rakip | `name`; fırsatla çoka-çok |
 
@@ -56,6 +56,16 @@ Fırsat: aşamalar şirket tanımlıdır; son aşamalar `won` ve `lost` bayrakl�
 8. Pazarlama rızası olmayan adaylar kampanya hedef listelerine alınmaz.
 9. Fırsat sahibi değişince eski ve yeni sahibe bildirim gider ve etkinlik akışına yazılır.
 
+### Uygulama notları
+
+- **Ekip ve hedef** kayıtları `sales` modülündedir, `crm` yalnızca okur. Bu yüzden `sales` zorunlu bağımlılıktır.
+- **Puan** etkin kural varken aday, aktivite ya da kural değişince yeniden hesaplanır; kural yoksa elle girilen puan kalır. Dökümü
+  aday kaydında görünür. Eşik ayardadır (varsayılan 50); aday eşiğe ulaşınca sahibine bildirim gider.
+- **Web formu** oturumsuz açılan bir adrestir (ADR-0042); siteye çerçeve olarak eklenebilir. Aydınlatma metni okundu işareti
+  zorunludur. Aynı gönderim 10 dakika içinde ikinci aday açmaz. Adres yenilenince eskisi kapanır.
+- **Satış tahmini:** açık fırsatın ağırlıklı geliri beklenen kapanış ayına, kazanılan fırsat kapandığı aya yazılır. Tahmine
+  girmeyen açık fırsatlar sayfada ayrıca belirtilir. Ekip hedefi varsa toplam ekip hedeflerinden, yoksa kişi hedeflerinden gelir.
+
 ## Ekranlar ve menü
 
 Modül seçicide **Müşteri ilişkileri** adıyla görünür.
@@ -68,7 +78,7 @@ Modül seçicide **Müşteri ilişkileri** adıyla görünür.
 | Aktiviteler | Aktivitelerim, Takvim | Liste, Takvim |
 | Kampanyalar | Kampanyalar | Liste, Kayıt |
 | Raporlar | Bölüm "Raporlar" | Rapor |
-| Kurulum | Aşamalar, Kaynaklar, Kayıp nedenleri, Ekipler, Hedefler, Puanlama kuralları, Web formları | Liste, Kayıt |
+| Kurulum | Aşamalar, Kaynaklar, Kayıp nedenleri, Puanlama kuralları, Web formları (ekipler ve hedefler Satış'tadır) | Liste, Kayıt |
 
 ## Sözleşmeler
 
@@ -83,7 +93,7 @@ Modül seçicide **Müşteri ilişkileri** adıyla görünür.
 
 ## İzinler
 
-`crm.lead.read|create|update|delete|convert|import|export`, `crm.opportunity.read|create|update|delete|export`, `crm.activity.read|manage`, `crm.campaign.read|manage`, `crm.target.manage`, `crm.report`, `crm.settings.manage`. Kayıt kuralları: "kendi adayları ve fırsatları", "ekibinin kayıtları" (ekip lideri), "tümü".
+`crm.lead.read|create|update|delete|convert|import|export`, `crm.opportunity.read|create|update|delete|export`, `crm.activity.read|manage`, `crm.campaign.read|manage`, `crm.scoring-rule.*`, `crm.web-form.*`, `crm.report`, `crm.settings.manage`. Kayıt kuralları: "kendi adayları ve fırsatları", "ekibinin kayıtları" (ekip lideri), "tümü".
 
 ## Ayarlar
 

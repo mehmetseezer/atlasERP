@@ -60,6 +60,18 @@
       {
         "name": "crm_activities",
         "scope": "company"
+      },
+      {
+        "name": "crm_scoring_rules",
+        "scope": "company"
+      },
+      {
+        "name": "crm_web_forms",
+        "scope": "company"
+      },
+      {
+        "name": "crm_settings",
+        "scope": "company"
       }
     ]
   },
@@ -89,6 +101,7 @@
     "subscribes": [
       "sales.quotation-won.v1",
       "sales.quotation-lost.v1",
+      "sales.quotation-revised.v1",
       "sales.order-confirmed.v1"
     ]
   },
@@ -142,6 +155,15 @@
     "crm.overview-page.read",
     "crm.opportunity.read-all",
     "crm.lead.read-all",
-    "crm.activity.read-all"
+    "crm.activity.read-all",
+    "crm.scoring-rule.read",
+    "crm.scoring-rule.create",
+    "crm.scoring-rule.update",
+    "crm.scoring-rule.delete",
+    "crm.web-form.read",
+    "crm.web-form.create",
+    "crm.web-form.update",
+    "crm.web-form.delete",
+    "crm.settings.manage"
   ]
 }

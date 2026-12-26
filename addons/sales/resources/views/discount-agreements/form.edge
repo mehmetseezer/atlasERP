@@ -1,0 +1,53 @@
+{{-- Satış ve pazarlama · İskonto anlaşması kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'İskonto anlaşması' : 'Yeni iskonto anlaşması', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İskonto anlaşmaları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('sales::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'İskonto anlaşması' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Kapsam' })
+          @!component('ui::components/select', { name: 'customerScope', label: 'Müşteri kapsamı', value: values.customerScope, error: err('customerScope'), required: true, options: options.customerScope, disabled: !editable })
+          <fieldset class="ax-when" data-when="customerScope" data-when-in="group" {{ ['group'].includes(String(values.customerScope || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'partnerGroupId', label: 'Müşteri grubu', value: values.partnerGroupId, error: err('partnerGroupId'), required: true, options: options.partnerGroupId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="customerScope" data-when-in="customer" {{ ['customer'].includes(String(values.customerScope || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'customerId', label: 'Müşteri', value: values.customerId, error: err('customerId'), required: true, options: options.customerId, searchable: true, disabled: !editable })
+          </fieldset>
+          @!component('ui::components/select', { name: 'productScope', label: 'Ürün kapsamı', value: values.productScope, error: err('productScope'), required: true, options: options.productScope, disabled: !editable })
+          <fieldset class="ax-when" data-when="productScope" data-when-in="category" {{ ['category'].includes(String(values.productScope || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: values.categoryId, error: err('categoryId'), required: true, hint: 'Alt kategoriler de kapsama girer.', options: options.categoryId, searchable: true, disabled: !editable })
+          </fieldset>
+          <fieldset class="ax-when" data-when="productScope" data-when-in="product" {{ ['product'].includes(String(values.productScope || false)) ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, error: err('variantId'), required: true, options: options.variantId, searchable: true, disabled: !editable })
+          </fieldset>
+        @end
+        @component('ui::components/field_group', { title: 'Koşullar' })
+          @!component('ui::components/input', { name: 'percent', label: 'İskonto (%)', value: values.percent, error: err('percent'), required: true, hint: 'En az 0, en çok 100', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'minQty', label: 'En az miktar', value: values.minQty, error: err('minQty'), hint: 'Satırın satış birimindeki miktarı.. En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'minAmount', label: 'En az satır tutarı', value: values.minAmount, error: err('minAmount'), hint: 'İskonto öncesi, KDV hariç, TL.. En az 0', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, error: err('validFrom'), disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, error: err('validTo'), disabled: !editable })
+          @!component('ui::components/switch', { name: 'stackable', value: 'true', checked: values.stackable === 'true', label: 'Diğer anlaşmalarla birleşir', description: 'Kapalıysa tek başına uygulanır; birden çok anlaşma uyarsa müşteriye en çok indirimi veren seçilir.', disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

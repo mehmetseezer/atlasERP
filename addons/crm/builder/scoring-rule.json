@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "name": "scoring-rule",
+  "plural": "scoring-rules",
+  "label": "Puanlama kuralı",
+  "pluralLabel": "Puanlama kuralları",
+  "icon": "ti ti-flame",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "criterion",
+      "type": "select",
+      "required": true,
+      "label": "Ölçüt",
+      "default": "source",
+      "options": [
+        {
+          "value": "source",
+          "label": "Kaynak"
+        },
+        {
+          "value": "industry",
+          "label": "Sektör"
+        },
+        {
+          "value": "companySize",
+          "label": "Şirket büyüklüğü"
+        },
+        {
+          "value": "activity",
+          "label": "Yapılan aktivite sayısı"
+        },
+        {
+          "value": "contactInfo",
+          "label": "E-posta ve telefon dolu"
+        },
+        {
+          "value": "consent",
+          "label": "Pazarlama rızası var"
+        }
+      ]
+    },
+    {
+      "name": "sourceId",
+      "type": "relation",
+      "label": "Kaynak",
+      "target": "source",
+      "showWhen": {
+        "field": "criterion",
+        "values": [
+          "source"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "industry",
+      "type": "select",
+      "label": "Sektör",
+      "options": [
+        {
+          "value": "manufacturing",
+          "label": "Üretim"
+        },
+        {
+          "value": "trade",
+          "label": "Ticaret ve perakende"
+        },
+        {
+          "value": "food",
+          "label": "Gıda"
+        },
+        {
+          "value": "construction",
+          "label": "İnşaat"
+        },
+        {
+          "value": "logistics",
+          "label": "Lojistik"
+        },
+        {
+          "value": "technology",
+          "label": "Teknoloji"
+        },
+        {
+          "value": "health",
+          "label": "Sağlık"
+        },
+        {
+          "value": "tourism",
+          "label": "Turizm"
+        },
+        {
+          "value": "public",
+          "label": "Kamu"
+        },
+        {
+          "value": "services",
+          "label": "Hizmet"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ],
+      "showWhen": {
+        "field": "criterion",
+        "values": [
+          "industry"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "companySize",
+      "type": "select",
+      "label": "Şirket büyüklüğü",
+      "options": [
+        {
+          "value": "micro",
+          "label": "1-9 çalışan"
+        },
+        {
+          "value": "small",
+          "label": "10-49 çalışan"
+        },
+        {
+          "value": "medium",
+          "label": "50-249 çalışan"
+        },
+        {
+          "value": "large",
+          "label": "250 ve üstü çalışan"
+        }
+      ],
+      "showWhen": {
+        "field": "criterion",
+        "values": [
+          "companySize"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "minActivities",
+      "type": "int",
+      "label": "En az aktivite",
+      "min": "1",
+      "showWhen": {
+        "field": "criterion",
+        "values": [
+          "activity"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "points",
+      "type": "int",
+      "required": true,
+      "label": "Puan",
+      "help": "Uymayan adaydan düşmek için eksi puan verilebilir."
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ]
+}

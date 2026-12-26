@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "label": "CRM ayarları",
+  "fields": [
+    {
+      "name": "hotLeadScore",
+      "type": "int",
+      "required": true,
+      "label": "Sıcak aday puanı",
+      "default": "50",
+      "help": "Puanı bu sayıya ulaşan aday sıcak aday sayılır",
+      "min": "1"
+    }
+  ]
+}

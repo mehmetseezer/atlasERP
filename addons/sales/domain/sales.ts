@@ -170,6 +170,7 @@ export function sumSalesLines(lines: readonly SalesLineAmounts[], currency: stri
 /** Teklif geçişleri. */
 export const QUOTATION_ACTIONS = {
   send: ['draft', 'sent'],
+  revise: ['sent', 'expired'],
   won: ['draft', 'sent'],
   lost: ['draft', 'sent'],
   confirm: ['draft', 'sent'],

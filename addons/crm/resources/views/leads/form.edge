@@ -34,21 +34,36 @@
           @!component('ui::components/input', { name: 'contactName', label: 'Kişi', value: values.contactName, error: err('contactName'), readonly: !editable })
           @!component('ui::components/input', { name: 'email', label: 'E-posta', value: values.email, error: err('email'), readonly: !editable })
           @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone'), readonly: !editable })
+          @!component('ui::components/select', { name: 'industry', label: 'Sektör', value: values.industry, error: err('industry'), options: options.industry, disabled: !editable })
+          @!component('ui::components/select', { name: 'companySize', label: 'Şirket büyüklüğü', value: values.companySize, error: err('companySize'), options: options.companySize, disabled: !editable })
           @!component('ui::components/input', { name: 'taxNumber', label: 'Vergi no', value: values.taxNumber, error: err('taxNumber'), readonly: !editable })
           @!component('ui::components/select', { name: 'taxOfficeId', label: 'Vergi dairesi', value: values.taxOfficeId, error: err('taxOfficeId'), options: options.taxOfficeId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'sourceId', label: 'Kaynak', value: values.sourceId, error: err('sourceId'), options: options.sourceId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: options.campaignId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'ownerId', label: 'Sahip', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
-          @!component('ui::components/input', { name: 'score', label: 'Puan', value: values.score, error: err('score'), type: 'number', step: '1', min: '0', readonly: !editable })
+          @!component('ui::components/input', { name: 'score', label: 'Puan', value: values.score, error: err('score'), type: 'number', step: '1', min: '0', readonly: !editable || score.automatic, placeholder: score.automatic ? 'Kurallarla hesaplanır' : '' })
           @!component('ui::components/switch', { name: 'consentMarketing', value: 'true', checked: values.consentMarketing === 'true', label: 'Pazarlama rızası', disabled: !editable })
           @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, error: err('partnerId'), options: options.partnerId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'opportunityId', label: 'Fırsat', value: values.opportunityId, error: err('opportunityId'), options: options.opportunityId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'stageId', label: 'Fırsat aşaması', value: values.stageId, error: err('stageId'), options: options.stageId, searchable: true, disabled: !editable })
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'message', label: 'Talep', value: values.message, error: err('message'), rows: 3, readonly: !editable })
           @!component('ui::components/textarea', { name: 'disqualifyReason', label: 'Eleme nedeni', value: values.disqualifyReason, error: err('disqualifyReason'), rows: 3, readonly: !editable })
         @end
       </div>
+    @end
+    @if(record && score.automatic)
+      @component('ui::components/accordion', { title: 'Puan dökümü', open: true, summary: [{ label: 'Puan', value: String(record.score || 0) }, { label: 'Sıcak aday eşiği', value: String(score.hotScore) }] })
+        @if(score.hot)
+          <p style="margin: 0 0 8px">@!component('ui::components/badge', { text: 'Sıcak aday', variant: 'warning', icon: 'ti ti-flame' })</p>
+        @end
+        @if(score.parts.length)
+          @!component('ui::components/kv_list', { items: score.parts.map((p) => ({ label: p.name, value: (p.points > 0 ? '+' : '') + p.points })) })
+        @else
+          <p class="ax-muted" style="margin: 0">Bu adaya uyan puanlama kuralı yok.</p>
+        @end
+      @end
     @end
     @if(customFields.definitions.length)
       @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })

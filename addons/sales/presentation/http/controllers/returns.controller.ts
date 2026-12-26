@@ -21,7 +21,8 @@ import {
   type SalesReturnInput,
 } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
-import { dmy, invoiceUrl, trQty } from './documents.controller.ts'
+import { dmy, trQty } from '../../../application/format.ts'
+import { invoiceUrl } from './documents.controller.ts'
 
 export const RETURN_STATUS: Record<string, { text: string; variant: string }> = {
   draft: { text: 'Taslak', variant: 'neutral' },
