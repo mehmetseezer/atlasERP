@@ -9,7 +9,7 @@ import { registerNavigation } from './registration/navigation.ts'
 import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { StockDeps } from './application/deps.ts'
-import { CanShip, ExpectedSupply, SubcontractService, ReceiptDestination, TransferPanel } from './contracts/index.ts'
+import { CanMoveStockOnDate, CanShip, CountPanel, ExpectedSupply, SubcontractService, ReceiptDestination, TransferPanel } from './contracts/index.ts'
 import { COUNT_RESOURCE, LOT_RESOURCE, LOCATION_RESOURCE, SEQUENCES, TRANSFER_RESOURCE, WAREHOUSE_RESOURCE } from './application/deps.ts'
 import { warehouseCommandHandlers, warehouseQueryHandlers } from './application/warehouses.ts'
 import { locationCommandHandlers, locationQueryHandlers } from './application/locations.ts'
@@ -45,7 +45,7 @@ export default defineModule({
     registerPermissions(ctx.permissions)
     registerPublishers(ctx.events.publish)
     registerProductChecks(ctx.extensions, deps.t)
-    for (const point of [CanShip, TransferPanel, ReceiptDestination, ExpectedSupply, SubcontractService]) ctx.extensions.declare(point)
+    for (const point of [CanMoveStockOnDate, CanShip, TransferPanel, CountPanel, ReceiptDestination, ExpectedSupply, SubcontractService]) ctx.extensions.declare(point)
     ctx.customFields.target({ type: WAREHOUSE_RESOURCE, label: 'Depo' })
     ctx.customFields.target({ type: LOCATION_RESOURCE, label: 'Lokasyon' })
     ctx.customFields.target({ type: TRANSFER_RESOURCE, label: 'Transfer emri' })

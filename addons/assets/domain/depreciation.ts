@@ -33,6 +33,8 @@ export interface PlanInput {
 
 export const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/
 export const periodOf = (date: string) => date.slice(0, 7)
+/** Dönemin son günü */
+export const periodEnd = (period: string) => new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5)), 0)).toISOString().slice(0, 10)
 const indexOf = (period: string) => Number(period.slice(0, 4)) * 12 + Number(period.slice(5, 7)) - 1
 const periodAt = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
 /** İki dönem ve arasındaki aylar */

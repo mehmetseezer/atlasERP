@@ -13,6 +13,9 @@ export function monthsOf(year: number): PeriodRange[] {
   })
 }
 
+/** "2026-02" → "2026-02-28" */
+export const periodEnd = (month: string) => monthsOf(Number(month.slice(0, 4)))[Number(month.slice(5, 7)) - 1]!.endDate
+
 const MONTHS = 'Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split(' ')
 /** "2026-03-15" → "Mart 2026" */
 export const periodName = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}`

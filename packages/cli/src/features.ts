@@ -60,13 +60,17 @@ export interface RequiredByInput {
   readonly field: string
   readonly rules: Readonly<Record<string, string>>
 }
+export const MEASURE_OPS = { times: '×', plus: '+', minus: '−' } as const
+export type MeasureOp = keyof typeof MEASURE_OPS
 export interface MeasureInput {
   readonly name: string
   readonly label?: string
   readonly left: string
   readonly right: string
-  /** Sağdaki alan yüzdedir: sonuç yüze bölünür */
+  /** Sağdaki alan yüzdedir: sonuç yüze bölünür (yalnızca çarpmada) */
   readonly percent?: boolean
+  /** Verilmezse çarpma */
+  readonly op?: MeasureOp
 }
 export interface OwnershipInput {
   /** Kaydın sahibi: kullanıcı bağlantısı */
@@ -143,6 +147,7 @@ export interface Measure {
   readonly left: Amount
   readonly right: Amount
   readonly percent: boolean
+  readonly op: MeasureOp
 }
 export interface Amount {
   readonly name: string
@@ -242,6 +247,9 @@ export function resolveMeasures(input: FeaturesInput, t: FeatureTarget): Measure
       return found
     }
     const [left, right] = [pick(m.left), pick(m.right)]
+    const op = m.op ?? 'times'
+    if (!Object.hasOwn(MEASURE_OPS, op)) throw new FieldSpecError(`${at}: işlem ${Object.keys(MEASURE_OPS).join(', ')} olmalı`)
+    if (m.percent && op !== 'times') throw new FieldSpecError(`${at}: yüzde yalnızca çarpmada kullanılır`)
     if (left.name === right.name) throw new FieldSpecError(`${at}: iki farklı alan seçin`)
     return {
       name: m.name,
@@ -250,6 +258,7 @@ export function resolveMeasures(input: FeaturesInput, t: FeatureTarget): Measure
       left,
       right,
       percent: m.percent === true,
+      op,
     }
   })
   unique('ölçü', out.map((m) => m.name))

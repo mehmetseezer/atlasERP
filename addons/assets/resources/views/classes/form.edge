@@ -20,7 +20,7 @@
           @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, readonly: !editable })
           @!component('ui::components/input', { name: 'defaultLifeMonths', label: 'Faydalı ömür (ay)', value: values.defaultLifeMonths, error: err('defaultLifeMonths'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'defaultMethod', label: 'Amortisman yöntemi', value: values.defaultMethod, error: err('defaultMethod'), required: true, options: options.defaultMethod, disabled: !editable })
-          @!component('ui::components/input', { name: 'accountRoleSet', label: 'Muhasebe hesap grubu', value: values.accountRoleSet, error: err('accountRoleSet'), readonly: !editable })
+          @!component('ui::components/select', { name: 'accountRoleSet', label: 'Muhasebe hesap grubu', value: values.accountRoleSet, error: err('accountRoleSet'), hint: 'Boş bırakılırsa diğer duran varlık hesabı kullanılır', options: options.accountRoleSet, disabled: !editable })
           @!component('ui::components/switch', { name: 'isIntangible', value: 'true', checked: values.isIntangible === 'true', label: 'Maddi olmayan', disabled: !editable })
         @end
         @component('ui::components/field_group', { title: 'Notlar' })

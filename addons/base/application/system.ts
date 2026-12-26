@@ -2,7 +2,7 @@
  * Kurulum: numara serileri, şirket ayarları, kurulu modüller ve denetim kaydı (Base, "Kurulum").
  * Numara sayaçları, modül kayıtları ve denetim kaydı Core'dadır; base bunlara yönetim portuyla erişir.
  */
-import { ValidationError } from '@atlas/kernel'
+import { ConflictError, ValidationError } from '@atlas/kernel'
 import type {
   AdministrationAccess,
   CommandHandlerRegistration,
@@ -13,14 +13,18 @@ import type {
 import {
   ChangeSequenceTemplate,
   GetCompanySettings,
+  GetRestartStatus,
   ListModules,
   ListSequences,
   NextSequencePreview,
+  RestartApplication,
   SearchAuditLog,
+  SetModuleEnabled,
   UpdateCompanySettings,
   type AuditEntryDto,
   type AuditSearchInput,
   type ModuleInfoDto,
+  type RestartStatusDto,
   type SequenceDto,
   type SettingDto,
 } from '../contracts/index.ts'
@@ -41,6 +45,7 @@ export interface SystemDeps {
 
 const SEQUENCE_MANAGE = { permission: 'base.sequence.manage' } as const
 const SETTINGS_MANAGE = { permission: 'base.settings.manage' } as const
+const MODULE_MANAGE = { permission: 'base.module.manage' } as const
 const AUDIT_READ = { permission: 'base.audit.read' } as const
 const RESETS: readonly SequenceReset[] = ['yearly', 'monthly', 'never']
 const PAGE = 50
@@ -165,7 +170,21 @@ export function systemQueryHandlers(deps: SystemDeps) {
         installedAt: m.installedAt,
         failure: m.failure ?? null,
         dependencies: m.dependencies,
+        nextState: m.nextState,
+        locked: m.locked,
+        opensWith: m.opensWith,
+        closesWith: m.closesWith,
       }))
+    },
+  }
+
+  const restartStatus: QueryHandlerRegistration<Record<string, never>, RestartStatusDto> = {
+    query: GetRestartStatus,
+    access: SETTINGS_MANAGE,
+    requiresCompany: false,
+    async handle() {
+      const { startedAt, restart } = deps.admin().modules
+      return { startedAt, available: restart !== undefined }
     },
   }
 
@@ -239,7 +258,7 @@ export function systemQueryHandlers(deps: SystemDeps) {
     },
   }
 
-  return [listSequences, preview, getSettings, listModules, searchAudit]
+  return [listSequences, preview, getSettings, listModules, restartStatus, searchAudit]
 }
 
 export function systemCommandHandlers(deps: SystemDeps) {
@@ -332,5 +351,34 @@ export function systemCommandHandlers(deps: SystemDeps) {
     },
   }
 
-  return [changeTemplate, updateSettings]
+  const setModule: CommandHandlerRegistration<{ id: string; enabled: boolean }, { changed: readonly string[] }> = {
+    command: SetModuleEnabled,
+    access: MODULE_MANAGE,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, max: 64, pattern: /^[a-z][a-z0-9_]*$/ }) ?? ''
+      const enabled = r.bool('enabled')
+      if (enabled === undefined) r.issues.push({ path: 'enabled', message: 'zorunlu' })
+      r.done()
+      return { id, enabled: enabled === true }
+    },
+    async handle(input, ctx) {
+      const changed = await deps.admin().modules.setEnabled(input.id, input.enabled)
+      ctx.audit.resource('module', input.id, { [input.enabled ? 'opened' : 'closed']: { after: changed } })
+      return { changed }
+    },
+  }
+
+  const restart: CommandHandlerRegistration<Record<string, never>, void> = {
+    command: RestartApplication,
+    access: MODULE_MANAGE,
+    async handle(_input, ctx) {
+      const { restart } = deps.admin().modules
+      if (!restart) throw new ConflictError('Sunucu kendini yeniden başlatamıyor; elle yeniden başlatın.')
+      ctx.audit.resource('system', 'restart')
+      ctx.afterCommit(() => restart())
+    },
+  }
+
+  return [changeTemplate, updateSettings, setModule, restart]
 }

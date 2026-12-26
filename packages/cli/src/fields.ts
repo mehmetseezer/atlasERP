@@ -5,10 +5,11 @@
  * `kind:select(standard=Standart|cold=Soğuk hava)!=Tür,partnerId:relation(contacts.partner)=Cari`
  * Etiketten önceki `~değer` yeni kayıt formunun varsayılanıdır: `active:bool~true=Etkin`, `openedOn:date~today`.
  * `no:number(TL-{YYYY}-{SEQ:5})=Belge no` numarayı kayıt açılırken seriden alır; elle girilmez.
+ * `email:text(email)=E-posta` metnin biçimini denetler: email, phone, url ya da time.
  * `nationalId:secret(tckn)=TCKN` şifreli saklanır, maskeli görünür; biçim tckn, iban ya da text'tir (ADR-0017).
  * `!` zorunlu demektir. Tür eşlemesi migration, satır türü, DTO, doğrulama ve form bileşenini belirler.
  */
-import { compareDecimals, SECRET_FORMATS, type SecretFormat } from '@atlas/sdk'
+import { compareDecimals, SECRET_FORMATS, TEXT_FORMATS, type SecretFormat, type TextFormat } from '@atlas/sdk'
 import { CAMEL, column, KEBAB, labelProblem, q, upperFirst } from './naming.ts'
 
 export const FIELD_TYPES = [
@@ -54,8 +55,12 @@ export interface Field {
   readonly copyFrom?: string
   /** Yalnızca number: numara serisi biçimi */
   readonly pattern?: string
-  /** Yalnızca secret: denetimi ve maskeyi belirler */
-  readonly format?: SecretFormat
+  /** secret: denetimi ve maskeyi belirler; text: girilen metnin biçimi */
+  readonly format?: SecretFormat | TextFormat
+  /** Formda alanın altında duran açıklama */
+  readonly help?: string
+  /** Formda alanın durduğu bölümün başlığı; verilmezse kaydın ilk bölümü (uzun metinde "Notlar") */
+  readonly section?: string
   /** Değerini sistem yazar (düğme, olay, elle yazılan kod): formda okunur, komut girdisinde yoktur */
   readonly readOnly?: boolean
   /** Yalnızca int, decimal, money: noktalı metin, sınırlar dahil */
@@ -119,12 +124,13 @@ const DEFAULT_CHECK: Partial<Record<FieldType, [RegExp, string]>> = {
 }
 
 /** Alan değerini (varsayılan, hazır kayıt) türüne göre denetler; uygunsa undefined, değilse beklenen biçim. */
-export function valueProblem(f: Pick<Field, 'type' | 'options' | 'min' | 'max'>, value: string): string | undefined {
+export function valueProblem(f: Pick<Field, 'type' | 'options' | 'min' | 'max' | 'format'>, value: string): string | undefined {
   if (f.type === 'select')
     return f.options!.some((o) => o.value === value) ? undefined : f.options!.map((o) => o.value).join(', ')
   if (f.type === 'date' && Number.isNaN(Date.parse(value))) return 'geçerli bir tarih'
   const max = f.type === 'textarea' ? 2000 : 200
   if ((f.type === 'text' || f.type === 'textarea') && value.length > max) return `en çok ${max} karakter`
+  if (f.type === 'text' && f.format && value && !textFormat(f)!.pattern.test(value)) return textFormat(f)!.message
   // En az değeri eksi olan tam sayı alanı eksi değer alır.
   const check = f.type === 'int' && f.min?.startsWith('-') ? SIGNED : DEFAULT_CHECK[f.type]
   if (check && !check[0].test(value)) return check[1]
@@ -215,6 +221,15 @@ function checkDefault(at: string, f: Field): void {
   if (problem) throw new FieldSpecError(`${at}: varsayılan değer "${f.default}" uygun değil (${problem})`)
 }
 
+/** Biçimi seçilmiş metin alanının denetimi */
+export const textFormat = (f: Pick<Field, 'type' | 'format'>) => (f.type === 'text' && f.format ? TEXT_FORMATS[f.format as TextFormat] : undefined)
+
+function checkTextFormat(at: string, format: string): TextFormat {
+  const found = format.trim()
+  if (!Object.hasOwn(TEXT_FORMATS, found)) throw new FieldSpecError(`${at}: biçim ${Object.keys(TEXT_FORMATS).join(', ')} olmalı (örnek: text(email))`)
+  return found as TextFormat
+}
+
 function checkFormat(at: string, format: string | undefined): SecretFormat {
   const found = SECRET_FORMATS.find((x) => x === format?.trim())
   if (!found) throw new FieldSpecError(`${at}: biçim ${SECRET_FORMATS.join(', ')} olmalı (örnek: secret(tckn))`)
@@ -284,8 +299,10 @@ export interface FieldInput {
   /** relation hedefi: warehouse ya da contacts.partner */
   readonly target?: string
   readonly pattern?: string
-  /** secret biçimi: tckn, iban, text */
+  /** secret biçimi: tckn, iban, text; text biçimi: email, phone, url, time */
   readonly format?: string
+  readonly help?: string
+  readonly section?: string
   readonly copyFrom?: string
   readonly readOnly?: boolean
   readonly min?: string
@@ -343,6 +360,8 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
     if (!rules.record && type === 'secret')
       throw new FieldSpecError(`${at}: gizli alan yalnızca kayıt türü alanlarında kullanılır`)
     checkLabel(at, input.label)
+    checkLabel(`${at} açıklaması`, input.help)
+    checkLabel(`${at} bölümü`, input.section)
     const field: Field = {
       name,
       column: columnOf(name),
@@ -353,6 +372,9 @@ export function buildFields(inputs: readonly FieldInput[], rules: FieldRules = {
       ...(type === 'relation' ? { target: checkTarget(at, input.target) } : {}),
       ...(type === 'number' ? { pattern: checkPattern(at, input.pattern) } : {}),
       ...(type === 'secret' ? { format: checkFormat(at, input.format) } : {}),
+      ...(type === 'text' && input.format?.trim() ? { format: checkTextFormat(at, input.format) } : {}),
+      ...(input.help?.trim() ? { help: input.help.trim() } : {}),
+      ...(input.section?.trim() ? { section: input.section.trim() } : {}),
       ...(input.default !== undefined ? { default: input.default.trim() } : {}),
       ...(input.copyFrom ? { copyFrom: input.copyFrom.trim() } : {}),
       ...(input.readOnly ? { readOnly: true } : {}),
@@ -407,7 +429,7 @@ export function parseFields(spec: string, rules: FieldRules = {}): Field[] {
       ...(type === 'select' ? { options } : {}),
       ...(type === 'relation' && arg !== undefined ? { target: arg } : {}),
       ...(type === 'number' && arg !== undefined ? { pattern: arg } : {}),
-      ...(type === 'secret' && arg !== undefined ? { format: arg } : {}),
+      ...((type === 'secret' || type === 'text') && arg !== undefined ? { format: arg } : {}),
     }
   })
   return buildFields(inputs, rules)

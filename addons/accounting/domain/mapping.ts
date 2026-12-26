@@ -11,6 +11,10 @@ export const TRANSFER_POSTED = 'finance.bank-transfer-posted.v1'
 export const INSTRUMENT_SLIP_POSTED = 'finance.instrument-slip-posted.v1'
 
 export const PAYROLL_POSTED = 'payroll.payroll-posted.v1'
+export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
+export const STOCK_VALUED = 'stock.valuation-posted.v1'
+export const DEPRECIATION_POSTED = 'assets.depreciation-posted.v1'
+export const ASSET_DISPOSED = 'assets.disposed.v1'
 
 export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
 
@@ -66,12 +70,27 @@ const counter = (label: string): RoleInfo => ({
 
 const payroll = (label: string, defaults: readonly string[], conditions: readonly Condition[] = []): RoleInfo => ({
   label,
-  events: [PAYROLL_POSTED],
+  events: [PAYROLL_POSTED, TERMINATION_CALCULATED],
   conditions,
   defaults,
 })
 /** Ücret gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
 const wages = (label: string, account: string): RoleInfo => payroll(label, [account, '791'], ['costCenter'])
+/** Stok fişinin stok dışındaki tarafı; ürün kategorisine göre ayrı hesap verilebilir (ör. mamulün maliyeti 620). */
+const stock = (label: string, ...defaults: string[]): RoleInfo => ({ label, events: [STOCK_VALUED], conditions: ['category'], defaults })
+/** Amortisman gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
+const depreciation = (label: string, account: string): RoleInfo => ({
+  label,
+  events: [DEPRECIATION_POSTED],
+  conditions: ['costCenter'],
+  defaults: [account, '796'],
+})
+const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED]): RoleInfo => ({
+  label,
+  events,
+  conditions: [],
+  defaults: [account],
+})
 
 export const ROLES = {
   customer: partner('Alıcı', '120'),
@@ -80,9 +99,11 @@ export const ROLES = {
   sales_service: line('Satış geliri (hizmet)', ['600']),
   sales_export: line('Yurt dışı satış geliri', ['601']),
   sales_expense: line('Gider yansıtma geliri', ['602']),
-  sales_asset: line('Sabit kıymet satışı', []),
+  // Kesinleşen elden çıkarma bu alacağı kapatır, kârı ya da zararı yazar (ADR-0034).
+  sales_asset: { ...line('Sabit kıymet satışı', ['679']), events: [INVOICE_POSTED, ASSET_DISPOSED] },
   sales_return: line('Satıştan iade', ['610']),
-  purchase_goods: line('Alış (ticari mal)', ['153']),
+  // Stok hareketleri de bu rolü kullanır: malın girdiği ve çıktığı hesap aynı kalır (ADR-0034).
+  purchase_goods: { ...line('Stok (mal alışı ve stok hareketleri)', ['153']), events: [INVOICE_POSTED, STOCK_VALUED] },
   purchase_service: line('Alış (hizmet)', ['770', '793']),
   purchase_expense: line('Alış (masraf)', ['770', '794']),
   purchase_asset: line('Alış (sabit kıymet)', []),
@@ -126,13 +147,38 @@ export const ROLES = {
   payroll_union: payroll('Sendika aidatı kesintisi', ['369']),
   payroll_insurance: payroll('Sigorta primi kesintisi', ['369']),
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
+  stock_cogs: stock('Satılan malın maliyeti', '621'),
+  stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
+  stock_count_surplus: stock('Sayım fazlası', '397'),
+  stock_count_shortage: stock('Sayım noksanı', '197'),
+  stock_scrap: stock('Fire ve hurda', '659'),
+  stock_material: stock('Üretimde kullanılan malzeme', '710', '790'),
+  stock_material_applied: stock('Malzeme gideri yansıtması', '711', '799'),
+  stock_wip: stock('Üretimdeki yarı mamul', '151'),
+  depreciation_admin: depreciation('Amortisman gideri (yönetim)', '770'),
+  depreciation_sales: depreciation('Amortisman gideri (satış ve pazarlama)', '760'),
+  depreciation_production: depreciation('Amortisman gideri (üretim)', '730'),
+  depreciation_service: depreciation('Amortisman gideri (hizmet üretimi)', '740'),
+  accumulated_tangible: asset('Birikmiş amortisman (maddi)', '257', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
+  accumulated_intangible: asset('Birikmiş amortisman (maddi olmayan)', '268', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
+  asset_land: asset('Arazi ve arsalar', '250'),
+  asset_building: asset('Binalar', '252'),
+  asset_machinery: asset('Tesis, makine ve cihazlar', '253'),
+  asset_vehicle: asset('Taşıtlar', '254'),
+  asset_fixture: asset('Demirbaşlar', '255'),
+  asset_other_tangible: asset('Diğer maddi duran varlıklar', '256'),
+  asset_rights: asset('Haklar', '260'),
+  asset_leasehold: asset('Özel maliyetler', '264'),
+  asset_other_intangible: asset('Diğer maddi olmayan duran varlıklar', '267'),
+  asset_gain: asset('Sabit kıymet satış kârı', '679'),
+  asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689'),
 } as const satisfies Record<string, RoleInfo>
 
 export type AccountRole = keyof typeof ROLES
 export const roleInfo = (role: AccountRole): RoleInfo => ROLES[role]
-/** Yalnızca verilen olayda geçen roller */
-export const rolesOf = (event: string): AccountRole[] =>
-  (Object.keys(ROLES) as AccountRole[]).filter((r) => roleInfo(r).events.every((e) => e === event))
+/** Yalnızca verilen olaylarda geçen roller */
+export const rolesOf = (events: readonly string[]): AccountRole[] =>
+  (Object.keys(ROLES) as AccountRole[]).filter((r) => roleInfo(r).events.every((e) => events.includes(e)))
 export const isRole = (role: string): role is AccountRole => Object.hasOwn(ROLES, role)
 
 export interface DefaultRule {

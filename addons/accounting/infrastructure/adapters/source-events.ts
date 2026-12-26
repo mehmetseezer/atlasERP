@@ -1,10 +1,12 @@
 /** Dinlenen bütün kaynak olaylar ve çözücüleri. */
 import type { ReadSourceEvent } from '../../application/ports/source-documents.ts'
+import { ASSET_READERS } from './assets.ts'
 import { FINANCE_READERS } from './finance.ts'
 import { PAYROLL_READERS } from './payroll.ts'
 import type { SourceEventReader } from './reader.ts'
+import { STOCK_READERS } from './stock.ts'
 
-const READERS: readonly SourceEventReader[] = [...FINANCE_READERS, ...PAYROLL_READERS]
+const READERS: readonly SourceEventReader[] = [...FINANCE_READERS, ...PAYROLL_READERS, ...STOCK_READERS, ...ASSET_READERS]
 
 export const SOURCE_EVENTS = READERS.map(([event]) => event)
 

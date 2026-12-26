@@ -14,6 +14,7 @@ import { assetLinkQueryHandlers } from './application/asset-links.ts'
 import { assetLinks } from './infrastructure/adapters/asset-links.ts'
 import { assetReportQueryHandlers } from './application/asset-reports.ts'
 import { AssetPanel } from './contracts/asset.ts'
+import { CanPostAssetOnDate, DepreciationRunPanel, DisposalPanel } from './contracts/extensions.ts'
 import { AssetInServiceV1, parseAssetInServiceV1 } from './contracts/events/asset-in-service.v1.ts'
 import { assetExtraQueryHandlers } from './application/asset-extras.ts'
 import { DepreciationRunSequence, depreciationRunCommandHandlers, depreciationRunQueryHandlers } from './application/depreciation-run.ts'
@@ -92,7 +93,7 @@ export default defineModule({
     for (const handler of commands) ctx.commands.register(handler as never)
     for (const handler of queries) ctx.queries.register(handler as never)
     ctx.customFields.target({ type: 'assets.asset-class', label: 'Kıymet sınıfı' })
-    ctx.extensions.declare(AssetPanel)
+    for (const point of [AssetPanel, CanPostAssetOnDate, DepreciationRunPanel, DisposalPanel]) ctx.extensions.declare(point)
     ctx.events.publish.register({ event: AssetInServiceV1, validate: parseAssetInServiceV1 })
     ctx.customFields.target({ type: 'assets.asset', label: 'Sabit kıymet' })
     ctx.sequences.define(DepreciationRunSequence)

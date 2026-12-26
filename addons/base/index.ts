@@ -16,6 +16,7 @@ import {
   updateUserHandler,
 } from './application/commands/users.ts'
 import { createRoleHandler, updateRoleHandler } from './application/commands/roles.ts'
+import { accessHandlers } from './application/access.ts'
 import { businessRoleHandlers } from './application/business-roles.ts'
 import { setupInstallationHandler } from './application/commands/setup.ts'
 import { queryHandlers } from './application/queries/index.ts'
@@ -41,6 +42,7 @@ import {
   type ApprovalRuleStepRow,
 } from './application/approval.ts'
 import { delegationHandlers, type DelegationRow } from './application/delegation.ts'
+import { isAssignable } from './domain/access.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { registerNavigation } from './registration/navigation.ts'
 import { registerWidgets } from './registration/widgets.ts'
@@ -77,6 +79,11 @@ export default defineModule({
     const business = businessRoleHandlers(deps, () => ctx.permissions.list().map((p) => p.name))
     ctx.queries.register(business.list)
     ctx.commands.register(business.add)
+    const moduleNames = async () =>
+      new Map((await ctx.administration.access().modules.list()).map((m) => [m.id, m.name]))
+    const access = accessHandlers({ ...deps, permissions: () => ctx.permissions.list(), moduleNames })
+    for (const handler of access.queries) ctx.queries.register(handler as never)
+    for (const handler of access.commands) ctx.commands.register(handler as never)
 
     const master: MasterDataDeps = { m: masterDataTables(ctx.data) }
     for (const handler of masterDataCommandHandlers(master)) ctx.commands.register(handler as never)
@@ -121,7 +128,7 @@ export default defineModule({
     for (const handler of delegation.commands) ctx.commands.register(handler as never)
     for (const handler of delegation.queries) ctx.queries.register(handler as never)
 
-    registerRoutes(ctx.http, () => ctx.permissions.list())
+    registerRoutes(ctx.http, { permissions: () => ctx.permissions.list().filter((p) => isAssignable(p.name)), moduleNames })
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)
   },

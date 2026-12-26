@@ -3,6 +3,7 @@
  * durunca dosyalar birbirini döngüyle import etmez.
  */
 import type { ScopedTable } from '@atlas/sdk'
+import type { AssetClassRow } from './asset-class.ts'
 import type { SettingsRow } from './settings.ts'
 
 export type AssetRow = {
@@ -59,6 +60,7 @@ export type DepreciationLineRow = {
 
 /** Amortisman tablosunu planlayan ve kesinleştiren işlerin tabloları */
 export interface ScheduleTables {
+  readonly classes: ScopedTable<AssetClassRow>
   readonly assets: ScopedTable<AssetRow>
   readonly depreciationLines: ScopedTable<DepreciationLineRow>
   readonly settings: ScopedTable<SettingsRow>

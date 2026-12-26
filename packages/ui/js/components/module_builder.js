@@ -4,6 +4,7 @@
  * tanımı komut satırıyla aynı kurallardan geçirir ve değişecek dosyaları döner.
  */
 import { accessMethods, accessState } from './module_builder_access.js'
+import { designField, designMethods, designState } from './module_builder_design.js'
 import { featureMethods, featureState } from './module_builder_features.js'
 import { reportMethods, reportState } from './module_builder_reports.js'
 import { fieldRules, ruleMethods } from './module_builder_rules.js'
@@ -49,11 +50,12 @@ function fieldFrom(input, existing = false) {
     target: input.target || '',
     pattern: input.pattern || '',
     /** Gizli alanın denetimi ve maskesi */
-    format: input.format || 'tckn',
+    format: (input.type === 'secret' && input.format) || 'tckn',
     /** Kayıtlı alanın türü; metin alanı sonradan gizliye çevrilebilir */
     stored: existing ? input.type : '',
     /** Bağlı kayıttan gelen değer: bağlantı alanının anahtarı ve oradaki alan */
     copy: { on: false, field: '', source: '' },
+    ...designField(input),
     ...fieldRules(input),
     ...guardState(input, existing),
     backfill: '',
@@ -74,6 +76,8 @@ export function registerModuleBuilder(Alpine) {
     ...ruleMethods,
     ...sharingState(),
     ...sharingMethods,
+    ...designState(),
+    ...designMethods,
     kind: 'entity',
     mode: 'create',
     module: '',
@@ -146,11 +150,13 @@ export function registerModuleBuilder(Alpine) {
         this.loadRules(d)
         this.loadSharing(d)
         this.loadReports(d)
+        this.loadDesign(d)
       }
       this.seeds = (d.seeds || []).map((seed) => ({
         key: key(),
         values: Object.fromEntries(this.fields.map((f) => [f.key, seed[f.name] || ''])),
       }))
+      if (s.copied) this.detach()
     },
 
     loadLines(l) {
@@ -190,6 +196,8 @@ export function registerModuleBuilder(Alpine) {
     },
 
     nameFrom: camelName,
+    newField: (input) => fieldFrom(input),
+    optionValue: (label) => words(label).join('-'),
 
     // --- Satırlar ---
     addField(list) {
@@ -204,6 +212,7 @@ export function registerModuleBuilder(Alpine) {
     typeChanged(f) {
       f.default = ''
       f.backfill = ''
+      f.textFormat = ''
       f.copy = { on: false, field: '', source: '' }
       Object.assign(f, fieldRules(), guardState(), { more: f.more })
       // Koşul yalnızca seçim listesine ve evet/hayır alanına bakar.
@@ -343,6 +352,7 @@ export function registerModuleBuilder(Alpine) {
         pattern: f.type === 'number' ? f.pattern.trim() : undefined,
         format: f.type === 'secret' ? f.format : undefined,
         copyFrom: this.copyText(f),
+        ...this.designFieldPayload(f),
         ...this.rulesPayload(f),
       })
     },
@@ -392,6 +402,7 @@ export function registerModuleBuilder(Alpine) {
         ...this.featuresPayload(),
         ...this.sharingPayload(),
         ...this.reportsPayload(),
+        ...this.designPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }
           : {}),

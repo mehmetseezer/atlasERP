@@ -1,0 +1,102 @@
+{{-- Canlı önizleme: üretilecek form ve listenin yaklaşık görünümü; kaydetmez. Kapsam: axModuleBuilder --}}
+@if(entity)
+  <div class="ax-builder__switch" role="group" aria-label="Önizlenen ekran" style="margin-bottom: 12px">
+    <button type="button" :aria-pressed="(previewTab === 'form').toString()" @click="previewTab = 'form'">Kayıt</button>
+    <button type="button" :aria-pressed="(previewTab === 'list').toString()" @click="previewTab = 'list'" data-testid="preview-list-tab">Liste</button>
+  </div>
+@end
+<div x-show="previewTab === 'form'" data-testid="preview-form">
+  @if(entity)
+    <div class="ax-builder__card" style="margin-bottom: 12px; background: var(--ax-surface)">
+      <div class="ax-builder__row">
+        <b style="font-size: 18px" x-text="titleKey() ? sampleOf(fields.find((f) => f.key === titleKey())) : head.label || 'Kayıt'"></b>
+        <span class="ax-badge ax-badge--info" x-show="hasMachine && states.length" x-text="states[0]?.label"></span>
+        <span style="flex: 1"></span>
+        <template x-for="t in hasMachine ? transitions : []" :key="t.key">
+          <button type="button" class="ax-btn ax-btn--secondary ax-btn--sm" :disabled="!t.from.includes(states[0]?.key)" x-text="t.label || t.id"></button>
+        </template>
+        <button type="button" class="ax-btn ax-btn--secondary ax-btn--sm" x-show="copy">Kopyala</button>
+      </div>
+      <div class="ax-builder__row ax-muted" x-show="hasMachine">
+        <template x-for="(s, i) in states.filter((x) => !x.aside)" :key="s.key">
+          <span><span x-show="i > 0" aria-hidden="true">→ </span><span x-text="s.label || s.id" :style="i === 0 && 'font-weight: 600; color: var(--ax-fg)'"></span></span>
+        </template>
+      </div>
+    </div>
+  @end
+  <div class="ax-builder__card" style="background: var(--ax-surface)">
+    <p class="ax-muted" style="margin: 0" x-show="!sections().length">Alan ekleyince form burada görünür.</p>
+    <div class="ax-form-grid">
+      <template x-for="section in sections()" :key="section.name">
+        <div class="ax-form-group" role="group" :aria-label="section.name">
+          <h4 class="ax-form-group__title" x-text="section.name"></h4>
+          <template x-for="f in section.fields" :key="f.key">
+            <div class="ax-field">
+              <template x-if="f.type !== 'bool'">
+                <div>
+                  <span class="ax-field__label"><span x-text="f.label || f.name"></span><span x-show="f.required && f.type !== 'number'" style="color: var(--ax-danger)" aria-hidden="true"> *</span></span>
+                  <div class="ax-builder__sample" :class="{ 'is-tall': f.type === 'textarea', 'is-locked': f.readOnly || f.type === 'number' }">
+                    <span x-text="sampleOf(f)"></span>
+                    <i x-show="['select', 'relation'].includes(f.type)" class="ti ti-chevron-down" aria-hidden="true"></i>
+                    <i x-show="f.type === 'date'" class="ti ti-calendar" aria-hidden="true"></i>
+                  </div>
+                </div>
+              </template>
+              <template x-if="f.type === 'bool'">
+                <label class="ax-switch"><input type="checkbox" role="switch" :checked="f.default === 'true'" /><span class="ax-check__text"><span x-text="f.label || f.name"></span></span></label>
+              </template>
+              <p class="ax-field__hint" x-show="hintOf(f)" x-text="hintOf(f)"></p>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+    @if(entity)
+      <template x-if="hasLines">
+        <div class="ax-grid__scroll">
+          <h4 class="ax-form-group__title" x-text="linesLabel || 'Satırlar'"></h4>
+          <table class="ax-grid__table">
+            <thead><tr>
+              <template x-for="f in lineFields.filter(named)" :key="f.key"><th scope="col" :class="isNumber(f) && 'ax-num'" x-text="f.label || f.name"></th></template>
+              <th scope="col" class="ax-num" x-show="amount.on" x-text="amount.label || 'Tutar'"></th>
+            </tr></thead>
+            <tbody>
+              <template x-for="n in [0, 1]" :key="n">
+                <tr>
+                  <template x-for="f in lineFields.filter(named)" :key="f.key"><td :class="isNumber(f) && 'ax-num'" x-text="sampleOf(f, n)"></td></template>
+                  <td class="ax-num" x-show="amount.on">…</td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <p class="ax-muted" style="text-align: right" x-show="previewTotals().length" x-text="previewTotals().join(' · ')"></p>
+        </div>
+      </template>
+    @end
+  </div>
+</div>
+@if(entity)
+  <div x-show="previewTab === 'list'" x-cloak data-testid="preview-list">
+    <div class="ax-builder__card" style="background: var(--ax-surface)">
+      <b style="font-size: 18px" x-text="head.pluralLabel || head.label || 'Liste'"></b>
+      <div class="ax-grid__scroll">
+        <table class="ax-grid__table">
+          <thead><tr>
+            <template x-for="f in listed()" :key="f.key"><th scope="col" :class="isNumber(f) && 'ax-num'" x-text="f.label || f.name"></th></template>
+            <template x-for="t in previewTotals()" :key="t"><th scope="col" class="ax-num" x-text="t"></th></template>
+            <th scope="col" x-show="hasMachine">Durum</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="n in [0, 1, 2]" :key="n">
+              <tr>
+                <template x-for="(f, i) in listed()" :key="f.key"><td :class="isNumber(f) && 'ax-num'"><span x-text="sampleOf(f, n)" :style="i === 0 && 'color: var(--ax-brand-fg)'"></span></td></template>
+                <template x-for="t in previewTotals()" :key="t"><td class="ax-num">…</td></template>
+                <td x-show="hasMachine"><span class="ax-badge" :class="'ax-badge--' + (states[n % Math.max(1, states.length)]?.tone || 'neutral')" x-text="states[n % Math.max(1, states.length)]?.label"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+@end

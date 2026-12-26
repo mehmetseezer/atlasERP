@@ -57,6 +57,11 @@ export interface ModuleContextDeps {
   readonly audit?: AuditService
   /** Yönetim portu için modül listesi (ModuleRuntime doldurur). */
   readonly modulesInfo?: () => Promise<AdminModule[]>
+  /** Modül aç/kapat (ModuleRuntime doldurur). */
+  readonly setModuleEnabled?: (id: string, enabled: boolean) => Promise<string[]>
+  readonly startedAt?: string
+  /** Süreci yeniden başlatır; gözetmen yoksa verilmez. */
+  readonly restart?: () => void
   /** Şifreli tablo kolonları (PDF 8.9); verilmezse şifreli kolon bildiren modül kaydolamaz. */
   readonly protection?: ProtectionProvider
   /** Modülün şifreli tabloları; açılışta yeniden şifrelenir. */
@@ -291,6 +296,12 @@ function administrationAccess(deps: ModuleContextDeps): AdministrationAccess {
     },
     modules: {
       list: () => (deps.modulesInfo ? deps.modulesInfo() : Promise.resolve([])),
+      setEnabled(id, enabled) {
+        if (!deps.setModuleEnabled) throw new ValidationError('Modül yönetimi yapılandırılmamış.')
+        return deps.setModuleEnabled(id, enabled)
+      },
+      startedAt: deps.startedAt ?? '',
+      ...(deps.restart ? { restart: deps.restart } : {}),
     },
     customFields: {
       targets: () => deps.customFields?.targets() ?? [],

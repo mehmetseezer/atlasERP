@@ -24,8 +24,9 @@ import {
   type DepreciationRunStatus,
   type DepreciationRunDto,
   type DepreciationRunInput,
+  CanPostAssetOnDate,
 } from '../contracts/index.ts'
-import { PERIOD, periodOf } from '../domain/depreciation.ts'
+import { PERIOD, periodOf, periodEnd } from '../domain/depreciation.ts'
 import { dueUpTo, postLines, type DueAsset } from './schedule.ts'
 import type { DepreciationRunRow, ScheduleTables } from './rows.ts'
 
@@ -133,9 +134,10 @@ function transition(
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       await assertPeriod(t, ctx, before.period, before.id)
+      await ctx.extensions.require(CanPostAssetOnDate, { date: periodEnd(before.period) })
       const due = await dueUpTo(t, before.period)
       if (!due.length) throw new ValidationError(`${before.period} dönemine kadar kesinleşecek amortisman yok.`, [])
-      const total = await postLines(t, ctx, before.period, { run_id: before.id }, due)
+      const total = await postLines(t, ctx, before.period, { run_id: before.id }, before.number, due)
       await finishAssets(t, ctx, due)
       const patch = { status: step.to, total: total.toDecimalString(), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)

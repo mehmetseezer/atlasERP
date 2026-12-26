@@ -1,7 +1,7 @@
 /** Kıdem, ihbar ve izin ücreti hesabı (iş kuralı 8): kayıt her yazıldığında ve onayda çalışır. */
-import { AuthorizationError, DomainError, ValidationError, type Money } from '@atlas/kernel'
+import { AuthorizationError, ConflictError, DomainError, ValidationError, type Money } from '@atlas/kernel'
 import { defineCommand, type CommandHandlerRegistration, type HandlerContext, type InputIssue } from '@atlas/sdk'
-import { TerminationCalculatedV1, TerminationMachine, type TerminationInput } from '../contracts/index.ts'
+import { CanPostPayrollOnDate, TerminationCalculatedV1, TerminationMachine, TerminationReversedV1, type TerminationInput } from '../contracts/index.ts'
 import { max, tl, ZERO } from '../domain/legal.ts'
 import { sgkLimits, MONTH_DAYS, type SgkStatus } from '../domain/slip.ts'
 import { calculateTermination, terminationParameters } from '../domain/termination.ts'
@@ -10,7 +10,8 @@ import { legalReader, missingText } from './legal-values.ts'
 import { monthlyWage } from './payroll-run.ts'
 import type { RecordRules } from './rules.ts'
 import { loadSettings } from './settings.ts'
-import { TerminationSequence, type TerminationApproval, type TerminationRow } from './termination.ts'
+import { TerminationSequence, type TerminationRow, type TerminationSteps } from './termination.ts'
+import { requireAllPeople } from './timesheet-fill.ts'
 import { baseBeforeTermination, contractAt, yearRecords } from './year-base.ts'
 
 const RESOURCE = 'payroll.termination'
@@ -84,13 +85,28 @@ export const terminationRules = (deps: PayrollDeps): RecordRules<TerminationInpu
   },
 })
 
-export const terminationApproval =
-  (deps: PayrollDeps): TerminationApproval =>
-  async (row, ctx) => {
+const PAYMENT = 'payroll.termination'
+
+export const terminationSteps = (deps: PayrollDeps): TerminationSteps => ({
+  async approve(row, ctx) {
+    await ctx.extensions.require(CanPostPayrollOnDate, { date: row.last_day, terminationId: row.id })
     const later = await deps.t.slips.select({ where: { employee_id: row.employee_id, month: { from: `${row.last_day.slice(0, 7)}~` } }, limit: 1 })
     if (later.length) throw new ValidationError('Personelin çıkıştan sonraki aylarda bordrosu var; çıkış tarihini denetleyin.')
     const values = await compute(deps, row, row.id)
     const r = { ...row, ...values }
+    await requireAllPeople(ctx)
+    const person = (await deps.s.people(r.last_day, r.last_day)).find((p) => p.employeeId === r.employee_id)
+    if (!person) throw new ValidationError('Personelin son çalışma gününde istihdamı yok; çıkış tarihini denetleyin.')
+    if (!tl(r.net).isZero())
+      await deps.s.payments()?.request({
+        sourceType: PAYMENT,
+        sourceId: r.id,
+        sourceNo: r.number,
+        payee: person.name,
+        amount: r.net!,
+        dueDate: r.last_day,
+        description: `Çıkış ödemesi · ${person.number}`,
+      })
     ctx.publish(TerminationCalculatedV1, {
       terminationId: r.id,
       number: r.number,
@@ -100,9 +116,25 @@ export const terminationApproval =
       noticePay: r.notice_pay!,
       leavePay: r.leave_pay!,
       net: r.net!,
+      costCenter: person.costCenter,
+      sgkEmployee: r.sgk_total!,
+      sgkEmployer: r.sgk_employer!,
+      incomeTax: r.income_tax!,
+      stampTax: r.stamp_tax!,
     })
-    return values
-  }
+    return { ...values, reverse_reason: '' }
+  },
+  async reverse(row, ctx, reason) {
+    await ctx.extensions.require(CanPostPayrollOnDate, { date: row.last_day, terminationId: row.id })
+    // Ayın satırı bu hesaptan sonra bulunduysa vergisi ve prim tavanı bu hesabı katmıştır.
+    const month = row.last_day.slice(0, 7)
+    if (!row.after_slip && (await deps.t.slips.count({ employee_id: row.employee_id, month })))
+      throw new ConflictError(`${month} bordrosu bu çıkış hesabını katarak hesaplanmış; önce o dönemi girişlere geri alın.`)
+    await deps.s.payments()?.cancel(row.id, PAYMENT)
+    ctx.publish(TerminationReversedV1, { terminationId: row.id, number: row.number, lastDay: row.last_day, reason })
+    return { after_slip: 0, reverse_reason: reason }
+  },
+})
 
 export interface TerminationOpening {
   readonly employeeId: string
@@ -160,6 +192,7 @@ export const openTerminationHandler = (deps: PayrollDeps): CommandHandlerRegistr
       stamp_tax: null,
       net: null,
       after_slip: 0,
+      reverse_reason: '',
       ...values,
       notes,
       status: TerminationMachine.initial,

@@ -1,41 +1,64 @@
-{{-- Sistem yönetimi · Kurulum · Modüller (salt okuma) --}}
+{{-- Sistem yönetimi · Kurulum · Modüller: aç, kapat ve yeniden başlat --}}
 @component('ui::components/layout')
-  @!component('ui::components/action_pane', { tabs: [{ label: 'Modüller', active: true }] })
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Modüller', active: true }],
+    groups: canManage && pending.length && restart.available ? [{ caption: 'Değişiklikler', items: [{ text: 'Yeniden başlat ve uygula', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'restart-form' }] }] : []
+  })
   @!component('ui::components/page_header', {
     title: 'Modüller',
     breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kurulum' }, { label: 'Modüller' }],
-    meta: [{ text: modules.length + ' modül' }, { text: failed ? failed + ' modül hata verdi' : 'Hepsi çalışıyor' }]
+    meta: [{ text: running + ' / ' + modules.length + ' modül çalışıyor' }, ...(failed ? [{ text: failed + ' modül hata verdi' }] : [])]
   })
+  @include('base::partials/_messages')
+  @if(pending.length)
+    @!component('ui::components/alert', { variant: 'warning', message: pending.map((m) => m.name + (m.on ? ' açılacak' : ' kapanacak')).join(', ') + '. Değişiklik sunucu yeniden başlayınca geçerli olur' + (restart.available ? '; kullanıcılar birkaç saniye sayfa açamaz.' : '. Sunucuyu elle yeniden başlatın.') })
+    <div style="height: 12px"></div>
+    @if(canManage && restart.available)
+      <form id="restart-form" method="POST" action="{{ links.restart }}" data-turbo="false" hidden data-confirm="Sunucu yeniden başlar; bu sırada kaydedilmemiş formlar gönderilemez. Bütün şirketler etkilenir." data-confirm-title="Yeniden başlat ve uygula" data-confirm-ok="Yeniden başlat">
+        {{ csrfField() }}
+      </form>
+    @end
+  @end
   @if(failed)
     @!component('ui::components/alert', { variant: 'warning', message: 'Hata veren modül var. Nedeni satırda yazar; bekleyen güncelleme için sunucuda "modules:upgrade <modül>" komutunu çalıştırın.', layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  @component('ui::components/list_factbox', {})
-    @component('ui::components/data_table', {})
-      @slot('header')
-        <th scope="col">Modül</th>
-        <th scope="col">Kod</th>
-        <th scope="col">Sürüm</th>
-        <th scope="col">Kurulum</th>
-        <th scope="col">Çalışma</th>
-        <th scope="col">Kuruluş tarihi</th>
-        <th scope="col">Bağımlılıklar</th>
-        <th scope="col">Hata nedeni</th>
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Modül</th>
+      <th scope="col">Durum</th>
+      <th scope="col">Sürüm</th>
+      <th scope="col">Bağımlılıklar</th>
+      <th scope="col">Kuruluş tarihi</th>
+      <th scope="col">Hata nedeni</th>
+      @if(canManage)
+        <th scope="col" data-no-filter>İşlem</th>
       @end
-      @each(m in modules)
-        <tr>
-          <td>{{ m.name }}</td>
-          <td class="ax-mono">{{ m.id }}</td>
-          <td class="ax-mono">{{ m.version || '–' }}</td>
-          <td>{{ installLabels[m.installState] || m.installState }}</td>
+    @end
+    @each(m in modules)
+      <tr>
+        <td>{{ m.name }}</td>
+        <td>
+          @!component('ui::components/badge', m.badge)
+        </td>
+        <td class="ax-mono">{{ m.version || '–' }}</td>
+        <td>{{ m.needs || '–' }}</td>
+        <td class="ax-mono">{{ localTime(m.installedAt) }}</td>
+        <td>{{ m.failure || '–' }}</td>
+        @if(canManage)
           <td>
-            @!component('ui::components/badge', { text: (stateLabels[m.state] || { text: m.state }).text, variant: (stateLabels[m.state] || { variant: 'neutral' }).variant })
+            @if(m.locked)
+              <span class="ax-muted">Zorunlu</span>
+            @elseif(m.canToggle)
+              <form method="POST" action="{{ links.toggle(m.id) }}" data-turbo="false" data-confirm="{{ m.confirm.message }}" data-confirm-title="{{ m.confirm.title }}" data-confirm-ok="{{ m.on ? 'Kapat' : 'Aç' }}">
+                {{ csrfField() }}
+                <input type="hidden" name="enabled" value="{{ m.on ? 'false' : 'true' }}" />
+                @!component('ui::components/button', { text: m.on ? 'Kapat' : 'Aç', type: 'submit', variant: 'secondary', size: 'sm' })
+              </form>
+            @end
           </td>
-          <td class="ax-mono">{{ localTime(m.installedAt) }}</td>
-          <td class="ax-mono">{{ m.dependencies.join(', ') || '–' }}</td>
-          <td>{{ m.failure || '–' }}</td>
-        </tr>
-      @end
+        @end
+      </tr>
     @end
   @end
 @end

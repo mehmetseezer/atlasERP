@@ -68,7 +68,7 @@ Sayım: `draft` → `in_progress` (sayım listesi oluştu, freeze ise hareket en
 6. FEFO: son kullanma tarihi takip edilen üründe rezervasyon en yakın SKT'li lottan başlar; SKT'si geçmiş lot rezerve edilmez.
 7. Maliyetlendirme yöntemi kategori bazında seçilir ve stok hareketi gördükten sonra değiştirilemez (değişiklik dönem başında, değerleme farkı fişiyle yapılır). Hareketli ağırlıklı ortalamada her girişte ortalama yeniden hesaplanır; çıkışlar o anki ortalamayla değerlenir. FIFO'da çıkış en eski katmandan düşer. Türkiye'de LIFO kullanılmaz (seçenek sunulmaz).
 8. Alış faturası mal kabulden farklı fiyatla gelirse `purchase` bunu fark eder ve `AdjustReceiptCost` komutunu gönderir (stok finansı bilmez). Fark, kalan stok oranında maliyete, satılmış kısım oranında satılan malın maliyetine dağıtılır ve ek değerleme kaydı üretilir.
-9. Kapalı stok dönemine tarihli hareket oluşturulamaz.
+9. Kapalı stok dönemine tarihli hareket oluşturulamaz. Muhasebe kuruluysa kilitli muhasebe dönemi de engeldir (`stock.can-move-on-date`, ADR-0034).
 10. Sevk tamamlandığında (`delivery`, `done`) olay yayınlanır; irsaliye bilgileri (araç plakası, sürücü) e-İrsaliye için transferde tutulur.
 11. Sayım freeze ise sayım süresince ilgili lokasyonlarda hareket engellenir; freeze değilse sayım tarihinden sonraki hareketler fark hesabından düşülür.
 12. Yeniden sipariş kuralı, kullanılabilir + gelecek (açık alış/üretim) miktar < min olduğunda (max − bu toplam) miktarını `multiple`'a yuvarlayarak öneri üretir; öneri `purchase` veya `manufacturing` tarafından olay ile alınır.
@@ -116,7 +116,8 @@ Modül seçicide **Stok yönetimi** adıyla görünür.
 | Olay | `stock.delivery-requested.v1` | sevk emri oluştu (quality çıkış kontrolü için) |
 | Olay | `stock.low-stock.v1` | kritik seviye altına düştü |
 | Genişleme noktası | `stock.can-ship` | Transfer tamamlanmadan önce sorulur; quality çıkış kontrolü "hayır" ve gerekçe dönebilir |
-| Genişleme noktası | `stock.transfer-panel` | Transfer kaydında başka modüllerin paneli (edocument e-İrsaliye, quality muayene) |
+| Genişleme noktası | `stock.can-move-on-date` | Hareketten önce sorulur; accounting kilitli dönemde "hayır" döner |
+| Genişleme noktası | `stock.transfer-panel`, `stock.count-panel` | Transfer ve sayım kaydında başka modüllerin paneli (edocument e-İrsaliye, quality muayene, accounting muhasebe kaydı) |
 | Genişleme noktası | `stock.receipt-destination` | Mal kabulde hedef lokasyonu değiştirme (quality giriş kontrolü varsa karantina lokasyonu) |
 
 ## İzinler

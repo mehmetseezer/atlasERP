@@ -54,7 +54,7 @@ import { terminationExtraQueryHandlers } from './application/termination-extras.
 import { adjustmentRules, advanceRules, contractRules, garnishmentRules, parameterRules, periodRules, timesheetRules } from './application/record-rules.ts'
 import { checkPeriodHandler, periodSteps } from './application/payroll-run.ts'
 import { timesheetFillHandlers } from './application/timesheet-fill.ts'
-import { openTerminationHandler, terminationApproval, terminationRules } from './application/termination-calc.ts'
+import { openTerminationHandler, terminationSteps, terminationRules } from './application/termination-calc.ts'
 import { prepareBankFileHandler, slipQueryHandlers } from './application/slip-queries.ts'
 import { payrollReportHandler } from './application/payroll-reports.ts'
 import { overviewHandler } from './application/overview.ts'
@@ -64,8 +64,9 @@ import { payrollServices, type Buses } from './infrastructure/adapters/services.
 import { registerPeopleEvents } from './infrastructure/adapters/people-events.ts'
 import { PayrollPostedV1, parsePayrollPostedV1 } from './contracts/events/payroll-posted.v1.ts'
 import { PayrollReversedV1, parsePayrollReversedV1 } from './contracts/events/payroll-reversed.v1.ts'
-import { CanPostPayrollOnDate, PayrollPeriodPanel } from './contracts/extensions.ts'
+import { CanPostPayrollOnDate, PayrollPeriodPanel, TerminationPanel } from './contracts/extensions.ts'
 import { TerminationCalculatedV1, parseTerminationCalculatedV1 } from './contracts/events/termination-calculated.v1.ts'
+import { TerminationReversedV1, parseTerminationReversedV1 } from './contracts/events/termination-reversed.v1.ts'
 // atlas:imports
 
 let buses: Buses | undefined
@@ -96,7 +97,7 @@ export default defineModule({
       ...adjustmentCommandHandlers(t.adjustments, adjustmentRefs(t, bus), adjustmentRules(t)),
       ...advanceCommandHandlers(t.advances, advanceRefs(bus), advanceRules(t)),
       ...garnishmentCommandHandlers(t.garnishments, garnishmentRefs(bus), garnishmentRules(t)),
-      ...terminationCommandHandlers(t.terminations, terminationRefs(bus), terminationRules(deps), terminationApproval(deps)),
+      ...terminationCommandHandlers(t.terminations, terminationRefs(bus), terminationRules(deps), terminationSteps(deps)),
       ...timesheetFillHandlers(deps),
       openTerminationHandler(deps),
       prepareBankFileHandler(deps),
@@ -146,6 +147,7 @@ export default defineModule({
     registerContractPanels(ctx.extensions)
     ctx.extensions.declare(CanPostPayrollOnDate)
     ctx.extensions.declare(PayrollPeriodPanel)
+    ctx.extensions.declare(TerminationPanel)
     ctx.customFields.target({ type: 'payroll.contract', label: 'Ücret tanımı' })
     ctx.sequences.define(PeriodSequence)
     registerPeriodEvents(ctx.events.subscribe)
@@ -153,6 +155,7 @@ export default defineModule({
     ctx.events.publish.register({ event: PayrollPostedV1, validate: parsePayrollPostedV1 })
     ctx.events.publish.register({ event: PayrollReversedV1, validate: parsePayrollReversedV1 })
     ctx.events.publish.register({ event: TerminationCalculatedV1, validate: parseTerminationCalculatedV1 })
+    ctx.events.publish.register({ event: TerminationReversedV1, validate: parseTerminationReversedV1 })
     ctx.sequences.define(AdvanceSequence)
     ctx.sequences.define(TerminationSequence)
     registerRoutes(ctx.http)

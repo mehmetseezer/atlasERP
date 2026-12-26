@@ -754,6 +754,7 @@ export async function validateTransfer(
   if (entries.length)
     ctx.publish(ValuationPostedV1, {
       transferId: t.id,
+      documentNo: t.number,
       date,
       currencyCode: await deps.catalog.currencyCode(),
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),

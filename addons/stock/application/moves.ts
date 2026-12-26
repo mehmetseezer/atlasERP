@@ -5,13 +5,14 @@
  */
 import { ConflictError } from '@atlas/kernel'
 import type { HandlerContext } from '@atlas/sdk'
+import { CanMoveStockOnDate } from '../contracts/index.ts'
 import { issue, receive, type CostMethod } from '../domain/costing.ts'
 import { COST, QTY, VALUE, format, parse, valueOf } from '../domain/decimal.ts'
 import type { StockDeps } from './deps.ts'
 import type { CostRow, LocationRow, LotRow, MoveRow, QuantRow, ValuationRow } from './rows.ts'
 import type { StockSettings } from './settings.ts'
 
-type Ctx = Pick<HandlerContext, 'now' | 'newId' | 'companyId'>
+type Ctx = Pick<HandlerContext, 'now' | 'newId' | 'companyId' | 'extensions'>
 type Role = ValuationRow['account_role']
 
 /** Depoya ait (değerlenen) lokasyon: iç, karantina, depo transit. Sanal lokasyonların deposu yoktur. */
@@ -171,6 +172,7 @@ async function assertNotFrozen(deps: StockDeps, req: MoveRequest) {
 /** Hareketi yazar; quants, maliyet ve değerleme kaydını aynı transaction'da günceller. */
 export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req: MoveRequest): Promise<PostedMove> {
   if (req.qty <= 0n) throw new ConflictError('Hareket miktarı sıfırdan büyük olmalı.')
+  await ctx.extensions.require(CanMoveStockOnDate, { date: req.date })
   await assertNotFrozen(deps, req)
   const outOf = isStock(req.from)
   const into = isStock(req.to)
@@ -205,7 +207,8 @@ export async function postMove(deps: StockDeps, ctx: Ctx, s: StockSettings, req:
   } else if (into) {
     costed = await costIn(deps, ctx, s, req, toKey, moveId, req.unitCost)
     valuations.push({ role: roleFrom(req.from), value: costed.value })
-    if (costed.correction !== 0n) valuations.push({ role: 'cogs', value: costed.correction })
+    // Eksideyken çıkan malın maliyeti arttıysa stok değeri o kadar azalır.
+    if (costed.correction !== 0n) valuations.push({ role: 'cogs', value: -costed.correction })
   } else if (outOf) {
     costed = await costOut(deps, ctx, s, req, fromKey)
     valuations.push({ role: roleFrom(req.to), value: -costed.value })

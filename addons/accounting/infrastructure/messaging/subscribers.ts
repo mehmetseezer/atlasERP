@@ -1,7 +1,7 @@
 /**
  * Onay sonuçları elle girilen fişe işlenir (iş kuralı 12).
  *
- * Finans ve bordro olaylarının tüketicileri: her olay, inbox kaydıyla aynı transaction'da işlenir. Fişin oluşamaması
+ * Kaynak modüllerin olaylarının tüketicileri: her olay, inbox kaydıyla aynı transaction'da işlenir. Fişin oluşamaması
  * tüketici hatası değildir; olay `failed` olarak kaydedilir ve kullanıcı yeniden işler (iş kuralı 4).
  */
 import type { EventDefinition, SubscriberRegistry } from '@atlas/sdk'

@@ -1,9 +1,22 @@
 /** Dinlenen olayın çözülmüş hâli: fişi oluşturulacak belge ya da asıl belgenin iptali. */
 import type { CashEntryDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
-import type { PayrollPeriodDocument } from './payroll-events.ts'
+import type { AssetDisposalDocument, DepreciationDocument } from './asset-events.ts'
+import type { PayrollPeriodDocument, TerminationDocument } from './payroll-events.ts'
+import type { StockValuationDocument } from './stock-events.ts'
 
 export interface SourceDocument {
-  readonly type: 'invoice' | 'payment' | 'cash_entry' | 'instrument_slip' | 'payroll_period'
+  readonly type:
+    | 'invoice'
+    | 'payment'
+    | 'cash_entry'
+    | 'instrument_slip'
+    | 'payroll_period'
+    | 'termination'
+    | 'stock_transfer'
+    | 'stock_count'
+    | 'stock_move'
+    | 'depreciation'
+    | 'disposal'
   readonly id: string
   readonly no: string
   /** İptalde ters kaydın tarihi; olayda yoksa boş */
@@ -16,6 +29,10 @@ export type SourceEventDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'cash_entry'; readonly payload: CashEntryDocument }
   | { readonly kind: 'instrument_slip'; readonly payload: InstrumentSlipDocument }
   | { readonly kind: 'payroll'; readonly payload: PayrollPeriodDocument }
+  | { readonly kind: 'termination'; readonly payload: TerminationDocument }
+  | { readonly kind: 'stock'; readonly payload: StockValuationDocument }
+  | { readonly kind: 'depreciation'; readonly payload: DepreciationDocument }
+  | { readonly kind: 'disposal'; readonly payload: AssetDisposalDocument }
   | { readonly kind: 'cancelled'; readonly reason: string }
 )
 

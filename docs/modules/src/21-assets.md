@@ -28,7 +28,7 @@ Zorunlu: `base`, `finance`. Opsiyonel yoktur. Komut verdiği: `finance` (`Create
 | Tablo | Açıklama | Önemli alanlar |
 |---|---|---|
 | **`assets_assets`** | Kart | `code`, `name`, `class_id`, `status`, `acquisition_date`, `in_service_date`, `acquisition_cost` (Money), `salvage_value`, `useful_life_months`, `method` (`straight`, `declining`), `declining_rate`, `prorata` (`monthly`, `none`), `is_passenger_car`, `location_id`, `custodian_user_id`, `cost_center_id`, `serial_no`, `supplier_id`, `invoice_ref`, `warranty_until`, `barcode`, `parent_asset_id` |
-| `assets_classes` | Sınıf | `code`, `name`, `default_life_months`, `default_method`, `account_role_set` (accounting eşlemesi için), `is_intangible` |
+| `assets_classes` | Sınıf | `code`, `name`, `default_life_months`, `default_method`, `account_role_set` (muhasebe hesap grubu: `building`, `machinery`, `vehicle`, `fixture`, `rights`…), `is_intangible` |
 | `assets_depreciation_lines` | Amortisman tablosu | `asset_id`, `period`, `amount`, `accumulated`, `book_value`, `status` (`planned`, `posted`), `run_id` |
 | `assets_depreciation_runs` | Amortisman çalıştırması | `period`, `status`, `posted_at`, `total` |
 | `assets_events` | Değişiklik | `asset_id`, `type` (`improvement`, `revaluation`, `impairment`, `transfer`, `disposal`, `sale`), `date`, `amount`, `from`, `to`, `invoice_ref`, `note` |
@@ -71,6 +71,7 @@ Modül seçicide **Sabit kıymetler** adıyla görünür.
 |---|---|---|
 | Sorgu | `GetAsset(id)`, `FindAssets(filter)` | maintenance ve fleet ekipman/araç kartından referans |
 | Olay | `assets.asset-in-service.v1` | |
+| Genişleme noktası | `assets.can-post-on-date`, `assets.depreciation-run-panel`, `assets.disposal-panel` | accounting: dönem kilidi ve muhasebe kaydı paneli |
 | Olay | `assets.depreciation-posted.v1` | dönem, satırlar |
 | Olay | `assets.disposed.v1` | kart, tür, bedel, birikmiş, satış bedeli |
 | Olay | `assets.revalued.v1`, `assets.transferred.v1` | |
