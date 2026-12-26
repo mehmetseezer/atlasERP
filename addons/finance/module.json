@@ -116,6 +116,18 @@
       {
         "name": "finance_bank_rules",
         "scope": "company"
+      },
+      {
+        "name": "finance_fx_differences",
+        "scope": "company"
+      },
+      {
+        "name": "finance_fx_revaluations",
+        "scope": "company"
+      },
+      {
+        "name": "finance_fx_revaluation_lines",
+        "scope": "company"
       }
     ]
   },
@@ -164,6 +176,22 @@
       {
         "name": "finance.instrument-slip-cancelled.v1",
         "realtime": true
+      },
+      {
+        "name": "finance.fx-difference-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-difference-cancelled.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-revaluation-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-revaluation-cancelled.v1",
+        "realtime": false
       }
     ],
     "subscribes": [
@@ -203,6 +231,7 @@
     "finance.bank.reconcile",
     "finance.instrument.read",
     "finance.instrument.manage",
+    "finance.fx.manage",
     "finance.report.read",
     "finance.settings.manage"
   ]

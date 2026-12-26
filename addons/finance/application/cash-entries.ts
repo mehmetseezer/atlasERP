@@ -160,6 +160,7 @@ async function writeMoves(
   const amount = Money.parse(r.amount, r.currency_code)
   const base = {
     amount,
+    local: r.amount_local,
     date: move.date,
     docType: move.reverse ? ('entry_cancel' as const) : ('entry' as const),
     docId: r.id,

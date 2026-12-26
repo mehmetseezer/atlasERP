@@ -371,6 +371,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
   await addMove(deps, ctx, account, {
     direction: r.direction,
     amount,
+    local: r.amount_local,
     date: r.date,
     docType: 'payment',
     docId: r.id,
@@ -480,6 +481,7 @@ async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentR
   await addMove(deps, ctx, account, {
     direction: r.direction === 'in' ? 'out' : 'in',
     amount: Money.parse(r.amount, r.currency_code),
+    local: r.amount_local,
     date,
     docType: 'payment_cancel',
     docId: r.id,

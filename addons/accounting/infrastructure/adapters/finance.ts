@@ -9,6 +9,10 @@ import {
   CanPostOnDate,
   CashEntryCancelledV1,
   CashEntryPostedV1,
+  FxDifferenceCancelledV1,
+  FxDifferencePostedV1,
+  FxRevaluationCancelledV1,
+  FxRevaluationPostedV1,
   InstrumentSlipCancelledV1,
   InstrumentSlipPostedV1,
   InvoiceCancelledV1,
@@ -18,6 +22,10 @@ import {
   PaymentPostedV1,
   parseCashEntryCancelledV1,
   parseCashEntryPostedV1,
+  parseFxDifferenceCancelledV1,
+  parseFxDifferencePostedV1,
+  parseFxRevaluationCancelledV1,
+  parseFxRevaluationPostedV1,
   parseInstrumentSlipCancelledV1,
   parseInstrumentSlipPostedV1,
   parseInvoiceCancelledV1,
@@ -64,6 +72,9 @@ const cashEntryCancelled: Reader = (raw) => {
   const { entryId: id, entryNo: no, date, reason } = parseCashEntryCancelledV1(raw)
   return { kind: 'cancelled', reason, source: { type: 'cash_entry', id, no, date } }
 }
+
+/** Değerleme ve ertesi günkü geri alma iki ayrı fiştir; kaynak türleri ayrıdır. */
+const revaluationType = (reversal: boolean) => (reversal ? 'fx_revaluation_reversal' : 'fx_revaluation')
 
 /** Dinlenen finans olayları */
 export const FINANCE_READERS: readonly SourceEventReader[] = [
@@ -114,6 +125,36 @@ export const FINANCE_READERS: readonly SourceEventReader[] = [
     (raw) => {
       const { slipId: id, slipNo: no, date, reason } = parseInstrumentSlipCancelledV1(raw)
       return { kind: 'cancelled', reason, source: { type: 'instrument_slip', id, no, date } }
+    },
+  ],
+  [
+    FxDifferencePostedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseFxDifferencePostedV1(raw)
+      const { differenceId: id, differenceNo: no, date } = payload
+      return { kind: 'fx_difference', payload, source: { type: 'fx_difference', id, no, date } }
+    },
+  ],
+  [
+    FxDifferenceCancelledV1 as EventDefinition<unknown>,
+    (raw) => {
+      const { differenceId: id, differenceNo: no, date, reason } = parseFxDifferenceCancelledV1(raw)
+      return { kind: 'cancelled', reason, source: { type: 'fx_difference', id, no, date } }
+    },
+  ],
+  [
+    FxRevaluationPostedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseFxRevaluationPostedV1(raw)
+      const { revaluationId: id, revaluationNo: no, date } = payload
+      return { kind: 'fx_revaluation', payload, source: { type: revaluationType(payload.reversal), id, no, date } }
+    },
+  ],
+  [
+    FxRevaluationCancelledV1 as EventDefinition<unknown>,
+    (raw) => {
+      const { revaluationId: id, revaluationNo: no, date, reason, reversal } = parseFxRevaluationCancelledV1(raw)
+      return { kind: 'cancelled', reason, source: { type: revaluationType(reversal), id, no, date } }
     },
   ],
 ]

@@ -114,7 +114,7 @@ export type LedgerRow = {
   partner_id: string
   date: string
   due_date: string
-  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel'
+  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel' | 'fx_difference' | 'fx_difference_cancel'
   doc_id: string
   doc_no: string
   description: string
@@ -270,6 +270,7 @@ export type MoneyMoveRow = {
   currency_code: string
   amount_in: string
   amount_out: string
+  amount_local: string
   created_at: string
 }
 
@@ -445,4 +446,51 @@ export type BankRuleRow = {
   version: number
   created_at: string
   updated_at: string
+}
+
+export type FxDifferenceRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  partner_id: string
+  partner_role: 'customer' | 'supplier'
+  reconciliation_id: string
+  invoice_id: string | null
+  description: string
+  currency_code: string
+  amount_currency: string
+  amount: string
+  status: 'posted' | 'invoiced' | 'cancelled'
+  created_at: string
+  updated_at: string
+}
+
+export type FxRevaluationRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  currency_code: string
+  rate: string
+  gain: string
+  loss: string
+  status: 'posted' | 'cancelled'
+  cancel_reason: string
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type FxRevaluationLineRow = {
+  id: string
+  company_id: string
+  revaluation_id: string
+  kind: 'customer' | 'supplier' | 'cashbox' | 'bank'
+  ref_id: string
+  amount_currency: string
+  carrying: string
+  valued: string
+  difference: string
 }

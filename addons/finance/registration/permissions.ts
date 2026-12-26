@@ -32,6 +32,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.bank.reconcile', { label: 'Banka ekstresi yükle, satırları eşleştir ve kural tanımla' })
   permissions.define('finance.instrument.read', { label: 'Çek, senet ve bordroları görüntüle' })
   permissions.define('finance.instrument.manage', { label: 'Çek/senet bordrosu aç, kesinleştir ve iptal et' })
+  permissions.define('finance.fx.manage', { label: 'Dönem sonu kur değerlemesi yap, kur farkı faturası aç' })
   permissions.define('finance.report.read', { label: 'KDV dökümü ve Ba/Bs mutabakat listesini görüntüle' })
   permissions.define('finance.settings.manage', { label: 'Finans ayarlarını değiştir' })
   // atlas:permissions

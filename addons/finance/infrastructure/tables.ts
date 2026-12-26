@@ -9,6 +9,9 @@ import type {
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  FxDifferenceRow,
+  FxRevaluationLineRow,
+  FxRevaluationRow,
   InstallmentRow,
   InstrumentMoveRow,
   InstrumentRow,
@@ -50,6 +53,9 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     bankStatements: data.table<BankStatementRow>('finance_bank_statements'),
     bankLines: data.table<BankLineRow>('finance_bank_lines', { sealed: { counterparty_iban: {} } }),
     bankRules: data.table<BankRuleRow>('finance_bank_rules'),
+    fxDifferences: data.table<FxDifferenceRow>('finance_fx_differences'),
+    fxRevaluations: data.table<FxRevaluationRow>('finance_fx_revaluations'),
+    fxRevaluationLines: data.table<FxRevaluationLineRow>('finance_fx_revaluation_lines'),
     // atlas:tables
   }
 }

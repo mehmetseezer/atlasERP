@@ -9,6 +9,8 @@ export const PAYMENT_POSTED = 'finance.payment-posted.v1'
 export const CASH_ENTRY_POSTED = 'finance.cash-entry-posted.v1'
 export const TRANSFER_POSTED = 'finance.bank-transfer-posted.v1'
 export const INSTRUMENT_SLIP_POSTED = 'finance.instrument-slip-posted.v1'
+export const FX_DIFFERENCE_POSTED = 'finance.fx-difference-posted.v1'
+export const FX_REVALUATION_POSTED = 'finance.fx-revaluation-posted.v1'
 
 export const PAYROLL_POSTED = 'payroll.payroll-posted.v1'
 export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
@@ -29,7 +31,7 @@ interface RoleInfo {
 }
 
 const INVOICE = [INVOICE_POSTED]
-const MONEY = [PAYMENT_POSTED, CASH_ENTRY_POSTED, TRANSFER_POSTED, INSTRUMENT_SLIP_POSTED]
+const MONEY = [PAYMENT_POSTED, CASH_ENTRY_POSTED, TRANSFER_POSTED, INSTRUMENT_SLIP_POSTED, FX_REVALUATION_POSTED]
 const line = (label: string, defaults: readonly string[]): RoleInfo => ({
   label,
   events: INVOICE,
@@ -44,7 +46,7 @@ const tax = (label: string, defaults: readonly string[]): RoleInfo => ({
 })
 const partner = (label: string, account: string): RoleInfo => ({
   label,
-  events: [INVOICE_POSTED, PAYMENT_POSTED, INSTRUMENT_SLIP_POSTED],
+  events: [INVOICE_POSTED, PAYMENT_POSTED, INSTRUMENT_SLIP_POSTED, FX_DIFFERENCE_POSTED, FX_REVALUATION_POSTED],
   conditions: ['partnerGroup', 'currency'],
   defaults: [account],
 })
@@ -66,6 +68,14 @@ const counter = (label: string): RoleInfo => ({
   events: [CASH_ENTRY_POSTED],
   conditions: ['currency'],
   defaults: [],
+})
+
+/** Kapatma, dönem sonu değerleme ve kur farkı faturası aynı iki hesabı kullanır. */
+const fx = (label: string, account: string): RoleInfo => ({
+  label,
+  events: [INVOICE_POSTED, FX_DIFFERENCE_POSTED, FX_REVALUATION_POSTED],
+  conditions: ['currency'],
+  defaults: [account],
 })
 
 const payroll = (label: string, defaults: readonly string[], conditions: readonly Condition[] = []): RoleInfo => ({
@@ -147,6 +157,8 @@ export const ROLES = {
   payroll_union: payroll('Sendika aidatı kesintisi', ['369']),
   payroll_insurance: payroll('Sigorta primi kesintisi', ['369']),
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
+  fx_gain: fx('Kur farkı geliri', '646'),
+  fx_loss: fx('Kur farkı gideri', '656'),
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
   stock_count_surplus: stock('Sayım fazlası', '397'),

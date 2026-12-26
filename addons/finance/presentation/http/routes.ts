@@ -9,6 +9,7 @@ import * as instruments from './controllers/instruments.controller.ts'
 import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as bank from './controllers/bank.controller.ts'
+import * as fx from './controllers/fx.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -168,6 +169,13 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
+    ['GET', '/reports/fx', 'reports.fx', p('finance.report.read'), fx.differences],
+    ['GET', '/reports/fx/export', 'reports.fx-export', p('finance.report.read'), fx.differencesExport],
+    ['POST', '/reports/fx/:id/invoice', 'reports.fx-invoice', p('finance.fx.manage'), fx.createInvoice],
+    ['GET', '/fx-revaluations', 'fx-revaluations.index', p('finance.fx.manage'), fx.revaluations],
+    ['POST', '/fx-revaluations', 'fx-revaluations.store', p('finance.fx.manage'), fx.postRevaluation],
+    ['GET', '/fx-revaluations/:id', 'fx-revaluations.show', p('finance.fx.manage'), fx.revaluation],
+    ['POST', '/fx-revaluations/:id/cancel', 'fx-revaluations.cancel', p('finance.fx.manage'), fx.cancelRevaluation],
     ['GET', '/bank-statements', 'bank-statements.index', reconcile, bank.index],
     ['POST', '/bank-statements', 'bank-statements.import', reconcile, bank.importFile],
     ['GET', '/bank-statements/:id', 'bank-statements.show', reconcile, bank.show],

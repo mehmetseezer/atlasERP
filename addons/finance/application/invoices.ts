@@ -109,6 +109,7 @@ import {
   APPROVAL_INVOICE,
   APPROVAL_VENDOR_BILL,
   DATE,
+  FX_SOURCE,
   INVOICE_RESOURCE,
   LOCAL_CURRENCY,
   RECORD,
@@ -135,6 +136,7 @@ import {
   returnableQty,
   type ReturnOrigin,
 } from './return-lines.ts'
+import { applyFxInvoice, fxDifferenceFor, isFxInvoice, restoreFxDifference } from './fx-posting.ts'
 import { loadSettings } from './settings.ts'
 import { settleReturn, settleSource, settlementsOf } from './settlement.ts'
 import { ZERO, type InvoiceLineRow, type InvoiceRow, type InvoiceTaxRow, type LedgerRow } from './rows.ts'
@@ -155,7 +157,7 @@ const TYPE_LABEL: Record<InvoiceType, string> = {
   purchase_return: 'Alış iade faturası',
 }
 
-interface Side {
+export interface Side {
   readonly path: 'invoices' | 'bills'
   readonly type: InvoiceType
   readonly returnType: InvoiceType
@@ -171,7 +173,7 @@ interface Side {
   }
 }
 
-const SIDES: Record<'sales' | 'purchase', Side> = {
+export const SIDES: Record<'sales' | 'purchase', Side> = {
   sales: {
     path: 'invoices',
     type: 'sale',
@@ -460,14 +462,16 @@ async function resolveHeader(
   deps: FinanceDeps,
   ctx: Ctx,
   type: InvoiceType,
-  input: InvoiceInput
+  input: InvoiceInput,
+  fx = false
 ): Promise<{ header: ResolvedHeader; partner: PartnerRef; explicitDue: boolean }> {
   const issues: InputIssue[] = []
   const info = TYPE_INFO[type]
   const partner = await deps.partners.get(input.partnerId)
   if (!partner) throw new ValidationError('Geçersiz girdi', [{ path: 'partnerId', message: 'cari bulunamadı' }])
   if (!partner.isActive) issues.push({ path: 'partnerId', message: 'pasif cari seçilemez' })
-  if (!partner.roles.includes(info.role))
+  // Kur farkı farkın yönüne göre kesilir: yalnızca müşteri olan cari de bize kur farkı faturası kesebilir.
+  if (!fx && !partner.roles.includes(info.role))
     issues.push({
       path: 'partnerId',
       message: info.role === 'customer' ? 'cari müşteri rolünde değil' : 'cari tedarikçi rolünde değil',
@@ -630,7 +634,7 @@ interface CreateOptions {
 }
 
 /** Taslak fatura açar (elle veya kaynak modül komutuyla; iş kuralı 15: her zaman taslak). */
-async function createInvoice(
+export async function createInvoice(
   deps: FinanceDeps,
   ctx: Ctx,
   side: Side,
@@ -641,7 +645,7 @@ async function createInvoice(
   const original = options.returnOf?.invoice
   const { header, partner, explicitDue } = original
     ? await resolveReturnHeader(deps, ctx, original, input)
-    : await resolveHeader(deps, ctx, type, input)
+    : await resolveHeader(deps, ctx, type, input, options.source?.module === FX_SOURCE.module && options.source.type === FX_SOURCE.type)
   const built = await computeLines(deps, type, header, partner, options.returnOf?.lines ?? input.lines ?? [], original)
   const now = ctx.now().toISOString()
   const row: InvoiceRow = {
@@ -772,6 +776,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   await assertPostable(ctx, r, side)
   await assertPartnerNumberFree(deps, r)
   await assertSourceAllows(deps, ctx, r)
+  const fx = isFxInvoice(r) ? await fxDifferenceFor(deps, r) : undefined
   const address = await issuedAddress(deps, r)
   const number =
     (await ctx.extensions.provide(InvoiceNumbering, { invoiceId: r.id, type: r.type, date: r.invoice_date })) ??
@@ -816,15 +821,17 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     description: `${label} ${number}${r.supplier_invoice_no ? ` (${r.supplier_invoice_no})` : ''}`,
     ...ledgerAmounts(r.type, r.payable_local),
     currency_code: r.currency_code,
-    amount_currency: r.payable,
+    // Kur farkı faturasının parası dövizle birlikte alınıp verilmiştir; açık kalem oluşturmaz.
+    amount_currency: fx ? '0.00' : r.payable,
     rate: r.rate,
-    residual: r.payable,
+    residual: fx ? '0.00' : r.payable,
     is_opening: 0,
     instrument_id: null,
     created_at: now,
   }
   await deps.t.ledger.insert(entry)
-  if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
+  if (fx) await applyFxInvoice(deps, ctx, r, fx)
+  else if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
   else if ((await loadSettings(deps)).autoReconcile) await settleSource(deps, ctx, entry, r)
   const [lines, taxes] = await Promise.all([invoiceLines(deps, r.id), deps.t.invoiceTaxes.find({ invoice_id: r.id })])
   ctx.publish(InvoicePostedV1, {
@@ -840,6 +847,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     supplierInvoiceNo: r.supplier_invoice_no,
     returnOfInvoiceId: r.return_of_invoice_id,
     source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
+    ...(fx ? { partnerRole: fx.partner_role } : {}),
     totals: {
       subtotal: r.subtotal,
       discount: r.discount_total,
@@ -1323,7 +1331,7 @@ function sideCommands(
         : undefined
       const { header, partner, explicitDue } = original
         ? await resolveReturnHeader(deps, ctx, original, input)
-        : await resolveHeader(deps, ctx, before.type, input)
+        : await resolveHeader(deps, ctx, before.type, input, isFxInvoice(before))
       const current = await invoiceLines(deps, before.id)
       const built = await computeLines(deps, before.type, header, partner, current.map(lineInput), original).catch(
         (error: unknown) => {
@@ -1430,7 +1438,8 @@ function sideCommands(
         type: side.path === 'invoices' ? 'invoice' : 'vendor_bill',
         id: r.id,
       })
-      const blocker = cancelBlocker(r.payable, r.residual)
+      const fx = isFxInvoice(r)
+      const blocker = fx ? undefined : cancelBlocker(r.payable, r.residual)
       if (blocker) throw new DomainError(blocker)
       const returns = isReturn(r.type) ? [] : await activeReturns(deps, r.id)
       if (returns.length)
@@ -1463,13 +1472,14 @@ function sideCommands(
         description: `${TYPE_LABEL[r.type]} ${r.number} iptali: ${input.reason}`,
         ...ledgerAmounts(r.type, r.payable_local, true),
         currency_code: r.currency_code,
-        amount_currency: r.payable,
+        amount_currency: fx ? '0.00' : r.payable,
         rate: r.rate,
         residual: '0.00',
         is_opening: 0,
     instrument_id: null,
         created_at: now,
       })
+      if (fx) await restoreFxDifference(deps, ctx, r)
       ctx.publish(InvoiceCancelledV1, {
         invoiceId: r.id,
         invoiceNo: r.number ?? '',

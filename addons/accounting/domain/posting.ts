@@ -36,6 +36,8 @@ export const isInvoiceType = (type: string): type is InvoiceType => INVOICE_TYPE
 export interface InvoiceSource {
   readonly type: InvoiceType
   readonly currencyCode: string
+  /** Kur farkı faturasında farkın yazıldığı cari hesabı; satırlar 646 ya da 656'ya yazılır */
+  readonly partnerRole?: 'customer' | 'supplier'
   readonly totals: { readonly payable: string; readonly payableLocal: string }
   readonly lines: ReadonlyArray<{
     readonly accountRole: string
@@ -69,13 +71,17 @@ export function invoiceLines(doc: InvoiceSource, foreign: boolean): DraftLine[] 
   const other = flip(partnerSide)
   const out: DraftLine[] = [
     {
-      role: sale ? 'customer' : 'supplier',
+      role: doc.partnerRole ?? (sale ? 'customer' : 'supplier'),
       side: partnerSide,
       amount: money(doc.totals.payable),
       local: Money.parse(doc.totals.payableLocal, LOCAL_CURRENCY),
     },
   ]
   for (const l of doc.lines) {
+    if (doc.partnerRole) {
+      out.push({ role: sale ? 'fx_gain' : 'fx_loss', side: other, amount: money(l.netAmount) })
+      continue
+    }
     let role = LINE_ROLES[sale ? 'sale' : 'purchase'][l.accountRole]
     if (!role) throw new DomainError(`bilinmeyen hesap rolü: ${l.accountRole}`)
     if (sale && l.accountRole !== 'asset') {
@@ -108,6 +114,49 @@ export function invoiceLines(doc: InvoiceSource, foreign: boolean): DraftLine[] 
   }
   return out.filter((l) => !l.amount.isZero())
 }
+
+/** Yerel tutarlı kur farkı çifti: gelirde hesap borçlanır, 646 alacaklanır; giderde 656 borçlanır, hesap alacaklanır. */
+function fxPair(currency: string, difference: string, account: Pick<DraftLine, 'role' | 'partnerId' | 'cashboxId' | 'bankAccountId'>): DraftLine[] {
+  const value = Money.parse(difference, LOCAL_CURRENCY)
+  if (value.isZero()) return []
+  const gain = !value.isNegative()
+  // Döviz tutarı değişmez; yalnızca TL karşılığı değişir.
+  const common = { amount: Money.zero(currency), local: gain ? value : value.negate() }
+  return [
+    { ...account, side: gain ? 'debit' : 'credit', ...common },
+    { role: gain ? 'fx_gain' : 'fx_loss', side: gain ? 'credit' : 'debit', ...common },
+  ]
+}
+
+/** Kapatmada oluşan kur farkı: cari / 646 ya da 656 / cari. */
+export const fxDifferenceLines = (doc: {
+  readonly currencyCode: string
+  readonly amount: string
+  readonly partnerRole: 'customer' | 'supplier'
+}): DraftLine[] => fxPair(doc.currencyCode, doc.amount, { role: doc.partnerRole })
+
+export interface FxRevaluationSource {
+  readonly currencyCode: string
+  readonly lines: ReadonlyArray<{
+    readonly kind: 'customer' | 'supplier' | 'cashbox' | 'bank'
+    readonly refId: string
+    readonly bankAccountType: string
+    readonly difference: string
+  }>
+}
+/** Dönem sonu değerleme: her cari, kasa ve banka hesabının farkı kendi hesabına yazılır. */
+export const fxRevaluationLines = (doc: FxRevaluationSource): DraftLine[] =>
+  doc.lines.flatMap((l) =>
+    fxPair(
+      doc.currencyCode,
+      l.difference,
+      l.kind === 'cashbox'
+        ? { role: 'cash', cashboxId: l.refId }
+        : l.kind === 'bank'
+          ? { role: BANK_ROLES[l.bankAccountType] ?? 'bank', bankAccountId: l.refId }
+          : { role: l.kind, partnerId: l.refId }
+    )
+  )
 
 export interface MoneySource {
   readonly currencyCode: string

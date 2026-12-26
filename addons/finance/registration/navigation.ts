@@ -164,6 +164,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'bank-statements.index',
             permission: 'finance.bank.reconcile',
           },
+          {
+            id: 'finance.fx-revaluations',
+            label: 'Kur değerlemesi',
+            icon: 'ti ti-calendar-dollar',
+            route: 'fx-revaluations.index',
+            permission: 'finance.fx.manage',
+          },
         ],
       },
       {
@@ -199,6 +206,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-calendar-due',
             route: 'reports.instruments',
             permission: 'finance.instrument.read',
+          },
+          {
+            id: 'finance.fx-report',
+            label: 'Kur farkları',
+            icon: 'ti ti-arrows-exchange',
+            route: 'reports.fx',
+            permission: 'finance.report.read',
           },
           {
             id: 'finance.dispatch-report',

@@ -9,6 +9,9 @@ import type {
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  FxDifferenceRow,
+  FxRevaluationLineRow,
+  FxRevaluationRow,
   InstallmentRow,
   InstrumentMoveRow,
   InstrumentRow,
@@ -49,5 +52,8 @@ export interface FinanceTables {
   bankStatements: ScopedTable<BankStatementRow>
   bankLines: ScopedTable<BankLineRow>
   bankRules: ScopedTable<BankRuleRow>
+  fxDifferences: ScopedTable<FxDifferenceRow>
+  fxRevaluations: ScopedTable<FxRevaluationRow>
+  fxRevaluationLines: ScopedTable<FxRevaluationLineRow>
   // atlas:table-types
 }

@@ -68,6 +68,21 @@ export const INSTRUMENT_SLIP_SEQUENCE = {
   label: 'Çek/senet bordrosu',
 } as const
 
+export const FX_DIFFERENCE_SEQUENCE = {
+  code: 'finance.fx-difference',
+  pattern: 'KRF-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Kur farkı',
+} as const
+export const FX_REVALUATION_SEQUENCE = {
+  code: 'finance.fx-revaluation',
+  pattern: 'KD-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Kur değerlemesi',
+} as const
+/** Kur farkı faturasının kaynağı */
+export const FX_SOURCE = { module: 'finance', type: 'fx-difference' } as const
+
 type Caller = Pick<HandlerContext, 'principal' | 'can'>
 /** Handler içi ek izin (sistem işlemleri serbest). */
 export const allowed = async (ctx: Caller, permission: string) =>
