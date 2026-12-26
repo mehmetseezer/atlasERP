@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Üretim: testere dişi çatı, akan hat -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="30" x2="18" y2="42"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="42"><stop stop-color="#facc2e"/><stop offset="1" stop-color="#d68c0a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="42" y2="42"><stop stop-color="#d68c0a"/><stop offset="1" stop-color="#855000"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="6"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#fff0a0"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="26" x2="18" y2="14"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="18" y1="26" x2="30" y2="14"><stop stop-color="#facc2e"/><stop offset="1" stop-color="#d68c0a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="31" y1="26" x2="42" y2="14"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="6" y1="30" x2="42" y2="41"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#7f2608"/></linearGradient>
   </defs>
-  <path d="M6 30L18 30L18 42L6 42z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 18L30 42L18 42z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M30 6L42 6L42 42L30 42z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 6L30 18z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M5.5 25L18 13V29H5.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M18 25L30.5 13V29H18Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M30.5 25L42.5 13V29H30.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M5.5 30H42.5V41H5.5Z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

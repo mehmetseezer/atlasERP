@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Proje: birbirini izleyen aşamalar -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="7" x2="26" y2="40"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="26" y1="7" x2="40" y2="40"><stop stop-color="#0a7d7a"/><stop offset="1" stop-color="#064a4d"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="26" y2="17"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="14" y1="18" x2="34" y2="30"><stop stop-color="#16b8a6"/><stop offset="1" stop-color="#0a7d7a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="22" y1="31" x2="42" y2="42"><stop stop-color="#0a7d7a"/><stop offset="1" stop-color="#064a4d"/></linearGradient>
   </defs>
-  <path d="M6 7L18 7L30 24L18 41L6 41L18 24z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M24 7L31 7L43 24L31 41L24 41L35 24z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M5.5 6H27L22 17H5.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M13.5 18.5H35L30 29.5H13.5Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M21.5 31H42.5V42H21.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

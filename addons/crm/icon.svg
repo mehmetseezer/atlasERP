@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Müşteri ilişkileri: kesişen iki çember, ortak alan -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="38" x2="22" y2="8"><stop stop-color="#ffb3a1"/><stop offset="1" stop-color="#f2543d"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="22" y1="8" x2="44" y2="40"><stop stop-color="#f2543d"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="14" y1="40" x2="40" y2="30"><stop stop-color="#6b0f14"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="5" y1="12" x2="28" y2="36"><stop stop-color="#7be3ff"/><stop offset="1" stop-color="#1aa0ea"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="20" y1="12" x2="44" y2="38"><stop stop-color="#3f7cf4"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="12" x2="24" y2="36"><stop stop-color="#1b1f7d"/><stop offset="1" stop-color="#2a3fc9"/></linearGradient>
   </defs>
-  <path d="M4 41V25a18 18 0 0 1 18-18v34z" fill="url(#a)"/>
-  <path d="M22 7a22 22 0 0 1 22 22v12H22z" fill="url(#b)"/>
-  <path d="M14 41a13 13 0 0 1 26 0z" fill="url(#c)"/>
+  <circle cx="17" cy="24" r="13.5" fill="url(#a)"/>
+  <circle cx="31" cy="24" r="13.5" fill="url(#b)"/>
+  <path d="M24 12.46A13.5 13.5 0 0 1 24 35.54A13.5 13.5 0 0 1 24 12.46Z" fill="url(#c)"/>
 </svg>

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- e-Belge: karşılıklı iki köşesi katlanan yaprak -->
+  <!-- e-Belge: katlanıp yola çıkan sayfa -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="40" y2="40"><stop stop-color="#ffb0c0"/><stop offset="1" stop-color="#f0487f"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="27" y1="20" x2="37" y2="10"><stop stop-color="#b0185f"/><stop offset="1" stop-color="#670a42"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="21" y1="28" x2="11" y2="38"><stop stop-color="#b0185f"/><stop offset="1" stop-color="#670a42"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="6" x2="24" y2="32"><stop stop-color="#c5f27c"/><stop offset="1" stop-color="#4fc25a"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="42" y2="42"><stop stop-color="#4fc25a"/><stop offset="1" stop-color="#16854a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="8" y1="30" x2="42" y2="42"><stop stop-color="#084f33"/><stop offset="1" stop-color="#16854a"/></linearGradient>
   </defs>
-  <path d="M7 7L27 7L41 21L41 41L21 41L7 27z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M27 7L41 21L27 21z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M7 27L21 41L21 27z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 5.5H30L18 24L6 36Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M30 5.5L42 17.5V42.5L18 24Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 36L18 24L42 42.5H12.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

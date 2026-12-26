@@ -50,7 +50,7 @@
             <input type="hidden" name="type" value="{{ h.type }}" />
           @end
           @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, disabled: !!doc || !editable, error: err('warehouseId') })
-          @!component('ui::components/input', { name: 'scheduledDate', label: 'Planlanan tarih', type: 'date', value: h.scheduledDate, required: true, readonly: !editable, error: err('scheduledDate') })
+          @!component('ui::components/datepicker', { name: 'scheduledDate', label: 'Planlanan tarih', value: h.scheduledDate, required: true, disabled: !editable, error: err('scheduledDate') })
         @end
         @component('ui::components/field_group', { title: 'Lokasyonlar' })
           @if(type === 'internal')

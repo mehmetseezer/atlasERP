@@ -19,7 +19,7 @@
     <input type="hidden" name="date" value="{{ date }}" />
   </form>
   <form method="GET" action="{{ links.index }}" class="ax-inline-form" style="display:flex;gap:12px;align-items:flex-end;margin:0 0 16px">
-    @!component('ui::components/input', { name: 'date', type: 'date', label: 'Tarih', value: date, hint: 'O gün veya öncesindeki son iş gününün kuru gösterilir' })
+    @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: date, hint: 'O gün veya öncesindeki son iş gününün kuru gösterilir' })
     @!component('ui::components/button', { text: 'Göster', type: 'submit', variant: 'secondary' })
   </form>
   @if(rows.length)
@@ -63,7 +63,7 @@
         <div class="ax-form-grid">
           @component('ui::components/field_group', { title: 'Kur' })
             @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, options: currencyOptions, searchable: true, required: true, placeholder: 'Para birimi seçin', error: err('currencyCode') })
-            @!component('ui::components/input', { name: 'date', type: 'date', label: 'Tarih', value: values.date, required: true, error: err('date') })
+            @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: values.date, required: true, error: err('date') })
             @!component('ui::components/select', { name: 'type', label: 'Tür', value: values.type, options: typeOptions, required: true, error: err('type') })
             @!component('ui::components/input', { name: 'rate', label: 'Kur (TL)', value: values.rate, required: true, error: err('rate'), inputmode: 'decimal', hint: 'Ör. 51,2131 — en çok 6 ondalık. TCMB kurunu silmez, onun önüne geçer.' })
           @end

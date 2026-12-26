@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Sistem yönetimi: ortak merkeze bağlı dört kanat -->
+  <!-- Sistem yönetimi: merkezde birleşen dört parça -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="24" y1="4" x2="44" y2="20"><stop stop-color="#c3d3e2"/><stop offset="1" stop-color="#7d97b0"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="44" y1="24" x2="28" y2="44"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="44" x2="4" y2="28"><stop stop-color="#46607a"/><stop offset="1" stop-color="#22364a"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="4" y1="24" x2="20" y2="4"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#c3d3e2"/><stop offset="1" stop-color="#7d97b0"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#46607a"/><stop offset="1" stop-color="#22364a"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="23" y2="23"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#46607a"/></linearGradient>
   </defs>
-  <path d="M24.0 4.0L34.0 4.0A10 10 0 0 1 44.0 14.0L44.0 20.0L28.0 20.0A4 4 0 0 0 24.0 24.0z" fill="url(#a)"/>
-  <path d="M44.0 24.0L44.0 34.0A10 10 0 0 1 34.0 44.0L28.0 44.0L28.0 28.0A4 4 0 0 0 24.0 24.0z" fill="url(#b)"/>
-  <path d="M24.0 44.0L14.0 44.0A10 10 0 0 1 4.0 34.0L4.0 28.0L20.0 28.0A4 4 0 0 0 24.0 24.0z" fill="url(#c)"/>
-  <path d="M4.0 24.0L4.0 14.0A10 10 0 0 1 14.0 4.0L20.0 4.0L20.0 20.0A4 4 0 0 0 24.0 24.0z" fill="url(#d)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#a)" transform="rotate(0 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#b)" transform="rotate(90 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#c)" transform="rotate(180 24 24)"/>
+  <path d="M5 13A8 8 0 0 1 13 5H22.7V15.5A7.2 7.2 0 0 1 15.5 22.7H5Z" fill="url(#d)" transform="rotate(270 24 24)"/>
 </svg>

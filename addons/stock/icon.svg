@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Stok: üst üste katlanan yüzeyler -->
+  <!-- Stok: üst üste katmanlar -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="42" y2="30"><stop stop-color="#7f2608"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="14" y1="5" x2="34" y2="19"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="42" y1="30" x2="8" y2="42"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="32" x2="42" y2="38"><stop stop-color="#7f2608"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="6" y1="24" x2="42" y2="30"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="40" y2="10"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
   </defs>
-  <path d="M5 18L33 18L43 30L15 30z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M15 6L43 6L33 18L5 18z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M15 30L43 30L33 42L5 42z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 23L42.5 32.5L24 42.5L5.5 32.5Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 14.5L42.5 24L24 34L5.5 24Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 5.5L42.5 15.5L24 25.5L5.5 15.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

@@ -10,8 +10,8 @@
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
     @component('ui::components/field_group', { title: 'Dönem' })
-      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: report.from })
-      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: report.to })
+      @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: report.from })
+      @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: report.to })
       @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
     @end
   </form>

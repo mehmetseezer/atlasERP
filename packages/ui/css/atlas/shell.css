@@ -604,6 +604,138 @@
   color: var(--ax-fg-3);
 }
 
+/* Modül öğesi ve sağda açılan modül menüsü (D365 gezinti bölmesi) */
+.ax-nav-item--module {
+  min-height: 36px;
+}
+.ax-nav-item--module[aria-current] {
+  color: var(--ax-fg);
+  font-weight: 600;
+}
+.ax-nav-item__more {
+  opacity: 0;
+  font-size: 14px;
+  color: var(--ax-fg-3);
+}
+.ax-nav-item--module:hover .ax-nav-item__more,
+.ax-nav-item--module.is-peeked .ax-nav-item__more {
+  opacity: 1;
+}
+.ax-nav-item.is-peeked {
+  background: var(--ax-fill-selected);
+  color: var(--ax-fg);
+}
+.ax-modpane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  z-index: 60;
+  width: calc(var(--_cols, 1) * 240px + 40px);
+  background: var(--ax-surface);
+  border-left: 1px solid var(--ax-border);
+  box-shadow: var(--ax-shadow16);
+}
+.ax-modpane__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.ax-modpane__head {
+  flex: none;
+  padding: 14px 20px 8px 28px;
+}
+.ax-modpane__title {
+  font: var(--ax-subtitle2);
+  color: var(--ax-fg);
+  text-decoration: none;
+}
+.ax-modpane__title:hover {
+  color: var(--ax-brand-fg);
+  text-decoration: underline;
+}
+.ax-modpane__tools {
+  display: flex;
+  gap: 16px;
+  margin-top: 6px;
+}
+.ax-modpane__tool {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: var(--ax-caption1);
+  color: var(--ax-brand-fg);
+  cursor: pointer;
+}
+.ax-modpane__tool:hover {
+  text-decoration: underline;
+}
+.ax-modpane__groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 20px 20px;
+  columns: var(--_cols, 1);
+  column-gap: 0;
+}
+.ax-modpane__group {
+  break-inside: avoid;
+  padding-bottom: 8px;
+}
+.ax-modpane__section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  font: var(--ax-body1-strong);
+  color: var(--ax-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ax-modpane__section:hover,
+.ax-modpane__row:hover {
+  background: var(--ax-fill-hover);
+}
+.ax-modpane__section .ti {
+  font-size: 14px;
+  color: var(--ax-fg-3);
+  transition: transform var(--ax-dur-fast) var(--ax-ease);
+}
+.ax-modpane__section[aria-expanded='false'] .ti {
+  transform: rotate(-90deg);
+}
+.ax-modpane__row {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding-right: 4px;
+  border-radius: var(--ax-r-md);
+}
+.ax-modpane__row.is-active {
+  background: var(--ax-fill-selected);
+  font-weight: 600;
+}
+.ax-modpane__link {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 4px 5px 30px;
+  font: var(--ax-body1);
+  font-weight: inherit;
+  color: var(--ax-fg-2);
+  text-decoration: none;
+}
+.ax-modpane__link:hover {
+  color: var(--ax-fg);
+}
+.ax-modpane__row:hover .ax-nav-item__pin {
+  opacity: 1;
+}
+
 /* Daraltılmış kenar menü */
 html.sidebar-collapsed .ax-side {
   width: var(--ax-side-w-collapsed);
@@ -614,7 +746,8 @@ html.sidebar-collapsed .ax-side .ax-nav-section,
 html.sidebar-collapsed .ax-side .ax-nav-item__label,
 html.sidebar-collapsed .ax-side .ax-nav-item__meta,
 html.sidebar-collapsed .ax-side .ax-nav-item__chev,
-html.sidebar-collapsed .ax-side .ax-nav-item__pin,
+html.sidebar-collapsed .ax-side .ax-nav-item .ax-nav-item__pin,
+html.sidebar-collapsed .ax-side .ax-nav-item__more,
 html.sidebar-collapsed .ax-side .ax-nav-item--sub,
 html.sidebar-collapsed .ax-side .ax-nav-empty,
 html.sidebar-collapsed .ax-side [data-collapse-hide] {

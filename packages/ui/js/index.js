@@ -27,6 +27,7 @@ import { registerDataGrid } from './components/data_grid.js'
 import { registerGridOptions } from './components/grid_options.js'
 import { registerLookup } from './components/lookup.js'
 import { registerDatePicker } from './components/date_picker.js'
+import { registerModuleNav } from './components/module_nav.js'
 import { registerKanbanBoard } from './components/kanban_board.js'
 import { registerGanttTimeline } from './components/gantt_timeline.js'
 import { registerListFactbox } from './components/list_factbox.js'
@@ -80,6 +81,7 @@ registerDataGrid(Alpine)
 registerGridOptions(Alpine)
 registerLookup(Alpine)
 registerDatePicker(Alpine)
+registerModuleNav(Alpine)
 registerKanbanBoard(Alpine)
 registerGanttTimeline(Alpine)
 registerListFactbox(Alpine)
