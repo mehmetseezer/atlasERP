@@ -54,7 +54,7 @@ function elements(raw: string): Map<string, string> | undefined {
 /** GS1 etiketi değilse undefined (düz EAN, iç kod, lokasyon barkodu). */
 export function parseGs1(code: string): Gs1Data | undefined {
   const raw = code.trim().replace(/^\](C1|d2|Q3|e0)/, '')
-  if (!/^(\(01\)|\x1d?01\d{14})/.test(raw)) return undefined
+  if (!/^(\(01\)|01\d{14})/.test(raw.startsWith(GS) ? raw.slice(1) : raw)) return undefined
   const found = elements(raw)
   const gtin = found?.get('01')
   if (!found || !gtin || !/^\d{14}$/.test(gtin)) return undefined

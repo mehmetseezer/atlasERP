@@ -77,7 +77,7 @@ import {
   type EDocumentDeps,
   type Ref,
 } from './deps.ts'
-import { despatchContent, despatchRoute } from './despatch.ts'
+import { despatchContent, despatchRoute } from './despatch-content.ts'
 import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
 import { documentContent, planInvoice, type DocumentSource } from './plan.ts'
 import type { DocumentRow } from './rows.ts'

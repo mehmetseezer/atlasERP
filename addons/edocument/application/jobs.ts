@@ -4,7 +4,7 @@
 import type { JobContext, JobRegistration, ScheduleRegistration } from '@atlas/sdk'
 import { ProviderError, type EDocumentProvider, type ProviderContext } from '../contracts/index.ts'
 import type { EDocumentDeps } from './deps.ts'
-import { despatchRoute } from './despatch.ts'
+import { despatchRoute } from './despatch-content.ts'
 import {
   BeginSend,
   GetCancelRequest,

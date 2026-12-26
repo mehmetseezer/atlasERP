@@ -114,6 +114,9 @@ const NO_LIST_VIEWS: readonly string[] = [
   'purchase.reorder.index',
   'purchase.reports.index',
   'sales.terms.index',
+  'stock.period-locks.index',
+  'stock.replenishment.index',
+  'stock.work.index',
 ]
 
 describe('platform kuralları bütün modüllerde', () => {
