@@ -25,6 +25,11 @@
   --ax-primary: var(--ax-brand-80);
   --ax-primary-hover: var(--ax-brand-70);
   --ax-primary-pressed: var(--ax-brand-60);
+  /* Birincil düğme: koyu temada seçim denetimlerinden (onay kutusu, sekme) daha koyudur */
+  --ax-btn: var(--ax-brand-80);
+  --ax-btn-hover: var(--ax-brand-70);
+  --ax-btn-pressed: var(--ax-brand-40);
+  --ax-link: var(--ax-brand-70);
   --ax-on-primary: #ffffff;
   --ax-brand-fg: var(--ax-brand-80);
   --ax-brand-bg-subtle: var(--ax-brand-160);
@@ -40,18 +45,22 @@
   --ax-pressed: #e0e0e0;
   --ax-selected: #ebf3fc;
   /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
-  --ax-fill-selected: rgba(0, 0, 0, 0.05);
-  --ax-fill-hover: rgba(0, 0, 0, 0.065);
-  --ax-fill-active: rgba(0, 0, 0, 0.12);
+  --ax-fill-selected: #ebebeb;
+  --ax-fill-hover: #f5f5f5;
+  --ax-fill-active: #e0e0e0;
   --ax-border: #e0e0e0;
   --ax-border-strong: #d1d1d1;
+  --ax-border-hover: #c7c7c7;
+  --ax-border-pressed: #b3b3b3;
+  --ax-border-disabled: #e0e0e0;
   --ax-stroke-accessible: #616161;
+  --ax-stroke-accessible-hover: #575757;
   --ax-fg: #242424;
   --ax-fg-2: #424242;
   --ax-fg-3: #616161;
+  --ax-fg-4: #707070;
   --ax-fg-disabled: #bdbdbd;
   --ax-bg-disabled: #f0f0f0;
-  --ax-opacity-disabled: 0.6;
 
   /* Durum */
   --ax-success: #0e700e;
@@ -63,6 +72,7 @@
   --ax-danger: #b10e1c;
   --ax-danger-bg: #fdf3f4;
   --ax-danger-stroke: #eeacb2;
+  --ax-danger-border: #d13438;
   --ax-info: var(--ax-brand-80);
   --ax-info-bg: var(--ax-brand-160);
   --ax-info-stroke: var(--ax-brand-140);
@@ -97,7 +107,7 @@
   --ax-r-sm: 2px;
   --ax-r-md: 4px;
   --ax-r-lg: 4px;
-  --ax-r-xl: 12px;
+  --ax-r-xl: 8px; /* pencere */
 
   /* Yükselti (Fluent: ortam + anahtar gölge) */
   --ax-amb: rgba(0, 0, 0, 0.12);
@@ -129,7 +139,7 @@
   --ax-control-h: 32px;
   --ax-control-h-sm: 24px;
   --ax-control-h-lg: 40px;
-  --ax-row-h: 36px;
+  --ax-row-h: 34px;
 
   color-scheme: light;
 }
@@ -138,7 +148,11 @@
   --ax-primary: var(--ax-brand-100);
   --ax-primary-hover: var(--ax-brand-110);
   --ax-primary-pressed: var(--ax-brand-90);
-  --ax-on-primary: #0b1a2b;
+  --ax-btn: var(--ax-brand-70);
+  --ax-btn-hover: var(--ax-brand-80);
+  --ax-btn-pressed: var(--ax-brand-40);
+  --ax-link: var(--ax-brand-100);
+  --ax-on-primary: #242424;
   --ax-brand-fg: var(--ax-brand-110);
   --ax-brand-bg-subtle: #0c2a45;
   --ax-brand-stroke-subtle: #1b4a75;
@@ -151,15 +165,20 @@
   --ax-hover: #3d3d3d;
   --ax-pressed: #1f1f1f;
   --ax-selected: #082338;
-  --ax-fill-selected: rgba(255, 255, 255, 0.075);
-  --ax-fill-hover: rgba(255, 255, 255, 0.125);
-  --ax-fill-active: rgba(0, 0, 0, 0.3);
+  --ax-fill-selected: #333333;
+  --ax-fill-hover: #383838;
+  --ax-fill-active: #2e2e2e;
   --ax-border: #525252;
   --ax-border-strong: #666666;
+  --ax-border-hover: #757575;
+  --ax-border-pressed: #6b6b6b;
+  --ax-border-disabled: #424242;
   --ax-stroke-accessible: #adadad;
+  --ax-stroke-accessible-hover: #bdbdbd;
   --ax-fg: #ffffff;
   --ax-fg-2: #d6d6d6;
   --ax-fg-3: #adadad;
+  --ax-fg-4: #999999;
   --ax-fg-disabled: #5c5c5c;
   --ax-bg-disabled: #141414;
 
@@ -172,6 +191,7 @@
   --ax-danger: #dc626d;
   --ax-danger-bg: #3b0509;
   --ax-danger-stroke: #c50f1f;
+  --ax-danger-border: #e37d80;
   --ax-info: var(--ax-brand-120);
   --ax-info-bg: #082338;
   --ax-info-stroke: #1b4a75;

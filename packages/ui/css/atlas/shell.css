@@ -168,7 +168,7 @@
   box-shadow: 0 0 0 2px var(--ax-hdr-fg);
 }
 .ax-header__btn .ti {
-  font-size: 18px;
+  font-size: 20px;
 }
 .ax-header__count {
   position: absolute;
@@ -191,7 +191,7 @@
   cursor: pointer;
   background: var(--ax-brand-150);
   color: var(--ax-brand-60);
-  font: 700 12px/32px var(--ax-font);
+  font: 600 12px/32px var(--ax-font);
   margin-left: 4px;
 }
 .dark .ax-header__me {
@@ -917,7 +917,7 @@ html.sidebar-collapsed .ax-side [data-collapse-show] {
   cursor: pointer;
 }
 .ax-dock__item .ti {
-  font-size: 22px;
+  font-size: 24px;
 }
 .ax-dock__item.is-active {
   color: var(--ax-brand-fg);

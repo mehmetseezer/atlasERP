@@ -8,7 +8,7 @@
   <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">
     <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
       <div>
-        <div style="font-size: 18px; font-weight: 600">{{ company.tradeName || company.legalName }}</div>
+        <div style="font-size: 20px; font-weight: 600">{{ company.tradeName || company.legalName }}</div>
         @if(company.tradeName && company.tradeName !== company.legalName)
           <div>{{ company.legalName }}</div>
         @end

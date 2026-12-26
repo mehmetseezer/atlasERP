@@ -9,7 +9,7 @@
     <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0; {{ i ? 'break-before: page' : '' }}">
       <header style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--ax-border, #ddd); padding-bottom: 12px">
         <div>
-          <div style="font-size: 18px; font-weight: 600">{{ company.name }}</div>
+          <div style="font-size: 20px; font-weight: 600">{{ company.name }}</div>
           @if(company.address)
             <div class="ax-muted" style="white-space: pre-line">{{ company.address }}</div>
           @end
@@ -17,7 +17,7 @@
         @!component('ui::components/kv_list', { items: company.facts })
       </header>
       <h1 style="margin: 16px 0 8px; font-size: 24px; font-weight: 600">Ücret hesap pusulası{{ s.draft ? ' (taslak)' : '' }}</h1>
-      <div style="font-size: 18px; margin-bottom: 8px">{{ s.title }}</div>
+      <div style="font-size: 20px; margin-bottom: 8px">{{ s.title }}</div>
       <div style="display: flex; justify-content: space-between; gap: 24px; align-items: flex-start">
         @!component('ui::components/kv_list', { items: s.person })
         @!component('ui::components/kv_list', { items: s.bases })

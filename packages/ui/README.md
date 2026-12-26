@@ -140,11 +140,13 @@ olarak yazılıdır, ayrı bir LICENSE dosyası yoktur. Depodaki Aptos fontu ve 
 | `dialog`, `[popover]`, `.menu`, tooltip | `modal`, `popover`, `.ax-menu`, `tooltip` | |
 | `details` | `accordion` | |
 | `progress`, `.spinner`, `meter` | `progress_bar`, `spinner`, `meter` | |
-| `table` | `table`, `data_table` | satır yüksekliği ERP yoğunluğunda (36 px) kalır |
+| `table` | `table`, `data_table` | satır 34 px (Fluent `small`), başlıklar normal kalınlıkta, seçim yalnızca zeminle; yan bölmede açık olan satır solda marka çizgisi taşır |
 | `.intent-*` | `alert`, `badge` | renkler Fluent 2 durum paletinden |
 | `templates/mainline-overview` kabuğu | `layout`, `topbar`, `sidebar` | D365 gibi üç katman: lacivert üst çubuk (`--ax-hdr-bg`), beyaz kenar menü, `--ax-canvas` (`#fafafa`) sayfa |
 | `.tabs.vertical.type-subtle` (yan menü) | `.ax-nav-item`, `.ax-nav-section` | 32 px satır, saydam gri seçim, solda marka çizgisi |
 | `bg-card border rounded-lg` | `card`, `accordion`, `stat_card`, `table`, `record_header`, `factbox_pane`, `action_pane` | D365 gibi beyaz, gölgeli kart: `--ax-card-shadow` |
+
+Bileşen ölçüleri `@fluentui/react-*` stil dosyalarındandır: alan ve düğme 32 px, kart, düğme, alan ve rozet köşesi 4 px, pencere köşesi 8 px, simge 20 px, yazı boyutları 10, 12, 14, 16, 20, 24, 28. Yalın `<input class="ax-input">` (tablo hücresi, kasa ve atölye ekranı) aynı görünümü alır; kenar menü bu eşlemenin dışındadır.
 
 Nötr griler, durum renkleri ve köşeler Fluent 2 `webLightTheme` ve `webDarkTheme` değerleridir; satır yoğunluğu ve %90 ekran ölçeği Atlas'ındır. `css/atlas/tokens.css` tek kaynaktır.
 
