@@ -46,6 +46,13 @@ describe('HTTP adaptörü (Aşama 4)', () => {
     expect(cookie).toMatch(/SameSite=Lax/)
   })
 
+  it('Turbo formu yönlendirmeden sayfa dönerse 422 alır; düz form 200 alır', async () => {
+    const client = harness.client()
+    await client.get('/password/forgot')
+    expect((await client.post('/password/forgot', { email: 'yok@acme.test' })).status).toBe(200)
+    expect((await client.post('/password/forgot', { email: 'yok@acme.test' }, TURBO)).status).toBe(422)
+  })
+
   it('oturum kimliğini veritabanında yalnızca özetiyle tutar', async () => {
     const client = harness.client()
     await client.get('/')

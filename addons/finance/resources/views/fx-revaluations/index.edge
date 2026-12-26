@@ -14,7 +14,7 @@
   </form>
   <p class="ax-muted" style="margin: 0 0 12px">Açık döviz cari kalemleri, kasa ve banka bakiyeleri seçilen günün kuruyla değerlenir. Cari farkları ertesi gün geri alınır, kasa ve banka farkları kalıcıdır.</p>
   @if(canPost)
-    <form id="post-form" method="POST" action="{{ links.post }}" data-turbo="false" data-confirm="Aşağıdaki farklar 646 ve 656 hesaplarına yazılır." data-confirm-title="Değerlemeyi kaydet">
+    <form id="post-form" method="POST" action="{{ links.post }}" data-confirm="Aşağıdaki farklar 646 ve 656 hesaplarına yazılır." data-confirm-title="Değerlemeyi kaydet">
       {{ csrfField() }}
       <input type="hidden" name="date" value="{{ date }}" />
     </form>

@@ -11,7 +11,7 @@
   })
   @if(doc)
     @each(a in actions)
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
       </form>
@@ -32,7 +32,7 @@
     @!component('ui::components/alert', { variant: 'warning', message: 'Sözleşmenin süresi doldu; fiyatı siparişe gelmez ve sözleşmeden sipariş çekilemez.', layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="agreement-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="agreement-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="lineCount" value="{{ rows.length }}" />
     @if(doc)
@@ -88,7 +88,7 @@
   </form>
   @if(doc && !editable)
     @component('ui::components/accordion', { title: 'Satırlar ve kullanım', open: true })
-      <form method="POST" action="{{ links.act('order') }}" data-turbo="false">
+      <form method="POST" action="{{ links.act('order') }}">
         {{ csrfField() }}
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')

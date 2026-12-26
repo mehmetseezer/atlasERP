@@ -12,7 +12,7 @@
   })
   @include('contacts::partials/_messages')
   @!component('ui::components/alert', { variant: 'warning', message: 'Bu kart seçtiğiniz karta birleştirilir ve pasife alınır. Geçmiş belgeler bu kartın kimliğini korur; açık belgesi olan kart birleştirilemez.', layout: 'multiline' })
-  <form id="merge-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+  <form id="merge-form" method="POST" action="{{ links.action }}" style="margin-top: 16px">
     {{ csrfField() }}
     <div class="ax-form-grid">
       @component('ui::components/field_group', { title: 'Kalacak kart' })

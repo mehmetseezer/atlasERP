@@ -72,7 +72,7 @@
           @end
         @end
       @end
-      <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="record-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
         @component('ui::components/accordion', { title: 'Not', open: true })
@@ -86,7 +86,7 @@
       </form>
       @if(links.cancel)
         @component('ui::components/accordion', { title: 'Fişi iptal et', open: false })
-          <form method="POST" action="{{ links.cancel }}" data-turbo="false">
+          <form method="POST" action="{{ links.cancel }}">
             {{ csrfField() }}
             <p class="ax-muted">Mal stoğa döner, ödeme müşteriye geri verilir, belge iptal edilir. Vardiya kapandıktan sonra iptal yerine iade yapılır.</p>
             <div class="ax-form-grid">

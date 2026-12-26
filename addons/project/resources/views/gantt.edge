@@ -11,7 +11,7 @@
   @!component('ui::components/page_header', { title: 'Zaman çizelgesi', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman çizelgesi' }], meta: project ? [{ text: project.title }] : [] })
   @include('project::partials/_messages')
   @if(project)
-    <form id="shift-form" method="POST" action="{{ links.shift }}" data-turbo="false">
+    <form id="shift-form" method="POST" action="{{ links.shift }}">
       {{ csrfField() }}
     </form>
     <form method="GET" action="{{ links.self }}" x-data style="max-width: 420px; margin-bottom: 16px">

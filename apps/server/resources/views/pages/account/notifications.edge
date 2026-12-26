@@ -14,7 +14,7 @@
     <div style="height: 12px"></div>
   @end
   <p class="ax-muted" style="margin: 0 0 12px">Onay talepleri gibi zorunlu bildirimler tercihten bağımsız olarak her zaman iletilir.</p>
-  <form id="notification-prefs" method="POST" action="/account/notifications" data-turbo="false">
+  <form id="notification-prefs" method="POST" action="/account/notifications">
     {{ csrfField() }}
     @component('ui::components/list_factbox', {})
       @component('ui::components/data_table', {})

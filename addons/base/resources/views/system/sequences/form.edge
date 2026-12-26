@@ -17,7 +17,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="sequence-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="sequence-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @component('ui::components/accordion', { title: 'Genel', open: true, summary: [{ label: 'Şablon', value: sequence.pattern }, { label: 'Sıradaki', value: sequence.preview }, { label: 'Bu dönemde verilen', value: String(sequence.lastValue) }] })
           <div class="ax-form-grid">

@@ -14,7 +14,7 @@
   })
   @if(doc)
     @each(a in actions.filter((x) => x.form))
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
       </form>
@@ -56,7 +56,7 @@
   @end
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="header-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(doc)
           <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -130,7 +130,7 @@
                     <td class="ax-num" style="white-space: nowrap">{{ l.netText }}</td>
                     @if(editable)
                       <td style="text-align: right">
-                        <form method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" style="display: inline">
+                        <form method="POST" action="{{ links.removeLine(l.id) }}" style="display: inline">
                           {{ csrfField() }}
                           @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
                         </form>
@@ -143,7 +143,7 @@
               <p class="ax-muted" style="margin: 0">Henüz satır yok.</p>
             @end
             @if(editable && !linked)
-              <form method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px">
+              <form method="POST" action="{{ links.lines }}" style="margin-top: 16px">
                 {{ csrfField() }}
                 <div class="ax-form-grid">
                   @component('ui::components/field_group', { title: 'Yeni satır' })
@@ -248,7 +248,7 @@
           <section id="cancel">
             @component('ui::components/accordion', { title: 'Faturayı iptal et', open: !!err('reason') })
               <p class="ax-muted" style="margin: 0 0 12px">Cari hesaba ters kayıt yazılır; numara boşa düşmez, belge iptal olarak kalır.</p>
-              <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+              <form method="POST" action="{{ links.act('cancel') }}">
                 {{ csrfField() }}
                 <input type="hidden" name="version" value="{{ doc.version }}" />
                 <div class="ax-form-grid">

@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', { tabs: [{ label: 'Muhasebe parametreleri', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }] })
   @!component('ui::components/page_header', { title: 'Muhasebe parametreleri', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Muhasebe parametreleri' }] })
   @include('accounting::partials/_messages')
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="settings-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Elle fiş, KDV mahsubu ve yıl sonu', open: true })

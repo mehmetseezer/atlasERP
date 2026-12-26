@@ -12,7 +12,7 @@
   })
   @include('base::partials/_messages')
   @component('ui::components/accordion', { title: 'Yeni vekâlet', open: true })
-    <form id="delegation-form" method="POST" action="{{ links.store }}" data-turbo="false">
+    <form id="delegation-form" method="POST" action="{{ links.store }}">
       {{ csrfField() }}
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Kimden kime' })
@@ -52,7 +52,7 @@
             @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
           </td>
           <td>
-            <form method="POST" action="{{ r.revoke }}" data-turbo="false">
+            <form method="POST" action="{{ r.revoke }}">
               {{ csrfField() }}
               @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', variant: 'subtle' })
             </form>

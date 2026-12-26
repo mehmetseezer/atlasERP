@@ -13,7 +13,7 @@
     @!component('ui::components/alert', { variant: 'info', message: 'Resmî tatiller hesaba katılmadı: İK modülü kurulu değil ya da tatilleri görme izniniz yok.' })
   @end
   @if(plan)
-    <form id="plan" method="POST" action="{{ plan.action }}" data-turbo="false">
+    <form id="plan" method="POST" action="{{ plan.action }}">
       {{ csrfField() }}
       <input type="hidden" name="item" value="{{ plan.item }}" />
       @component('ui::components/field_group', { title: plan.title })

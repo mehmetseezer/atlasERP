@@ -24,7 +24,7 @@
           @!component('ui::components/kv_list', { items: card })
         @end
         @component('ui::components/field_group', { title: 'İletişim' })
-          <form method="POST" action="{{ links.contact }}" data-turbo="false" class="ax-form-group">
+          <form method="POST" action="{{ links.contact }}" class="ax-form-group">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ me.version }}" />
             @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone') })

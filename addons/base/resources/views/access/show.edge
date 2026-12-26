@@ -25,7 +25,7 @@
   @end
   @if(access.canDelegate)
     @component('ui::components/accordion', { title: 'Yetki dağıtma hakkı', open: false, summary: [{ label: 'Modül', value: every ? 'Tümü' : String(access.delegated.length) }] })
-      <form method="POST" action="{{ links.delegation }}" data-turbo="false">
+      <form method="POST" action="{{ links.delegation }}">
         {{ csrfField() }}
         <p class="ax-muted ax-access__note">Bu kullanıcı, seçtiğiniz modüllerde diğer kullanıcıların yetkilerini düzenleyebilir. Kendi yetkisini ve sistem yöneticilerini değiştiremez. Sistem yönetimi modülünü verirseniz rol ve kullanıcı yönetimi iznini de dağıtabilir.</p>
         <div class="ax-access__grid">
@@ -40,7 +40,7 @@
       </form>
     @end
   @end
-  <form id="access-form" method="POST" action="{{ links.update }}" data-turbo="false" data-access-editor>
+  <form id="access-form" method="POST" action="{{ links.update }}" data-access-editor>
     {{ csrfField() }}
     <input type="hidden" name="fingerprint" value="{{ access.fingerprint }}" />
     @each(m in modules)

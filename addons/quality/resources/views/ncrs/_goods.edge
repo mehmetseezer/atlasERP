@@ -15,13 +15,13 @@
       @!component('ui::components/button', { href: goods.capa, variant: 'secondary', icon: 'ti ti-refresh-alert', text: 'DÖF kaydını aç' })
     @end
     @if(goods.canOpenCapa)
-      <form method="POST" action="{{ goods.links.capa }}" data-turbo="false">
+      <form method="POST" action="{{ goods.links.capa }}">
         {{ csrfField() }}
         @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-refresh-alert', text: 'DÖF başlat' })
       </form>
     @end
     @if(goods.canHold)
-      <form method="POST" action="{{ goods.links.hold }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end">
+      <form method="POST" action="{{ goods.links.hold }}" style="display: flex; gap: 8px; align-items: flex-end">
         {{ csrfField() }}
         @if(goods.warehouses)
           @!component('ui::components/select', { id: 'hold-warehouse', name: 'warehouseId', label: 'Malın deposu', options: goods.warehouses, required: true })

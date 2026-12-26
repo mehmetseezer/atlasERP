@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -30,7 +30,7 @@
     @end
     <div style="height: 12px"></div>
   @end
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -55,7 +55,7 @@
     @end
   </form>
   @if(detail && detail.fill)
-    <form id="fill-form" method="POST" action="{{ detail.fill }}" data-turbo="false" hidden>
+    <form id="fill-form" method="POST" action="{{ detail.fill }}" hidden>
       {{ csrfField() }}
     </form>
   @end
@@ -116,7 +116,7 @@
     @if(actions.some((a) => a.id === 'reverse' && !a.disabled))
       <div x-data="{ ask_reverse: {{ asking && asking.id === 'reverse' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_reverse', title: 'Kesinleşmeyi geri al', mode: 'dialog' })
-          <form id="act-reverse" class="ax-form-group" method="POST" action="{{ links.act('reverse') }}" data-turbo="false">
+          <form id="act-reverse" class="ax-form-group" method="POST" action="{{ links.act('reverse') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/input', { id: 'ask-reverse-reverseReason', name: 'reverseReason', label: 'Geri alma nedeni', value: asked('reverse', 'reverseReason'), error: askError('reverse', 'reverseReason'), required: true })

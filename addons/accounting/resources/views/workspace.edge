@@ -1,5 +1,6 @@
 {{-- Genel muhasebe · Çalışma alanı (Modül Kitapçığı accounting, "Ekranlar ve menü") --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.entry-posted.v1', 'accounting.period-locked.v1', 'accounting.period-reopened.v1', 'accounting.fiscal-year-closed.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'Genel muhasebe', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'Genel muhasebe', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Çalışma alanı' }] })
   <div class="ax-ws">

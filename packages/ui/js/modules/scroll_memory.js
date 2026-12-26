@@ -2,6 +2,7 @@
  * Kaydırma konumu. Sayfa değil #main-content ve kenar menü kaydığı için Turbo'nun kendi hatırlaması bunları kapsamaz.
  *
  * - Geri, ileri ve yenilemede içerik kaldığı yerden açılır.
+ * - Kayıttan sonra aynı sayfaya dönülürse sayfa başa sarmaz (ör. belgeye satır eklemek).
  * - Kenar menü aynı modülde yerini ve açık/kapalı bölümlerini korur; seçili sayfa her zaman görünür.
  */
 import { cssRect } from '../lib/zoom.js'
@@ -79,6 +80,7 @@ export function installScrollMemory(Alpine) {
   let current = pageKey()
   let returning = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
   let top = 0
+  let saved = null // başarılı kaydın yapıldığı sayfa: { path, top }
 
   const savePage = () => write(PAGES_KEY, storePosition(read(PAGES_KEY, []), current, top))
   const restorePage = () => {
@@ -101,12 +103,18 @@ export function installScrollMemory(Alpine) {
   window.addEventListener('pagehide', leave)
   document.addEventListener('turbo:visit', ({ detail }) => (returning = detail.action === 'restore'))
   document.addEventListener('turbo:before-render', leave)
+  document.addEventListener('turbo:submit-end', ({ target, detail }) => {
+    if (detail.success && !target.closest('turbo-frame')) saved = { path: window.location.pathname, top }
+  })
   document.addEventListener('turbo:render', ({ detail }) => {
     if (detail.renderMethod === 'morph') return
     current = pageKey()
     top = 0
     restoreMenu(Alpine)
     if (returning) restorePage()
+    // Bağlantı içeren sonuç şeridi sayfanın başındadır (modules/notices.js); görülmesi için başta kalınır.
+    else if (saved?.path === window.location.pathname && withoutNotice(window.location.href) === null)
+      document.getElementById('main-content').scrollTop = saved.top
   })
   let first = true
   document.addEventListener('turbo:load', () => {
@@ -115,5 +123,6 @@ export function installScrollMemory(Alpine) {
     current = pageKey()
     if (returning) Alpine.nextTick(restorePage)
     returning = false
+    saved = null
   })
 }

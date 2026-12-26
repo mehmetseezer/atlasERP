@@ -17,7 +17,7 @@
             <div style="display: flex; flex-wrap: wrap; gap: 8px">
               @!component('ui::components/button', { text: 'Formu aç', icon: 'ti ti-external-link', variant: 'secondary', href: links.public, target: '_blank' })
               @if(editable)
-                <form method="POST" action="{{ links.renew }}" data-turbo="false">
+                <form method="POST" action="{{ links.renew }}">
                   {{ csrfField() }}
                   @!component('ui::components/button', { text: 'Adresi yenile', icon: 'ti ti-refresh', variant: 'secondary', type: 'submit' })
                 </form>
@@ -36,7 +36,7 @@
     @end
     <div style="height: 12px"></div>
   @end
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />

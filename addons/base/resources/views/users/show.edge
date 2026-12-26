@@ -16,7 +16,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="user-form" method="POST" action="{{ links.update }}" data-turbo="false">
+      <form id="user-form" method="POST" action="{{ links.update }}">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ user.version }}" />
         @component('ui::components/accordion', { title: 'Genel', open: true, summary: [{ label: 'E-posta', value: user.email }, { label: 'Şirket', value: String(user.access.length) }, { label: 'Durum', value: user.isActive ? 'Etkin' : 'Pasif' }] })
@@ -42,7 +42,7 @@
             @!component('ui::components/alert', { variant: 'danger', message: passwordFailure.message, layout: 'singleline' })
             <div style="height: 8px"></div>
           @end
-          <form method="POST" action="{{ links.password }}" data-turbo="false" style="display: grid; gap: 12px; max-width: 420px">
+          <form method="POST" action="{{ links.password }}" style="display: grid; gap: 12px; max-width: 420px">
             {{ csrfField() }}
             @!component('ui::components/input', { name: 'password', type: 'password', label: 'Yeni parola', autocomplete: 'new-password', required: true, error: passwordFailure && passwordFailure.fields.password, hint: 'En az 12 karakter; yaygın parolalar kabul edilmez.' })
             @!component('ui::components/checkbox', { name: 'mustChange', value: 'on', checked: true, label: 'İlk girişte parolasını değiştirsin' })

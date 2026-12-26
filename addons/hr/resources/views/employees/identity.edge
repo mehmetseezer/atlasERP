@@ -12,7 +12,7 @@
     Bu ekranın her açılışı denetim kaydına yazılır.
   @end
   <div style="height: 12px"></div>
-  <form id="identity-form" method="POST" action="{{ links.action }}" data-turbo="false" autocomplete="off">
+  <form id="identity-form" method="POST" action="{{ links.action }}" autocomplete="off">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Kimlik bilgileri', open: true })

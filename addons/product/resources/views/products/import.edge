@@ -36,7 +36,7 @@
     @end
     <div style="height: 16px"></div>
   @end
-  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data" data-turbo="false">
+  <form id="import-form" method="POST" action="{{ links.action }}" enctype="multipart/form-data">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Dosya', open: true })
       <div class="ax-form-grid">

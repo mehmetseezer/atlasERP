@@ -22,7 +22,7 @@
         </div>
         <p class="ax-muted">{{ [o.workcenterName, 'Standart ' + o.standard, o.actual && 'Gerçekleşen ' + o.actual, o.operatorName].filter(Boolean).join(' · ') }}</p>
         @if(o.canStart || o.canFinish)
-          <form method="POST" action="{{ production.links.operation }}" data-turbo="false" class="ax-terminal__actions">
+          <form method="POST" action="{{ production.links.operation }}" class="ax-terminal__actions">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             <input type="hidden" name="operationId" value="{{ o.id }}" />
@@ -45,7 +45,7 @@
     @if(production.working)
       <section class="ax-terminal__panel">
         <h2>Üretim bildir</h2>
-        <form method="POST" action="{{ production.links.report }}" data-turbo="false" class="ax-terminal__actions">
+        <form method="POST" action="{{ production.links.report }}" class="ax-terminal__actions">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ record.version }}" />
           <label>Üretilen <input class="ax-input" name="qty" value="{{ production.form.qty }}" inputmode="decimal" /></label>
@@ -64,7 +64,7 @@
         <section class="ax-terminal__panel">
           <h2>Malzeme tüketimi</h2>
           <p class="ax-muted">{{ production.consumptionHint }}</p>
-          <form method="POST" action="{{ production.links.consume }}" data-turbo="false">
+          <form method="POST" action="{{ production.links.consume }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @each(m in production.materials)

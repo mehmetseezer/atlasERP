@@ -4,7 +4,7 @@
   <div style="max-width: 520px; margin: 0 auto; padding: 12px 0">
     @!component('ui::components/page_header', { title: doc.number, breadcrumbs: [{ label: 'Sayımlar', url: links.index }, { label: doc.number, url: links.count }, { label: 'Mobil sayım' }], meta: [{ text: doc.countedCount + ' / ' + doc.lineCount + ' satır sayıldı' }] })
     @include('stock::partials/_messages')
-    <form method="POST" action="{{ links.scan }}" data-turbo="false" x-data="axScanField" style="display: grid; gap: 12px">
+    <form method="POST" action="{{ links.scan }}" x-data="axScanField" style="display: grid; gap: 12px">
       {{ csrfField() }}
       <input type="hidden" name="locationId" value="{{ location ? location.id : '' }}" />
       <div class="ax-input ax-input--lg">
@@ -19,7 +19,7 @@
     </form>
     <div style="height: 16px"></div>
     @if(!location)
-      <form method="GET" action="{{ links.self }}" data-turbo="false">
+      <form method="GET" action="{{ links.self }}">
         @!component('ui::components/select', { name: 'locationId', label: 'Barkodsuz raf', value: '', options: locations, searchable: true, placeholder: 'Raf seçin' })
         <div style="height: 8px"></div>
         @!component('ui::components/button', { text: 'Bu rafı say', type: 'submit' })
@@ -31,7 +31,7 @@
           <a href="{{ links.self }}">Raf değiştir</a>
         </div>
         @if(product)
-          <form method="POST" action="{{ links.save }}" data-turbo="false" style="display: grid; gap: 12px; margin-top: 12px">
+          <form method="POST" action="{{ links.save }}" style="display: grid; gap: 12px; margin-top: 12px">
             {{ csrfField() }}
             <input type="hidden" name="locationId" value="{{ location.id }}" />
             <input type="hidden" name="variantId" value="{{ product.variantId }}" />

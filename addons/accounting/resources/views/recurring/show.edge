@@ -7,12 +7,12 @@
   })
   @!component('ui::components/page_header', { title: name, breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dağıtım şablonları', url: links.index }, { label: name }], meta: [{ text: badge.text }, ...meta] })
   @include('accounting::partials/_messages')
-  <form id="stop-form" method="POST" action="{{ links.stop }}" data-turbo="false" hidden>
+  <form id="stop-form" method="POST" action="{{ links.stop }}" hidden>
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     <input type="hidden" name="stopped" value="{{ stopped ? '0' : '1' }}" />
   </form>
-  <form id="delete-form" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Şablon kalıcı olarak silinir." data-confirm-title="Şablonu sil">{{ csrfField() }}</form>
+  <form id="delete-form" method="POST" action="{{ links.remove }}" hidden data-confirm="Şablon kalıcı olarak silinir." data-confirm-title="Şablonu sil">{{ csrfField() }}</form>
   <div class="ax-tiles">
     @each(t in tiles)
       @!component('ui::components/stat_card', t)

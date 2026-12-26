@@ -14,11 +14,11 @@
   })
   @if(doc)
     @if(editable)
-      <form id="act-delete" method="POST" action="{{ links.act('delete') }}" data-turbo="false" hidden data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil">
+      <form id="act-delete" method="POST" action="{{ links.act('delete') }}" hidden data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil">
         {{ csrfField() }}
       </form>
     @elseif(canPost)
-      <form id="act-post" method="POST" action="{{ links.act('post') }}" data-turbo="false" hidden>
+      <form id="act-post" method="POST" action="{{ links.act('post') }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
       </form>
@@ -64,7 +64,7 @@
           <option value="{{ c }}"></option>
         @end
       </datalist>
-      <form id="entry-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="entry-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(doc)
           <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -178,7 +178,7 @@
       <section id="reverse">
         @component('ui::components/accordion', { title: 'Ters kaydet', open: !!err('reason') || !!err('date') })
           <p class="ax-muted" style="margin: 0 0 12px">Kesinleşmiş fiş silinmez. Borç ve alacağı yer değiştirmiş yeni bir fiş oluşur ve hemen kesinleşir.</p>
-          <form method="POST" action="{{ links.act('reverse') }}" data-turbo="false">
+          <form method="POST" action="{{ links.act('reverse') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ doc.version }}" />
             <div class="ax-form-grid">

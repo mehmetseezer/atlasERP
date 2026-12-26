@@ -14,7 +14,7 @@
     ]
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Yakıt kayıtları' }, { label: title }], meta: [{ text: count + ' kayıt' }] })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: !rows.length, summary: summary })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })

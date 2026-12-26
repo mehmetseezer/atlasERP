@@ -25,7 +25,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="custom-field-form" method="POST" action="{{ links.action }}" data-turbo="false" x-data="{ type: {{ JSON.stringify(values.type) }} }" @change="if ($event.target.name === 'type') type = $event.target.value">
+      <form id="custom-field-form" method="POST" action="{{ links.action }}" x-data="{ type: {{ JSON.stringify(values.type) }} }" @change="if ($event.target.name === 'type') type = $event.target.value">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ values.version }}">
         @component('ui::components/accordion', { title: 'Genel', open: true })

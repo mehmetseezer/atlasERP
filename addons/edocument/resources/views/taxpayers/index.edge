@@ -6,14 +6,14 @@
   @include('edocument::partials/_messages')
   @component('ui::components/accordion', { title: 'Sorgu', open: true })
     <div class="ax-form-grid">
-      <form id="check-form" method="POST" action="{{ links.check }}" data-turbo="false">
+      <form id="check-form" method="POST" action="{{ links.check }}">
         {{ csrfField() }}
         @component('ui::components/field_group', { title: 'Mükellef' })
           @!component('ui::components/input', { name: 'vkn', label: 'VKN ya da TCKN', value: vkn, required: true, error: err('vkn'), hint: 'Carilerin durumu kendiliğinden sorgulanır ve düzenli yenilenir; beklemeden öğrenmek için buradan sorun.', attributes: { inputmode: 'numeric', maxlength: 11 } })
         @end
       </form>
       @if(found)
-        <form method="POST" action="{{ found.action }}" data-turbo="false">
+        <form method="POST" action="{{ found.action }}">
           {{ csrfField() }}
           @component('ui::components/field_group', { title: 'Sonuç' })
             <p style="margin: 0">

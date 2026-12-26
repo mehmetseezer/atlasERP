@@ -1,5 +1,6 @@
 {{-- Genel muhasebe · Yevmiye fişleri ve ters kayıtlar --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.entry-posted.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: title, active: true }],
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []

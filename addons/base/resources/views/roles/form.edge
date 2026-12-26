@@ -19,7 +19,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="role-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="role-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(role)
           <input type="hidden" name="version" value="{{ role.version }}" />

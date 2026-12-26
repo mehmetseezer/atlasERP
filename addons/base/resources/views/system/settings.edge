@@ -12,7 +12,7 @@
     meta: [{ text: changed ? changed + ' ayar değiştirildi' : 'Bütün ayarlar varsayılan' }]
   })
   @include('base::partials/_messages')
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false"
+  <form id="settings-form" method="POST" action="{{ links.action }}"
     class="ax-toc" x-data="{ sec: {{ JSON.stringify((firstError || groups[0]).title) }} }">
     {{ csrfField() }}
     <nav class="ax-toc__nav" aria-label="Ayar bölümleri">

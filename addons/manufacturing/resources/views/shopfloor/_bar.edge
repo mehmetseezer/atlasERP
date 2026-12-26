@@ -1,7 +1,7 @@
 {{-- Atölye ekranının üst çubuğu: okutma alanı, operatör, çıkış --}}
 <header class="ax-terminal__bar">
   <a class="ax-btn ax-btn--subtle ax-btn--lg" href="{{ order ? links.list : links.exit }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> {{ order ? 'İş listesi' : 'Üretime dön' }}</a>
-  <form method="POST" action="{{ links.scan }}" data-turbo="false" class="ax-terminal__scan">
+  <form method="POST" action="{{ links.scan }}" class="ax-terminal__scan">
     {{ csrfField() }}
     <input type="hidden" name="order" value="{{ order }}" />
     <input class="ax-input" name="code" autocomplete="off" {{ typeof focus !== 'undefined' && focus ? '' : 'autofocus' }} aria-label="Barkod okut" placeholder="{{ locked ? 'Operatör kartını okutun' : order ? 'Malzeme, iş emri ya da kart okutun' : 'İş emri ya da kart okutun' }}" />

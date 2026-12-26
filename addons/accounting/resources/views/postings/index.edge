@@ -1,5 +1,6 @@
 {{-- Genel muhasebe · Fişler · Eşlenemeyen olaylar --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.entry-posted.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Eşlenemeyen olaylar', active: true }],
     groups: [
@@ -8,7 +9,7 @@
     ]
   })
   @if(canReprocess)
-    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" hidden>{{ csrfField() }}</form>
   @end
   @!component('ui::components/page_header', { title: 'Eşlenemeyen olaylar', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Fişler' }, { label: 'Eşlenemeyen olaylar' }], meta: [{ text: grid.total + ' olay' }], view: { label: active, items: views } })
   @include('accounting::partials/_messages')

@@ -21,7 +21,7 @@
   </form>
   @if(canClose)
     @component('ui::components/accordion', { title: 'Gün sonu sayımı', open: true })
-      <form id="close-form" method="POST" action="{{ links.close }}" data-turbo="false">
+      <form id="close-form" method="POST" action="{{ links.close }}">
         {{ csrfField() }}
         <input type="hidden" name="from" value="{{ from }}" />
         <input type="hidden" name="to" value="{{ to }}" />

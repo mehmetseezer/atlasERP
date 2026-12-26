@@ -18,7 +18,7 @@
   @end
   @if(rows.length)
     @if(canPost)
-      <form method="POST" action="{{ links.run }}" data-turbo="false" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+      <form method="POST" action="{{ links.run }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
         {{ csrfField() }}
         @!component('ui::components/input', { name: 'until', label: 'Bu aya kadar', type: 'month', value: until, required: true, placeholder: 'YYYY-AA' })
         @!component('ui::components/button', { text: 'Fişleri oluştur', icon: 'ti ti-player-play', variant: 'secondary', type: 'submit' })

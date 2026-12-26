@@ -5,7 +5,7 @@
   @!component('ui::components/action_pane', { tabs: [{ label: 'Seriler', active: true }], groups: [{ caption: 'Kayıt', items: [{ text: 'Seri ekle', icon: 'ti ti-plus', variant: 'primary', type: 'submit', form: 'series-form' }] }] })
   @!component('ui::components/page_header', { title: 'Seriler', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Kurulum' }, { label: 'Seriler' }], meta: [{ text: rows.length + ' seri' }] })
   @include('edocument::partials/_messages')
-  <form id="series-form" method="POST" action="{{ links.store }}" data-turbo="false">
+  <form id="series-form" method="POST" action="{{ links.store }}">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Yeni seri', open: true })
       <div class="ax-form-grid">
@@ -40,7 +40,7 @@
             @if(r.isDefault)
               @!component('ui::components/badge', { text: 'Varsayılan', variant: 'success' })
             @else
-              <form method="POST" action="{{ r.makeDefault }}" data-turbo="false">
+              <form method="POST" action="{{ r.makeDefault }}">
                 {{ csrfField() }}
                 @!component('ui::components/button', { text: 'Varsayılan yap', type: 'submit', size: 'sm' })
               </form>
@@ -48,7 +48,7 @@
           </td>
           <td>
             @if(r.canDelete)
-              <form method="POST" action="{{ r.remove }}" data-turbo="false" data-confirm="Seri silinir; hiç kullanılmadığı için numaralar etkilenmez." data-confirm-title="Seriyi sil">
+              <form method="POST" action="{{ r.remove }}" data-confirm="Seri silinir; hiç kullanılmadığı için numaralar etkilenmez." data-confirm-title="Seriyi sil">
                 {{ csrfField() }}
                 @!component('ui::components/button', { text: 'Sil', type: 'submit', size: 'sm' })
               </form>

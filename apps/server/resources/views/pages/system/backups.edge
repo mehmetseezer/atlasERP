@@ -23,8 +23,8 @@
     @!component('ui::components/alert', { variant: 'info', message: 'Bir yedek sırada ya da alınıyor. Sayfayı yenileyerek izleyebilirsiniz.', layout: 'singleline' })
   @end
 
-  <form id="backup-run" method="POST" action="/system/backups/run" data-turbo="false">{{ csrfField() }}</form>
-  <form id="backup-form" method="POST" action="/system/backups" data-turbo="false" class="ax-card ax-card__body" style="display: grid; gap: 16px; margin-bottom: 16px">
+  <form id="backup-run" method="POST" action="/system/backups/run">{{ csrfField() }}</form>
+  <form id="backup-form" method="POST" action="/system/backups" class="ax-card ax-card__body" style="display: grid; gap: 16px; margin-bottom: 16px">
     {{ csrfField() }}
     @!component('ui::components/switch', { name: 'enabled', value: 'on', checked: form.enabled, label: 'Otomatik yedek al', description: 'Bütün şirketlerin verisi ve yüklenen dosyalar birlikte yedeklenir.' })
     <fieldset style="border: 0; padding: 0; margin: 0">

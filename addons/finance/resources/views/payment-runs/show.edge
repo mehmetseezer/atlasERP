@@ -22,11 +22,11 @@
     <div style="height: 12px"></div>
   @end
   @if(editable)
-    <form id="delete-form" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="Öneri silinir; faturalar değişmez." data-confirm-title="Öneriyi sil">
+    <form id="delete-form" method="POST" action="{{ links.remove }}" data-confirm="Öneri silinir; faturalar değişmez." data-confirm-title="Öneriyi sil">
       {{ csrfField() }}
     </form>
   @end
-  <form id="run-form" method="POST" action="{{ links.update }}" data-turbo="false">
+  <form id="run-form" method="POST" action="{{ links.update }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ run.version }}" />
     @if(editable)

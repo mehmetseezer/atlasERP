@@ -1,7 +1,7 @@
 {{-- Bakım · İş emrinin kontrol listesi, parça ve işçilik bölümleri --}}
 @if(execution.checks.length)
   @component('ui::components/accordion', { title: 'Kontrol listesi', open: true, summary: execution.checksOpen ? [{ label: 'Bekleyen zorunlu', value: String(execution.checksOpen) }] : [] })
-    <form id="checks-form" method="POST" action="{{ execution.links.checks }}" data-turbo="false">
+    <form id="checks-form" method="POST" action="{{ execution.links.checks }}">
       {{ csrfField() }}
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
@@ -45,7 +45,7 @@
         @!component('ui::components/button', { type: 'submit', icon: 'ti ti-device-floppy', text: 'Cevapları kaydet', attributes: { form: 'checks-form' } })
       @end
       @if(execution.failed && execution.canFollowUp)
-        <form method="POST" action="{{ execution.links.followUp }}" data-turbo="false">
+        <form method="POST" action="{{ execution.links.followUp }}">
           {{ csrfField() }}
           @!component('ui::components/button', { type: 'submit', variant: 'secondary', icon: 'ti ti-alert-triangle', text: 'Bulgular için iş emri aç' })
         </form>
@@ -79,7 +79,7 @@
           <td>{{ p.transferNo }}</td>
           @if(execution.canAddPart)
             <td style="white-space: nowrap">
-              <form method="POST" action="{{ execution.links.parts }}" data-turbo="false" style="display: flex; gap: 6px; align-items: center">
+              <form method="POST" action="{{ execution.links.parts }}" style="display: flex; gap: 6px; align-items: center">
                 {{ csrfField() }}
                 <input type="hidden" name="partId" value="{{ p.id }}" />
                 @if(execution.working)
@@ -117,7 +117,7 @@
     <p class="ax-muted" style="margin: 0">Parça yok.</p>
   @end
   @if(execution.canAddPart)
-    <form method="POST" action="{{ execution.links.parts }}" data-turbo="false" style="margin-top: 12px">
+    <form method="POST" action="{{ execution.links.parts }}" style="margin-top: 12px">
       {{ csrfField() }}
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Parça ekle' })
@@ -161,7 +161,7 @@
             <td>{{ l.note }}</td>
             @if(execution.working)
               <td style="text-align: right">
-                <form method="POST" action="{{ execution.links.labor }}" data-turbo="false">
+                <form method="POST" action="{{ execution.links.labor }}">
                   {{ csrfField() }}
                   <input type="hidden" name="laborId" value="{{ l.id }}" />
                   @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'subtle', icon: 'ti ti-trash', attributes: { name: 'action', value: 'remove', 'aria-label': 'İşçiliği sil', title: 'İşçiliği sil' } })
@@ -173,7 +173,7 @@
       @end
     @end
     @if(execution.working)
-      <form method="POST" action="{{ execution.links.labor }}" data-turbo="false" style="margin-top: 12px">
+      <form method="POST" action="{{ execution.links.labor }}" style="margin-top: 12px">
         {{ csrfField() }}
         <div class="ax-form-grid">
           @component('ui::components/field_group', { title: 'İşçilik ekle' })

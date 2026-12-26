@@ -483,7 +483,7 @@ export function reportView(c: EntityContext): string {
     ]
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }, { label: title }], meta: [{ text: count + ' kayıt' }] })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: !rows.length, summary: summary })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })

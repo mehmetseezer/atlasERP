@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('maintenance::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -77,7 +77,7 @@
     @if(actions.some((a) => a.id === 'complete' && !a.disabled))
       <div x-data="{ ask_complete: {{ asking && asking.id === 'complete' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_complete', title: 'Tamamla', mode: 'dialog' })
-          <form id="act-complete" class="ax-form-group" method="POST" action="{{ links.act('complete') }}" data-turbo="false">
+          <form id="act-complete" class="ax-form-group" method="POST" action="{{ links.act('complete') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/textarea', { id: 'ask-complete-resolution', name: 'resolution', label: 'Yapılan iş', hint: 'Düzeltici iş emrinde zorunlu.', value: asked('complete', 'resolution'), error: askError('complete', 'resolution'), rows: 3 })

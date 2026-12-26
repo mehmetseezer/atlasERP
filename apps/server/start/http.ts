@@ -30,6 +30,7 @@ router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('../http/middleware/turbo_form_middleware.ts'),
   () => import('../http/middleware/request_context_middleware.ts'),
 ])
 

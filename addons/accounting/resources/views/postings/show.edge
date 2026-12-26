@@ -10,7 +10,7 @@
     ]
   })
   @if(canReprocess)
-    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+    <form id="reprocess-form" method="POST" action="{{ links.reprocess }}" hidden>{{ csrfField() }}</form>
   @end
   <div style="height: 14px"></div>
   @!component('ui::components/record_header', { number: doc.source.no, title: text.event, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: text.date }, { icon: 'ti ti-refresh', text: doc.attempts + ' kez işlendi' }], figs: [] })
@@ -29,7 +29,7 @@
     <section id="skip">
       @component('ui::components/accordion', { title: 'Kapsam dışı bırak', open: !!err('reason') })
         <p class="ax-muted" style="margin: 0 0 12px">Fiş oluşmaz ve olay listeden çıkar. Belgeyi elle fişle işlediyseniz ya da muhasebeye başlamadan önceki bir belgeyse kullanın.</p>
-        <form method="POST" action="{{ links.skip }}" data-turbo="false">
+        <form method="POST" action="{{ links.skip }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <div class="ax-form-grid">

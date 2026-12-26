@@ -1,5 +1,6 @@
 {{-- e-Belge · Gelen: e-Faturalar ve e-İrsaliyeler --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'edocument', events: ['edocument.inbox-received.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: title, active: true }], groups: [{ caption: 'Gelen kutusu', items: [{ text: 'Şimdi al', icon: 'ti ti-refresh', variant: 'primary', type: 'submit', form: 'sync-form' }] }] })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Gelen' }, { label: title }], meta: [{ text: grid.total + ' belge' }, ...(syncedAt ? [{ text: 'Son alma ' + syncedAt }] : [])], view: { label: active, items: views } })
   @include('edocument::partials/_messages')
@@ -7,7 +8,7 @@
     @!component('ui::components/alert', { variant: 'warning', message: 'Gelen belgeler alınırken hata oluştu: ' + syncError, layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="sync-form" method="POST" action="{{ links.sync }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  <form id="sync-form" method="POST" action="{{ links.sync }}" hidden>{{ csrfField() }}</form>
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')

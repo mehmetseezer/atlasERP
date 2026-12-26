@@ -11,15 +11,15 @@
     ]
   })
   @if(doc)
-    <form id="import-allocate" method="POST" action="{{ links.allocate }}" data-turbo="false" hidden>
+    <form id="import-allocate" method="POST" action="{{ links.allocate }}" hidden>
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
     </form>
-    <form id="import-undo" method="POST" action="{{ links.undo }}" data-turbo="false" data-confirm="Masraf payı stok maliyetinden çıkarılsın mı?" hidden>
+    <form id="import-undo" method="POST" action="{{ links.undo }}" data-confirm="Masraf payı stok maliyetinden çıkarılsın mı?" hidden>
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
     </form>
-    <form id="import-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+    <form id="import-delete" method="POST" action="{{ links.remove }}" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
       {{ csrfField() }}
     </form>
     <div style="height: 14px"></div>
@@ -36,7 +36,7 @@
     @!component('ui::components/alert', { variant: 'info', message: problem, layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="import-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="import-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -120,7 +120,7 @@
     @end
   </form>
   @if(doc && editable)
-    <form method="POST" action="{{ links.addOrder }}" data-turbo="false" style="margin-top: 12px">
+    <form method="POST" action="{{ links.addOrder }}" style="margin-top: 12px">
       {{ csrfField() }}
       @if(orders.length)
         <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
@@ -162,7 +162,7 @@
               <td class="ax-num">{{ c.local }}</td>
               @if(editable)
                 <td>
-                  <form method="POST" action="{{ c.remove }}" data-turbo="false">
+                  <form method="POST" action="{{ c.remove }}">
                     {{ csrfField() }}
                     @!component('ui::components/button', { text: 'Sil', variant: 'subtle', size: 'sm', type: 'submit', attributes: { 'aria-label': c.label + ' masrafını sil' } })
                   </form>
@@ -175,7 +175,7 @@
         <p class="ax-muted" style="margin: 0">Masraf yok.</p>
       @end
       @if(editable)
-        <form method="POST" action="{{ links.addCost }}" data-turbo="false" style="margin-top: 16px">
+        <form method="POST" action="{{ links.addCost }}" style="margin-top: 16px">
           {{ csrfField() }}
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'Yeni masraf' })

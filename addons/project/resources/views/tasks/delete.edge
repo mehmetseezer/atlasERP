@@ -7,7 +7,7 @@
   })
   @!component('ui::components/page_header', { title: title + ' silinsin mi?', breadcrumbs: [{ label: 'Proje' }, { label: 'Görevler' }, { label: title, url: links.show }, { label: 'Sil' }] })
   @!component('ui::components/alert', { variant: 'warning', message: 'Kayıt kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
-  <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
+  <form id="delete-form" method="POST" action="{{ links.destroy }}" style="margin-top: 16px">
     {{ csrfField() }}
     @!component('ui::components/kv_list', { items: [{ label: 'Görev no', value: record.number || '–' }, { label: 'Görev', value: record.name || '–' }] })
   </form>

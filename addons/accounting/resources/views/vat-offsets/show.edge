@@ -9,7 +9,7 @@
   @!component('ui::components/page_header', { title: name + ' KDV mahsubu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'KDV mahsubu', url: links.index }, { label: name }], meta: [{ text: badge.text }] })
   @include('accounting::partials/_messages')
   @if(canCreate)
-    <form id="create-form" method="POST" action="{{ links.create }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+    <form id="create-form" method="POST" action="{{ links.create }}" hidden>{{ csrfField() }}</form>
   @end
   @if(isStale)
     @!component('ui::components/alert', { variant: 'danger', message: 'Mahsuptan sonra 191 ya da 391 hesabına kayıt girilmiş. Mahsubu iptal edip yeniden oluşturun.', layout: 'singleline' })
@@ -63,7 +63,7 @@
     <section id="cancel" style="margin-top: 16px">
       @component('ui::components/accordion', { title: 'Mahsubu iptal et', open: isStale || !!err('reason') })
         <p class="ax-muted" style="margin: 0 0 12px">Aynı tarihli ters fiş oluşur; 191 ve 391 bakiyeleri mahsuptan önceki hâline döner.</p>
-        <form method="POST" action="{{ links.cancel }}" data-turbo="false">
+        <form method="POST" action="{{ links.cancel }}">
           {{ csrfField() }}
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'İptal' })

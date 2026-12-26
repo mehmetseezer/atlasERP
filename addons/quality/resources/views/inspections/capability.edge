@@ -8,7 +8,7 @@
     ]
   })
   @!component('ui::components/page_header', { title: 'Süreç yeterliliği (Cpk)', breadcrumbs: [{ label: 'Kalite' }, { label: 'Raporlar' }, { label: 'Süreç yeterliliği (Cpk)' }], meta: [{ text: rows.length + ' özellik' }] })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Karar dönemi' })

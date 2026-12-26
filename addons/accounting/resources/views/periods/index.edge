@@ -1,6 +1,7 @@
 {{-- Genel muhasebe · Dönem · Mali yıllar ve dönemler --}}
 @let(err = (key) => failure && failure.fields[key])
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.period-locked.v1', 'accounting.period-reopened.v1', 'accounting.fiscal-year-closed.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Mali yıllar ve dönemler', active: true }],
     groups: canSetup ? [{ caption: 'Mali yıl', items: [{ text: 'Mali yıl aç', icon: 'ti ti-calendar-event', variant: 'primary', type: 'submit', form: 'year-form' }] }] : []
@@ -9,7 +10,7 @@
   @include('accounting::partials/_messages')
   @if(canSetup)
     @component('ui::components/accordion', { title: 'Yeni mali yıl', open: !years.length || !!err('year') || !!err('costSet') })
-      <form id="year-form" method="POST" action="{{ links.openYear }}" data-turbo="false">
+      <form id="year-form" method="POST" action="{{ links.openYear }}">
         {{ csrfField() }}
         <div class="ax-form-grid">
           @component('ui::components/field_group', { title: 'Mali yıl' })
@@ -25,7 +26,7 @@
   @each((y, i) in years)
     @component('ui::components/accordion', { title: y.year + ' mali yılı', open: i === 0, summary: [...(y.closed ? [{ label: 'Durum', value: 'Kapalı' }] : []), { label: 'Maliyet hesapları', value: y.costSetText }] })
       @if(y.costSetUrl)
-        <form method="POST" action="{{ y.costSetUrl }}" data-turbo="false" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+        <form method="POST" action="{{ y.costSetUrl }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ y.version }}" />
           @!component('ui::components/select', { name: 'costSet', id: 'cost-set-' + y.year, label: 'Maliyet hesapları seçeneği', value: y.costSet, options: costSets })
@@ -54,7 +55,7 @@
             <td>
               <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
                 @if(canLock && !y.closed && p.status !== 'locked')
-                  <form method="POST" action="{{ p.lockUrl }}" data-turbo="false" style="display: flex; gap: 4px">
+                  <form method="POST" action="{{ p.lockUrl }}" style="display: flex; gap: 4px">
                     {{ csrfField() }}
                     <input type="hidden" name="version" value="{{ p.version }}" />
                     @if(p.status === 'open' && !p.financeLocked)
@@ -67,7 +68,7 @@
                   </form>
                 @end
                 @if(canReopen && !y.closed && (p.status !== 'open' || p.financeLocked))
-                  <form method="POST" action="{{ p.reopenUrl }}" data-turbo="false" style="display: flex; gap: 4px; align-items: center">
+                  <form method="POST" action="{{ p.reopenUrl }}" style="display: flex; gap: 4px; align-items: center">
                     {{ csrfField() }}
                     <input type="hidden" name="version" value="{{ p.version }}" />
                     @!component('ui::components/input', { name: 'reason', id: 'reason-' + p.name.replace(' ', '-'), placeholder: 'Açma gerekçesi', required: true, size: 'sm', attributes: { 'aria-label': p.name + ' açma gerekçesi' } })

@@ -5,7 +5,7 @@
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni yasal parametre', icon: 'ti ti-plus', variant: 'primary', href: links.create }, { text: 'Hazır paketi yükle', icon: 'ti ti-download', type: 'submit', form: 'pack-form' }] }] : []
   })
   @if(canCreate)
-    <form id="pack-form" method="POST" action="{{ links.pack }}" data-turbo="false" hidden>
+    <form id="pack-form" method="POST" action="{{ links.pack }}" hidden>
       {{ csrfField() }}
     </form>
   @end

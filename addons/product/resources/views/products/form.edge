@@ -15,7 +15,7 @@
   })
   @if(product)
     @each(a in lifecycleActions)
-      <form id="lifecycle-{{ a.to }}" method="POST" action="{{ links.lifecycle }}" data-turbo="false" hidden>
+      <form id="lifecycle-{{ a.to }}" method="POST" action="{{ links.lifecycle }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ product.version }}" />
         <input type="hidden" name="to" value="{{ a.to }}" />
@@ -50,7 +50,7 @@
   @end
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="product-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="product-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(product)
           <input type="hidden" name="version" value="{{ product.version }}" />
@@ -141,12 +141,12 @@
                       @if(index === 0)
                         @!component('ui::components/badge', { text: 'Kapak', variant: 'primary' })
                       @else
-                        <form method="POST" action="{{ links.firstImage(i.id) }}" data-turbo="false">
+                        <form method="POST" action="{{ links.firstImage(i.id) }}">
                           {{ csrfField() }}
                           @!component('ui::components/button', { text: 'Kapak yap', type: 'submit', size: 'sm', variant: 'subtle' })
                         </form>
                       @end
-                      <form method="POST" action="{{ links.removeImage(i.id) }}" data-turbo="false">
+                      <form method="POST" action="{{ links.removeImage(i.id) }}">
                         {{ csrfField() }}
                         @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
                       </form>
@@ -159,7 +159,7 @@
             <p class="ax-muted" style="margin: 0 0 8px">Görsel yok.</p>
           @end
           @if(canEdit && images.length < 12)
-            <form method="POST" action="{{ links.images }}" enctype="multipart/form-data" data-turbo="false">
+            <form method="POST" action="{{ links.images }}" enctype="multipart/form-data">
               {{ csrfField() }}
               @component('ui::components/field_group', { title: 'Yeni görsel' })
                 <div class="ax-field">
@@ -182,7 +182,7 @@
         @component('ui::components/accordion', { title: 'Varyantlar', open: true, summary: [{ label: 'Özellik', value: summary.lines.length ? summary.lines.map((l) => l.attributeName).join(', ') : 'Yok' }, { label: 'Etkin varyant', value: String(product.variantCount) }] })
           @if(canEdit)
             @if(attributes.length)
-              <form method="POST" action="{{ links.attributes }}" data-turbo="false">
+              <form method="POST" action="{{ links.attributes }}">
                 {{ csrfField() }}
                 <div class="ax-form-grid">
                   @each((a, i) in attributes)
@@ -207,7 +207,7 @@
               <p class="ax-muted" style="margin: 0 0 12px">Varyant üretmek için önce <a href="{{ links.attributeSetup }}">Özellikler</a> sayfasında renk, beden gibi özellikleri tanımlayın.</p>
             @end
             @if(combinations.length)
-              <form method="POST" action="{{ links.variants }}" data-turbo="false" x-data="{ all: true }">
+              <form method="POST" action="{{ links.variants }}" x-data="{ all: true }">
                 {{ csrfField() }}
                 @component('ui::components/field_group', { title: 'Üretilecek kombinasyonlar (' + combinations.length + ')' })
                   <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 16px">
@@ -261,7 +261,7 @@
                   <td>{{ c.text }}</td>
                   <td>
                     @if(canEdit)
-                      <form method="POST" action="{{ links.removeConversion(c.id) }}" data-turbo="false">
+                      <form method="POST" action="{{ links.removeConversion(c.id) }}">
                         {{ csrfField() }}
                         @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
                       </form>
@@ -274,7 +274,7 @@
             <p class="ax-muted" style="margin: 0 0 8px">Ürüne özel çevrim yok. Aynı türdeki birimler (kg ↔ g, lt ↔ ml) kendiliğinden çevrilir; koli, paket gibi birimler için çevrim tanımlayın.</p>
           @end
           @if(canEdit)
-            <form style="margin-top: 16px" method="POST" action="{{ links.conversions }}" data-turbo="false">
+            <form style="margin-top: 16px" method="POST" action="{{ links.conversions }}">
               {{ csrfField() }}
               @component('ui::components/field_group', { title: 'Yeni çevrim' })
                 <div class="ax-form-grid">
@@ -310,7 +310,7 @@
                   <td>{{ b.isPrimary ? 'Evet' : '' }}</td>
                   <td>
                     @if(canEdit)
-                      <form method="POST" action="{{ links.removeBarcode(b.id) }}" data-turbo="false">
+                      <form method="POST" action="{{ links.removeBarcode(b.id) }}">
                         {{ csrfField() }}
                         @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
                       </form>
@@ -323,7 +323,7 @@
             <p class="ax-muted" style="margin: 0 0 8px">Barkod yok.</p>
           @end
           @if(canEdit && variantOptions.length)
-            <form style="margin-top: 16px" method="POST" action="{{ links.barcodes }}" data-turbo="false">
+            <form style="margin-top: 16px" method="POST" action="{{ links.barcodes }}">
               {{ csrfField() }}
               @component('ui::components/field_group', { title: 'Yeni barkod' })
                 <div class="ax-form-grid">
@@ -339,7 +339,7 @@
                 </div>
               @end
             </form>
-            <form style="margin-top: 12px" method="POST" action="{{ links.internalBarcode }}" data-turbo="false">
+            <form style="margin-top: 12px" method="POST" action="{{ links.internalBarcode }}">
               {{ csrfField() }}
               @component('ui::components/field_group', { title: 'İç barkod' })
                 <div class="ax-form-grid">
@@ -376,7 +376,7 @@
                     <td style="white-space: nowrap">{{ x.dateText }}</td>
                     <td>
                       @if(canManagePrice)
-                        <form method="POST" action="{{ links.removePrice(x.id) }}" data-turbo="false">
+                        <form method="POST" action="{{ links.removePrice(x.id) }}">
                           {{ csrfField() }}
                           @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
                         </form>
@@ -389,7 +389,7 @@
               <p class="ax-muted" style="margin: 0 0 8px">Bu ürüne özel fiyat yok; kategori ya da "tüm ürünler" fiyatı varsa o kullanılır.</p>
             @end
             @if(canManagePrice && pricelistOptions.length)
-              <form style="margin-top: 16px" method="POST" action="{{ links.prices }}" data-turbo="false">
+              <form style="margin-top: 16px" method="POST" action="{{ links.prices }}">
                 {{ csrfField() }}
                 @component('ui::components/field_group', { title: 'Yeni fiyat' })
                   <div class="ax-form-grid">

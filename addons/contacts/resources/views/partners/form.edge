@@ -45,7 +45,7 @@
   @end
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="partner-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="partner-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(partner)
           <input type="hidden" name="version" value="{{ partner.version }}" />
@@ -232,7 +232,7 @@
           @end
           @if(canRisk)
             <div class="ax-form-grid">
-              <form method="POST" action="{{ links.credit }}" data-turbo="false">
+              <form method="POST" action="{{ links.credit }}">
                 {{ csrfField() }}
                 @component('ui::components/field_group', { title: 'Kredi limiti' })
                   @!component('ui::components/input', { name: 'creditLimit', label: 'Limit', value: creditValues.creditLimit, inputmode: 'decimal', placeholder: 'Tanımsız', error: cerr('creditLimit'), hint: 'Boş bırakılırsa limit kaldırılır. Kullanılan tutarı finans hesaplar.' })
@@ -242,7 +242,7 @@
                   </div>
                 @end
               </form>
-              <form method="POST" action="{{ links.risk }}" data-turbo="false">
+              <form method="POST" action="{{ links.risk }}">
                 {{ csrfField() }}
                 @component('ui::components/field_group', { title: 'Risk durumu' })
                   @!component('ui::components/select', { name: 'status', label: 'Durum', value: creditValues.status, options: riskOptions, error: cerr('status'), hint: 'Bloke cariye satış siparişi onaylanamaz.' })
@@ -296,7 +296,7 @@
             <p class="ax-muted" style="margin: 0 0 8px">İzin kaydı yok.</p>
           @end
           @if(canEdit)
-            <form method="POST" action="{{ links.consents }}" enctype="multipart/form-data" data-turbo="false" style="margin-top: 16px">
+            <form method="POST" action="{{ links.consents }}" enctype="multipart/form-data" style="margin-top: 16px">
               {{ csrfField() }}
               @let(ce = (k) => consentFailure && consentFailure.fields[k])
               <div class="ax-form-grid">
