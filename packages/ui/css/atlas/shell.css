@@ -278,8 +278,7 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  background: var(--ax-surface);
-  border-right: 1px solid var(--ax-border);
+  background: var(--ax-nav-bg);
   position: relative;
   z-index: 30;
   transition: width var(--ax-dur-normal) var(--ax-ease);
@@ -288,11 +287,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 8px 12px 4px;
 }
 .ax-side__toggle {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
@@ -303,7 +302,7 @@
   cursor: pointer;
 }
 .ax-side__toggle:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-nav-hover);
 }
 .ax-side__toggle .ti {
   font-size: 20px;
@@ -352,7 +351,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 16px 0 20px;
+  padding: 0 16px 0 22px;
   border: 0;
   background: transparent;
   color: var(--ax-fg);
@@ -360,10 +359,10 @@
   text-align: left;
 }
 .ax-modsw:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-nav-hover);
 }
 .ax-modsw[aria-expanded='true'] {
-  background: var(--ax-selected);
+  background: var(--ax-nav-pressed);
 }
 .ax-modsw:focus-visible {
   outline: 2px solid var(--ax-primary);
@@ -379,7 +378,7 @@
 .ax-modsw__chev {
   margin-left: auto;
   color: var(--ax-fg-2);
-  font-size: 16px;
+  font-size: 20px;
 }
 .ax-modfly {
   position: absolute;
@@ -417,18 +416,18 @@
   background: var(--ax-hover);
 }
 .ax-modfly__item.is-active {
-  background: var(--ax-selected);
+  background: transparent;
   font: var(--ax-body1-strong);
 }
 .ax-modfly__item.is-active::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
+  top: calc(50% - 10px);
+  width: 4px;
   border-radius: 999px;
   background: var(--ax-primary);
+  height: 20px;
 }
 .ax-modfly__name {
   min-width: 0;
@@ -470,10 +469,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   width: 100%;
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 28px;
+  padding: 4px 8px 4px 10px;
   border-radius: var(--ax-r-md);
   border: 0;
   background: none;
@@ -482,24 +481,28 @@
   text-decoration: none;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--ax-dur-faster) linear;
 }
-.ax-nav-item + .ax-nav-item {
-  margin-top: 2px;
+.ax-side :is(.ax-nav-item, .ax-nav-section, .ax-side__toggle):focus-visible {
+  outline: 2px solid var(--ax-focus-outer);
+  outline-offset: -2px;
+  box-shadow: none;
 }
 .ax-nav-item:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-nav-hover);
   color: var(--ax-fg);
 }
 .ax-nav-item:active {
-  background: var(--ax-fill-active);
+  background: var(--ax-nav-pressed);
 }
 .ax-nav-item > .ti:first-child,
 .ax-nav-item > img:first-child {
   width: 20px;
   flex: none;
-  font-size: 18px;
+  font-size: 20px;
   color: var(--ax-fg-2);
   text-align: center;
+  height: 20px;
 }
 .ax-nav-item__label {
   flex: 1;
@@ -523,32 +526,34 @@
   transform: rotate(90deg);
 }
 .ax-nav-item.is-active {
-  background: var(--ax-fill-selected);
   color: var(--ax-fg);
   font-weight: 600;
 }
 .ax-nav-item.is-active::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
+  left: -6px;
+  top: calc(50% - 10px);
+  width: 4px;
   border-radius: 999px;
   background: var(--ax-primary);
+  height: 20px;
 }
+/* Seçili öğenin simgesi dolu hâline geçer (icons.css `--ti-on`) */
 .ax-nav-item.is-active > .ti:first-child {
+  -webkit-mask-image: var(--ti-on, var(--ti));
+  mask-image: var(--ti-on, var(--ti));
   color: var(--ax-brand-fg);
 }
 .ax-nav-item--sub {
-  min-height: 32px;
-  padding-left: 40px;
+  min-height: 28px;
+  padding-left: 46px;
 }
 .ax-nav-item__pin {
   opacity: 0;
   margin-left: auto;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   border-radius: var(--ax-r-md);
@@ -569,23 +574,23 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 32px;
+  min-height: 28px;
   margin-top: 8px;
-  padding: 0 12px;
+  padding: 4px 8px 4px 10px;
   border: 0;
   border-radius: var(--ax-r-md);
   background: none;
-  font: var(--ax-body1-strong);
+  font: var(--ax-caption1-strong);
   color: var(--ax-fg);
   text-align: left;
   cursor: pointer;
 }
 .ax-nav-section:hover {
-  background: var(--ax-fill-hover);
+  background: var(--ax-nav-hover);
 }
 .ax-nav-section .ti {
   margin-left: auto;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ax-fg-3);
   transition: transform var(--ax-dur-fast) var(--ax-ease);
 }
@@ -594,22 +599,22 @@
 }
 .ax-nav-divider {
   height: 1px;
-  margin: 12px 0;
+  margin: 4px 0;
   background: var(--ax-border-strong);
 }
 .ax-nav-empty {
-  padding: 6px 10px 6px 40px;
+  padding: 4px 8px 4px 46px;
   font: var(--ax-caption1);
   color: var(--ax-fg-3);
 }
 
 /* Modül öğesi ve sağda açılan modül menüsü (D365 gezinti bölmesi) */
 .ax-nav-item--module {
-  min-height: 36px;
+  min-height: 28px;
 }
 .ax-nav-item__more {
   opacity: 0;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ax-fg-3);
 }
 .ax-nav-item--module:hover .ax-nav-item__more,
@@ -617,7 +622,7 @@
   opacity: 1;
 }
 .ax-nav-item.is-peeked {
-  background: var(--ax-fill-selected);
+  background: var(--ax-nav-pressed);
   color: var(--ax-fg);
 }
 .ax-modpane {
@@ -697,7 +702,7 @@
   background: var(--ax-fill-hover);
 }
 .ax-modpane__section .ti {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ax-fg-3);
   transition: transform var(--ax-dur-fast) var(--ax-ease);
 }
@@ -707,18 +712,27 @@
 .ax-modpane__row {
   display: flex;
   align-items: center;
-  min-height: 30px;
+  min-height: 28px;
   padding-right: 4px;
   border-radius: var(--ax-r-md);
+  position: relative;
 }
 .ax-modpane__row.is-active {
-  background: var(--ax-fill-selected);
   font-weight: 600;
+}
+.ax-modpane__row.is-active::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  width: 4px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--ax-primary);
 }
 .ax-modpane__link {
   flex: 1;
   min-width: 0;
-  padding: 5px 4px 5px 30px;
+  padding: 4px 4px 4px 32px;
   font: var(--ax-body1);
   font-weight: inherit;
   color: var(--ax-fg-2);
@@ -772,6 +786,11 @@ html.sidebar-collapsed .ax-side .ax-nav-item {
     transition: transform var(--ax-dur-normal) var(--ax-decel);
     box-shadow: var(--ax-shadow28);
     z-index: 80;
+  }
+  /* Dokunmatik: Fluent Nav'ın geniş yoğunluğu */
+  .ax-side .ax-nav-item,
+  .ax-side .ax-nav-section {
+    min-height: 40px;
   }
   .ax-side:not(.is-open) {
     box-shadow: none;
