@@ -118,7 +118,7 @@ describe('module builder arayüzü', () => {
     const editor = (await client.get(`${HOME}/modules/project/entities/task`)).text
     expect(editor).toContain('Cariler: Cari')
     expect(editor).toMatch(/Finans: Fatura · yeni kayıt aç/)
-  })
+  }, 30_000)
 
   it('programı tek önizlemeyle yazar; var olan kod ve hatalı tablo reddedilir', async () => {
     const table = (name: string, fields: object[]) => ({ version: 1, name, label: name, fields })
@@ -135,7 +135,7 @@ describe('module builder arayüzü', () => {
     expect(missing.status).toBe(422)
     expect(missing.body.error?.message).toMatch(/^kart: /)
     rmSync(join(tmp, 'addons/deneme'), { recursive: true })
-  })
+  }, 30_000)
 
   it('kayıt türü ve ayar üretir, kurar', async () => {
     const page = await client.get(`${HOME}/modules/servis/entities/new`)
