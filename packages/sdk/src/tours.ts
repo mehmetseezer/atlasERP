@@ -43,12 +43,10 @@ export interface PageTour {
   /** Sayfanın ne işe yaradığı */
   readonly text?: string
   readonly steps?: readonly TourStep[]
-  /** false: tur bu sayfada kendiliğinden başlamaz, düğmeyle açılır */
-  readonly auto?: false
 }
 
 export interface ModuleTours {
-  /** Modül ilk açıldığında gösterilen tanıtım */
+  /** Modülün başlangıç sayfasındaki turun ilk metni */
   readonly module?: string
   /** Modül içindeki route adına göre (ör. `orders.index`) */
   readonly pages: Readonly<Record<string, PageTour>>
@@ -87,14 +85,13 @@ export function readTours(value: unknown): ModuleTours {
   const pages: Record<string, PageTour> = {}
   for (const [name, page] of Object.entries(value.pages ?? {})) {
     if (!PAGE.test(name) || !isRecord(page)) throw new ValidationError(`Tanıtım turu: "${name}" sayfası okunamadı.`)
-    only(page, ['text', 'steps', 'auto'], name)
-    if (page.auto !== undefined && typeof page.auto !== 'boolean') throw new ValidationError(`${name}: "auto" yalnızca true ya da false olabilir.`)
+    only(page, ['text', 'steps'], name)
     if (page.steps !== undefined && !Array.isArray(page.steps)) throw new ValidationError(`${name}: adımlar okunamadı.`)
     const steps = ((page.steps ?? []) as unknown[]).map((step, i) => readStep(step, `${name}, ${i + 1}. adım`))
     if (steps.length > MAX_TOUR_STEPS) throw new ValidationError(`${name}: turda en çok ${MAX_TOUR_STEPS} adım olabilir.`)
     const text = page.text === undefined || page.text === '' ? undefined : sentence(page.text, `${name} tanıtımı`, 600)
-    if (text === undefined && !steps.length && page.auto !== false) continue
-    pages[name] = { ...(text ? { text } : {}), ...(steps.length ? { steps } : {}), ...(page.auto === false ? { auto: false } : {}) }
+    if (text === undefined && !steps.length) continue
+    pages[name] = { ...(text ? { text } : {}), ...(steps.length ? { steps } : {}) }
   }
   const module = value.module === undefined || value.module === '' ? undefined : sentence(value.module, 'Modül tanıtımı', 600)
   return { ...(module ? { module } : {}), pages }

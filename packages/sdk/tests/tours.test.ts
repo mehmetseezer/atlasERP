@@ -5,9 +5,9 @@ const step = { target: 'filter', title: 'Süzgeç', text: 'Burada süzersiniz.' 
 
 describe('tanıtım turu tanımı', () => {
   it('okur, boşlukları kırpar, boş sayfayı düşürür', () => {
-    expect(readTours({ module: ' Satış ', pages: { 'orders.index': { text: ' Siparişler ', steps: [step], auto: true }, 'orders.new': { text: '', steps: [] }, 'orders.show': { auto: false } } })).toEqual({
+    expect(readTours({ module: ' Satış ', pages: { 'orders.index': { text: ' Siparişler ', steps: [step] }, 'orders.new': { text: '', steps: [] } } })).toEqual({
       module: 'Satış',
-      pages: { 'orders.index': { text: 'Siparişler', steps: [step] }, 'orders.show': { auto: false } },
+      pages: { 'orders.index': { text: 'Siparişler', steps: [step] } },
     })
     expect(readTours({})).toEqual({ pages: {} })
   })

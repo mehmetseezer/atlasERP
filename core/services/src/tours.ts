@@ -2,18 +2,12 @@ import { AuthorizationError } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 
-/** Kullanıcı turların kendiliğinden başlamasını kapatınca yazılan satır */
-const OFF = 'off'
-
-export interface TourState {
-  /** Turlar kendiliğinden başlasın mı */
-  readonly auto: boolean
-  readonly seen: ReadonlySet<string>
-}
+/** `core_tour_seen` satırı: tur ana sayfada kendiliğinden gösterildi */
+const HOME = 'page:home'
 
 /**
- * Kullanıcının gördüğü tanıtım adımları (ADR-0062): `page:<route>`, `module:<modül>` ya da `part:<ortak parça>`.
- * Kullanıcıya aittir, şirkete bağlı değildir; başka bilgisayarda oturum açınca turlar baştan başlamaz.
+ * Tanıtım turu kullanıcıya ana sayfada bir kez kendiliğinden gösterilir (ADR-0062). Kayıt kullanıcıya aittir, şirkete bağlı
+ * değildir; başka bilgisayarda oturum açınca tur yeniden başlamaz.
  */
 export class TourService {
   readonly #o: { tx: TransactionManager; context: ExecutionContext }
@@ -22,33 +16,16 @@ export class TourService {
     this.#o = options
   }
 
-  /** Sorulan sayfa ve modülün durumu, görülmüş bütün ortak parçalarla */
-  async state(items: readonly string[]): Promise<TourState> {
-    const asked = [...items, OFF]
-    const rows = await this.#o.tx
-      .connectionForRead()
-      .all<{ item: string }>(`SELECT item FROM core_tour_seen WHERE user_id = ? AND (item LIKE 'part:%' OR item IN (${asked.map(() => '?').join(', ')}))`, [this.#user(), ...asked])
-    const seen = new Set(rows.map((r) => r.item))
-    return { auto: !seen.delete(OFF), seen }
+  async introduced(): Promise<boolean> {
+    const row = await this.#o.tx.connectionForRead().get('SELECT 1 FROM core_tour_seen WHERE user_id = ? AND item = ?', [this.#user(), HOME])
+    return row !== undefined
   }
 
-  async markSeen(items: readonly string[]): Promise<void> {
-    if (items.length) await this.#write(items)
-  }
-
-  async setAuto(on: boolean): Promise<void> {
-    if (!on) return this.#write([OFF])
-    const user = this.#user()
-    await this.#o.tx.transaction(async (uow) => {
-      await uow.connection.run('DELETE FROM core_tour_seen WHERE user_id = ? AND item = ?', [user, OFF])
-    })
-  }
-
-  async #write(items: readonly string[]): Promise<void> {
+  async markIntroduced(): Promise<void> {
     const user = this.#user()
     const now = this.#o.context.now().toISOString()
     await this.#o.tx.transaction(async (uow) => {
-      for (const item of new Set(items)) await uow.connection.run('INSERT INTO core_tour_seen (user_id, item, seen_at) VALUES (?, ?, ?) ON CONFLICT (user_id, item) DO NOTHING', [user, item, now])
+      await uow.connection.run('INSERT INTO core_tour_seen (user_id, item, seen_at) VALUES (?, ?, ?) ON CONFLICT (user_id, item) DO NOTHING', [user, HOME, now])
     })
   }
 

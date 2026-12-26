@@ -4,6 +4,11 @@
       "text": "Atlas’a hoş geldiniz. Bu sayfa güne başladığınız yerdir: yetkiniz olan modüllerin sayıları, listeleri ve kısayolları burada toplanır.",
       "steps": [
         {
+          "target": "help",
+          "title": "Her sayfanın tanıtımı burada",
+          "text": "Bu tur bir daha kendiliğinden açılmaz. Bir sayfada neyin ne işe yaradığını görmek istediğinizde soru işaretine basın; o sayfa size böyle adım adım anlatılır. Telefonda aynı seçenek kullanıcı menüsündeki “Bu sayfayı tanıt” satırıdır."
+        },
+        {
           "target": "text:Kişiselleştir",
           "title": "Sayfayı kendinize göre kurun",
           "text": "Görmek istediğiniz kutuları ekler, çıkarır ve sürükleyerek sıralarsınız. Düzen yalnızca sizin sayfanızı değiştirir."
@@ -17,8 +22,7 @@
       "text": "Hangi gelişmede nasıl haber alacağınızı seçersiniz."
     },
     "account.password": {
-      "text": "Kendi parolanızı değiştirirsiniz.",
-      "auto": false
+      "text": "Kendi parolanızı değiştirirsiniz."
     },
     "account.api-tokens": {
       "text": "Başka programların sizin adınıza Atlas’a bağlanması için anahtar üretirsiniz. Anahtar bir kez gösterilir; kaybolursa yenisini açın."

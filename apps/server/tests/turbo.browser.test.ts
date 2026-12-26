@@ -86,7 +86,7 @@ describe.skipIf(!browser)('Turbo · tarayıcı', () => {
     await page.waitForSelector('#app-sidebar')
     // Tanıtım turu ekranı kaplar; kendi testi tours.browser.test.ts içindedir.
     const _csrf = (await page.locator('meta[name="csrf-token"]').getAttribute('content'))!
-    const response = await page.request.post('/tours/auto', { form: { _csrf, on: '0' } })
+    const response = await page.request.post('/tours/seen', { form: { _csrf } })
     expect(response.status()).toBe(204)
     return page
   }

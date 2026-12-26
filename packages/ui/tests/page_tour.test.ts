@@ -1,61 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import { TOUR_PARTS } from '@atlas/sdk'
 // @ts-expect-error -- tarayıcı modülü, tip dosyası yok
-import { AUTO_LIMIT, PARTS, placeCard, tourSteps } from '../js/lib/tour_steps.js'
+import { PARTS, placeCard, tourSteps } from '../js/lib/tour_steps.js'
 // @ts-expect-error -- tarayıcı modülü, tip dosyası yok
 import { editorPages, writeTours } from '../js/components/tour_editor.js'
 
 interface Step {
   target: string
   title: string
-  item: string
 }
 const page = {
   page: 'sales.orders.index',
   title: 'Satış siparişleri',
   text: 'Müşteri siparişleri.',
-  introduce: true,
   steps: [{ target: 'new', title: 'Sipariş açın', text: 'Buradan.' }],
-  module: { id: 'sales', name: 'Satış', text: 'Satış modülü.' },
-  root: false,
-  seen: [] as string[],
+  module: null,
 }
 const on = (...targets: string[]) => (target: string) => (targets.includes(target) ? {} : null)
-const steps = (data: object, options: object) => tourSteps({ ...page, ...data }, options) as Step[]
+const titles = (data: object, ...targets: string[]) => (tourSteps({ ...page, ...data }, { find: on(...targets) }) as Step[]).map((s) => s.title)
 
 describe('tur adımları', () => {
   it('ortak parçalar sdk ile aynıdır', () => {
     expect(Object.keys(PARTS).sort()).toEqual(Object.keys(TOUR_PARTS).sort())
   })
 
-  it('ilk açılış: modül, sayfa, modülün adımı, sonra ekrandaki ortak parçalar', () => {
-    const found = steps({}, { manual: false, find: on('new', 'filter', 'menu') })
-    expect(found.map((s) => [s.title, s.item])).toEqual([
-      ['Satış', 'module:sales'],
-      ['Satış siparişleri', 'page:sales.orders.index'],
-      ['Sipariş açın', 'page:sales.orders.index'],
-      ['Hızlı süzgeç', 'part:filter'],
-      ['Menü', 'part:menu'],
-    ])
+  it('sayfa, modülün adımı, sonra ekrandaki ortak parçalar; ekranda olmayan anlatılmaz', () => {
+    expect(titles({}, 'new', 'filter')).toEqual(['Satış siparişleri', 'Sipariş açın', 'Hızlı süzgeç'])
+    expect(titles({}, 'filter')).toEqual(['Satış siparişleri', 'Hızlı süzgeç'])
+    expect(titles({ title: '', steps: [] })).toEqual(['Bu sayfa'])
   })
 
-  it('görülen parça başka sayfada yeniden anlatılmaz; açılmış sayfada tur kendiliğinden başlamaz', () => {
-    const find = on('filter', 'views')
-    expect(steps({ steps: [], seen: ['module:sales', 'part:filter'] }, { manual: false, find }).map((s) => s.item)).toEqual(['page:sales.orders.index', 'part:views'])
-    expect(steps({ seen: ['page:sales.orders.index'] }, { manual: false, find })).toEqual([])
-  })
-
-  it('düğmeyle açılınca sayfanın hepsi anlatılır; uygulama çerçevesi yalnızca ana sayfada', () => {
-    const find = on('filter', 'menu')
-    const seen = ['module:sales', 'page:sales.orders.index', 'part:filter', 'part:menu']
-    expect(steps({ steps: [], seen }, { manual: true, find }).map((s) => s.item)).toEqual(['page:sales.orders.index', 'part:filter'])
-    expect(steps({ steps: [], seen, root: true }, { manual: true, find })[0]!.item).toBe('module:sales')
-    expect(steps({ page: 'home', module: null, steps: [], seen }, { manual: true, find }).map((s) => s.item)).toEqual(['page:home', 'part:filter', 'part:menu'])
-  })
-
-  it('metni olmayan form sayfasında yalnızca yeni parçalar; kendiliğinden tur kısa kalır', () => {
-    expect(steps({ introduce: false, module: null, steps: [] }, { manual: false, find: on('save') }).map((s) => s.item)).toEqual(['part:save'])
-    expect(steps({}, { manual: false, find: () => ({}) })).toHaveLength(AUTO_LIMIT)
+  it('modül tanıtımı verildiyse ilk adımdır; uygulama çerçevesi yalnızca ana sayfada anlatılır', () => {
+    expect(titles({ module: { name: 'Satış', text: 'Satış modülü.' }, steps: [] }, 'menu')).toEqual(['Satış', 'Satış siparişleri'])
+    expect(titles({ page: 'home', title: 'Ana sayfa', steps: [] }, 'filter', 'menu')).toEqual(['Ana sayfa', 'Hızlı süzgeç', 'Menü'])
   })
 })
 
@@ -79,7 +56,7 @@ describe('tur düzenleyicisi', () => {
       module: 'Servis işleri.',
       pages: {
         'tickets.index': { text: 'Talepler.', steps: [{ target: 'text:Onayla', title: 'Onay', text: 'Onaylar.' }, { target: 'field:subject', title: 'Konu', text: 'Kısa yazın.' }] },
-        'eski.index': { auto: false },
+        'eski.index': { text: 'Eski sayfa.' },
       },
     }
     const pages = editorPages([{ name: 'tickets.index', label: 'Talepler', href: '/servis/tickets' }, { name: 'tickets.new', label: 'Yeni', href: null }], tours)

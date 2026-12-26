@@ -14,7 +14,7 @@
       </div>
     @end
     @component('ui::components/accordion', { title: 'Modülün tanıtımı', open: true })
-      @!component('ui::components/textarea', { id: 't-module', label: 'Modülü ilk kez açana gösterilir', rows: 2, hint: 'Modülün ne işe yaradığını bir iki cümleyle anlatın.', attributes: { 'x-model': 'intro', maxlength: 600 } })
+      @!component('ui::components/textarea', { id: 't-module', label: 'Modülün başlangıç sayfasında gösterilir', rows: 2, hint: 'Modülün ne işe yaradığını bir iki cümleyle anlatın.', attributes: { 'x-model': 'intro', maxlength: 600 } })
     @end
     @component('ui::components/accordion', { title: 'Sayfalar', open: true })
       @if(design.pages.length)
@@ -36,10 +36,6 @@
                   <a x-show="page.href" :href="page.href + '#tour'" target="_blank" rel="noopener">Kayıtlı turu izle</a>
                 </div>
                 @!component('ui::components/textarea', { id: 't-text', label: 'Bu sayfa ne işe yarar?', rows: 3, hint: 'Boş bırakırsanız sayfa genel bir cümleyle tanıtılır.', attributes: { 'x-model': 'page.text', maxlength: 600 } })
-                <label class="ax-check">
-                  <input type="checkbox" x-model="page.auto" />
-                  <span class="ax-check__text"><span>Sayfa ilk açıldığında tur kendiliğinden başlasın</span></span>
-                </label>
                 <template x-for="(s, i) in page.steps" :key="s.key">
                   <div class="ax-builder__card" data-testid="tour-step">
                     <div class="ax-builder__row">

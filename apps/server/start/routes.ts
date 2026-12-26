@@ -21,7 +21,7 @@
  * Oturum isteyen platform uçları (modül dışı):
  *   /home/*                                    ana sayfayı düzenleme (http/home_routes.ts)
  *   /notifications/*, /account/notifications   bildirim kutusu ve tercihleri
- *   /tours/seen, /tours/auto                   tanıtım turu: görülen adımlar ve tercih (http/tours.ts)
+ *   /tours/seen                                tanıtım turu: ana sayfada bir kez gösterildi (http/tours.ts)
  *   /__transmit/events|subscribe|unsubscribe   canlı iletim (PDF 14.5; http/realtime.ts)
  *   /system/backups                            yedekleme ayarları (base.backup.manage; http/backup_routes.ts)
  *   /account/password                          parola değiştirme (ADR-0057)
