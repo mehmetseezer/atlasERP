@@ -46,10 +46,6 @@
   --ax-selected: #ebf3fc;
   /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
   --ax-fill-selected: #ebebeb;
-  /* Fluent Nav: colorNeutralBackground4 ailesi */
-  --ax-nav-bg: #f0f0f0;
-  --ax-nav-hover: #fafafa;
-  --ax-nav-pressed: #f5f5f5;
   --ax-fill-hover: #f5f5f5;
   --ax-fill-active: #e0e0e0;
   --ax-border: #e0e0e0;
@@ -138,7 +134,7 @@
 
   /* Ölçüler */
   --ax-header-h: 48px;
-  --ax-side-w: 260px;
+  --ax-side-w: 264px;
   --ax-side-w-collapsed: 56px;
   --ax-control-h: 32px;
   --ax-control-h-sm: 24px;
@@ -170,9 +166,6 @@
   --ax-pressed: #1f1f1f;
   --ax-selected: #082338;
   --ax-fill-selected: #333333;
-  --ax-nav-bg: #0a0a0a;
-  --ax-nav-hover: #1f1f1f;
-  --ax-nav-pressed: #000000;
   --ax-fill-hover: #383838;
   --ax-fill-active: #2e2e2e;
   --ax-border: #525252;
