@@ -17,7 +17,7 @@
               </td>
               <td>
                 @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('l.source', 'Gösterilecek alan', { ':id': 'l.key + "-source"' }) })
-                  <template x-for="name in readable(l.field)" :key="name"><option :value="name" x-text="name" :selected="name === l.source"></option></template>
+                  <template x-for="name in readable(l.field)" :key="name"><option :value="name" x-text="readableLabel(l.field, name)" :selected="name === l.source"></option></template>
                 @end
               </td>
               <td>
@@ -45,7 +45,7 @@
           <div class="ax-builder__row">
             <div style="width: 320px">
               @component('ui::components/select', { size: 'sm', placeholder: 'Olay', attributes: cell('l.event', 'Olay', { ':id': 'l.key + "-event"', 'x-on:change': 'eventChanged(l)' }) })
-                <template x-for="e in contracts.events" :key="e.name"><option :value="e.name" x-text="e.name" :selected="e.name === l.event"></option></template>
+                <template x-for="e in contracts.events" :key="e.name"><option :value="e.name" x-text="contractLabel(e)" :title="e.name" :selected="e.name === l.event"></option></template>
               @end
             </div>
             <div style="width: 200px">

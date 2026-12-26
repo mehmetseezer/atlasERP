@@ -59,5 +59,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0055](0055-tam-yedek.md) | Zamanlanmış tam yedek | Öneri |
 | [0056](0056-web-surecini-bekletmeyen-isler.md) | Web sürecini bekletmeyen sorgu ve arka plan işleri | Öneri |
 | [0057](0057-kullanicinin-kendi-parolasi.md) | Kullanıcının kendi parolası | Öneri |
+| [0058](0058-alanlar-arasi-kurallar.md) | Alanlar arası kurallar tanımda | Öneri |
+| [0059](0059-hazir-programlar.md) | Hazır programlar ve tek adımda program üretme | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

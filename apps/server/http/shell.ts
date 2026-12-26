@@ -18,25 +18,35 @@ export interface ShellMenu {
   children: ShellMenu[]
 }
 
-/** Module builder (http/builder_routes.ts): menüde yalnızca ATLAS_MODULE_BUILDER açıkken görünür. */
+/** Modül Oluşturucu (http/builder_routes.ts): menüde yalnızca ATLAS_MODULE_BUILDER açıkken görünür. */
 export const BUILDER_PERMISSION = 'base.settings.manage'
+const BUILDER = '/_dev/builder'
+const builderPage = (id: string, name: string, icon: string, path: string, sequence: number): ShellMenu => ({
+  id: `dev.builder.${id}`,
+  name,
+  icon: `ti ti-${icon}`,
+  route: `${BUILDER}${path}`,
+  sequence,
+  module: 'dev',
+  children: [],
+})
 export const BUILDER_MENU: ShellMenu = {
   id: 'dev.builder',
-  name: 'Module builder',
-  icon: '/_dev/builder/icons/knot-slate.svg',
-  route: '/_dev/builder',
+  name: 'Modül Oluşturucu',
+  icon: `${BUILDER}/icons/knot-slate.svg`,
+  route: BUILDER,
   sequence: 9999,
   module: 'dev',
   children: [
-    {
-      id: 'dev.builder.modules',
-      name: 'Modüller',
-      icon: 'ti ti-puzzle',
-      route: '/_dev/builder',
-      sequence: 1,
-      module: 'dev',
-      children: [],
-    },
+    builderPage('home', 'Başlangıç', 'home', '', 1),
+    builderPage('programs', 'Hazır programlar', 'apps', '/programs', 2),
+    builderPage('modules', 'Modüller', 'puzzle', '/modules', 3),
+    builderPage('entities', 'Kayıt türleri', 'table', '/entities', 4),
+    builderPage('flows', 'Süreçler', 'timeline', '/flows', 5),
+    builderPage('pages', 'Sayfalar', 'layout-dashboard', '/pages', 6),
+    builderPage('map', 'İlişki haritası', 'sitemap', '/map', 7),
+    builderPage('check', 'Denetim', 'shield-check', '/check', 8),
+    builderPage('guide', 'Rehber', 'book', '/guide', 9),
   ],
 }
 

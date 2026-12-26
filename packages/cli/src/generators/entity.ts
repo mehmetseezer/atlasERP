@@ -22,6 +22,7 @@ import {
   type EntityDefinition,
   type Seed,
 } from '../definition.ts'
+import { NO_RULES, resolveRules, rulesInput } from '../rules.ts'
 import { designInput, NO_DESIGN, resolveDesign, type DesignInput } from '../design.ts'
 import { addedFields, alterColumns, checkMachineChange, sealedLater, type Backfill } from '../evolve.ts'
 import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type OwnEntity, type Publish, WRITE_MESSAGE } from '../features.ts'
@@ -229,6 +230,7 @@ function describe(o: Target): Entity {
     output: NO_OUTPUT,
     features: NO_FEATURES,
     design: NO_DESIGN,
+    rules: NO_RULES,
   })
   const pluralLabel = d.pluralLabel?.trim() || label
   const menu = d.menu?.trim()
@@ -275,6 +277,7 @@ function describe(o: Target): Entity {
     output: resolveOutput(d, { label, fields, machine, lines, measures }),
     features,
     design,
+    rules: resolveRules(d, { fields, machine, ownership: d.ownership, unique: d.unique }),
   }
   const L = c.lines?.entity
   const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
@@ -321,6 +324,7 @@ function describe(o: Target): Entity {
         ...outputInput(c.output),
         ...featuresInput(d),
         ...designInput(d),
+        ...rulesInput(d),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],

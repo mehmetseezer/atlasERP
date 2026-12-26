@@ -1,0 +1,47 @@
+{{-- Modül Oluşturucu · rehber --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Rehber', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Rehber' }] })
+  <div class="ax-builder__guide">
+    <section>
+      <h2>İlk programınız</h2>
+      <ol>
+        <li><a href="{{ links.programs }}">Hazır programlardan</a> birini seçin ya da boş programla başlayın.</li>
+        <li>Adını yazın, tablolarını ve alanlarını düzenleyin.</li>
+        <li>"Önizle ve oluştur" değişecek dosyaları gösterir. Onaylayınca yazılır.</li>
+        <li>Açılan modül sayfasında "Kur ve etkinleştir" düğmesine basın.</li>
+        <li>Sunucuyu yeniden başlatın: Ctrl+C, sonra <code>npm run dev</code>. Programınız menüdedir.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Kavramlar</h2>
+      <dl>
+        <dt>Modül</dt><dd>Menüde ayrı bir başlığı olan program: kendi tabloları, ekranları ve izinleri vardır.</dd>
+        <dt>Kayıt türü</dt><dd>Bir tablo ve ekranları: liste, kayıt formu, arama, silme ve izinler birlikte üretilir.</dd>
+        <dt>Kayıt bağlantısı</dt><dd>Bir kaydın başka kayda ait olması: randevunun danışanı, faturanın carisi.</dd>
+        <dt>Satırlar</dt><dd>Bir belgenin kalemleri: ürün, miktar, fiyat. Tutar ve toplamlar kendiliğinden hesaplanır.</dd>
+        <dt>Süreç</dt><dd>Kaydın geçtiği aşamalar ve onu ilerleten düğmeler. Düğme onaya gidebilir, bilgi sorabilir, alan doldurabilir, başka modülde kayıt açabilir.</dd>
+        <dt>Kontrol</dt><dd>Kaydederken denetlenen kural: "Bitiş tarihi, başlangıç tarihinden önce olamaz".</dd>
+        <dt>Sayfa</dt><dd>Sayı, grafik, tablo ve metinlerden sürükleyerek kurulan pano ya da rapor.</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>Alanları yazıyla anlatmak</h2>
+      <table class="ax-grid__table">
+        <thead><tr><th scope="col">Yazdığınız</th><th scope="col">Oluşan alan</th></tr></thead>
+        <tbody>
+          @each(r in [['Ad *', 'Zorunlu metin'], ['Telefon', 'Telefon biçiminde metin'], ['Vade tarihi', 'Tarih'], ['Tutar', 'Para tutarı'], ['Tür: Bireysel, Kurumsal', 'Seçim listesi'], ['Kapora: tutar', 'Türü sizin söylediğiniz alan'], ['Müşteri', 'Müşteri tablonuz varsa ona bağlantı'], ['Sorumlu: kullanıcı', 'Program kullanıcısına bağlantı']])
+            <tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td></tr>
+          @end
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Daha fazlası gerektiğinde</h2>
+      <p>Kayıt türü düzenleyicisinde ad, alanlar ve süreç açık gelir; çoğu program bunlarla biter. Kontroller, raporlar, bildirimler, bağlı modüller ve hazır kayıtlar aynı ekranda kapalı bölümlerdedir, gerektiğinde açılır. Kod adları kendiliğinden oluşur, isterseniz değiştirirsiniz. "Tanım metni" tasarımın tamamını metin (JSON) olarak gösterir; oradan da düzenlenir, kopyalanır ve indirilir.</p>
+    </section>
+    <section>
+      <h2>Sınırlar</h2>
+      <p>Oluşturucu kaynak kod yazar ve yalnızca geliştirme ortamında çalışır. Kayıtlı alan silinmez, türü değişmez. Başka modülün tablosuna doğrudan yazılamaz; yalnızca o modülün açtığı komut ve bilgiler kullanılır. Bunların ötesindeki iş kuralları üretilen koda elle eklenir ve sonraki üretimlerde korunur.</p>
+    </section>
+  </div>
+@end

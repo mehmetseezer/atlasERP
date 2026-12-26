@@ -449,6 +449,7 @@ export function resolveAccess(input: AccessInput, t: AccessTarget): Access {
     if (l.transition) {
       const step = steps.find((s) => s.id === l.transition)
       if (!step) throw new FieldSpecError(`${at}: "${l.transition}" düğmesi yok`)
+      if (step.when?.length) throw new FieldSpecError(`${at}: koşullu "${step.id}" düğmesi olayla çalıştırılamaz`)
       if (step.approval) throw new FieldSpecError(`${at}: onaya giden "${step.id}" düğmesi olayla çalıştırılamaz`)
     }
     return {

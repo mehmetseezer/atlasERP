@@ -1,20 +1,21 @@
-{{-- Module builder · modül listesi (yalnızca geliştirme; http/builder_routes.ts) --}}
+{{-- Modül Oluşturucu · modül listesi (yalnızca geliştirme; http/builder_routes.ts) --}}
 @let(stateLabels = { READY: { text: 'Çalışıyor', variant: 'success' }, FAILED: { text: 'Hata verdi', variant: 'danger' }, NEW: { text: 'Kurulu değil', variant: 'neutral' }, VALIDATED: { text: 'Kurulu değil', variant: 'neutral' }, changed: { text: 'Yeniden başlatma bekliyor', variant: 'warning' } })
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
-    tabs: [{ label: 'Module builder', active: true }],
-    groups: [{ caption: 'Üret', items: [{ text: 'Yeni modül', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }]
+    backUrl: links.home,
+    tabs: [{ label: 'Modüller', active: true }],
+    groups: [{ caption: 'Üret', items: [{ text: 'Yeni program', icon: 'ti ti-rocket', variant: 'primary', href: links.programs }, { text: 'Boş modül', icon: 'ti ti-plus', href: links.create }] }]
   })
-  @!component('ui::components/page_header', { title: 'Module builder', breadcrumbs: [{ label: 'Geliştirme' }, { label: 'Module builder' }], meta: [{ text: modules.length + ' modül' }] })
+  @!component('ui::components/page_header', { title: 'Modüller', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Modüller' }], meta: [{ text: modules.length + ' modül' }] })
   @component('ui::components/data_table', {})
     @slot('header')
       <th scope="col">Modül</th>
       <th scope="col">Kod</th>
       <th scope="col">Sürüm</th>
       <th scope="col" class="ax-num">Tablo</th>
-      <th scope="col" class="ax-num">Builder kaydı</th>
+      <th scope="col" class="ax-num">Kayıt türü</th>
       <th scope="col">Çalışma</th>
-      <th scope="col">Builder</th>
+      <th scope="col">Oluşturucu</th>
     @end
     @each(m in modules)
       <tr>

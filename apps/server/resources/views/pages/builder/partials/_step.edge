@@ -26,72 +26,6 @@
     </div>
   </template>
 </div>
-<div class="ax-builder__detail">
-  <label class="ax-check" title="Komut düğmeyle aynı işlemde çalışır: hata verirse durum da değişmez.">
-    <input type="checkbox" x-model="t.call.on" data-testid="step-call" />
-    <span class="ax-check__text"><span>Başka modülde iş yapar</span></span>
-  </label>
-  <template x-if="t.call.on">
-    <div style="flex: 1; min-width: 320px">
-      <div style="width: 360px">
-        @component('ui::components/select', { size: 'sm', placeholder: 'Çalışacak komut', attributes: cell('t.call.command', 'Çalışacak komut', { ':id': 't.key + "-command"', 'x-on:change': 'commandChanged(t)' }) })
-          <template x-for="c in contracts.commands" :key="c.name">
-            <option :value="c.name" x-text="contractLabel(c)" :disabled="Boolean(c.blocked)" :title="c.blocked || ''" :selected="c.name === t.call.command"></option>
-          </template>
-        @end
-      </div>
-    </div>
-  </template>
-</div>
-<template x-if="t.call.on && contract('commands', t.call.command)">
-  <div class="ax-builder__map" data-testid="step-inputs">
-    <template x-for="leaf in mappedInputs(t)" :key="leaf.path">
-      <div class="ax-builder__pair">
-        <span class="ax-mono" x-text="leafLabel(leaf)"></span>
-        @each(m in [{ value: 't.call.values[leaf.path]', sources: 'callSources(leaf)', options: 'leafOptions(leaf)', id: 't.key + leaf.path' }])
-          @include('pages/builder/partials/_value')
-        @end
-        <span class="ax-muted" style="grid-column: 2; order: 1" x-show="leaf.path.endsWith('[]') && t.call.values[leaf.path].source === 'const'" x-text="'Virgülle ayrılır' + (leaf.values ? ': ' + leaf.values.join(', ') : '')"></span>
-        @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'removeInput(t, leaf.path)', 'x-show': '!leaf.required', 'aria-label': 'Girdiyi kaldır', 'title': 'Girdiyi kaldır' } })
-      </div>
-    </template>
-    <p class="ax-muted" x-show="sendsEmptyLines(t)">Bu kayıtta satır yok; açılan belgenin satırları boş gelir ve orada doldurulur.</p>
-    <div class="ax-builder__pair" x-show="freeInputs(t).length">
-      <span class="ax-muted">İsteğe bağlı girdi</span>
-      <div>
-        @component('ui::components/select', { size: 'sm', placeholder: 'Ekle…', attributes: { 'aria-label': 'İsteğe bağlı girdi ekle', ':id': 't.key + "-add"', 'x-on:change': 'addInput(t, $event.target.value); $event.target.value = ""' } })
-          <template x-for="leaf in freeInputs(t)" :key="leaf.path">
-            <option :value="leaf.path" x-text="leaf.path"></option>
-          </template>
-        @end
-      </div>
-    </div>
-    <div class="ax-builder__pair" x-show="contract('commands', t.call.command).returnsId">
-      <span class="ax-muted">Oluşan kaydı sakla</span>
-      <div>
-        @component('ui::components/select', { size: 'sm', placeholder: 'Saklanmaz', attributes: cell('t.call.result', 'Oluşan kaydın yazılacağı alan', { ':id': 't.key + "-result"' }) })
-          <template x-for="f in resultFields()" :key="f.key">
-            <option :value="f.key" x-text="f.label || f.name" :selected="f.key === t.call.result"></option>
-          </template>
-        @end
-        <label class="ax-check" x-show="t.call.result" title="Örnek: carisi zaten seçilmiş aday için yeni cari açılmaz."><input type="checkbox" x-model="t.call.once" /><span class="ax-check__text"><span>Alan doluysa yeni kayıt açma</span></span></label>
-      </div>
-    </div>
-  </div>
-</template>
-<div class="ax-builder__detail" x-show="requirable.length" role="group" aria-label="Dolu olması gereken alanlar">
-  <label class="ax-check" title="Seçilen alanlar boşsa düğme çalışmaz ve hangilerinin eksik olduğunu söyler.">
-    <input type="checkbox" x-model="t.requiring" data-testid="step-requires" />
-    <span class="ax-check__text"><span>Önce dolması gereken alan var</span></span>
-  </label>
-  <template x-if="t.requiring">
-    <div class="ax-builder__detail" style="padding: 0; flex-basis: 100%">
-      <template x-for="f in requirable" :key="f.key">
-        <label class="ax-check"><input type="checkbox" :value="f.key" x-model="t.requires" /><span class="ax-check__text"><span x-text="f.label || f.name"></span></span></label>
-      </template>
-    </div>
-  </template>
-</div>
 <div class="ax-builder__detail" role="group" aria-label="Düğmenin sorduğu bilgiler" data-testid="step-asks">
   <span class="ax-muted" title="Düğmeye basınca iletişim kutusu açılır; yazılanlar durumla birlikte kaydedilir.">Basınca sorar</span>
   <template x-for="(a, j) in t.asks" :key="a.field">
@@ -107,3 +41,110 @@
     @end
   </div>
 </div>
+<div class="ax-builder__detail" role="group" aria-label="Düğmenin doldurduğu alanlar" data-testid="step-fills">
+  <span class="ax-muted" title="Düğmeye basınca alan kendiliğinden yazılır: teslim tarihi bugün, onaylayan düğmeye basan kişi.">Basınca doldurur</span>
+  <template x-for="(s, j) in t.fills" :key="s.key">
+    <div class="ax-builder__row">
+      <span x-text="(ruleField(s)?.label || ruleField(s)?.name) + ' ='"></span>
+      <div style="width: 170px">
+        @component('ui::components/select', { size: 'sm', attributes: cell('s.source', 'Yazılacak değer', { ':id': 's.key + "-source"' }) })
+          <template x-for="x in fillSources(ruleField(s))" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === s.source"></option></template>
+        @end
+      </div>
+      <template x-if="s.source === 'const'">
+        <div style="width: 150px">
+          @each(v in [{ field: 'ruleField(s)', model: 's.text', id: 's.key + "-text"' }])
+            @include('pages/builder/partials/_constant')
+          @end
+        </div>
+      </template>
+      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 't.fills.splice(j, 1)', 'aria-label': 'Doldurmayı kaldır', 'title': 'Doldurmayı kaldır' } })
+    </div>
+  </template>
+  <div style="width: 180px" x-show="fillable(t).length">
+    @component('ui::components/select', { size: 'sm', placeholder: 'Alan ekle…', attributes: { 'aria-label': 'Doldurulacak alan ekle', ':id': 't.key + "-fill"', 'x-on:change': 'addFill(t, $event.target.value); $event.target.value = ""' } })
+      <template x-for="f in fillable(t)" :key="f.key"><option :value="f.key" x-text="f.label || f.name"></option></template>
+    @end
+  </div>
+</div>
+<div class="ax-builder__detail" role="group" aria-label="Düğmenin koşulları" data-testid="step-when">
+  <span class="ax-muted" title="Koşul sağlanmıyorsa düğme çalışmaz ve nedenini söyler.">Şu koşulla çalışır</span>
+  <div style="display: grid; gap: 6px; flex-basis: 100%" x-show="t.when.length">
+    <template x-for="(r, j) in t.when" :key="r.key">
+      <div class="ax-builder__row">
+        @include('pages/builder/partials/_condition')
+        @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 't.when.splice(j, 1)', 'aria-label': 'Koşulu kaldır', 'title': 'Koşulu kaldır' } })
+      </div>
+    </template>
+  </div>
+  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Koşul ekle', attributes: { '@click': 't.when.push(ruleFrom())' } })
+</div>
+<details class="ax-builder__more" x-init="$el.open = t.call.on || t.requiring">
+  <summary>Başka modülde iş, dolması gereken alanlar</summary>
+  <div class="ax-builder__detail">
+    <label class="ax-check" title="Komut düğmeyle aynı işlemde çalışır: hata verirse durum da değişmez.">
+      <input type="checkbox" x-model="t.call.on" data-testid="step-call" />
+      <span class="ax-check__text"><span>Başka modülde iş yapar</span></span>
+    </label>
+    <template x-if="t.call.on">
+      <div style="flex: 1; min-width: 320px">
+        <div style="width: 360px">
+          @component('ui::components/select', { size: 'sm', placeholder: 'Çalışacak komut', attributes: cell('t.call.command', 'Çalışacak komut', { ':id': 't.key + "-command"', 'x-on:change': 'commandChanged(t)' }) })
+            <template x-for="c in contracts.commands" :key="c.name">
+              <option :value="c.name" x-text="contractLabel(c)" :disabled="Boolean(c.blocked)" :title="c.blocked || c.name" :selected="c.name === t.call.command"></option>
+            </template>
+          @end
+        </div>
+      </div>
+    </template>
+  </div>
+  <template x-if="t.call.on && contract('commands', t.call.command)">
+    <div class="ax-builder__map" data-testid="step-inputs">
+      <template x-for="leaf in mappedInputs(t)" :key="leaf.path">
+        <div class="ax-builder__pair">
+          <span class="ax-mono" x-text="leafLabel(leaf)"></span>
+          @each(m in [{ value: 't.call.values[leaf.path]', sources: 'callSources(leaf)', options: 'leafOptions(leaf)', id: 't.key + leaf.path' }])
+            @include('pages/builder/partials/_value')
+          @end
+          <span class="ax-muted" style="grid-column: 2; order: 1" x-show="leaf.path.endsWith('[]') && t.call.values[leaf.path].source === 'const'" x-text="'Virgülle ayrılır' + (leaf.values ? ': ' + leaf.values.join(', ') : '')"></span>
+          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-x', attributes: { '@click': 'removeInput(t, leaf.path)', 'x-show': '!leaf.required', 'aria-label': 'Girdiyi kaldır', 'title': 'Girdiyi kaldır' } })
+        </div>
+      </template>
+      <p class="ax-muted" x-show="sendsEmptyLines(t)">Bu kayıtta satır yok; açılan belgenin satırları boş gelir ve orada doldurulur.</p>
+      <div class="ax-builder__pair" x-show="freeInputs(t).length">
+        <span class="ax-muted">İsteğe bağlı girdi</span>
+        <div>
+          @component('ui::components/select', { size: 'sm', placeholder: 'Ekle…', attributes: { 'aria-label': 'İsteğe bağlı girdi ekle', ':id': 't.key + "-add"', 'x-on:change': 'addInput(t, $event.target.value); $event.target.value = ""' } })
+            <template x-for="leaf in freeInputs(t)" :key="leaf.path">
+              <option :value="leaf.path" x-text="leaf.path"></option>
+            </template>
+          @end
+        </div>
+      </div>
+      <div class="ax-builder__pair" x-show="contract('commands', t.call.command).returnsId">
+        <span class="ax-muted">Oluşan kaydı sakla</span>
+        <div>
+          @component('ui::components/select', { size: 'sm', placeholder: 'Saklanmaz', attributes: cell('t.call.result', 'Oluşan kaydın yazılacağı alan', { ':id': 't.key + "-result"' }) })
+            <template x-for="f in resultFields()" :key="f.key">
+              <option :value="f.key" x-text="f.label || f.name" :selected="f.key === t.call.result"></option>
+            </template>
+          @end
+          <label class="ax-check" x-show="t.call.result" title="Örnek: carisi zaten seçilmiş aday için yeni cari açılmaz."><input type="checkbox" x-model="t.call.once" /><span class="ax-check__text"><span>Alan doluysa yeni kayıt açma</span></span></label>
+        </div>
+      </div>
+    </div>
+  </template>
+  <div class="ax-builder__detail" x-show="requirable.length" role="group" aria-label="Dolu olması gereken alanlar">
+    <label class="ax-check" title="Seçilen alanlar boşsa düğme çalışmaz ve hangilerinin eksik olduğunu söyler.">
+      <input type="checkbox" x-model="t.requiring" data-testid="step-requires" />
+      <span class="ax-check__text"><span>Önce dolması gereken alan var</span></span>
+    </label>
+    <template x-if="t.requiring">
+      <div class="ax-builder__detail" style="padding: 0; flex-basis: 100%">
+        <template x-for="f in requirable" :key="f.key">
+          <label class="ax-check"><input type="checkbox" :value="f.key" x-model="t.requires" /><span class="ax-check__text"><span x-text="f.label || f.name"></span></span></label>
+        </template>
+      </div>
+    </template>
+  </div>
+</details>

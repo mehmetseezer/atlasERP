@@ -1,7 +1,10 @@
-{{-- Module builder · kayıt türü ve modül ayarları düzenleyicisi. Kapsam: axModuleBuilder (packages/ui/js) --}}
+{{-- Modül Oluşturucu · kayıt türü ve modül ayarları düzenleyicisi. Kapsam: axModuleBuilder (packages/ui/js) --}}
 @let(entity = kind === 'entity')
 @let(update = design.mode === 'update')
 @let(title = entity ? (update ? design.definition.label || design.definition.name : 'Yeni kayıt türü') : 'Modül ayarları')
+{{-- Az kullanılan bölüm kapalı gelir; kayıtta ayarı varsa açıktır. --}}
+@let(d = (entity && design.definition) || {})
+@let(used = (keys) => keys.some((k) => (Array.isArray(d[k]) ? d[k].length > 0 : Boolean(d[k]))))
 @let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))
 @component('ui::components/layout')
   <div x-data="axModuleBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
@@ -10,7 +13,7 @@
       tabs: [{ label: title, active: true }],
       groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
     })
-    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Module builder', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
+    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: manifest.name, url: links.back }, { label: title }] })
     @include('pages/builder/partials/_error')
     @if(update)
       @!component('ui::components/alert', { variant: 'info', message: 'Elle eklediğiniz kod korunur. Kayıtlı alanın adı ve türü değişmez, silinmez; yeni alan yeni bir migration ile eklenir.', layout: 'singleline' })
@@ -22,6 +25,7 @@
       <div class="ax-builder__switch" role="group" aria-label="Görünüm">
         <button type="button" :aria-pressed="(view === 'design').toString()" @click="view = 'design'">Tasarım</button>
         <button type="button" :aria-pressed="(view === 'preview').toString()" @click="view = 'preview'" data-testid="builder-live">Önizleme</button>
+        <button type="button" :aria-pressed="(view === 'source').toString()" @click="openSource()" data-testid="builder-source">Tanım metni</button>
       </div>
       <nav class="ax-builder__nav" aria-label="Bölümler" x-show="view === 'design'">
         @each(part in parts)
@@ -29,6 +33,15 @@
         @end
       </nav>
       <span class="ax-muted" x-show="view === 'preview'" x-cloak>Üretilecek ekranın yaklaşık görünümü; değerler örnektir.</span>
+    </div>
+    <div x-show="view === 'source'" x-cloak>
+      <p class="ax-muted" style="margin: 0 0 8px">Tasarımın tamamı metin olarak. Buradan düzenleyebilir, başka projeden yapıştırabilir ya da indirebilirsiniz. "Uygula" ekrana açar; dosyaya yazmaz.</p>
+      <p class="ax-builder__fault" role="alert" x-show="sourceError" x-text="sourceError"></p>
+      <textarea class="ax-builder__text ax-mono" rows="28" spellcheck="false" x-model="source" aria-label="Tanım metni" data-testid="builder-source-text"></textarea>
+      <div class="ax-builder__row" style="margin-top: 8px">
+        @!component('ui::components/button', { size: 'sm', icon: 'ti ti-check', text: 'Uygula', attributes: { '@click': 'applySource()', 'data-testid': 'builder-source-apply' } })
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-download', text: 'İndir', attributes: { '@click': 'downloadSource()' } })
+      </div>
     </div>
     <datalist id="builder-sections"><template x-for="name in sectionNames()" :key="name"><option :value="name"></option></template></datalist>
     <div x-show="view === 'preview'" x-cloak>
@@ -70,13 +83,13 @@
     @if(entity)
       <div style="height: 12px"></div>
       <span id="b-lines" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Satırlar', open: true })
+      @component('ui::components/accordion', { title: 'Satırlar', open: used(['lines']), summary: 'Fatura kalemi gibi ürün, miktar, fiyat satırları' })
         @include('pages/builder/partials/_lines')
       @end
 
       <div style="height: 12px"></div>
       <span id="b-design" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Ekran ve kurallar', open: true })
+      @component('ui::components/accordion', { title: 'Ekran ve kurallar', open: used(['list', 'title', 'copy', 'unique', 'checks']), summary: 'Liste sütunları, başlık, kontroller, tekrar eden kayıtlar' })
         @include('pages/builder/partials/_design')
       @end
 
@@ -147,7 +160,7 @@
                       <div class="ax-builder__froms">
                         <template x-for="s in states" :key="s.key">
                           <label class="ax-check">
-                            <input type="checkbox" :value="s.key" x-model="t.from" :disabled="t.to === s.key && !sameState(t)" :title="t.to === s.key && !sameState(t) ? 'Kayıt aynı durumda kalacaksa düğme başka modülün komutunu çalıştırmalı' : ''" />
+                            <input type="checkbox" :value="s.key" x-model="t.from" :disabled="t.to === s.key && !sameState(t)" :title="t.to === s.key && !sameState(t) ? 'Kayıt aynı durumda kalacaksa düğme alan doldurmalı ya da başka modülde iş yapmalı' : ''" />
                             <span class="ax-check__text"><span x-text="s.label || s.id"></span></span>
                           </label>
                         </template>
@@ -188,25 +201,25 @@
 
       <div style="height: 12px"></div>
       <span id="b-access" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Diğer modüller', open: true })
+      @component('ui::components/accordion', { title: 'Diğer modüller', open: used(['lookups', 'listens', 'panelSlot', 'panels']), summary: 'Başka kayıttan bilgi, olaylar ve paneller' })
         @include('pages/builder/partials/_access')
       @end
 
       <div style="height: 12px"></div>
       <span id="b-features" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Görünüm ve otomasyon', open: true })
+      @component('ui::components/accordion', { title: 'Görünüm ve otomasyon', open: used(['board', 'calendar', 'timeline', 'ownership', 'measures', 'publishes', 'notifies', 'reminders', 'messages', 'customFields', 'bulkDelete', 'requiredBy']), summary: 'Pano, takvim, bildirim, hatırlatma, kimin göreceği' })
         @include('pages/builder/partials/_features')
       @end
 
       <div style="height: 12px"></div>
       <span id="b-reports" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Raporlar ve dışa aktarma', open: true })
+      @component('ui::components/accordion', { title: 'Raporlar ve dışa aktarma', open: used(['export', 'reports']), summary: 'Excel ve özet rapor' })
         @include('pages/builder/partials/_reports')
       @end
 
       <div style="height: 12px"></div>
       <span id="b-seeds" class="ax-builder__anchor"></span>
-      @component('ui::components/accordion', { title: 'Hazır kayıtlar', open: true })
+      @component('ui::components/accordion', { title: 'Hazır kayıtlar', open: used(['seeds']), summary: 'Modülle birlikte gelen kayıtlar' })
         <p class="ax-muted" style="margin: 0 0 8px" x-show="!canSeed">Hazır kayıt için zorunlu bir "Kod" alanı gerekir; kayıt kodundan tanınır.</p>
         <div x-show="canSeed">
           <p class="ax-muted" style="margin: 0 0 8px">Modülle gelen kayıtlar. Listedeki "Hazır kayıtları ekle" düğmesi eksik olanları ekler, var olana dokunmaz.</p>
@@ -250,6 +263,7 @@
           </div>
         </div>
       @end
+
     @end
     </div>
     @include('pages/builder/partials/_bulk')

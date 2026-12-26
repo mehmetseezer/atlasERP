@@ -1,0 +1,34 @@
+{{-- Modül Oluşturucu · modül denetimi (atlas module:validate) --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Denetim', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Denetim' }] })
+  <p class="ax-muted" style="margin: 0 0 12px">Modülün kurallara uyup uymadığını denetler: izinler, tablo adları, modüller arası sınırlar. Dosya değiştirmez.</p>
+  @each(pick in [{ action: links.self, value: module ? module.id : '', options: modules }])
+    @include('pages/builder/partials/_pick')
+  @end
+  @if(report)
+    @!component('ui::components/alert', { variant: report.errors ? 'danger' : report.warnings ? 'warning' : 'success', message: report.errors ? report.errors + ' hata, ' + report.warnings + ' uyarı bulundu.' : report.warnings ? 'Hata yok, ' + report.warnings + ' uyarı var.' : module.name + ' modülünde sorun bulunmadı.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Kural</th>
+        <th scope="col">Sonuç</th>
+      @end
+      @each(c in report.checks)
+        <tr>
+          <td class="ax-builder__wrap">{{ c.title }}</td>
+          <td class="ax-builder__wrap">
+            @if(c.findings.length)
+              <ul class="ax-builder__steps">
+                @each(f in c.findings)
+                  <li>{{ f.severity === 'error' ? 'Hata' : 'Uyarı' }}: {{ f.message }} <span class="ax-mono">{{ f.file || '' }}</span></li>
+                @end
+              </ul>
+            @else
+              @!component('ui::components/badge', { text: 'Uygun', variant: 'success' })
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @end
+@end

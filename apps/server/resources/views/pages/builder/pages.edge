@@ -1,0 +1,35 @@
+{{-- Modül Oluşturucu · tasarlanmış sayfalar --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Sayfalar', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Sayfalar' }], meta: [{ text: pages.length + ' sayfa' }] })
+  <div class="ax-builder__row" style="margin-bottom: 12px" x-data="{ target: '' }">
+    <span class="ax-muted">Yeni sayfa hangi modülde olsun?</span>
+    <div style="width: 240px">
+      @!component('ui::components/select', { size: 'sm', placeholder: 'Modül seçin', options: modules, attributes: { 'x-model': 'target', 'aria-label': 'Sayfanın modülü' } })
+    </div>
+    @!component('ui::components/button', { size: 'sm', icon: 'ti ti-plus', text: 'Sayfa tasarla', attributes: { ':disabled': '!target', '@click': 'window.location.assign(target)' } })
+  </div>
+  @if(pages.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Sayfa</th>
+        <th scope="col">Modül</th>
+        <th scope="col">Ekran</th>
+      @end
+      @each(p in pages)
+        <tr>
+          <td><a href="{{ p.href }}">{{ p.title }}</a></td>
+          <td>{{ p.module }}</td>
+          <td>
+            @if(p.live)
+              <a href="{{ p.live }}">Sayfayı aç</a>
+            @else
+              –
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-layout-dashboard', title: 'Henüz tasarlanmış sayfa yok', description: 'Sayı kartı, grafik, tablo ve metinlerden bir pano ya da rapor sayfası kurun.' })
+  @end
+@end
