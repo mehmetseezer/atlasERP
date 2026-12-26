@@ -1,6 +1,6 @@
 /** Stok yönetimi · Depo çalışma alanı. Sevk/kabul kutucukları transfer dilimiyle gelir. */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetExpiryReport, ListCounts, ListLocations, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
+import { GetExpiryReport, ListCounts, ListLocations, ListReorderRules, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -45,6 +45,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('stock.count.read')) {
     const running = (await ctx.queries.ask(ListCounts, {})).filter((c) => c.status === 'in_progress' || c.status === 'review')
     tiles.push({ title: 'Süren sayım', value: String(running.length), icon: 'ti ti-clipboard-check', href: ctx.url('counts.index') })
+  }
+  if (await ctx.can('stock.reorder-rule.read')) {
+    const href = ctx.url('reorder-rules.index')
+    const count = (await ctx.queries.ask(ListReorderRules, {})).length
+    tiles.push({ title: 'Yeniden sipariş kuralları', value: String(count), icon: 'ti ti-refresh', href })
+    links.push({ label: 'Yeniden sipariş kuralları', href })
   }
   // atlas:tiles
   return respond.view('stock::workspace', {

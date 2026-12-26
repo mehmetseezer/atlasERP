@@ -10,6 +10,9 @@ import * as counts from './controllers/counts.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as lots from './controllers/lots.controller.ts'
 import * as valuation from './controllers/valuation.controller.ts'
+import { GetReorderRule } from '../../contracts/reorder-rule.ts'
+import * as reorderRule from './controllers/reorder-rule.controller.ts'
+import * as reorderRuleReports from './controllers/reorder-rule-reports.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -23,6 +26,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'valuations.index': {},
   'cost-closings.index': {},
   ...Object.fromEntries(Object.keys(transfers.KINDS).map((kind) => [`${kind}.index`, { mine: true, open: true } as const])),
+  'reorder-rules.index': { mine: true },
   // atlas:lists
 }
 
@@ -33,6 +37,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'lots.show': { type: 'stock.lot', read: GetLot, edit: 'stock.transfer.update' },
   'warehouses.show': { type: 'stock.warehouse', read: GetWarehouse, edit: 'stock.warehouse.manage' },
   'locations.show': { type: 'stock.location', read: GetLocation, edit: 'stock.warehouse.manage' },
+  'reorder-rules.show': { type: 'stock.reorder-rule', read: GetReorderRule, edit: 'stock.reorder-rule.update' },
   // atlas:records
 }
 
@@ -106,6 +111,14 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/valuations', 'valuations.index', p('stock.valuation.read'), valuation.index],
     ['GET', '/cost-closings', 'cost-closings.index', p('stock.valuation.read'), valuation.closings],
     ['POST', '/cost-closings', 'cost-closings.store', p('stock.valuation.close'), valuation.close],
+    ['GET', '/reorder-rules', 'reorder-rules.index', p('stock.reorder-rule.read'), reorderRule.index],
+    ['GET', '/reorder-rules/new', 'reorder-rules.new', p('stock.reorder-rule.create'), reorderRule.create],
+    ['GET', '/reorder-rules/export', 'reorder-rules.export', p('stock.reorder-rule.export'), reorderRuleReports.exportAll],
+    ['POST', '/reorder-rules', 'reorder-rules.store', p('stock.reorder-rule.create'), reorderRule.store],
+    ['GET', '/reorder-rules/:id', 'reorder-rules.show', p('stock.reorder-rule.read'), reorderRule.show],
+    ['POST', '/reorder-rules/:id', 'reorder-rules.update', p('stock.reorder-rule.update'), reorderRule.update],
+    ['GET', '/reorder-rules/:id/delete', 'reorder-rules.delete', p('stock.reorder-rule.delete'), reorderRule.confirmDelete],
+    ['POST', '/reorder-rules/:id/delete', 'reorder-rules.destroy', p('stock.reorder-rule.delete'), reorderRule.destroy],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

@@ -17,6 +17,8 @@ import type {
   ValuationRow,
   WarehouseRow,
 } from '../application/rows.ts'
+import type { PackageLineRow, PackageRow, PeriodLockRow } from '../application/rows.ts'
+import type { ReorderRuleRow } from '../application/reorder-rule.ts'
 // atlas:row-imports
 
 export function stockTables(data: RegisterContext['data']): StockTables {
@@ -36,6 +38,10 @@ export function stockTables(data: RegisterContext['data']): StockTables {
     counts: data.table<CountRow>('stock_counts'),
     countLines: data.table<CountLineRow>('stock_count_lines'),
     costClosings: data.table<CostClosingRow>('stock_cost_closings'),
+    reorderRules: data.table<ReorderRuleRow>('stock_reorder_rules'),
+    packages: data.table<PackageRow>('stock_packages'),
+    packageLines: data.table<PackageLineRow>('stock_package_lines'),
+    periodLocks: data.table<PeriodLockRow>('stock_period_locks'),
     // atlas:tables
   }
 }

@@ -20,5 +20,10 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.count.read', { label: 'Sayımları görüntüle' })
   permissions.define('stock.count.create', { label: 'Sayım aç ve sayım girişi yap' })
   permissions.define('stock.count.validate', { label: 'Sayımı doğrula (fark hareketleri oluşturur)' })
+  permissions.define('stock.reorder-rule.read', { label: 'Yeniden sipariş kuralları kayıtlarını görüntüle' })
+  permissions.define('stock.reorder-rule.create', { label: 'Yeni yeniden sipariş kuralı kaydı aç' })
+  permissions.define('stock.reorder-rule.update', { label: 'Yeniden sipariş kuralı kaydını düzenle' })
+  permissions.define('stock.reorder-rule.delete', { label: 'Yeniden sipariş kuralı kaydını sil' })
+  permissions.define('stock.reorder-rule.export', { label: 'Yeniden sipariş kuralları kayıtlarını dışa aktar (CSV)' })
   // atlas:permissions
 }

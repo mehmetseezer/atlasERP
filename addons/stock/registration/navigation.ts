@@ -71,6 +71,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           { id: 'stock.reports.dead-stock', label: 'Ölü stok', icon: 'ti ti-clock-off', route: 'reports.dead-stock', permission: 'stock.valuation.read' },
         ],
       },
+      {
+        id: 'stock.reorder-rules',
+        label: 'Yeniden sipariş kuralları',
+        icon: 'ti ti-refresh',
+        route: 'reorder-rules.index',
+        permission: 'stock.reorder-rule.read',
+        menu: 'Planlama',
+      },
       // atlas:navigation
       {
         id: 'stock.setup',

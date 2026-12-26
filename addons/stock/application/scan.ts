@@ -1,0 +1,79 @@
+/** Okutulan kodun karşılığı ve okutma zorunluluğu (Modül Kitapçığı stock, "Ayarlar" > barkod okutma zorunluluğu). */
+import { NotFoundError, ValidationError } from '@atlas/kernel'
+import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
+import { ResolveScan, type ScanResultDto, type ValidateLineInput } from '../contracts/index.ts'
+import { QTY, format, parse } from '../domain/decimal.ts'
+import { gtinForms, parseGs1 } from '../domain/gs1.ts'
+import { READ, type StockDeps } from './deps.ts'
+import type { StockProduct } from './ports/catalog.ts'
+import type { TransferLineRow } from './rows.ts'
+
+const productScan = (p: StockProduct, qty: string, lotCode: string | null = null, expiryDate: string | null = null): ScanResultDto => ({
+  kind: 'product',
+  variantId: p.variantId,
+  variantCode: p.code,
+  variantName: p.name,
+  tracking: p.tracking,
+  uomCode: p.uomCode,
+  qty,
+  lotCode,
+  expiryDate,
+})
+
+/** Sıra: lokasyon, ürün barkodu, GS1 etiketi, lot/seri numarası, ürün kodu. */
+export async function resolveScan(deps: StockDeps, code: string): Promise<ScanResultDto | undefined> {
+  const location = await deps.t.locations.findOne({ barcode: code })
+  if (location?.warehouse_id) return { kind: 'location', locationId: location.id, path: location.path, name: location.name, warehouseId: location.warehouse_id }
+  const gs1 = parseGs1(code)
+  for (const barcode of gs1 ? gtinForms(gs1.gtin) : [code]) {
+    const hit = await deps.catalog.byBarcode(barcode)
+    if (!hit || hit.product.type !== 'stockable') continue
+    const each = parse(await deps.catalog.convert(hit.product.variantId, hit.qty, hit.uomCode, hit.product.uomCode), QTY)
+    return productScan(hit.product, format(each * BigInt(gs1?.count ?? '1'), QTY), gs1?.serial ?? gs1?.lot ?? null, gs1?.expiry ?? null)
+  }
+  if (gs1) return undefined
+  const lot = (await deps.t.lots.find({ code }))[0]
+  const tracked = lot && (await deps.catalog.product(lot.variant_id))
+  if (tracked) return productScan(tracked, format(1000n, QTY), lot.code, lot.expiry_date)
+  const byCode = (await deps.catalog.find(code)).find((p) => p.code === code)
+  return byCode ? productScan(byCode, format(1000n, QTY)) : undefined
+}
+
+/** Okutma zorunluysa yapılan her satırda satırın ürününe ait bir kod okutulmuş olmalı. */
+export async function requireScans(deps: StockDeps, lines: readonly TransferLineRow[], given: readonly ValidateLineInput[] | undefined): Promise<void> {
+  const issues: Array<{ path: string; message: string }> = []
+  for (const line of lines) {
+    const v = given?.find((g) => g.lineId === line.id)
+    if (given && (!v || parse(v.qtyDone, QTY) === 0n)) continue
+    const path = `lines.${line.sequence - 1}.barcode`
+    const product = await deps.catalog.product(line.variant_id)
+    if (!v?.barcode) {
+      issues.push({ path, message: `${product?.code ?? ''}: barkod okutulmadı` })
+      continue
+    }
+    const found = await resolveScan(deps, v.barcode)
+    // Aynı lot numarası başka üründe de bulunabilir.
+    const own = (found?.kind === 'product' && found.variantId === line.variant_id) || !!(await deps.t.lots.findOne({ variant_id: line.variant_id, code: v.barcode }))
+    if (!own) issues.push({ path, message: `${v.barcode} barkodu ${product?.code ?? 'bu ürün'} için tanımlı değil` })
+  }
+  if (issues.length) throw new ValidationError(`Barkod okutma zorunlu: ${issues.map((i) => i.message).join('; ')}`, issues)
+}
+
+export function scanQueryHandlers(deps: StockDeps) {
+  const resolve: QueryHandlerRegistration<{ code: string }, ScanResultDto> = {
+    query: ResolveScan,
+    access: READ,
+    validate(input) {
+      const r = new InputReader(input)
+      const code = r.text('code', { required: true, max: 120 }) ?? ''
+      r.done()
+      return { code }
+    },
+    async handle(input) {
+      const found = await resolveScan(deps, input.code)
+      if (!found) throw new NotFoundError(`${input.code} tanınmadı: bu barkodla ürün, lokasyon ya da lot yok.`)
+      return found
+    },
+  }
+  return [resolve]
+}

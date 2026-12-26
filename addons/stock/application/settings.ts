@@ -14,7 +14,6 @@ import {
 import { VALUE, format, isDecimal, parse } from '../domain/decimal.ts'
 import { READ, SETTINGS, type StockDeps } from './deps.ts'
 import type { SettingsRow } from './rows.ts'
-import { SUPPORTED_STEPS } from './warehouses.ts'
 
 export type StockSettings = Omit<SettingsRow, 'id' | 'company_id' | 'updated_at'>
 
@@ -67,12 +66,7 @@ function oneOf<T extends string>(r: InputReader, path: string, allowed: readonly
 
 export function readSettingsInput(r: InputReader, raw: unknown = {}): StockSettingsInput {
   const version = r.int('version', { required: true, min: 0 }) ?? 0
-  const steps = (path: 'deliverySteps' | 'receiptSteps') => {
-    const v = r.int(path, { min: 1, max: 3 }) ?? 1
-    if (!(SUPPORTED_STEPS as readonly number[]).includes(v))
-      r.issues.push({ path, message: 'bu sürümde tek adımlı akış çalışır' })
-    return v
-  }
+  const steps = (path: 'deliverySteps' | 'receiptSteps') => r.int(path, { min: 1, max: 3 }) ?? 1
   return {
     version,
     negativeStock: r.bool('negativeStock') ?? false,

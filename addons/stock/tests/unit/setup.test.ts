@@ -12,15 +12,16 @@ const issuesOf = <T>(fn: (r: InputReader) => T, input: unknown) => {
 }
 
 describe('stock · depo girdisi', () => {
-  it('varsayılanlar: ana depo, tek adım, etkin', () => {
+  it('varsayılanlar: ana depo, etkin; adım verilmezse stok ayarına bırakılır', () => {
     const { value, paths } = issuesOf(readWarehouseInput, { code: 'mrk', name: 'Merkez' })
     expect(paths).toEqual([])
-    expect(value).toMatchObject({ code: 'MRK', type: 'main', deliverySteps: 1, receiptSteps: 1, isActive: true })
+    expect(value).toMatchObject({ code: 'MRK', type: 'main', isActive: true })
+    expect(value).not.toHaveProperty('deliverySteps')
   })
 
-  it('bilinmeyen tür, iki adım ve ayrılmış kod reddedilir', () => {
+  it('bilinmeyen tür, dört adım ve ayrılmış kod reddedilir', () => {
     expect(issuesOf(readWarehouseInput, { code: 'A', name: 'A', type: 'cold' }).paths).toContain('type')
-    expect(issuesOf(readWarehouseInput, { code: 'A', name: 'A', deliverySteps: 2 }).paths).toContain('deliverySteps')
+    expect(issuesOf(readWarehouseInput, { code: 'A', name: 'A', deliverySteps: 4 }).paths).toContain('deliverySteps')
     expect(issuesOf(readWarehouseInput, { code: 'SANAL', name: 'A' }).paths).toContain('code')
     expect(issuesOf(readWarehouseInput, { code: 'A/B', name: 'A' }).paths).toContain('code')
   })

@@ -1,6 +1,7 @@
 /** Tablo satırları ve modülün tablo kümesi (infrastructure/tables.ts bağlar). */
 import type { ScopedTable } from '@atlas/sdk'
-import type { LocationUsage, TransferStatus, TransferType, WarehouseType } from '../contracts/index.ts'
+import type { LocationUsage, TransferStage, TransferStatus, TransferType, WarehouseType } from '../contracts/index.ts'
+import type { ReorderRuleRow } from './reorder-rule.ts'
 
 export type WarehouseRow = {
   id: string
@@ -83,6 +84,9 @@ export type TransferRow = {
   driver_national_id: string
   backorder_of_id: string | null
   return_of_id: string | null
+  steps: number
+  stage: TransferStage
+  origin_transfer_id: string | null
   notes: string
   version: number
   created_at: string
@@ -103,6 +107,34 @@ export type TransferLineRow = {
   source_line_id: string
   unit_cost: string | null
   return_of_line_id: string | null
+  qty_picked: string
+  final_location_id: string | null
+}
+
+export type PackageRow = {
+  id: string
+  company_id: string
+  transfer_id: string
+  number: string
+  weight: string
+  created_at: string
+}
+
+export type PackageLineRow = {
+  id: string
+  company_id: string
+  package_id: string
+  transfer_id: string
+  transfer_line_id: string
+  qty: string
+}
+
+export type PeriodLockRow = {
+  id: string
+  company_id: string
+  period: string
+  locked_by: string | null
+  locked_at: string
 }
 
 export type LotRow = {
@@ -258,5 +290,9 @@ export interface StockTables {
   counts: ScopedTable<CountRow>
   countLines: ScopedTable<CountLineRow>
   costClosings: ScopedTable<CostClosingRow>
+  reorderRules: ScopedTable<ReorderRuleRow>
+  packages: ScopedTable<PackageRow>
+  packageLines: ScopedTable<PackageLineRow>
+  periodLocks: ScopedTable<PeriodLockRow>
   // atlas:table-types
 }
