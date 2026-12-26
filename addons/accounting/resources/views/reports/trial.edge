@@ -14,6 +14,7 @@
     @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
     @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
     @!component('ui::components/select', { name: 'level', label: 'Kırılım', value: filter.level, options: levels })
+    @!component('ui::components/select', { name: 'closing', label: 'Kapanış fişleri', value: filter.closing, options: closings })
   </form>
   @if(report && report.rows.length)
     @if(!report.isBalanced)

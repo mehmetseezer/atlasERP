@@ -1,0 +1,30 @@
+{{-- Genel muhasebe · Dönem · Yıl sonu kapanışı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Yıl sonu kapanışı', active: true }], groups: [] })
+  @!component('ui::components/page_header', { title: 'Yıl sonu kapanışı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dönem' }, { label: 'Yıl sonu kapanışı' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Mali yıl</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Kilitli dönem</th>
+        <th scope="col" class="ax-num">Fiş</th>
+        <th scope="col" class="ax-num">Taslak</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.year }}</a></td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td class="ax-num">{{ r.locked }} / 12</td>
+          <td class="ax-num">{{ r.entries }}</td>
+          <td class="ax-num">{{ r.drafts }}</td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Kapanış; giderleri yansıtır, sonucu 590 ya da 591 hesabına aktarır, bilanço hesaplarını kapatır ve yeni yılın açılış fişini oluşturur. Önce önizlenir.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-event', title: 'Mali yıl açılmamış', description: 'Kapanış, açılmış mali yıllarda yapılır.' })
+  @end
+@end

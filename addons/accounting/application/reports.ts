@@ -21,7 +21,8 @@ import {
 } from '../contracts/index.ts'
 import { totals } from '../domain/entry.ts'
 import { ZERO, isUnder, mainCodeOf, sides, summarize, type Summary } from '../domain/ledger.ts'
-import { accountMap, openingMissing, readLines, resolveRange, yearEntries, type BookLine, type Range } from './book.ts'
+import { CLOSING_STEPS } from '../domain/year-end.ts'
+import { accountMap, isYearEnd, openingMissing, readLines, resolveRange, yearEntries, type BookLine, type Range } from './book.ts'
 import { withDescendants } from './cost-centers.ts'
 import { DATE, validator, type AccountingDeps } from './deps.ts'
 import type { AccountRow } from './rows.ts'
@@ -29,7 +30,7 @@ import type { AccountRow } from './rows.ts'
 const REPORT = { permission: 'accounting.report.read' } as const
 const text = (m: Money) => m.toDecimalString()
 
-function readRange(r: InputReader): ReportRangeInput {
+export function readRange(r: InputReader): ReportRangeInput {
   const from = r.text('from', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
   const to = r.text('to', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
   return { ...(from ? { from } : {}), ...(to ? { to } : {}) }
@@ -246,26 +247,32 @@ export function reportHandlers(deps: AccountingDeps) {
     },
   }
 
-  const trial: QueryHandlerRegistration<ReportRangeInput & { level?: TrialBalanceLevelDto }, TrialBalanceDto> = {
+  const trial: QueryHandlerRegistration<
+    ReportRangeInput & { level?: TrialBalanceLevelDto; excludeClosing?: boolean },
+    TrialBalanceDto
+  > = {
     query: GetTrialBalance,
     access: REPORT,
     validate: validator((r) => {
       const level = (r.text('level') || undefined) as TrialBalanceLevelDto | undefined
       if (level && !['main', 'sub', 'partner'].includes(level)) r.issues.push({ path: 'level', message: 'geçersiz' })
-      return { ...readRange(r), ...(level ? { level } : {}) }
+      return { ...readRange(r), ...(level ? { level } : {}), excludeClosing: r.bool('excludeClosing') ?? false }
     }),
     async handle(input, ctx) {
       const range = await resolveRange(deps, ctx, input)
       const level = input.level ?? 'main'
       const accounts = await accountMap(deps)
-      const byAccount = groupBy(await readLines(deps, range, accounts), (l) => l.account.code)
+      const lines = (await readLines(deps, range, accounts)).filter(
+        (l) => !input.excludeClosing || !isYearEnd(l, CLOSING_STEPS)
+      )
+      const byAccount = groupBy(lines, (l) => l.account.code)
       // Her hesabın satırları kendisine ve üst hesaplarına yazılır; mizan üst hesapta netleşmiş bakiyeyi gösterir.
       const rolled = new Map<string, BookLine[]>()
-      for (const [code, lines] of byAccount) {
+      for (const [code, own] of byAccount) {
         const parts = code.split('.')
         for (let n = 1; n <= parts.length; n++) {
           const key = parts.slice(0, n).join('.')
-          rolled.set(key, [...(rolled.get(key) ?? []), ...lines])
+          rolled.set(key, [...(rolled.get(key) ?? []), ...own])
         }
       }
       const rows: TrialBalanceRowDto[] = []

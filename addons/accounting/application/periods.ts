@@ -3,6 +3,7 @@ import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
 import type { CommandHandlerRegistration, InputReader, QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ChangeCostSet,
+  GetFiscalYear,
   IsPeriodOpen,
   ListFiscalYears,
   LockPeriod,
@@ -23,6 +24,7 @@ import {
   FISCAL_YEAR_RESOURCE,
   PERIOD_RESOURCE,
   failOn,
+  readId,
   readRef,
   validator,
   type AccountingDeps,
@@ -128,6 +130,16 @@ export function periodHandlers(deps: AccountingDeps) {
     async handle() {
       const years = await deps.t.years.find({}, { orderBy: [['year', 'desc']] })
       return Promise.all(years.map((y) => toYear(deps, y)))
+    },
+  }
+  const get: QueryHandlerRegistration<{ id: string }, FiscalYearDto> = {
+    query: GetFiscalYear,
+    access: { permission: 'accounting.workspace.read' },
+    validate: validator(readId),
+    async handle({ id }) {
+      const year = await deps.t.years.findOne({ id })
+      if (!year) throw new NotFoundError('Mali yıl bulunamadı.')
+      return toYear(deps, year)
     },
   }
   // Kaynak modüllerin kullanıcıları muhasebe izni taşımaz; yanıtta yalnızca dönemin açık olup olmadığı vardır.
@@ -287,5 +299,5 @@ export function periodHandlers(deps: AccountingDeps) {
       await ctx.activity.note(PERIOD_RESOURCE, p.id, `${name}: yeniden açıldı. Gerekçe: ${input.reason}`)
     },
   }
-  return { queries: [list, isOpen], commands: [open, changeCostSet, lock, reopen] }
+  return { queries: [list, get, isOpen], commands: [open, changeCostSet, lock, reopen] }
 }

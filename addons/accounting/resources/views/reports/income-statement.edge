@@ -1,0 +1,34 @@
+{{-- Genel muhasebe · Mali tablolar · Gelir tablosu (MSUGT biçimi) --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Gelir tablosu', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Gelir tablosu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Mali tablolar' }, { label: 'Gelir tablosu' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+    @!component('ui::components/select', { name: 'compare', label: 'Karşılaştırma', value: filter.compare, options: compares })
+  </form>
+  @if(report && !report.isEmpty)
+    <div class="ax-tiles" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-bottom: 16px">
+      @each(t in report.tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    @!component('accounting::reports/_statement_table', { rows: report.rows, columns: report.columns })
+    <p class="ax-muted" style="margin: 12px 0 0">
+      Gider, indirim ve zararlar ayraç içindedir.
+      @if(report.unreflected)
+        Henüz yansıtılmamış {{ report.unreflected }} tutarındaki 7. sınıf gider, fonksiyonunun satırına eklenmiştir; üretim giderleri stokta kaldığı için bu tabloda yoktur.
+      @end
+    </p>
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-line', title: 'Gelir ya da gider kaydı yok', description: 'Bu aralıkta kesinleşmiş gelir ve gider bulunmuyor.' })
+  @end
+@end

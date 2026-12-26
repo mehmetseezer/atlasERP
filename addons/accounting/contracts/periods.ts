@@ -32,6 +32,8 @@ export interface FiscalYearDto {
 
 /** Yeniden eskiye */
 export const ListFiscalYears = defineQuery<Record<string, never>, FiscalYearDto[]>('accounting.list-fiscal-years.v1')
+/** İzin: accounting.workspace.read */
+export const GetFiscalYear = defineQuery<{ readonly id: string }, FiscalYearDto>('accounting.get-fiscal-year.v1')
 /** 12 aylık dönemi açar; ilk mali yılda Tek Düzen Hesap Planı'nı da yükler. */
 export const OpenFiscalYear = defineCommand<{ readonly year: number; readonly costSet: '7A' | '7B' }, FiscalYearDto>(
   'accounting.open-fiscal-year.v1'
