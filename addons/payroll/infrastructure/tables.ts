@@ -12,6 +12,8 @@ import type { AdvanceRow } from '../application/advance.ts'
 import type { GarnishmentRow } from '../application/garnishment.ts'
 import type { TerminationRow } from '../application/termination.ts'
 import type { SlipLineRow, SlipRow } from '../application/slip.ts'
+import type { RetroLineRow, RetroPersonRow, RetroRunRow } from '../application/retro-rows.ts'
+import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from '../application/severance-provision-rows.ts'
 // atlas:row-imports
 
 export function payrollTables(data: RegisterContext['data']): PayrollTables {
@@ -29,6 +31,11 @@ export function payrollTables(data: RegisterContext['data']): PayrollTables {
     terminations: data.table<TerminationRow>('payroll_terminations'),
     slips: data.table<SlipRow>('payroll_slips'),
     slipLines: data.table<SlipLineRow>('payroll_slip_lines'),
+    severanceProvisions: data.table<SeveranceProvisionRow>('payroll_severance_provisions'),
+    severanceProvisionLines: data.table<SeveranceProvisionLineRow>('payroll_severance_provision_lines'),
+    retroRuns: data.table<RetroRunRow>('payroll_retro_runs'),
+    retroPeople: data.table<RetroPersonRow>('payroll_retro_people'),
+    retroLines: data.table<RetroLineRow>('payroll_retro_lines'),
     // atlas:tables
   }
 }

@@ -38,6 +38,32 @@ import { disposalLookupsHandler, openSaleInvoice } from './infrastructure/adapte
 import { registerFinanceEvents } from './infrastructure/adapters/finance-events.ts'
 import { DepreciationPostedV1, parseDepreciationPostedV1 } from './contracts/events/depreciation-posted.v1.ts'
 import { DisposedV1, parseDisposedV1 } from './contracts/events/disposed.v1.ts'
+import { ImprovementSequence, improvementCommandHandlers, improvementQueryHandlers } from './application/improvement.ts'
+import { improvementRefs } from './infrastructure/adapters/improvement-refs.ts'
+import { improvementLinkQueryHandlers } from './application/improvement-links.ts'
+import { improvementLinks } from './infrastructure/adapters/improvement-links.ts'
+import { improvementReportQueryHandlers } from './application/improvement-reports.ts'
+import { improvementExtraQueryHandlers } from './application/improvement-extras.ts'
+import { RevaluationSequence, revaluationCommandHandlers, revaluationQueryHandlers } from './application/revaluation.ts'
+import { revaluationRefs } from './infrastructure/adapters/revaluation-refs.ts'
+import { RevaluationPanel } from './contracts/revaluation.ts'
+import { revaluationExtraQueryHandlers } from './application/revaluation-extras.ts'
+import { TransferSequence, transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
+import { transferRefs } from './infrastructure/adapters/transfer-refs.ts'
+import { transferLineRefs } from './infrastructure/adapters/transfer-line-refs.ts'
+import { transferLinkQueryHandlers } from './application/transfer-links.ts'
+import { transferLinks } from './infrastructure/adapters/transfer-links.ts'
+import { transferExtraQueryHandlers } from './application/transfer-extras.ts'
+import { CountSequence, countCommandHandlers, countQueryHandlers } from './application/count.ts'
+import { countRefs } from './infrastructure/adapters/count-refs.ts'
+import { countLinkQueryHandlers } from './application/count-links.ts'
+import { countLinks } from './infrastructure/adapters/count-links.ts'
+import { countExtraQueryHandlers } from './application/count-extras.ts'
+import { assetValueQueryHandlers } from './application/asset-values.ts'
+import { countLineCommandHandlers, countLineQueryHandlers } from './application/count-lines.ts'
+import { CreateTransfer } from './contracts/transfer.ts'
+import { RevaluedV1, parseRevaluedV1 } from './contracts/events/revalued.v1.ts'
+import { TransferredV1, parseTransferredV1 } from './contracts/events/transferred.v1.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -65,6 +91,11 @@ export default defineModule({
       ...disposalCommandHandlers(t, disposalRefs(t), openSaleInvoice(commandsBus)),
       ...pendingAcquisitionCommandHandlers(t.pendingAcquisitions, pendingAcquisitionRefs(bus), acquisitionCards(commandsBus, bus)),
       updateSettings(t.settings),
+      ...improvementCommandHandlers(t, improvementRefs(t, bus)),
+      ...revaluationCommandHandlers(t, revaluationRefs(t)),
+      ...transferCommandHandlers(t, transferRefs(t, bus), transferLineRefs(t)),
+      ...countCommandHandlers(t, countRefs(t, bus)),
+      ...countLineCommandHandlers(t, (input) => commandsBus().dispatch(CreateTransfer, input)),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -88,6 +119,20 @@ export default defineModule({
       overviewPageQueryHandler(bus),
       ...scheduleQueryHandlers(t),
       disposalLookupsHandler(bus),
+      ...improvementQueryHandlers(t.improvements),
+      ...improvementLinkQueryHandlers(improvementLinks(bus)),
+      ...improvementReportQueryHandlers(t.improvements),
+      ...improvementExtraQueryHandlers(t.improvements),
+      ...revaluationQueryHandlers(t.revaluations),
+      ...revaluationExtraQueryHandlers(t.revaluations),
+      ...transferQueryHandlers(t.transfers, t.transferLines),
+      ...transferLinkQueryHandlers(transferLinks(bus)),
+      ...transferExtraQueryHandlers(t.transfers),
+      ...countQueryHandlers(t.counts),
+      ...countLinkQueryHandlers(countLinks(bus)),
+      ...countExtraQueryHandlers(t.counts),
+      ...assetValueQueryHandlers(t),
+      ...countLineQueryHandlers(t),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)
@@ -100,7 +145,14 @@ export default defineModule({
     ctx.sequences.define(DisposalSequence)
     ctx.events.publish.register({ event: DepreciationPostedV1, validate: parseDepreciationPostedV1 })
     ctx.events.publish.register({ event: DisposedV1, validate: parseDisposedV1 })
+    ctx.events.publish.register({ event: RevaluedV1, validate: parseRevaluedV1 })
+    ctx.events.publish.register({ event: TransferredV1, validate: parseTransferredV1 })
     registerFinanceEvents(ctx.events.subscribe)
+    ctx.sequences.define(ImprovementSequence)
+    ctx.sequences.define(RevaluationSequence)
+    ctx.extensions.declare(RevaluationPanel)
+    ctx.sequences.define(TransferSequence)
+    ctx.sequences.define(CountSequence)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
     registerWidgets(ctx.widgets)

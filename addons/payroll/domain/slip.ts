@@ -205,6 +205,18 @@ export interface Incentive {
   readonly base: 'actual' | 'minimum'
 }
 
+/** Dönemde ödenen fark bordrosu: primi ait olduğu ayların oranıyla bulunmuştur (retro-pay.ts) */
+export interface Retro {
+  readonly id: string
+  readonly number: string
+  readonly gross: Money
+  readonly sgkBase: Money
+  readonly sgkEmployee: Money
+  readonly unemploymentEmployee: Money
+  readonly sgkEmployer: Money
+  readonly unemploymentEmployer: Money
+}
+
 export interface SlipInput {
   /** Prim ve ücret günü (0-30) */
   readonly days: number
@@ -224,6 +236,7 @@ export interface SlipInput {
   readonly advances: readonly Advance[]
   readonly garnishments: readonly Garnishment[]
   readonly incentive: Incentive | null
+  readonly retro?: readonly Retro[]
   readonly year: TaxYear
   /** Sigorta indiriminin yıllık sınırı ve yıl içinde kullanılan kısmı */
   readonly insurance: { readonly yearlyLimit: Money; readonly used: Money }
@@ -293,7 +306,11 @@ export function garnish(net: Money, list: readonly Garnishment[], limit: Ratio |
 
 export function calculateSlip(legal: Legal, x: SlipInput): Slip {
   const disability = x.disability ? legal.money(`engellilik_${x.disability}` as ParameterCode) : ZERO
-  const earnings = [...wageEarnings(legal, x, disability), ...x.earnings]
+  const retro = x.retro ?? []
+  const retroSum = (key: 'sgkBase' | 'sgkEmployee' | 'unemploymentEmployee' | 'sgkEmployer' | 'unemploymentEmployer') => sum(retro.map((r) => r[key]))
+  // Farkın primi ayın matrahına girmez; vergisi bu ayda kesilir.
+  const differences = retro.map((r): Earning => ({ code: 'FARK', name: `Ücret farkı ${r.number} (primi ait olduğu aylara)`, itemId: null, sourceId: r.id, quantity: null, amount: r.gross, sgk: false, income: true, stamp: true, meal: false }))
+  const earnings = [...wageEarnings(legal, x, disability), ...x.earnings, ...differences]
   const gross = sum(earnings.map((e) => e.amount))
   const subject = (key: 'sgk' | 'income' | 'stamp', exemption: ParameterCode) => {
     const plain = sum(earnings.filter((e) => e[key] && !e.meal).map((e) => e.amount))
@@ -305,7 +322,8 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
   const insuranceRelief = premiums.isZero()
     ? ZERO
     : min(min(premiums, gross.multiply(legal.percent('sigorta_indirim_orani'))), max(x.insurance.yearlyLimit.subtract(x.insurance.used), ZERO))
-  const taxes = assess(legal, {
+  const [retroSgk, retroUnemployment] = [retroSum('sgkEmployee'), retroSum('unemploymentEmployee')]
+  const month = assess(legal, {
     gross,
     sgk: subject('sgk', 'yemek_istisna_sgk'),
     income: subject('income', 'yemek_istisna_gv'),
@@ -313,9 +331,17 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
     days: x.days,
     status: x.status,
     sgkUsed: x.sgkUsed,
-    relief: disability.add(relieved('union')).add(insuranceRelief),
+    relief: disability.add(relieved('union')).add(insuranceRelief).add(retroSgk).add(retroUnemployment),
     year: x.year,
   })
+  const taxes: Taxes = {
+    ...month,
+    sgkEmployee: month.sgkEmployee.add(retroSgk),
+    unemploymentEmployee: month.unemploymentEmployee.add(retroUnemployment),
+    sgkEmployer: month.sgkEmployer.add(retroSum('sgkEmployer')),
+    unemploymentEmployer: month.unemploymentEmployer.add(retroSum('unemploymentEmployer')),
+    net: month.net.subtract(retroSgk).subtract(retroUnemployment),
+  }
 
   const lines: SlipLine[] = earnings.map(({ code, name, itemId, sourceId, quantity, amount }) => ({ kind: 'earning', code, name, itemId, sourceId, quantity, amount }))
   let left = taxes.net
@@ -328,7 +354,7 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
   for (const { item, amount } of garnish(taxes.net, x.garnishments, limit))
     take({ code: item.kind === 'alimony' ? 'NAFAKA' : 'ICRA', name: `${item.kind === 'alimony' ? 'Nafaka' : 'İcra'} ${item.fileNo}`, itemId: null, sourceId: item.id, amount })
   for (const d of x.deductions) take(d)
-  if (x.besRate) take({ code: 'BES', name: 'Bireysel emeklilik', itemId: null, sourceId: null, amount: taxes.sgkBase.multiply(rate(x.besRate, 100)) })
+  if (x.besRate) take({ code: 'BES', name: 'Bireysel emeklilik', itemId: null, sourceId: null, amount: taxes.sgkBase.add(retroSum('sgkBase')).multiply(rate(x.besRate, 100)) })
   if (left.isNegative()) throw new DomainError(`Kesintiler net ücreti ${left.negate().toDecimalString()} TL aşıyor.`)
   // Avans taksiti, kalan ücret kadar kesilir; kesilemeyen kısım sonraki aya kalır.
   for (const a of x.advances) take({ code: 'AVANS', name: `Avans ${a.number}`, itemId: null, sourceId: a.id, amount: min(a.installment, left) })
@@ -340,7 +366,7 @@ export function calculateSlip(legal: Legal, x: SlipInput): Slip {
         x.incentive.method === 'points'
           ? incentiveBase.multiply(rate(x.incentive.rate, 100))
           : incentiveBase.multiply(contributions(legal, x.status).employer).multiply(rate(x.incentive.rate, 100)),
-        taxes.sgkEmployer
+        month.sgkEmployer
       )
   return {
     ...taxes,

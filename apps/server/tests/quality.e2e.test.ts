@@ -328,6 +328,26 @@ describe('Kalite', () => {
     await expect(plan({ productId: (await product()).id, lines: [{ name: 'Boy', kind: 'measure' }] })).rejects.toThrow('alt ya da üst limit')
   })
 
+  it('Cpk: karara bağlanan muayenelerin ölçümlerinden ürün ve özellik başına hesaplanır', async () => {
+    const p = await product({ name: 'Yeterlilik parçası' })
+    await plan({ productId: p.id, sampling: 'fixed', sampleValue: '3', lines: [{ name: 'Boy', kind: 'measure', unit: 'mm', nominal: '12', lowerLimit: '6', upperLimit: '18' }, PASS_FAIL] })
+    const id = (await inspections((await receive(p.variantId, '50')).id))[0]!.id
+    await act('start', id)
+    const boy = (await sheet(id)).characteristics[0]!
+    await run('save-inspection-results', { id, results: ['9', '10', '11'].map((value, i) => ({ characteristicId: boy.id, sampleNo: i + 1, value })) })
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' })
+    const report = () => ask<Array<Record<string, unknown>>>('run-capability', { from: today, to: today, variantId: p.variantId })
+    expect(await report()).toEqual([])
+    await run('fill-inspection-results', { id })
+    await act('accept', id)
+    expect(await report()).toEqual([expect.objectContaining({ characteristic: 'Boy', count: 3, inspections: 1, mean: '10', deviation: '1', cp: '2.00', cpk: '1.33', ppk: '1.33', outside: 0 })])
+    const page = await web.get(`/quality/inspections/reports/capability?variantId=${p.variantId}`)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('1,33')
+    expect(page.text).not.toContain('@!component')
+    expect((await web.get('/quality/inspections/reports/capability/export')).text).toContain('Boy')
+  })
+
   it('kural 9: kalibrasyonu geçmiş ya da yapılmamış alet seçilemez', async () => {
     const tool = (over: Record<string, unknown>) => run<Doc & { nextDueOn: string | null }>('create-instrument', { code: `AL-${++next}`, name: 'Kumpas', intervalDays: 365, ...over })
     const [good, late, never] = [await tool({ calibratedOn: day(-10) }), await tool({ calibratedOn: day(-400) }), await tool({})]

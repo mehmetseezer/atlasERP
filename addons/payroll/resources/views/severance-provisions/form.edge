@@ -1,0 +1,107 @@
+{{-- Bordro · Kıdem karşılığı --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Kıdem karşılığı' : 'Yeni kıdem karşılığı', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: doc ? 'Yeniden hesapla' : 'Hesapla', icon: doc ? 'ti ti-refresh' : 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'provision-form' }, ...(doc ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'provision-delete' }] : [])] }] : []),
+      ...(canPost ? [{ caption: 'Muhasebe', items: [{ text: 'Kesinleştir', icon: 'ti ti-circle-check', type: 'submit', form: 'provision-post' }] }] : [])
+    ]
+  })
+  @if(doc)
+    <form id="provision-post" method="POST" action="{{ links.post }}" data-turbo="false" data-confirm="Karşılık güncel verilerle yeniden hesaplanıp kesinleştirilsin mi?" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="provision-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+      {{ csrfField() }}
+    </form>
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', { number: doc.number, title: doc.month, variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni kıdem karşılığı', breadcrumbs: [{ label: 'Bordro' }, { label: 'Kıdem karşılığı', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('payroll::partials/_messages')
+  <form id="provision-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Hesap' })
+          @!component('ui::components/input', { name: 'month', label: 'Ay', value: values.month, required: true, readonly: !!doc, error: err('month'), hint: 'YYYY-AA; ayın son günündeki yük hesaplanır' })
+          @!component('ui::components/input', { name: 'leaverRate', label: 'Kıdem almadan ayrılma tahmini (%)', value: values.leaverRate, readonly: !editable, error: err('leaverRate'), hint: 'Yükten bu oranda düşülür; bilmiyorsanız 0 bırakın', attributes: { inputmode: 'decimal' } })
+        @end
+        @component('ui::components/field_group', { title: 'Açıklama' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, rows: 3, readonly: !editable, error: err('notes') })
+        @end
+      </div>
+      <p class="ax-muted" style="margin: 8px 0 0">Yan haklar ve iskonto hesaba katılmaz. Karşılık gideri vergi matrahından indirilmez; beyannamede kanunen kabul edilmeyen gider olarak eklenir.</p>
+    @end
+  </form>
+  @if(doc)
+    @component('ui::components/accordion', { title: 'Masraf merkezlerinin farkı', open: true })
+      @if(changes.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Masraf merkezi</th>
+            <th scope="col" class="ax-num">Fark (TL)</th>
+          @end
+          @each(c in changes)
+            <tr>
+              <td>{{ c.center }}</td>
+              <td class="ax-num">{{ c.change }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Önceki karşılığa göre fark yok; muhasebe fişi gerekmez.</p>
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Personel', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">No</th>
+          <th scope="col">Personel</th>
+          <th scope="col">Masraf merkezi</th>
+          <th scope="col">İşe giriş</th>
+          <th scope="col">Kıdem</th>
+          <th scope="col" class="ax-num">Aylık brüt (TL)</th>
+          <th scope="col" class="ax-num">Kıdem yükü (TL)</th>
+          <th scope="col" class="ax-num">Karşılık (TL)</th>
+        @end
+        @each(l in lines)
+          <tr>
+            @each(x in l.texts)
+              <td>{{ x }}</td>
+            @end
+            @each(x in l.amounts)
+              <td class="ax-num">{{ x }}</td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+    @if(canReverse)
+      @component('ui::components/accordion', { title: 'Geri alma', open: !!err('reason') })
+        <form method="POST" action="{{ links.reverse }}" data-turbo="false">
+          {{ csrfField() }}
+          <input type="hidden" name="version" value="{{ doc.version }}" />
+          <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
+            <div style="flex: 1 1 280px; max-width: 460px">
+              @!component('ui::components/input', { name: 'reason', label: 'Geri alma nedeni', value: '', required: true, error: err('reason') })
+            </div>
+            @!component('ui::components/button', { text: 'Geri al', variant: 'secondary', type: 'submit', icon: 'ti ti-arrow-back-up' })
+          </div>
+        </form>
+      @end
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

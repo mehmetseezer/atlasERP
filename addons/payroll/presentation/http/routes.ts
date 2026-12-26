@@ -26,6 +26,10 @@ import { GetTermination, GetTerminationTimeline } from '../../contracts/terminat
 import * as termination from './controllers/termination.controller.ts'
 import * as slips from './controllers/slips.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import { GetSeveranceProvision } from '../../contracts/severance-provision.ts'
+import * as provisions from './controllers/severance-provisions.controller.ts'
+import { GetRetroRun } from '../../contracts/retro-run.ts'
+import * as retroRuns from './controllers/retro-runs.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -40,6 +44,8 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'advances.index': { mine: true },
   'garnishments.index': { mine: true },
   'terminations.index': { mine: true, open: true },
+  'severance-provisions.index': { mine: true, open: true },
+  'retro-runs.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -55,6 +61,8 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'advances.show': { type: 'payroll.advance', read: GetAdvance, edit: 'payroll.advance.update', timeline: GetAdvanceTimeline },
   'garnishments.show': { type: 'payroll.garnishment', read: GetGarnishment, edit: 'payroll.garnishment.update', timeline: GetGarnishmentTimeline },
   'terminations.show': { type: 'payroll.termination', read: GetTermination, edit: 'payroll.termination.update', timeline: GetTerminationTimeline },
+  'severance-provisions.show': { type: 'payroll.severance-provision', read: GetSeveranceProvision, edit: 'payroll.severance-provision.manage' },
+  'retro-runs.show': { type: 'payroll.retro-run', read: GetRetroRun, edit: 'payroll.retro-run.manage' },
   // atlas:records
 }
 
@@ -156,6 +164,23 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/payments', 'reports.payments', p('payroll.report.read'), reports.payments],
     ['GET', '/reports/export', 'reports.export', p('payroll.report.read'), reports.exportCsv],
     ['POST', '/reports/bank-file', 'reports.bank-file', p('payroll.payment.export'), reports.bankFile],
+    ['GET', '/severance-provisions', 'severance-provisions.index', p('payroll.severance-provision.read'), provisions.index],
+    ['GET', '/severance-provisions/new', 'severance-provisions.new', p('payroll.severance-provision.manage'), provisions.create],
+    ['POST', '/severance-provisions', 'severance-provisions.store', p('payroll.severance-provision.manage'), provisions.store],
+    ['GET', '/severance-provisions/:id', 'severance-provisions.show', p('payroll.severance-provision.read'), provisions.show],
+    ['POST', '/severance-provisions/:id', 'severance-provisions.update', p('payroll.severance-provision.manage'), provisions.update],
+    ['POST', '/severance-provisions/:id/delete', 'severance-provisions.destroy', p('payroll.severance-provision.manage'), provisions.destroy],
+    ['POST', '/severance-provisions/:id/post', 'severance-provisions.post', p('payroll.severance-provision.post'), provisions.post],
+    ['POST', '/severance-provisions/:id/reverse', 'severance-provisions.reverse', p('payroll.severance-provision.post'), provisions.reverse],
+    ['GET', '/retro-runs', 'retro-runs.index', p('payroll.retro-run.read'), retroRuns.index],
+    ['GET', '/retro-runs/new', 'retro-runs.new', p('payroll.retro-run.manage'), retroRuns.create],
+    ['POST', '/retro-runs', 'retro-runs.store', p('payroll.retro-run.manage'), retroRuns.store],
+    ['GET', '/retro-runs/:id', 'retro-runs.show', p('payroll.retro-run.read'), retroRuns.show],
+    ['POST', '/retro-runs/:id', 'retro-runs.update', p('payroll.retro-run.manage'), retroRuns.update],
+    ['POST', '/retro-runs/:id/delete', 'retro-runs.destroy', p('payroll.retro-run.manage'), retroRuns.destroy],
+    ['POST', '/retro-runs/:id/people/:employeeId/delete', 'retro-runs.remove-person', p('payroll.retro-run.manage'), retroRuns.removePerson],
+    ['POST', '/retro-runs/:id/approve', 'retro-runs.approve', p('payroll.retro-run.approve'), retroRuns.act('approve')],
+    ['POST', '/retro-runs/:id/reopen', 'retro-runs.reopen', p('payroll.retro-run.approve'), retroRuns.act('reopen')],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

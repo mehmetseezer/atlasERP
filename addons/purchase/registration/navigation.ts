@@ -88,6 +88,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'returns.index',
             permission: 'purchase.return.read',
           },
+          {
+            id: 'purchase.import-list',
+            label: 'İthalat dosyaları',
+            icon: 'ti ti-package',
+            route: 'imports.index',
+            permission: 'purchase.import.read',
+          },
         ],
       },
       {

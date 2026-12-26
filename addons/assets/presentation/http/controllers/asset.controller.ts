@@ -16,6 +16,10 @@ import {
   GetAssetCustomFields,
   AssetPanel,
   GetAssetSchedule,
+  GetAssetValues,
+  ListImprovements,
+  GetAssetsSettings,
+  type AssetValuesDto,
   PageAssets,
   type AssetDto,
   type DepreciationLineDto,
@@ -93,6 +97,7 @@ async function outputs(ctx: HttpRequestContext) {
   const [canReport, canExport] = await Promise.all([ctx.can('assets.asset.report'), ctx.can('assets.asset.export')])
   return [
     ...(canReport ? [{ text: 'Sabit kıymet listesi', icon: 'ti ti-chart-bar', href: ctx.url(`${PREFIX}.report-list`) }] : []),
+    { text: 'Etiketler', icon: 'ti ti-barcode', href: ctx.url(`${PREFIX}.labels`) },
     ...(canExport
       ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: ctx.url(`${PREFIX}.export`), attributes: { 'data-turbo': 'false', 'download': '' } }]
       : []),
@@ -149,11 +154,10 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
 }
 
 /** Amortisman tablosu ekrandaki biçimiyle: kesinleşen ve kalan tutar, dönem satırları */
-function scheduleView(lines: readonly DepreciationLineDto[], cost: string) {
-  const last = lines.filter((l) => l.status === 'posted').at(-1)
+function scheduleView(lines: readonly DepreciationLineDto[], values: AssetValuesDto) {
   return {
-    accumulated: money(last?.accumulated ?? '0'),
-    bookValue: money(last?.bookValue ?? cost),
+    accumulated: money(values.accumulated),
+    bookValue: money(values.bookValue),
     rows: lines.map((l) => ({
       period: l.period.split('-').reverse().join('.'),
       amount: money(l.amount),
@@ -162,6 +166,37 @@ function scheduleView(lines: readonly DepreciationLineDto[], cost: string) {
       posted: l.status === 'posted',
     })),
   }
+}
+
+const EVENTS = {
+  improvement: { label: 'Değer artışı', route: 'improvements.show' },
+  revaluation: { label: 'Yeniden değerleme', route: 'revaluations.show' },
+  transfer: { label: 'Transfer', route: 'transfers.show' },
+  disposal: { label: 'Elden çıkarma', route: 'disposals.show' },
+} as const
+
+/** Kartın başına gelenler; tamamlanmamış değer artışı taslakları da listelenir ki unutulmasın. */
+async function eventView(ctx: HttpRequestContext, id: string, values: AssetValuesDto, locations: readonly Option[], users: readonly Option[]) {
+  const name = (options: readonly Option[], v: string | null) => (v ? optionLabel(options, v) || 'Listede olmayan kayıt' : 'boş')
+  const drafts = (await ctx.can('assets.improvement.read')) ? (await ctx.queries.ask(ListImprovements, {})).filter((d) => d.assetId === id && d.status === 'draft') : []
+  return [
+    ...drafts.map((d) => ({ date: dmy(d.happenedOn), label: 'Değer artışı', no: d.number, href: ctx.url('improvements.show', { id: d.id }), delta: money(d.amount), detail: d.description, draft: true })),
+    ...values.events.map((e) => ({
+      date: dmy(e.date),
+      label: EVENTS[e.type].label,
+      no: e.sourceNo,
+      href: ctx.url(EVENTS[e.type].route, { id: e.sourceId }),
+      delta: e.costDelta === null ? '' : money(e.costDelta),
+      detail: [
+        ...(e.rate ? [`Oran %${e.rate.replace('.', ',')}, birikmiş amortisman artışı ${money(e.accumulatedDelta)}`] : []),
+        ...(e.toLocationId ? [`Yer: ${name(locations, e.fromLocationId)} → ${name(locations, e.toLocationId)}`] : []),
+        ...(e.toCustodianId ? [`Sorumlu: ${name(users, e.fromCustodianId)} → ${name(users, e.toCustodianId)}`] : []),
+        ...(e.toCostCenter ? [`Masraf merkezi: ${e.fromCostCenter || 'boş'} → ${e.toCostCenter}`] : []),
+        ...(e.note ? [e.note] : []),
+      ].join('; '),
+      draft: false,
+    })),
+  ]
 }
 
 /** Faydalı ömür sınıfın önerisinden farklıysa uyarı (iş kuralı 4); kayıt engellenmez. */
@@ -184,10 +219,12 @@ interface Values {
   usefulLifeMonths: string
   method: string
   isPassengerCar: string
+  prorata: string
   locationId: string
   custodianUserId: string
   costCenter: string
   serialNo: string
+  barcode: string
   vendorBillId: string
   warrantyUntil: string
   notes: string
@@ -205,6 +242,7 @@ async function form(
   const [assetClassChoices, locationChoices, baseUserChoices, financeVendorBillChoices] = await Promise.all([assetClassOptions(ctx), locationOptions(ctx), baseUserOptions(ctx), financeVendorBillOptions(ctx)])
   const open = !record || (AssetMachine.editable as readonly string[]).includes(record.status)
   const flow = record ? await process(ctx, record) : { steps: [], badge: null, actions: [] }
+  const assetValues = record ? await ctx.queries.ask(GetAssetValues, { id: record.id }) : undefined
   const panels = record ? await ctx.panels(AssetPanel, { assetId: record.id, status: record.status }) : []
   return respond.view(
     'assets::assets/form',
@@ -221,11 +259,14 @@ async function form(
         vendorBillId: withCurrent(financeVendorBillChoices, values.vendorBillId),
       },
       editable: record ? canUpdate && open : canCreate,
+      system: record ? { costAdjustment: money(record.costAdjustment), accumulatedAdjustment: money(record.accumulatedAdjustment) } : {},
       deletable: !!record && canDelete && record.status === AssetMachine.initial,
       ...flow,
       linked: record ? await ctx.queries.ask(GetAssetLinked, { id: record.id }) : [],
       panels,
-      schedule: record ? scheduleView(await ctx.queries.ask(GetAssetSchedule, { id: record.id }), record.acquisitionCost) : null,
+      schedule: record && assetValues ? scheduleView(await ctx.queries.ask(GetAssetSchedule, { id: record.id }), assetValues) : null,
+      events: record && assetValues ? await eventView(ctx, record.id, assetValues, locationChoices, baseUserChoices) : [],
+      label: record ? ctx.url(`${PREFIX}.labels`) + `?id=${record.id}` : '',
       warning: await lifeWarning(ctx, record),
       customFields: await customSection(ctx, record?.id, values.custom, extra.failure),
       ...extra,
@@ -251,10 +292,12 @@ const valuesOf = (d: AssetDto): Values => ({
   usefulLifeMonths: d.usefulLifeMonths === null ? '' : String(d.usefulLifeMonths),
   method: d.method ?? '',
   isPassengerCar: d.isPassengerCar ? 'true' : '',
+  prorata: d.prorata ? 'true' : '',
   locationId: d.locationId ?? '',
   custodianUserId: d.custodianUserId ?? '',
   costCenter: d.costCenter,
   serialNo: d.serialNo,
+  barcode: d.barcode,
   vendorBillId: d.vendorBillId ?? '',
   warrantyUntil: d.warrantyUntil ?? '',
   notes: d.notes,
@@ -271,10 +314,12 @@ const read = (ctx: HttpRequestContext): Values => ({
   usefulLifeMonths: str(ctx.body.usefulLifeMonths),
   method: str(ctx.body.method),
   isPassengerCar: flag(ctx.body.isPassengerCar) ? 'true' : '',
+  prorata: flag(ctx.body.prorata) ? 'true' : '',
   locationId: str(ctx.body.locationId),
   custodianUserId: str(ctx.body.custodianUserId),
   costCenter: str(ctx.body.costCenter),
   serialNo: str(ctx.body.serialNo),
+  barcode: str(ctx.body.barcode),
   vendorBillId: str(ctx.body.vendorBillId),
   warrantyUntil: str(ctx.body.warrantyUntil),
   notes: str(ctx.body.notes),
@@ -296,10 +341,12 @@ const inputOf = (v: Values) =>
     ...(v.usefulLifeMonths ? { usefulLifeMonths: Number(v.usefulLifeMonths) } : {}),
     ...(v.method ? { method: v.method } : {}),
     isPassengerCar: v.isPassengerCar === 'true',
+    prorata: v.prorata === 'true',
     ...(v.locationId ? { locationId: v.locationId } : {}),
     ...(v.custodianUserId ? { custodianUserId: v.custodianUserId } : {}),
     costCenter: v.costCenter,
     serialNo: v.serialNo,
+    barcode: v.barcode,
     ...(v.vendorBillId ? { vendorBillId: v.vendorBillId } : {}),
     ...(v.warrantyUntil ? { warrantyUntil: v.warrantyUntil } : {}),
     notes: v.notes,
@@ -312,7 +359,11 @@ const defaults = (): Partial<Values> => ({
   salvageValue: '0',
 })
 
-export const create = (ctx: HttpRequestContext) => form(ctx, undefined, defaults(), {})
+export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
+  // Ayarı görme izni olmayan kullanıcıda düğme kapalı gelir; kaydederken seçimi geçerlidir.
+  const prorata = (await ctx.can('assets.settings.manage')) && (await ctx.queries.ask(GetAssetsSettings, {})).prorataAll
+  return form(ctx, undefined, { ...defaults(), prorata: prorata ? 'true' : '' }, {})
+}
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v = { ...read(ctx), custom: await customInput(ctx) }

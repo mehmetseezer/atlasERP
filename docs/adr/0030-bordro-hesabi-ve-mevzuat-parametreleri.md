@@ -27,7 +27,8 @@ Vergi matrahı aydan aya biriktiği için ayların sırası da sonucu belirler. 
 
 - Yeni yılın değerleri girilmeden o yılın bordrosu hesaplanamaz.
 - Bordronun muhasebe fişi ADR-0032'dedir.
-- Geçmiş dönemdeki hata, dönem geri alınarak ya da sonraki ayda ek ödeme/kesintiyle düzeltilir; otomatik fark bordrosu yoktur.
+- Geçmiş dönemdeki hata, dönem geri alınarak ya da sonraki ayda ek ödeme/kesintiyle düzeltilir. Geriye dönük ücret artışı fark
+  bordrosuyla ödenir (ADR-0052).
 
 ## Değerlendirilen alternatifler
 

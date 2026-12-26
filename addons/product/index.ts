@@ -24,6 +24,9 @@ import { settingsCommandHandlers, settingsQueryHandlers } from './application/se
 import { workspaceQueryHandlers } from './application/workspace.ts'
 import { transferCommandHandlers, transferQueryHandlers } from './application/transfer.ts'
 import { ProductDeleteCheck, ProductTypeChangeCheck, ProductPanel } from './contracts/index.ts'
+import { imageCommandHandlers, imageQueryHandlers } from './application/images.ts'
+import { priceUpdateCommandHandlers, priceUpdateQueryHandlers } from './application/price-update.ts'
+import { brandCommandHandlers, brandQueryHandlers } from './application/brand.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -50,6 +53,9 @@ export default defineModule({
       ...pricingCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       ...transferCommandHandlers(deps),
+      ...imageCommandHandlers(deps),
+      ...priceUpdateCommandHandlers(deps),
+      ...brandCommandHandlers(deps.t.brands),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -60,6 +66,9 @@ export default defineModule({
       ...settingsQueryHandlers(deps),
       ...workspaceQueryHandlers(deps),
       ...transferQueryHandlers(deps),
+      ...imageQueryHandlers(deps),
+      ...priceUpdateQueryHandlers(deps),
+      ...brandQueryHandlers(deps.t.brands),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

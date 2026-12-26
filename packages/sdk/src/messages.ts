@@ -5,6 +5,7 @@ import type { SequenceAccess } from './sequences.ts'
 import type { ActivityAccess, AuditAnnotator } from './audit.ts'
 import type { JobQueueAccess } from './job-queue.ts'
 import type { ExtensionAccess } from './extension-access.ts'
+import type { FileAccess } from './files.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
 import type { CacheAccess, NotificationAccess } from './notifications.ts'
@@ -57,6 +58,8 @@ export interface HandlerContext {
   readonly audit: AuditAnnotator
   /** Kayıt etkinlik akışı: sistem notu ve takipçi (query'de hata verir). */
   readonly activity: ActivityAccess
+  /** Kaydın alanı olan dosyalar (ör. ürün görseli); yazma yalnızca command'da. */
+  readonly files: FileAccess
   /** Arka plan işi kuyruğa alır (command transaction'ıyla birlikte; query'de hata verir). */
   readonly jobs: JobQueueAccess
   /** Modülün kendi genişleme noktalarını çalıştırır (karar ve sağlayıcı). */

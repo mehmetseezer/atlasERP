@@ -7,7 +7,7 @@ import type { RoutingLineRow } from '../application/routing-line.ts'
 import type { BomRow } from '../application/bom.ts'
 import type { BomLineRow } from '../application/bom-line.ts'
 import type { WorkOrderRow } from '../application/work-order.ts'
-import type { OpPlanRow, WoMaterialRow, WoOperationRow, WoReportRow } from '../application/production-rows.ts'
+import type { DowntimeRow, OpPlanRow, WoMaterialRow, WoOperationRow, WoReportRow } from '../application/production-rows.ts'
 import type { PlanningRuleRow } from '../application/planning-rule.ts'
 import type { ForecastRow } from '../application/forecast.ts'
 import type { ForecastLineRow } from '../application/forecast-line.ts'
@@ -35,6 +35,7 @@ export function manufacturingTables(data: RegisterContext['data']): Manufacturin
     mrpSuggestions: data.table<MrpSuggestionRow>('manufacturing_mrp_suggestions'),
     mrpRequirements: data.table<MrpRequirementRow>('manufacturing_mrp_requirements'),
     operators: data.table<OperatorRow>('manufacturing_operators'),
+    downtimes: data.table<DowntimeRow>('manufacturing_workcenter_downtimes'),
     // atlas:tables
   }
 }

@@ -29,11 +29,13 @@ import {
 import { LOCAL_CURRENCY } from '../domain/entry.ts'
 import {
   ASSET_DISPOSED,
+  ASSET_REVALUED,
   EXPENSE_APPROVED,
   DEPRECIATION_POSTED,
   INSTRUMENT_SLIP_POSTED,
   PAYROLL_POSTED,
   STOCK_VALUED,
+  SEVERANCE_PROVISION_POSTED,
   TERMINATION_CALCULATED,
   roleInfo,
   rolesOf,
@@ -78,7 +80,7 @@ type Outcome =
 type LinePartner = (line: DraftLine) => PartnerRef | undefined
 
 /** Kendi olayının rolleri yüklendikten sonra eklenen roller; ilk kullanıldıkları fişte varsayılan kuralları gelir. */
-const ADDED_ROLES: readonly AccountRole[] = ['stock_maintenance', 'fx_gain', 'fx_loss']
+const ADDED_ROLES: readonly AccountRole[] = ['stock_maintenance', 'stock_landed_cost', 'asset_revaluation', 'payroll_severance_provision', 'fx_gain', 'fx_loss']
 
 type SourceEvent = Pick<PostingLogRow, 'event_type' | 'occurred_at' | 'actor_id'> & { readonly doc: SourceEventDocument }
 
@@ -222,15 +224,17 @@ function movedOnly(draft: EntryDraft, accounts: readonly AccountRow[]): [EntryDr
 }
 
 /** Kuralları bu belge türlerinden önce yüklenmiş şirkette türün rolleri eksiktir. */
-const PAYROLL_EVENTS = [PAYROLL_POSTED, TERMINATION_CALCULATED]
-const ASSET_EVENTS = [DEPRECIATION_POSTED, ASSET_DISPOSED]
+const PAYROLL_EVENTS = [PAYROLL_POSTED, TERMINATION_CALCULATED, SEVERANCE_PROVISION_POSTED]
+const ASSET_EVENTS = [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]
 const LATER_ROLES: Partial<Record<PostedDocument['kind'], readonly string[]>> = {
   instrument_slip: [INSTRUMENT_SLIP_POSTED],
   payroll: PAYROLL_EVENTS,
   termination: PAYROLL_EVENTS,
+  severance_provision: PAYROLL_EVENTS,
   stock: [STOCK_VALUED],
   depreciation: ASSET_EVENTS,
   disposal: ASSET_EVENTS,
+  revaluation: ASSET_EVENTS,
   expense: [EXPENSE_APPROVED],
 }
 
@@ -293,9 +297,9 @@ async function postDocument(
     if (!(await deps.t.rules.select({ where: { account_role: { in: roles } }, limit: 1 })).length)
       await loadDefaultRules(deps, ctx, roles)
   }
+  // Türün kuralları yüklendikten sonra eklenen rollerin varsayılanı, rolün geçtiği ilk fişte gelir (ADR-0039).
   for (const role of ADDED_ROLES)
-    if (draft.lines.some((l) => l.role === role) && !(await deps.t.rules.count({ account_role: role })))
-      await loadDefaultRules(deps, ctx, [role])
+    if (draft.lines.some((l) => l.role === role) && !(await deps.t.rules.count({ account_role: role }))) await loadDefaultRules(deps, ctx, [role])
   const { accounts, problems } = await resolveAccounts(deps, event, draft, partnerOf, products, period!)
   if (problems.length) return { status: 'failed', error: problems.join('; ') }
   const [entryDraft, used] = doc.kind === 'instrument_slip' ? movedOnly(draft, accounts) : [draft, accounts]

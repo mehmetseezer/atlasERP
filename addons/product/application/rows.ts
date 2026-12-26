@@ -1,5 +1,17 @@
 import type { ScopedTable } from '@atlas/sdk'
 import type { AttributeDisplay, BarcodeType, Lifecycle, ProductType, TrackingType } from '../domain/product.ts'
+import type { PriceBasis } from '../domain/price-formula.ts'
+
+export type BrandRow = {
+  id: string
+  company_id: string
+  name: string
+  website: string
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
 
 export type CategoryRow = {
   id: string
@@ -42,6 +54,7 @@ export type TemplateRow = {
   description: string
   type: ProductType
   category_id: string | null
+  brand_id: string | null
   uom_code: string
   sale_uom_code: string
   purchase_uom_code: string
@@ -147,11 +160,26 @@ export type PricelistItemRow = {
   target_id: string | null
   min_qty: string
   uom_code: string | null
+  /** `basis` 'fixed' değilse '0' */
   price: string
+  basis: PriceBasis
+  base_pricelist_id: string | null
+  percent: string
+  round_to: string
   valid_from: string
   valid_to: string
   created_at: string
   updated_at: string
+}
+
+export type ImageRow = {
+  id: string
+  company_id: string
+  template_id: string
+  file_id: string
+  file_name: string
+  sequence: number
+  created_at: string
 }
 
 export type SettingsRow = {
@@ -181,5 +209,7 @@ export interface ProductTables {
   readonly pricelists: ScopedTable<PricelistRow>
   readonly items: ScopedTable<PricelistItemRow>
   readonly settings: ScopedTable<SettingsRow>
+  readonly images: ScopedTable<ImageRow>
+  readonly brands: ScopedTable<BrandRow>
   // atlas:table-types
 }

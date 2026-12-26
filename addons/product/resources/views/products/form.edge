@@ -33,6 +33,7 @@
         { icon: 'ti ti-package', text: typeLabels[product.type] },
         { icon: 'ti ti-ruler', text: summary.uom },
         ...(summary.category ? [{ icon: 'ti ti-category', text: summary.category }] : []),
+        ...(summary.brand ? [{ icon: 'ti ti-rosette-discount-check', text: summary.brand }] : []),
         { icon: 'ti ti-packages', text: product.variantCount + ' varyant' }
       ]
     })
@@ -61,6 +62,7 @@
               @!component('ui::components/input', { name: 'name', label: 'Ürün adı', value: v.name, required: true, readonly: locked, error: err('name') })
               @!component('ui::components/select', { name: 'type', label: 'Ürün türü', value: v.type, options: typeOptions, required: true, disabled: locked, error: err('type'), hint: 'Stok hareketi gördükten sonra değiştirilemez' })
               @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: v.categoryId, options: categoryOptions, searchable: true, placeholder: categoryOptions.length ? 'Yok' : 'Henüz kategori tanımlanmadı', disabled: locked || !categoryOptions.length, error: err('categoryId') })
+              @!component('ui::components/select', { name: 'brandId', label: 'Marka', value: v.brandId, options: brandOptions, searchable: brandOptions.length > 8, placeholder: brandOptions.length ? 'Yok' : 'Henüz marka tanımlanmadı', disabled: locked || !brandOptions.length, error: err('brandId') })
             @end
             @component('ui::components/field_group', { title: 'Kullanım' })
               @!component('ui::components/switch', { name: 'canBeSold', value: 'true', checked: v.canBeSold, label: 'Satılabilir', description: 'Satış belgelerinde seçilebilir.', disabled: locked })
@@ -127,6 +129,54 @@
         @end
       </form>
       @if(product)
+        <div id="images"></div>
+        @component('ui::components/accordion', { title: 'Görseller', open: images.length > 0 || Boolean(section && section.section === 'images'), summary: [{ label: 'Görsel', value: String(images.length) }] })
+          @if(images.length)
+            <ul style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none">
+              @each((i, index) in images)
+                <li>
+                  <a href="{{ i.url }}" aria-label="{{ i.name }} dosyasını indir"><img src="{{ i.url }}" alt="{{ product.name }} görseli {{ index + 1 }}" loading="lazy" style="display: block; width: 100%; height: 120px; object-fit: contain" /></a>
+                  @if(canEdit)
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px">
+                      @if(index === 0)
+                        @!component('ui::components/badge', { text: 'Kapak', variant: 'primary' })
+                      @else
+                        <form method="POST" action="{{ links.firstImage(i.id) }}" data-turbo="false">
+                          {{ csrfField() }}
+                          @!component('ui::components/button', { text: 'Kapak yap', type: 'submit', size: 'sm', variant: 'subtle' })
+                        </form>
+                      @end
+                      <form method="POST" action="{{ links.removeImage(i.id) }}" data-turbo="false">
+                        {{ csrfField() }}
+                        @!component('ui::components/button', { text: 'Kaldır', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
+                      </form>
+                    </div>
+                  @end
+                </li>
+              @end
+            </ul>
+          @else
+            <p class="ax-muted" style="margin: 0 0 8px">Görsel yok.</p>
+          @end
+          @if(canEdit && images.length < 12)
+            <form method="POST" action="{{ links.images }}" enctype="multipart/form-data" data-turbo="false">
+              {{ csrfField() }}
+              @component('ui::components/field_group', { title: 'Yeni görsel' })
+                <div class="ax-field">
+                  <div class="ax-field__top"><label for="image" class="ax-field__label">Dosya</label></div>
+                  <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required class="ax-file" />
+                  <p class="ax-field__hint">PNG, JPG, WEBP ya da GIF, en çok 5 MB. İlk görsel kapaktır.</p>
+                  @if(serr('images', 'image'))
+                    <p class="ax-field__error"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ serr('images', 'image') }}</span></p>
+                  @end
+                </div>
+                <div>
+                  @!component('ui::components/button', { text: 'Görseli yükle', icon: 'ti ti-upload', type: 'submit', size: 'sm', variant: 'secondary' })
+                </div>
+              @end
+            </form>
+          @end
+        @end
         <div id="attributes"></div>
         <div id="variants"></div>
         @component('ui::components/accordion', { title: 'Varyantlar', open: true, summary: [{ label: 'Özellik', value: summary.lines.length ? summary.lines.map((l) => l.attributeName).join(', ') : 'Yok' }, { label: 'Etkin varyant', value: String(product.variantCount) }] })
@@ -369,13 +419,18 @@
       @end
     </div>
     @if(product)
-      @component('ui::components/factbox_pane', { boxes: [{ id: 'units', title: 'Birimler' }, { id: 'barcode', title: 'Birincil barkod' }, ...(prices.length ? [{ id: 'prices', title: 'Satış fiyatı' }] : [])] })
+      @component('ui::components/factbox_pane', { boxes: [...(images.length ? [{ id: 'cover', title: 'Görsel' }] : []), { id: 'units', title: 'Birimler' }, { id: 'barcode', title: 'Birincil barkod' }, ...(prices.length ? [{ id: 'prices', title: 'Satış fiyatı' }] : [])] })
         @slot('prices')
           <div class="ax-factbox__text">
             @each(x in prices.slice(0, 3))
               {{ x.pricelistName }}: {{ x.priceText }}<br />
             @end
           </div>
+        @end
+        @slot('cover')
+          @if(images.length)
+            <img src="{{ images[0].url }}" alt="{{ product.name }}" style="display: block; width: 100%; max-height: 200px; object-fit: contain" />
+          @end
         @end
         @slot('units')
           <div class="ax-factbox__text">

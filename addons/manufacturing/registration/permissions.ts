@@ -11,6 +11,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('manufacturing.workcenter.maintain', { label: 'İş merkezi: Bakıma al' })
   permissions.define('manufacturing.workcenter.up', { label: 'İş merkezi: Yeniden çalıştır' })
   permissions.define('manufacturing.workcenter.close', { label: 'İş merkezi: Kullanımdan kaldır' })
+  permissions.define('manufacturing.workcenter.report', { label: 'Ekipman etkinliği (OEE) raporunu görüntüle' })
   permissions.define('manufacturing.workcenter.export', { label: 'İş merkezleri kayıtlarını dışa aktar (CSV)' })
   permissions.define('manufacturing.routing.read', { label: 'Rotalar kayıtlarını görüntüle' })
   permissions.define('manufacturing.routing.create', { label: 'Yeni rota kaydı aç' })

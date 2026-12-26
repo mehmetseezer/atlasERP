@@ -62,6 +62,7 @@ import { forecastReportQueryHandlers } from './application/forecast-reports.ts'
 import { MrpRunSequence, mrpJobs, mrpRunCommandHandlers } from './application/mrp.ts'
 import { mrpSuggestionCommandHandlers } from './application/mrp-suggestions.ts'
 import { mrpQueryHandlers } from './application/mrp-queries.ts'
+import { oeeQueryHandlers } from './application/oee.ts'
 import { operatorCommandHandlers, operatorQueryHandlers } from './application/operator.ts'
 // atlas:imports
 
@@ -131,6 +132,7 @@ export default defineModule({
       ...forecastReportQueryHandlers(t.forecasts),
       ...mrpQueryHandlers(deps),
       ...operatorQueryHandlers(t.operators),
+      ...oeeQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

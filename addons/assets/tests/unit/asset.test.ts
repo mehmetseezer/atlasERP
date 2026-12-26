@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readAssetInput } from '../../application/asset.ts'
 import { AssetMachine } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek ad', classId: 'kayit-1', acquisitionDate: '2026-01-31', inServiceDate: '2026-01-31', acquisitionCost: '12,5', salvageValue: '12,5', usefulLifeMonths: 3, method: 'straight', isPassengerCar: true, locationId: 'kayit-1', custodianUserId: 'kayit-1', costCenter: 'Örnek masraf merkezi kodu', serialNo: 'Örnek seri no', vendorBillId: 'kayit-1', warrantyUntil: '2026-01-31', notes: 'Örnek not' }
+const VALID = { code: 'A-01', name: 'Örnek ad', classId: 'kayit-1', acquisitionDate: '2026-01-31', inServiceDate: '2026-01-31', acquisitionCost: '12,5', salvageValue: '12,5', usefulLifeMonths: 3, method: 'straight', isPassengerCar: true, prorata: true, locationId: 'kayit-1', custodianUserId: 'kayit-1', costCenter: 'Örnek masraf merkezi kodu', serialNo: 'Örnek seri no', barcode: 'Örnek etiket (barkod)', vendorBillId: 'kayit-1', warrantyUntil: '2026-01-31', notes: 'Örnek not' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)

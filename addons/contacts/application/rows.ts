@@ -1,5 +1,7 @@
 /** Tablo satırları (infrastructure/migrations/0001). */
 import type { ScopedTable } from '@atlas/sdk'
+import type { ConsentChannelDto, ConsentTypeDto } from '../contracts/consents.ts'
+import type { SegmentRow } from './segment.ts'
 
 export type PartnerRow = {
   id: string
@@ -129,6 +131,29 @@ export type GroupRow = {
   updated_at: string
 }
 
+export type PartnerSegmentRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  segment_id: string
+}
+
+export type ConsentRow = {
+  id: string
+  company_id: string
+  partner_id: string
+  person_id: string | null
+  type: ConsentTypeDto
+  granted: number
+  granted_at: string
+  channel: ConsentChannelDto
+  note: string
+  document_file_id: string | null
+  document_name: string
+  created_by: string | null
+  created_at: string
+}
+
 export interface ContactsTables {
   partners: ScopedTable<PartnerRow>
   addresses: ScopedTable<AddressRow>
@@ -137,5 +162,8 @@ export interface ContactsTables {
   groups: ScopedTable<GroupRow>
   settings: ScopedTable<SettingsRow>
   mergeLog: ScopedTable<MergeLogRow>
+  segments: ScopedTable<SegmentRow>
+  partnerSegments: ScopedTable<PartnerSegmentRow>
+  consents: ScopedTable<ConsentRow>
   // atlas:table-types
 }

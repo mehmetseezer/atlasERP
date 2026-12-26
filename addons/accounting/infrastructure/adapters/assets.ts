@@ -9,8 +9,11 @@ import {
   DepreciationRunPanel,
   DisposalPanel,
   DisposedV1,
+  RevaluationPanel,
+  RevaluedV1,
   parseDepreciationPostedV1,
   parseDisposedV1,
+  parseRevaluedV1,
 } from '@atlas/addon-assets/contracts'
 import { IsPeriodOpen } from '../../contracts/index.ts'
 import { periodEnd } from '../../domain/periods.ts'
@@ -36,6 +39,15 @@ export function registerAssetExtensions(extensions: ExtensionRegistry, view: Pan
       return view(entries, events)
     },
   })
+  extensions.panel(RevaluationPanel, {
+    ...panel,
+    id: 'revaluation-entries',
+    async load({ revaluationId: id, status }, ctx) {
+      if (status !== 'posted') return undefined
+      const { entries, events } = await sourceEntries(ctx.queries, { module: 'assets', type: 'revaluation', id })
+      return view(entries, events)
+    },
+  })
   extensions.panel(DisposalPanel, {
     ...panel,
     id: 'disposal-entries',
@@ -51,6 +63,13 @@ export function registerAssetExtensions(extensions: ExtensionRegistry, view: Pan
 }
 
 export const ASSET_READERS: readonly SourceEventReader[] = [
+  [
+    RevaluedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseRevaluedV1(raw)
+      return { kind: 'revaluation', payload, source: { type: 'revaluation', id: payload.revaluationId, no: payload.number, date: payload.date } }
+    },
+  ],
   [
     DepreciationPostedV1 as EventDefinition<unknown>,
     (raw) => {

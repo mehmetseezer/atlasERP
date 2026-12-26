@@ -15,6 +15,11 @@
       "required": true,
       "label": "Doğrudan gider yazma sınırı (TL)",
       "default": "12000"
+    },
+    {
+      "name": "prorataAll",
+      "type": "bool",
+      "label": "Yeni kartlarda kıst amortisman uygula"
     }
   ]
 }

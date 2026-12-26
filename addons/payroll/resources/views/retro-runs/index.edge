@@ -1,0 +1,35 @@
+{{-- Bordro · Fark bordroları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Fark bordroları', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Yeni fark bordrosu', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Fark bordroları', breadcrumbs: [{ label: 'Bordro' }, { label: 'Fark bordroları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col">İlk ay</th>
+        <th scope="col">Son ay</th>
+        <th scope="col">Ödendiği dönem</th>
+        <th scope="col" class="ax-num">Brüt fark (TL)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          @each(c in r.cells)
+            <td>{{ c }}</td>
+          @end
+          <td class="ax-num">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-history', title: 'Henüz fark bordrosu yok', description: 'Geriye dönük ücret artışında, kesinleşmiş ayların farkını ve primini hesaplar; açık dönemin bordrosunda öder.' })
+  @end
+@end

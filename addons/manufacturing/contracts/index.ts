@@ -26,5 +26,6 @@ export * from './forecast-line.ts'
 export * from './forecast-reports.ts'
 export * from './mrp.ts'
 export * from './operator.ts'
+export * from './oee.ts'
 // atlas:exports
 export {}

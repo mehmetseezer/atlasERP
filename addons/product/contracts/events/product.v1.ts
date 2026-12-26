@@ -52,8 +52,10 @@ export interface PriceChangedV1Payload {
   readonly targetId: string | null
   /** Eski fiyat; yeni satırda null */
   readonly oldPrice: string | null
-  /** Yeni fiyat; kaldırılan satırda null */
+  /** Yeni fiyat; kaldırılan ve formüllü satırda null */
   readonly newPrice: string | null
+  /** Satır formüllüyse formülün kaynağı: başka liste ya da maliyet */
+  readonly basis?: 'list' | 'cost'
   readonly validFrom: string
   readonly validTo: string
 }
@@ -83,6 +85,7 @@ export function parsePriceChangedV1(payload: unknown): PriceChangedV1Payload {
     targetId: nullableText(v.targetId, 'targetId'),
     oldPrice: nullableText(v.oldPrice, 'oldPrice'),
     newPrice: nullableText(v.newPrice, 'newPrice'),
+    ...(v.basis === 'list' || v.basis === 'cost' ? { basis: v.basis } : {}),
     validFrom: anyText(v.validFrom, 'validFrom'),
     validTo: anyText(v.validTo, 'validTo'),
   }

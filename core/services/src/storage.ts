@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { NotFoundError, ValidationError, type IdGenerator } from '@atlas/kernel'
 import type { ExecutionContext } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
+import type { FileAccess } from '@atlas/sdk'
 
 /** Dosya içeriği portu (PDF: Storage, yerel dosya sistemi; ileride nesne deposu). */
 export interface BlobStore {
@@ -121,6 +122,8 @@ interface FileRow {
   created_by: string | null
   created_at: string
   hidden_at: string | null
+  /** Dosyayı yazan modül; kayda eklenen (Ekler) dosyada boş */
+  owner: string | null
 }
 
 const toFile = (r: FileRow): StoredFile => ({
@@ -163,7 +166,7 @@ export class FileService {
     this.#extensions = new Set((options.extensions ?? DEFAULT_FILE_EXTENSIONS).map((e) => e.toLowerCase()))
   }
 
-  async store(input: { name: string; data: Uint8Array }): Promise<StoredFile> {
+  async store(input: { name: string; data: Uint8Array; owner?: string }): Promise<StoredFile> {
     const companyId = this.#o.context.requireCompanyId()
     const name = sanitizeFileName(input.name)
     const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : ''
@@ -190,13 +193,14 @@ export class FileService {
       created_by: this.#o.context.current()?.principal?.id ?? null,
       created_at: now.toISOString(),
       hidden_at: null,
+      owner: input.owner ?? null,
     }
     await this.#o.blobs.put(key, input.data)
     try {
       await this.#o.tx.transaction((uow) =>
         uow.connection.run(
-          'INSERT INTO core_files (id, company_id, name, mime, size, sha256, storage_key, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [row.id, row.company_id, row.name, row.mime, row.size, row.sha256, row.storage_key, row.created_by, row.created_at]
+          'INSERT INTO core_files (id, company_id, name, mime, size, sha256, storage_key, created_by, created_at, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [row.id, row.company_id, row.name, row.mime, row.size, row.sha256, row.storage_key, row.created_by, row.created_at, row.owner]
         )
       )
     } catch (error) {
@@ -226,6 +230,24 @@ export class FileService {
         id,
       ])
     )
+  }
+
+  /** Modülün kendi dosyaları: başka modülün dosyası ya da kayda eklenen dosya "bulunamadı" verir. */
+  accessFor(owner: string): FileAccess {
+    const own = async (id: string) => {
+      if ((await this.#row(id, false)).owner !== owner) throw new NotFoundError('Dosya bulunamadı.')
+    }
+    return {
+      store: ({ name, data }) => this.store({ name, data, owner }),
+      read: async (id) => {
+        await own(id)
+        return this.read(id)
+      },
+      hide: async (id) => {
+        await own(id)
+        await this.hide(id)
+      },
+    }
   }
 
   /** Meta verisi olmayan ve `olderThanMs`den eski içerikleri siler (geri alınan yüklemeler). */

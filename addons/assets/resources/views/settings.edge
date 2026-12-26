@@ -15,6 +15,7 @@
         @component('ui::components/field_group', { title: 'Sabit kıymet ayarları' })
           @!component('ui::components/input', { name: 'decliningMaxRate', label: 'Azalan bakiyeler üst oranı (%)', value: values.decliningMaxRate, error: err('decliningMaxRate'), required: true, inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'directExpenseLimit', label: 'Doğrudan gider yazma sınırı (TL)', value: values.directExpenseLimit, error: err('directExpenseLimit'), required: true, inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/switch', { name: 'prorataAll', value: 'true', checked: values.prorataAll === 'true', label: 'Yeni kartlarda kıst amortisman uygula', disabled: !editable })
         @end
       </div>
     @end

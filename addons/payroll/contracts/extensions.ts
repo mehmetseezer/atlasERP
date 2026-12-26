@@ -20,3 +20,8 @@ export const TerminationPanel = definePanelSlot<{
   readonly terminationId: string
   readonly status: string
 }>('payroll.termination-panel')
+
+/** Kıdem karşılığı ekranında başka modüllerin paneli */
+export const SeveranceProvisionPanel = definePanelSlot<{
+  readonly provisionId: string
+}>('payroll.severance-provision-panel')

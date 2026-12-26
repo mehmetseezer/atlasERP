@@ -60,6 +60,9 @@ export interface PricelistInput {
   readonly isActive?: boolean
 }
 
+/** Fiyatın kaynağı: girilen fiyat, başka bir satış listesinin fiyatı ya da ürünün standart maliyeti */
+export type PriceBasisDto = 'fixed' | 'list' | 'cost'
+
 export interface PricelistItemDto {
   readonly id: string
   readonly pricelistId: string
@@ -69,7 +72,12 @@ export interface PricelistItemDto {
   readonly targetLabel: string
   readonly minQty: string
   readonly uomCode: string | null
+  /** Girilen fiyat; formüllü satırda boş */
   readonly price: string
+  readonly basis: PriceBasisDto
+  readonly basePricelistId: string | null
+  /** Formülün okunur hâli ("Toptan − %10"); maliyeti göremeyen kullanıcıya maliyet yüzdesi yazılmaz */
+  readonly formula: string
   readonly validFrom: string
   readonly validTo: string
 }
@@ -81,7 +89,15 @@ export interface PricelistItemInput {
   readonly targetId?: string
   readonly minQty?: string
   readonly uomCode?: string
-  readonly price: string
+  /** Sabit fiyatta zorunlu */
+  readonly price?: string
+  readonly basis?: PriceBasisDto
+  /** `basis` 'list' ise: fiyatı alınan satış listesi (para birimi aynı olmalı) */
+  readonly basePricelistId?: string
+  /** Formülde kaynağa eklenen yüzde; indirim için eksi */
+  readonly percent?: string
+  /** Fiyatın yuvarlanacağı adım (0.01 … 10); boşsa 4 ondalık */
+  readonly roundTo?: string
   readonly validFrom?: string
   readonly validTo?: string
 }
@@ -269,6 +285,44 @@ export const UpdatePricelist = defineCommand<
 export const SavePricelistItem = defineCommand<PricelistItemInput, PricelistItemDto>('product.save-pricelist-item.v1')
 export const RemovePricelistItem = defineCommand<{ readonly id: string }, void>('product.remove-pricelist-item.v1')
 /** draft → active → phase_out → obsolete; phase_out → active geri alınabilir. */
+export interface PriceUpdateInput {
+  readonly pricelistId: string
+  /** Verilirse yalnızca bu kategori ve alt kategorileri */
+  readonly categoryId?: string
+  readonly brandId?: string
+  readonly mode: 'percent' | 'amount'
+  /** Yüzde ya da tutar; indirim için eksi */
+  readonly value: string
+  readonly roundTo: string
+  /** Verilirse yeni fiyat bu tarihte başlar, eski fiyat bir gün önce biter; boşsa fiyat yerinde değişir */
+  readonly validFrom?: string
+  /** Önizlemenin döndürdüğü damga; liste arada değiştiyse uygulama durur */
+  readonly stamp?: string
+}
+
+export interface PriceUpdatePreviewDto {
+  readonly currencyCode: string
+  readonly rows: ReadonlyArray<{
+    readonly itemId: string
+    readonly targetLabel: string
+    readonly minQty: string
+    readonly uomCode: string | null
+    readonly oldPrice: string
+    readonly newPrice: string
+    readonly validFrom: string
+    readonly validTo: string
+  }>
+  /** Kapsamdaki formüllü satırlar; fiyatları kaynağından gelir, değiştirilmez */
+  readonly formulaCount: number
+  /** Fiyatı sıfırın altına düşen satırlar; varken uygulanmaz */
+  readonly negative: readonly string[]
+  readonly stamp: string
+}
+/** İzin: product.pricelist.manage. Toplu fiyat güncellemenin sonucu; hiçbir şey yazmaz. */
+export const PreviewPriceUpdate = defineQuery<PriceUpdateInput, PriceUpdatePreviewDto>('product.preview-price-update.v1')
+/** İzin: product.pricelist.manage */
+export const ApplyPriceUpdate = defineCommand<PriceUpdateInput, { readonly updated: number }>('product.apply-price-update.v1')
+
 export const ChangeLifecycle = defineCommand<
   { readonly id: string; readonly version: number; readonly to: LifecycleDto },
   { readonly lifecycle: LifecycleDto; readonly version: number }

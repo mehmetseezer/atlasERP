@@ -1,0 +1,63 @@
+{{-- Kalite · Süreç yeterliliği --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Süreç yeterliliği (Cpk)', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      ...(canExport ? [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Süreç yeterliliği (Cpk)', breadcrumbs: [{ label: 'Kalite' }, { label: 'Raporlar' }, { label: 'Süreç yeterliliği (Cpk)' }], meta: [{ text: rows.length + ' özellik' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Karar dönemi' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @if(products.length)
+          @component('ui::components/field_group', { title: 'Süzgeç' })
+            @!component('ui::components/select', { name: 'variantId', label: 'Ürün', value: values.variantId, options: [{ value: '', label: 'Tümü' }, ...products], searchable: products.length > 10 })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Ürün</th>
+        <th scope="col">Özellik</th>
+        <th scope="col">Cpk</th>
+        <th scope="col" class="ax-num" title="Ortalamanın kayması hesaba katılmaz; iki limit de gerekir">Cp</th>
+        <th scope="col" class="ax-num" title="Bütün ölçümlerin sapmasıyla hesaplanır">Ppk</th>
+        <th scope="col" class="ax-num">Alt limit</th>
+        <th scope="col" class="ax-num">Üst limit</th>
+        <th scope="col" class="ax-num">Ortalama</th>
+        <th scope="col" class="ax-num">Standart sapma</th>
+        <th scope="col" class="ax-num">En küçük</th>
+        <th scope="col" class="ax-num">En büyük</th>
+        <th scope="col" class="ax-num">Ölçüm</th>
+        <th scope="col" class="ax-num">Muayene</th>
+        <th scope="col" class="ax-num">Limit dışı</th>
+      @end
+      @each(r in rows)
+        <tr>
+          @each(c in r.texts)
+            <td>{{ c }}</td>
+          @end
+          <td>
+            @!component('ui::components/badge', { text: r.cpk, variant: r.tone })
+          </td>
+          @each(c in r.numbers)
+            <td class="ax-num" style="white-space: nowrap">{{ c }}</td>
+          @end
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Cpk muayene içindeki, Ppk dönemdeki bütün ölçümlerin sapmasını kullanır. 1,33 ve üstü yeterli, 1,00 altı yetersiz sayılır. 25'ten az ölçümde sonuç yalnızca fikir verir. Limitler dönemdeki son muayeneden alınır.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu dönemde karara bağlanmış ölçüm yok', description: 'Dönemi genişletip "Uygula" düğmesine basın. Rapor, muayenelerde girilen sayısal ölçümlerden hesaplanır.' })
+  @end
+@end

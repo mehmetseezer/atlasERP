@@ -103,6 +103,10 @@
       {
         "name": "manufacturing_operators",
         "scope": "company"
+      },
+      {
+        "name": "manufacturing_workcenter_downtimes",
+        "scope": "company"
       }
     ]
   },
@@ -150,6 +154,7 @@
     "manufacturing.workcenter.up",
     "manufacturing.workcenter.close",
     "manufacturing.workcenter.export",
+    "manufacturing.workcenter.report",
     "manufacturing.routing.read",
     "manufacturing.routing.create",
     "manufacturing.routing.update",

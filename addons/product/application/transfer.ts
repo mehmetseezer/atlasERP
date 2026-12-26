@@ -4,7 +4,7 @@
  * bile hatalıysa hiçbir kayıt yazılmaz ve hatalar satır numarasıyla döner. Maliyet aktarılmaz.
  */
 import { ValidationError } from '@atlas/kernel'
-import { InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
+import { foldTr, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   ExportProducts,
   ImportProducts,
@@ -29,6 +29,7 @@ export const PRODUCT_COLUMNS = [
   { key: 'name', label: 'Ad' },
   { key: 'type', label: 'Tür' },
   { key: 'category', label: 'Kategori kodu' },
+  { key: 'brand', label: 'Marka' },
   { key: 'uom', label: 'Stok birimi' },
   { key: 'sale_uom', label: 'Satış birimi' },
   { key: 'purchase_uom', label: 'Alış birimi' },
@@ -92,11 +93,13 @@ export function transferQueryHandlers(deps: ProductDeps) {
       return includeInactive ? { includeInactive } : {}
     },
     async handle(input) {
-      const [rows, categories, groups] = await Promise.all([
+      const [rows, categories, groups, brands] = await Promise.all([
         deps.t.templates.find({}, { orderBy: [['code', 'asc']] }),
         deps.t.categories.find({}),
         deps.t.taxGroups.find({}),
+        deps.t.brands.find({}),
       ])
+      const brand = new Map(brands.map((b) => [b.id, b.name]))
       const category = new Map(categories.map((c) => [c.id, c.code]))
       const group = new Map(groups.map((g) => [g.id, g.code]))
       return {
@@ -108,6 +111,7 @@ export function transferQueryHandlers(deps: ProductDeps) {
             name: t.name,
             type: TYPE_LABEL[t.type],
             category: t.category_id ? (category.get(t.category_id) ?? '') : '',
+            brand: t.brand_id ? (brand.get(t.brand_id) ?? '') : '',
             uom: t.uom_code,
             sale_uom: t.sale_uom_code,
             purchase_uom: t.purchase_uom_code,
@@ -145,12 +149,14 @@ export function transferCommandHandlers(deps: ProductDeps) {
       return { rows: v.rows as ProductImportRow[], ...(v.dryRun === true ? { dryRun: true } : {}) }
     },
     async handle(input, ctx) {
-      const [categories, groups, existing, variants] = await Promise.all([
+      const [categories, groups, existing, variants, brands] = await Promise.all([
         deps.t.categories.find({}),
         deps.t.taxGroups.find({ is_active: 1 }),
         deps.t.templates.find({}),
         deps.t.variants.find({}),
+        deps.t.brands.find({}),
       ])
+      const brandByName = new Map(brands.map((b) => [foldTr(b.name), b.id]))
       const categoryByCode = new Map(categories.map((c) => [c.code.toUpperCase(), c.id]))
       const groupByCode = new Map(groups.map((g) => [g.code.toUpperCase(), g.id]))
       const byCode = new Map(existing.map((t) => [t.code, t]))
@@ -196,6 +202,9 @@ export function transferCommandHandlers(deps: ProductDeps) {
         const categoryCode = cell('category').toUpperCase()
         const categoryId = categoryCode ? categoryByCode.get(categoryCode) : undefined
         if (categoryCode && !categoryId) issue('category', `kategori bulunamadı (${categoryCode})`)
+        const brandName = cell('brand')
+        const brandId = brandName ? brandByName.get(foldTr(brandName)) : undefined
+        if (brandName && !brandId) issue('brand', `marka bulunamadı (${brandName})`)
         const groupCode = cell('tax_group').toUpperCase()
         const taxGroupId = groupCode ? groupByCode.get(groupCode) : undefined
         if (groupCode && !taxGroupId) issue('tax_group', `etkin vergi grubu bulunamadı (${groupCode})`)
@@ -206,6 +215,7 @@ export function transferCommandHandlers(deps: ProductDeps) {
           description: cell('description'),
           type: type ?? (typeText ? 'stockable' : ''),
           categoryId: categoryId ?? '',
+          brandId: brandId ?? '',
           uomCode: cell('uom').toUpperCase(),
           saleUomCode: cell('sale_uom').toUpperCase(),
           purchaseUomCode: cell('purchase_uom').toUpperCase(),
@@ -242,8 +252,11 @@ export function transferCommandHandlers(deps: ProductDeps) {
       }
 
       const now = ctx.now().toISOString()
+      const hasBrand = [...headers].some((h) => columnKey(h) === 'brand')
       const patchFor = (target: TemplateRow, value: ProductInput) => ({
         ...productColumns(value),
+        // Sütunu olmayan eski dosya markayı silmez.
+        brand_id: hasBrand ? (value.brandId ?? null) : target.brand_id,
         tax_group_id: value.taxGroupId ?? target.tax_group_id,
         is_active: value.isActive === false ? 0 : 1,
       })
@@ -316,6 +329,7 @@ export function transferCommandHandlers(deps: ProductDeps) {
 
 const FIELD_KEYS: Record<string, string> = {
   categoryId: 'category',
+  brandId: 'brand',
   uomCode: 'uom',
   saleUomCode: 'sale_uom',
   purchaseUomCode: 'purchase_uom',

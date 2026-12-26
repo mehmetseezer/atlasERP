@@ -55,6 +55,16 @@ export type WoReportRow = {
   operator_id: string | null
   created_at: string
 }
+/** İş merkezinin arıza ya da bakım duruşu (0018_workcenter_downtimes.sql) */
+export type DowntimeRow = {
+  id: string
+  company_id: string
+  workcenter_id: string
+  kind: string
+  reason: string
+  started_at: string
+  ended_at: string | null
+}
 /** Planlama tahtasındaki karar (0015_op_plans.sql) */
 export type OpPlanRow = {
   id: string

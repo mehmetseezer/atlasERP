@@ -65,9 +65,12 @@ export const EVENT_TYPE: Record<string, string> = {
   'payroll.payroll-reversed.v1': 'Ücret bordrosu geri alındı',
   'payroll.termination-calculated.v1': 'Çıkış hesabı kesinleşti',
   'payroll.termination-reversed.v1': 'Çıkış hesabı geri alındı',
+  'payroll.severance-provision-posted.v1': 'Kıdem karşılığı ayrıldı',
+  'payroll.severance-provision-reversed.v1': 'Kıdem karşılığı geri alındı',
   'stock.valuation-posted.v1': 'Stok değeri değişti',
   'assets.depreciation-posted.v1': 'Amortisman kesinleşti',
   'assets.disposed.v1': 'Sabit kıymet elden çıkarıldı',
+  'assets.revalued.v1': 'Sabit kıymet yeniden değerlendi',
   'hr.expense-approved.v1': 'Personel masrafı onaylandı',
   'hr.expense-cancelled.v1': 'Personel masrafı iptal edildi',
 }

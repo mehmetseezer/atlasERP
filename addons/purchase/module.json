@@ -44,6 +44,18 @@
         "scope": "company"
       },
       {
+        "name": "purchase_import_files",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_import_lines",
+        "scope": "company"
+      },
+      {
+        "name": "purchase_import_costs",
+        "scope": "company"
+      },
+      {
         "name": "purchase_order_moves",
         "scope": "company"
       },
@@ -168,6 +180,9 @@
     "purchase.order.receive",
     "purchase.return.read",
     "purchase.return.create",
+    "purchase.import.read",
+    "purchase.import.manage",
+    "purchase.import.allocate",
     "purchase.match.resolve",
     "purchase.report.read",
     "purchase.supplier-score.read",

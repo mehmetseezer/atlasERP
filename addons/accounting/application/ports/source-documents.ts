@@ -1,7 +1,7 @@
 /** Dinlenen olayın çözülmüş hâli: fişi oluşturulacak belge ya da asıl belgenin iptali. */
 import type { CashEntryDocument, FxDifferenceDocument, FxRevaluationDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
-import type { AssetDisposalDocument, DepreciationDocument } from './asset-events.ts'
-import type { PayrollPeriodDocument, TerminationDocument } from './payroll-events.ts'
+import type { AssetDisposalDocument, AssetRevaluationDocument, DepreciationDocument } from './asset-events.ts'
+import type { PayrollPeriodDocument, SeveranceProvisionDocument, TerminationDocument } from './payroll-events.ts'
 import type { ExpenseSource } from '../../domain/posting.ts'
 import type { StockValuationDocument } from './stock-events.ts'
 
@@ -16,11 +16,13 @@ export interface SourceDocument {
     | 'fx_revaluation_reversal'
     | 'payroll_period'
     | 'termination'
+    | 'severance_provision'
     | 'stock_transfer'
     | 'stock_count'
     | 'stock_move'
     | 'depreciation'
     | 'disposal'
+    | 'revaluation'
     | 'expense'
   readonly id: string
   readonly no: string
@@ -37,9 +39,11 @@ export type SourceEventDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'fx_revaluation'; readonly payload: FxRevaluationDocument }
   | { readonly kind: 'payroll'; readonly payload: PayrollPeriodDocument }
   | { readonly kind: 'termination'; readonly payload: TerminationDocument }
+  | { readonly kind: 'severance_provision'; readonly payload: SeveranceProvisionDocument }
   | { readonly kind: 'stock'; readonly payload: StockValuationDocument }
   | { readonly kind: 'depreciation'; readonly payload: DepreciationDocument }
   | { readonly kind: 'disposal'; readonly payload: AssetDisposalDocument }
+  | { readonly kind: 'revaluation'; readonly payload: AssetRevaluationDocument }
   | { readonly kind: 'expense'; readonly payload: ExpenseSource }
   | { readonly kind: 'cancelled'; readonly reason: string }
 )

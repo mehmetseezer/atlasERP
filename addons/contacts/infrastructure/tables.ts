@@ -2,13 +2,16 @@ import type { RegisterContext } from '@atlas/sdk'
 import type {
   AddressRow,
   BankAccountRow,
+  ConsentRow,
   ContactsTables,
   GroupRow,
   MergeLogRow,
   PartnerRow,
+  PartnerSegmentRow,
   PersonRow,
   SettingsRow,
 } from '../application/rows.ts'
+import type { SegmentRow } from '../application/segment.ts'
 // atlas:row-imports
 
 export function contactsTables(data: RegisterContext['data']): ContactsTables {
@@ -20,6 +23,9 @@ export function contactsTables(data: RegisterContext['data']): ContactsTables {
     groups: data.table<GroupRow>('contacts_groups'),
     settings: data.table<SettingsRow>('contacts_settings'),
     mergeLog: data.table<MergeLogRow>('contacts_merge_log', { sealed: { snapshot: {} } }),
+    segments: data.table<SegmentRow>('contacts_segments'),
+    partnerSegments: data.table<PartnerSegmentRow>('contacts_partner_segments'),
+    consents: data.table<ConsentRow>('contacts_consents'),
     // atlas:tables
   }
 }

@@ -128,6 +128,11 @@ export function lifecycleCommandHandlers(deps: ContactsDeps) {
         )
       for (const b of await deps.t.bankAccounts.find({ partner_id: row.id }))
         await deps.t.bankAccounts.delete({ id: b.id })
+      // İzin kaydının kendisi (tür, tarih, durum) kalır; kişiyi gösterebilen not ve belge kalmaz.
+      for (const c of await deps.t.consents.find({ partner_id: row.id })) {
+        if (c.document_file_id) await ctx.files.hide(c.document_file_id)
+        await deps.t.consents.update({ id: c.id }, { note: '', document_file_id: null, document_name: '' })
+      }
       ctx.publish(PartnerAnonymizedV1, { partnerId: row.id }, { aggregateId: row.id })
       // Audit eski kişisel veriyi yazmaz; yalnızca işlemin yapıldığını ve gerekçesini kaydeder.
       ctx.audit.resource('contacts.partner', row.id, {

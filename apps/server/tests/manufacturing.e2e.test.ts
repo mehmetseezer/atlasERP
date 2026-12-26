@@ -338,6 +338,36 @@ describe('Üretim', () => {
     expect(seen.text).not.toContain('Gerçekleşen birim maliyet')
   })
 
+  it('OEE: arıza duruşu, standart süre ve fire iş merkezinin etkinliğine yansır', async () => {
+    const [made, part] = [await product('Etkinlik mamulü'), await product('Etkinlik malzemesi')]
+    await receive(part, '10')
+    const c = await center({ name: 'Etkinlik merkezi', workWeek: 'seven', downReason: 'Yağ kaçağı' })
+    const r = await routing([{ name: 'Pres', workcenterId: c.id, setupMinutes: '0', runMinutes: '6' }])
+    await bom(made, [line(part, '1')], { routingId: r.id })
+    const order = await act('release-work-order', await open(made, '10'))
+    await act('complete-work-order', await act('report-production', order, { qty: '9', scrap: '1' }))
+    const down = await run<Doc>('down-workcenter', { id: c.id, version: c.version })
+    const maintained = await run<Doc>('maintain-workcenter', { id: c.id, version: down.version })
+    await run('up-workcenter', { id: c.id, version: maintained.version })
+    const file = new Database(harness.dbFile)
+    const stops = file.prepare('SELECT kind, ended_at FROM manufacturing_workcenter_downtimes WHERE workcenter_id = ? ORDER BY started_at, kind').all(c.id) as Array<{ kind: string; ended_at: string | null }>
+    // Arıza günün ilk iki saatinde sürmüş olsun
+    const midnight = Date.parse(`${TODAY}T00:00:00+03:00`)
+    file.prepare("UPDATE manufacturing_workcenter_downtimes SET started_at = ?, ended_at = ? WHERE workcenter_id = ? AND kind = 'down'").run(new Date(midnight).toISOString(), new Date(midnight + 2 * 3_600_000).toISOString(), c.id)
+    file.close()
+    expect(stops.map((s) => [s.kind, s.ended_at !== null])).toEqual(expect.arrayContaining([['down', true], ['maintenance', true]]))
+
+    const report = await ask<{ rows: Array<Record<string, unknown>> }>('run-oee', { from: TODAY, to: TODAY, workcenterId: c.id })
+    expect(report.rows).toHaveLength(1)
+    expect(report.rows[0]).toMatchObject({ operations: 1, breakdownMinutes: '120.00', availability: '75.00', performance: '100.00', quality: '90.00', oee: '67.50', utilization: '12.50', standardMinutes: '60.00', scrap: '1.000' })
+    const page = await web.get(`/manufacturing/workcenters/reports/oee?workcenterId=${c.id}`)
+    expect(page.status).toBe(200)
+    expect(page.text).toContain('Etkinlik merkezi')
+    expect(page.text).not.toContain('@!component')
+    expect((await web.get('/manufacturing/workcenters/reports/oee/export')).text).toContain('67,50')
+    await expect(ask('run-oee', { from: TODAY, to: TODAY }, users.usta)).rejects.toThrow()
+  })
+
   it('izinler: olay komutları kullanıcıya kapalı, atölye izni olmayan bildirim yapamaz', async () => {
     await expect(run('open-sales-work-orders', { orderId: 'x', number: 'x', requested: {} }, users.usta)).rejects.toThrow()
     await account('izleyen', ['product.product.read', 'manufacturing.work-order.read'])

@@ -38,7 +38,7 @@
             @!component('ui::components/select', { name: 'classId', label: 'Sınıf', value: values.classId, error: err('classId'), options: options.classId, searchable: true })
             @!component('ui::components/input', { name: 'count', label: 'Kart sayısı', value: values.count, error: err('count'), hint: 'Tutar kartlara eşit bölünür', type: 'number', step: '1', min: '1' })
           @end
-          @component('ui::components/field_group', { title: 'Ya da var olan taslak karta ekle' })
+          @component('ui::components/field_group', { title: 'Ya da var olan karta ekle' })
             @!component('ui::components/select', { name: 'assetId', label: 'Taslak kart', value: values.assetId, error: err('assetId'), hint: 'Seçilirse yeni kart açılmaz, tutar bu kartın bedeline eklenir', options: options.assetId, searchable: true })
           @end
         </div>

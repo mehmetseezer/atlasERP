@@ -65,6 +65,14 @@
       {
         "name": "product_settings",
         "scope": "company"
+      },
+      {
+        "name": "product_brands",
+        "scope": "company"
+      },
+      {
+        "name": "product_images",
+        "scope": "company"
       }
     ]
   },

@@ -466,6 +466,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         sequences,
         audit,
         activity,
+        files,
         jobs,
         extensions,
         protection,

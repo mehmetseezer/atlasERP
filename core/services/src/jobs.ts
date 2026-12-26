@@ -381,7 +381,10 @@ export class JobWorker {
       total.done += r.done
       total.retried += r.retried
       total.dead += r.dead
-      if (r.claimed === 0) break
+      if (r.claimed > 0) continue
+      // Arka plan turu bir kayıt almış olabilir: o da bitmeden kuyruk boş sayılmaz
+      if (!this.#running) break
+      await this.#running
     }
     return total
   }

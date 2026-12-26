@@ -35,6 +35,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'pricelists.index',
             permission: 'product.pricelist.read',
           },
+          {
+            id: 'product.price-update',
+            label: 'Toplu fiyat güncelleme',
+            icon: 'ti ti-chart-percent',
+            route: 'price-update.show',
+            permission: 'product.pricelist.manage',
+          },
         ],
       },
       {
@@ -60,6 +67,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'categories.index',
         children: [
           { id: 'product.categories', label: 'Kategoriler', icon: 'ti ti-category', route: 'categories.index' },
+          { id: 'product.brands', label: 'Markalar', icon: 'ti ti-rosette-discount-check', route: 'brands.index' },
           { id: 'product.attributes', label: 'Özellikler', icon: 'ti ti-color-swatch', route: 'attributes.index' },
           { id: 'product.tax-groups', label: 'Vergi grupları', icon: 'ti ti-receipt-tax', route: 'tax-groups.index' },
           {

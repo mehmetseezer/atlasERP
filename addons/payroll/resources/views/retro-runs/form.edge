@@ -1,0 +1,127 @@
+{{-- Bordro · Fark bordrosu --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'Fark bordrosu' : 'Yeni fark bordrosu', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: doc ? 'Kaydet ve hesapla' : 'Hesapla', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'retro-form' }, ...(doc ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'retro-delete' }] : [])] }] : []),
+      ...(canApprove ? [{ caption: 'Onay', items: [{ text: 'Onayla', icon: 'ti ti-circle-check', type: 'submit', form: 'retro-approve' }] }] : []),
+      ...(canReopen ? [{ caption: 'Onay', items: [{ text: 'Onayı geri al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'retro-reopen' }] }] : []),
+      ...(links.report ? [{ caption: 'Rapor', items: [{ text: 'Ek prim listesi', icon: 'ti ti-report-analytics', href: links.report }] }] : [])
+    ]
+  })
+  @if(doc)
+    <form id="retro-approve" method="POST" action="{{ links.approve }}" data-turbo="false" data-confirm="Fark yeniden hesaplanıp açık dönemin bordrosuna eklensin mi?" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="retro-reopen" method="POST" action="{{ links.reopen }}" data-turbo="false" data-confirm="Fark dönemin bordrosundan çıkarılsın mı?" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="retro-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+      {{ csrfField() }}
+    </form>
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', { number: doc.number, title: doc.reason, variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni fark bordrosu', breadcrumbs: [{ label: 'Bordro' }, { label: 'Fark bordroları', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('payroll::partials/_messages')
+  @if(doc && doc.skipped)
+    @!component('ui::components/alert', { variant: 'info', message: 'Hesaba alınmayanlar: ' + doc.skipped, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="retro-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Artış' })
+          @!component('ui::components/input', { name: 'fromMonth', label: 'Artışın başladığı ay', value: values.fromMonth, required: true, readonly: !!doc, error: err('fromMonth'), hint: 'YYYY-AA; son kesinleşmiş aya kadar hesaplanır' })
+          @if(!doc)
+            @!component('ui::components/input', { name: 'percent', label: 'Artış oranı (%)', value: values.percent, required: true, error: err('percent'), hint: 'Yeni ücretler bu oranla önerilir, sonra kişi kişi değiştirilebilir', attributes: { inputmode: 'decimal' } })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Açıklama' })
+          @!component('ui::components/input', { name: 'reason', label: 'Açıklama', value: values.reason, required: true, readonly: !editable, error: err('reason'), hint: 'Örnek: Toplu iş sözleşmesi, Ocak artışı' })
+        @end
+      </div>
+      <p class="ax-muted" style="margin: 8px 0 0">Farkın primi ait olduğu ayların oranı ve tavanıyla, vergisi ödendiği ayda hesaplanır. Sonraki aylar için yeni ücret tanımını ayrıca girin.</p>
+    @end
+    @if(doc)
+      @component('ui::components/accordion', { title: 'Personel', open: true })
+        @if(people.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">No</th>
+              <th scope="col">Personel</th>
+              <th scope="col" class="ax-num">Eski aylık brüt (TL)</th>
+              <th scope="col" class="ax-num">Yeni aylık brüt (TL)</th>
+              <th scope="col" class="ax-num">Fark (TL)</th>
+              @if(editable)
+                <th scope="col"><span class="ax-sr-only">İşlem</span></th>
+              @end
+            @end
+            @each(p in people)
+              <tr>
+                <td>{{ p.no }}</td>
+                <td>{{ p.name }}</td>
+                <td class="ax-num">{{ p.oldWage }}</td>
+                <td class="ax-num">
+                  @if(editable)
+                    <input class="ax-input ax-input--sm" name="wage_{{ p.id }}" value="{{ p.newWage }}" inputmode="decimal" aria-label="Yeni aylık brüt: {{ p.name }}" style="text-align: right; width: 130px" />
+                    @if(err('wages.' + p.id + '.newWage'))
+                      <p class="ax-field__error" style="margin: 4px 0 0">{{ err('wages.' + p.id + '.newWage') }}</p>
+                    @end
+                  @else
+                    {{ p.newWageText }}
+                  @end
+                </td>
+                <td class="ax-num">{{ p.gross }}</td>
+                @if(editable)
+                  <td>
+                    @!component('ui::components/button', { text: 'Çıkar', variant: 'subtle', size: 'sm', type: 'submit', attributes: { formaction: p.remove, formnovalidate: true, 'aria-label': p.name + ' listeden çıkarılsın' } })
+                  </td>
+                @end
+              </tr>
+            @end
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Farkı hesaplanacak personel yok.</p>
+        @end
+      @end
+    @end
+  </form>
+  @if(lines.length)
+    @component('ui::components/accordion', { title: 'Ay ay fark ve prim', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Personel</th>
+          <th scope="col">Ay</th>
+          <th scope="col" class="ax-num">Ödenmiş ücret</th>
+          <th scope="col" class="ax-num">Önceki farklar</th>
+          <th scope="col" class="ax-num">Fark</th>
+          <th scope="col" class="ax-num">Ek prim matrahı</th>
+          <th scope="col" class="ax-num">SGK işçi</th>
+          <th scope="col" class="ax-num">İşsizlik işçi</th>
+          <th scope="col" class="ax-num">SGK işveren</th>
+          <th scope="col" class="ax-num">İşsizlik işveren</th>
+        @end
+        @each(l in lines)
+          <tr>
+            @each(x in l.texts)
+              <td>{{ x }}</td>
+            @end
+            @each(x in l.amounts)
+              <td class="ax-num">{{ x }}</td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

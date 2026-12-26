@@ -452,6 +452,11 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX IF NOT EXISTS core_public_links_resource_uq ON core_public_links (company_id, resource_type, resource_id);`,
   },
   {
+    // Modülün kendi dosyaları (ör. ürün görseli): dosyayı yazan modül. Kayda eklenen (Ekler) dosyada boştur.
+    id: '0025_core_files_owner',
+    sql: `ALTER TABLE core_files ADD COLUMN owner TEXT;`,
+  },
+  {
     // Parola sıfırlama bağlantısı (ADR-0057): kullanıcı başına bir tane, yalnızca özeti saklanır.
     id: '0026_core_password_resets',
     sql: `
