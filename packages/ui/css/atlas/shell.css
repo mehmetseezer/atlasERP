@@ -608,10 +608,6 @@
 .ax-nav-item--module {
   min-height: 36px;
 }
-.ax-nav-item--module[aria-current] {
-  color: var(--ax-fg);
-  font-weight: 600;
-}
 .ax-nav-item__more {
   opacity: 0;
   font-size: 14px;
