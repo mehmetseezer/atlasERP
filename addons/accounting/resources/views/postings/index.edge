@@ -1,5 +1,6 @@
 {{-- Genel muhasebe · Fişler · Eşlenemeyen olaylar --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.entry-posted.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Eşlenemeyen olaylar', active: true }],
     groups: [

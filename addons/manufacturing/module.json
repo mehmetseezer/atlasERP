@@ -122,15 +122,15 @@
       },
       {
         "name": "manufacturing.work-order-released.v1",
-        "realtime": false
+        "realtime": true
       },
       {
         "name": "manufacturing.work-order-done.v1",
-        "realtime": false
+        "realtime": true
       },
       {
         "name": "manufacturing.operation-done.v1",
-        "realtime": false
+        "realtime": true
       }
     ],
     "subscribes": [

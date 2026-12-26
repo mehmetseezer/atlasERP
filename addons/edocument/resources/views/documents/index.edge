@@ -1,5 +1,6 @@
 {{-- e-Belge · Giden: e-Faturalar ve e-Arşiv faturalar --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'edocument', events: ['edocument.document-sent.v1', 'edocument.document-delivered.v1', 'edocument.document-rejected.v1', 'edocument.document-failed.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: title, active: true }],
     groups: canResend ? [{ caption: 'İşlem', items: [{ text: 'Hatalıları yeniden gönder', icon: 'ti ti-refresh', type: 'submit', form: 'resend-form' }] }] : []

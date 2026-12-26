@@ -23,6 +23,8 @@ Kitapçık 14.5'teki hat (Outbox → SSE → Turbo) çalışıyordu ama üç sor
    422'ye çevirir. `data-turbo="false"` yalnızca dosya indiren ve oturum açıp kapatan formlardadır
    (`apps/server/tests/turbo-forms.test.ts`).
 
+Manifestte `realtime: true` olan her olayı en az bir ekran dinler, dinlenen her olay da yayımlanır; `realtime-screens.test.ts` ikisini eşler.
+
 Hepsi ortak yerleşimdedir; Modül Oluşturucu'nun ürettiği sayfalar ek kod istemez. Satırlara sonradan öğe ekleyen
 Alpine bileşeni `beforeRefresh()` ve `afterRefresh()` işlevleriyle uyum sağlar.
 

@@ -1,5 +1,6 @@
 {{-- Finans · Çalışma alanı (Modül Kitapçığı finance, "Ekranlar ve menü") --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.invoice-posted.v1', 'finance.invoice-cancelled.v1', 'finance.payment-posted.v1', 'finance.payment-cancelled.v1', 'finance.cash-entry-posted.v1', 'finance.cash-entry-cancelled.v1', 'finance.bank-transfer-posted.v1', 'finance.bank-transfer-cancelled.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'Finans', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'Finans', breadcrumbs: [{ label: 'Finans' }, { label: 'Çalışma alanı' }] })
   <div class="ax-ws">

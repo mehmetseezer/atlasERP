@@ -1,5 +1,6 @@
 {{-- Genel muhasebe · Dönem · Yıl sonu kapanışı --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.period-locked.v1', 'accounting.period-reopened.v1', 'accounting.fiscal-year-closed.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'Yıl sonu kapanışı', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'Yıl sonu kapanışı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dönem' }, { label: 'Yıl sonu kapanışı' }] })
   @if(rows.length)

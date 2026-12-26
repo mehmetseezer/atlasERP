@@ -1,6 +1,7 @@
 {{-- e-Belge · Belge kaydı: durum geçmişi, XML ve işlemler --}}
 @let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'edocument', events: ['edocument.document-sent.v1', 'edocument.document-delivered.v1', 'edocument.document-rejected.v1', 'edocument.document-failed.v1'] })
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: kindLabel, active: true }],

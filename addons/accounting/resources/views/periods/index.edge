@@ -1,6 +1,7 @@
 {{-- Genel muhasebe · Dönem · Mali yıllar ve dönemler --}}
 @let(err = (key) => failure && failure.fields[key])
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'accounting', events: ['accounting.period-locked.v1', 'accounting.period-reopened.v1', 'accounting.fiscal-year-closed.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'Mali yıllar ve dönemler', active: true }],
     groups: canSetup ? [{ caption: 'Mali yıl', items: [{ text: 'Mali yıl aç', icon: 'ti ti-calendar-event', variant: 'primary', type: 'submit', form: 'year-form' }] }] : []
