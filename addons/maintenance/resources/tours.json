@@ -1,0 +1,53 @@
+{
+  "module": "Makine ve ekipmanların arıza bildirimlerini, periyodik bakımlarını ve bakım maliyetini izler.",
+  "pages": {
+    "requests.index": {
+      "text": "Çalışanların bildirdiği arızalar. Uygun bildirim iş emrine dönüşür."
+    },
+    "work-orders.index": {
+      "text": "Yapılacak ve biten bakım işleri."
+    },
+    "work-orders.board": {
+      "text": "İş emirlerini durumlarına göre sütunlarda gösterir."
+    },
+    "work-orders.calendar": {
+      "text": "Planlı bakımları takvimde gösterir."
+    },
+    "equipment-list.index": {
+      "text": "Bakımı yapılan makine ve ekipmanlar."
+    },
+    "meters.index": {
+      "text": "Çalışma saati gibi ekipman sayaçları."
+    },
+    "meter-readings.index": {
+      "text": "Sayaçlardan alınan değerler. Sayaca bağlı bakım bu değerle tetiklenir."
+    },
+    "plans.index": {
+      "text": "Belirli gün ya da sayaç aralığında tekrarlanan bakımlar. Zamanı gelince iş emri açılır."
+    },
+    "equipment-list.performance": {
+      "text": "Ekipmanların arıza sıklığı ve onarım süreleri."
+    },
+    "work-orders.report-summary": {
+      "text": "Bakımın maliyeti ve duruş süresi."
+    },
+    "requests.report-summary": {
+      "text": "Arızaların neden ve ekipmana göre dağılımı."
+    },
+    "equipment-types.index": {
+      "text": "Ekipmanların sınıfları."
+    },
+    "failure-codes.index": {
+      "text": "Arıza nedenleri."
+    },
+    "teams.index": {
+      "text": "Bakım işlerini yapan ekipler."
+    },
+    "checklists.index": {
+      "text": "Bakım sırasında işaretlenen kontrol maddeleri."
+    },
+    "settings.show": {
+      "text": "Bakım modülünün genel tercihleri."
+    }
+  }
+}

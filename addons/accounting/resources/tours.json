@@ -1,0 +1,65 @@
+{
+  "module": "Şirketin yevmiye, büyük defter ve mizanı bu modüldedir. Satış, satın alma, stok ve finans hareketlerinin fişleri kurallara göre kendiliğinden oluşur; siz denetler, elle fiş girer ve dönemi kapatırsınız.",
+  "pages": {
+    "entries.index": {
+      "text": "Bütün muhasebe fişleri burada: elle girilenler ve diğer modüllerin hareketlerinden oluşanlar. Fişi açınca borç ve alacak satırlarını, kaynak belgesini görürsünüz."
+    },
+    "entries.new": {
+      "text": "Elle muhasebe fişi girersiniz. Borç ve alacak toplamları eşit olmadan fiş kesinleşmez."
+    },
+    "reversals.index": {
+      "text": "İptal edilen fişler için açılan ters kayıtlar listelenir. Kesinleşmiş fiş silinmez, ters kaydıyla dengelenir."
+    },
+    "postings.index": {
+      "text": "Diğer modüllerden gelip hesabı bulunamadığı için fişe dönüşemeyen hareketler. Eksik hesap belirleme kuralını ekledikten sonra yeniden işleyebilirsiniz."
+    },
+    "recurring.index": {
+      "text": "Peşin ödenen sigorta ve kira gibi giderleri ya da peşin alınan gelirleri aylara bölen şablonlar. Her ay payına düşen fişi hazırlar."
+    },
+    "reports.journal": {
+      "text": "Seçtiğiniz dönemin fişlerini madde sırasıyla gösterir; yasal yevmiye defterinin karşılığıdır."
+    },
+    "reports.ledger": {
+      "text": "Hesap bazında bütün hareketleri ve bakiyeyi gösterir."
+    },
+    "reports.statement": {
+      "text": "Tek bir hesabın hareketlerini yürüyen bakiyeyle listeler."
+    },
+    "reports.trial": {
+      "text": "Hesapların borç, alacak ve bakiye toplamlarını gösterir. Dönem kapanışından önce ilk bakılacak rapordur."
+    },
+    "reports.balance-sheet": {
+      "text": "Seçilen tarihteki varlıkları, borçları ve öz kaynağı gösterir."
+    },
+    "reports.income-statement": {
+      "text": "Dönemin gelir ve giderlerini, kârı ya da zararı gösterir."
+    },
+    "reports.cost-centers": {
+      "text": "Giderleri masraf merkezlerine göre karşılaştırır."
+    },
+    "vat-offsets.index": {
+      "text": "Ay sonunda hesaplanan ve indirilecek KDV’yi karşılaştırıp mahsup fişini oluşturursunuz."
+    },
+    "vat-returns.index": {
+      "text": "KDV beyannamesine girecek tutarları dönem dönem hazırlar ve kontrol edersiniz."
+    },
+    "periods.index": {
+      "text": "Mali yılları ve ayları açar, kapatırsınız. Kapalı döneme fiş girilemez."
+    },
+    "year-end.index": {
+      "text": "Yıl sonu kapanış ve yeni yıl açılış fişlerini adım adım hazırlarsınız."
+    },
+    "accounts.index": {
+      "text": "Tekdüzen hesap planı. Yeni alt hesap açabilir, hesabın ayarlarını değiştirebilirsiniz."
+    },
+    "mapping.index": {
+      "text": "Hangi işlemin hangi hesaba yazılacağını belirleyen kurallar. Diğer modüllerin otomatik fişleri bu kurallarla oluşur."
+    },
+    "cost-centers.index": {
+      "text": "Giderleri departman ya da proje gibi birimlere ayırmak için kullanılan merkezler."
+    },
+    "settings.show": {
+      "text": "Muhasebenin genel tercihleri: varsayılan hesaplar ve otomatik fiş ayarları."
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "module": "Talepten mal kabule satın almanın bütün adımları bu modüldedir: talep, teklif isteği, sipariş ve fatura eşleştirme.",
+  "pages": {
+    "requisitions.index": {
+      "text": "Çalışanların satın alma istekleri. Onaylanan talep siparişe ya da teklif isteğine dönüşür."
+    },
+    "reorder.index": {
+      "text": "Stoku azalan ürünler için satın alma önerileri."
+    },
+    "rfqs.index": {
+      "text": "Birden çok tedarikçiden fiyat istediğiniz belgeler. Yanıtları yan yana karşılaştırırsınız."
+    },
+    "agreements.index": {
+      "text": "Tedarikçiyle anlaşılan fiyat ve miktarlar."
+    },
+    "orders.index": {
+      "text": "Tedarikçilere verilen siparişler; teslim ve fatura durumlarıyla."
+    },
+    "orders.new": {
+      "text": "Tedarikçi seçince para birimi ve ödeme koşulu carisinden gelir. Ürünleri satır satır eklersiniz."
+    },
+    "orders.show": {
+      "text": "Siparişin satırları, onayı, mal kabulleri ve faturaları burada izlenir."
+    },
+    "returns.index": {
+      "text": "Tedarikçiye geri gönderilen mallar."
+    },
+    "imports.index": {
+      "text": "İthalat dosyaları. Navlun ve gümrük gibi masraflar ürünlerin maliyetine dağıtılır."
+    },
+    "match.index": {
+      "text": "Sipariş, mal kabul ve fatura arasında miktar ya da fiyat farkı olan kayıtlar."
+    },
+    "supplier-prices.index": {
+      "text": "Tedarikçilerin ürün fiyatları ve teslim süreleri."
+    },
+    "reports.index": {
+      "text": "Satın alma tutarları ve tedarikçi bazında raporlar."
+    },
+    "scores.index": {
+      "text": "Tedarikçilerin teslim, kalite ve fiyat puanları."
+    },
+    "settings.show": {
+      "text": "Satın almanın genel kuralları."
+    }
+  }
+}

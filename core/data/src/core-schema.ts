@@ -468,6 +468,17 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       );
       CREATE UNIQUE INDEX IF NOT EXISTS core_password_resets_token_uq ON core_password_resets (token_hash);`,
   },
+  {
+    // Kullanıcının gördüğü tanıtım turu adımları (ADR-0062)
+    id: '0027_core_tour_seen',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_tour_seen (
+        user_id TEXT NOT NULL,
+        item TEXT NOT NULL,
+        seen_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, item)
+      );`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -497,6 +508,7 @@ export const CORE_TABLES = [
   'core_notification_prefs',
   'core_api_tokens',
   'core_saved_views',
+  'core_tour_seen',
   'core_schema',
 ] as const
 

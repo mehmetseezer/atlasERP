@@ -156,10 +156,11 @@ describe('module builder arayüzü', () => {
     const rejected = await send('preview', { kind: 'entity', module: 'servis', payload: JSON.stringify(bad) })
     expect(rejected.body.error?.message).toContain('simge setinde yok')
 
-    expect((await client.get(`${HOME}/modules/servis`)).text).toContain('Kur ve etkinleştir')
+    expect((await client.get(`${HOME}/modules/servis`)).text).toContain('form="database-form"')
     expect((await client.post(`${HOME}/modules/servis/database`)).status).toBe(303)
     const after = (await client.get(`${HOME}/modules/servis`)).text
-    expect(after).not.toContain('Kur ve etkinleştir')
+    // Düğmenin adı tanıtım turunun metninde de geçer; düğmenin kendisi aranır.
+    expect(after).not.toContain('form="database-form"')
     expect(after).toContain('yeniden başlatın')
   })
 

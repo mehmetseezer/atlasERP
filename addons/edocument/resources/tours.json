@@ -1,0 +1,32 @@
+{
+  "module": "e-Fatura, e-Arşiv ve e-İrsaliye belgelerini hazırlar, entegratöre gönderir ve durumlarını izler. Size gelen e-belgeler de buraya düşer.",
+  "pages": {
+    "efatura.index": {
+      "text": "e-Fatura mükellefi müşterilere kesilen faturalar ve gönderim durumları."
+    },
+    "earsiv.index": {
+      "text": "e-Fatura mükellefi olmayan müşterilere kesilen e-Arşiv faturalar."
+    },
+    "eirsaliye.index": {
+      "text": "Sevkiyatlardan oluşan e-İrsaliyeler ve gönderim durumları."
+    },
+    "inbox-efatura.index": {
+      "text": "Tedarikçilerden gelen e-Faturalar. İnceleyip alış faturasına dönüştürür ya da yanıtlarsınız."
+    },
+    "inbox-eirsaliye.index": {
+      "text": "Tedarikçilerden gelen e-İrsaliyeler."
+    },
+    "taxpayers.index": {
+      "text": "Bir vergi numarasının e-Fatura mükellefi olup olmadığını sorgularsınız."
+    },
+    "settings.show": {
+      "text": "e-Belge gönderiminin genel tercihleri."
+    },
+    "series.index": {
+      "text": "e-Belge numaralarının ön ekleri ve yılları."
+    },
+    "provider.show": {
+      "text": "Belgelerin gönderildiği özel entegratörün bağlantı bilgileri."
+    }
+  }
+}

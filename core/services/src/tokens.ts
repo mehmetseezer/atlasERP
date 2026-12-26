@@ -15,6 +15,7 @@ import type { NotificationMailer } from './notification-mailer.ts'
 import type { RealtimeRelay } from './realtime.ts'
 import type { CacheService } from './cache.ts'
 import type { SavedViewService } from './saved-views.ts'
+import type { TourService } from './tours.ts'
 import type { CustomFieldService } from './custom-fields.ts'
 
 export const ServicesTokens = {
@@ -36,5 +37,6 @@ export const ServicesTokens = {
   Realtime: new Token<RealtimeRelay>('services.realtime'),
   Cache: new Token<CacheService>('services.cache'),
   SavedViews: new Token<SavedViewService>('services.saved-views'),
+  Tours: new Token<TourService>('services.tours'),
   CustomFields: new Token<CustomFieldService>('services.custom-fields'),
 } as const

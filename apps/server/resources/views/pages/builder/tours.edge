@@ -1,0 +1,90 @@
+{{-- Modül Oluşturucu · tanıtım turu: solda sayfalar, sağda seçili sayfanın metni ve adımları (axTourEditor) --}}
+@component('ui::components/layout')
+  <div x-data="axTourEditor()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: 'Tanıtım turu', active: true }],
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+    })
+    @!component('ui::components/page_header', { title: 'Tanıtım turu', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: manifest.name, url: links.back }, { label: 'Tanıtım turu' }] })
+    @include('pages/builder/partials/_error')
+    @if(restart)
+      <div style="margin-bottom: 12px">
+        @!component('ui::components/alert', { variant: 'info', message: 'Bu modülde yazılmış ama henüz yüklenmemiş değişiklik var. Sunucu yeniden başlayınca yeni sayfalar da burada listelenir.', layout: 'singleline' })
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Modülün tanıtımı', open: true })
+      @!component('ui::components/textarea', { id: 't-module', label: 'Modülü ilk kez açana gösterilir', rows: 2, hint: 'Modülün ne işe yaradığını bir iki cümleyle anlatın.', attributes: { 'x-model': 'intro', maxlength: 600 } })
+    @end
+    @component('ui::components/accordion', { title: 'Sayfalar', open: true })
+      @if(design.pages.length)
+        <div class="ax-toc" style="grid-template-columns: 300px minmax(0, 1fr)">
+          <nav class="ax-toc__nav ax-tour-pages" aria-label="Sayfalar" data-tour="tour-pages">
+            <template x-for="(p, i) in pages" :key="p.name">
+              <button type="button" class="ax-toc__item" style="position: relative" :aria-current="(i === selected).toString()" @click="selected = i">
+                <span x-text="p.label"></span>
+                <span class="ax-toc__count" x-show="written(p)" title="Metin yazılmış"><i class="ti ti-check" aria-hidden="true"></i><span class="sr-only">Metin yazılmış</span></span>
+              </button>
+            </template>
+          </nav>
+          <div class="ax-toc__body" style="min-width: 0" data-tour="tour-page">
+            <template x-if="page">
+              <div style="display: grid; gap: 12px">
+                <div class="ax-builder__row">
+                  <h3 class="ax-toc__title" style="margin: 0" x-text="page.label"></h3>
+                  <span style="flex: 1"></span>
+                  <a x-show="page.href" :href="page.href + '#tour'" target="_blank" rel="noopener">Kayıtlı turu izle</a>
+                </div>
+                @!component('ui::components/textarea', { id: 't-text', label: 'Bu sayfa ne işe yarar?', rows: 3, hint: 'Boş bırakırsanız sayfa genel bir cümleyle tanıtılır.', attributes: { 'x-model': 'page.text', maxlength: 600 } })
+                <label class="ax-check">
+                  <input type="checkbox" x-model="page.auto" />
+                  <span class="ax-check__text"><span>Sayfa ilk açıldığında tur kendiliğinden başlasın</span></span>
+                </label>
+                <template x-for="(s, i) in page.steps" :key="s.key">
+                  <div class="ax-builder__card" data-testid="tour-step">
+                    <div class="ax-builder__row">
+                      <strong x-text="(i + 1) + '. adım'"></strong>
+                      <span style="flex: 1"></span>
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'move(i, -1)', ':disabled': 'i === 0', 'aria-label': 'Yukarı taşı', title: 'Yukarı taşı' } })
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'move(i, 1)', ':disabled': 'i === page.steps.length - 1', 'aria-label': 'Aşağı taşı', title: 'Aşağı taşı' } })
+                      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'page.steps.splice(i, 1)', 'aria-label': 'Adımı sil', title: 'Adımı sil' } })
+                    </div>
+                    <div class="ax-form-grid">
+                      <div class="ax-field">
+                        <label class="ax-field__label" :for="s.key + '-target'">Neresi gösterilsin?</label>
+                        <div class="ax-input ax-select">
+                          <select class="ax-input__control" :id="s.key + '-target'" x-model="s.target" @change="targetChanged(s)">
+                            <option value="">Seçin</option>
+                            <template x-for="g in targets(s)" :key="g.label">
+                              <optgroup :label="g.label">
+                                <template x-for="o in g.options" :key="o.value">
+                                  <option :value="o.value" x-text="o.label" :selected="o.value === s.target"></option>
+                                </template>
+                              </optgroup>
+                            </template>
+                          </select>
+                        </div>
+                      </div>
+                      <div x-show="s.target === 'text:'">
+                        @!component('ui::components/input', { label: 'Üzerinde yazan', placeholder: 'Onayla', attributes: { 'x-model': 's.words', ':id': "s.key + '-words'", maxlength: 80 } })
+                      </div>
+                      @!component('ui::components/input', { label: 'Başlık', attributes: { 'x-model': 's.title', ':id': "s.key + '-title'", maxlength: 80 } })
+                    </div>
+                    @!component('ui::components/textarea', { label: 'Açıklama', rows: 2, attributes: { 'x-model': 's.text', ':id': "s.key + '-text'", maxlength: 400 } })
+                  </div>
+                </template>
+                <div class="ax-builder__row">
+                  @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Adım ekle', attributes: { '@click': 'addStep()', ':disabled': 'page.steps.length >= maxSteps', 'data-testid': 'tour-step-add' } })
+                  <span class="ax-muted">Düğme, süzgeç ve bölme gibi ortak parçalar kendiliğinden anlatılır; yalnızca bu sayfaya özel olanı ekleyin.</span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      @else
+        @!component('ui::components/empty_state', { icon: 'ti ti-list', title: 'Modülün sayfaları henüz yüklenmedi', description: 'Modülü kurup sunucuyu yeniden başlatın; sayfalar burada listelenir.' })
+      @end
+    @end
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

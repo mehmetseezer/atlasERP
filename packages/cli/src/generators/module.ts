@@ -5,6 +5,7 @@ import * as tpl from '../../templates/module/index.ts'
 import { defaultIcon, ICON_COLORS, ICON_SHAPES, isIconColor, isIconShape, moduleIcon } from '../../templates/module/icon.ts'
 import { ICON, labelProblem } from '../naming.ts'
 import { Plan, PlanError } from '../plan.ts'
+import { TOURS_FILE, toursJson } from './tours.ts'
 
 export interface ModuleOptions {
   readonly root: string
@@ -63,6 +64,8 @@ export function moduleNew(o: ModuleOptions): Plan {
   file('presentation/http/controllers/workspace.controller.ts', tpl.workspaceController(c))
   file('resources/views/workspace.edge', tpl.workspaceView(c))
   file('resources/views/partials/_messages.edge', tpl.messagesPartial)
+  // Açıklama yazıldıysa modülü ilk açana tanıtım olarak gösterilir.
+  if (o.description?.trim()) file(TOURS_FILE, toursJson({ module: c.description, pages: {} }))
   file('tests/unit/.gitkeep', '')
   // Sunucu uygulaması modül paketini bağımlılık olarak bilir (npm install bağlar).
   const server = join(o.root, 'apps/server/package.json')

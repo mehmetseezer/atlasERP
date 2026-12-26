@@ -1,0 +1,30 @@
+{
+  "pages": {
+    "home": {
+      "text": "Atlas’a hoş geldiniz. Bu sayfa güne başladığınız yerdir: yetkiniz olan modüllerin sayıları, listeleri ve kısayolları burada toplanır.",
+      "steps": [
+        {
+          "target": "text:Kişiselleştir",
+          "title": "Sayfayı kendinize göre kurun",
+          "text": "Görmek istediğiniz kutuları ekler, çıkarır ve sürükleyerek sıralarsınız. Düzen yalnızca sizin sayfanızı değiştirir."
+        }
+      ]
+    },
+    "home.edit": {
+      "text": "Ana sayfanızı burada düzenlersiniz. Kutuları sürükleyip sıralayın, genişliklerini seçin, istemediğinizi çıkarın. Kaydedene kadar ana sayfanız değişmez."
+    },
+    "account.notifications": {
+      "text": "Hangi gelişmede nasıl haber alacağınızı seçersiniz."
+    },
+    "account.password": {
+      "text": "Kendi parolanızı değiştirirsiniz.",
+      "auto": false
+    },
+    "account.api-tokens": {
+      "text": "Başka programların sizin adınıza Atlas’a bağlanması için anahtar üretirsiniz. Anahtar bir kez gösterilir; kaybolursa yenisini açın."
+    },
+    "system.backups": {
+      "text": "Bütün verinin yedeği buradan alınır. Yedeğin ne zaman alınacağını ve kaç tane saklanacağını belirleyebilir, hemen bir yedek başlatabilirsiniz."
+    }
+  }
+}

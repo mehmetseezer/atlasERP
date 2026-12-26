@@ -1,0 +1,62 @@
+{
+  "module": "Ürün reçetelerinden iş emirlerine üretimin bütün adımları bu modüldedir. Malzeme ihtiyacı hesaplanır, atölyedeki işler izlenir.",
+  "pages": {
+    "planning-board.show": {
+      "text": "İş emirlerini iş merkezleri ve zamana göre planladığınız tahta."
+    },
+    "mrp-runs.index": {
+      "text": "Siparişlere ve stoka bakarak ne kadar üretim ve satın alma gerektiğini hesaplayan çalıştırmalar."
+    },
+    "mrp-suggestions.index": {
+      "text": "Hesaplamanın önerdiği üretim ve satın almalar. Uygun olanı iş emrine ya da talebe dönüştürürsünüz."
+    },
+    "mrp-profile.show": {
+      "text": "Bir ürünün ihtiyaç ve stok durumunu gün gün gösterir."
+    },
+    "forecasts.index": {
+      "text": "Planlamada kullanılan beklenen satış miktarları."
+    },
+    "shopfloor.show": {
+      "text": "Operatörün işi başlattığı, durdurduğu ve miktar girdiği atölye ekranı."
+    },
+    "work-orders.index": {
+      "text": "Üretim iş emirleri ve durumları."
+    },
+    "work-orders.show": {
+      "text": "İş emrinin malzemeleri, operasyonları ve üretilen miktarı burada."
+    },
+    "subcontract-jobs.index": {
+      "text": "Dışarıda yaptırılan işler ve gönderilen malzemeler."
+    },
+    "work-orders.board": {
+      "text": "İş emirlerini durumlarına göre sütunlarda gösterir."
+    },
+    "work-orders.calendar": {
+      "text": "İş emirlerini tarihlerine göre takvimde gösterir."
+    },
+    "boms.index": {
+      "text": "Bir ürünün hangi malzemelerden, ne kadar kullanılarak yapıldığı."
+    },
+    "routings.index": {
+      "text": "Üretimin geçtiği operasyonlar ve süreleri."
+    },
+    "workcenters.index": {
+      "text": "Makine ve çalışma istasyonları ile kapasiteleri."
+    },
+    "operators.index": {
+      "text": "Atölye ekranını kullanan operatörler."
+    },
+    "work-orders.report-summary": {
+      "text": "Üretilen miktar, fire ve sürelerin özeti."
+    },
+    "workcenters.oee": {
+      "text": "Makinelerin kullanılabilirlik, performans ve kalite oranı."
+    },
+    "planning-rules.index": {
+      "text": "Ürünün emniyet stoku ve parti büyüklüğü gibi planlama kuralları."
+    },
+    "settings.show": {
+      "text": "Üretim modülünün genel tercihleri."
+    }
+  }
+}

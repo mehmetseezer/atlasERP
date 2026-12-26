@@ -5,22 +5,12 @@
  * Başka bir Chromium için ATLAS_TEST_BROWSER çalıştırılabilir dosyanın yolunu alır.
  */
 import { fileURLToPath } from 'node:url'
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
+import type { BrowserContext, Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type HttpHarness } from './http-harness.ts'
+import { launch } from './support/browser.ts'
 
 const ADMIN = { email: 'admin@acme.test', password: 'Yonetici-Parola-1' }
-
-async function launch(): Promise<Browser | undefined> {
-  const executablePath = process.env.ATLAS_TEST_BROWSER
-  if (executablePath) return chromium.launch({ executablePath })
-  for (const channel of ['chrome', 'msedge']) {
-    const browser = await chromium.launch({ channel }).catch(() => undefined)
-    if (browser) return browser
-  }
-  if (process.env.CI) throw new Error('Tarayıcı testi için Chrome bulunamadı.')
-  return undefined
-}
 
 const browser = await launch()
 
@@ -94,6 +84,10 @@ describe.skipIf(!browser)('Turbo · tarayıcı', () => {
     await page.fill('input[name=password]', ADMIN.password)
     await page.press('input[name=password]', 'Enter')
     await page.waitForSelector('#app-sidebar')
+    // Tanıtım turu ekranı kaplar; kendi testi tours.browser.test.ts içindedir.
+    const _csrf = (await page.locator('meta[name="csrf-token"]').getAttribute('content'))!
+    const response = await page.request.post('/tours/auto', { form: { _csrf, on: '0' } })
+    expect(response.status()).toBe(204)
     return page
   }
 

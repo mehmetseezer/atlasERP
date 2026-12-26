@@ -46,7 +46,7 @@
     @else
       <div class="ax-query">
         <div class="ax-query__steps">
-          <section class="ax-query__step" aria-label="Tablolar" data-testid="query-tables">
+          <section class="ax-query__step" aria-label="Tablolar" data-testid="query-tables" data-tour="query-tables">
             <h2 class="ax-builder__title">1. Hangi kayıtlar?</h2>
             @component('ui::components/select', { size: size, id: 'q-main', label: 'Ana tablo', hint: 'Sonuçtaki her satır bu kayıttan başlar.', attributes: { ':value': 'main?.source || ""', 'x-on:change': 'start($event.target.value)' } })
               <option value="">Seçin</option>
@@ -96,7 +96,7 @@
           </section>
 
           <template x-if="main">
-            <section class="ax-query__step" aria-label="Sonucun biçimi" data-testid="query-shape">
+            <section class="ax-query__step" aria-label="Sonucun biçimi" data-testid="query-shape" data-tour="query-shape">
               <h2 class="ax-builder__title">2. Nasıl görünsün?</h2>
               @!component('ui::components/tabs', { model: 'view', active: 'list', variant: 'pill', tabs: [{ id: 'list', label: 'Liste' }, { id: 'report', label: 'Rapor' }, { id: 'chart', label: 'Grafik' }] })
               <template x-if="view === 'list'">
@@ -216,7 +216,7 @@
           </template>
         </div>
 
-        <div class="ax-query__result" x-ref="result" data-testid="query-result">
+        <div class="ax-query__result" x-ref="result" data-testid="query-result" data-tour="query-result">
           <p class="ax-muted" style="margin: 0 0 8px" x-show="missing" x-text="missing" x-cloak role="status"></p>
           <div x-show="!main">
             @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Ana tabloyu seçin', description: 'Sonuç, siz seçim yaptıkça burada kendi kayıtlarınızla görünür.' })

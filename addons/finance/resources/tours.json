@@ -1,0 +1,95 @@
+{
+  "module": "Faturalar, tahsilat ve ödemeler, kasa, banka, çek ve senetler bu modüldedir. Carinin borcu ve alacağı burada oluşur.",
+  "pages": {
+    "invoices.index": {
+      "text": "Müşterilere kesilen faturalar; kalan tutar ve vadeleriyle."
+    },
+    "invoices.new": {
+      "text": "Siparişe bağlı olmayan satış faturası kesersiniz. Siparişten gelen faturalar kendi siparişinden açılır."
+    },
+    "invoices.show": {
+      "text": "Faturanın satırları, vergisi, vadesi ve tahsilatları burada. Kesinleşen faturanın satırları değişmez."
+    },
+    "bills.index": {
+      "text": "Tedarikçilerden gelen faturalar; ödenecek tutar ve vadeleriyle."
+    },
+    "returns.index": {
+      "text": "Satış ve alış iade faturaları."
+    },
+    "partners.index": {
+      "text": "Carilerin güncel bakiyeleri. Cariyi açınca ekstresini görürsünüz."
+    },
+    "aging.index": {
+      "text": "Alacak ve borçları vadesine göre 30, 60 ve 90 gün gibi dilimlerde gösterir. Geciken tahsilatı buradan yakalarsınız."
+    },
+    "balance-letters.index": {
+      "text": "Carilerle bakiye mutabakatı mektupları ve yanıtları."
+    },
+    "receipts.index": {
+      "text": "Müşterilerden alınan paralar. Tahsilat açık faturalarla kapatılır."
+    },
+    "receipts.new": {
+      "text": "Müşteriden aldığınız parayı kaydeder, hangi faturaları kapattığını seçersiniz."
+    },
+    "payments.index": {
+      "text": "Tedarikçilere yapılan ödemeler."
+    },
+    "payment-runs.index": {
+      "text": "Vadesi gelen borçlardan ödeme listesi hazırlar, banka dosyasını üretirsiniz."
+    },
+    "payment-requests.index": {
+      "text": "Diğer modüllerden gelen ödeme istekleri: maaş, masraf ve avans gibi."
+    },
+    "instruments.index": {
+      "text": "Müşteriden alınan çek ve senetler ile bulundukları yer."
+    },
+    "issued-instruments.index": {
+      "text": "Tedarikçiye verdiğiniz çek ve senetler ile vadeleri."
+    },
+    "instrument-slips.index": {
+      "text": "Çek ve senetlerin bankaya, tedarikçiye ya da tahsile verildiği bordrolar."
+    },
+    "cashboxes.index": {
+      "text": "Şirketin nakit kasaları ve bakiyeleri."
+    },
+    "bank-accounts.index": {
+      "text": "Şirketin banka hesapları ve bakiyeleri."
+    },
+    "cash-entries.index": {
+      "text": "Masraf, faiz ve hesaplar arası virman gibi kasa ve banka fişleri."
+    },
+    "bank-statements.index": {
+      "text": "Bankadan aldığınız ekstre dosyaları. Satırları tahsilat ve ödemelerle eşleştirirsiniz."
+    },
+    "fx-revaluations.index": {
+      "text": "Dövizli bakiyeleri dönem sonu kuruyla değerler, kur farkını hesaplarsınız."
+    },
+    "reports.vat": {
+      "text": "Faturalardaki KDV’yi oranlarına göre döker."
+    },
+    "reports.turnover": {
+      "text": "Ba ve Bs bildirimi için cari bazında alış ve satış toplamları."
+    },
+    "reports.cash-flow": {
+      "text": "Vadelere göre beklenen giriş ve çıkışları gösterir."
+    },
+    "reports.cash": {
+      "text": "Kasanın günlük hareketleri ve gün sonu bakiyesi."
+    },
+    "reports.instruments": {
+      "text": "Çek ve senetleri vade sırasıyla gösterir."
+    },
+    "reports.fx": {
+      "text": "Dövizli işlemlerden doğan kur farkları."
+    },
+    "reports.dispatches": {
+      "text": "Sevk edilmiş ama faturası kesilmemiş mallar."
+    },
+    "settings.show": {
+      "text": "Finansın genel tercihleri ve varsayılanları."
+    },
+    "bank-rules.index": {
+      "text": "Banka ekstresindeki satırları kendiliğinden eşleştiren kurallar."
+    }
+  }
+}

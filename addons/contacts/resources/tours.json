@@ -1,0 +1,38 @@
+{
+  "module": "Müşteri, tedarikçi ve potansiyel müşterilerin ortak kartları bu modüldedir. Satış, satın alma ve finans aynı kartı kullanır; bilgiyi bir kez girersiniz.",
+  "pages": {
+    "partners.index": {
+      "text": "Bütün cari kartlar tek listede. Bir cari hem müşteri hem tedarikçi olabilir."
+    },
+    "partners.customers": {
+      "text": "Yalnızca müşteri rolündeki cariler."
+    },
+    "partners.suppliers": {
+      "text": "Yalnızca tedarikçi rolündeki cariler."
+    },
+    "partners.prospects": {
+      "text": "Henüz alışveriş yapmamış, izlenen cariler."
+    },
+    "partners.new": {
+      "text": "Yeni cari kartı açarsınız. Vergi numarası daha önce kayıtlıysa program uyarır."
+    },
+    "partners.show": {
+      "text": "Carinin kimlik, vergi, adres, ilgili kişi ve banka bilgileri tek sayfadadır. Risk limiti de burada izlenir."
+    },
+    "consents.index": {
+      "text": "Carilerin KVKK ve ticari ileti izinleri. İletişim göndermeden önce buradan bakılır."
+    },
+    "partners.import": {
+      "text": "Carileri Excel’den hazırladığınız CSV dosyasıyla topluca eklersiniz. Hatalı satırlar kaydedilmeden önce gösterilir."
+    },
+    "partner-groups.index": {
+      "text": "Carileri sınıflamak için kullanılan gruplar."
+    },
+    "segments.index": {
+      "text": "Carileri pazarlama ya da raporlama için ayırdığınız segmentler."
+    },
+    "settings.show": {
+      "text": "Cari kartlarının genel kuralları ve varsayılanları."
+    }
+  }
+}

@@ -30,6 +30,7 @@
 @import './components/page_styles.css';
 @import './components/schedule_board.css';
 @import './components/terminal.css';
+@import './components/tour.css';
 
 @theme {
   --font-sans: var(--ax-font);

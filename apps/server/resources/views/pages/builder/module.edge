@@ -7,6 +7,7 @@
     tabs: [{ label: manifest.name, active: true }],
     groups: [
       ...(unsupported ? [] : [{ caption: 'Üret', items: [{ text: 'Yeni kayıt türü', icon: 'ti ti-plus', variant: 'primary', href: links.entity }, { text: 'Yeni sayfa', icon: 'ti ti-layout-dashboard', href: links.page }, ...(settings.handwritten ? [] : [{ text: settings.generated ? 'Ayarları düzenle' : 'Ayar ekranı ekle', icon: 'ti ti-adjustments', href: links.settings }])] }]),
+      { caption: 'Yardım', items: [{ text: 'Tanıtım turu', icon: 'ti ti-help-circle', href: links.tours }] },
       ...(needsDatabase ? [{ caption: 'Veritabanı', items: [{ text: installed ? 'Veritabanını güncelle' : 'Kur ve etkinleştir', icon: 'ti ti-database', type: 'submit', form: 'database-form' }] }] : [])
     ]
   })

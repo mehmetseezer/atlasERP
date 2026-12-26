@@ -1,0 +1,50 @@
+{
+  "module": "Müşteri taleplerini bilet olarak toplar, doğru ekibe yönlendirir ve yanıt sürelerini izler.",
+  "pages": {
+    "tickets.mine": {
+      "text": "Size atanmış açık biletler. Güne buradan başlayabilirsiniz."
+    },
+    "tickets.team": {
+      "text": "Ekibinizin biletleri."
+    },
+    "tickets.index": {
+      "text": "Bütün destek biletleri."
+    },
+    "tickets.show": {
+      "text": "Müşteriyle yazışma, biletin durumu ve süre hedefi burada. Yanıtı bu sayfadan yazarsınız."
+    },
+    "tickets.board": {
+      "text": "Biletleri durumlarına göre sütunlarda gösterir."
+    },
+    "articles.index": {
+      "text": "Sık sorulan sorular için bilgi bankası makaleleri."
+    },
+    "tickets.report-summary": {
+      "text": "Bilet sayısı, çözüm süresi ve hedeflere uyum."
+    },
+    "satisfaction.index": {
+      "text": "Kapanan biletlere verilen müşteri puanları."
+    },
+    "teams.index": {
+      "text": "Biletlerin yönlendirildiği destek ekipleri."
+    },
+    "team-members.index": {
+      "text": "Ekiplerde kimlerin çalıştığı."
+    },
+    "categories.index": {
+      "text": "Biletlerin konu başlıkları."
+    },
+    "sla-policies.index": {
+      "text": "Önceliğe göre ilk yanıt ve çözüm süresi hedefleri."
+    },
+    "macros.index": {
+      "text": "Sık yazılan yanıtlar için hazır metinler."
+    },
+    "mailboxes.index": {
+      "text": "Gelen e-postanın bilete dönüştüğü adresler."
+    },
+    "settings.show": {
+      "text": "Destek modülünün genel tercihleri."
+    }
+  }
+}

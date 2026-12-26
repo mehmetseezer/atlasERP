@@ -1,0 +1,65 @@
+{
+  "module": "Satışa dönüşmeden önceki müşteri ilişkisini izler: adaylar, fırsatlar, görüşmeler ve kampanyalar. Kazanılan fırsat satış teklifine dönüşür.",
+  "pages": {
+    "leads.index": {
+      "text": "Henüz değerlendirilmemiş ilgililer. Uygun adayı fırsata dönüştürür, uygun olmayanı nedeniyle elersiniz."
+    },
+    "leads.show": {
+      "text": "Adayın bilgileri ve puanı burada. Uygunsa üstteki işlemlerle fırsata dönüştürürsünüz."
+    },
+    "opportunities.index": {
+      "text": "Üzerinde çalışılan satış fırsatları; tutarı, aşaması ve beklenen kapanış tarihiyle."
+    },
+    "opportunities.show": {
+      "text": "Fırsatın aşaması, tutarı ve görüşmeleri burada. Kazanıldı ya da kaybedildi olarak buradan kapatırsınız."
+    },
+    "opportunities.board": {
+      "text": "Fırsatları aşamalarına göre sütunlarda gösterir."
+    },
+    "activities.index": {
+      "text": "Arama, toplantı ve görev gibi planlanan ve yapılan işler."
+    },
+    "activities.calendar": {
+      "text": "Aktiviteleri takvim üzerinde gösterir."
+    },
+    "campaigns.index": {
+      "text": "Pazarlama kampanyaları ve getirdikleri adaylar."
+    },
+    "pages.overview": {
+      "text": "Aday, fırsat ve aktivitelerin genel durumunu gösteren pano."
+    },
+    "opportunities.report-pipeline": {
+      "text": "Hangi aşamada kaç fırsat ve ne kadar tutar olduğunu gösterir."
+    },
+    "opportunities.report-lost": {
+      "text": "Fırsatların hangi nedenlerle kaybedildiğini gösterir."
+    },
+    "opportunities.report-forecast": {
+      "text": "Açık fırsatların olasılığına göre beklenen satışı hesaplar."
+    },
+    "leads.report-sources": {
+      "text": "Adayların hangi kaynaktan geldiğini ve ne kadarının fırsata dönüştüğünü gösterir."
+    },
+    "activities.report-summary": {
+      "text": "Kimin kaç aktivite yaptığını özetler."
+    },
+    "stages.index": {
+      "text": "Fırsatın geçtiği aşamalar ve kazanma olasılıkları."
+    },
+    "sources.index": {
+      "text": "Web sitesi, fuar ve tavsiye gibi aday kaynakları."
+    },
+    "lost-reasons.index": {
+      "text": "Fırsat kaybedilince seçilen nedenler."
+    },
+    "scoring-rules.index": {
+      "text": "Adaya puan veren kurallar. Yüksek puanlı adaylar listede öne çıkar."
+    },
+    "web-forms.index": {
+      "text": "Sitenize koyabileceğiniz formlar. Doldurulan form aday olarak kaydolur."
+    },
+    "settings.show": {
+      "text": "Müşteri ilişkileri modülünün genel tercihleri."
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "module": "Gelen malın, üretimin ve ürünün kalite kontrolünü yönetir. Uygunsuzluklar ve düzeltici faaliyetler buradan izlenir.",
+  "pages": {
+    "inspections.index": {
+      "text": "Yapılacak ve biten muayeneler. Sonuç uygun değilse uygunsuzluk açılır."
+    },
+    "ncrs.index": {
+      "text": "Uygunsuz bulunan ürün ve süreçler ile verilen kararlar."
+    },
+    "capas.index": {
+      "text": "Uygunsuzluğun nedenini ortadan kaldıran düzeltici ve önleyici faaliyetler."
+    },
+    "capas.board": {
+      "text": "DÖF kayıtlarını durumlarına göre sütunlarda gösterir."
+    },
+    "capa-actions.index": {
+      "text": "DÖF kapsamında yapılacak işler ve sorumluları."
+    },
+    "plans.index": {
+      "text": "Hangi ürünün nasıl ve hangi değerlere göre kontrol edileceği."
+    },
+    "instruments.index": {
+      "text": "Ölçüm aletleri ve kalibrasyon tarihleri."
+    },
+    "inspections.capability": {
+      "text": "Ölçüm sonuçlarından sürecin yeterliliğini hesaplar."
+    },
+    "inspections.suppliers": {
+      "text": "Tedarikçilerden gelen malın kabul ve ret oranları."
+    },
+    "inspections.report-summary": {
+      "text": "Muayene sonuçlarının özeti."
+    },
+    "ncrs.report-summary": {
+      "text": "Uygunsuzlukların maliyeti ve en sık görülen türleri."
+    },
+    "capas.report-summary": {
+      "text": "Açık, geciken ve kapanan DÖF kayıtları."
+    },
+    "aql-tables.index": {
+      "text": "Parti büyüklüğüne göre kaç numune alınacağı."
+    },
+    "ncr-types.index": {
+      "text": "Uygunsuzlukların sınıfları."
+    },
+    "settings.show": {
+      "text": "Kalite modülünün genel tercihleri."
+    }
+  }
+}

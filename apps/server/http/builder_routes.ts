@@ -24,6 +24,7 @@ import {
   makePageFrom,
   makeProgram,
   makeSettingsFrom,
+  makeToursFrom,
   NOT_IN_LINES,
   moduleIcon,
   moduleLayout,
@@ -49,6 +50,7 @@ import { REPO_ROOT } from '../start/kernel.ts'
 import { atlasApplication } from './atlas_state.ts'
 import { designState, drawCanvas, forgetSources, pagesOf, queryState } from './builder_pages.ts'
 import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, queryList, relationMap } from './builder_overview.ts'
+import { tourEditor } from './builder_tours.ts'
 import { contractNames, relationNames } from './builder_names.ts'
 import { changed, definitionsOf, HOME, locate, locations, manifestOf, places, type Location } from './builder_places.ts'
 import { BUILDER_PERMISSION } from './shell.ts'
@@ -217,7 +219,7 @@ async function modulePage(ctx: HttpContext, error?: string) {
       problem: 'problem' in database ? database.problem : null,
     },
     restart: changed.has(id),
-    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, database: `${base}/database` },
+    links: { home: HOME, back: `${HOME}/modules`, entity: `${base}/entities/new`, page: `${base}/pages/new`, settings: `${base}/settings`, tours: `${base}/tours`, database: `${base}/database` },
   })
 }
 
@@ -353,6 +355,7 @@ function planOf(ctx: HttpContext): { plan: Plan; module: string } {
     const target = { ...l, module, page }
     return { plan: update ? updatePageFrom(target) : makePageFrom(target), module }
   }
+  if (kind === 'tours') return { plan: makeToursFrom({ ...l, module, tours: parsePayload(payload) }), module }
   if (kind !== 'settings') throw new PlanError('bilinmeyen üretim türü')
   const target = { ...l, module, definition: readSettingsDefinition(payload) }
   return { plan: update ? updateSettingsFrom({ ...target, backfill }) : makeSettingsFrom(target), module }
@@ -469,6 +472,7 @@ export function registerBuilderRoutes(): void {
   router.post(`${HOME}/apply`, guarded(apply)).as('dev.builder.apply')
   router.get(`${HOME}/modules/:module`, guarded((ctx) => modulePage(ctx))).as('dev.builder.module')
   router.get(`${HOME}/modules/:module/settings`, guarded((ctx) => editor(ctx, 'settings'))).as('dev.builder.settings')
+  router.get(`${HOME}/modules/:module/tours`, guarded(tourEditor)).as('dev.builder.tours')
   router
     .get(`${HOME}/modules/:module/entities/new`, guarded((ctx) => editor(ctx, 'entity')))
     .as('dev.builder.entity.new')

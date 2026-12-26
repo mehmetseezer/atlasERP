@@ -1,0 +1,250 @@
+{
+  "module": "Kod yazmadan kendi programınızı kurduğunuz yerdir. Tabloları, ekranları, süreçleri ve raporları tasarlarsınız; oluşturucu bunları çalışan bir modüle dönüştürür.",
+  "pages": {
+    "dev.builder": {
+      "text": "Ne yapmak istediğinizi buradan seçersiniz. İlk kez deniyorsanız hazır bir programdan başlamak en kısa yoldur."
+    },
+    "dev.builder.programs": {
+      "text": "Servis takibi, randevu ya da kira gibi çalışan örnekler. Birini seçip adını ve alanlarını kendinize göre değiştirirsiniz.",
+      "steps": [
+        {
+          "target": "text:Boş program",
+          "title": "Sıfırdan başlayın",
+          "text": "Örneklerin hiçbiri uymuyorsa tablolarınızı kendiniz yazarsınız."
+        }
+      ]
+    },
+    "dev.builder.program.new": {
+      "text": "Programı üç adımda kurarsınız: adını verin, tablolarını yazın, giriş sayfasını seçin.",
+      "steps": [
+        {
+          "target": "field:p-label",
+          "title": "Programın adı",
+          "text": "Menüde bu ad görünür. Kısa kod addan kendiliğinden oluşur."
+        },
+        {
+          "target": "mark:program-tables",
+          "title": "Tablolar",
+          "text": "Her tablo programda bir liste ve bir kayıt formu olur. Alanları alt alta düz yazıyla yazmanız yeter."
+        },
+        {
+          "target": "text:Önizle ve oluştur",
+          "title": "Önce görün, sonra yazın",
+          "text": "Oluşacak dosyaları gösterir. Siz onaylamadan hiçbir şey yazılmaz."
+        }
+      ]
+    },
+    "dev.builder.modules": {
+      "text": "Oluşturucuyla değiştirebileceğiniz bütün modüller. Birini açıp kayıt türü, sayfa ya da ayar ekleyebilirsiniz."
+    },
+    "dev.builder.new": {
+      "text": "Boş bir modül açarsınız; kayıt türlerini sonra eklersiniz.",
+      "steps": [
+        {
+          "target": "field:m-label",
+          "title": "Modülün adı",
+          "text": "Menüde görünür. Kod addan oluşur ve sonradan değişmez."
+        },
+        {
+          "target": "text:Önizle ve kaydet",
+          "title": "Önizleyin",
+          "text": "Yazılacak dosyaları gösterir; onaylayınca modül oluşur."
+        }
+      ]
+    },
+    "dev.builder.module": {
+      "text": "Modülün kayıt türleri, sayfaları ve veritabanı durumu burada.",
+      "steps": [
+        {
+          "target": "text:Yeni kayıt türü",
+          "title": "Kayıt türü ekleyin",
+          "text": "Kayıt türü bir tablodur: listesi, formu, araması ve izinleri birlikte üretilir."
+        },
+        {
+          "target": "text:Yeni sayfa",
+          "title": "Sayfa tasarlayın",
+          "text": "Sayı, grafik ve listeleri sürükleyerek pano ya da rapor kurarsınız."
+        },
+        {
+          "target": "text:Tanıtım turu",
+          "title": "Kullanıcıya tanıtın",
+          "text": "Bu modülü ilk kez açan kişiye gösterilecek tanıtımı yazarsınız."
+        },
+        {
+          "target": "text:Kur ve etkinleştir",
+          "title": "Veritabanı",
+          "text": "Yeni modülün tablolarını oluşturur ve modülü menüye ekler."
+        }
+      ]
+    },
+    "dev.builder.entity.new": {
+      "text": "Yeni bir kayıt türü tasarlarsınız: önce adını, sonra alanlarını verin. Diğer bölümler isteğe bağlıdır.",
+      "steps": [
+        {
+          "target": "field:e-label",
+          "title": "Ad",
+          "text": "Tekil adı yazın; çoğul ad ve kod kendiliğinden önerilir."
+        },
+        {
+          "target": "text:Alanlar",
+          "title": "Alanlar",
+          "text": "Kayıtta tutulacak bilgiler. Her alanın türünü seçin; form ve liste buna göre çizilir."
+        },
+        {
+          "target": "text:Durum akışı",
+          "title": "Durum akışı",
+          "text": "Kaydın geçeceği aşamalar ve onu ilerleten düğmeler. Gerekmiyorsa kapalı bırakın."
+        },
+        {
+          "target": "text:Önizleme",
+          "title": "Canlı önizleme",
+          "text": "Formun ve listenin nasıl görüneceğini kaydetmeden gösterir."
+        },
+        {
+          "target": "text:Önizle ve kaydet",
+          "title": "Kaydetme",
+          "text": "Değişecek dosyaları gösterir. Onaylayana kadar hiçbir şey yazılmaz."
+        }
+      ]
+    },
+    "dev.builder.entity": {
+      "text": "Var olan kayıt türünü değiştirirsiniz. Alan ekleyebilir, ekranı ve süreci düzenleyebilirsiniz; elle yazılmış kod korunur.",
+      "steps": [
+        {
+          "target": "text:Alanlar",
+          "title": "Alanlar",
+          "text": "Yeni alanı buraya ekleyin. Kayıtlı alanın türü sonradan değişmez."
+        },
+        {
+          "target": "text:Durum akışı",
+          "title": "Durum akışı",
+          "text": "Kaydın aşamaları ve onu ilerleten düğmeler."
+        },
+        {
+          "target": "text:Önizle ve kaydet",
+          "title": "Kaydetme",
+          "text": "Değişecek satırları gösterir. Elle yazdığınız kodla çakışma varsa uyarır."
+        }
+      ]
+    },
+    "dev.builder.settings": {
+      "text": "Modülün ayar ekranını tasarlarsınız. Her ayar bir alandır ve varsayılan değeri kaydedilene kadar geçerlidir."
+    },
+    "dev.builder.pages": {
+      "text": "Sürükleyerek tasarlanan pano ve rapor sayfaları."
+    },
+    "dev.builder.page.new": {
+      "text": "Sayfayı sürükleyerek kurarsınız: soldan öğe alın, ortaya bırakın, sağdan ayarlayın.",
+      "steps": [
+        {
+          "target": "mark:page-palette",
+          "title": "Öğeler",
+          "text": "Sayı, grafik, liste ve metin gibi parçalar. Tutup ortadaki sayfaya sürükleyin."
+        },
+        {
+          "target": "mark:page-canvas",
+          "title": "Sayfanız",
+          "text": "Bıraktığınız öğeler burada gerçek kayıtlarınızla görünür. Seçmek için tıklayın."
+        },
+        {
+          "target": "mark:page-properties",
+          "title": "Özellikler",
+          "text": "Seçili öğenin verisi, başlığı ve görünümü buradan değişir."
+        },
+        {
+          "target": "text:Önizle ve kaydet",
+          "title": "Kaydetme",
+          "text": "Değişecek dosyaları gösterir; onaylayınca sayfa menüye eklenir."
+        }
+      ]
+    },
+    "dev.builder.page": {
+      "text": "Sayfayı değiştirirsiniz. Öğeyi seçip sağdan ayarlayın ya da sürükleyerek yerini değiştirin.",
+      "steps": [
+        {
+          "target": "mark:page-palette",
+          "title": "Öğeler",
+          "text": "Yeni öğeyi buradan sayfaya sürükleyin."
+        },
+        {
+          "target": "mark:page-properties",
+          "title": "Özellikler",
+          "text": "Seçili öğenin verisi, başlığı ve görünümü buradan değişir."
+        }
+      ]
+    },
+    "dev.builder.queries": {
+      "text": "Birden çok tabloyu birleştiren liste, rapor ve grafikler."
+    },
+    "dev.builder.query.new": {
+      "text": "Ana tabloyu seçin, bağlamak istediğiniz tabloları ekleyin. Sonuç siz seçtikçe sağda kendi kayıtlarınızla görünür.",
+      "steps": [
+        {
+          "target": "mark:query-tables",
+          "title": "Tablolar",
+          "text": "Sonucun her satırı ana tablodan gelir. Bağlantıyı alanlardan biz öneririz."
+        },
+        {
+          "target": "mark:query-shape",
+          "title": "Sonucun biçimi",
+          "text": "Aynı veriyi liste, rapor ya da grafik olarak alabilirsiniz."
+        },
+        {
+          "target": "mark:query-result",
+          "title": "Sonuç",
+          "text": "Kaydetmeden önce sonucu burada denetleyin."
+        }
+      ]
+    },
+    "dev.builder.query": {
+      "text": "Kayıtlı sorguyu değiştirirsiniz; sonuç her değişiklikte yenilenir.",
+      "steps": [
+        {
+          "target": "mark:query-tables",
+          "title": "Tablolar",
+          "text": "Bağlı tabloları ekler ya da çıkarırsınız."
+        },
+        {
+          "target": "mark:query-result",
+          "title": "Sonuç",
+          "text": "Değişikliğin etkisini kaydetmeden önce burada görürsünüz."
+        }
+      ]
+    },
+    "dev.builder.entities": {
+      "text": "Bütün modüllerdeki kayıt türleri. Adına tıklayınca tasarımı açılır."
+    },
+    "dev.builder.flows": {
+      "text": "Kayıtların geçtiği aşamalar ve onları ilerleten düğmeler, hepsi bir arada."
+    },
+    "dev.builder.map": {
+      "text": "Hangi kaydın hangisine bağlı olduğunu çizim olarak gösterir."
+    },
+    "dev.builder.check": {
+      "text": "Modüllerin mimari kurallara uyup uymadığını denetler ve sorunları listeler."
+    },
+    "dev.builder.guide": {
+      "text": "Kavramlar ve ilk programı kurmanın adımları. Takıldığınızda buraya dönün."
+    },
+    "dev.builder.tours": {
+      "text": "Modülün tanıtım turunu yazarsınız. Metin yazmadığınız sayfada tur, ekrandaki düğme ve bölümlerden kendiliğinden oluşur.",
+      "steps": [
+        {
+          "target": "mark:tour-pages",
+          "title": "Sayfalar",
+          "text": "Tanıtacağınız sayfayı seçin. Metin yazılmış sayfaların yanında işaret görünür."
+        },
+        {
+          "target": "mark:tour-page",
+          "title": "Sayfanın tanıtımı",
+          "text": "Sayfanın ne işe yaradığını bir iki cümleyle yazın. Gerekirse belirli bir düğmeyi ya da alanı gösteren adımlar ekleyin."
+        },
+        {
+          "target": "text:Önizle ve kaydet",
+          "title": "Kaydetme",
+          "text": "Yalnızca modülün tur dosyası değişir."
+        }
+      ]
+    }
+  }
+}

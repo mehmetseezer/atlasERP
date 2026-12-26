@@ -1,0 +1,68 @@
+{
+  "module": "Kullanıcılar, yetkiler, şirketler ve bütün modüllerin ortak kullandığı tanımlar burada yönetilir. Buradaki değişiklik diğer modülleri de etkiler.",
+  "pages": {
+    "users.index": {
+      "text": "Programı kullanan kişiler. Yeni kullanıcı ekler, parolasını yeniler, erişimini kapatır ve rol verirsiniz."
+    },
+    "roles.index": {
+      "text": "Yetki kümeleri. Kullanıcıya tek tek izin vermek yerine rol atamak işi kolaylaştırır."
+    },
+    "access.index": {
+      "text": "Kimin hangi modülde ne yapabildiğini kişi bazında görür ve değiştirirsiniz."
+    },
+    "companies.index": {
+      "text": "Programda çalışan şirketler. Her şirketin kayıtları ayrıdır."
+    },
+    "geo.index": {
+      "text": "Adreslerde kullanılan ülke, il ve ilçe tanımları."
+    },
+    "tax-offices.index": {
+      "text": "Cari ve şirket kartlarında seçilen vergi daireleri."
+    },
+    "banks.index": {
+      "text": "Banka hesaplarında kullanılan banka tanımları."
+    },
+    "uoms.index": {
+      "text": "Adet, kilogram ve metre gibi birimler ile aralarındaki çevrim katsayıları."
+    },
+    "currencies.index": {
+      "text": "Belgelerde kullanılabilen para birimleri."
+    },
+    "currency-rates.index": {
+      "text": "Günlük döviz kurları. TCMB’den alabilir ya da elle girebilirsiniz."
+    },
+    "taxes.index": {
+      "text": "KDV, tevkifat ve diğer vergi oranları. Oran değişince eski belgeler bozulmaz, yeni oran tarihiyle geçerli olur."
+    },
+    "payment-terms.index": {
+      "text": "Peşin, 30 gün ya da taksitli gibi vade kuralları. Faturanın vade tarihi buradan hesaplanır."
+    },
+    "incoterms.index": {
+      "text": "Dış ticarette kullanılan teslim şekilleri."
+    },
+    "approvals.index": {
+      "text": "Onay bekleyen ve sonuçlanan istekler. Sizi bekleyenleri buradan onaylar ya da reddedersiniz."
+    },
+    "approval-rules.index": {
+      "text": "Hangi belgenin hangi tutarda kimin onayına gideceğini belirleyen kurallar."
+    },
+    "delegations.index": {
+      "text": "İzne çıkan kişinin onay yetkisini belirli tarihler için başkasına devretmesi."
+    },
+    "sequences.index": {
+      "text": "Sipariş ve fatura gibi belgelerin numara biçimleri."
+    },
+    "settings.index": {
+      "text": "Şirketin genel ayarları."
+    },
+    "custom-fields.index": {
+      "text": "Hazır kayıt türlerine kod yazmadan kendi alanınızı eklersiniz."
+    },
+    "modules.index": {
+      "text": "Kurulu modüller ve durumları. Modülü buradan açar ya da kapatırsınız."
+    },
+    "audit.index": {
+      "text": "Kimin neyi ne zaman yaptığını gösteren değiştirilemez kayıt."
+    }
+  }
+}

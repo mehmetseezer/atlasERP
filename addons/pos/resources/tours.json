@@ -1,0 +1,32 @@
+{
+  "module": "Mağaza kasalarındaki satışlar bu modüldedir. Kasiyer kasa ekranını kullanır; vardiya ve fişler buradan izlenir.",
+  "pages": {
+    "terminal.index": {
+      "text": "Kasiyerin satış yaptığı ekran. Satıştan önce vardiya açılır."
+    },
+    "shifts.index": {
+      "text": "Kasaların açılış ve kapanışları, sayım farkları."
+    },
+    "receipts.index": {
+      "text": "Kesilen satış ve iade fişleri."
+    },
+    "gift-cards.index": {
+      "text": "Hediye çekleri ve kalan bakiyeleri."
+    },
+    "reports.index": {
+      "text": "Mağaza, kasa ve ürün bazında satış raporları."
+    },
+    "stores.index": {
+      "text": "Mağazalar ve satış yapılan depoları."
+    },
+    "registers.index": {
+      "text": "Mağazalardaki kasalar ve bağlı yazar kasalar."
+    },
+    "cashiers.index": {
+      "text": "Kimin hangi kasada satış, iade ve iskonto yapabildiği."
+    },
+    "settings.show": {
+      "text": "Perakende modülünün genel tercihleri."
+    }
+  }
+}

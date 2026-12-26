@@ -1,0 +1,80 @@
+{
+  "module": "Projeleri, görevleri, harcanan zamanı ve bütçeyi izler. Onaylanan zaman ve masraf müşteriye faturalanabilir.",
+  "pages": {
+    "projects.index": {
+      "text": "Bütün projeler; sorumlusu, tarihleri ve durumlarıyla."
+    },
+    "projects.board": {
+      "text": "Projeleri durumlarına göre sütunlarda gösterir."
+    },
+    "members.index": {
+      "text": "Projede çalışanlar ve saat ücretleri."
+    },
+    "tasks.index": {
+      "text": "Bütün projelerin görevleri."
+    },
+    "tasks.board": {
+      "text": "Görevleri durumlarına göre sütunlarda gösterir."
+    },
+    "tasks.calendar": {
+      "text": "Görevleri bitiş tarihlerine göre takvimde gösterir."
+    },
+    "gantt.index": {
+      "text": "Görevleri zaman çizgisi üzerinde, birbirine bağlı olarak gösterir."
+    },
+    "task-links.index": {
+      "text": "Hangi görevin hangisi bitmeden başlayamayacağı."
+    },
+    "capacity.index": {
+      "text": "Ekibin doluluğu ve boş zamanı."
+    },
+    "timesheets.week": {
+      "text": "Haftalık çalışma saatlerinizi tek tabloda girersiniz."
+    },
+    "timesheets.index": {
+      "text": "Girilen bütün zaman kayıtları."
+    },
+    "timesheets.approvals": {
+      "text": "Ekibinizin onay bekleyen zaman kayıtları."
+    },
+    "billing.index": {
+      "text": "Onaylanmış zaman ve masraflardan fatura hazırlarsınız."
+    },
+    "milestones.index": {
+      "text": "Projenin önemli teslim tarihleri."
+    },
+    "progress-bills.index": {
+      "text": "Yapılan işe göre düzenlenen hakedişler."
+    },
+    "expenses.index": {
+      "text": "Projeye yazılan masraflar."
+    },
+    "pages.overview": {
+      "text": "Projelerin genel durumunu gösteren pano."
+    },
+    "budgets.index": {
+      "text": "Planlanan ve gerçekleşen maliyetin karşılaştırması."
+    },
+    "profitability.index": {
+      "text": "Projelerin gelir, maliyet ve kârı."
+    },
+    "projects.report-summary": {
+      "text": "Projelerin durum ve ilerleme özeti."
+    },
+    "tasks.report-summary": {
+      "text": "Görevlerin durum ve gecikme özeti."
+    },
+    "timesheets.report-time": {
+      "text": "Zamanın proje ve kişiye göre dağılımı."
+    },
+    "expenses.report-summary": {
+      "text": "Proje masraflarının türe göre özeti."
+    },
+    "task-statuses.index": {
+      "text": "Görevlerin geçtiği durumlar."
+    },
+    "settings.show": {
+      "text": "Proje modülünün genel tercihleri."
+    }
+  }
+}

@@ -24,7 +24,7 @@
     <div style="height: 12px"></div>
     @component('ui::components/accordion', { title: '2. Tablolar', open: true })
       <p class="ax-muted" style="margin: 0 0 12px">Her tablo bir liste ve bir kayıt ekranı olur. Bir alan başka tablonun adını taşıyorsa (örnek: "Müşteri") ona bağlanır ve o kaydın ekranında liste olarak görünür.</p>
-      <div style="display: grid; gap: 12px">
+      <div style="display: grid; gap: 12px" data-tour="program-tables">
         <template x-for="r in ready" :key="r.key">
           <div class="ax-builder__card" :class="{ 'is-off': !r.on }">
             <div class="ax-builder__row">

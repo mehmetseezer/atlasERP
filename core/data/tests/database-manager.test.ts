@@ -50,6 +50,7 @@ describe('SqliteDatabaseManager', () => {
       'core_sequence_overrides',
       'core_sequences',
       'core_sessions',
+      'core_tour_seen',
     ])
   })
 })
