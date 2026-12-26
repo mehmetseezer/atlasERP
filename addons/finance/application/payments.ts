@@ -65,6 +65,7 @@ import {
   type OpenItem,
 } from './settlement.ts'
 import { loadSettings } from './settings.ts'
+import { releaseBankLines } from './bank-release.ts'
 
 type Ctx = Omit<HandlerContext, 'publish'>
 const LABEL: Record<PaymentDirection, string> = { in: 'Tahsilat', out: 'Ödeme' }
@@ -370,6 +371,7 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
   await addMove(deps, ctx, account, {
     direction: r.direction,
     amount,
+    local: r.amount_local,
     date: r.date,
     docType: 'payment',
     docId: r.id,
@@ -444,6 +446,19 @@ async function postPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow
   await ctx.activity.note(PAYMENT_RESOURCE, r.id, `${LABEL[r.direction]} kesinleşti: ${number}.`)
 }
 
+/** Kaydı açar ve hemen kesinleştirir; aynı anahtarla ikinci çağrı ilk kaydı döner. İzni çağıran denetler. */
+export async function registerPayment(deps: FinanceDeps, ctx: HandlerContext, input: RegisterPaymentInput): Promise<PaymentDetailDto> {
+  const existing = input.idempotencyKey ? await deps.t.payments.findOne({ idempotency_key: input.idempotencyKey }) : undefined
+  if (existing) {
+    if (existing.direction !== input.direction || existing.partner_id !== input.partnerId)
+      throw new ConflictError('Bu idempotency anahtarı başka bir kayıt için kullanılmış.')
+    return detail(deps, existing)
+  }
+  const id = await createDraft(deps, ctx, input.direction, input, input)
+  await postPayment(deps, ctx, (await deps.t.payments.findOne({ id }))!, 1)
+  return reload(deps, id)
+}
+
 async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentRow, input: Ref & { reason: string }) {
   if (r.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş kayıt iptal edilebilir.')
   await requireCancelDates(ctx, { date: r.date, type: 'payment', id: r.id })
@@ -466,12 +481,14 @@ async function cancelPayment(deps: FinanceDeps, ctx: HandlerContext, r: PaymentR
   await addMove(deps, ctx, account, {
     direction: r.direction === 'in' ? 'out' : 'in',
     amount: Money.parse(r.amount, r.currency_code),
+    local: r.amount_local,
     date,
     docType: 'payment_cancel',
     docId: r.id,
     docNo: number,
     description: `${label}: ${input.reason}`,
   })
+  await releaseBankLines(deps, ctx, r.id)
   ctx.publish(PaymentCancelledV1, {
     paymentId: r.id,
     paymentNo: number,
@@ -690,19 +707,7 @@ export function paymentCommandHandlers(deps: FinanceDeps) {
         ...(key ? { idempotencyKey: key } : {}),
       }
     }),
-    async handle(input, ctx) {
-      const existing = input.idempotencyKey
-        ? await deps.t.payments.findOne({ idempotency_key: input.idempotencyKey })
-        : undefined
-      if (existing) {
-        if (existing.direction !== input.direction || existing.partner_id !== input.partnerId)
-          throw new ConflictError('Bu idempotency anahtarı başka bir kayıt için kullanılmış.')
-        return detail(deps, existing)
-      }
-      const id = await createDraft(deps, ctx, input.direction, input, input)
-      await postPayment(deps, ctx, (await deps.t.payments.findOne({ id }))!, 1)
-      return reload(deps, id)
-    },
+    handle: (input, ctx) => registerPayment(deps, ctx, input),
   }
   return [create, update, remove, post, cancel, register]
 }

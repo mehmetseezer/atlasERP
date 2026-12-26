@@ -68,6 +68,14 @@
       {
         "name": "accounting_settings",
         "scope": "company"
+      },
+      {
+        "name": "accounting_vat_returns",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_recurring_entries",
+        "scope": "company"
       }
     ]
   },
@@ -101,6 +109,10 @@
       "finance.bank-transfer-cancelled.v1",
       "finance.instrument-slip-posted.v1",
       "finance.instrument-slip-cancelled.v1",
+      "finance.fx-difference-posted.v1",
+      "finance.fx-difference-cancelled.v1",
+      "finance.fx-revaluation-posted.v1",
+      "finance.fx-revaluation-cancelled.v1",
       "payroll.payroll-posted.v1",
       "payroll.payroll-reversed.v1",
       "payroll.termination-calculated.v1",

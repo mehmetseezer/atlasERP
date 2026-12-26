@@ -59,6 +59,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'postings.index',
             permission: 'accounting.entry.read',
           },
+          {
+            id: 'accounting.recurring',
+            label: 'Dağıtım şablonları',
+            icon: 'ti ti-calendar-repeat',
+            route: 'recurring.index',
+            permission: 'accounting.entry.read',
+          },
           // atlas:navigation
         ],
       },
@@ -120,6 +127,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'reports.income-statement',
             permission: 'accounting.report.read',
           },
+          {
+            id: 'accounting.cost-center-report',
+            label: 'Masraf merkezi raporu',
+            icon: 'ti ti-hierarchy',
+            route: 'reports.cost-centers',
+            permission: 'accounting.report.read',
+          },
         ],
       },
       {
@@ -134,6 +148,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'KDV mahsubu',
             icon: 'ti ti-receipt-tax',
             route: 'vat-offsets.index',
+            permission: 'accounting.vat.manage',
+          },
+          {
+            id: 'accounting.vat-returns',
+            label: 'KDV hazırlık',
+            icon: 'ti ti-file-invoice',
+            route: 'vat-returns.index',
             permission: 'accounting.vat.manage',
           },
         ],

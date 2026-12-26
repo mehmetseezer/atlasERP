@@ -79,6 +79,7 @@ import {
   today,
   type FinanceDeps,
 } from './deps.ts'
+import { releaseBankLines } from './bank-release.ts'
 import { failOn, localAmount, readAmount, readDate, readId, readRef, validator, type Ref } from './documents.ts'
 import {
   INSTRUMENT_READ,
@@ -95,7 +96,7 @@ import type { InstrumentMoveRow, InstrumentRow, InstrumentSlipRow, LedgerRow } f
 import { matchesOfEntry, reverseEntry, settleAgainst, settleFifo, toSettlements } from './settlement.ts'
 import { loadSettings } from './settings.ts'
 
-type Ctx = Omit<HandlerContext, 'publish'>
+type Ctx = HandlerContext
 const MANAGE = { permission: 'finance.instrument.manage' } as const
 const MAX_LINES = 200
 const accountOf = (r: Pick<InstrumentSlipRow, 'cashbox_id' | 'bank_account_id'>) => ({
@@ -126,7 +127,7 @@ const actionOf = (s: Pick<InstrumentSlipRow, 'direction' | 'type'>) =>
 // --- Okuma --------------------------------------------------------------------------------------
 
 /** Kayıt kuralı: görünmeyen kasanın bordrosu bulunamadı sayılır. */
-async function load(deps: FinanceDeps, ctx: Ctx, id: string, lock = false): Promise<InstrumentSlipRow> {
+async function load(deps: FinanceDeps, ctx: Omit<HandlerContext, 'publish'>, id: string, lock = false): Promise<InstrumentSlipRow> {
   const r = lock ? await deps.t.instrumentSlips.lockForUpdate({ id }) : await deps.t.instrumentSlips.findOne({ id })
   if (!r || (r.cashbox_id && (await hiddenCashboxes(deps, ctx)).has(r.cashbox_id)))
     throw new NotFoundError('Çek/senet bordrosu bulunamadı.')
@@ -553,6 +554,7 @@ async function postSlip(deps: FinanceDeps, ctx: HandlerContext, draft: Instrumen
       await addMove(deps, ctx, account!, {
         direction: i.direction === 'received' ? 'in' : 'out',
         amount: Money.parse(i.amount, i.currency_code),
+        local: i.amount_local,
         date: s.date,
         docType: 'instrument',
         docId: s.id,
@@ -716,6 +718,7 @@ async function cancelSlip(
       await addMove(deps, ctx, account, {
         direction: i.direction === 'received' ? 'out' : 'in',
         amount: Money.parse(i.amount, i.currency_code),
+        local: i.amount_local,
         date,
         docType: 'instrument_cancel',
         docId: s.id,
@@ -726,6 +729,7 @@ async function cancelSlip(
   }
   for (const entry of await entriesOf(deps, s.id))
     await reverseEntry(deps, ctx, entry, { doc_type: 'instrument_cancel', date, description: text })
+  await releaseBankLines(deps, ctx, s.id)
   ctx.publish(InstrumentSlipCancelledV1, {
     slipId: s.id,
     slipNo: s.number!,

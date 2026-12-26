@@ -68,6 +68,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       })
     }
     links.push({ label: 'Yevmiye fişleri', href: ctx.url('entries.index') })
+    links.push({ label: 'Dağıtım şablonları', href: ctx.url('recurring.index') })
     links.push({ label: 'Ters kayıtlar', href: ctx.url('reversals.index') })
     links.push({ label: 'Eşlenemeyen olaylar', href: ctx.url('postings.index') })
   }
@@ -85,6 +86,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         alert: vat.isStale || vat.status === 'pending',
       })
     links.push({ label: 'KDV mahsubu', href: ctx.url('vat-offsets.index') })
+    links.push({ label: 'KDV hazırlık', href: ctx.url('vat-returns.index') })
   }
   if (canReport) {
     if (years.length) {
@@ -100,6 +102,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Mizan', href: ctx.url('reports.trial') })
     links.push({ label: 'Bilanço', href: ctx.url('reports.balance-sheet') })
     links.push({ label: 'Gelir tablosu', href: ctx.url('reports.income-statement') })
+    links.push({ label: 'Masraf merkezi raporu', href: ctx.url('reports.cost-centers') })
     links.push({ label: 'Yevmiye defteri', href: ctx.url('reports.journal') })
     links.push({ label: 'Büyük defter', href: ctx.url('reports.ledger') })
     links.push({ label: 'Hesap ekstresi', href: ctx.url('reports.statement') })

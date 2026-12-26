@@ -167,7 +167,7 @@ describe('Base finansal ana veri', () => {
       code: 'BETA',
       legalName: 'Beta Lojistik Ltd. Şti.',
     })
-    expect(await harness.query<Tax[]>('base.list-taxes.v1', {}, other.id)).toHaveLength(6)
+    expect(await harness.query<Tax[]>('base.list-taxes.v1', {}, other.id)).toHaveLength(11)
     expect(await harness.query<Term[]>('base.list-payment-terms.v1', {}, other.id)).toHaveLength(5)
   })
 

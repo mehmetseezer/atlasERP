@@ -57,6 +57,10 @@ export const EVENT_TYPE: Record<string, string> = {
   'finance.bank-transfer-cancelled.v1': 'Virman iptal edildi',
   'finance.instrument-slip-posted.v1': 'Çek/senet bordrosu kesinleşti',
   'finance.instrument-slip-cancelled.v1': 'Çek/senet bordrosu iptal edildi',
+  'finance.fx-difference-posted.v1': 'Kur farkı kaydedildi',
+  'finance.fx-difference-cancelled.v1': 'Kur farkı iptal edildi',
+  'finance.fx-revaluation-posted.v1': 'Kur değerlemesi kaydedildi',
+  'finance.fx-revaluation-cancelled.v1': 'Kur değerlemesi iptal edildi',
   'payroll.payroll-posted.v1': 'Ücret bordrosu kesinleşti',
   'payroll.payroll-reversed.v1': 'Ücret bordrosu geri alındı',
   'payroll.termination-calculated.v1': 'Çıkış hesabı kesinleşti',
@@ -79,6 +83,17 @@ export const VAT_OFFSET_STATUS: Record<string, Badge> = {
   pending: { text: 'Bekliyor', variant: 'warning' },
   empty: { text: 'KDV yok', variant: 'neutral' },
 }
+export const VAT_RETURN_STATUS: Record<string, Badge> = {
+  none: { text: 'Başlanmadı', variant: 'neutral' },
+  draft: { text: 'Taslak', variant: 'warning' },
+  final: { text: 'Kesinleşti', variant: 'success' },
+}
+export const RECURRING_STATUS: Record<string, Badge> = {
+  active: { text: 'Sürüyor', variant: 'warning' },
+  done: { text: 'Tamamlandı', variant: 'success' },
+  stopped: { text: 'Durduruldu', variant: 'neutral' },
+}
+export const RECURRING_KIND: Record<string, string> = { expense: 'Gider dağıtımı', income: 'Gelir dağıtımı' }
 export const PENDING_APPROVAL: Badge = { text: 'Onayda', variant: 'warning' }
 export const toOptions = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }))

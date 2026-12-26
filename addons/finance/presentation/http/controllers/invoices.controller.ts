@@ -38,6 +38,8 @@ import {
   type InvoiceInput,
   type InvoiceLineDto,
   type InvoiceLineInput,
+  type InvoiceTypeDto,
+  type PurchaseDocumentDto,
   type PartnerBalanceDto,
 } from '../../../contracts/index.ts'
 import { settlementRows } from '../settlements.ts'
@@ -67,6 +69,13 @@ export const RETURN_TYPES = {
   sale_return: { text: 'Satış iadesi', single: 'Satış iade faturası', route: 'invoices' },
   purchase_return: { text: 'Alış iadesi', single: 'Alış iade faturası', route: 'bills' },
 } as const
+
+/** Alış tarafında elle açılan özel belgeler: stopaj satırda ayrı seçilir. */
+const DOCUMENTS = {
+  freelance: { single: 'Serbest meslek makbuzu', numberLabel: 'Makbuz no', stopaj: true, vat: true },
+  expense_slip: { single: 'Gider pusulası', numberLabel: '', stopaj: true, vat: false },
+} as const
+const documentOf = (type: string | undefined) => DOCUMENTS[type as keyof typeof DOCUMENTS] as (typeof DOCUMENTS)[keyof typeof DOCUMENTS] | undefined
 
 /** Tarafa göre komutlar, izinler, rotalar ve metinler. */
 const KINDS = {
@@ -152,6 +161,7 @@ const LINE_KEYS = [
   'unitPrice',
   'discount',
   'taxId',
+  'stopajId',
   'withholdingCode',
   'exemptionCode',
 ]
@@ -201,16 +211,19 @@ interface FormExtra {
 }
 
 /** İade ekranının metinleri: liste ortak, kayıt tarafın ekranıdır. */
-function screenOf(k: Kind, returning: boolean) {
+function screenOf(k: Kind, returning: boolean, type?: string) {
+  const document = documentOf(type)
   const direction = returning === (k.type === 'sale') ? 'in' : 'out'
   return {
     direction,
     returning,
     partner: k.partner,
-    single: returning ? RETURN_TYPES[k.returnType].single : k.single,
+    single: returning ? RETURN_TYPES[k.returnType].single : (document?.single ?? k.single),
     plural: returning ? 'İade faturaları' : k.plural,
     // Bize gelen faturada (alış, satış iadesi) karşı tarafın belge numarası girilir.
-    numberLabel: direction === 'out' ? '' : returning ? 'Müşterinin iade faturası no' : 'Tedarikçi fatura no',
+    numberLabel: direction === 'out' ? '' : returning ? 'Müşterinin iade faturası no' : (document?.numberLabel ?? 'Tedarikçi fatura no'),
+    stopaj: !!document,
+    vat: document?.vat ?? true,
     // Alacağımız olan belge tahsil edilir, borcumuz olan ödenir.
     payLabel: direction === 'out' ? 'Tahsil edilecek' : 'Ödenecek',
   }
@@ -241,11 +254,18 @@ export function invoiceController(side: 'sales' | 'purchase') {
   const show = (ctx: HttpRequestContext, id: string, saved = '') =>
     respond.redirect(`${url(ctx, 'show', { id })}${saved ? `?saved=${saved}` : ''}`)
 
+  /** Alış listesinde belge türü süzgeci */
+  const listType = (ctx: HttpRequestContext) => {
+    const type = str(ctx.query.type)
+    return side === 'purchase' && (type === k.type || documentOf(type)) ? (type as InvoiceTypeDto) : undefined
+  }
+
   async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     const status = listStatus(ctx) ?? ''
+    const type = listType(ctx)
     const grid = pageRequest(ctx.query, FIELDS)
     const [page, canCreate, canExport] = await Promise.all([
-      ctx.queries.ask(k.page, { type: k.type, ...(status ? { status } : {}), grid }),
+      ctx.queries.ask(k.page, { ...(type ? { type } : { excludeReturns: true }), ...(status ? { status } : {}), grid }),
       ctx.can(k.perm.create),
       ctx.can(k.perm.export),
     ])
@@ -261,12 +281,26 @@ export function invoiceController(side: 'sales' | 'purchase') {
         partner: d.partnerName || d.partnerId,
         partnerCode: d.partnerCode,
         supplierNo: d.supplierInvoiceNo,
+        type: documentOf(d.type)?.single ?? '',
         date: dmy(d.invoiceDate),
         due: dmy(d.dueDate),
         total: `${trMoney(d.totals.payable)} ${d.currencyCode}`,
         residual: d.status === 'posted' ? `${trMoney(d.residual)} ${d.currencyCode}` : '–',
         ...badges(d),
       })),
+      typeFilters:
+        side === 'purchase'
+          ? [{ value: k.type as string, text: k.plural }, ...Object.entries(DOCUMENTS).map(([value, d]) => ({ value, text: d.single }))].map((t) => ({
+              ...t,
+              href: `${url(ctx, 'index')}?type=${t.value}`,
+              active: type === t.value,
+            }))
+          : [],
+      typeLabel: type ? (documentOf(type)?.single ?? k.plural) : '',
+      createDocuments:
+        side === 'purchase'
+          ? Object.entries(DOCUMENTS).map(([value, d]) => ({ text: d.single, href: `${url(ctx, 'new')}?document=${value}` }))
+          : [],
       statusFilters: Object.entries(INVOICE_STATUS).map(([value, l]) => ({
         value,
         text: l.text,
@@ -275,7 +309,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
       links: {
         create: url(ctx, 'new'),
         all: url(ctx, 'index'),
-        export: `${url(ctx, 'export')}${status ? `?status=${status}` : ''}`,
+        export: `${url(ctx, 'export')}?${new URLSearchParams({ ...(status ? { status } : {}), ...(type ? { type } : {}) }).toString()}`,
         show: (id: string) => url(ctx, 'show', { id }),
       },
     })
@@ -283,7 +317,8 @@ export function invoiceController(side: 'sales' | 'purchase') {
 
   async function exportList(ctx: HttpRequestContext): Promise<HttpResponse> {
     const status = listStatus(ctx)
-    const data = await ctx.queries.ask(k.export, { type: k.type, ...(status ? { status } : {}) })
+    const type = listType(ctx)
+    const data = await ctx.queries.ask(k.export, { ...(type ? { type } : { excludeReturns: true }), ...(status ? { status } : {}) })
     const csv = toCsv(
       data.columns.map((c) => c.label),
       data.rows.map((r) => data.columns.map((c) => r[c.key] ?? ''))
@@ -317,7 +352,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
     if (doc && canLedger) balance = await ctx.queries.ask(GetPartnerBalance, { partnerId: doc.partnerId })
     const s = doc?.status ?? 'draft'
     const returning = doc ? doc.type === k.returnType : values.isReturn === '1'
-    const screen = screenOf(k, returning)
+    const screen = screenOf(k, returning, doc?.type ?? values.document)
     const { direction } = screen
     const editable = (doc ? canUpdate : canCreate) && s === 'draft'
     const actions: Array<{ text: string; icon: string; form?: string; href?: string }> = []
@@ -330,7 +365,7 @@ export function invoiceController(side: 'sales' | 'purchase') {
           icon: 'ti ti-cash',
           href: `${ctx.url(direction === 'out' ? 'receipts.new' : 'payments.new')}?invoice=${doc.id}&side=${side}`,
         })
-      if (s === 'posted' && !returning && canCreate)
+      if (s === 'posted' && doc.type === k.type && canCreate)
         actions.push({ text: 'İade faturası aç', icon: 'ti ti-arrow-back-up', form: 'act-return' })
       if (s === 'posted' && canCancel) actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
     }
@@ -400,7 +435,9 @@ export function invoiceController(side: 'sales' | 'purchase') {
                     variant: 'neutral',
                     message: returning
                       ? 'Kesinleşmiş iade faturası değiştirilemez; düzeltme için iptal edilir.'
-                      : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
+                      : screen.stopaj
+                        ? 'Kesinleşmiş belge değiştirilemez; düzeltme için iptal edilir.'
+                        : 'Kesinleşmiş fatura değiştirilemez; düzeltme için iptal veya iade faturası kullanılır.',
                   }
                 : doc?.withholdingBelowLimit
                   ? {
@@ -466,7 +503,12 @@ export function invoiceController(side: 'sales' | 'purchase') {
           currencies: lookups.currencies.map((c) => ({ value: c, label: c })),
           paymentTerms: lookups.paymentTerms.map((t) => ({ value: t.id, label: t.name })),
           units: lookups.units.map((u) => ({ value: u.code, label: u.name, sublabel: u.code })),
-          taxes: lookups.taxes.map((t) => ({ value: t.id, label: t.name })),
+          taxes: lookups.taxes
+            .filter((t) => !screen.stopaj || t.type !== 'income_withholding')
+            .map((t) => ({ value: t.id, label: t.name })),
+          stopaj: lookups.taxes
+            .filter((t) => t.type === 'income_withholding')
+            .map((t) => ({ value: t.id, label: t.name })),
           withholdings: lookups.withholdings.map((w) => ({ value: w.code, label: `${w.code} · ${w.name}` })),
           exemptions: lookups.exemptions.map((e) => ({ value: e.code, label: `${e.code} · ${e.name}` })),
         },
@@ -486,12 +528,20 @@ export function invoiceController(side: 'sales' | 'purchase') {
   }
 
   const create = (ctx: HttpRequestContext) =>
-    form(ctx, undefined, { partnerId: str(ctx.query.partner), isReturn: ctx.query.return === '1' ? '1' : '' }, {})
+    form(ctx, undefined, {
+      partnerId: str(ctx.query.partner),
+      isReturn: ctx.query.return === '1' ? '1' : '',
+      document: side === 'purchase' && documentOf(str(ctx.query.document)) ? str(ctx.query.document) : '',
+    }, {})
 
   async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
-    const v: Values = { ...headerValues(ctx), isReturn: str(ctx.body.isReturn) }
+    const v: Values = { ...headerValues(ctx), isReturn: str(ctx.body.isReturn), document: str(ctx.body.document) }
     try {
-      const doc = await ctx.commands.dispatch(k.create, { ...headerInput(v), isReturn: v.isReturn === '1' })
+      const doc = await ctx.commands.dispatch(k.create, {
+        ...headerInput(v),
+        isReturn: v.isReturn === '1',
+        ...(v.document ? { document: v.document as PurchaseDocumentDto } : {}),
+      })
       return show(ctx, doc.id, 'created')
     } catch (error) {
       return form(ctx, undefined, v, { failure: formFailure(error) }, 422)
@@ -562,9 +612,11 @@ export function invoiceController(side: 'sales' | 'purchase') {
     const doc = await load(ctx)
     const v: Values = Object.fromEntries(LINE_KEYS.map((key) => [key, str(ctx.body[key])]))
     const line: Record<string, unknown> = {}
-    for (const key of LINE_KEYS) if (v[key] && key !== 'taxId') line[key] = v[key]
+    for (const key of LINE_KEYS) if (v[key] && key !== 'taxId' && key !== 'stopajId') line[key] = v[key]
     // Vergi seçilmediyse ürünün vergileri gelir; seçildiyse yalnızca o vergi uygulanır.
     if (v.taxId) line.taxIds = [v.taxId]
+    // Makbuz ve gider pusulasında KDV ile stopaj ayrı seçilir; ürünün vergisi uygulanmaz.
+    if (documentOf(doc.type)) line.taxIds = [v.taxId, v.stopajId].filter(Boolean)
     const index = doc.lines.length
     try {
       await ctx.commands.dispatch(k.lines, {
@@ -622,8 +674,8 @@ export function invoiceController(side: 'sales' | 'purchase') {
     const doc = await load(ctx)
     return respond.view('finance::invoices/delete', {
       doc,
-      k: screenOf(k, doc.type === k.returnType),
-      title: `${screenOf(k, doc.type === k.returnType).single} taslağı silinsin mi?`,
+      k: screenOf(k, doc.type === k.returnType, doc.type),
+      title: `${screenOf(k, doc.type === k.returnType, doc.type).single} taslağı silinsin mi?`,
       links: { show: url(ctx, 'show', { id: doc.id }), destroy: url(ctx, 'destroy', { id: doc.id }) },
     })
   }

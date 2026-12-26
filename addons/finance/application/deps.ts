@@ -43,6 +43,8 @@ export const SEQUENCES: Record<InvoiceType, { code: string; pattern: string; res
     reset: 'yearly',
     label: 'Alış iade faturası',
   },
+  freelance: { code: 'finance.freelance-receipt', pattern: 'SMM-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Serbest meslek makbuzu' },
+  expense_slip: { code: 'finance.expense-slip', pattern: 'GP-{YYYY}-{SEQ:6}', reset: 'yearly', label: 'Gider pusulası' },
 }
 
 export const PAYMENT_RESOURCE = 'finance.payment'
@@ -66,6 +68,36 @@ export const INSTRUMENT_SLIP_SEQUENCE = {
   pattern: 'CS-{YYYY}-{SEQ:6}',
   reset: 'yearly',
   label: 'Çek/senet bordrosu',
+} as const
+
+export const FX_DIFFERENCE_SEQUENCE = {
+  code: 'finance.fx-difference',
+  pattern: 'KRF-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Kur farkı',
+} as const
+export const FX_REVALUATION_SEQUENCE = {
+  code: 'finance.fx-revaluation',
+  pattern: 'KD-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Kur değerlemesi',
+} as const
+/** Kur farkı faturasının kaynağı */
+export const FX_SOURCE = { module: 'finance', type: 'fx-difference' } as const
+
+export const PAYMENT_RUN_SEQUENCE = {
+  code: 'finance.payment-run',
+  pattern: 'OO-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Ödeme önerisi',
+} as const
+
+export const BALANCE_LETTER_RESOURCE = 'finance.balance-letter'
+export const BALANCE_LETTER_SEQUENCE = {
+  code: 'finance.balance-letter',
+  pattern: 'MM-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Mutabakat mektubu',
 } as const
 
 type Caller = Pick<HandlerContext, 'principal' | 'can'>

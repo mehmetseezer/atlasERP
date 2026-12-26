@@ -1,0 +1,51 @@
+{{-- Finans · Ödeme önerisi: yeni öneri ve liste --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Ödeme önerisi', active: true }], groups: canCreate ? [{ caption: 'Öneri', items: [{ text: 'Öneri oluştur', icon: 'ti ti-list-check', variant: 'primary', type: 'submit', form: 'run-form' }] }] : [] })
+  @!component('ui::components/page_header', { title: 'Ödeme önerisi', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Ödeme önerisi' }], meta: [{ text: rows.length + ' öneri' }] })
+  @include('finance::partials/_messages')
+  @if(canCreate)
+    <form id="run-form" method="POST" action="{{ links.create }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/accordion', { title: 'Yeni öneri', open: true })
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Ödeme' })
+            @!component('ui::components/select', { name: 'bankAccountId', label: 'Ödeyen hesap', value: values.bankAccountId, options: accounts, searchable: true, required: true, placeholder: 'Hesap seçin', error: err('bankAccountId'), hint: 'Yalnızca hesabın para birimindeki faturalar önerilir.' })
+            @!component('ui::components/datepicker', { name: 'date', label: 'Ödeme tarihi', value: values.date, error: err('date') })
+          @end
+          @component('ui::components/field_group', { title: 'Faturalar' })
+            @!component('ui::components/datepicker', { name: 'dueUntil', label: 'Vadesi bu güne kadar gelenler', value: values.dueUntil, required: true, error: err('dueUntil') })
+          @end
+        </div>
+      @end
+    </form>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">No</th>
+        <th scope="col">Ödeme tarihi</th>
+        <th scope="col">Hesap</th>
+        <th scope="col">Vade sınırı</th>
+        <th scope="col" class="ax-num">Cari</th>
+        <th scope="col" class="ax-num">Toplam</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>{{ r.account }}</td>
+          <td style="white-space: nowrap">{{ r.dueUntil }}</td>
+          <td class="ax-num">{{ r.partners }}</td>
+          <td class="ax-num">{{ r.total }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-list-check', title: 'Henüz öneri yok', description: 'Hesap ve vade seçin; ödenmemiş satıcı faturaları listelenir. Öneri, kesinleştirene kadar ödeme yazmaz.' })
+  @end
+@end

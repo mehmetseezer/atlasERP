@@ -2,10 +2,17 @@ import type { ScopedTable } from '@atlas/sdk'
 /** Modülün tabloları (infrastructure/tables.ts bağlar). */
 import type {
   AllocationRow,
+  BalanceLetterRow,
   BankAccountRow,
+  BankLineRow,
+  BankRuleRow,
+  BankStatementRow,
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  FxDifferenceRow,
+  FxRevaluationLineRow,
+  FxRevaluationRow,
   InstallmentRow,
   InstrumentMoveRow,
   InstrumentRow,
@@ -18,6 +25,8 @@ import type {
   MoneyMoveRow,
   PaymentRequestRow,
   PaymentRow,
+  PaymentRunLineRow,
+  PaymentRunRow,
   ReconciliationRow,
   SettingsRow,
 } from './rows.ts'
@@ -43,5 +52,14 @@ export interface FinanceTables {
   instrumentSlipLines: ScopedTable<InstrumentSlipLineRow>
   instrumentMoves: ScopedTable<InstrumentMoveRow>
   paymentRequests: ScopedTable<PaymentRequestRow>
+  bankStatements: ScopedTable<BankStatementRow>
+  bankLines: ScopedTable<BankLineRow>
+  bankRules: ScopedTable<BankRuleRow>
+  fxDifferences: ScopedTable<FxDifferenceRow>
+  fxRevaluations: ScopedTable<FxRevaluationRow>
+  fxRevaluationLines: ScopedTable<FxRevaluationLineRow>
+  paymentRuns: ScopedTable<PaymentRunRow>
+  paymentRunLines: ScopedTable<PaymentRunLineRow>
+  balanceLetters: ScopedTable<BalanceLetterRow>
   // atlas:table-types
 }

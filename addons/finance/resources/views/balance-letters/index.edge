@@ -1,0 +1,72 @@
+{{-- Finans · Cari mutabakat: aday seçimi ve mektuplar --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Mutabakat', active: true }],
+    groups: canManage ? [
+      { caption: 'Mektup', items: [{ text: 'Carileri listele', icon: 'ti ti-list-search', type: 'submit', form: 'date-form', variant: candidates && candidates.length ? undefined : 'primary' }, ...(candidates && candidates.length ? [{ text: 'Mektup hazırla', icon: 'ti ti-mail-plus', type: 'submit', form: 'letter-form', variant: 'primary' }] : [])] },
+      ...(printable ? [{ caption: 'Çıktı', items: [{ text: 'Günün mektupları', icon: 'ti ti-printer', href: links.printAll }] }] : [])
+    ] : []
+  })
+  @!component('ui::components/page_header', { title: 'Cari mutabakat', breadcrumbs: [{ label: 'Finans' }, { label: 'Cari' }, { label: 'Mutabakat' }], meta: [{ text: rows.length + ' mektup' }] })
+  @include('finance::partials/_messages')
+  @if(canManage)
+    <form id="date-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+      @!component('ui::components/datepicker', { name: 'date', label: 'Bakiye tarihi', value: date, required: true })
+    </form>
+  @end
+  @if(candidates)
+    @if(candidates.length)
+      <form id="letter-form" method="POST" action="{{ links.create }}" data-turbo="false" style="margin-bottom: 16px">
+        {{ csrfField() }}
+        <input type="hidden" name="date" value="{{ date }}" />
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Seç</th>
+            <th scope="col">Cari</th>
+            <th scope="col" class="ax-num">Bakiye</th>
+            <th scope="col">Döviz bakiyesi</th>
+            <th scope="col">Mektup</th>
+          @end
+          @each(c in candidates)
+            <tr>
+              <td><input type="checkbox" name="pick_{{ c.id }}" value="1" aria-label="{{ c.name }}" {{ c.picked ? 'checked' : '' }} {{ c.letter ? 'disabled' : '' }} /></td>
+              <td>{{ c.name }} <span class="ax-muted">{{ c.code }}</span></td>
+              <td class="ax-num">{{ c.balance }}</td>
+              <td>{{ c.foreign }}</td>
+              <td class="ax-mono">{{ c.letter }}</td>
+            </tr>
+          @end
+        @end
+      </form>
+    @else
+      @!component('ui::components/empty_state', { icon: 'ti ti-check', title: 'Bakiyesi olan cari yok', description: 'Seçilen tarihte bütün cari hesaplar kapalı.' })
+    @end
+  @end
+  @if(rows.length)
+    <h2 style="margin: 16px 0 8px; font-size: 16px">Mektuplar</h2>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">No</th>
+        <th scope="col">Cari</th>
+        <th scope="col">Bakiye tarihi</th>
+        <th scope="col" class="ax-num">Bakiye</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Yanıt tarihi</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td>{{ r.partner }}</td>
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td class="ax-num">{{ r.balance }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td>{{ r.answer }}</td>
+        </tr>
+      @end
+    @end
+  @elseif(!candidates)
+    @!component('ui::components/empty_state', { icon: 'ti ti-mail', title: 'Henüz mektup yok', description: 'Bakiye tarihini seçip carileri listeleyin, sonra mektupları hazırlayın.' })
+  @end
+@end

@@ -77,7 +77,8 @@ type Outcome =
 /** Satırın carisi: satırda verilmişse o, yoksa belgenin carisi */
 type LinePartner = (line: DraftLine) => PartnerRef | undefined
 
-const ADDED_ROLE: AccountRole = 'stock_maintenance'
+/** Kendi olayının rolleri yüklendikten sonra eklenen roller; ilk kullanıldıkları fişte varsayılan kuralları gelir. */
+const ADDED_ROLES: readonly AccountRole[] = ['stock_maintenance', 'fx_gain', 'fx_loss']
 
 type SourceEvent = Pick<PostingLogRow, 'event_type' | 'occurred_at' | 'actor_id'> & { readonly doc: SourceEventDocument }
 
@@ -292,9 +293,9 @@ async function postDocument(
     if (!(await deps.t.rules.select({ where: { account_role: { in: roles } }, limit: 1 })).length)
       await loadDefaultRules(deps, ctx, roles)
   }
-  // Rol, stok kuralları yüklendikten sonra eklendi (ADR-0039); ilk bakım fişinde varsayılanı gelir.
-  if (draft.lines.some((l) => l.role === ADDED_ROLE) && !(await deps.t.rules.count({ account_role: ADDED_ROLE })))
-    await loadDefaultRules(deps, ctx, [ADDED_ROLE])
+  for (const role of ADDED_ROLES)
+    if (draft.lines.some((l) => l.role === role) && !(await deps.t.rules.count({ account_role: role })))
+      await loadDefaultRules(deps, ctx, [role])
   const { accounts, problems } = await resolveAccounts(deps, event, draft, partnerOf, products, period!)
   if (problems.length) return { status: 'failed', error: problems.join('; ') }
   const [entryDraft, used] = doc.kind === 'instrument_slip' ? movedOnly(draft, accounts) : [draft, accounts]

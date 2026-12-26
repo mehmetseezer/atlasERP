@@ -86,6 +86,7 @@ import {
   type InvoiceLookupsDto,
   type InvoiceRefDto,
   type InvoiceSourceDto,
+  type PurchaseDocumentDto,
   type ReturnLineInput,
   type ReturnableLineDto,
   type SourceReturnDto,
@@ -109,6 +110,7 @@ import {
   APPROVAL_INVOICE,
   APPROVAL_VENDOR_BILL,
   DATE,
+  FX_SOURCE,
   INVOICE_RESOURCE,
   LOCAL_CURRENCY,
   RECORD,
@@ -135,6 +137,7 @@ import {
   returnableQty,
   type ReturnOrigin,
 } from './return-lines.ts'
+import { applyFxInvoice, fxDifferenceFor, isFxInvoice, restoreFxDifference } from './fx-posting.ts'
 import { loadSettings } from './settings.ts'
 import { settleReturn, settleSource, settlementsOf } from './settlement.ts'
 import { ZERO, type InvoiceLineRow, type InvoiceRow, type InvoiceTaxRow, type LedgerRow } from './rows.ts'
@@ -153,12 +156,16 @@ const TYPE_LABEL: Record<InvoiceType, string> = {
   sale_return: 'Satış iade faturası',
   purchase: 'Alış faturası',
   purchase_return: 'Alış iade faturası',
+  freelance: 'Serbest meslek makbuzu',
+  expense_slip: 'Gider pusulası',
 }
 
-interface Side {
+export interface Side {
   readonly path: 'invoices' | 'bills'
   readonly type: InvoiceType
   readonly returnType: InvoiceType
+  /** Aynı tarafta elle açılan özel belgeler */
+  readonly documents: readonly PurchaseDocumentDto[]
   readonly approval: string
   readonly perms: {
     read: string
@@ -171,11 +178,12 @@ interface Side {
   }
 }
 
-const SIDES: Record<'sales' | 'purchase', Side> = {
+export const SIDES: Record<'sales' | 'purchase', Side> = {
   sales: {
     path: 'invoices',
     type: 'sale',
     returnType: 'sale_return',
+    documents: [],
     approval: APPROVAL_INVOICE,
     perms: {
       read: 'finance.invoice.read',
@@ -191,6 +199,7 @@ const SIDES: Record<'sales' | 'purchase', Side> = {
     path: 'bills',
     type: 'purchase',
     returnType: 'purchase_return',
+    documents: ['freelance', 'expense_slip'],
     approval: APPROVAL_VENDOR_BILL,
     perms: {
       read: 'finance.vendor-bill.read',
@@ -313,7 +322,8 @@ async function variantNames(deps: FinanceDeps): Promise<Names> {
 }
 
 const notFound = (side: Side) => new NotFoundError(`${TYPE_LABEL[side.type]} bulunamadı.`)
-const inSide = (side: Side, r: Pick<InvoiceRow, 'type'>) => r.type === side.type || r.type === side.returnType
+const typesOf = (side: Side): InvoiceType[] => [side.type, ...side.documents, side.returnType]
+const inSide = (side: Side, r: Pick<InvoiceRow, 'type'>) => typesOf(side).includes(r.type)
 
 async function loadInvoice(deps: FinanceDeps, side: Side, id: string, lock = false): Promise<InvoiceRow> {
   const row = lock ? await deps.t.invoices.lockForUpdate({ id }) : await deps.t.invoices.findOne({ id })
@@ -460,14 +470,16 @@ async function resolveHeader(
   deps: FinanceDeps,
   ctx: Ctx,
   type: InvoiceType,
-  input: InvoiceInput
+  input: InvoiceInput,
+  fx = false
 ): Promise<{ header: ResolvedHeader; partner: PartnerRef; explicitDue: boolean }> {
   const issues: InputIssue[] = []
   const info = TYPE_INFO[type]
   const partner = await deps.partners.get(input.partnerId)
   if (!partner) throw new ValidationError('Geçersiz girdi', [{ path: 'partnerId', message: 'cari bulunamadı' }])
   if (!partner.isActive) issues.push({ path: 'partnerId', message: 'pasif cari seçilemez' })
-  if (!partner.roles.includes(info.role))
+  // Kur farkı farkın yönüne göre kesilir: yalnızca müşteri olan cari de bize kur farkı faturası kesebilir.
+  if (!fx && !partner.roles.includes(info.role))
     issues.push({
       path: 'partnerId',
       message: info.role === 'customer' ? 'cari müşteri rolünde değil' : 'cari tedarikçi rolünde değil',
@@ -630,7 +642,7 @@ interface CreateOptions {
 }
 
 /** Taslak fatura açar (elle veya kaynak modül komutuyla; iş kuralı 15: her zaman taslak). */
-async function createInvoice(
+export async function createInvoice(
   deps: FinanceDeps,
   ctx: Ctx,
   side: Side,
@@ -641,7 +653,7 @@ async function createInvoice(
   const original = options.returnOf?.invoice
   const { header, partner, explicitDue } = original
     ? await resolveReturnHeader(deps, ctx, original, input)
-    : await resolveHeader(deps, ctx, type, input)
+    : await resolveHeader(deps, ctx, type, input, options.source?.module === FX_SOURCE.module && options.source.type === FX_SOURCE.type)
   const built = await computeLines(deps, type, header, partner, options.returnOf?.lines ?? input.lines ?? [], original)
   const now = ctx.now().toISOString()
   const row: InvoiceRow = {
@@ -692,13 +704,13 @@ async function assertPartnerNumberFree(deps: FinanceDeps, r: InvoiceRow) {
     (x) =>
       x.id !== r.id &&
       (x.status === 'posted' || x.status === 'pending_approval') &&
-      (x.type === 'purchase' || x.type === 'sale_return') &&
+      (r.type === 'freelance' ? x.type === 'freelance' : x.type === 'purchase' || x.type === 'sale_return') &&
       x.invoice_date.slice(0, 4) === r.invoice_date.slice(0, 4) &&
       key(x.supplier_invoice_no) === key(no)
   )
   if (same)
     throw new ValidationError(
-      `Bu carinin ${no} numaralı faturası zaten kayıtlı (${same.number ?? 'onayda'}, ${same.invoice_date}).`,
+      `Bu carinin ${no} numaralı belgesi zaten kayıtlı (${same.number ?? 'onayda'}, ${same.invoice_date}).`,
       [{ path: 'supplierInvoiceNo', message: 'bu numara bu cari için kayıtlı' }]
     )
 }
@@ -772,6 +784,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
   await assertPostable(ctx, r, side)
   await assertPartnerNumberFree(deps, r)
   await assertSourceAllows(deps, ctx, r)
+  const fx = isFxInvoice(r) ? await fxDifferenceFor(deps, r) : undefined
   const address = await issuedAddress(deps, r)
   const number =
     (await ctx.extensions.provide(InvoiceNumbering, { invoiceId: r.id, type: r.type, date: r.invoice_date })) ??
@@ -816,15 +829,17 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     description: `${label} ${number}${r.supplier_invoice_no ? ` (${r.supplier_invoice_no})` : ''}`,
     ...ledgerAmounts(r.type, r.payable_local),
     currency_code: r.currency_code,
-    amount_currency: r.payable,
+    // Kur farkı faturasının parası dövizle birlikte alınıp verilmiştir; açık kalem oluşturmaz.
+    amount_currency: fx ? '0.00' : r.payable,
     rate: r.rate,
-    residual: r.payable,
+    residual: fx ? '0.00' : r.payable,
     is_opening: 0,
     instrument_id: null,
     created_at: now,
   }
   await deps.t.ledger.insert(entry)
-  if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
+  if (fx) await applyFxInvoice(deps, ctx, r, fx)
+  else if (r.return_of_invoice_id) await settleReturn(deps, ctx, entry, r.return_of_invoice_id)
   else if ((await loadSettings(deps)).autoReconcile) await settleSource(deps, ctx, entry, r)
   const [lines, taxes] = await Promise.all([invoiceLines(deps, r.id), deps.t.invoiceTaxes.find({ invoice_id: r.id })])
   ctx.publish(InvoicePostedV1, {
@@ -840,6 +855,7 @@ async function markPosted(deps: FinanceDeps, ctx: HandlerContext, id: string) {
     supplierInvoiceNo: r.supplier_invoice_no,
     returnOfInvoiceId: r.return_of_invoice_id,
     source: r.source_type ? { module: r.source_module, type: r.source_type, id: r.source_id } : null,
+    ...(fx ? { partnerRole: fx.partner_role } : {}),
     totals: {
       subtotal: r.subtotal,
       discount: r.discount_total,
@@ -928,7 +944,9 @@ async function listOf(deps: FinanceDeps, side: Side, input: InvoiceFilter | unde
     }),
     partnerNames(deps),
   ])
-  return rows.filter((r) => inSide(side, r)).map((r) => toInvoice(r, names))
+  return rows
+    .filter((r) => inSide(side, r) && !(input?.excludeReturns && isReturn(r.type)))
+    .map((r) => toInvoice(r, names))
 }
 
 function sideQueries(
@@ -963,7 +981,7 @@ function sideQueries(
           where: {
             ...(input.partnerId ? { partner_id: input.partnerId } : {}),
             ...(input.status ? { status: input.status } : {}),
-            type: { in: [side.type, side.returnType].filter((t) => !input.type || t === input.type) },
+            type: { in: typesOf(side).filter((t) => (!input.type || t === input.type) && !(input.excludeReturns && isReturn(t))) },
           },
           orderBy: [
             ['invoice_date', 'desc'],
@@ -1137,7 +1155,7 @@ async function replaceLines(
  * düzenlenmediği için numara aranmaz.
  */
 function needsPartnerNumber(r: InvoiceRow): boolean {
-  if (r.type === 'purchase') return true
+  if (r.type === 'purchase' || r.type === 'freelance') return true
   return r.type === 'sale_return' && json<{ kind?: string }>(r.tax_profile_snapshot, {}).kind === 'company'
 }
 
@@ -1232,11 +1250,13 @@ function sourceReturnCommand(
   }
 }
 
+type CreateInput = InvoiceInput & { isReturn?: boolean; document?: PurchaseDocumentDto }
+
 function sideCommands(
   deps: FinanceDeps,
   side: Side,
   c: {
-    create: CommandDefinition<InvoiceInput & { isReturn?: boolean }, InvoiceDetailDto>
+    create: CommandDefinition<CreateInput, InvoiceDetailDto>
     update: CommandDefinition<InvoiceInput & Ref, InvoiceDetailDto>
     lines: CommandDefinition<Ref & { lines: readonly InvoiceLineInput[] }, InvoiceDetailDto>
     post: CommandDefinition<Ref, InvoiceDetailDto>
@@ -1247,18 +1267,22 @@ function sideCommands(
   }
 ) {
   const p = (permission: string) => ({ permission })
-  const create: CommandHandlerRegistration<InvoiceInput & { isReturn?: boolean }, InvoiceDetailDto> = {
+  const create: CommandHandlerRegistration<CreateInput, InvoiceDetailDto> = {
     command: c.create,
     access: p(side.perms.create),
     validate(input) {
       const r = new InputReader(input)
       const v = readHeader(r, input, true)
       const isReturn = r.bool('isReturn') ?? false
+      const text = side.documents.length ? r.text('document') : undefined
+      const document = side.documents.find((d) => d === text)
+      if (text && !document) r.issues.push({ path: 'document', message: 'freelance veya expense_slip' })
+      if (document && isReturn) r.issues.push({ path: 'document', message: 'iade ile birlikte seçilemez' })
       r.done()
-      return { ...v, isReturn }
+      return { ...v, isReturn, ...(document ? { document } : {}) }
     },
     async handle(input, ctx) {
-      const type = input.isReturn ? side.returnType : side.type
+      const type = input.isReturn ? side.returnType : (input.document ?? side.type)
       return invoiceDetail(deps, side, await createInvoice(deps, ctx, side, input, { type }))
     },
   }
@@ -1277,6 +1301,8 @@ function sideCommands(
     },
     async handle(input, ctx) {
       const original = await loadInvoice(deps, side, input.invoiceId, true)
+      if (side.documents.some((d) => d === original.type))
+        throw new DomainError(`${TYPE_LABEL[original.type]} için iade faturası açılmaz; belgeyi iptal edin.`)
       if (original.type !== side.type) throw new DomainError('İade faturasından iade açılamaz; iadeyi iptal edin.')
       if (original.status !== 'posted') throw new ConflictError('Yalnızca kesinleşmiş faturadan iade açılır.')
       const origin = await loadOrigin(deps, original.id)
@@ -1323,7 +1349,7 @@ function sideCommands(
         : undefined
       const { header, partner, explicitDue } = original
         ? await resolveReturnHeader(deps, ctx, original, input)
-        : await resolveHeader(deps, ctx, before.type, input)
+        : await resolveHeader(deps, ctx, before.type, input, isFxInvoice(before))
       const current = await invoiceLines(deps, before.id)
       const built = await computeLines(deps, before.type, header, partner, current.map(lineInput), original).catch(
         (error: unknown) => {
@@ -1378,7 +1404,7 @@ function sideCommands(
         throw new ValidationError('Geçersiz girdi', [
           {
             path: 'supplierInvoiceNo',
-            message: `${r.type === 'purchase' ? 'tedarikçinin' : 'müşterinin iade'} fatura numarası zorunlu`,
+            message: `${r.type === 'freelance' ? 'makbuz' : r.type === 'purchase' ? 'tedarikçinin fatura' : 'müşterinin iade fatura'} numarası zorunlu`,
           },
         ])
       await assertPostable(ctx, r, side)
@@ -1430,7 +1456,8 @@ function sideCommands(
         type: side.path === 'invoices' ? 'invoice' : 'vendor_bill',
         id: r.id,
       })
-      const blocker = cancelBlocker(r.payable, r.residual)
+      const fx = isFxInvoice(r)
+      const blocker = fx ? undefined : cancelBlocker(r.payable, r.residual)
       if (blocker) throw new DomainError(blocker)
       const returns = isReturn(r.type) ? [] : await activeReturns(deps, r.id)
       if (returns.length)
@@ -1463,13 +1490,14 @@ function sideCommands(
         description: `${TYPE_LABEL[r.type]} ${r.number} iptali: ${input.reason}`,
         ...ledgerAmounts(r.type, r.payable_local, true),
         currency_code: r.currency_code,
-        amount_currency: r.payable,
+        amount_currency: fx ? '0.00' : r.payable,
         rate: r.rate,
         residual: '0.00',
         is_opening: 0,
     instrument_id: null,
         created_at: now,
       })
+      if (fx) await restoreFxDifference(deps, ctx, r)
       ctx.publish(InvoiceCancelledV1, {
         invoiceId: r.id,
         invoiceNo: r.number ?? '',

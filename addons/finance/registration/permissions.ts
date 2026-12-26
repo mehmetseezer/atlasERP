@@ -16,6 +16,7 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.vendor-bill.post', { label: 'Alış faturasını kesinleştir' })
   permissions.define('finance.vendor-bill.cancel', { label: 'Kesinleşmiş alış faturasını iptal et' })
   permissions.define('finance.ledger.read', { label: 'Cari bakiye, ekstre ve risk kullanımını görüntüle' })
+  permissions.define('finance.balance-letter.manage', { label: 'Cari mutabakat mektubu hazırla ve yanıtını kaydet' })
   permissions.define('finance.payment.read', { label: 'Tahsilat ve ödemeleri görüntüle ve dışa aktar' })
   permissions.define('finance.payment.create', { label: 'Tahsilat ve ödeme taslağı aç, düzenle ve sil' })
   permissions.define('finance.payment.post', { label: 'Tahsilat ve ödemeyi kesinleştir, açık kalemleri kapat' })
@@ -29,8 +30,10 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('finance.bank.read', { label: 'Banka hesaplarını görüntüle' })
   permissions.define('finance.bank.manage', { label: 'Banka hesabı tanımla, banka hareketi ve virman gir' })
   permissions.define('finance.bank-balance.read', { label: 'Banka bakiyesi ve hareketlerini görüntüle' })
+  permissions.define('finance.bank.reconcile', { label: 'Banka ekstresi yükle, satırları eşleştir ve kural tanımla' })
   permissions.define('finance.instrument.read', { label: 'Çek, senet ve bordroları görüntüle' })
   permissions.define('finance.instrument.manage', { label: 'Çek/senet bordrosu aç, kesinleştir ve iptal et' })
+  permissions.define('finance.fx.manage', { label: 'Dönem sonu kur değerlemesi yap, kur farkı faturası aç' })
   permissions.define('finance.report.read', { label: 'KDV dökümü ve Ba/Bs mutabakat listesini görüntüle' })
   permissions.define('finance.settings.manage', { label: 'Finans ayarlarını değiştir' })
   // atlas:permissions

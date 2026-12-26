@@ -1,7 +1,7 @@
 /** Cari hareket sözleşmeleri (Modül Kitapçığı finance, "Sözleşmeler" ve iş kuralları 7, 11). */
 import { defineQuery } from '@atlas/sdk'
 
-export type LedgerDocTypeDto = 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel'
+export type LedgerDocTypeDto = 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel' | 'fx_difference' | 'fx_difference_cancel'
 
 export interface PartnerBalanceDto {
   readonly partnerId: string
