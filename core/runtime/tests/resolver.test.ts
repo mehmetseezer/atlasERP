@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { ModuleManifest } from '@atlas/sdk'
 import { resolveModules } from '../src/index.ts'
@@ -67,5 +68,19 @@ describe('resolveModules', () => {
     expect(result.failed.get('a')).toBe('döngüsel bağımlılık: a → b → c → a')
     expect(result.failed.get('c')).toMatch(/döngüsel bağımlılık/)
     expect(result.failed.get('d')).toMatch(/başarısız: a|döngüsel/)
+  })
+
+  it('depodaki modüllerin sürüm aralıkları birbirini karşılar; uyarı ve hata çıkmaz', () => {
+    const addons = new URL('../../../addons/', import.meta.url)
+    const manifests = readdirSync(addons)
+      .map((id) => new URL(`${id}/module.json`, addons))
+      .filter((file) => existsSync(file))
+      .map((file) => JSON.parse(readFileSync(file, 'utf8')) as ModuleManifest)
+      // Ham manifestte isteğe bağlı alanlar eksik olabilir; ayrıştırıcının varsayılanlarıyla aynı
+      .map((x) => ({ ...x, dependencies: { required: x.dependencies?.required ?? {}, optional: x.dependencies?.optional ?? {} } }))
+    const result = resolveModules(graph(...manifests))
+    expect(result.warnings).toEqual([])
+    expect([...result.failed]).toEqual([])
+    expect(result.optionalEdges.get('pos')).toContain('edocument')
   })
 })
