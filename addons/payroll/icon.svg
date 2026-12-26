@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Bordro: zarftan çıkan ödeme -->
+  <!-- Bordro: dört yandan katlanan ödeme zarfı -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="14" y1="5" x2="34" y2="28"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#facc2e"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="6" y1="20" x2="24" y2="42"><stop stop-color="#a855f0"/><stop offset="1" stop-color="#6a22c4"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="42" y1="20" x2="26" y2="42"><stop stop-color="#e2b5ff"/><stop offset="1" stop-color="#a855f0"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="10" y1="42" x2="40" y2="36"><stop stop-color="#6a22c4"/><stop offset="1" stop-color="#3c0f85"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="30" y2="24"><stop stop-color="#ffe58a"/><stop offset="1" stop-color="#f5b81f"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="6" y1="8" x2="20" y2="34"><stop stop-color="#4fd39a"/><stop offset="1" stop-color="#17996b"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="42" y1="8" x2="28" y2="34"><stop stop-color="#17996b"/><stop offset="1" stop-color="#0a5f4c"/></linearGradient>
+    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="24" y1="26" x2="24" y2="42"><stop stop-color="#0b6b52"/><stop offset="1" stop-color="#06382f"/></linearGradient>
   </defs>
-  <circle cx="24" cy="17" r="12.5" fill="url(#a)"/>
-  <path d="M5.5 20L24 32.5V42.5H5.5Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M42.5 20L24 32.5V42.5H42.5Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M5.5 42.5L24 30L42.5 42.5Z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 6H42L24 25Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 6L24 25L6 42Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M42 6V42L24 25Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M6 42L24 25L42 42Z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

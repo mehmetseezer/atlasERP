@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
-  <!-- Bakım: somunu kavrayan açık halka -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="40" y2="40"><stop stop-color="#7d97b0"/><stop offset="1" stop-color="#22364a"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="18" y1="17" x2="30" y2="31"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="22" x2="40" y2="14"><stop stop-color="#ffc46b"/><stop offset="1" stop-color="#f28a1c"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="42" y1="26" x2="8" y2="34"><stop stop-color="#33507a"/><stop offset="1" stop-color="#13233f"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="24" y1="19" x2="24" y2="29"><stop stop-color="#ffc46b"/><stop offset="1" stop-color="#f28a1c"/></linearGradient>
   </defs>
-  <path d="M31.5 9.2A16 16 0 1 0 38.8 16.5" stroke="url(#a)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M24 16.5L30.5 20.2V27.8L24 31.5L17.5 27.8V20.2Z" fill="url(#b)" stroke="url(#b)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 5L43 24L33 24L24 15L15 24L5 24z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 43L5 24L15 24L24 33L33 24L43 24z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24 19L29 24L24 29L19 24z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>
