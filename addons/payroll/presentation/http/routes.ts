@@ -148,6 +148,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/terminations/:id/delete', 'terminations.delete', p('payroll.termination.delete'), termination.confirmDelete],
     ['POST', '/terminations/:id/delete', 'terminations.destroy', p('payroll.termination.delete'), termination.destroy],
     ['POST', '/terminations/:id/approve', 'terminations.approve', p('payroll.termination.approve'), termination.act('approve')],
+    ['POST', '/terminations/:id/reverse', 'terminations.reverse', p('payroll.termination.reverse'), termination.act('reverse')],
     ['POST', '/periods/:id/fill', 'periods.fill', p('payroll.timesheet.update'), slips.fill],
     ['GET', '/periods/:id/slips', 'slips.print-all', p('payroll.period.read'), slips.printAll],
     ['GET', '/slips/:id', 'slips.print', p('payroll.period.read'), slips.print],

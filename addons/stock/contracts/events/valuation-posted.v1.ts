@@ -12,6 +12,13 @@ export interface ValuationPostedV1Payload {
   readonly transferId: string | null
   /** Sayım farkından doğan kayıtlarda sayım */
   readonly countId?: string
+  /** Transferin, sayımın ya da hurdaya ayıran belgenin numarası */
+  readonly documentNo?: string
+  /**
+   * Maliyet düzeltmesiyse düzeltilen giriş. Bu kayıtlarda miktar sıfırdır; `variance`, stoktan çıkmış malın
+   * maliyet artışıdır (artı) ya da azalışıdır (eksi).
+   */
+  readonly adjusts?: 'receipt' | 'production'
   readonly date: string
   readonly currencyCode: string
   readonly entries: ReadonlyArray<{
@@ -29,9 +36,13 @@ export const ValuationPostedV1 = defineEvent<ValuationPostedV1Payload>('stock.va
 
 export function parseValuationPostedV1(payload: unknown): ValuationPostedV1Payload {
   const v = obj(payload)
+  const adjusts = v['adjusts']
+  if (adjusts !== undefined && adjusts !== 'receipt' && adjusts !== 'production') throw new Error('adjusts geçersiz')
   return {
     transferId: nullable(v, 'transferId'),
     ...(typeof v['countId'] === 'string' ? { countId: v['countId'] } : {}),
+    ...(typeof v['documentNo'] === 'string' ? { documentNo: v['documentNo'] } : {}),
+    ...(adjusts ? { adjusts } : {}),
     date: text(v, 'date'),
     currencyCode: text(v, 'currencyCode'),
     entries: arr(v, 'entries').map((e) => {

@@ -1,3 +1,4 @@
+import type { Server as HttpServer } from 'node:http'
 import type { ApplicationService } from '@adonisjs/core/types'
 import { mountUi } from '@atlas/ui/server'
 import { RuntimeTokens } from '@atlas/core-runtime'
@@ -5,8 +6,11 @@ import { createApplication, type Application } from '../start/kernel.ts'
 import { atlasApplicationOptions, setAtlasApplication } from './atlas_state.ts'
 import { registerShellGlobals } from './shell.ts'
 import { startRealtime } from './realtime.ts'
+import { RESTART_EXIT_CODE, isSupervised } from '../bin/supervise.ts'
 import type { RealtimeRelay } from '@atlas/core-services'
 import { DEV_COMPANY_ID, DEV_USER_ID } from './dev_login.ts'
+
+const RESTART_LIMIT_MS = 15_000
 
 /**
  * Atlas Kernel'ı AdonisJS yaşam döngüsüne bağlar (PDF 3.3, 3.8).
@@ -31,6 +35,7 @@ export default class AtlasProvider {
     const devLogin = process.env.ATLAS_DEV_LOGIN === 'true' && !options.identities
     const atlas = createApplication({
       profile: 'http',
+      ...(isSupervised() ? { restart: () => this.#restart() } : {}),
       ...options,
       ...(devLogin ? { devLogin: { userId: DEV_USER_ID, companyId: DEV_COMPANY_ID } } : {}),
     })
@@ -49,6 +54,20 @@ export default class AtlasProvider {
   /** PDF 14.5: canlı iletim relay'i HTTP dinlemeye başlamadan hemen önce açılır. */
   async start(): Promise<void> {
     if (this.#atlas) this.#relay = await startRealtime(this.app, this.#atlas)
+  }
+
+  /**
+   * Yanıt gönderildikten sonra düzenli kapanır; gözetmen (bin/supervise.ts) süreci yeniden açar. Canlı iletim (SSE)
+   * bağlantıları kendiliğinden kapanmadığından açıkça kesilir.
+   */
+  #restart(): void {
+    setTimeout(async () => {
+      const server = await this.app.container.make('server')
+      const cut = setInterval(() => (server.getNodeServer() as HttpServer | undefined)?.closeAllConnections(), 1000)
+      await Promise.race([this.app.terminate(), new Promise((resolve) => setTimeout(resolve, RESTART_LIMIT_MS))])
+      clearInterval(cut)
+      process.exit(RESTART_EXIT_CODE)
+    }, 300)
   }
 
   async shutdown(): Promise<void> {

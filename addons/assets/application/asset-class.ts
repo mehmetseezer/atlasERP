@@ -17,6 +17,9 @@ import {
   ListClasses,
   UpdateAssetClass,
   type AssetClassDefaultMethod,
+  AssetAccountGroupOptions,
+  INTANGIBLE_GROUPS,
+  type AssetAccountGroup,
   DefaultClasses,
   LoadDefaultClasses,
   type AssetClassDto,
@@ -45,6 +48,10 @@ const DELETE = { permission: 'assets.asset-class.delete' } as const
 const RESOURCE = 'assets.asset-class'
 const CODE = /^[A-Z0-9_-]+$/
 
+/** Sınıfın hesap grubu; boş bırakılmışsa kıymetin türüne göre "diğer" grubu */
+export const groupOf = (r: Pick<AssetClassRow, 'account_role_set' | 'is_intangible'>): AssetAccountGroup =>
+  (r.account_role_set as AssetAccountGroup) || (r.is_intangible === 1 ? 'other_intangible' : 'other_tangible')
+
 export function toAssetClass(r: AssetClassRow): AssetClassDto {
   return {
     id: r.id,
@@ -52,7 +59,7 @@ export function toAssetClass(r: AssetClassRow): AssetClassDto {
     name: r.name,
     defaultLifeMonths: r.default_life_months,
     defaultMethod: r.default_method as AssetClassDefaultMethod,
-    accountRoleSet: r.account_role_set,
+    accountRoleSet: groupOf(r),
     isIntangible: r.is_intangible === 1,
     notes: r.notes,
     version: r.version,
@@ -68,8 +75,11 @@ export function readAssetClassInput(r: InputReader): AssetClassInput {
   const name = r.text('name', { required: true, max: 200 }) ?? ''
   const defaultLifeMonths = r.int('defaultLifeMonths', { required: true, min: 1, max: 1200 })
   const defaultMethod = r.text('defaultMethod', { required: true, pattern: /^(straight|declining)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
-  const accountRoleSet = r.text('accountRoleSet', { max: 200 }) ?? ''
   const isIntangible = r.bool('isIntangible') ?? false
+  const accountRoleSet = (r.text('accountRoleSet') || (isIntangible ? 'other_intangible' : 'other_tangible')) as AssetAccountGroup
+  if (!AssetAccountGroupOptions.some((o) => o.value === accountRoleSet)) r.issues.push({ path: 'accountRoleSet', message: 'listeden bir değer seçin' })
+  else if (INTANGIBLE_GROUPS.includes(accountRoleSet) !== isIntangible)
+    r.issues.push({ path: 'accountRoleSet', message: `${isIntangible ? 'maddi olmayan' : 'maddi'} duran varlık grubu seçin` })
   const notes = r.text('notes', { max: 2000 }) ?? ''
   return {
     code,

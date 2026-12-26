@@ -1,0 +1,35 @@
+/* Yetki yönetimi (base::access/show) */
+[data-access-editor] {
+  margin-top: 8px;
+}
+.ax-access__note {
+  margin: 0 0 12px;
+  max-width: 90ch;
+}
+.ax-access__grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.ax-access__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ax-access__resources {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-items: start;
+}
+.ax-access__resource {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+}
+.ax-access__resource .ax-check__desc:empty {
+  display: none;
+}

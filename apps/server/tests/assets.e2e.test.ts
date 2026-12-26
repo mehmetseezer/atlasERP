@@ -137,7 +137,7 @@ describe('Sabit kıymetler', () => {
     await expect(run('create-depreciation-run', { period: '2999-01' })).rejects.toThrow()
     const [event] = events<{ period: string; total: string; sourceType: string; lines: unknown[] }>('assets.depreciation-posted.v1')
     expect(event).toMatchObject({ period: '2026-01', sourceType: 'run', total: '6000.00' })
-    expect(event!.lines).toContainEqual({ assetId: second.id, classId: furniture, costCenter: '', amount: '4000.00' })
+    expect(event!.lines).toContainEqual({ assetId: second.id, classId: furniture, costCenter: '', accountGroup: 'fixture', amount: '4000.00' })
 
     // Ömür kısalınca kalan değer kalan aylara yayılır; kesinleşmiş ocak aynı kalır, bedel artık değişmez.
     const input = { id: first.id, version: first.version, code: 'K1', name: 'Raf', classId: furniture, acquisitionDate: '2026-01-05', inServiceDate: '2026-01-05', acquisitionCost: '120000', method: 'straight' }
@@ -181,7 +181,7 @@ describe('Sabit kıymetler', () => {
     expect(invoice).toMatchObject({ status: 'draft', partnerId: customer, source: { module: 'assets', type: 'assets.disposal', id: done.id }, totals: { total: '96000.00' } })
     expect(invoice.lines).toMatchObject([{ accountRole: 'asset' }])
     expect(events('assets.disposed.v1')).toEqual([
-      { disposalId: done.id, assetId: a.id, classId: furniture, kind: 'sale', date: '2026-06-20', cost: '120000.00', accumulated: '24000.00', saleAmount: '80000.00' },
+      { disposalId: done.id, number: expect.any(String), accountGroup: 'fixture', assetId: a.id, classId: furniture, kind: 'sale', date: '2026-06-20', cost: '120000.00', accumulated: '24000.00', saleAmount: '80000.00' },
     ])
     expect(events('assets.depreciation-posted.v1')).toContainEqual(expect.objectContaining({ sourceType: 'disposal', period: '2026-06', total: '8000.00' }))
 

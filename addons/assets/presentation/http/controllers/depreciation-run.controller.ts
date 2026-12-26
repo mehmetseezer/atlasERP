@@ -2,6 +2,7 @@
 import { Money } from '@atlas/kernel'
 import { gridPage, localDate, openRows, openStates, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  DepreciationRunPanel,
   CreateDepreciationRun,
   DeleteDepreciationRun,
   GetDepreciationRun,
@@ -93,6 +94,7 @@ async function form(
   return respond.view(
     'assets::depreciation-runs/form',
     {
+      panels: record ? await ctx.panels(DepreciationRunPanel, { runId: record.id, status: record.status }) : [],
       record: record ?? null,
       title: record ? record.period : 'Yeni amortisman çalıştırması',
       number: record ? record.number : '',

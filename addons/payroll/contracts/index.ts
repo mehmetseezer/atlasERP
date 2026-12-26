@@ -18,5 +18,6 @@ export * from './extensions.ts'
 export * from './events/payroll-posted.v1.ts'
 export * from './events/payroll-reversed.v1.ts'
 export * from './events/termination-calculated.v1.ts'
+export * from './events/termination-reversed.v1.ts'
 // atlas:exports
 export {}

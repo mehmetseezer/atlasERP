@@ -13,6 +13,7 @@ import {
 } from '../contracts/index.ts'
 import { CURRENCY, periodOf, periodsBetween, planDepreciation, prorataBlocker, type DepreciationMethod } from '../domain/depreciation.ts'
 import type { AssetRow, DepreciationLineRow, DepreciationRunRow, ScheduleTables } from './rows.ts'
+import { groupOf } from './asset-class.ts'
 import { loadSettings } from './settings.ts'
 
 
@@ -133,9 +134,11 @@ export async function postLines(
   ctx: HandlerContext,
   period: string,
   source: { readonly run_id: string } | { readonly disposal_id: string },
+  sourceNo: string,
   due: readonly DueAsset[]
 ): Promise<Money> {
   for (const { lines } of due) for (const l of lines) await t.depreciationLines.update({ id: l.id }, { status: 'posted', ...source })
+  const groups = new Map((await t.classes.find({})).map((c) => [c.id, groupOf(c)]))
   const total = due.reduce((s, d) => s.add(d.amount), Money.zero(CURRENCY))
   const sourceId = 'run_id' in source ? source.run_id : source.disposal_id
   if (!total.isZero())
@@ -145,11 +148,13 @@ export async function postLines(
         period,
         sourceType: 'run_id' in source ? 'run' : 'disposal',
         sourceId,
+        sourceNo,
         total: total.toDecimalString(),
         lines: due.map(({ asset, amount }) => ({
           assetId: asset.id,
           classId: asset.class_id,
           costCenter: asset.cost_center,
+          accountGroup: groups.get(asset.class_id)!,
           amount: amount.toDecimalString(),
         })),
       },

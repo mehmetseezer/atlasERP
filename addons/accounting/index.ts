@@ -5,6 +5,8 @@ import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
 import { registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
 import { registerPayrollExtensions } from './infrastructure/adapters/payroll.ts'
+import { registerStockExtensions } from './infrastructure/adapters/stock.ts'
+import { registerAssetExtensions } from './infrastructure/adapters/assets.ts'
 import { readSourceEvent } from './infrastructure/adapters/source-events.ts'
 import { productCategories } from './infrastructure/adapters/product.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
@@ -51,6 +53,8 @@ export default defineModule({
     registerFinancePeriodCheck(ctx.extensions)
     registerInvoicePanel(ctx.extensions, entryPanel)
     registerPayrollExtensions(ctx.extensions, entryPanel)
+    registerStockExtensions(ctx.extensions, entryPanel)
+    registerAssetExtensions(ctx.extensions, entryPanel)
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.sequences.define(ENTRY_SEQUENCE)

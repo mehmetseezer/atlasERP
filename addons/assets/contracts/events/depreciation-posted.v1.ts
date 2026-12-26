@@ -9,6 +9,8 @@ export interface DepreciationPostedLineV1 {
   readonly classId: string
   /** Masraf merkezi kodu; yoksa boş */
   readonly costCenter: string
+  /** Sınıfın muhasebe hesap grubu (`AssetAccountGroup`) */
+  readonly accountGroup?: string
   /** Yerel para biriminde */
   readonly amount: string
 }
@@ -18,6 +20,8 @@ export interface DepreciationPostedV1Payload {
   /** Dönem çalıştırması ya da elden çıkarma */
   readonly sourceType: 'run' | 'disposal'
   readonly sourceId: string
+  /** Çalıştırmanın ya da elden çıkarmanın numarası */
+  readonly sourceNo?: string
   readonly total: string
   readonly lines: readonly DepreciationPostedLineV1[]
 }
@@ -36,12 +40,19 @@ export function parseDepreciationPostedV1(payload: unknown): DepreciationPostedV
     const l = (raw ?? {}) as Partial<DepreciationPostedLineV1>
     for (const key of ['assetId', 'classId', 'amount'] as const)
       if (typeof l[key] !== 'string' || l[key].length === 0) throw new Error(`lines[${i}].${key} boş olmayan metin olmalı`)
-    return { assetId: l.assetId!, classId: l.classId!, costCenter: typeof l.costCenter === 'string' ? l.costCenter : '', amount: l.amount! }
+    return {
+      assetId: l.assetId!,
+      classId: l.classId!,
+      costCenter: typeof l.costCenter === 'string' ? l.costCenter : '',
+      ...(typeof l.accountGroup === 'string' ? { accountGroup: l.accountGroup } : {}),
+      amount: l.amount!,
+    }
   })
   return {
     period: v.period!,
     sourceType: v.sourceType,
     sourceId: v.sourceId!,
+    ...(typeof v.sourceNo === 'string' ? { sourceNo: v.sourceNo } : {}),
     total: v.total!,
     lines,
   }

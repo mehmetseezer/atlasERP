@@ -1,9 +1,10 @@
-import { ConflictError, ValidationError } from '@atlas/kernel'
-import { auditDiff, type AuditChanges, type CommandHandlerRegistration } from '@atlas/sdk'
+import { AuthorizationError, ConflictError, ValidationError } from '@atlas/kernel'
+import { auditDiff, type AuditChanges, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
 import { CreateRole, UpdateRole, type RoleDto } from '../../contracts/index.ts'
 import { roleNotFound } from '../../domain/errors.ts'
+import { isAdminGranted, isAssignable } from '../../domain/access.ts'
 import { ID, InputReader, PERMISSION } from '../validate.ts'
-import { invalidateAfterCommit, toRoleDto, type BaseDeps } from '../service.ts'
+import { callerIsAdmin, invalidateAfterCommit, toRoleDto, type BaseDeps } from '../service.ts'
 
 type CreateRoleInput = {
   readonly name: string
@@ -28,6 +29,17 @@ async function checkReportsTo(deps: BaseDeps, companyId: string, roleId: string 
   }
 }
 
+/** Yetki dağıtma hakkı rolle verilmez; kurulumun tamamını etkileyen izni role yalnızca sistem yöneticisi ekler. */
+async function checkPermissions(deps: BaseDeps, ctx: HandlerContext, added: readonly string[]): Promise<void> {
+  const personal = added.filter((p) => !isAssignable(p))
+  if (personal.length)
+    throw new ValidationError('Yetki dağıtma hakkı rolle verilemez; Yetki yönetimi ekranından kişiye verilir.', [
+      { path: 'permissions', message: personal.join(', ') },
+    ])
+  if (added.some(isAdminGranted) && !(await callerIsAdmin(deps, ctx)))
+    throw new AuthorizationError('Modül açıp kapatma iznini yalnızca bir sistem yöneticisi verebilir.')
+}
+
 export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<CreateRoleInput, RoleDto> {
   return {
     command: CreateRole,
@@ -37,12 +49,13 @@ export function createRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Cr
       const name = r.text('name', { required: true, max: 80 }) ?? ''
       const description = r.text('description', { max: 500 })
       const reportsToRoleId = r.text('reportsToRoleId', { pattern: ID })
-      const permissions = r.list('permissions', { pattern: PERMISSION })
+      const permissions = r.list('permissions', { pattern: PERMISSION, max: 5000 })
       r.done()
       return { name, ...(description ? { description } : {}), ...(reportsToRoleId ? { reportsToRoleId } : {}), permissions }
     },
     async handle(input, ctx) {
       const companyId = ctx.companyId!
+      await checkPermissions(deps, ctx, input.permissions)
       if (input.reportsToRoleId) await checkReportsTo(deps, companyId, undefined, input.reportsToRoleId)
       if (await deps.t.roles.findOne({ company_id: companyId, name: input.name })) {
         throw new ConflictError(`"${input.name}" adlı bir rol zaten var.`)
@@ -93,7 +106,7 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       const hasParent = input !== null && typeof input === 'object' && 'reportsToRoleId' in input
       const reportsToRoleId = hasParent ? (r.text('reportsToRoleId', { pattern: ID }) ?? '') : undefined
       const hasPermissions = input !== null && typeof input === 'object' && 'permissions' in input
-      const permissions = hasPermissions ? r.list('permissions', { pattern: PERMISSION }) : undefined
+      const permissions = hasPermissions ? r.list('permissions', { pattern: PERMISSION, max: 5000 }) : undefined
       if (name === '') r.issues.push({ path: 'name', message: 'boş olamaz' })
       r.done()
       return {
@@ -138,6 +151,7 @@ export function updateRoleHandler(deps: BaseDeps): CommandHandlerRegistration<Up
       let changes: AuditChanges = auditDiff(before, { ...before, ...patch }, ['name', 'description', 'reports_to_role_id'])
       if (input.permissions) {
         const previous = (await deps.t.rolePermissions.find({ role_id: input.id })).map((p) => p.permission).sort()
+        await checkPermissions(deps, ctx, input.permissions.filter((p) => !previous.includes(p)))
         await deps.t.rolePermissions.delete({ role_id: input.id })
         for (const permission of input.permissions)
           await deps.t.rolePermissions.insert({

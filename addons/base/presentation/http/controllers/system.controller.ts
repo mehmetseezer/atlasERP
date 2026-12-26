@@ -2,12 +2,16 @@ import { respond, type HttpRequestContext, type HttpResponse, type SequenceReset
 import {
   ChangeSequenceTemplate,
   GetCompanySettings,
+  GetRestartStatus,
   ListModules,
   ListSequences,
   ListUsers,
+  RestartApplication,
   SearchAuditLog,
+  SetModuleEnabled,
   UpdateCompanySettings,
   type AuditEntryDto,
+  type ModuleInfoDto,
   type SequenceDto,
   type SettingDto,
 } from '../../../contracts/index.ts'
@@ -28,14 +32,6 @@ const STATE_LABELS: Record<string, { text: string; variant: string }> = {
   VALIDATED: { text: 'Kurulu değil', variant: 'neutral' },
   REGISTERED: { text: 'Kayıtlı', variant: 'info' },
   BOOTING: { text: 'Açılıyor', variant: 'info' },
-}
-
-const INSTALL_LABELS: Record<string, string> = {
-  NOT_INSTALLED: 'Kurulu değil',
-  INSTALLED: 'Kurulu',
-  ENABLED: 'Etkin',
-  DISABLED: 'Kapalı',
-  UNINSTALLED: 'Kaldırıldı',
 }
 
 const OUTCOME_LABELS: Record<string, { text: string; variant: string }> = {
@@ -195,15 +191,98 @@ export async function settingsUpdate(ctx: HttpRequestContext): Promise<HttpRespo
 
 // --- Modüller -------------------------------------------------------------------------------
 
-export async function modules(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const list = await ctx.queries.ask(ListModules, {})
-  return respond.view('base::system/modules', {
-    modules: list,
-    stateLabels: STATE_LABELS,
-    installLabels: INSTALL_LABELS,
-    localTime,
-    failed: list.filter((m) => m.state === 'FAILED').length,
+const isOn = (m: ModuleInfoDto) => m.nextState === 'ENABLED'
+const isPending = (m: ModuleInfoDto) => isOn(m) !== (m.installState === 'ENABLED')
+
+function moduleRow(m: ModuleInfoDto, name: (id: string) => string) {
+  const on = isOn(m)
+  const others = (on ? m.closesWith : m.opensWith).map(name).join(', ')
+  const badge = isPending(m)
+    ? { text: on ? 'Açılacak' : 'Kapanacak', variant: 'warning' }
+    : !on && m.state !== 'FAILED'
+      ? { text: m.nextState === 'DISABLED' ? 'Kapalı' : 'Kurulu değil', variant: 'neutral' }
+      : (STATE_LABELS[m.state] ?? { text: m.state, variant: 'neutral' })
+  return {
+    ...m,
+    on,
+    badge,
+    needs: m.dependencies.map(name).join(', '),
+    // Manifesti okunamayan modül açılamaz; açık olan hatalıysa da kapatılabilir.
+    canToggle: on || m.state !== 'FAILED',
+    confirm: on
+      ? {
+          title: `${m.name} modülünü kapat`,
+          message: `Bütün şirketlerde menüsü ve ekranları kalkar, verisi silinmez.${others ? ` Bağlı olduğu için şunlar da kapanır: ${others}.` : ''}`,
+        }
+      : {
+          title: `${m.name} modülünü aç`,
+          message: `Bütün şirketlerde kullanılabilir olur.${others ? ` Gerekli olduğu için şunlar da açılır: ${others}.` : ''}`,
+        },
+  }
+}
+
+async function modulesView(ctx: HttpRequestContext, extra: { failure?: FormFailure; saved?: string } = {}, status?: number) {
+  const [infos, restart, canManage] = await Promise.all([
+    ctx.queries.ask(ListModules, {}),
+    ctx.queries.ask(GetRestartStatus, {}),
+    ctx.can('base.module.manage'),
+  ])
+  const names = new Map(infos.map((m) => [m.id, m.name]))
+  const rows = infos
+    .map((m) => moduleRow(m, (id) => names.get(id) ?? id))
+    .sort((a, b) => Number(isPending(b)) - Number(isPending(a)) || Number(b.on) - Number(a.on) || a.name.localeCompare(b.name, 'tr'))
+  return respond.view(
+    'base::system/modules',
+    {
+      modules: rows,
+      pending: rows.filter(isPending),
+      running: infos.filter((m) => m.state === 'READY').length,
+      failed: infos.filter((m) => m.state === 'FAILED').length,
+      restart,
+      canManage,
+      localTime,
+      ...extra,
+      links: { toggle: (id: string) => ctx.url('modules.toggle', { id }), restart: ctx.url('modules.restart') },
+    },
+    status
+  )
+}
+
+export const modules = (ctx: HttpRequestContext): Promise<HttpResponse> =>
+  modulesView(ctx, ctx.query.restarted === '1' ? { saved: 'Sunucu yeniden başladı; modül değişiklikleri geçerli.' } : {})
+
+export async function moduleToggle(ctx: HttpRequestContext): Promise<HttpResponse> {
+  try {
+    await ctx.commands.dispatch(SetModuleEnabled, { id: ctx.params.id!, enabled: ctx.body.enabled === 'true' })
+    return respond.redirect(ctx.url('modules.index'))
+  } catch (error) {
+    return modulesView(ctx, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function restart(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { startedAt } = await ctx.queries.ask(GetRestartStatus, {})
+  try {
+    await ctx.commands.dispatch(RestartApplication, {})
+    return respond.redirect(`${ctx.url('modules.restarting')}?from=${encodeURIComponent(startedAt)}`)
+  } catch (error) {
+    return modulesView(ctx, { failure: formFailure(error) }, 422)
+  }
+}
+
+export async function restarting(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { startedAt } = await ctx.queries.ask(GetRestartStatus, {})
+  const from = str(ctx.query.from)
+  const done = `${ctx.url('modules.index')}?restarted=1`
+  if (from !== startedAt) return respond.redirect(done)
+  return respond.view('base::system/restarting', {
+    from,
+    links: { index: ctx.url('modules.index'), status: ctx.url('modules.restart-status'), done },
   })
+}
+
+export async function restartStatus(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return respond.json(await ctx.queries.ask(GetRestartStatus, {}))
 }
 
 // --- Denetim kaydı --------------------------------------------------------------------------

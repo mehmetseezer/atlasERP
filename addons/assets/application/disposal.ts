@@ -32,9 +32,11 @@ import {
   type DisposalKind,
   type DisposalDto,
   type DisposalInput,
+  CanPostAssetOnDate,
 } from '../contracts/index.ts'
 import { CURRENCY, periodOf } from '../domain/depreciation.ts'
 import type { AssetRow, ScheduleTables } from './rows.ts'
+import { groupOf } from './asset-class.ts'
 import { postedLines, postLines, sum } from './schedule.ts'
 
 export type DisposalRow = {
@@ -181,22 +183,26 @@ async function dispose(t: DisposalTables, ctx: HandlerContext, row: DisposalRow,
   if (sale && (!row.sale_amount || Money.parse(row.sale_amount, CURRENCY).isZero())) throw fail('saleAmount', 'satışta zorunlu')
   if (sale && !row.buyer_id) throw fail('buyerId', 'satışta zorunlu')
 
+  await ctx.extensions.require(CanPostAssetOnDate, { date: row.disposed_on })
+
   const period = periodOf(row.disposed_on)
   const last = (await postedLines(t.depreciationLines, asset.id)).at(-1)
   if (last && last.period > period) throw fail('disposedOn', `${last.period} döneminin amortismanı kesinleşmiş; daha önceki aya elden çıkarılamaz`)
   const planned = await t.depreciationLines.find({ asset_id: asset.id, status: 'planned' }, { orderBy: [['period', 'asc']] })
   const lines = planned.filter((l) => l.period <= period)
-  if (lines.length) await postLines(t, ctx, period, { disposal_id: row.id }, [{ asset, lines, amount: sum(lines) }])
+  if (lines.length) await postLines(t, ctx, period, { disposal_id: row.id }, row.number, [{ asset, lines, amount: sum(lines) }])
   await t.depreciationLines.delete({ asset_id: asset.id, status: 'planned' })
   await t.assets.updateVersioned({ id: asset.id }, asset.version, { status: 'disposed', updated_at: ctx.now().toISOString() })
 
   const cost = Money.parse(asset.acquisition_cost, CURRENCY).toDecimalString()
   const accumulated = (lines.at(-1) ?? last)?.accumulated ?? '0.00'
+  const assetClass = (await t.classes.findOne({ id: asset.class_id }))!
   const invoiceId = sale ? await invoice(toDisposal(row), asset) : null
   ctx.publish(
     DisposedV1,
     {
       disposalId: row.id,
+      number: row.number,
       assetId: asset.id,
       classId: asset.class_id,
       kind: row.kind,
@@ -205,6 +211,7 @@ async function dispose(t: DisposalTables, ctx: HandlerContext, row: DisposalRow,
       accumulated,
       saleAmount: sale ? Money.parse(row.sale_amount!, CURRENCY).toDecimalString() : '0.00',
       ...(asset.cost_center ? { costCenter: asset.cost_center } : {}),
+      accountGroup: groupOf(assetClass),
     },
     { aggregateId: asset.id }
   )

@@ -128,6 +128,24 @@ describe('ModuleRuntime', () => {
     await expect(runtime.install('sneaky')).rejects.toBeInstanceOf(ValidationError)
   })
 
+  it('setEnabled bağımlılıkları da açar, bağlı modülleri de kapatır; core güvenli modül kapatılamaz', async () => {
+    ws.addModule({ id: 'base', manifest: manifestFor('base', { trust: 'core' }), code: tracing('base') })
+    ws.addModule({ id: 'stock', manifest: manifestFor('stock', { dependencies: { required: { base: v } } }), code: tracing('stock') })
+    ws.addModule({ id: 'mrp', manifest: manifestFor('mrp', { dependencies: { required: { stock: v } } }), code: tracing('mrp') })
+    await ws.installAndEnable('base')
+    const { runtime } = ws.createRuntime()
+    await runtime.start()
+    const info = async (id: string) => (await runtime.modulesInfo()).find((m) => m.id === id)!
+
+    expect(await info('mrp')).toMatchObject({ opensWith: ['stock'], closesWith: [], locked: false })
+    expect(await runtime.setEnabled('mrp', true)).toEqual(['stock', 'mrp'])
+    expect(await info('stock')).toMatchObject({ installState: 'NOT_INSTALLED', nextState: 'ENABLED', closesWith: ['mrp'] })
+    expect(await runtime.setEnabled('stock', false)).toEqual(['mrp', 'stock'])
+    expect(await runtime.setEnabled('stock', false)).toEqual([])
+    await expect(runtime.setEnabled('base', false)).rejects.toThrow(/kapatılamaz/)
+    await runtime.stop()
+  })
+
   it('kurulum işlemleri: bağımlılık kontrolü, migration, disable/uninstall koruması, upgrade', async () => {
     ws.addModule({
       id: 'base',

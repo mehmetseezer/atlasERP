@@ -12,4 +12,5 @@ export * from './settings.ts'
 export * from './events/depreciation-posted.v1.ts'
 export * from './events/disposed.v1.ts'
 export * from './overview-page.ts'
+export * from './extensions.ts'
 // atlas:exports

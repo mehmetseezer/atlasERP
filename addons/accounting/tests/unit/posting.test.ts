@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { ROLES, defaultRules, sameRule, selectRule, withAncestors, type Rule, type RuleContext } from '../../domain/mapping.ts'
-import { cashEntryLines, instrumentLines, invoiceLines, paymentLines, payrollLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
+import { cashEntryLines, depreciationLines, disposalLines, instrumentLines, invoiceLines, paymentLines, payrollLines, stockLines, terminationLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
 import { chartTemplate } from '../../domain/chart.ts'
 
 const rule = (over: Partial<Rule>): Rule => ({
@@ -246,5 +246,33 @@ describe('bordro satırları', () => {
   it('kesintilerin karşılıkları tutarı bozarsa fiş dengelenemez; tanınmayan karşılık reddedilir', () => {
     expect(() => toLocal(lines({ ...center, deductionLines: [{ account: 'advance', amount: '1.00' }] }), '1')).toThrow(/tutmuyor/)
     expect(() => lines({ ...center, deductionLines: [{ account: 'maas', amount: '1.00' }] })).toThrow(/bilinmeyen/)
+  })
+})
+
+describe('stok, sabit kıymet ve çıkış hesabı satırları', () => {
+  const text = (lines: DraftLine[]) => lines.map((l) => `${l.role} ${l.side === 'debit' ? 'B' : 'A'} ${l.amount.toDecimalString()}`)
+  const entry = (accountRole: 'cogs' | 'variance' | 'inventory', value: string) => ({ variantId: 'v', accountRole, value })
+
+  it('tedarikçi girişi satır üretmez; aynı kayıt türü işaretine göre taraf değiştirir; TL dışı değer reddedilir', () => {
+    expect(stockLines({ currencyCode: 'TRY', entries: [entry('inventory', '50.00'), entry('cogs', '0.00')] })).toEqual([])
+    expect(text(stockLines({ currencyCode: 'TRY', entries: [entry('cogs', '-10.00')] }))).toEqual(['stock_cogs B 10.00', 'purchase_goods A 10.00'])
+    // Düzeltmede artı `variance` çıkmış malın maliyet artışıdır: stok azalır.
+    expect(text(stockLines({ currencyCode: 'TRY', adjusts: 'receipt', entries: [entry('inventory', '6.00'), entry('variance', '4.00')] }))).toEqual(['stock_price_variance B 4.00', 'purchase_goods A 4.00'])
+    expect(() => stockLines({ currencyCode: 'EUR', entries: [] })).toThrow(/EUR/)
+  })
+
+  it('elden çıkarmada zarar ve kâr; hesap grubu yoksa diğer maddi duran varlık, tanınmayan grup reddedilir', () => {
+    const doc = { kind: 'sale', cost: '100.00', accumulated: '30.00', saleAmount: '50.00', accountGroup: 'rights' }
+    expect(text(disposalLines(doc))).toEqual(['accumulated_intangible B 30.00', 'sales_asset B 50.00', 'asset_rights A 100.00', 'asset_loss B 20.00'])
+    expect(text(disposalLines({ ...doc, saleAmount: '70.00' }))).toHaveLength(3)
+    expect(text(depreciationLines({ lines: [{ costCenter: '', amount: '5.00' }] }, () => undefined))).toEqual(['depreciation_admin B 5.00', 'accumulated_tangible A 5.00'])
+    expect(() => disposalLines({ ...doc, accountGroup: 'uçak' })).toThrow(/uçak/)
+  })
+
+  it('çıkış hesabı dengelidir; kesinti ayrıntısı taşımayan eski olay gerekçesiyle reddedilir', () => {
+    const base = { severance: '100.00', noticePay: '50.00', leavePay: '10.00', net: '140.00' }
+    const lines = terminationLines({ ...base, sgkEmployee: '1.50', sgkEmployer: '2.00', incomeTax: '17.00', stampTax: '1.50' }, () => undefined)
+    expect(text(lines)).toEqual(['payroll_cost_admin B 162.00', 'payroll_net A 140.00', 'payroll_income_tax A 17.00', 'payroll_stamp_tax A 1.50', 'payroll_sgk A 3.50'])
+    expect(() => terminationLines(base, () => undefined)).toThrow(/yeniden kesinleştirin/)
   })
 })

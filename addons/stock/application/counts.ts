@@ -312,6 +312,7 @@ async function validate(deps: StockDeps, ctx: Ctx, c: CountRow) {
     ctx.publish(ValuationPostedV1, {
       transferId: null,
       countId: c.id,
+      documentNo: c.number,
       date: c.count_date,
       currencyCode: await deps.catalog.currencyCode(),
       entries: entries.map((v) => ({ valuationId: v.id, moveId: v.move_id, variantId: v.variant_id, qty: v.qty, value: v.value, accountRole: v.account_role })),

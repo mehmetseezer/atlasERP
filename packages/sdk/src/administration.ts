@@ -42,6 +42,14 @@ export interface AdminModule {
   readonly installedAt: string | null
   readonly failure?: string
   readonly dependencies: readonly string[]
+  /** Kayıtlı kurulum durumu; `installState`ten farklıysa değişiklik yeniden başlatmayı bekler. */
+  readonly nextState: string
+  /** Zorunlu modül kapatılamaz. */
+  readonly locked: boolean
+  /** Açılınca birlikte açılacak (kurulu değilse kurulacak) modüller. */
+  readonly opensWith: readonly string[]
+  /** Kapatılınca birlikte kapanacak modüller. */
+  readonly closesWith: readonly string[]
 }
 
 export interface AdminAuditFilter {
@@ -89,6 +97,15 @@ export interface AdministrationAccess {
   }
   readonly modules: {
     list(): Promise<AdminModule[]>
+    /**
+     * Modülü bağımlılıklarıyla açar (kurulu değilse kurar) ya da ona bağlı modüllerle kapatır; değişen modülleri
+     * döner. Veri silinmez, etkisi yeniden başlatmadadır (ADR-0005). Yazma transaction'ı gerektirir.
+     */
+    setEnabled(id: string, enabled: boolean): Promise<string[]>
+    /** Bu sürecin açılış anı; yeniden başlatmanın bittiği buradan anlaşılır. */
+    readonly startedAt: string
+    /** Süreç kendini yeniden başlatabiliyorsa verilir (gözetmen altında çalışırken). */
+    readonly restart?: () => void
   }
   readonly audit: {
     search(filter: AdminAuditFilter): Promise<{ entries: AdminAuditEntry[]; hasMore: boolean }>

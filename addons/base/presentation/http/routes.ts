@@ -1,5 +1,6 @@
 import type { HttpRegistry, ListDefinition, RecordDefinition } from '@atlas/sdk'
 import { GetApprovalRequest, GetApprovalRule, GetCompany, GetCustomField, GetPaymentTerm, GetRole, GetTax, GetTaxOffice, GetUser } from '../../contracts/index.ts'
+import * as access from './controllers/access.controller.ts'
 import * as users from './controllers/users.controller.ts'
 import { roleControllers, type PermissionCatalog } from './controllers/roles.controller.ts'
 import * as companies from './controllers/companies.controller.ts'
@@ -141,6 +142,18 @@ export function registerRoutes(http: HttpRegistry, catalog: PermissionCatalog): 
     name: 'roles.update',
     access: roleManage,
     handle: roles.update,
+  })
+
+  const accessManage = { permission: 'base.access.manage' }
+  http.route({ method: 'GET', path: '/access', name: 'access.index', access: accessManage, handle: access.index })
+  http.route({ method: 'GET', path: '/access/:id', name: 'access.show', access: accessManage, handle: access.show })
+  http.route({ method: 'POST', path: '/access/:id', name: 'access.update', access: accessManage, handle: access.update })
+  http.route({
+    method: 'POST',
+    path: '/access/:id/delegation',
+    name: 'access.delegation',
+    access: accessManage,
+    handle: access.delegation,
   })
 
   const companyRead = { permission: 'base.company.read' }
@@ -289,6 +302,11 @@ function registerFinanceRoutes(http: HttpRegistry): void {
     handle: system.settingsUpdate,
   })
   http.route({ method: 'GET', path: '/modules', name: 'modules.index', access: settingsManage, handle: system.modules })
+  const moduleManage = { permission: 'base.module.manage' }
+  http.route({ method: 'POST', path: '/modules/restart', name: 'modules.restart', access: moduleManage, handle: system.restart })
+  http.route({ method: 'GET', path: '/modules/restarting', name: 'modules.restarting', access: settingsManage, handle: system.restarting })
+  http.route({ method: 'GET', path: '/modules/restart-status', name: 'modules.restart-status', access: settingsManage, handle: system.restartStatus })
+  http.route({ method: 'POST', path: '/modules/:id/toggle', name: 'modules.toggle', access: moduleManage, handle: system.moduleToggle })
   const fieldManage = { permission: 'base.custom-field.manage' }
   http.route({
     method: 'GET',

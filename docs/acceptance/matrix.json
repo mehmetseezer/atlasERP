@@ -39,6 +39,16 @@
         "tests": [
           "apps/server/tests/base-identity.e2e.test.ts::son sistem yöneticisi pasife alınamaz ve rolü kaldırılamaz"
         ]
+      },
+      "7": {
+        "tests": [
+          "apps/server/tests/base-access.e2e.test.ts::yetki dağıtma hakkı verilen kullanıcı yalnızca kendi modüllerinde başkalarını düzenler"
+        ]
+      },
+      "8": {
+        "tests": [
+          "apps/server/tests/base-access.e2e.test.ts::modül bağımlılıklarıyla açılır, bağlı modüllerle kapanır"
+        ]
       }
     }
   },

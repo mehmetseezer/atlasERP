@@ -1,0 +1,79 @@
+{{-- Sistem yönetimi · Bir kullanıcının modül yetkileri (davranış: packages/ui/js/modules/access_editor.js) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Yetkiler', active: true }, ...(links.user ? [{ label: 'Kullanıcı kaydı', href: links.user }] : [])],
+    groups: editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'access-form' }] }] : []
+  })
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', {
+    number: access.email,
+    title: access.name,
+    variant: access.isSystemAdmin ? 'warning' : 'primary',
+    badge: { text: access.isActive ? 'Etkin' : 'Pasif', variant: access.isActive ? 'success' : 'neutral' },
+    meta: [
+      { icon: 'ti ti-shield', text: access.roles.join(', ') || 'Rol yok' },
+      { icon: 'ti ti-apps', text: openCount + ' / ' + modules.length + ' modül' },
+      ...(access.isSystemAdmin ? [] : [{ icon: 'ti ti-user-check', text: overrides + ' kişiye özel izin' }])
+    ]
+  })
+  @include('base::partials/_messages')
+  @if(access.locked === 'admin')
+    @!component('ui::components/alert', { variant: 'info', message: 'Sistem yöneticisi bütün modüllerde bütün izinlere sahiptir. Kısıtlamak için önce kullanıcı kaydından bu rolü kaldırın.' })
+  @elseif(access.locked === 'self')
+    @!component('ui::components/alert', { variant: 'info', message: 'Kendi yetkilerinizi görebilirsiniz ama değiştiremezsiniz.' })
+  @end
+  @if(access.canDelegate)
+    @component('ui::components/accordion', { title: 'Yetki dağıtma hakkı', open: false, summary: [{ label: 'Modül', value: every ? 'Tümü' : String(access.delegated.length) }] })
+      <form method="POST" action="{{ links.delegation }}" data-turbo="false">
+        {{ csrfField() }}
+        <p class="ax-muted ax-access__note">Bu kullanıcı, seçtiğiniz modüllerde diğer kullanıcıların yetkilerini düzenleyebilir. Kendi yetkisini ve sistem yöneticilerini değiştiremez. Sistem yönetimi modülünü verirseniz rol ve kullanıcı yönetimi iznini de dağıtabilir.</p>
+        <div class="ax-access__grid">
+          @!component('ui::components/checkbox', { name: 'modules[]', id: 'delegate-all', value: '*', checked: every, label: 'Tüm modüller', description: 'Sonradan açılanlar dahil' })
+          @each(m in modules)
+            @!component('ui::components/checkbox', { name: 'modules[]', id: 'delegate-' + m.id, value: m.id, checked: access.delegated.includes(m.id), label: m.name })
+          @end
+        </div>
+        <div class="ax-access__actions">
+          @!component('ui::components/button', { text: 'Yetki dağıtma hakkını kaydet', type: 'submit', variant: 'secondary', icon: 'ti ti-shield-check' })
+        </div>
+      </form>
+    @end
+  @end
+  <form id="access-form" method="POST" action="{{ links.update }}" data-turbo="false" data-access-editor>
+    {{ csrfField() }}
+    <input type="hidden" name="fingerprint" value="{{ access.fingerprint }}" />
+    @each(m in modules)
+      @component('ui::components/accordion', { title: m.name, open: m.open, summary: [{ label: 'Yetki', value: levels[m.level].text }, { label: 'İzin', value: m.granted + ' / ' + m.permissions.length }] })
+        <div data-access-module>
+          @if(m.editable)
+            <input type="hidden" name="modules[]" value="{{ m.id }}" />
+            <div class="ax-access__actions" role="group" aria-label="{{ m.name }}: hazır yetki düzeyleri">
+              <button type="button" class="ax-btn ax-btn--sm" data-access-preset="role">Rollerdeki gibi</button>
+              <button type="button" class="ax-btn ax-btn--sm" data-access-preset="none">Erişim yok</button>
+              <button type="button" class="ax-btn ax-btn--sm" data-access-preset="view">Yalnız görüntüleme</button>
+              <button type="button" class="ax-btn ax-btn--sm" data-access-preset="all">Tam yetki</button>
+            </div>
+          @elseif(!access.locked)
+            <p class="ax-muted ax-access__note">Bu modülün yetkilerini düzenleme hakkınız yok.</p>
+          @end
+          <div class="ax-access__resources">
+            @each(resource in m.resources)
+              <div class="ax-access__resource" data-access-resource>
+                @each(p in resource)
+                  <label class="ax-check {{ p.editable ? '' : 'ax-check--disabled' }}">
+                    <input type="checkbox" name="permissions[]" value="{{ p.name }}" data-role="{{ p.fromRole ? '1' : '0' }}" data-view="{{ p.viewing ? '1' : '0' }}" {{ p.granted ? 'checked' : '' }} {{ p.editable ? '' : 'disabled' }} />
+                    <span class="ax-check__text">
+                      <span>{{ p.label }}</span>
+                      <span class="ax-check__desc" data-access-source data-roles="{{ p.roles.join(', ') }}">{{ p.granted === p.fromRole ? (p.fromRole ? (access.isSystemAdmin ? 'Sistem yöneticisi' : 'Rolden: ' + p.roles.join(', ')) : '') : (p.granted ? 'Kişiye özel verildi' : 'Kişiye özel kapatıldı') }}</span>
+                    </span>
+                  </label>
+                @end
+              </div>
+            @end
+          </div>
+        </div>
+      @end
+    @end
+  </form>
+@end
