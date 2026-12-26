@@ -1,6 +1,6 @@
 /** Okutulan kodun karşılığı ve okutma zorunluluğu (Modül Kitapçığı stock, "Ayarlar" > barkod okutma zorunluluğu). */
 import { NotFoundError, ValidationError } from '@atlas/kernel'
-import { InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
+import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { ResolveScan, type ScanResultDto, type ValidateLineInput } from '../contracts/index.ts'
 import { QTY, format, parse } from '../domain/decimal.ts'
 import { gtinForms, parseGs1 } from '../domain/gs1.ts'
@@ -18,6 +18,7 @@ const productScan = (p: StockProduct, qty: string, lotCode: string | null = null
   qty,
   lotCode,
   expiryDate,
+  transferLines: [],
 })
 
 /** Sıra: lokasyon, ürün barkodu, GS1 etiketi, lot/seri numarası, ürün kodu. */
@@ -60,19 +61,25 @@ export async function requireScans(deps: StockDeps, lines: readonly TransferLine
 }
 
 export function scanQueryHandlers(deps: StockDeps) {
-  const resolve: QueryHandlerRegistration<{ code: string }, ScanResultDto> = {
+  const resolve: QueryHandlerRegistration<{ code: string; transferId?: string }, ScanResultDto> = {
     query: ResolveScan,
     access: READ,
     validate(input) {
       const r = new InputReader(input)
       const code = r.text('code', { required: true, max: 120 }) ?? ''
+      const transferId = r.text('transferId', { pattern: ID })
       r.done()
-      return { code }
+      return { code, ...(transferId ? { transferId } : {}) }
     },
     async handle(input) {
       const found = await resolveScan(deps, input.code)
       if (!found) throw new NotFoundError(`${input.code} tanınmadı: bu barkodla ürün, lokasyon ya da lot yok.`)
-      return found
+      if (found.kind !== 'product' || !input.transferId) return found
+      const lines = await deps.t.transferLines.find({ transfer_id: input.transferId, variant_id: found.variantId }, { orderBy: [['sequence', 'asc']] })
+      const transferLines = await Promise.all(
+        lines.map(async (l) => ({ lineId: l.id, qty: format(parse(await deps.catalog.convert(l.variant_id, found.qty, found.uomCode, l.uom_code), QTY), QTY) }))
+      )
+      return { ...found, transferLines }
     },
   }
   return [resolve]

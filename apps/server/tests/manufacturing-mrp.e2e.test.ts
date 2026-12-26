@@ -295,4 +295,25 @@ describe('İhtiyaç planlaması', () => {
     const { rows } = await ask<{ rows: Suggestion[] }>('page-mrp-suggestions', { status: 'new', grid: { page: 1, perPage: 50 } }, user.id)
     await expect(run('ignore-mrp-suggestions', { ids: [rows[0]!.id] }, user.id)).rejects.toThrow()
   })
+
+  it('yeniden sipariş kuralı: üretim yolunda planlanan iş emri, satın alma yolunda ikmal önerisi açar; tekrar çalışınca çoğalmaz', async () => {
+    const [box, board] = [await product('Kutu'), await product('Mukavva')]
+    await bom(box, [[board, '2']])
+    const reorderRule = (variantId: string, route: string) => cmd('stock.create-reorder-rule.v1', { variantId, warehouseId, minQty: '10', maxQty: '30', route })
+    await reorderRule(box, 'manufacture')
+    await reorderRule(board, 'buy')
+    const send = async () => {
+      await cmd('stock.run-replenishment.v1', {})
+      await settle()
+    }
+    await send()
+    const orders = async () => (await ask<WorkOrder[]>('list-work-orders')).filter((o) => o.variantId === box)
+    expect(await orders()).toMatchObject([{ qtyPlanned: '30.000', source: 'reorder', status: 'planned' }])
+    const wanted = await reorders(board)
+    expect(wanted).toHaveLength(1)
+    await receive(box, '4')
+    await send()
+    expect(await orders()).toMatchObject([{ qtyPlanned: '26.000' }])
+    expect(await reorders(board)).toHaveLength(1)
+  })
 })

@@ -9,6 +9,10 @@ import * as stock from './controllers/stock.controller.ts'
 import * as counts from './controllers/counts.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as lots from './controllers/lots.controller.ts'
+import * as flow from './controllers/flow.controller.ts'
+import * as mobileCount from './controllers/mobile-count.controller.ts'
+import * as periodLocks from './controllers/period-locks.controller.ts'
+import * as replenishment from './controllers/replenishment.controller.ts'
 import * as valuation from './controllers/valuation.controller.ts'
 import { GetReorderRule } from '../../contracts/reorder-rule.ts'
 import * as reorderRule from './controllers/reorder-rule.controller.ts'
@@ -87,6 +91,12 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/transfers/:id/cancel', 'transfers.cancel', T('cancel'), transfers.act('cancel')],
     ['POST', '/transfers/:id/return', 'transfers.return', T('create'), transfers.act('return')],
     ['POST', '/transfers/:id/validate', 'transfers.validate', T('validate'), transfers.validate],
+    ['GET', '/transfers/:id/scan', 'transfers.scan', T('read'), flow.scan],
+    ['POST', '/transfers/:id/pick', 'transfers.pick', T('validate'), flow.pick],
+    ['POST', '/transfers/:id/undo-pick', 'transfers.undo-pick', T('validate'), flow.undoPick],
+    ['POST', '/transfers/:id/packages', 'transfers.packages.store', T('validate'), flow.addPackage],
+    ['POST', '/transfers/:id/packages/:packageId/remove', 'transfers.packages.remove', T('validate'), flow.removePackage],
+    ['GET', '/work', 'work.index', T('read'), flow.work],
     ['GET', '/quants', 'quants.index', READ, stock.quants],
     ['GET', '/moves', 'moves.index', READ, stock.moves],
     ['GET', '/lots', 'lots.index', READ, lots.index],
@@ -97,6 +107,9 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/counts', 'counts.store', p('stock.count.create'), counts.store],
     ['GET', '/counts/:id', 'counts.show', p('stock.count.read'), counts.show],
     ['POST', '/counts/:id/entries', 'counts.entries', p('stock.count.create'), counts.entries],
+    ['GET', '/counts/:id/mobile', 'counts.mobile', p('stock.count.create'), mobileCount.show],
+    ['POST', '/counts/:id/mobile/scan', 'counts.mobile.scan', p('stock.count.create'), mobileCount.scan],
+    ['POST', '/counts/:id/mobile', 'counts.mobile.save', p('stock.count.create'), mobileCount.save],
     ['POST', '/counts/:id/start', 'counts.start', p('stock.count.create'), counts.act('start')],
     ['POST', '/counts/:id/review', 'counts.review', p('stock.count.create'), counts.act('review')],
     ['POST', '/counts/:id/validate', 'counts.validate', p('stock.count.validate'), counts.act('validate')],
@@ -111,6 +124,11 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/valuations', 'valuations.index', p('stock.valuation.read'), valuation.index],
     ['GET', '/cost-closings', 'cost-closings.index', p('stock.valuation.read'), valuation.closings],
     ['POST', '/cost-closings', 'cost-closings.store', p('stock.valuation.close'), valuation.close],
+    ['GET', '/period-locks', 'period-locks.index', p('stock.valuation.read'), periodLocks.index],
+    ['POST', '/period-locks', 'period-locks.store', p('stock.valuation.close'), periodLocks.lock],
+    ['POST', '/period-locks/unlock', 'period-locks.unlock', p('stock.valuation.close'), periodLocks.unlock],
+    ['GET', '/replenishment', 'replenishment.index', p('stock.reorder-rule.read'), replenishment.index],
+    ['POST', '/replenishment', 'replenishment.run', p('stock.order.request'), replenishment.run],
     ['GET', '/reorder-rules', 'reorder-rules.index', p('stock.reorder-rule.read'), reorderRule.index],
     ['GET', '/reorder-rules/new', 'reorder-rules.new', p('stock.reorder-rule.create'), reorderRule.create],
     ['GET', '/reorder-rules/export', 'reorder-rules.export', p('stock.reorder-rule.export'), reorderRuleReports.exportAll],

@@ -17,6 +17,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'receipts.index',
         permission: 'stock.transfer.read',
         children: [
+          { id: 'stock.work', label: 'Depo işleri', icon: 'ti ti-checklist', route: 'work.index', permission: 'stock.transfer.read' },
           { id: 'stock.receipts', label: 'Mal kabuller', icon: 'ti ti-inbox', route: 'receipts.index', permission: 'stock.transfer.read' },
           { id: 'stock.deliveries', label: 'Sevkiyatlar', icon: 'ti ti-truck-delivery', route: 'deliveries.index', permission: 'stock.transfer.read' },
           { id: 'stock.internal', label: 'Depo transferleri', icon: 'ti ti-arrows-exchange', route: 'internal.index', permission: 'stock.transfer.read' },
@@ -53,6 +54,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         children: [
           { id: 'stock.valuations', label: 'Stok değerleme', icon: 'ti ti-coins', route: 'valuations.index', permission: 'stock.valuation.read' },
           { id: 'stock.cost-closings', label: 'Maliyet kapanışı', icon: 'ti ti-lock', route: 'cost-closings.index', permission: 'stock.valuation.read' },
+          { id: 'stock.period-locks', label: 'Dönem kilitleri', icon: 'ti ti-lock', route: 'period-locks.index', permission: 'stock.valuation.read' },
         ],
       },
       {
@@ -72,12 +74,15 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
-        id: 'stock.reorder-rules',
-        label: 'Yeniden sipariş kuralları',
+        id: 'stock.planning',
+        label: 'Planlama',
         icon: 'ti ti-refresh',
-        route: 'reorder-rules.index',
+        route: 'replenishment.index',
         permission: 'stock.reorder-rule.read',
-        menu: 'Planlama',
+        children: [
+          { id: 'stock.replenishment', label: 'İkmal önerileri', icon: 'ti ti-shopping-cart', route: 'replenishment.index', permission: 'stock.reorder-rule.read' },
+          { id: 'stock.reorder-rules', label: 'Yeniden sipariş kuralları', icon: 'ti ti-refresh', route: 'reorder-rules.index', permission: 'stock.reorder-rule.read' },
+        ],
       },
       // atlas:navigation
       {

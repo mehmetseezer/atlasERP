@@ -1,6 +1,6 @@
 /** Stok yönetimi · Depo çalışma alanı. Sevk/kabul kutucukları transfer dilimiyle gelir. */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetExpiryReport, ListCounts, ListLocations, ListReorderRules, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
+import { GetExpiryReport, ListCounts, ListLocations, ListReorderRules, ListReplenishment, ListTransfers, ListWarehouses } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -36,7 +36,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       { title: 'Stok bekleyen sevk', value: count((t) => t.status === 'waiting'), icon: 'ti ti-alert-triangle', href: `${ctx.url('deliveries.index')}?status=waiting` },
       { title: 'Geciken transfer', value: count((t) => t.scheduledDate < today), icon: 'ti ti-clock', href: ctx.url('internal.index') }
     )
-    links.unshift({ label: 'Mal kabuller', href: ctx.url('receipts.index') }, { label: 'Sevkiyatlar', href: ctx.url('deliveries.index') })
+    links.unshift({ label: 'Depo işleri', href: ctx.url('work.index') }, { label: 'Mal kabuller', href: ctx.url('receipts.index') }, { label: 'Sevkiyatlar', href: ctx.url('deliveries.index') })
   }
   if (await ctx.can('stock.move.read')) {
     const lots = await ctx.queries.ask(GetExpiryReport, { withinDays: 30 })
@@ -47,6 +47,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     tiles.push({ title: 'Süren sayım', value: String(running.length), icon: 'ti ti-clipboard-check', href: ctx.url('counts.index') })
   }
   if (await ctx.can('stock.reorder-rule.read')) {
+    const needed = (await ctx.queries.ask(ListReplenishment, {})).filter((r) => Number(r.suggested) > 0).length
+    tiles.push({ title: 'İkmal ihtiyacı', value: String(needed), icon: 'ti ti-shopping-cart', href: ctx.url('replenishment.index') })
     const href = ctx.url('reorder-rules.index')
     const count = (await ctx.queries.ask(ListReorderRules, {})).length
     tiles.push({ title: 'Yeniden sipariş kuralları', value: String(count), icon: 'ti ti-refresh', href })

@@ -1,0 +1,52 @@
+{{-- Stok yönetimi · Planlama · İkmal önerileri (yeniden sipariş kurallarının bugünkü durumu) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'İkmal önerileri', active: true }],
+    groups: [
+      ...(canRun && count ? [{ caption: 'İkmal', items: [{ text: 'Önerileri gönder', icon: 'ti ti-send', variant: 'primary', type: 'submit', form: 'run-form' }] }] : []),
+      { caption: 'Göster', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'İkmal önerileri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Planlama' }, { label: 'İkmal önerileri' }], meta: [{ text: count + ' ürün en az miktarın altında' }] })
+  @include('stock::partials/_messages')
+  @if(rows.length)
+    <p class="ax-field__hint">Öngörülen stok = eldeki + gelecek − ayrılan. En az miktarın altına inen ürün en çok miktara tamamlanır. Kurallar her sabah kendiliğinden çalışır; buradan hemen gönderebilirsiniz.</p>
+    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false">
+      {{ csrfField() }}
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col"></th>
+          <th scope="col">Ürün</th>
+          <th scope="col">Depo</th>
+          <th scope="col">Karşılama</th>
+          <th scope="col" class="ax-num">Eldeki</th>
+          <th scope="col" class="ax-num">Gelecek</th>
+          <th scope="col" class="ax-num">Ayrılan</th>
+          <th scope="col" class="ax-num">Öngörülen</th>
+          <th scope="col" class="ax-num">En az / en çok</th>
+          <th scope="col" class="ax-num">Öneri</th>
+        @end
+        @each(r in rows)
+          <tr>
+            <td>
+              @if(r.needed && canRun)
+                <input type="checkbox" class="ax-native-choice" name="ruleIds[]" value="{{ r.ruleId }}" checked aria-label="{{ r.variantCode }} önerisini seç" />
+              @end
+            </td>
+            <td><a href="{{ r.href }}">{{ r.variantCode }}</a> · {{ r.variantName }}</td>
+            <td>{{ r.warehouseCode }}</td>
+            <td>{{ r.routeLabel }}</td>
+            <td class="ax-num">{{ r.onHand }}</td>
+            <td class="ax-num">{{ r.incoming }}</td>
+            <td class="ax-num">{{ r.outgoing }}</td>
+            <td class="ax-num">{{ r.projected }}</td>
+            <td class="ax-num">{{ r.minQty }} / {{ r.maxQty }}</td>
+            <td class="ax-num"><b>{{ r.needed ? r.suggested + ' ' + r.uomCode : '' }}</b></td>
+          </tr>
+        @end
+      @end
+    </form>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'İkmal ihtiyacı yok', description: 'En az miktarın altına inen ürün yok. Kural tanımlamak için Yeniden sipariş kuralları ekranını kullanın.' })
+  @end
+@end

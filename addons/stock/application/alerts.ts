@@ -50,6 +50,7 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
   const from = all.get(t.from_location_id)
   if (!from || !isStock(from)) return
   const low: string[] = []
+  let empty = 0
   for (const variantId of new Set(variantIds)) {
     let onHand = 0n
     let free = 0n
@@ -66,11 +67,15 @@ export async function lowStockCheck(deps: StockDeps, ctx: Ctx, t: TransferRow, v
     ctx.publish(LowStockV1, { variantId, warehouseId: t.warehouse_id, onHand: format(onHand, QTY), available: format(free, QTY), threshold: format(threshold, QTY) })
     const p = await deps.catalog.product(variantId)
     low.push(p ? p.code : variantId)
+    if (free <= 0n) empty++
   }
   if (low.length)
     await notify(deps, ctx, {
       kind: 'stock.low-stock',
-      title: low.length === 1 ? `${low[0]}: stok kritik seviyede` : `${low.length} üründe stok kritik seviyede`,
+      title:
+        low.length === 1
+          ? `${low[0]}: ${empty ? 'stokta kullanılabilir miktar kalmadı' : 'stok en az miktarın altına indi'}`
+          : `${low.length} üründe ${empty === low.length ? 'kullanılabilir stok kalmadı' : 'stok kritik seviyede'}`,
       body: `${t.number} sonrası: ${list(low)}.`,
       link: `/stock/transfers/${t.id}`,
       resource: { type: TRANSFER_RESOURCE, id: t.id },
