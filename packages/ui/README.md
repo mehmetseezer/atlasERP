@@ -77,6 +77,24 @@ kullanılanlara eklenir.
 Örnekler: `addons/base/resources/views/finance/{taxes,currencies,payment-terms}/form.edge`,
 tasarım önizlemesi `addons/example/resources/views/demo/order.edge`.
 
+## Kendiliğinden gelen davranışlar
+
+Aşağıdakiler ortak bileşenlerden gelir; modül görünümünde kod gerekmez.
+
+- **Liste:** Sütun başlıkları kaydırınca işlem bölmesinin altında sabit kalır; tablo sığmazsa yatay kayar ve ilk sütun
+  sabitlenir (`grid_layout.js`). Sıralama para, sayı ve tarihi değerine göre yapar, boş hücre sonda kalır
+  (`cell_value.js`); sayı sütununun başlığına `ax-num` yazılır. "Sütunlar" menüsü sütun gizler ve satır yüksekliğini
+  değiştirir, seçim tarayıcıda saklanır; satıra tıklamak ilk iki hücredeki bağlantıyı açar (`grid_options.js`).
+- **Kayıt formu:** Kaydet simgesi olan sayfada kaydedilmemiş değişiklik işaretlenir ve sayfadan ayrılmadan ya da başka bir
+  form gönderilmeden sorulur. Hatalı ya da boş zorunlu alan kapalı bölümdeyse bölüm açılır, odak alana gider
+  (`form_guard.js`). İstemeyen form `data-no-guard` taşır.
+- **Bildirim:** `?saved=1`, `deleted`, `voided`, `ran` ile dönen sayfadaki tek satırlık başarı şeridi köşe bildirimine
+  taşınır ve parametre adresten silinir (`notices.js`). İçinde bağlantı olan şerit yerinde kalır.
+- **Sekme adı:** Kayıt sayfasında tarayıcı sekmesi, çalışma sekmesi ve son kullanılanlar numara ve adı gösterir
+  (`page_heading.js`).
+- **Kısayollar:** Ctrl+S, Alt+N, `/`; liste `?` ile açılır (`shortcuts.js`, `partials/shortcuts_dialog`).
+- **Gösterge kartı:** Değeri sıfır olan `stat_card` sönük çizilir ve uyarı rengi almaz.
+
 ## Fluent 2 eşlemesi
 
 Bileşenlerin durum davranışı (üzerine gelme, basılı, seçili, odak, pasif) [fluent-css](https://github.com/aipx-proto/fluent-css)

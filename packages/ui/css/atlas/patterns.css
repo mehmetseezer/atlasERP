@@ -589,6 +589,7 @@ html.dark .ax-chip__remove:hover {
 }
 .ax-ws__main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -945,4 +946,252 @@ html.dark .ax-chip__remove:hover {
     border-right: 0;
     border-bottom: 1px solid var(--ax-border);
   }
+}
+
+/* ── Liste seçenekleri (Sütunlar menüsü) ───────────────── */
+.ax-gridopts__count {
+  color: var(--ax-brand-fg);
+  font-weight: 600;
+}
+.ax-gridopts .ax-menu {
+  min-width: 220px;
+}
+.ax-gridopts__list {
+  max-height: 280px;
+  overflow-y: auto;
+}
+.ax-gridopts__item {
+  display: flex;
+  padding: 5px 10px;
+  border-radius: var(--ax-r-md);
+}
+.ax-gridopts__item:hover {
+  background: var(--ax-hover);
+}
+
+/* ── Tablo: sabit başlık, satırdan kayda geçiş ─────────── */
+.ax-grid {
+  /* `hidden` kaydırma kabı kurar ve başlığın sayfaya göre sabitlenmesini engeller. */
+  overflow: clip;
+}
+.ax-grid__scroll:not(.is-wide) {
+  overflow: visible;
+}
+.ax-content > .ax-grid .ax-grid__scroll:not(.is-wide) thead th,
+.ax-content > .ax-workarea > .ax-workarea__main > .ax-grid .ax-grid__scroll:not(.is-wide) thead th {
+  position: sticky;
+  /* İşlem bölmesi içeriğin üst dolgusuna 8px taşar. */
+  top: calc(var(--ax-apane-h, 0px) - 8px);
+  z-index: 5;
+}
+.ax-grid__scroll.is-wide :is(th, td):first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-shadow: 1px 0 0 var(--ax-border);
+}
+.ax-grid__scroll.is-wide td:first-child {
+  background: var(--ax-surface);
+}
+.ax-grid__table [hidden] {
+  display: none;
+}
+.ax-grid__table tr[data-row-link] {
+  cursor: pointer;
+}
+
+/* ── Kayıt formu: kaydedilmemiş değişiklik ─────────────── */
+.ax-apane__unsaved:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ax-warning-bg);
+  font: var(--ax-caption1-strong);
+  color: var(--ax-warning);
+  white-space: nowrap;
+}
+.ax-apane__unsaved:not(:empty)::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Gönderilen düğmenin simgesi dönen halkaya dönüşür. */
+.ax-btn[aria-busy='true'] > .ti {
+  border: 2px solid currentColor;
+  border-right-color: transparent !important;
+  border-radius: 50%;
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+  animation: ax-spin 0.8s linear infinite;
+}
+
+/* ── Klavye kısayolları ────────────────────────────────── */
+.ax-keys {
+  margin: 0;
+}
+.ax-keys > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ax-border);
+}
+.ax-keys > div:last-child {
+  border-bottom: 0;
+}
+.ax-keys dd {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+}
+.ax-keys kbd {
+  min-width: 24px;
+  padding: 3px 7px;
+  border: 1px solid var(--ax-border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface-2);
+  font: var(--ax-caption1-strong);
+  color: var(--ax-fg-2);
+  text-align: center;
+}
+
+/* ── Boş durum: listede kart, çalışma alanında tek satır ── */
+.ax-content > .ax-empty,
+.ax-workarea__main > .ax-empty {
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+}
+.ax-ws .ax-empty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 14px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-lg);
+  box-shadow: var(--ax-card-shadow);
+  text-align: left;
+}
+.ax-ws .ax-empty__mark {
+  grid-row: 1 / span 2;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  font-size: 18px;
+}
+.ax-ws .ax-empty__logo {
+  display: none;
+}
+.ax-ws .ax-empty__title {
+  grid-column: 2;
+  margin: 0;
+  font: var(--ax-body1-strong);
+}
+.ax-ws .ax-empty__text {
+  grid-column: 2;
+  max-width: none;
+  margin: 0;
+  font: var(--ax-caption1);
+}
+.ax-ws .ax-empty > .ax-btn {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+/* ── Hata sayfası ──────────────────────────────────────── */
+.ax-error {
+  width: min(440px, 100%);
+  padding: 32px;
+  background: var(--ax-surface);
+  border-radius: var(--ax-r-xl);
+  box-shadow: var(--ax-shadow16);
+  text-align: center;
+}
+.ax-error__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: var(--ax-brand-bg-subtle);
+  font-size: 32px;
+  color: var(--ax-brand-fg);
+}
+.ax-error__icon--danger {
+  background: var(--ax-danger-bg);
+  color: var(--ax-danger);
+}
+.ax-error__icon--warning {
+  background: var(--ax-warning-bg);
+  color: var(--ax-warning);
+}
+.ax-error__code {
+  font: var(--ax-caption1-strong);
+  color: var(--ax-fg-3);
+}
+.ax-error h1 {
+  margin: 4px 0 8px;
+  font: var(--ax-title3);
+}
+.ax-error__text {
+  margin: 0;
+  color: var(--ax-fg-2);
+}
+.ax-error__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 0;
+}
+.ax-error__trace {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ax-border);
+  font: var(--ax-caption1);
+  color: var(--ax-fg-3);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .ax-ws {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  /* Gruplar daralıp üst üste binmesin; satır yana kaydırılır. */
+  .ax-apane__group {
+    flex: none;
+  }
+  .ax-gridopts {
+    display: none;
+  }
+  .ax-grid__table td {
+    white-space: nowrap;
+  }
+  .ax-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  .ax-grid__table th {
+    position: static !important;
+  }
+}
+
+/* Sunucu iletileri küçük harfle başlar ("zorunlu"); alanın altında cümle gibi okunur. */
+.ax-field__error span {
+  display: inline-block;
+}
+.ax-field__error span::first-letter {
+  text-transform: uppercase;
 }

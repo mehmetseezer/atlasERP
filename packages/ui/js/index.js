@@ -6,7 +6,7 @@
  * its own file; this module only decides the registration order, which mirrors
  * the legacy resources/js/app.js exactly.
  */
-import '@hotwired/turbo'
+import * as Turbo from '@hotwired/turbo'
 import Alpine from 'alpinejs'
 import focus from '@alpinejs/focus'
 import Sortable from 'sortablejs'
@@ -23,6 +23,7 @@ import { registerUiStore } from './stores/ui.js'
 import { registerToastStore } from './stores/toasts.js'
 import { registerLoadingStore } from './stores/loading.js'
 import { registerDataGrid } from './components/data_grid.js'
+import { registerGridOptions } from './components/grid_options.js'
 import { registerLookup } from './components/lookup.js'
 import { registerDatePicker } from './components/date_picker.js'
 import { registerKanbanBoard } from './components/kanban_board.js'
@@ -35,10 +36,15 @@ import { registerPosTerminal } from './components/pos_terminal.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
 import { installBulkSelect } from './modules/bulk_select.js'
+import { installFormGuard } from './modules/form_guard.js'
+import { installGridLayout } from './modules/grid_layout.js'
+import { installNotices } from './modules/notices.js'
+import { installShortcuts } from './modules/shortcuts.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
 window.Alpine = Alpine
+Turbo.setProgressBarDelay(150)
 Alpine.plugin(focus)
 window.Sortable = Sortable
 
@@ -48,6 +54,9 @@ installCsvExport()
 installKanbanDnd()
 installScheduleDnd()
 installShareLink()
+
+// Onay penceresinden önce kurulur: kaydedilmemiş değişiklik sorusu, formun kendi onayından önce gelir.
+installFormGuard(Alpine)
 
 // Legacy modules
 initFluentConfirmDialog()
@@ -60,6 +69,7 @@ initRealtime(Alpine)
 
 // Alpine components (x-data="…")
 registerDataGrid(Alpine)
+registerGridOptions(Alpine)
 registerLookup(Alpine)
 registerDatePicker(Alpine)
 registerKanbanBoard(Alpine)
@@ -78,5 +88,8 @@ installSubmitGuard(Alpine)
 installPageScripts()
 installShowWhen()
 installBulkSelect()
+installGridLayout()
+installNotices(Alpine)
+installShortcuts()
 
 Alpine.start()

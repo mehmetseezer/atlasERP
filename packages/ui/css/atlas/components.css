@@ -857,21 +857,61 @@ form:has(> .ax-section:last-child) + .ax-section {
   text-decoration: none;
   overflow: hidden;
 }
+a.ax-kpi,
+.ax-kpi--link {
+  transition: box-shadow var(--ax-dur-fast) var(--ax-ease);
+}
 a.ax-kpi:hover,
 .ax-kpi--link:hover {
-  box-shadow: var(--ax-shadow8);
+  box-shadow: var(--ax-shadow8), inset 0 0 0 1px var(--ax-brand-stroke-subtle);
 }
 .ax-kpi__title {
-  padding-right: 28px;
+  padding-right: 36px;
   font: var(--ax-body1);
   color: var(--ax-fg-2);
 }
+/* Simge zemini kutucuğun durum rengini taşır; durum yoksa marka rengindedir. */
+.ax-kpi {
+  --_tone: var(--ax-brand-fg);
+  --_tone-bg: var(--ax-brand-bg-subtle);
+}
+.ax-kpi--success {
+  --_tone: var(--ax-success);
+  --_tone-bg: var(--ax-success-bg);
+}
+.ax-kpi--danger {
+  --_tone: var(--ax-danger);
+  --_tone-bg: var(--ax-danger-bg);
+}
+.ax-kpi--warning,
+.ax-kpi--alert {
+  --_tone: var(--ax-warning);
+  --_tone-bg: var(--ax-warning-bg);
+}
+.ax-kpi--zero {
+  --_tone: var(--ax-fg-3);
+  --_tone-bg: var(--ax-subtle);
+}
+.ax-kpi--highlight {
+  --_tone: currentColor;
+  --_tone-bg: rgba(255, 255, 255, 0.16);
+}
+.ax-kpi__title::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ax-r-lg);
+  background: var(--_tone-bg);
+}
 .ax-kpi__icon {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 16px;
+  right: 16px;
   font-size: 18px;
-  color: var(--ax-fg-3);
+  color: var(--_tone);
 }
 .ax-kpi__value {
   margin-top: auto;
@@ -909,6 +949,12 @@ a.ax-kpi:hover,
 .ax-kpi--highlight .ax-kpi__foot {
   color: inherit;
   opacity: 0.85;
+}
+.ax-kpi--zero .ax-kpi__value {
+  color: var(--ax-fg-3);
+}
+.ax-kpi--zero::before {
+  content: none !important;
 }
 .ax-kpi--alert::before {
   content: '';

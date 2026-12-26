@@ -5,6 +5,8 @@
  * (like Excel sheets / Dynamics 365 Session Tabs) powered by Turbo Drive.
  */
 
+import { pageHeading } from '../lib/page_heading.js'
+
 const STORAGE_KEY_PREFIX = 'atlas_workspace_tabs'
 const MAX_TABS = 8
 
@@ -67,15 +69,8 @@ function resolveIconForRoute(route) {
  * actual page_header <h1> title instead of the generic module title ("Ürünler").
  */
 function resolveCurrentPageTitle(route) {
-  const h1 = document.querySelector('#main-content h1')
-  const headingText = h1
-    ? String(h1.textContent || '')
-        .replace(/\s+/g, ' ')
-        .trim()
-    : ''
-  if (headingText && headingText.length >= 2) {
-    return headingText
-  }
+  const heading = pageHeading()
+  if (heading.length >= 2) return heading
   return cleanPageTitle(document.title, route)
 }
 

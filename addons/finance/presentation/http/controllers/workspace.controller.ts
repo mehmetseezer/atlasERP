@@ -82,12 +82,14 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       value: text(receivable),
       icon: 'ti ti-alert-triangle',
       href: ctx.url('aging.index'),
+      alert: receivable > 0n,
     })
     tiles.push({
       title: 'Vadesi geçen borç (TRY)',
       value: text(payable),
       icon: 'ti ti-calendar-due',
       href: `${ctx.url('aging.index')}?side=payable`,
+      alert: payable > 0n,
     })
     links.push({ label: 'Cari hesaplar', href: ctx.url('partners.index') })
     links.push({ label: 'Yaşlandırma', href: ctx.url('aging.index') })

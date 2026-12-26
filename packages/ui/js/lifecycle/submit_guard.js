@@ -8,6 +8,7 @@ function restore(btn) {
   if (!btn || !('originalOpacity' in btn.dataset)) return
   btn.style.opacity = btn.dataset.originalOpacity || ''
   btn.style.pointerEvents = ''
+  btn.removeAttribute('aria-busy')
   delete btn.dataset.originalOpacity
 }
 
@@ -37,6 +38,7 @@ export function installSubmitGuard(Alpine) {
 
     submitBtn.dataset.originalOpacity = submitBtn.style.opacity || ''
     submitBtn.style.opacity = '0.7'
+    submitBtn.setAttribute('aria-busy', 'true')
     submitBtn.style.pointerEvents = 'none'
     // Turbo dışı gönderimler için güvenlik ağı
     setTimeout(() => {

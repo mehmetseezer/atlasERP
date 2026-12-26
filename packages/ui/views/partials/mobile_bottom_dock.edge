@@ -10,8 +10,6 @@
   <button type="button" class="ax-dock__item" x-on:click="$store.ui.isMobileOpen = true"><i class="ti ti-layout-sidebar" aria-hidden="true"></i><span>Menü</span></button>
   @if(createRoute)
     <a href="{{ createRoute }}" class="ax-dock__add" aria-label="Yeni kayıt"><i class="ti ti-plus" aria-hidden="true"></i></a>
-  @else
-    <span aria-hidden="true"></span>
   @end
   <button type="button" class="ax-dock__item" x-on:click="$store.ui.isMobileOpen = true"><i class="ti ti-star" aria-hidden="true"></i><span>Favoriler</span></button>
   <button type="button" class="ax-dock__item" x-on:click="$store.ui.toggleTheme()"><i class="ti" :class="$store.ui.isDark ? 'ti-sun' : 'ti-moon'" aria-hidden="true"></i><span>Tema</span></button>

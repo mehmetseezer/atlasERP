@@ -12,7 +12,9 @@
 @let(trendLabel = $props.get('trendLabel'))
 @let(href = $props.get('href'))
 @let(tone = { emerald: 'success', green: 'success', success: 'success', rose: 'danger', red: 'danger', danger: 'danger', amber: 'warning', yellow: 'warning', warning: 'warning', blue: 'info', info: 'info', indigo: 'info', purple: 'info' }[color] || '')
-@let(classes = ['ax-kpi', tone ? `ax-kpi--${tone}` : '', href ? 'ax-kpi--link' : '', $props.get('highlight') ? 'ax-kpi--highlight' : '', $props.get('alert') ? 'ax-kpi--alert' : '', $props.get('class') || ''].filter(Boolean).join(' '))
+{{-- Sıfır değerli kutucuk iş beklemediğini söyler: sönük çizilir, uyarı rengi almaz. --}}
+@let(isZero = /^-?0([.,]0+)?$/.test(String(value === undefined || value === null ? '' : value).trim()))
+@let(classes = ['ax-kpi', isZero ? 'ax-kpi--zero' : '', tone ? `ax-kpi--${tone}` : '', href ? 'ax-kpi--link' : '', $props.get('highlight') ? 'ax-kpi--highlight' : '', $props.get('alert') ? 'ax-kpi--alert' : '', $props.get('class') || ''].filter(Boolean).join(' '))
 @let(tag = href ? 'a' : 'div')
 
 <{{ tag }} class="{{ classes }}"

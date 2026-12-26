@@ -20,7 +20,9 @@
           <td>{{ r.cells[1] }}</td>
           <td>{{ r.cells[2] }}</td>
           <td class="ax-num">{{ r.cells[3] }}</td>
-          <td>{{ r.cells[4] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[4], variant: r.cells[4] === 'Etkin' ? 'success' : 'neutral' })
+          </td>
         </tr>
       @end
     @end

@@ -54,6 +54,10 @@
         @end
       </nav>
     @end
+    @if(save)
+      {{-- js/modules/form_guard.js doldurur --}}
+      <span class="ax-apane__unsaved" role="status" data-unsaved></span>
+    @end
     <div class="ax-apane__links">
       <button type="button" data-atlas-share title="Sayfanın bağlantısını kopyala" aria-label="Paylaş: sayfanın bağlantısını kopyala">
         <i class="ti ti-share" aria-hidden="true"></i>

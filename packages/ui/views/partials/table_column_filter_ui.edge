@@ -34,12 +34,12 @@
         <div class="ax-menu" style="box-shadow: none; padding: 0; min-width: 0">
           <button type="button" class="ax-menu__item" :aria-pressed="(sortCol === activeColumn.idx && sortDir === 'asc').toString()" x-on:click="setSort(activeColumn.idx, 'asc')">
             <i class="ti ti-sort-ascending" aria-hidden="true"></i>
-            <span class="ax-menu__text" x-text="activeColumn.isNumeric ? 'Küçükten büyüğe' : 'A → Z'"></span>
+            <span class="ax-menu__text" x-text="sortLabel('asc')"></span>
             <i class="ti ti-check" x-show="sortCol === activeColumn.idx && sortDir === 'asc'" aria-hidden="true"></i>
           </button>
           <button type="button" class="ax-menu__item" :aria-pressed="(sortCol === activeColumn.idx && sortDir === 'desc').toString()" x-on:click="setSort(activeColumn.idx, 'desc')">
             <i class="ti ti-sort-descending" aria-hidden="true"></i>
-            <span class="ax-menu__text" x-text="activeColumn.isNumeric ? 'Büyükten küçüğe' : 'Z → A'"></span>
+            <span class="ax-menu__text" x-text="sortLabel('desc')"></span>
             <i class="ti ti-check" x-show="sortCol === activeColumn.idx && sortDir === 'desc'" aria-hidden="true"></i>
           </button>
           <div class="ax-menu__divider"></div>
