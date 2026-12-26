@@ -1,4 +1,4 @@
-# ADR-0034: Builder'da kayıt tasarımı ve birlikte benzersiz alanlar
+# ADR-0037: Builder'da kayıt tasarımı ve birlikte benzersiz alanlar
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-26

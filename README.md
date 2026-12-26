@@ -121,7 +121,7 @@ adımlarında görünmez. Adımlarda yalnızca kaydın geçmesi zorunlu durumlar
 | Kayıt | `"menu": "Kurulum"` | Kaydın ekranları menüde bu adlı grupta durur; verilmezse "Kayıtlar" |
 
 **Kayıt tasarımı.** Tanım dosyasında ve arayüzde ("Ekran ve kurallar" bölümü, alanın "Ek ayarlar" düğmesi). Verilmeyen
-anahtar üretilen dosyaları değiştirmez (ADR-0034).
+anahtar üretilen dosyaları değiştirmez (ADR-0037).
 
 | Yer | Anahtar | Etkisi |
 | --- | --- | --- |

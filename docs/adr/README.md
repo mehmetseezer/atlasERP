@@ -37,6 +37,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0031](0031-filo-surucusu-ve-km-zinciri.md) | Filo sürücüsü, km zinciri ve fatura | Öneri |
 | [0032](0032-bordro-muhasebe-fisi.md) | Bordro muhasebe fişi | Öneri |
 | [0033](0033-perakende-satis-ve-yazar-kasa.md) | Perakende satış, yazar kasa ve çevrim dışı satış | Öneri |
-| [0034](0034-builder-kayit-tasarimi.md) | Builder'da kayıt tasarımı ve birlikte benzersiz alanlar | Öneri |
+| [0037](0037-builder-kayit-tasarimi.md) | Builder'da kayıt tasarımı ve birlikte benzersiz alanlar | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.
