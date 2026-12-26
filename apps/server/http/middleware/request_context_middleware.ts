@@ -13,6 +13,9 @@ export const isApiRequest = (ctx: HttpContext): boolean => ctx.request.url().sta
 
 /** Oturumda seçili şirketi tutan anahtar. */
 export const SESSION_COMPANY_KEY = 'atlas.companyId'
+/** Kullanıcı parolasını değiştirmeden ilerleyemez (ADR-0057); girişte yazılır, değişince silinir. */
+export const SESSION_MUST_CHANGE_KEY = 'atlas.mustChangePassword'
+const MUST_CHANGE_PATHS = new Set(['/account/password', '/logout', '/health'])
 
 export interface AtlasRequestState {
   readonly correlationId: string
@@ -63,6 +66,11 @@ export default class RequestContextMiddleware {
         { correlationId, client, ...(principal ? { principal } : {}), ...(companyId ? { companyId } : {}) },
         () => next()
       )
+    }
+
+    if (principal && ctx.session.get(SESSION_MUST_CHANGE_KEY) === true && !MUST_CHANGE_PATHS.has(ctx.request.url())) {
+      if (ctx.request.url().startsWith('/__transmit/')) return ctx.response.status(403).send('')
+      return ctx.response.redirect().status(303).toPath('/account/password')
     }
 
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)

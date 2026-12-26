@@ -45,6 +45,7 @@
           <form method="POST" action="{{ links.password }}" data-turbo="false" style="display: grid; gap: 12px; max-width: 420px">
             {{ csrfField() }}
             @!component('ui::components/input', { name: 'password', type: 'password', label: 'Yeni parola', autocomplete: 'new-password', required: true, error: passwordFailure && passwordFailure.fields.password, hint: 'En az 12 karakter; yaygın parolalar kabul edilmez.' })
+            @!component('ui::components/checkbox', { name: 'mustChange', value: 'on', checked: true, label: 'İlk girişte parolasını değiştirsin' })
             <div>
               @!component('ui::components/button', { text: 'Parolayı değiştir', type: 'submit', variant: 'secondary', icon: 'ti ti-key' })
             </div>

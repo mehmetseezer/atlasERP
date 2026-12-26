@@ -10,7 +10,8 @@ export const appConfigSchema = defineConfig({
     default: 'info',
   },
   dbFile: { type: 'string', env: 'ATLAS_DB_FILE', default: 'var/atlas.db' },
-  dbReaders: { type: 'number', env: 'ATLAS_DB_READERS', default: 2, min: 1, max: 32 },
+  /** Aynı anda çalışan okuma sorgusu sayısı; web ve worker süreçlerinde her biri ayrı iş parçacığıdır (ADR-0056). */
+  dbReaders: { type: 'number', env: 'ATLAS_DB_READERS', default: 4, min: 1, max: 32 },
   dbBusyTimeoutMs: { type: 'number', env: 'ATLAS_DB_BUSY_TIMEOUT_MS', default: 5000, min: 0 },
   /** Yazma kilidini bekleme üst sınırı; aşılırsa istek 503 alır (0 = sınırsız). */
   dbWriteLockTimeoutMs: { type: 'number', env: 'ATLAS_DB_WRITE_LOCK_TIMEOUT_MS', default: 10000, min: 0 },
@@ -63,9 +64,8 @@ export const appConfigSchema = defineConfig({
    */
   moduleBuilder: { type: 'boolean', env: 'ATLAS_MODULE_BUILDER', default: false },
   /**
-   * PDF 3.2/6.5: Faz A'da HTTP ve worker aynı süreçte çalışabilir. Açıksa
-   * http profili outbox dispatcher'ı da başlatır; ayrı worker süreci
-   * kullanılıyorsa kapatın (tek dispatcher önerilir).
+   * PDF 3.2/6.5: açıksa http profili olay, iş ve zamanlama işçilerini de çalıştırır (geliştirme, PM2).
+   * Tanımlı değilse `npm start` bunları ayrı bir worker sürecinde açar (ADR-0056). `false`: worker'ı siz çalıştırırsınız.
    */
   embeddedWorker: { type: 'boolean', env: 'ATLAS_EMBEDDED_WORKER', default: true },
   /** PDF 6.5: polling aralığı ≈250–1000 ms. */

@@ -20,6 +20,9 @@
       @!component('ui::components/logo', { size: 40 })
       <h1 style="font: var(--ax-title3); margin: 12px 0 4px">Atlas ERP</h1>
       <p class="ax-muted" style="margin: 0 0 16px">Devam etmek için oturum açın.</p>
+      @if(typeof passwordReset !== 'undefined' && passwordReset)
+        @!component('ui::components/alert', { variant: 'success', message: 'Parolanız değişti. Yeni parolanızla oturum açın.', layout: 'singleline' })
+      @end
       @if(typeof loginError !== 'undefined' && loginError)
         @!component('ui::components/alert', { variant: 'danger', message: loginError, layout: 'singleline' })
       @end
@@ -29,6 +32,9 @@
         @!component('ui::components/input', { name: 'password', type: 'password', label: 'Parola', autocomplete: 'current-password', required: true, icon: 'ti ti-lock' })
         @!component('ui::components/button', { text: 'Oturum aç', type: 'submit', variant: 'primary', icon: 'ti ti-login', attributes: { style: 'width: 100%; justify-content: center' } })
       </form>
+      <p style="margin: 12px 0 0">
+        @!component('ui::components/button', { href: '/password/forgot', text: 'Parolamı unuttum', variant: 'transparent', size: 'sm' })
+      </p>
       @if(devLogin)
         <form method="POST" action="/_dev/login" data-turbo="false" style="margin-top: 12px">
           {{ csrfField() }}

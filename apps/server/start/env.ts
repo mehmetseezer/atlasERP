@@ -16,6 +16,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
 
+  /**
+   * Önündeki reverse proxy'nin adresi: virgülle ayrılmış IP/CIDR ya da loopback, linklocal, uniquelocal.
+   * Boşsa kullanıcı adresi bağlantının adresidir ve X-Forwarded-* okunmaz.
+   */
+  TRUST_PROXY: Env.schema.string.optional(),
+
   /** PDF 8.5: boşta ve mutlak oturum zaman aşımı (dakika). */
   SESSION_IDLE_MINUTES: Env.schema.number.optional(),
   SESSION_ABSOLUTE_MINUTES: Env.schema.number.optional(),

@@ -5,7 +5,6 @@
     tabs: [{ label: 'Yeni kullanıcı', active: true }],
     groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'user-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
   })
-  <div style="height: 14px"></div>
   @!component('ui::components/page_header', { title: 'Yeni kullanıcı', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kullanıcılar', url: links.index }, { label: 'Yeni' }] })
   @include('base::partials/_messages')
   <form id="user-form" method="POST" action="{{ links.store }}" data-turbo="false">
