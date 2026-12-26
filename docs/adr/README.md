@@ -38,6 +38,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0032](0032-bordro-muhasebe-fisi.md) | Bordro muhasebe fişi | Öneri |
 | [0033](0033-perakende-satis-ve-yazar-kasa.md) | Perakende satış, yazar kasa ve çevrim dışı satış | Öneri |
 | [0034](0034-stok-sabit-kiymet-ve-cikis-fisleri.md) | Stok, sabit kıymet ve çıkış hesabı muhasebe fişleri | Öneri |
+| [0035](0035-ana-sayfa-bilesenleri.md) | Ana sayfa bileşenleri ve kişisel düzen | Öneri |
 | [0036](0036-kullanici-bazli-yetki-ve-modul-acma.md) | Kullanıcı bazlı yetki, yetki dağıtma ve modül açıp kapatma | Öneri |
 | [0037](0037-builder-kayit-tasarimi.md) | Builder'da kayıt tasarımı ve birlikte benzersiz alanlar | Öneri |
 

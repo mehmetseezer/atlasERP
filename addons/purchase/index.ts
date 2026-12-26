@@ -10,6 +10,7 @@ import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerSubscribers } from './infrastructure/messaging/subscribers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { ORDER_RESOURCE, ORDER_SEQUENCE, type PurchaseDeps } from './application/deps.ts'
 import { supplierPriceCommandHandlers, supplierPriceQueryHandlers } from './application/supplier-prices.ts'
@@ -121,6 +122,7 @@ export default defineModule({
     for (const handler of queryHandlers) ctx.queries.register(handler as never)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queries = ctx.queries

@@ -3,6 +3,7 @@ import { defineModule, type QueryBus } from '@atlas/sdk'
 import { helpdeskTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, updateSettings } from './application/settings.ts'
 import { teamCommandHandlers, teamQueryHandlers } from './application/team.ts'
@@ -111,6 +112,7 @@ export default defineModule({
     for (const schedule of schedules(crons)) ctx.jobs.schedule(schedule)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

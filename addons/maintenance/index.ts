@@ -3,6 +3,7 @@ import { defineModule } from '@atlas/sdk'
 import { maintenanceTables } from './infrastructure/tables.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { getSettings, hasVerifyStep, updateSettings } from './application/settings.ts'
 import { equipmentTypeCommandHandlers, equipmentTypeQueryHandlers } from './application/equipment-type.ts'
@@ -160,6 +161,7 @@ export default defineModule({
     ctx.jobs.schedule(planJob.schedule(process.env.ATLAS_MAINTENANCE_PLAN_CRON || '30 5 * * *'))
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     buses = { queries: ctx.queries, commands: ctx.commands, ready: (id) => ctx.isModuleAvailable(id) }

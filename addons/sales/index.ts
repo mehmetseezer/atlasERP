@@ -11,6 +11,7 @@ import { stockOrders } from './infrastructure/adapters/stock.ts'
 import { registerInvoiceChecks, salesFinance } from './infrastructure/adapters/finance.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { ORDER_SEQUENCE, QUOTATION_SEQUENCE, type SalesDeps } from './application/deps.ts'
 import { quotationCommandHandlers, quotationQueryHandlers } from './application/quotations.ts'
@@ -88,6 +89,7 @@ export default defineModule({
     ctx.sequences.define(PROFORMA_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries
