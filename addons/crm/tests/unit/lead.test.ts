@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readLeadInput } from '../../application/lead.ts'
 import { LeadMachine } from '../../contracts/index.ts'
 
-const VALID = { title: 'Örnek konu', companyName: 'Örnek şirket', contactName: 'Örnek kişi', email: 'Örnek e-posta', phone: 'Örnek telefon', taxNumber: 'Örnek vergi no', taxOfficeId: 'kayit-1', sourceId: 'kayit-1', campaignId: 'kayit-1', ownerId: 'kayit-1', score: 3, consentMarketing: true, disqualifyReason: 'Örnek eleme nedeni', partnerId: 'kayit-1', opportunityId: 'kayit-1', stageId: 'kayit-1' }
+const VALID = { title: 'Örnek konu', companyName: 'Örnek şirket', contactName: 'Örnek kişi', email: 'Örnek e-posta', phone: 'Örnek telefon', industry: 'manufacturing', companySize: 'micro', message: 'Örnek talep', taxNumber: 'Örnek vergi no', taxOfficeId: 'kayit-1', sourceId: 'kayit-1', campaignId: 'kayit-1', ownerId: 'kayit-1', score: 3, consentMarketing: true, disqualifyReason: 'Örnek eleme nedeni', partnerId: 'kayit-1', opportunityId: 'kayit-1', stageId: 'kayit-1' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)
@@ -21,6 +21,10 @@ describe('crm · Aday girdisi', () => {
   it('zorunlu alanlar boşsa hata verir', () => {
     const { issues } = read({})
     expect(issues.map((i) => i.path)).toEqual(expect.arrayContaining(['title', 'companyName']))
+  })
+
+  it('seçim listesinde olmayan değeri reddeder', () => {
+    expect(read({ ...VALID, industry: 'listede-yok!' }).issues.map((i) => i.path)).toContain('industry')
   })
 
   it('durum makinesi: başlangıç ilk durum, geçişler bilinen durumlara gider', () => {

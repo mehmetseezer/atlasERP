@@ -3,6 +3,7 @@ import type { SequenceService } from './sequences.ts'
 import type { FileService } from './storage.ts'
 import type { ActivityService } from './activity.ts'
 import type { CorrespondenceService } from './correspondence.ts'
+import type { PublicLinkService } from './public-links.ts'
 import type { JobQueue, JobWorker, Scheduler } from './jobs.ts'
 import type { ExtensionRegistry } from './extensions.ts'
 import type { ParameterStore } from './parameters.ts'
@@ -19,6 +20,7 @@ export const ServicesTokens = {
   Files: new Token<FileService>('services.files'),
   Activity: new Token<ActivityService>('services.activity'),
   Correspondence: new Token<CorrespondenceService>('services.correspondence'),
+  PublicLinks: new Token<PublicLinkService>('services.public-links'),
   Jobs: new Token<JobQueue>('services.jobs'),
   JobWorker: new Token<JobWorker>('services.job-worker'),
   Scheduler: new Token<Scheduler>('services.scheduler'),

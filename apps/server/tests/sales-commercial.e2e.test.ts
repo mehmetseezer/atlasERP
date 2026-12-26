@@ -199,7 +199,7 @@ describe('Satış · ticari koşullar', () => {
     expect(sent.status).toBe('sent')
     expect(sent.number).not.toMatch(/^Taslak/)
     await harness.drainJobs()
-    const shown = (await http.get(`/sales/quotations/${draft.id}`)).text
+    const shown = (await http.get(`/records/sales.quotations.show/${draft.id}/messages`)).text
     const file = /href="([^"]*\/messages\/[^"]*\/files\/[^"]*)"/.exec(shown)?.[1]
     expect(shown).toContain(`${sent.number}.pdf`)
     const pdf = await http.get(file!)

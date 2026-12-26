@@ -6,6 +6,7 @@ import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetOpportunityLinked, ListOpportunityLinkChoices } from '../contracts/index.ts'
 import { visibleOpportunity, type OpportunityRow } from './opportunity.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 export interface LinkOption {
   readonly value: string
@@ -19,7 +20,7 @@ export interface OpportunityLinks {
 
 const READ = { permission: 'crm.opportunity.read' } as const
 
-export function opportunityLinkQueryHandlers(table: ScopedTable<OpportunityRow>, links: OpportunityLinks) {
+export function opportunityLinkQueryHandlers(teams: TeamDirectory, table: ScopedTable<OpportunityRow>, links: OpportunityLinks) {
   const choices: QueryHandlerRegistration<{ source: OpportunityLinkSource }, LinkOption[]> = {
     query: ListOpportunityLinkChoices,
     access: READ,
@@ -42,7 +43,7 @@ export function opportunityLinkQueryHandlers(table: ScopedTable<OpportunityRow>,
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
       return links.linked(row)
     },
   }

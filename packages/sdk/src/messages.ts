@@ -1,3 +1,4 @@
+import type { PublicLinkAccess } from './public-links.ts'
 import type { Principal } from '@atlas/kernel'
 import type { PublishFn } from './events.ts'
 import type { SequenceAccess } from './sequences.ts'
@@ -72,6 +73,8 @@ export interface HandlerContext {
   readonly documents: DocumentAccess
   /** Kayda bağlı e-posta (ADR-0024); gönderim yalnızca command'da. */
   readonly correspondence: CorrespondenceAccess
+  /** Kaydın dışarıya açık adresi (ADR-0042); yalnızca command'da. */
+  readonly publicLinks: PublicLinkAccess
   /** Modül ve şirket kapsamlı önbellek. */
   readonly cache: CacheAccess
   /** Özel alan değerleri (ADR-0010); yazma command transaction'ı içinde. */

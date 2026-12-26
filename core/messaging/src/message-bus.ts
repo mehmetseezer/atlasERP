@@ -14,6 +14,7 @@ import type { AuditEntryInput, Authorizer } from '@atlas/core-security'
 import type {
   CorrespondenceDraft,
   PrintDocument,
+  PublicLinkAccess,
   CommandBus,
   CommandDefinition,
   CommandHandlerRegistration,
@@ -82,6 +83,8 @@ export interface MessageBusOptions {
     readonly canSend: boolean
     write(resourceType: string, resourceId: string, input: unknown, attachments?: CorrespondenceDraft['attachments']): Promise<string>
   }
+  /** Dışarıya açık bağlantılar (core-services PublicLinkService) */
+  publicLinks?: PublicLinkAccess
   cache?: { accessFor(owner: string): CacheAccess }
   /** Özel alanlar (core-services CustomFieldService, ADR-0010). */
   customFields?: { access(): CustomFieldAccess }
@@ -224,6 +227,13 @@ export class MessageBus implements CommandBus, QueryBus {
     } finally {
       this.#durations.observe(performance.now() - start, { kind, name, outcome })
     }
+  }
+
+  #publicLinks(kind: 'command' | 'query', owner: string, type: string): PublicLinkAccess {
+    if (kind === 'query') throw new InfrastructureError('Query handler dışarıya açık bağlantı veremez.')
+    if (!type.startsWith(`${owner}.`)) throw new InfrastructureError(`"${owner}" modülü "${type}" kaydına bağlantı veremez.`)
+    if (!this.#options.publicLinks) throw new InfrastructureError('Dışarıya açık bağlantı servisi yapılandırılmamış.')
+    return this.#options.publicLinks
   }
 
   #register(
@@ -369,6 +379,10 @@ export class MessageBus implements CommandBus, QueryBus {
           if (!this.#options.correspondence) throw new InfrastructureError('Yazışma servisi yapılandırılmamış.')
           return this.#options.correspondence.write(type, id, draft, attachments)
         },
+      },
+      publicLinks: {
+        issue: async (type, id) => this.#publicLinks(kind, entry.owner, type).issue(type, id),
+        revoke: async (type, id) => this.#publicLinks(kind, entry.owner, type).revoke(type, id),
       },
       cache: this.#options.cache?.accessFor(entry.owner) ?? {
         get: () => undefined,

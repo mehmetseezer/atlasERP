@@ -33,6 +33,8 @@ import {
   type ActivityInput,
 } from '../contracts/index.ts'
 import { signalActivity } from './activity-signals.ts'
+import type { LeadScorer } from './lead-scorer.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 export type ActivityRow = {
   id: string
@@ -147,26 +149,27 @@ async function assertRefs(refs: ActivityRefs, input: ActivityInput, before?: Act
 const READ_ALL = 'crm.activity.read-all'
 
 /**
- * Kayıt kuralı "kendi kayıtları": crm.activity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ * Kayıt kuralı "kendi kayıtları": crm.activity.read-all izni olmayan kullanıcı yalnızca kendisinin,
+ * yönettiği satış ekibinin ve sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
-async function activityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<ActivityRow>>> {
+async function activityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<Array<TableFilter<ActivityRow>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
   const me = ctx.principal?.userId
-  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+  return [{ owner_id: null }, ...(me ? [{ owner_id: { in: [me, ...(await teams.ledBy(me))] } }] : [])]
 }
 /** Aynı kural, okunmuş kayıtta */
-export async function visibleActivity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<ActivityRow, 'owner_id'>) => boolean> {
-  const scope = await activityScope(ctx)
+export async function visibleActivity(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<(row: Pick<ActivityRow, 'owner_id'>) => boolean> {
+  const scope = await activityScope(ctx, teams)
   return (row) => matchesAny<ActivityRow>(scope, row)
 }
 
-/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
-async function assignOwner<T extends Pick<ActivityInput, 'ownerId'>>(ctx: HandlerContext, input: T, before?: ActivityRow): Promise<T> {
+/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine ya da yönettiği ekibe verir; boş bırakırsa yeni kayıt kendisinin olur. */
+async function assignOwner<T extends Pick<ActivityInput, 'ownerId'>>(ctx: HandlerContext, teams: TeamDirectory, input: T, before?: ActivityRow): Promise<T> {
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  if ((await teams.ledBy(me)).includes(input.ownerId)) return input
+  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
 }
 
 const statusLabel = (id: string) => ActivityMachine.states.find((st) => st.id === id)?.label ?? id
@@ -194,6 +197,8 @@ function assertFilled(row: ActivityRow, id: keyof typeof REQUIRED) {
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
+  teams: TeamDirectory,
+  scorer: LeadScorer,
   table: ScopedTable<ActivityRow>,
   command: CommandHandlerRegistration<{ id: string; version: number }, ActivityDto>['command'],
   id: (typeof ActivityMachine.transitions)[number]['id']
@@ -211,7 +216,7 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleActivity(ctx))(before)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError('Aktivite bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       assertFilled(before, id)
@@ -219,18 +224,19 @@ function transition(
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: ActivityRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id)
+      await scorer.refreshById(ctx, [after.lead_id])
       await signalActivity(ctx, id, toActivity(after), toActivity(before))
       return toActivity(after)
     },
   }
 }
 
-export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
+export function activityQueryHandlers(teams: TeamDirectory, table: ScopedTable<ActivityRow>) {
   const list: QueryHandlerRegistration<Record<string, never>, ActivityDto[]> = {
     query: ListActivities,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['subject', 'asc']] })).filter(await visibleActivity(ctx)).map(toActivity)
+      return (await table.find({}, { orderBy: [['subject', 'asc']] })).filter(await visibleActivity(ctx, teams)).map(toActivity)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<ActivityDto>> = {
@@ -240,7 +246,7 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await activityScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(ActivityMachine) } }] }, orderBy: [['subject', 'asc']] },
+        { anyOf: [await activityScope(ctx, teams)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(ActivityMachine) } }] }, orderBy: [['subject', 'asc']] },
         grid,
         { subject: 'subject', ownerId: 'owner_id', opportunityId: 'opportunity_id', leadId: 'lead_id' }
       )
@@ -258,14 +264,14 @@ export function activityQueryHandlers(table: ScopedTable<ActivityRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleActivity(ctx))(row)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError('Aktivite bulunamadı.')
       return toActivity(row)
     },
   }
   return [list, page, get]
 }
 
-export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: ActivityRefs) {
+export function activityCommandHandlers(teams: TeamDirectory, table: ScopedTable<ActivityRow>, refs: ActivityRefs, scorer: LeadScorer) {
   const create: CommandHandlerRegistration<ActivityInput, ActivityDto> = {
     command: CreateActivity,
     access: CREATE,
@@ -276,7 +282,7 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
       return value
     },
     async handle(given, ctx) {
-      const input = await assignOwner(ctx, given)
+      const input = await assignOwner(ctx, teams, given)
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
       const now = ctx.now().toISOString()
       const row: ActivityRow = {
@@ -309,15 +315,16 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleActivity(ctx))(before)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!before || !(await visibleActivity(ctx, teams))(before)) throw new NotFoundError('Aktivite bulunamadı.')
       assertEditable(before)
-      const input = await assignOwner(ctx, given, before)
+      const input = await assignOwner(ctx, teams, given, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
       const after: ActivityRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id)
+      await scorer.refreshById(ctx, [before.lead_id, after.lead_id])
       await signalActivity(ctx, 'update', toActivity(after), toActivity(before))
       return toActivity(after)
     },
@@ -334,7 +341,7 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleActivity(ctx))(row)) throw new NotFoundError('Aktivite bulunamadı.')
+      if (!row || !(await visibleActivity(ctx, teams))(row)) throw new NotFoundError('Aktivite bulunamadı.')
       assertEditable(row)
       try {
         await table.delete({ id: row.id })
@@ -345,9 +352,10 @@ export function activityCommandHandlers(table: ScopedTable<ActivityRow>, refs: A
         throw error
       }
       await ctx.customFields.remove(RESOURCE, row.id)
+      await scorer.refreshById(ctx, [row.lead_id])
       ctx.audit.resource(RESOURCE, row.id)
     },
   }
 
-  return [create, update, remove, transition(table, CompleteActivity, 'complete')]
+  return [create, update, remove, transition(teams, scorer, table, CompleteActivity, 'complete')]
 }

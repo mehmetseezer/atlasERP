@@ -49,7 +49,7 @@ import {
   type QuotationDto,
   type SalesOrderDto,
 } from '../../../contracts/index.ts'
-import { dmy, documentNo, trMoney, trPrice, trQty } from '../../../domain/format.ts'
+import { dmy, documentNo, trMoney, trPrice, trQty } from '../../../application/format.ts'
 import { marginText } from './reports.controller.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 

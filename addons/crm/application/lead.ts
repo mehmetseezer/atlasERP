@@ -32,10 +32,14 @@ import {
   LeadMachine,
   PageLeads,
   type LeadStatus,
+  type LeadIndustry,
+  type LeadCompanySize,
   type LeadDto,
   type LeadInput,
 } from '../contracts/index.ts'
 import { signalLead } from './lead-signals.ts'
+import type { LeadScorer } from './lead-scorer.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 export type LeadRow = {
   id: string
@@ -46,6 +50,9 @@ export type LeadRow = {
   contact_name: string
   email: string
   phone: string
+  industry: string | null
+  company_size: string | null
+  message: string
   tax_number: string
   tax_office_id: string | null
   source_id: string | null
@@ -86,6 +93,9 @@ export function toLead(r: LeadRow): LeadDto {
     contactName: r.contact_name,
     email: r.email,
     phone: r.phone,
+    industry: r.industry as LeadIndustry | null,
+    companySize: r.company_size as LeadCompanySize | null,
+    message: r.message,
     taxNumber: r.tax_number,
     taxOfficeId: r.tax_office_id,
     sourceId: r.source_id,
@@ -111,6 +121,9 @@ export function readLeadInput(r: InputReader): LeadInput {
   const contactName = r.text('contactName', { max: 200 }) ?? ''
   const email = r.text('email', { max: 200 }) ?? ''
   const phone = r.text('phone', { max: 200 }) ?? ''
+  const industry = r.text('industry', { pattern: /^(manufacturing|trade|food|construction|logistics|technology|health|tourism|public|services|other)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const companySize = r.text('companySize', { pattern: /^(micro|small|medium|large)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const message = r.text('message', { max: 2000 }) ?? ''
   const taxNumber = r.text('taxNumber', { max: 200 }) ?? ''
   const taxOfficeId = r.text('taxOfficeId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
   const sourceId = r.text('sourceId', { pattern: ID, patternMessage: 'listeden bir kayıt seçin' }) || undefined
@@ -128,6 +141,9 @@ export function readLeadInput(r: InputReader): LeadInput {
     contactName,
     email,
     phone,
+    ...(industry !== undefined ? { industry: industry as LeadIndustry } : {}),
+    ...(companySize !== undefined ? { companySize: companySize as LeadCompanySize } : {}),
+    message,
     taxNumber,
     ...(taxOfficeId !== undefined ? { taxOfficeId } : {}),
     ...(sourceId !== undefined ? { sourceId } : {}),
@@ -148,6 +164,9 @@ const columnsOf = (input: LeadInput) => ({
     contact_name: input.contactName ?? '',
     email: input.email ?? '',
     phone: input.phone ?? '',
+    industry: input.industry ?? null,
+    company_size: input.companySize ?? null,
+    message: input.message ?? '',
     tax_number: input.taxNumber ?? '',
     tax_office_id: input.taxOfficeId ?? null,
     source_id: input.sourceId ?? null,
@@ -207,31 +226,32 @@ async function assertRefs(refs: LeadRefs, input: LeadInput, before?: LeadRow, me
 const READ_ALL = 'crm.lead.read-all'
 
 /**
- * Kayıt kuralı "kendi kayıtları": crm.lead.read-all izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ * Kayıt kuralı "kendi kayıtları": crm.lead.read-all izni olmayan kullanıcı yalnızca kendisinin,
+ * yönettiği satış ekibinin ve sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
-async function leadScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<LeadRow>>> {
+async function leadScope(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<Array<TableFilter<LeadRow>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
   const me = ctx.principal?.userId
-  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+  return [{ owner_id: null }, ...(me ? [{ owner_id: { in: [me, ...(await teams.ledBy(me))] } }] : [])]
 }
 /** Aynı kural, okunmuş kayıtta */
-export async function visibleLead(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<LeadRow, 'owner_id'>) => boolean> {
-  const scope = await leadScope(ctx)
+export async function visibleLead(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<(row: Pick<LeadRow, 'owner_id'>) => boolean> {
+  const scope = await leadScope(ctx, teams)
   return (row) => matchesAny<LeadRow>(scope, row)
 }
 
-/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
-async function assignOwner<T extends Pick<LeadInput, 'ownerId'>>(ctx: HandlerContext, input: T, before?: LeadRow): Promise<T> {
+/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine ya da yönettiği ekibe verir; boş bırakırsa yeni kayıt kendisinin olur. */
+async function assignOwner<T extends Pick<LeadInput, 'ownerId'>>(ctx: HandlerContext, teams: TeamDirectory, input: T, before?: LeadRow): Promise<T> {
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  if ((await teams.ledBy(me)).includes(input.ownerId)) return input
+  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
 }
 
 /** Geçmişte görünen alan farkı */
 export const leadChanges = (before: LeadRow, after: LeadRow) =>
-  auditDiff({ ...toLead(before) }, { ...toLead(after) }, ['title', 'companyName', 'contactName', 'email', 'phone', 'taxNumber', 'taxOfficeId', 'sourceId', 'campaignId', 'ownerId', 'score', 'consentMarketing', 'disqualifyReason', 'partnerId', 'opportunityId', 'stageId', 'status'])
+  auditDiff({ ...toLead(before) }, { ...toLead(after) }, ['title', 'companyName', 'contactName', 'email', 'phone', 'industry', 'companySize', 'message', 'taxNumber', 'taxOfficeId', 'sourceId', 'campaignId', 'ownerId', 'score', 'consentMarketing', 'disqualifyReason', 'partnerId', 'opportunityId', 'stageId', 'status'])
 
 const statusLabel = (id: string) => LeadMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -303,6 +323,7 @@ export async function applyLeadStep(
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
+  teams: TeamDirectory,
   table: ScopedTable<LeadRow>,
   actions: LeadActions,
   command: CommandHandlerRegistration<{ id: string; version: number }, LeadDto>['command'],
@@ -321,7 +342,7 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleLead(ctx))(before)) throw new NotFoundError('Aday bulunamadı.')
+      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError('Aday bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       const after = await applyLeadStep({ table, actions }, ctx, before, id, { version: input.version })
@@ -331,12 +352,12 @@ function transition(
   }
 }
 
-export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
+export function leadQueryHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>) {
   const list: QueryHandlerRegistration<Record<string, never>, LeadDto[]> = {
     query: ListLeads,
     access: READ,
     async handle(_input, ctx) {
-      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleLead(ctx)).map(toLead)
+      return (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleLead(ctx, teams)).map(toLead)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<LeadDto>> = {
@@ -346,7 +367,7 @@ export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await leadScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(LeadMachine) } }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await leadScope(ctx, teams)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(LeadMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', title: 'title', companyName: 'company_name', contactName: 'contact_name', email: 'email', phone: 'phone' }
       )
@@ -364,14 +385,14 @@ export function leadQueryHandlers(table: ScopedTable<LeadRow>) {
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleLead(ctx))(row)) throw new NotFoundError('Aday bulunamadı.')
+      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError('Aday bulunamadı.')
       return toLead(row)
     },
   }
   return [list, page, get]
 }
 
-export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs, actions: LeadActions) {
+export function leadCommandHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>, refs: LeadRefs, actions: LeadActions, scorer: LeadScorer) {
   const create: CommandHandlerRegistration<LeadInput, LeadDto> = {
     command: CreateLead,
     access: CREATE,
@@ -382,10 +403,10 @@ export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs,
       return value
     },
     async handle(given, ctx) {
-      const input = await assignOwner(ctx, given)
+      const input = await assignOwner(ctx, teams, given)
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
       const now = ctx.now().toISOString()
-      const row: LeadRow = {
+      let row: LeadRow = {
         id: ctx.newId(),
         company_id: ctx.companyId!,
         number: await ctx.sequences.next(LeadSequence.code),
@@ -397,6 +418,7 @@ export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs,
       }
       await table.insert(row)
       if (input.custom) await ctx.customFields.set(RESOURCE, row.id, input.custom, { complete: true })
+      row = await scorer.refresh(ctx, row)
       ctx.audit.resource(RESOURCE, row.id)
       await signalLead(ctx, 'create', toLead(row))
       return toLead(row)
@@ -416,14 +438,14 @@ export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs,
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleLead(ctx))(before)) throw new NotFoundError('Aday bulunamadı.')
+      if (!before || !(await visibleLead(ctx, teams))(before)) throw new NotFoundError('Aday bulunamadı.')
       assertEditable(before)
-      const input = await assignOwner(ctx, given, before)
+      const input = await assignOwner(ctx, teams, given, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       if (input.custom) await ctx.customFields.set(RESOURCE, before.id, input.custom, { complete: true })
-      const after: LeadRow = { ...before, ...patch, version }
+      const after = await scorer.refresh(ctx, { ...before, ...patch, version })
       ctx.audit.resource(RESOURCE, after.id, leadChanges(before, after))
       await signalLead(ctx, 'update', toLead(after), toLead(before))
       return toLead(after)
@@ -441,7 +463,7 @@ export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs,
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleLead(ctx))(row)) throw new NotFoundError('Aday bulunamadı.')
+      if (!row || !(await visibleLead(ctx, teams))(row)) throw new NotFoundError('Aday bulunamadı.')
       assertDeletable(row)
       try {
         await table.delete({ id: row.id })
@@ -456,5 +478,5 @@ export function leadCommandHandlers(table: ScopedTable<LeadRow>, refs: LeadRefs,
     },
   }
 
-  return [create, update, remove, transition(table, actions, ContactLead, 'contact'), transition(table, actions, QualifyLead, 'qualify'), transition(table, actions, ConvertLead, 'convert'), transition(table, actions, DisqualifyLead, 'disqualify')]
+  return [create, update, remove, transition(teams, table, actions, ContactLead, 'contact'), transition(teams, table, actions, QualifyLead, 'qualify'), transition(teams, table, actions, ConvertLead, 'convert'), transition(teams, table, actions, DisqualifyLead, 'disqualify')]
 }

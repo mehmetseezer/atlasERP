@@ -22,7 +22,7 @@ import {
   type QuotationDetailDto,
   type SalesOrderDetailDto,
 } from '../contracts/index.ts'
-import { dmy, documentNo, trMoney, trPrice, trQty } from '../domain/format.ts'
+import { dmy, documentNo, trMoney, trPrice, trQty } from './format.ts'
 import { O_READ, ORDER_RESOURCE, QUOTATION_RESOURCE, type SalesDeps } from './deps.ts'
 import { orderDetail } from './orders.ts'
 import type { CustomerRef } from './ports/catalog.ts'

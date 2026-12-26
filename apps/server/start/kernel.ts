@@ -65,6 +65,7 @@ import { SDK_VERSION } from '@atlas/sdk'
 import {
   ActivityService,
   CorrespondenceService,
+  PublicLinkService,
   ExtensionRegistry,
   FileService,
   JobQueue,
@@ -424,6 +425,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         author: (userId) => container.resolve(SecurityTokens.IdentityBridge).user(userId),
         appUrl: config.appUrl,
       })
+      const publicLinks = new PublicLinkService({ tx, context })
+      container.register(ServicesTokens.PublicLinks, { useValue: publicLinks })
       container.register(ServicesTokens.Correspondence, { useValue: correspondence })
       container.register(ServicesTokens.Sequences, { useValue: sequences })
       const bus = new MessageBus({
@@ -439,6 +442,7 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         notifications,
         pdf: new PdfmakeRenderer(),
         correspondence,
+        publicLinks,
         cache,
         customFields,
         ids,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { agreementApplies, marginOf, pickAgreements, type AgreementLine, type AgreementRule } from '../../domain/commercial.ts'
-import { documentNo, trMoney, trPrice } from '../../domain/format.ts'
+import { documentNo, trMoney, trPrice } from '../../application/format.ts'
 
 const rule = (over: Partial<AgreementRule> = {}): AgreementRule => ({
   code: 'A',

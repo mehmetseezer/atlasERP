@@ -1,5 +1,5 @@
 import { sumDecimals, widgetDate, widgetMoney, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
-import { ActivityKindOptions, ListActivities, ListLeads, ListOpportunities, ListStages } from '../contracts/index.ts'
+import { ActivityKindOptions, GetLeadScoring, LeadMachine, ListActivities, ListLeads, ListOpportunities, ListStages } from '../contracts/index.ts'
 
 const OPEN = ['open', 'quoted']
 const open = async (ctx: WidgetContext) => (await ctx.queries.ask(ListOpportunities, {})).filter((o) => OPEN.includes(o.status))
@@ -63,6 +63,25 @@ export function registerWidgets(widgets: WidgetRegistry): void {
         }),
         empty: 'Açık fırsat yok.',
         href: ctx.url('opportunities.board'),
+      }
+    },
+  })
+  widgets.define({
+    id: 'hot-leads',
+    kind: 'list',
+    title: 'Sıcak adaylar',
+    description: 'Puanı sıcak aday eşiğine ulaşmış açık adaylar, en yüksek puandan başlayarak.',
+    icon: 'ti ti-flame',
+    permission: 'crm.lead.read',
+    async load(ctx) {
+      const [leads, { hotScore }] = await Promise.all([ctx.queries.ask(ListLeads, {}), ctx.queries.ask(GetLeadScoring, {})])
+      return {
+        items: leads
+          .filter((l) => (LeadMachine.editable as readonly string[]).includes(l.status) && (l.score ?? 0) >= hotScore)
+          .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+          .map((l) => ({ title: l.companyName, detail: l.title, href: ctx.url('leads.show', { id: l.id }), note: `${l.score} puan` })),
+        empty: 'Sıcak aday yok.',
+        href: ctx.url('leads.index'),
       }
     },
   })
