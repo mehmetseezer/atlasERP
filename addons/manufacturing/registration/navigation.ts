@@ -68,7 +68,10 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         label: 'Raporlar',
         icon: 'ti ti-chart-bar',
         route: 'workspace.index',
-        children: [item('work-orders-report-summary', 'İş emri raporu', 'chart-bar', 'work-orders.report-summary', 'work-order.report')],
+        children: [
+          item('work-orders-report-summary', 'İş emri raporu', 'chart-bar', 'work-orders.report-summary', 'work-order.report'),
+          item('oee', 'Ekipman etkinliği (OEE)', 'gauge', 'workcenters.oee', 'workcenter.report'),
+        ],
       },
       {
         id: 'manufacturing.setup',

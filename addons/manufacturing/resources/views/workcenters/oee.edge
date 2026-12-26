@@ -1,0 +1,73 @@
+{{-- Üretim · Ekipman etkinliği (OEE) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Ekipman etkinliği (OEE)', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Uygula', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      ...(canExport ? [{ caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Ekipman etkinliği (OEE)', breadcrumbs: [{ label: 'Üretim' }, { label: 'Raporlar' }, { label: 'Ekipman etkinliği (OEE)' }], meta: [{ text: rows.length + ' iş merkezi' }] })
+  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dönem' })
+          @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: values.from })
+          @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: values.to })
+        @end
+        @if(centers.length)
+          @component('ui::components/field_group', { title: 'Süzgeç' })
+            @!component('ui::components/select', { name: 'workcenterId', label: 'İş merkezi', value: values.workcenterId, options: [{ value: '', label: 'Tümü' }, ...centers], searchable: centers.length > 10 })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+  <div style="height: 12px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Kod</th>
+        <th scope="col">İş merkezi</th>
+        <th scope="col">OEE</th>
+        <th scope="col" class="ax-num" title="Arızasız süre / planlı süre">Kullanılabilirlik</th>
+        <th scope="col" class="ax-num" title="Standart süre / çalışılan süre">Performans</th>
+        <th scope="col" class="ax-num" title="Sağlam / toplam üretim">Kalite</th>
+        <th scope="col" class="ax-num" title="Çalışılan süre / planlı süre; OEE'ye girmez">Doluluk</th>
+        <th scope="col" class="ax-num">Planlı süre</th>
+        <th scope="col" class="ax-num">Arıza</th>
+        <th scope="col" class="ax-num">Bakım</th>
+        <th scope="col" class="ax-num">Standart süre</th>
+        <th scope="col" class="ax-num">Çalışılan</th>
+        <th scope="col" class="ax-num">Sağlam</th>
+        <th scope="col" class="ax-num">Fire</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td>
+            @if(r.href)
+              <a href="{{ r.href }}">{{ r.code }}</a>
+            @else
+              {{ r.code }}
+            @end
+          </td>
+          <td>{{ r.name }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.oee, variant: r.tone })
+          </td>
+          @each(c in r.numbers)
+            <td class="ax-num" style="white-space: nowrap">{{ c }}</td>
+          @end
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">
+      OEE = kullanılabilirlik × performans × kalite. Planlı süre, iş merkezinin günlük kapasitesi ve çalışma haftasından gelir; bakım duruşu düşülür. Performans ve kalite, dönemde biten operasyonlardan hesaplanır. Performans %100'ü aşıyorsa rotadaki standart süre yüksektir.
+      @if(!holidaysKnown)
+        Resmî tatiller okunamadığı için çalışma günü sayıldı.
+      @end
+    </p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-bar', title: 'Bu ölçütlerle iş merkezi yok', description: 'Dönemi genişletin ya da süzgeci kaldırıp "Uygula" düğmesine basın.' })
+  @end
+@end

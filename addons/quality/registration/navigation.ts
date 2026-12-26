@@ -106,6 +106,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         route: 'workspace.index',
         children: [
           {
+            id: 'quality.capability',
+            label: 'Süreç yeterliliği (Cpk)',
+            icon: 'ti ti-chart-histogram',
+            route: 'inspections.capability',
+            permission: 'quality.inspection.report',
+          },
+          {
             id: 'quality.suppliers',
             label: 'Tedarikçi kalitesi',
             icon: 'ti ti-chart-bar',
