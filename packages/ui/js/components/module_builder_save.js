@@ -13,28 +13,34 @@ const SAVING = {
   selected: 0,
   allowConflicts: false,
 
+  form(extra) {
+    return new URLSearchParams({
+      _csrf: getCsrfToken(),
+      kind: this.kind,
+      module: this.module,
+      mode: this.mode,
+      payload: JSON.stringify(this.payload()),
+      backfill: JSON.stringify(this.backfill?.() ?? {}),
+      ...extra,
+    })
+  },
   async send(action, extra = {}) {
     this.busy = true
     this.error = ''
     try {
-      const response = await fetch(`/_dev/builder/${action}`, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: new URLSearchParams({
-          _csrf: getCsrfToken(),
-          kind: this.kind,
-          module: this.module,
-          mode: this.mode,
-          payload: JSON.stringify(this.payload()),
-          backfill: JSON.stringify(this.backfill?.() ?? {}),
-          ...extra,
-        }),
-      })
+      const form = this.form(extra)
+      const response = await fetch(`/_dev/builder/${action}`, { method: 'POST', headers: { Accept: 'application/json' }, body: form }).catch(() => undefined)
+      if (!response) {
+        this.error = 'Sunucuya ulaşılamadı.'
+        return undefined
+      }
       const body = await response.json().catch(() => ({}))
       if (response.ok) return body
       this.error = body.error?.message || `İstek başarısız (${response.status}).`
-    } catch {
-      this.error = 'Sunucuya ulaşılamadı.'
+    } catch (error) {
+      // İstek gönderilmeden ekranda çıkan hata: sunucu sorunu gibi gösterilmez.
+      console.error(error)
+      this.error = `Tanım hazırlanamadı: ${error.message}`
     } finally {
       this.busy = false
     }
