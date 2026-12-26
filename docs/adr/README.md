@@ -44,5 +44,8 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0038](0038-mali-tablolar-ve-yil-sonu-kapanisi.md) | Bilanço, gelir tablosu ve yıl sonu kapanışı | Öneri |
 | [0039](0039-moduller-arasi-iade-odeme-ve-gider-baglari.md) | Modüller arası iade, ödeme ve gider bağları | Öneri |
 | [0040](0040-grafik-motoru.md) | Grafik motoru ve ortak grafik bileşeni | Öneri |
+| [0041](0041-belge-pdf-servisi.md) | Belge PDF'i ve ekli gönderim platform servisidir | Öneri |
+| [0043](0043-adimli-depo-akisi.md) | Adımlı depo akışı ve stok dönem kilidi | Öneri |
+| [0044](0044-gelen-e-belge-ve-e-irsaliye.md) | Gelen e-belge kutusu ve e-İrsaliye | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

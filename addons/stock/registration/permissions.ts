@@ -1,6 +1,6 @@
 import type { PermissionRegistry } from '@atlas/sdk'
 
-/** Modül Kitapçığı stock, "İzinler". Yeniden sipariş kuralı izni (stock.reorder.manage) v1.1 ile gelir. */
+/** Modül Kitapçığı stock, "İzinler". Yeniden sipariş kuralı kendi kayıt izinlerini taşır. */
 export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('stock.workspace.read', { label: 'Stok yönetimi çalışma alanını görüntüle' })
   permissions.define('stock.move.read', { label: 'Stok durumunu, hareketleri, depo ve lokasyonları görüntüle' })

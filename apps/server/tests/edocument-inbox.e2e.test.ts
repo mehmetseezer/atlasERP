@@ -176,9 +176,10 @@ describe('e-Belge · gelen kutusu ve e-İrsaliye', () => {
     const { document, warnings } = await act<{ document: Inbox; warnings: string[] }>('convert-inbox', docs.basic, {})
     expect(warnings).toEqual([])
     expect(document).toMatchObject({ status: 'converted', canConvert: false, target: { type: 'bill' } })
-    const bill = await ask<{ id: string; version: number; status: string; supplierInvoiceNo: string; partnerId: string; lines: unknown[] }>('finance.get-vendor-bill.v1', { id: document.target!.id })
+    const bill = await ask<{ id: string; version: number; status: string; supplierInvoiceNo: string; notes: string; partnerId: string; lines: unknown[] }>('finance.get-vendor-bill.v1', { id: document.target!.id })
     expect(bill).toMatchObject({ status: 'draft', supplierInvoiceNo: 'ORN2026000000001' })
     expect(bill.lines).toHaveLength(2)
+    expect(bill.notes).toContain('Sipariş no: ORN-SIP-1')
     expect(await ask('contacts.get-partner.v1', { id: bill.partnerId })).toMatchObject({ name: 'Örnek Tedarik Sanayi A.Ş.' })
     await expect(act('convert-inbox', docs.basic)).rejects.toThrow('zaten kayda dönüştürüldü')
 

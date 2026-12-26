@@ -46,7 +46,7 @@ function invoice(no: number, profile: InvoiceProfile, date: string): string {
     ],
     taxes: [vat('600.00', '120.00')],
     totals: { net: '600.00', discount: '50.00', total: '720.00', payable: '720.00' },
-  })
+  }).replace(/<cbc:LineCountNumeric>\d+<\/cbc:LineCountNumeric>/, `$&<cac:OrderReference><cbc:ID>ORN-SIP-${no}</cbc:ID><cbc:IssueDate>${date}</cbc:IssueDate></cac:OrderReference>`)
 }
 const despatch = (date: string) =>
   buildDespatchXml({
