@@ -239,6 +239,22 @@ export async function settleReturn(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow
   await settleAgainst(deps, ctx, entry, [original])
 }
 
+/**
+ * Aynı kaynak belgeden (ör. mağaza vardiyası) gelen tahsilat ve faturalar birbirini kapatır: kaynak parayı fatura
+ * taslakken aktarmış olabilir. Cariye ait başka kalemlere dokunulmaz.
+ */
+export async function settleSource(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, source: { readonly source_type: string; readonly source_id: string }): Promise<void> {
+  if (!source.source_type || !source.source_id) return
+  const where = { source_type: source.source_type, source_id: source.source_id, status: 'posted' as const }
+  const payments = await deps.t.payments.find(where)
+  if (!payments.length) return
+  const ids = new Set([...payments, ...(await deps.t.invoices.find(where))].map((d) => d.id))
+  const others = (await deps.t.ledger.find({ partner_id: entry.partner_id })).filter(
+    (e) => e.id !== entry.id && ids.has(e.doc_id) && (e.doc_type === 'payment' || e.doc_type === 'invoice') && e.currency_code === entry.currency_code && Number(e.residual) > 0
+  )
+  if (others.length) await settleAgainst(deps, ctx, entry, others)
+}
+
 /** Hareketi karşı taraftaki belirli hareketlerin açık tutarıyla kapatır. */
 export async function settleAgainst(deps: FinanceDeps, ctx: Ctx, entry: LedgerRow, others: readonly LedgerRow[]) {
   const debit = isDebit(entry)

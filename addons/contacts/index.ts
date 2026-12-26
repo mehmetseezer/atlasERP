@@ -4,6 +4,7 @@ import { contactsTables } from './infrastructure/tables.ts'
 import { registerPublishers } from './infrastructure/messaging/publishers.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import { baseReferences } from './infrastructure/adapters/base-references.ts'
 import {
@@ -57,6 +58,7 @@ export default defineModule({
     ctx.sequences.define(PARTNER_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

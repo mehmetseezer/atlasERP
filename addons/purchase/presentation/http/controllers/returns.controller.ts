@@ -7,6 +7,7 @@ import {
   ConfirmPurchaseReturn,
   CreatePurchaseReturn,
   DeletePurchaseReturn,
+  GetPurchaseLookups,
   GetPurchaseOrder,
   GetPurchaseReturn,
   GetPurchaseReturnBilling,
@@ -68,11 +69,12 @@ async function form(
   ctx: HttpRequestContext,
   order: PurchaseOrderDetailDto,
   doc: PurchaseReturnDetailDto | undefined,
-  values: { returnDate: string; reason: string; qty: Record<string, string> },
+  values: { returnDate: string; reason: string; fromQuarantine: boolean; qty: Record<string, string> },
   extra: { failure?: FormFailure; saved?: string },
   status?: number
 ): Promise<HttpResponse> {
   const canCreate = await ctx.can('purchase.return.create')
+  const { stockInstalled } = await ctx.queries.ask(GetPurchaseLookups, {})
   const invoicing = doc ? await ctx.queries.ask(GetPurchaseReturnBilling, { id: doc.id }) : undefined
   const s = doc?.status ?? 'draft'
   const editable = canCreate && s === 'draft'
@@ -120,6 +122,7 @@ async function form(
       order,
       lines,
       values,
+      stockInstalled,
       editable,
       deletable: !!doc && canCreate && (s === 'draft' || s === 'cancelled'),
       actions,
@@ -153,6 +156,7 @@ async function form(
 const read = (ctx: HttpRequestContext, order: PurchaseOrderDetailDto) => ({
   returnDate: str(ctx.body.returnDate),
   reason: str(ctx.body.reason),
+  fromQuarantine: str(ctx.body.fromQuarantine) === 'true',
   qty: Object.fromEntries(order.lines.map((l) => [l.id, str(ctx.body[`qty_${l.id}`])])),
 })
 const linesOf = (v: ReturnType<typeof read>) =>
@@ -164,7 +168,7 @@ export async function create(ctx: HttpRequestContext): Promise<HttpResponse> {
   const orderId = typeof ctx.query.orderId === 'string' ? ctx.query.orderId : ''
   if (!orderId) return respond.redirect(ctx.url('orders.index'))
   const order = await ctx.queries.ask(GetPurchaseOrder, { id: orderId })
-  return form(ctx, order, undefined, { returnDate: '', reason: '', qty: {} }, {})
+  return form(ctx, order, undefined, { returnDate: '', reason: '', fromQuarantine: false, qty: {} }, {})
 }
 
 export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
@@ -175,6 +179,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
       orderId: order.id,
       ...(v.returnDate ? { returnDate: v.returnDate } : {}),
       ...(v.reason ? { reason: v.reason } : {}),
+      ...(v.fromQuarantine ? { fromQuarantine: true } : {}),
       lines: linesOf(v),
     })
     return respond.redirect(`${ctx.url('returns.show', { id: doc.id })}?saved=created`)
@@ -199,6 +204,7 @@ async function load(ctx: HttpRequestContext) {
 const valuesOf = (doc: PurchaseReturnDetailDto) => ({
   returnDate: doc.returnDate,
   reason: doc.reason,
+  fromQuarantine: doc.fromQuarantine,
   qty: Object.fromEntries(doc.lines.map((l) => [l.orderLineId, l.qty])),
 })
 
@@ -217,6 +223,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
       version: Number(ctx.body.version) || doc.version,
       ...(v.returnDate ? { returnDate: v.returnDate } : {}),
       ...(v.reason ? { reason: v.reason } : {}),
+      ...(v.fromQuarantine ? { fromQuarantine: true } : {}),
       lines: linesOf(v),
     })
     return respond.redirect(`${ctx.url('returns.show', { id: doc.id })}?saved=header`)

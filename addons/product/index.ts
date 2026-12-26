@@ -6,6 +6,7 @@ import { baseUnits } from './infrastructure/adapters/base-units.ts'
 import { baseReferences } from './infrastructure/adapters/base-references.ts'
 import { registerPermissions } from './registration/permissions.ts'
 import { registerNavigation } from './registration/navigation.ts'
+import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import type { ProductDeps } from './application/deps.ts'
 import { setupCommandHandlers, setupQueryHandlers } from './application/setup.ts'
@@ -67,6 +68,7 @@ export default defineModule({
     ctx.sequences.define(INTERNAL_BARCODE_SEQUENCE)
     registerRoutes(ctx.http)
     registerNavigation(ctx.navigation)
+    registerWidgets(ctx.widgets)
   },
   boot(ctx) {
     queryBus = ctx.queries

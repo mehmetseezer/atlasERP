@@ -17,6 +17,7 @@ import {
   type ScopedTable,
 } from '@atlas/sdk'
 import {
+  CancelInvoiceAcquisitions,
   CreatePendingAcquisition,
   GetPendingAcquisition,
   GetPendingAcquisitionLimit,
@@ -297,5 +298,24 @@ export function pendingAcquisitionCommandHandlers(table: ScopedTable<PendingAcqu
     },
   }
 
-  return [create, card(table, cards), transition(table, IgnorePendingAcquisition, 'ignore'), transition(table, RestorePendingAcquisition, 'restore')]
+  /** Fatura iptal edildi: karşılığı kalmayan edinim karta dönüştürülemez. Açılmış kart silinmez, kullanıcı uyarılır. */
+  const cancelInvoice: CommandHandlerRegistration<{ vendorBillId: string; invoiceNo: string }, void> = {
+    command: CancelInvoiceAcquisitions,
+    access: CREATE,
+    async handle({ vendorBillId, invoiceNo }, ctx) {
+      if (ctx.principal?.kind !== 'system') throw new AuthorizationError('Bekleyen edinim yalnızca fatura iptaliyle kapanır.')
+      for (const { id } of await table.find({ vendor_bill_id: vendorBillId })) {
+        const before = (await table.lockForUpdate({ id }))!
+        if (before.status === 'carded' && before.asset_id)
+          await ctx.activity.note('assets.asset', before.asset_id, `Uyarı: ${invoiceNo} alış faturası iptal edildi; bu faturadan gelen edinim bedelini kontrol edin.`)
+        if (before.status !== 'pending') continue
+        const patch = { status: 'ignored', updated_at: ctx.now().toISOString() }
+        const version = await table.updateVersioned({ id }, before.version, patch)
+        ctx.audit.resource(RESOURCE, id, pendingAcquisitionChanges(before, { ...before, ...patch, version }))
+        await ctx.activity.note(RESOURCE, id, `${invoiceNo} alış faturası iptal edildiği için yok sayıldı.`)
+      }
+    },
+  }
+
+  return [create, cancelInvoice, card(table, cards), transition(table, IgnorePendingAcquisition, 'ignore'), transition(table, RestorePendingAcquisition, 'restore')]
 }

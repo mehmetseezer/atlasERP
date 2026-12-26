@@ -1,0 +1,76 @@
+{{-- Ana sayfayı düzenle (ADR-0035): bileşen ekle, taşı, boyutlandır, kaldır. Davranış: packages/ui/js/components/home_editor.js --}}
+@component('ui::components/layout')
+  <div class="ax-dashedit" x-data="homeEditor({{ JSON.stringify(limits) }})" @click="click($event)" @change="change($event)">
+    @component('ui::components/page_header', { title: 'Ana sayfayı düzenle', backUrl: '/', meta: [{ text: 'Bileşenleri sürükleyin ya da oklarla taşıyın. Değişiklikler kaydedince geçerli olur.' }] })
+      @slot('actions')
+        @if(own)
+          <form method="POST" action="/home/reset" data-confirm="Kendi düzeniniz silinir ve varsayılan ana sayfa gösterilir." data-confirm-title="Varsayılana dön">
+            {{ csrfField() }}
+            @!component('ui::components/button', { text: 'Varsayılana dön', type: 'submit', variant: 'subtle', icon: 'ti ti-arrow-back-up' })
+          </form>
+        @end
+        @if(canCompany)
+          <form method="POST" action="/home" @submit="fill($event)" data-confirm="Kendi düzenini kaydetmemiş herkes bu ana sayfayı görür. Herkes yalnızca yetkisi olan bileşenleri görür." data-confirm-title="Şirket varsayılanı yap">
+            {{ csrfField() }}
+            <input type="hidden" name="layout" /><input type="hidden" name="scope" value="company" />
+            @!component('ui::components/button', { text: 'Şirket varsayılanı yap', type: 'submit', variant: 'subtle', icon: 'ti ti-building' })
+          </form>
+        @end
+        @!component('ui::components/button', { text: 'Vazgeç', href: '/', variant: 'secondary' })
+        <form method="POST" action="/home" @submit="fill($event)" data-testid="home-save">
+          {{ csrfField() }}
+          <input type="hidden" name="layout" />
+          @!component('ui::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', icon: 'ti ti-device-floppy' })
+        </form>
+      @end
+    @end
+    <p class="sr-only" role="status" x-text="message"></p>
+    <div class="ax-dashedit__area">
+      <div>
+        <div class="ax-dash ax-dash--editing" x-ref="grid">
+          @each(widget in widgets)
+            @!component('partials/home_widget', { widget, editing: true })
+          @end
+        </div>
+        <p class="ax-dashedit__empty ax-muted" x-show="!ids.length" x-cloak>Sayfa boş. Sağdaki listeden bileşen ekleyin.</p>
+      </div>
+      <aside class="ax-dashedit__side" aria-label="Bileşenler">
+        <div x-show="!linking">
+          <h2 class="ax-dash__title">Bileşen ekle</h2>
+          <div class="ax-input"><input class="ax-input__control" type="search" x-model="search" placeholder="Bileşen ya da modül ara" aria-label="Bileşen ara" /></div>
+          @each(group in groups)
+            <section x-show="anyMatch($el)">
+              <h3 class="ax-dashedit__group">{{ group.name }}</h3>
+              @each(item in group.items)
+                <button type="button" class="ax-dashedit__item" data-add="{{ item.id }}" data-text="{{ group.name }} {{ item.title }} {{ item.description }}" x-show="matches($el)" :disabled="has('{{ item.id }}') || busy">
+                  <i class="{{ item.icon }}" aria-hidden="true"></i>
+                  <span><b>{{ item.title }}</b><small>{{ item.description }}</small></span>
+                  <i class="ti" :class="has('{{ item.id }}') ? 'ti-check' : 'ti-plus'" aria-hidden="true"></i>
+                </button>
+              @end
+            </section>
+          @end
+        </div>
+        <div x-show="linking" x-cloak>
+          <h2 class="ax-dash__title">Kısayol sayfaları</h2>
+          <div class="ax-input"><input class="ax-input__control" type="search" x-model="search" x-ref="linkSearch" placeholder="Sayfa ya da modül ara" aria-label="Sayfa ara" /></div>
+          @each(group in pages)
+            <section x-show="anyMatch($el)">
+              <h3 class="ax-dashedit__group">{{ group.name }}</h3>
+              @each(page in group.items)
+                <label class="ax-dashedit__page" data-text="{{ group.name }} {{ page.title }}" x-show="matches($el)">
+                  <input type="checkbox" value="{{ page.href }}" x-model="links" :disabled="!links.includes($el.value) && links.length >= limits.links" />
+                  <i class="{{ page.icon }}" aria-hidden="true"></i><span>{{ page.title }}</span>
+                </label>
+              @end
+            </section>
+          @end
+          <div class="ax-dashedit__done">
+            @!component('ui::components/button', { text: 'Uygula', variant: 'primary', attributes: { 'data-act': 'links-done' } })
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'data-act': 'links-cancel' } })
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+@end

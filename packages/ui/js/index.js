@@ -33,6 +33,7 @@ import { registerListFactbox } from './components/list_factbox.js'
 import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
 import { registerLineRows } from './components/line_rows.js'
+import { registerHomeEditor } from './components/home_editor.js'
 import { registerPosTerminal } from './components/pos_terminal.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
@@ -85,6 +86,7 @@ registerModuleBuilder(Alpine)
 registerPageBuilder(Alpine)
 registerLineRows(Alpine)
 registerPosTerminal(Alpine)
+registerHomeEditor(Alpine)
 
 registerLoadingStore(Alpine)
 

@@ -94,14 +94,14 @@ describe('Sistem yönetimi çalışma alanı', () => {
     const client = harness.client()
     await client.login(ADMIN.email, ADMIN.password)
     const home = await client.get('/')
-    expect(home.text).toContain('data-testid="home-tasks"')
+    expect(home.text).toContain('data-widget="base.approvals"')
     expect(home.text).toMatch(/Onayımı bekleyenler[\s\S]*?ax-kpi__value">\s*1/)
   })
 
   it('onay izni olmayan kullanıcı ana sayfada kutucuğu görmez, çalışma alanında da sadece izinli kutucuklar çıkar', async () => {
     const client = harness.client()
     expect((await client.login(VIEWER.email, VIEWER.password)).status).toBe(303)
-    expect((await client.get('/')).text).not.toContain('home-tasks')
+    expect((await client.get('/')).text).not.toContain('base.approvals')
     const page = await client.get('/base/workspace')
     expect(page.status).toBe(200)
     expect(page.text).toContain('Son TCMB kuru')

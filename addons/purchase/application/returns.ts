@@ -11,6 +11,7 @@ import {
   issueNumber,
   readPageRequest,
   tablePage,
+  defineCommand,
   type CommandHandlerRegistration,
   type HandlerContext,
   type PageRequest,
@@ -30,10 +31,10 @@ import {
   type PurchaseReturnDto,
   type PurchaseReturnInput,
 } from '../contracts/index.ts'
-import { normalizeQty, qty, qtyText } from '../domain/purchase.ts'
-import { DATE, today, type PurchaseDeps } from './deps.ts'
+import { normalizeQty, qty, qtyText, sumQty } from '../domain/purchase.ts'
+import { DATE, ORDER_RESOURCE, O_RECORD, today, type PurchaseDeps } from './deps.ts'
 import { assertStatus, loadOrder, orderLines, orderScope, orderRule } from './orders.ts'
-import { recompute } from './receipts.ts'
+import { recompute, SOURCE, type InboundReceipt } from './receipts.ts'
 import type { OrderLineRow, ReturnLineRow, ReturnRow } from './rows.ts'
 import { supplierNames, variantNames, supplierSearch, orderSearch } from './supplier-prices.ts'
 
@@ -48,6 +49,11 @@ export const RETURN_RESOURCE = 'purchase.return'
 export const R_READ = { permission: 'purchase.return.read' } as const
 const R_CREATE = { permission: 'purchase.return.create' } as const
 const QTY = /^\d{1,12}(?:[.,]\d{1,3})?$/
+
+/** İç komut: stokta mal kabul belgesinden yapılan tedarikçi iadesini siparişe işler (olay tüketicisi çağırır). */
+export const RecordStockReturnToSupplier = defineCommand<InboundReceipt & { readonly date: string }, void>('purchase.record-stock-return.v1')
+/** İç komut: iadenin stoktaki çıkış emri iptal edildi (olay tüketicisi çağırır). */
+export const RecordReturnShipmentCancelled = defineCommand<{ readonly returnId: string; readonly documentNo: string }, void>('purchase.record-return-shipment-cancelled.v1')
 
 /** Satır başına iade edilebilir miktar: kabul − (bu iade hariç) onaylı iadeler. */
 async function returnable(deps: PurchaseDeps, orderId: string, excludeReturnId?: string) {
@@ -77,6 +83,7 @@ function toReturn(r: ReturnRow, orderNo: string, supplierName: string): Purchase
     reason: r.reason,
     status: r.status,
     transferNo: r.transfer_no,
+    fromQuarantine: r.from_quarantine === 1,
     confirmedAt: r.confirmed_at,
     version: r.version,
     createdAt: r.created_at,
@@ -113,6 +120,7 @@ function readInput(input: unknown, withOrder: boolean) {
   const orderId = withOrder ? (r.text('orderId', { required: true, pattern: ID }) ?? '') : ''
   const returnDate = r.text('returnDate', { pattern: DATE, patternMessage: 'YYYY-AA-GG' })
   const reason = r.text('reason', { max: 500 })
+  const fromQuarantine = r.bool('fromQuarantine')
   const raw = (input as { lines?: unknown } | null)?.lines
   const lines: Array<{ orderLineId: string; qty: string }> = []
   if (!Array.isArray(raw)) r.issues.push({ path: 'lines', message: 'liste olmalı' })
@@ -124,7 +132,7 @@ function readInput(input: unknown, withOrder: boolean) {
       r.absorb(`lines.${i}`, l)
       lines.push({ orderLineId, qty: q.replace(',', '.') })
     }
-  return { r, value: { orderId, ...(returnDate ? { returnDate } : {}), ...(reason ? { reason } : {}), lines } }
+  return { r, value: { orderId, ...(returnDate ? { returnDate } : {}), ...(reason ? { reason } : {}), ...(fromQuarantine ? { fromQuarantine } : {}), lines } }
 }
 
 /** İş kuralı 8: satır miktarı iade edilebilir miktarı aşamaz; sıfır satırlar atılır. */
@@ -278,6 +286,7 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
         reason: input.reason ?? '',
         status: 'draft',
         transfer_no: '',
+        from_quarantine: input.fromQuarantine ? 1 : 0,
         confirmed_at: '',
         version: 1,
         created_at: now,
@@ -311,6 +320,7 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
       await deps.t.returns.updateVersioned({ id: before.id }, input.version, {
         return_date: input.returnDate ?? before.return_date,
         reason: input.reason ?? '',
+        from_quarantine: input.fromQuarantine ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       })
       await writeLines(deps, ctx, before.id, lines)
@@ -350,6 +360,7 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
           returnNo: r.number,
           supplierId: r.supplier_id,
           warehouseId: o?.warehouse_id ?? null,
+          fromQuarantine: r.from_quarantine === 1,
           date: r.return_date,
           lines: lines.map((l) => ({ lineId: l.id, variantId: l.variant_id, qty: l.qty, uomCode: l.uom_code })),
         })
@@ -400,5 +411,87 @@ export function returnCommandHandlers(deps: PurchaseDeps) {
     },
   }
 
-  return [create, update, confirm, cancel, remove]
+  // Stokta mal kabul belgesinden alınan iade siparişe onaylı iade olarak işlenir (iş kuralı 8).
+  const stockReturn: CommandHandlerRegistration<InboundReceipt & { readonly date: string }, void> = {
+    command: RecordStockReturnToSupplier,
+    access: O_RECORD,
+    async handle(input, ctx) {
+      // Satın almadan açılan iadenin çıkışı `purchase.return` kaynağıyla gelir ve zaten işlenmiştir.
+      if (input.sourceType !== SOURCE) return
+      const o = await deps.t.orders.lockForUpdate({ id: input.orderId })
+      if (!o) throw new NotFoundError(`${input.documentNo}: iadenin siparişi bulunamadı.`)
+      const left = await returnable(deps, o.id)
+      const totals = new Map<string, string[]>()
+      for (const l of input.lines) totals.set(l.lineId, [...(totals.get(l.lineId) ?? []), l.qty])
+      const lines: Awaited<ReturnType<typeof buildLines>> = []
+      const over: string[] = []
+      for (const [lineId, qtys] of totals) {
+        const found = left.get(lineId)
+        if (!found) throw new DomainError(`${input.documentNo}: ${o.number} siparişinde olmayan satır.`)
+        // Aynı mal satın almadan da iade edilmişse kalan kadarı işlenir.
+        const total = qty(sumQty(qtys))
+        const max = qty(found.left)
+        const take = total.compare(max) > 0 ? max : total
+        if (total.compare(max) > 0) over.push(`satır ${found.line.sequence}: ${qtyText(total)} çıktı, ${found.left} iade edilebilirdi`)
+        if (take.isZero() || take.isNegative()) continue
+        lines.push({ order_line_id: lineId, variant_id: found.line.variant_id, qty: qtyText(take), uom_code: found.line.uom_code, sequence: found.line.sequence })
+      }
+      if (over.length) await ctx.activity.note(ORDER_RESOURCE, o.id, `Uyarı: ${input.documentNo} stok iadesi, ${over.join('; ')}.`)
+      if (!lines.length) return
+      const now = ctx.now().toISOString()
+      const row: ReturnRow = {
+        id: ctx.newId(),
+        company_id: ctx.companyId!,
+        number: await ctx.sequences.next(RETURN_SEQUENCE.code),
+        order_id: o.id,
+        supplier_id: o.supplier_id,
+        buyer_user_id: o.buyer_user_id,
+        return_date: input.date,
+        reason: `Stoktan yapılan iade: ${input.documentNo}`,
+        status: 'confirmed',
+        transfer_no: input.documentNo,
+        from_quarantine: 0,
+        confirmed_at: now,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      }
+      await deps.t.returns.insert(row)
+      await writeLines(deps, ctx, row.id, lines)
+      await recompute(deps, ctx, o.id, { strictTolerance: false })
+      await ctx.activity.note(ORDER_RESOURCE, o.id, `${input.documentNo} stok iadesi ${row.number} olarak işlendi.`)
+      ctx.audit.resource(RETURN_RESOURCE, row.id)
+    },
+  }
+
+  // İade emri stokta iptal edildi: mal çıkmadı, iade yalnızca çıkan miktar kadar geçerlidir.
+  const stockCancelled: CommandHandlerRegistration<{ returnId: string; documentNo: string }, void> = {
+    command: RecordReturnShipmentCancelled,
+    access: O_RECORD,
+    async handle(input, ctx) {
+      const r = await deps.t.returns.lockForUpdate({ id: input.returnId })
+      if (!r || r.status !== 'confirmed') return
+      const shipped = await deps.warehouses.returnShipped(r.id)
+      const lines = await deps.t.returnLines.find({ return_id: r.id })
+      const kept = lines.filter((l) => shipped.has(l.id))
+      if (kept.length)
+        for (const l of lines) {
+          if (shipped.has(l.id)) await deps.t.returnLines.update({ id: l.id }, { qty: shipped.get(l.id)! })
+          else await deps.t.returnLines.delete({ id: l.id })
+        }
+      await deps.t.returns.updateVersioned({ id: r.id }, r.version, {
+        ...(kept.length ? {} : { status: 'cancelled' as const }),
+        updated_at: ctx.now().toISOString(),
+      })
+      await recompute(deps, ctx, r.order_id, { strictTolerance: false })
+      await ctx.activity.note(
+        RETURN_RESOURCE,
+        r.id,
+        `${input.documentNo} stokta iptal edildi; ${kept.length ? 'iade çıkan miktara indirildi' : 'iade iptal edildi'}. Bu iadeden fatura açıldıysa denetleyin.`
+      )
+      ctx.audit.resource(RETURN_RESOURCE, r.id, kept.length ? {} : { status: { before: 'confirmed', after: 'cancelled' } })
+    },
+  }
+
+  return [create, update, confirm, cancel, remove, stockReturn, stockCancelled]
 }

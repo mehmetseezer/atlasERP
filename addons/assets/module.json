@@ -76,6 +76,7 @@
       }
     ],
     "subscribes": [
+      "finance.invoice-cancelled.v1",
       "finance.invoice-posted.v1"
     ]
   },

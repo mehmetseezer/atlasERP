@@ -1,7 +1,7 @@
 {
   "id": "stock",
   "name": "Stok yönetimi",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -103,6 +103,10 @@
       },
       {
         "name": "stock.return-received.v1",
+        "realtime": false
+      },
+      {
+        "name": "stock.return-shipped.v1",
         "realtime": false
       },
       {

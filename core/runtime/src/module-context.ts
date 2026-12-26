@@ -177,6 +177,7 @@ export function createRegisterContext(
     },
     http: deps.presentation.httpFor(manifest),
     navigation: deps.presentation.navigationFor(manifest),
+    widgets: deps.presentation.widgetsFor(manifest),
     sequences: {
       define(definition) {
         deps.sequences.define(owner, definition)

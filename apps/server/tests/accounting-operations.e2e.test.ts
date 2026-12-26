@@ -139,6 +139,17 @@ describe('Genel muhasebe · stok ve sabit kıymetten fiş', () => {
     expect(lines(all.find((e) => e.description.includes('düzeltme'))!)).toEqual(['151 A 20.00', '153 B 10.00', '621 B 10.00'])
   })
 
+  it('bakımda kullanılan parça gider yazılır, yarı mamule girmez; geri konan parça gideri azaltır', async () => {
+    const part = await product()
+    await receive(part, '10', '30')
+    const source = { type: 'maintenance.work-order', id: 'b-1', no: 'BE-1' }
+    const of = async (type: string) => (await q<Array<Doc & { source: { id: string } | null; type: string }>>('stock.list-transfers-by-source', { type: source.type, id: source.id })).find((t) => t.type === type)!.id
+    await cmd('stock.consume-materials', { source, warehouseId, date: TODAY, lines: [{ sourceLineId: 'p-1', variantId: part, qty: '4' }] })
+    expect(await only('stock', 'stock_transfer', await of('production_out'))).toEqual(['153 A 120.00', '770 B 120.00'])
+    await cmd('stock.receive-production', { source, warehouseId, date: TODAY, sourceLineId: 'p-1', variantId: part, qty: '1', unitCost: '30' })
+    expect(await only('stock', 'stock_transfer', await of('production_in'))).toEqual(['153 B 30.00', '770 A 30.00'])
+  })
+
   it('satın alma fiyat farkının satılmış mala düşen payı maliyete yazılır; eksiye çıkılan malın farkı da', async () => {
     const v = await product()
     const source = { type: 'purchase.order', id: 'sip-1', no: 'SIP-1' }
