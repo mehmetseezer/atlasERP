@@ -9,6 +9,7 @@
 import * as Turbo from '@hotwired/turbo'
 import Alpine from 'alpinejs'
 import focus from '@alpinejs/focus'
+import morph from '@alpinejs/morph'
 import Sortable from 'sortablejs'
 
 import { installIconResolver } from './behaviors/icon_resolver.js'
@@ -45,6 +46,8 @@ import { installBulkSelect } from './modules/bulk_select.js'
 import { installFormGuard } from './modules/form_guard.js'
 import { installGridLayout } from './modules/grid_layout.js'
 import { installNotices } from './modules/notices.js'
+import { installPageRefresh } from './modules/page_refresh.js'
+import { installScrollMemory } from './modules/scroll_memory.js'
 import { installShortcuts } from './modules/shortcuts.js'
 import { installAccessEditor } from './modules/access_editor.js'
 import { installRestartWatch } from './modules/restart_watch.js'
@@ -56,6 +59,7 @@ window.Alpine = Alpine
 document.documentElement.classList.add('js')
 Turbo.config.drive.progressBarDelay = 150
 Alpine.plugin(focus)
+Alpine.plugin(morph)
 window.Sortable = Sortable
 
 // Global window helpers used from inline Edge markup
@@ -106,6 +110,8 @@ installShowWhen()
 installBulkSelect()
 installGridLayout()
 installNotices(Alpine)
+installPageRefresh(Alpine, Turbo)
+installScrollMemory(Alpine)
 installShortcuts()
 installAccessEditor()
 installRestartWatch()

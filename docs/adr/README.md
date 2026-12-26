@@ -62,5 +62,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0058](0058-alanlar-arasi-kurallar.md) | Alanlar arası kurallar tanımda | Öneri |
 | [0059](0059-hazir-programlar.md) | Hazır programlar ve tek adımda program üretme | Öneri |
 | [0060](0060-sorgu-tasarimcisi.md) | Sorgu tasarımcısı: tablolar okunan kayıtlar üzerinde birleştirilir | Öneri |
+| [0061](0061-canli-yenileme.md) | Canlı yenileme yerinde yapılır, bağlantı sekmeler arasında paylaşılır | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

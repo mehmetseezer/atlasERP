@@ -339,11 +339,23 @@ export function registerChart(Alpine) {
     destroy() {
       this.$refs.shell?._figure?.remove()
     },
+    // Canlı yenileme: grafik sunucunun HTML'inde yoktur; çıkarılır ve yeni satırlarla yeniden çizilir.
+    beforeRefresh() {
+      this.$refs.shell?._figure?.remove()
+    },
+    afterRefresh() {
+      this.possible = Boolean(this.grid()?.querySelector('tbody td:not([colspan])'))
+      if (this.shown) this.show()
+    },
     grid: () => document.querySelector('#main-content .ax-grid'),
     toggle() {
       this.shown = !this.shown
+      if (this.shown) this.show()
+      else this.$refs.shell._figure?.remove()
+    },
+    show() {
       const shell = this.$refs.shell
-      if (!this.shown) return shell._figure?.remove()
+      if (!this.grid()) return
       shell._figure = shell.content.firstElementChild.cloneNode(true)
       this.grid().before(shell._figure)
     },
