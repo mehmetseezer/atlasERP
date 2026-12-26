@@ -7,7 +7,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: list ? 'Fiyat listesi' : 'Yeni fiyat listesi', active: true }],
-    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'pricelist-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }] : []
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'pricelist-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }, ...(list ? [{ caption: 'Fiyatlar', items: [{ text: 'Toplu güncelle', icon: 'ti ti-percentage', href: links.priceUpdate }] }] : [])] : []
   })
   @!component('ui::components/page_header', { title: list ? list.name : 'Yeni fiyat listesi', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Fiyat listeleri', url: links.index }, { label: list ? list.code : 'Yeni' }], meta: list ? [{ text: list.currencyCode }, { text: list.includesTax ? 'KDV dahil' : 'KDV hariç' }, { text: list.itemCount + ' satır' }] : [] })
   @include('product::partials/_messages')
@@ -77,7 +77,7 @@
           <p class="ax-muted" style="margin: 0">Bu listede henüz fiyat yok.</p>
         @end
         @if(canManage)
-          <form method="POST" action="{{ links.items }}" data-turbo="false" style="margin-top: 16px" x-data="{ applies: {{ JSON.stringify(iv.appliesTo || 'template') }} }">
+          <form method="POST" action="{{ links.items }}" data-turbo="false" style="margin-top: 16px" x-data="{ applies: {{ JSON.stringify(iv.appliesTo || 'template') }}, basis: {{ JSON.stringify(iv.basis || 'fixed') }} }">
             {{ csrfField() }}
             <div class="ax-form-grid">
               @component('ui::components/field_group', { title: 'Yeni fiyat satırı' })
@@ -95,7 +95,21 @@
                 </div>
               @end
               @component('ui::components/field_group', { title: 'Fiyat' })
-                @!component('ui::components/input', { name: 'price', label: 'Birim fiyat', value: iv.price, required: true, error: ierr('price'), hint: list.currencyCode + (list.includesTax ? ', KDV dahil' : ', KDV hariç'), attributes: { inputmode: 'decimal' } })
+                <div x-on:change="if ($event.target.name === 'basis') basis = $event.target.value">
+                  @!component('ui::components/select', { name: 'basis', label: 'Fiyatın kaynağı', value: iv.basis || 'fixed', options: basisOptions, error: ierr('basis') })
+                </div>
+                <div x-show="basis === 'list'" x-cloak>
+                  @!component('ui::components/select', { name: 'basePricelistId', label: 'Kaynak liste', value: iv.basePricelistId, options: baseListOptions, placeholder: baseListOptions.length ? 'Liste seçin' : 'Aynı para biriminde başka liste yok', disabled: !baseListOptions.length, error: ierr('basePricelistId'), hint: 'KDV dahil ve hariç listeler arasında KDV çevrilir.' })
+                </div>
+                <div x-show="basis !== 'fixed'" x-cloak>
+                  @!component('ui::components/input', { name: 'percent', label: 'Fark (%)', value: iv.percent, placeholder: '0', error: ierr('percent'), hint: 'İndirim için eksi yazın (ör. -10).' })
+                </div>
+                <div x-show="basis !== 'fixed'" x-cloak>
+                  @!component('ui::components/select', { name: 'roundTo', label: 'Yuvarlama', value: iv.roundTo, options: roundOptions, placeholder: 'Yuvarlama yok', error: ierr('roundTo'), hint: 'Fiyat bu değerin katına yuvarlanır.' })
+                </div>
+                <div x-show="basis === 'fixed'">
+                @!component('ui::components/input', { name: 'price', label: 'Birim fiyat', value: iv.price, error: ierr('price'), hint: list.currencyCode + (list.includesTax ? ', KDV dahil' : ', KDV hariç'), attributes: { inputmode: 'decimal' } })
+                </div>
                 @!component('ui::components/input', { name: 'minQty', label: 'En az miktar', value: iv.minQty, placeholder: '0', error: ierr('minQty'), hint: 'Kademe: bu miktar ve üstünde geçerli.', attributes: { inputmode: 'decimal' } })
                 @!component('ui::components/select', { name: 'uomCode', label: 'Birim', value: iv.uomCode, options: unitOptions, searchable: true, placeholder: 'Ürünün satış birimi', error: ierr('uomCode') })
               @end

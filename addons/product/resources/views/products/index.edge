@@ -10,7 +10,7 @@
   @!component('ui::components/page_header', {
     title: title,
     breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: title }],
-    meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : [])]
+    meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : []), ...(brandName ? [{ icon: 'ti ti-badge-tm', text: brandName }] : [])]
   })
   @include('product::partials/_messages')
   @if(grid.shown)
@@ -20,6 +20,9 @@
         <th scope="col">Ad</th>
         <th scope="col">Tür</th>
         <th scope="col">Kategori</th>
+        @if(hasBrands)
+          <th scope="col">Marka</th>
+        @end
         <th scope="col">Birim</th>
         <th scope="col" class="ax-num">Varyant</th>
         <th scope="col">Durum</th>
@@ -30,6 +33,9 @@
           <td>{{ p.name }}</td>
           <td style="white-space: nowrap">{{ typeLabels[p.type] }}</td>
           <td>{{ p.categoryName }}</td>
+          @if(hasBrands)
+            <td>{{ p.brandName }}</td>
+          @end
           <td class="ax-mono">{{ p.uomCode }}</td>
           <td class="ax-num">{{ p.variantCount }}</td>
           <td style="white-space: nowrap">

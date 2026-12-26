@@ -74,6 +74,7 @@ export interface ProductSummaryDto {
   readonly name: string
   readonly type: ProductTypeDto
   readonly categoryId: string | null
+  readonly brandId: string | null
   readonly uomCode: string
   readonly lifecycle: LifecycleDto
   readonly variantCount: number
@@ -108,6 +109,7 @@ export interface ProductInput {
   readonly description?: string
   readonly type: ProductTypeDto
   readonly categoryId?: string
+  readonly brandId?: string
   readonly uomCode: string
   /** Boşsa stok birimi */
   readonly saleUomCode?: string
@@ -210,12 +212,12 @@ export interface ProductInfoDto {
 // --- Sorgular -------------------------------------------------------------------------------
 
 export const ListProducts = defineQuery<
-  { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly includeInactive?: boolean },
+  { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly brandId?: string; readonly includeInactive?: boolean },
   ProductSummaryDto[]
 >('product.list-products.v1')
 /** İzin: product.product.read. Liste ekranının bir sayfası; süzgeç ve sıralama veritabanında uygulanır. */
 export const PageProducts = defineQuery<
-  { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly includeInactive?: boolean; readonly grid: PageRequest },
+  { readonly type?: ProductTypeDto; readonly categoryId?: string; readonly brandId?: string; readonly includeInactive?: boolean; readonly grid: PageRequest },
   PageResult<ProductSummaryDto>
 >('product.page-products.v1')
 export const GetProductTemplate = defineQuery<{ readonly id: string }, ProductDetailDto>(
@@ -255,6 +257,29 @@ export const ConvertProductQuantity = defineQuery<
 >('product.convert-product-quantity.v1')
 
 // --- Komutlar -------------------------------------------------------------------------------
+
+export interface ProductImageDto {
+  readonly id: string
+  readonly templateId: string
+  /** Yüklenen dosyanın adı */
+  readonly name: string
+}
+/** İzin: product.product.read. Ürünün görselleri; ilki kapaktır. */
+export const ListProductImages = defineQuery<{ readonly templateId: string }, ProductImageDto[]>('product.list-images.v1')
+/** İzin: product.product.read */
+export const ReadProductImage = defineQuery<
+  { readonly id: string },
+  { readonly name: string; readonly mime: string; readonly data: Uint8Array }
+>('product.read-image.v1')
+/** İzin: product.product.update. PNG, JPG, WEBP ya da GIF; bir üründe en çok 12 görsel. */
+export const AddProductImage = defineCommand<
+  { readonly templateId: string; readonly name: string; readonly data: Uint8Array },
+  ProductImageDto
+>('product.add-image.v1')
+/** İzin: product.product.update. Görseli kapak yapar. */
+export const MoveProductImageFirst = defineCommand<{ readonly id: string }, void>('product.move-image-first.v1')
+/** İzin: product.product.update */
+export const RemoveProductImage = defineCommand<{ readonly id: string }, void>('product.remove-image.v1')
 
 export const CreateCategory = defineCommand<CategoryInput, CategoryDto>('product.create-category.v1')
 export const UpdateCategory = defineCommand<

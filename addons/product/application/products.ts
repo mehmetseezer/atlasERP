@@ -141,6 +141,7 @@ function toProduct(r: TemplateRow, variantCount: number, canCost = false): Produ
     name: r.name,
     type: r.type,
     categoryId: r.category_id,
+    brandId: r.brand_id,
     uomCode: r.uom_code,
     lifecycle: r.lifecycle,
     variantCount,
@@ -169,6 +170,7 @@ const toSummary = (r: TemplateRow, variantCount: number): ProductSummaryDto => (
   name: r.name,
   type: r.type,
   categoryId: r.category_id,
+  brandId: r.brand_id,
   uomCode: r.uom_code,
   lifecycle: r.lifecycle,
   variantCount,
@@ -330,6 +332,7 @@ export function readProduct(r: InputReader): ProductInput {
     ...opt('description', r.text('description', { max: 4000 })),
     type: type as ProductTypeDto,
     ...opt('categoryId', r.text('categoryId', { pattern: ID })),
+    ...opt('brandId', r.text('brandId', { pattern: ID })),
     uomCode: r.text('uomCode', { required: true, pattern: UNIT, patternMessage: 'birim kodu' }) ?? '',
     ...opt('saleUomCode', r.text('saleUomCode', { pattern: UNIT, patternMessage: 'birim kodu' })),
     ...opt('purchaseUomCode', r.text('purchaseUomCode', { pattern: UNIT, patternMessage: 'birim kodu' })),
@@ -360,6 +363,7 @@ export async function checkProduct(deps: ProductDeps, input: ProductInput, templ
   const issues: Array<{ path: string; message: string }> = []
   if (input.categoryId && !(await deps.t.categories.findOne({ id: input.categoryId })))
     issues.push({ path: 'categoryId', message: 'listede yok' })
+  if (input.brandId && !(await deps.t.brands.findOne({ id: input.brandId }))) issues.push({ path: 'brandId', message: 'listede yok' })
   if (input.taxGroupId && !(await deps.t.taxGroups.findOne({ id: input.taxGroupId, is_active: 1 })))
     issues.push({ path: 'taxGroupId', message: 'listede yok' })
   const units = await unitMap(deps)
@@ -411,6 +415,7 @@ export function productColumns(input: ProductInput) {
     description: input.description ?? '',
     type: input.type,
     category_id: input.categoryId ?? null,
+    brand_id: input.brandId ?? null,
     uom_code: input.uomCode,
     sale_uom_code: input.saleUomCode ?? input.uomCode,
     purchase_uom_code: input.purchaseUomCode ?? input.uomCode,
@@ -433,6 +438,7 @@ const FIELD_NAMES: Record<string, string> = {
   description: 'description',
   type: 'type',
   category_id: 'categoryId',
+  brand_id: 'brandId',
   uom_code: 'uomCode',
   sale_uom_code: 'saleUomCode',
   purchase_uom_code: 'purchaseUomCode',
@@ -495,7 +501,7 @@ export function productQueryHandlers(deps: ProductDeps) {
   }
 
   const list: QueryHandlerRegistration<
-    { type?: ProductTypeDto; categoryId?: string; includeInactive?: boolean },
+    { type?: ProductTypeDto; categoryId?: string; brandId?: string; includeInactive?: boolean },
     ProductSummaryDto[]
   > = {
     query: ListProducts,
@@ -505,11 +511,13 @@ export function productQueryHandlers(deps: ProductDeps) {
       const type = r.text('type')
       if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
       const categoryId = r.text('categoryId', { pattern: ID })
+      const brandId = r.text('brandId', { pattern: ID })
       const includeInactive = r.bool('includeInactive')
       r.done()
       return {
         ...opt('type', type as ProductTypeDto),
         ...opt('categoryId', categoryId),
+        ...opt('brandId', brandId),
         ...(includeInactive ? { includeInactive } : {}),
       }
     },
@@ -520,7 +528,8 @@ export function productQueryHandlers(deps: ProductDeps) {
           (t) =>
             (input.includeInactive || t.is_active === 1) &&
             (!input.type || t.type === input.type) &&
-            (!input.categoryId || t.category_id === input.categoryId)
+            (!input.categoryId || t.category_id === input.categoryId) &&
+            (!input.brandId || t.brand_id === input.brandId)
         )
         .sort((a, b) => a.code.localeCompare(b.code, 'tr'))
         .map((t) => toSummary(t, counts.get(t.id) ?? 0))
@@ -528,7 +537,7 @@ export function productQueryHandlers(deps: ProductDeps) {
   }
 
   const page: QueryHandlerRegistration<
-    { type?: ProductTypeDto; categoryId?: string; includeInactive?: boolean; grid: PageRequest },
+    { type?: ProductTypeDto; categoryId?: string; brandId?: string; includeInactive?: boolean; grid: PageRequest },
     PageResult<ProductSummaryDto>
   > = {
     query: PageProducts,
@@ -538,12 +547,14 @@ export function productQueryHandlers(deps: ProductDeps) {
       const type = r.text('type')
       if (type && !PRODUCT_TYPES.includes(type as ProductTypeDto)) r.issues.push({ path: 'type', message: 'geçersiz' })
       const categoryId = r.text('categoryId', { pattern: ID })
+      const brandId = r.text('brandId', { pattern: ID })
       const includeInactive = r.bool('includeInactive')
       const grid = readPageRequest(r)
       r.done()
       return {
         ...opt('type', type as ProductTypeDto),
         ...opt('categoryId', categoryId),
+        ...opt('brandId', brandId),
         ...(includeInactive ? { includeInactive } : {}),
         grid,
       }
@@ -557,6 +568,7 @@ export function productQueryHandlers(deps: ProductDeps) {
             ...(input.includeInactive ? {} : { is_active: 1 }),
             ...(input.type ? { type: input.type } : {}),
             ...(input.categoryId ? { category_id: input.categoryId } : {}),
+            ...(input.brandId ? { brand_id: input.brandId } : {}),
           },
           orderBy: [['code', 'asc', 'text']],
         },
@@ -866,6 +878,8 @@ export function productCommandHandlers(deps: ProductDeps) {
         await ctx.customFields.remove(VARIANT_RESOURCE, v.id)
       }
       await deps.t.items.delete({ applies_to: 'template', target_id: t.id })
+      for (const image of await deps.t.images.find({ template_id: t.id })) await ctx.files.hide(image.file_id)
+      await deps.t.images.delete({ template_id: t.id })
       await deps.t.conversions.delete({ template_id: t.id })
       await deps.t.templateAttributes.delete({ template_id: t.id })
       await deps.t.variants.delete({ template_id: t.id })

@@ -1,0 +1,79 @@
+{{-- Ürün bilgileri · Fiyatlar · Toplu fiyat güncelleme --}}
+@let(err = (k) => failure && failure.fields[k])
+@let(ready = preview && preview.rows.length && !preview.negative.length)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Toplu fiyat güncelleme', active: true }],
+    groups: [
+      { caption: 'Güncelleme', items: [
+        { text: 'Önizle', icon: 'ti ti-eye', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'preview-form' },
+        ...(ready ? [{ text: preview.rows.length + ' fiyatı güncelle', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'apply-form' }] : [])
+      ] },
+      ...(links.list ? [{ caption: 'Liste', items: [{ text: 'Fiyat listesini aç', icon: 'ti ti-tag', href: links.list }] }] : [])
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Toplu fiyat güncelleme', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Fiyat listeleri', url: links.index }, { label: 'Toplu güncelleme' }] })
+  @include('product::partials/_messages')
+  <form id="preview-form" method="GET" action="{{ links.self }}">
+    @component('ui::components/accordion', { title: 'Seçim ve değişiklik', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Hangi fiyatlar' })
+          @!component('ui::components/select', { name: 'pricelistId', label: 'Fiyat listesi', value: values.pricelistId, options: listOptions, searchable: listOptions.length > 8, placeholder: 'Liste seçin', required: true, error: err('pricelistId') })
+          @!component('ui::components/select', { name: 'categoryId', label: 'Kategori', value: values.categoryId, options: categoryOptions, searchable: true, placeholder: 'Tümü', error: err('categoryId'), hint: 'Alt kategoriler de alınır.' })
+          @!component('ui::components/select', { name: 'brandId', label: 'Marka', value: values.brandId, options: brandOptions, searchable: brandOptions.length > 8, placeholder: 'Tümü', error: err('brandId') })
+        @end
+        @component('ui::components/field_group', { title: 'Değişiklik' })
+          @!component('ui::components/select', { name: 'mode', label: 'Tür', value: values.mode, options: modeOptions, error: err('mode') })
+          @!component('ui::components/input', { name: 'value', label: 'Değer', value: values.value, required: true, error: err('value'), hint: 'İndirim için eksi yazın (ör. -5).' })
+          @!component('ui::components/select', { name: 'roundTo', label: 'Yuvarlama', value: values.roundTo, options: roundOptions, placeholder: 'Yuvarlama yok', error: err('roundTo'), hint: 'Yeni fiyat bu değerin katına yuvarlanır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Başlangıç' })
+          @!component('ui::components/datepicker', { name: 'validFrom', label: 'Yeni fiyat başlangıcı', value: values.validFrom, error: err('validFrom'), hint: 'Seçerseniz eski fiyat bir gün önce biter. Boş bırakırsanız fiyat hemen değişir.' })
+        @end
+      </div>
+    @end
+  </form>
+  @if(preview)
+    @component('ui::components/accordion', { title: 'Önizleme', open: true, summary: [{ label: 'Değişecek', value: String(preview.rows.length) }] })
+      @if(preview.negative.length)
+        @!component('ui::components/alert', { variant: 'danger', message: 'Fiyatı sıfırın altına düşen satırlar var: ' + preview.negative.slice(0, 5).join(', ') + (preview.negative.length > 5 ? ' ve ' + (preview.negative.length - 5) + ' satır daha' : '') + '.', layout: 'singleline' })
+        <div style="height: 12px"></div>
+      @end
+      @if(preview.formulaCount)
+        <p class="ax-muted" style="margin: 0 0 10px">{{ preview.formulaCount }} formüllü satır değişmez; fiyatları kaynaklarından gelir.</p>
+      @end
+      @if(preview.rows.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Hedef</th>
+            <th scope="col">Miktar</th>
+            <th scope="col">Birim</th>
+            <th scope="col">Geçerlilik</th>
+            <th scope="col" class="ax-num">Eski fiyat</th>
+            <th scope="col" class="ax-num">Yeni fiyat ({{ preview.currencyCode }})</th>
+          @end
+          @each(r in preview.rows)
+            <tr>
+              <td>{{ r.targetLabel }}</td>
+              <td>{{ r.qtyText }}</td>
+              <td>{{ r.uomCode || 'Satış birimi' }}</td>
+              <td style="white-space: nowrap">{{ r.period }}</td>
+              <td class="ax-num">{{ r.oldText }}</td>
+              <td class="ax-num"><strong>{{ r.newText }}</strong></td>
+            </tr>
+          @end
+        @end
+      @elseif(!preview.negative.length)
+        <p class="ax-muted" style="margin: 0">Bu seçimle değişecek fiyat yok.</p>
+      @end
+      <form id="apply-form" method="POST" action="{{ links.apply }}" data-turbo="false">
+        {{ csrfField() }}
+        @each(k in Object.keys(values))
+          <input type="hidden" name="{{ k }}" value="{{ values[k] }}" />
+        @end
+        <input type="hidden" name="stamp" value="{{ preview.stamp }}" />
+      </form>
+    @end
+  @end
+@end

@@ -433,6 +433,11 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX IF NOT EXISTS core_messages_message_uq ON core_messages (message_id);
       CREATE INDEX IF NOT EXISTS core_messages_resource_idx ON core_messages (company_id, resource_type, resource_id, created_at);`,
   },
+  {
+    // Modülün kendi dosyaları (ör. ürün görseli): dosyayı yazan modül. Kayda eklenen (Ekler) dosyada boştur.
+    id: '0023_core_files_owner',
+    sql: `ALTER TABLE core_files ADD COLUMN owner TEXT;`,
+  },
 ]
 
 export const CORE_TABLES = [

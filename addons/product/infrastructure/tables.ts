@@ -5,6 +5,7 @@ import type {
   BarcodeRow,
   CategoryRow,
   ConversionRow,
+  ImageRow,
   PricelistItemRow,
   PricelistRow,
   SettingsRow,
@@ -14,6 +15,7 @@ import type {
   TemplateRow,
   VariantRow,
 } from '../application/rows.ts'
+import type { BrandRow } from '../application/brand.ts'
 // atlas:row-imports
 
 export function productTables(data: RegisterContext['data']): ProductTables {
@@ -30,6 +32,8 @@ export function productTables(data: RegisterContext['data']): ProductTables {
     pricelists: data.table<PricelistRow>('product_pricelists'),
     items: data.table<PricelistItemRow>('product_pricelist_items'),
     settings: data.table<SettingsRow>('product_settings'),
+    images: data.table<ImageRow>('product_images'),
+    brands: data.table<BrandRow>('product_brands'),
     // atlas:tables
   }
 }

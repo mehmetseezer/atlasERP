@@ -12,6 +12,6 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('product.pricelist.read', { label: 'Fiyat listelerini görüntüle' })
   permissions.define('product.pricelist.manage', { label: 'Fiyat listelerini yönet' })
   permissions.define('product.cost.read', { label: 'Ürün maliyetini görüntüle' })
-  permissions.define('product.settings.manage', { label: 'Kategorileri, özellikleri ve ürün ayarlarını yönet' })
+  permissions.define('product.settings.manage', { label: 'Kategorileri, markaları, özellikleri ve ürün ayarlarını yönet' })
   // atlas:permissions
 }

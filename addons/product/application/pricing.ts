@@ -56,7 +56,8 @@ import {
   ratio,
   type Ratio,
 } from '../domain/product.ts'
-import { PRICE_MANAGE, PRICE_READ, READ, SETTINGS, UPDATE, opt, type ProductDeps } from './deps.ts'
+import { ROUND_STEPS, applyPercent, normalizePercent, PRICE_BASES, type PriceBasis } from '../domain/price-formula.ts'
+import { COST_READ, PRICE_MANAGE, PRICE_READ, READ, SETTINGS, UPDATE, opt, type ProductDeps } from './deps.ts'
 import { categoryPaths } from './setup.ts'
 import { loadTemplate, ratiosOf } from './products.ts'
 import { idList, loadSettings } from './settings.ts'
@@ -169,7 +170,7 @@ function readPricelist(r: InputReader): PricelistInput {
 }
 
 /** Hedeflerin okunur adı. */
-async function targetLabels(deps: ProductDeps): Promise<(applies: AppliesToDto, id: string | null) => string> {
+export async function targetLabels(deps: ProductDeps): Promise<(applies: AppliesToDto, id: string | null) => string> {
   const [categories, templates, variants] = await Promise.all([
     deps.t.categories.find({}),
     deps.t.templates.find({}),
@@ -186,7 +187,24 @@ async function targetLabels(deps: ProductDeps): Promise<(applies: AppliesToDto, 
   }
 }
 
-const toItem = (i: PricelistItemRow, label: string): PricelistItemDto => ({
+/** Standart maliyetin para birimi: maliyet formülü yalnızca bu para birimindeki listede kullanılır. */
+const LOCAL_CURRENCY = 'TRY'
+
+type FormulaText = (i: PricelistItemRow) => string
+
+/** "Toptan − %10 · 0,05'e yuvarlanır"; maliyet yüzdesi, maliyeti geri hesaplatmamak için izinle görünür. */
+function formulaText(lists: readonly PricelistRow[], canCost: boolean): FormulaText {
+  const name = new Map(lists.map((l) => [l.id, l.name]))
+  return (i) => {
+    if (i.basis === 'fixed') return ''
+    if (i.basis === 'cost' && !canCost) return 'Maliyetten hesaplanır'
+    const source = i.basis === 'cost' ? 'Maliyet' : (name.get(i.base_pricelist_id ?? '') ?? '?')
+    const percent = i.percent === '0' ? '' : ` ${i.percent.startsWith('-') ? '−' : '+'} %${i.percent.replace('-', '').replace('.', ',')}`
+    return `${source}${percent}${i.round_to ? ` · ${i.round_to.replace('.', ',')} katına yuvarlanır` : ''}`
+  }
+}
+
+const toItem = (i: PricelistItemRow, label: string, formula: FormulaText): PricelistItemDto => ({
   id: i.id,
   pricelistId: i.pricelist_id,
   appliesTo: i.applies_to,
@@ -194,7 +212,10 @@ const toItem = (i: PricelistItemRow, label: string): PricelistItemDto => ({
   targetLabel: label,
   minQty: i.min_qty,
   uomCode: i.uom_code,
-  price: i.price,
+  price: i.basis === 'fixed' ? i.price : '',
+  basis: i.basis,
+  basePricelistId: i.base_pricelist_id,
+  formula: formula(i),
   validFrom: i.valid_from,
   validTo: i.valid_to,
 })
@@ -214,6 +235,45 @@ export interface PriceContext {
   readonly saleUom: string
   /** Birimlerin stok birimi cinsinden karşılığı */
   readonly ratios: ReadonlyMap<string, Ratio>
+  /** Formüllü fiyat için; verilmezse formüllü satır atlanır */
+  readonly formula?: {
+    readonly lists: ReadonlyMap<string, PricelistRow>
+    /** Stok birimi başına standart maliyet; girilmemişse undefined */
+    readonly cost: Ratio | undefined
+    /** Satış KDV oranı: kaynakla liste arasında KDV dahil/hariç çevrimi */
+    readonly vat: Ratio
+  }
+}
+
+/** Formüllü satırın kendi birimindeki fiyatı; kaynağı fiyatsızsa undefined (satır atlanır). */
+function formulaPrice(
+  list: PricelistRow,
+  item: PricelistItemRow,
+  items: readonly PricelistItemRow[],
+  c: PriceContext,
+  uom: string,
+  qty: Ratio
+): Ratio | undefined {
+  const f = c.formula
+  if (!f) return undefined
+  const gross = add(ratio(1n, 1n), f.vat)
+  let base: Ratio
+  let baseGross = false
+  if (item.basis === 'cost') {
+    if (!f.cost) return undefined
+    base = mul(f.cost, c.ratios.get(uom)!)
+  } else {
+    const source = f.lists.get(item.base_pricelist_id ?? '')
+    if (!source || source.is_active !== 1 || source.id === list.id) return undefined
+    // Kaynak zinciri kayıtta döngüsüz kurulur; geçilen liste yine de düşürülür.
+    const lists = new Map([...f.lists].filter(([id]) => id !== list.id))
+    const hit = findPrice([source], items, { ...c, uom, qty, formula: { ...f, lists } })
+    if (!hit) return undefined
+    base = hit.price
+    baseGross = source.includes_tax === 1
+  }
+  if (baseGross !== (list.includes_tax === 1)) base = baseGross ? div(base, gross) : mul(base, gross)
+  return applyPercent(base, item.percent, item.round_to)
 }
 
 export function findPrice(
@@ -235,20 +295,34 @@ export function findPrice(
       let best: { item: PricelistItemRow; min: Ratio; unit: Ratio } | undefined
       for (const item of own) {
         if (item.applies_to !== applies || (applies !== 'all' && item.target_id !== target)) continue
-        const itemRatio = c.ratios.get(item.uom_code ?? c.saleUom)
+        const itemUom = item.uom_code ?? c.saleUom
+        const itemRatio = c.ratios.get(itemUom)
         if (!itemRatio) continue
         // İstenen miktar, satırın birimine çevrilir: qty × r(istenen) / r(satır).
         const qtyInItem = div(mul(c.qty, req), itemRatio)
         const min = parseDecimal(item.min_qty) ?? ratio(0n, 1n)
         if (min.n * qtyInItem.d > qtyInItem.n * min.d) continue
         if (best && best.min.n * min.d >= min.n * best.min.d) continue
-        best = { item, min, unit: div(mul(parseDecimal(item.price)!, req), itemRatio) }
+        const own = item.basis === 'fixed' ? parseDecimal(item.price)! : formulaPrice(list, item, items, c, itemUom, qtyInItem)
+        if (!own) continue
+        best = { item, min, unit: div(mul(own, req), itemRatio) }
       }
       if (best) return { list, item: best.item, price: best.unit }
     }
   }
   return undefined
 }
+
+/** Ürünün tarihteki toplam satış KDV oranı. */
+export async function saleVat(deps: ProductDeps, taxIds: readonly string[], date: string): Promise<Ratio> {
+  const taxes = await deps.refs.resolveTaxes(taxIds, date, 'sale')
+  return taxes
+    .filter((x) => x.type === 'vat')
+    .reduce((sum, x) => add(sum, ratio(BigInt(x.rate.numerator), BigInt(x.rate.denominator))), ratio(0n, 1n))
+}
+
+export const costOf = (t: Pick<TemplateRow, 'standard_cost'>): Ratio | undefined =>
+  t.standard_cost === null ? undefined : parseDecimal(t.standard_cost)
 
 /** Satır tutarı ve KDV ayrıştırması (kural 7): satır bazında 2 basamağa yuvarlanır. */
 export function lineAmounts(qty: Ratio, price: Ratio, rate: Ratio, includesTax: boolean) {
@@ -271,7 +345,18 @@ function readItem(r: InputReader): PricelistItemInput {
   const minRaw = r.text('minQty', { max: 20 }) ?? ''
   const min = minRaw ? parseDecimal(minRaw) : ratio(0n, 1n)
   if (!min || min.n < 0n) r.issues.push({ path: 'minQty', message: 'sıfır ya da pozitif sayı' })
-  const priceRaw = r.text('price', { required: true, max: 20 }) ?? ''
+  const basis = (r.text('basis') || 'fixed') as PriceBasis
+  if (!PRICE_BASES.includes(basis)) r.issues.push({ path: 'basis', message: 'geçersiz değer' })
+  const fixed = basis === 'fixed'
+  const basePricelistId = r.text('basePricelistId', { pattern: ID })
+  if (basis === 'list' && !basePricelistId) r.issues.push({ path: 'basePricelistId', message: 'zorunlu' })
+  const percentRaw = r.text('percent', { max: 12 }) ?? ''
+  const percent = percentRaw ? normalizePercent(percentRaw) : '0'
+  if (!fixed && percent === undefined)
+    r.issues.push({ path: 'percent', message: '−100 ile 1000 arasında, en çok 4 ondalık' })
+  const roundTo = r.text('roundTo') ?? ''
+  if (!(ROUND_STEPS as readonly string[]).includes(roundTo)) r.issues.push({ path: 'roundTo', message: 'geçersiz değer' })
+  const priceRaw = fixed ? (r.text('price', { required: true, max: 20 }) ?? '') : ''
   const price = priceRaw ? parseDecimal(priceRaw, 4) : undefined
   if (priceRaw && (!price || price.n < 0n)) r.issues.push({ path: 'price', message: 'sayı (en çok 4 ondalık)' })
   return {
@@ -281,12 +366,15 @@ function readItem(r: InputReader): PricelistItemInput {
     ...(appliesTo !== 'all' && targetId ? { targetId } : {}),
     minQty: min ? formatRatio(min, 6).replace(/\.?0+$/, '') || '0' : '0',
     ...opt('uomCode', r.text('uomCode', { pattern: /^[A-Z0-9]{1,3}$/, patternMessage: 'birim kodu' })),
-    price: price ? formatRatio(price, 4) : '',
+    price: price ? formatRatio(price, 4) : '0',
+    basis,
+    ...(basis === 'list' && basePricelistId ? { basePricelistId } : {}),
+    ...(fixed ? {} : { percent: percent ?? '0', roundTo }),
     ...readDates(r),
   }
 }
 
-async function notifyPrice(deps: ProductDeps, ctx: HandlerContext, list: PricelistRow, text: string) {
+export async function notifyPrice(deps: ProductDeps, ctx: HandlerContext, list: PricelistRow, text: string) {
   const users = idList((await loadSettings(deps)).price_notify_user_ids)
   if (users.length === 0) return
   await ctx.notifications.notify(users, {
@@ -394,14 +482,15 @@ export function pricingQueryHandlers(deps: ProductDeps) {
   const getList: QueryHandlerRegistration<{ id: string }, PricelistDetailDto> = {
     query: GetPricelist,
     access: PRICE_READ,
-    async handle(input) {
+    async handle(input, ctx) {
       const list = await deps.t.pricelists.findOne({ id: String(input?.id ?? '') })
       if (!list) throw new NotFoundError('Fiyat listesi bulunamadı.')
       const [items, label] = await Promise.all([deps.t.items.find({ pricelist_id: list.id }), targetLabels(deps)])
+      const formula = formulaText(await deps.t.pricelists.find({}), await ctx.can(COST_READ))
       return {
         ...toPricelist(list, items.length),
         items: items
-          .map((i) => toItem(i, label(i.applies_to, i.target_id)))
+          .map((i) => toItem(i, label(i.applies_to, i.target_id), formula))
           .sort(
             (a, b) =>
               ITEM_ORDER[a.appliesTo] - ITEM_ORDER[b.appliesTo] ||
@@ -418,7 +507,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
   > = {
     query: ListProductPrices,
     access: PRICE_READ,
-    async handle(input) {
+    async handle(input, ctx) {
       const t = await loadTemplate(deps, String(input?.templateId ?? ''))
       const variantIds = new Set((await deps.t.variants.find({ template_id: t.id })).map((v) => v.id))
       const [items, lists, label] = await Promise.all([
@@ -427,6 +516,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
         targetLabels(deps),
       ])
       const byId = new Map(lists.map((l) => [l.id, l]))
+      const formula = formulaText(lists, await ctx.can(COST_READ))
       return items
         .filter(
           (i) =>
@@ -436,7 +526,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
         .map((i) => {
           const list = byId.get(i.pricelist_id)!
           return {
-            ...toItem(i, label(i.applies_to, i.target_id)),
+            ...toItem(i, label(i.applies_to, i.target_id), formula),
             pricelistName: list.name,
             currencyCode: list.currency_code,
             includesTax: list.includes_tax === 1,
@@ -496,6 +586,8 @@ export function pricingQueryHandlers(deps: ProductDeps) {
         if (fallback && !lists.includes(fallback)) lists.push(fallback)
       }
       const qty = parseDecimal(input.qty)!
+      // KDV oranı: vergi grubundaki satış KDV'leri, belge tarihindeki oranla.
+      const rate = await saleVat(deps, await taxIdsOf(deps, t, 'sale_tax_ids'), input.date)
       const hit = findPrice(lists, await deps.t.items.find({}), {
         variantId: v.id,
         templateId: t.id,
@@ -505,6 +597,7 @@ export function pricingQueryHandlers(deps: ProductDeps) {
         uom,
         saleUom: t.sale_uom_code,
         ratios,
+        formula: { lists: new Map(all.map((l) => [l.id, l])), cost: costOf(t), vat: rate },
       })
       const zero = { net: '0.00', tax: '0.00', gross: '0.00', taxRate: '0' }
       if (!hit)
@@ -518,14 +611,6 @@ export function pricingQueryHandlers(deps: ProductDeps) {
           uomCode: uom,
           line: zero,
         }
-      // KDV oranı: vergi grubundaki satış KDV'leri, belge tarihindeki oranla.
-      const vat = (await deps.refs.resolveTaxes(await taxIdsOf(deps, t, 'sale_tax_ids'), input.date, 'sale')).filter(
-        (x) => x.type === 'vat'
-      )
-      const rate = vat.reduce(
-        (sum, x) => add(sum, ratio(BigInt(x.rate.numerator), BigInt(x.rate.denominator))),
-        ratio(0n, 1n)
-      )
       const line = lineAmounts(qty, hit.price, rate, hit.list.includes_tax === 1)
       return {
         found: true,
@@ -720,6 +805,15 @@ export function pricingCommandHandlers(deps: ProductDeps) {
       const before = await deps.t.pricelists.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Fiyat listesi bulunamadı.')
       await checkList(input, before.id)
+      if (input.currencyCode !== before.currency_code) {
+        const linked = (await deps.t.items.find({})).some(
+          (i) => (i.pricelist_id === before.id && i.basis !== 'fixed') || i.base_pricelist_id === before.id
+        )
+        if (linked)
+          throw new ValidationError('Geçersiz girdi', [
+            { path: 'currencyCode', message: 'formüllü fiyatlar bu listeye bağlı; önce o satırları kaldırın' },
+          ])
+      }
       const patch = {
         code: input.code,
         name: input.name,
@@ -774,6 +868,26 @@ export function pricingCommandHandlers(deps: ProductDeps) {
         } else if (!(await deps.units.list()).some((u) => u.code === input.uomCode))
           issues.push({ path: 'uomCode', message: 'birim listesinde yok' })
       }
+      const lists = await deps.t.pricelists.find({})
+      const canCost = await ctx.can(COST_READ)
+      if (input.basis === 'cost') {
+        if (!canCost) issues.push({ path: 'basis', message: 'maliyet görme yetkiniz yok' })
+        if (list.currency_code !== LOCAL_CURRENCY)
+          issues.push({ path: 'basis', message: `maliyet ${LOCAL_CURRENCY} tutulur; bu listenin para birimi ${list.currency_code}` })
+      }
+      if (input.basis === 'list') {
+        const source = lists.find((l) => l.id === input.basePricelistId)
+        const links = (await deps.t.items.find({ basis: 'list' })).filter((i) => i.id !== before?.id)
+        const reaches = (from: string, seen: Set<string>): boolean =>
+          from === list.id ||
+          (!seen.has(from) &&
+            links.some((i) => i.pricelist_id === from && i.base_pricelist_id && reaches(i.base_pricelist_id, new Set([...seen, from]))))
+        if (!source) issues.push({ path: 'basePricelistId', message: 'fiyat listesi bulunamadı' })
+        else if (source.currency_code !== list.currency_code)
+          issues.push({ path: 'basePricelistId', message: `para birimi aynı olmalı (${list.currency_code})` })
+        else if (reaches(source.id, new Set()))
+          issues.push({ path: 'basePricelistId', message: 'bu liste fiyatını yine bu listeden alıyor' })
+      }
       const twin = (await deps.t.items.find({ pricelist_id: list.id })).find(
         (i) =>
           i.id !== before?.id &&
@@ -795,7 +909,11 @@ export function pricingCommandHandlers(deps: ProductDeps) {
         target_id: target,
         min_qty: input.minQty ?? '0',
         uom_code: input.uomCode ?? null,
-        price: input.price,
+        price: input.price ?? '0',
+        basis: input.basis ?? 'fixed',
+        base_pricelist_id: input.basePricelistId ?? null,
+        percent: input.percent ?? '0',
+        round_to: input.roundTo ?? '',
         valid_from: input.validFrom ?? '',
         valid_to: input.validTo ?? '',
         created_at: before?.created_at ?? now,
@@ -804,7 +922,11 @@ export function pricingCommandHandlers(deps: ProductDeps) {
       if (before) await deps.t.items.update({ id: before.id }, row)
       else await deps.t.items.insert(row)
       const label = (await targetLabels(deps))(row.applies_to, row.target_id)
-      if (before?.price !== row.price) {
+      const formula = formulaText(lists, true)
+      // Bildirim ve denetim kaydı izne bakmaz: maliyet yüzdesi oraya yazılmaz.
+      const shown = formulaText(lists, false)
+      const priceText = (i: PricelistItemRow) => shown(i) || `${i.price} ${list.currency_code}`
+      if (!before || priceText(before) !== priceText(row) || before.percent !== row.percent) {
         ctx.publish(
           PriceChangedV1,
           {
@@ -812,8 +934,9 @@ export function pricingCommandHandlers(deps: ProductDeps) {
             itemId: row.id,
             appliesTo: row.applies_to,
             targetId: row.target_id,
-            oldPrice: before?.price ?? null,
-            newPrice: row.price,
+            oldPrice: before?.basis === 'fixed' ? before.price : null,
+            newPrice: row.basis === 'fixed' ? row.price : null,
+            ...(row.basis === 'fixed' ? {} : { basis: row.basis }),
             validFrom: row.valid_from,
             validTo: row.valid_to,
           },
@@ -823,13 +946,13 @@ export function pricingCommandHandlers(deps: ProductDeps) {
           deps,
           ctx,
           list,
-          `${label}: ${before ? `${before.price} → ` : ''}${row.price} ${list.currency_code}`
+          `${label}: ${before ? `${priceText(before)} → ` : ''}${priceText(row)}`
         )
       }
       ctx.audit.resource('product.pricelist', list.id, {
-        [`item.${row.id}`]: { before: before ? before.price : null, after: row.price },
+        [`item.${row.id}`]: { before: before ? priceText(before) : null, after: priceText(row) },
       })
-      return toItem(row, label)
+      return toItem(row, label, canCost ? formula : shown)
     },
   }
 
@@ -854,14 +977,14 @@ export function pricingCommandHandlers(deps: ProductDeps) {
           itemId: item.id,
           appliesTo: item.applies_to,
           targetId: item.target_id,
-          oldPrice: item.price,
+          oldPrice: item.basis === 'fixed' ? item.price : null,
           newPrice: null,
           validFrom: item.valid_from,
           validTo: item.valid_to,
         },
         { aggregateId: list.id }
       )
-      ctx.audit.resource('product.pricelist', list.id, { [`item.${item.id}`]: { before: item.price, after: null } })
+      ctx.audit.resource('product.pricelist', list.id, { [`item.${item.id}`]: { before: item.basis === 'fixed' ? item.price : 'formül', after: null } })
     },
   }
 

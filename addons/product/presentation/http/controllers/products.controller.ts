@@ -12,11 +12,17 @@ import {
   type HttpResponse,
 } from '@atlas/sdk'
 import {
+  AddProductImage,
   ChangeLifecycle,
   CreateProduct,
   DeleteProduct,
   GenerateInternalBarcode,
+  ListBrands,
   ListPricelists,
+  ListProductImages,
+  MoveProductImageFirst,
+  ReadProductImage,
+  RemoveProductImage,
   ListProductPrices,
   ListTaxGroups,
   RemovePricelistItem,
@@ -89,23 +95,29 @@ const FIELDS = [
 async function productList(ctx: HttpRequestContext, type?: ProductTypeDto): Promise<HttpResponse> {
   const includeInactive = ctx.query.inactive === '1'
   const categoryId = typeof ctx.query.category === 'string' ? ctx.query.category : ''
+  const brandId = typeof ctx.query.brand === 'string' ? ctx.query.brand : ''
   const grid = pageRequest(ctx.query, FIELDS)
-  const [page, categories, canCreate] = await Promise.all([
+  const [page, categories, canCreate, brands] = await Promise.all([
     ctx.queries.ask(PageProducts, {
       ...(type ? { type } : {}),
       ...(categoryId ? { categoryId } : {}),
+      ...(brandId ? { brandId } : {}),
       ...(includeInactive ? { includeInactive } : {}),
       grid,
     }),
     ctx.queries.ask(ListCategories, {}),
     ctx.can('product.product.create'),
+    ctx.queries.ask(ListBrands, {}),
   ])
+  const brand = new Map(brands.map((b) => [b.id, b.name]))
   const category = new Map(categories.map((c) => [c.id, c.path]))
   const base = type === 'service' ? ctx.url('products.services') : ctx.url('products.index')
   const title = type === 'service' ? 'Hizmetler' : 'Ürünler'
   return respond.view('product::products/index', {
     title,
-    ...pageGrid(grid, page, FIELDS, (p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '' })),
+    ...pageGrid(grid, page, FIELDS, (p) => ({ ...p, categoryName: p.categoryId ? (category.get(p.categoryId) ?? '') : '', brandName: p.brandId ? (brand.get(p.brandId) ?? '') : '' })),
+    hasBrands: brands.length > 0,
+    brandName: brandId ? (brand.get(brandId) ?? '') : '',
     categoryName: categoryId ? (category.get(categoryId) ?? '') : '',
     includeInactive,
     canCreate,
@@ -138,6 +150,7 @@ function formValues(ctx: HttpRequestContext): Values {
     description: str(b.description),
     type: str(b.type),
     categoryId: str(b.categoryId),
+    brandId: str(b.brandId),
     uomCode: str(b.uomCode),
     saleUomCode: str(b.saleUomCode),
     purchaseUomCode: str(b.purchaseUomCode),
@@ -165,6 +178,7 @@ function toInput(v: Values): ProductInput {
     ...optional('description'),
     type: s('type') as ProductTypeDto,
     ...optional('categoryId'),
+    ...optional('brandId'),
     uomCode: s('uomCode'),
     ...optional('saleUomCode'),
     ...optional('purchaseUomCode'),
@@ -209,7 +223,7 @@ async function customInput(ctx: HttpRequestContext): Promise<Record<string, unkn
 
 /** Kartın altındaki bölümlerde (özellik, varyant, barkod, çevrim) oluşan hata. */
 interface SectionFailure {
-  readonly section: 'attributes' | 'variants' | 'barcodes' | 'conversions' | 'prices' | 'lifecycle'
+  readonly section: 'attributes' | 'variants' | 'barcodes' | 'conversions' | 'prices' | 'lifecycle' | 'images'
   readonly failure: FormFailure
   readonly values?: Values
 }
@@ -219,6 +233,7 @@ const SAVED: Record<string, string> = {
   'attributes': 'Ürünün özellikleri kaydedildi.',
   'barcodes': 'Barkodlar güncellendi.',
   'conversions': 'Birim çevrimleri güncellendi.',
+  'images': 'Ürün görselleri güncellendi.',
   'prices': 'Satış fiyatları güncellendi.',
   'lifecycle': 'Ürünün durumu değiştirildi.',
 }
@@ -254,9 +269,11 @@ async function productForm(
       ctx.can('product.pricelist.manage'),
       product ? ctx.can('product.product.delete') : Promise.resolve(false),
     ])
-  const [prices, pricelists] = await Promise.all([
+  const [prices, pricelists, brands, images] = await Promise.all([
     product && canPrice ? ctx.queries.ask(ListProductPrices, { templateId: product.id }) : Promise.resolve([]),
     product && canManagePrice ? ctx.queries.ask(ListPricelists, {}) : Promise.resolve([]),
+    ctx.queries.ask(ListBrands, {}),
+    product ? ctx.queries.ask(ListProductImages, { templateId: product.id }) : Promise.resolve([]),
   ])
   const customErrors: Record<string, string> = {}
   for (const [path, message] of Object.entries(extra.failure?.fields ?? {}))
@@ -299,6 +316,9 @@ async function productForm(
       trackingOptions: Object.entries(TRACKING_LABELS).map(([value, label]) => ({ value, label })),
       barcodeOptions: Object.entries(BARCODE_LABELS).map(([value, label]) => ({ value, label })),
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
+      // Pasif marka yalnızca ürünün kendi markasıysa listede kalır.
+      brandOptions: brands.filter((b) => b.isActive || b.id === product?.brandId).map((b) => ({ value: b.id, label: b.name })),
+      images: images.map((i) => ({ ...i, url: ctx.url('images.show', { id: i.id }) })),
       taxGroupOptions: taxGroups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
       canCost,
       canDelete,
@@ -306,7 +326,7 @@ async function productForm(
       canManagePrice,
       prices: prices.map((x) => ({
         ...x,
-        priceText: `${trPrice(x.price)} ${x.currencyCode}${x.includesTax ? ' (KDV dahil)' : ''}`,
+        priceText: x.formula || `${trPrice(x.price)} ${x.currencyCode}${x.includesTax ? ' (KDV dahil)' : ''}`,
         qtyText: Number(x.minQty) > 0 ? `${trDecimal(x.minQty)} ve üstü` : 'Her miktar',
         dateText: x.validFrom || x.validTo ? `${dmy(x.validFrom) || '…'} – ${dmy(x.validTo) || '…'}` : 'Süresiz',
       })),
@@ -342,6 +362,7 @@ async function productForm(
       summary: product
         ? {
             category: category?.path ?? '',
+            brand: brands.find((b) => b.id === product.brandId)?.name ?? '',
             uom: unitLabel(product.uomCode),
             sale: unitLabel(product.saleUomCode),
             purchase: unitLabel(product.purchaseUomCode),
@@ -381,6 +402,9 @@ async function productForm(
         lifecycle: product ? ctx.url('products.lifecycle', { id }) : '',
         remove: product ? ctx.url('products.delete', { id }) : '',
         internalBarcode: product ? ctx.url('products.barcodes.internal', { id }) : '',
+        images: product ? ctx.url('products.images.store', { id }) : '',
+        firstImage: (childId: string) => ctx.url('products.images.first', { id, childId }),
+        removeImage: (childId: string) => ctx.url('products.images.remove', { id, childId }),
         prices: product ? ctx.url('products.prices.store', { id }) : '',
         removePrice: (childId: string) => ctx.url('products.prices.remove', { id, childId }),
         pricelist: (listId: string) => ctx.url('pricelists.show', { id: listId }),
@@ -426,6 +450,7 @@ const load = (ctx: HttpRequestContext) =>
 const detailValues = (p: ProductDetailDto): Values => ({
   ...p,
   categoryId: p.categoryId ?? '',
+  brandId: p.brandId ?? '',
   shelfLifeDays: p.shelfLifeDays === null ? '' : String(p.shelfLifeDays),
   weight: trDecimal(p.weight),
   volume: trDecimal(p.volume),
@@ -508,6 +533,38 @@ export function generate(ctx: HttpRequestContext): Promise<HttpResponse> {
     })
     return `created=${result.created}`
   })
+}
+
+export function addImage(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'images', async () => {
+    const file = ctx.files.image
+    await ctx.commands.dispatch(AddProductImage, {
+      templateId: ctx.params.id!,
+      name: file?.name ?? '',
+      data: file?.bytes ?? new Uint8Array(),
+    })
+    return 'saved=images'
+  })
+}
+
+export function firstImage(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'images', async () => {
+    await ctx.commands.dispatch(MoveProductImageFirst, { id: ctx.params.childId! })
+    return 'saved=images'
+  })
+}
+
+export function removeImage(ctx: HttpRequestContext): Promise<HttpResponse> {
+  return section(ctx, 'images', async () => {
+    await ctx.commands.dispatch(RemoveProductImage, { id: ctx.params.childId! })
+    return 'saved=images'
+  })
+}
+
+/** Görselin içeriği; `<img>` bu adresi gösterir. */
+export async function image(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { name, mime, data } = await ctx.queries.ask(ReadProductImage, { id: ctx.params.id! })
+  return { kind: 'download', filename: name, contentType: mime, body: data }
 }
 
 export function addBarcode(ctx: HttpRequestContext): Promise<HttpResponse> {

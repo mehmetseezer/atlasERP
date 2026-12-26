@@ -18,6 +18,7 @@ import type {
   DispatchOptions,
   ExtensionAccess,
   FieldCrypto,
+  FileAccess,
   ParameterAccess,
   NotificationAccess,
   CacheAccess,
@@ -60,6 +61,8 @@ export interface MessageBusOptions {
   audit?: AuditRecorder
   /** Etkinlik akışı (core-services ActivityService). */
   activity?: ActivityProvider
+  /** Dosya deposu (core-services FileService). */
+  files?: { accessFor(owner: string): FileAccess }
   /** İş kuyruğu (core-services JobQueue). */
   jobs?: { accessFor(owner: string): JobQueueAccess }
   /** Genişleme noktaları (core-services ExtensionRegistry). */
@@ -200,6 +203,21 @@ export class MessageBus implements CommandBus, QueryBus {
       set: (type, id, input, options) =>
         service && kind === 'command' ? service.set(type, id, input, options) : write(),
       remove: (type, id) => (service && kind === 'command' ? service.remove(type, id) : write()),
+    }
+  }
+
+  /** Query'de yalnızca okuma. */
+  #files(kind: 'command' | 'query', owner: string): FileAccess {
+    const files = (write: boolean): FileAccess => {
+      if (write && kind === 'query') throw new InfrastructureError('Query handler dosya yazamaz.')
+      const access = this.#options.files?.accessFor(owner)
+      if (!access) throw new InfrastructureError('Dosya deposu yapılandırılmamış.')
+      return access
+    }
+    return {
+      store: async (input) => files(true).store(input),
+      read: async (id) => files(false).read(id),
+      hide: async (id) => files(true).hide(id),
     }
   }
 
@@ -352,6 +370,7 @@ export class MessageBus implements CommandBus, QueryBus {
         getOrSet: (_k, _t, load) => load(),
       },
       customFields: this.#customFields(kind),
+      files: this.#files(kind, entry.owner),
       jobs: {
         enqueue: async (job, payload, opts) => {
           if (kind === 'query') throw new InfrastructureError('Query handler iş kuyruğa alamaz.')

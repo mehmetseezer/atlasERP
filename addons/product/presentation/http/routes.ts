@@ -6,9 +6,12 @@ import * as categories from './controllers/categories.controller.ts'
 import * as attributes from './controllers/attributes.controller.ts'
 import * as taxGroups from './controllers/tax-groups.controller.ts'
 import * as pricelists from './controllers/pricelists.controller.ts'
+import * as priceUpdate from './controllers/price-update.controller.ts'
 import * as settingsPage from './controllers/settings.controller.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as transfer from './controllers/transfer.controller.ts'
+import { GetBrand } from '../../contracts/brand.ts'
+import * as brand from './controllers/brand.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -19,6 +22,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'attributes.index': {},
   'tax-groups.index': {},
   'pricelists.index': {},
+  'brands.index': { mine: true },
   // atlas:lists
 }
 
@@ -27,6 +31,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'products.show': { type: 'product.template', read: GetProductTemplate, edit: 'product.product.update' },
   'variants.show': { type: 'product.variant', read: GetProduct, key: 'variantId', edit: 'product.product.update' },
   'pricelists.show': { type: 'product.pricelist', read: GetPricelist, edit: 'product.pricelist.manage' },
+  'brands.show': { type: 'product.brand', read: GetBrand, edit: 'product.settings.manage' },
   // atlas:records
 }
 
@@ -72,6 +77,9 @@ export function registerRoutes(http: HttpRegistry): void {
       update,
       products.removeConversion,
     ],
+    ['POST', '/products/:id/images/:childId/first', 'products.images.first', update, products.firstImage],
+    ['POST', '/products/:id/images/:childId/delete', 'products.images.remove', update, products.removeImage],
+    ['GET', '/images/:id', 'images.show', read, products.image],
     ['GET', '/variants', 'variants.index', read, variants.index],
     ['GET', '/variants/:id', 'variants.show', read, variants.show],
     ['POST', '/variants/:id', 'variants.update', update, variants.update],
@@ -97,8 +105,17 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/pricelists/:id', 'pricelists.update', priceManage, pricelists.update],
     ['POST', '/pricelists/:id/items', 'pricelists.items.store', priceManage, pricelists.saveItem],
     ['POST', '/pricelists/:id/items/:childId/delete', 'pricelists.items.remove', priceManage, pricelists.removeItem],
+    ['GET', '/price-update', 'price-update.show', priceManage, priceUpdate.show],
+    ['POST', '/price-update', 'price-update.apply', priceManage, priceUpdate.apply],
     ['GET', '/settings', 'settings.show', read, settingsPage.show],
     ['POST', '/settings', 'settings.update', settings, settingsPage.update],
+    ['GET', '/brands', 'brands.index', p('product.product.read'), brand.index],
+    ['GET', '/brands/new', 'brands.new', p('product.settings.manage'), brand.create],
+    ['POST', '/brands', 'brands.store', p('product.settings.manage'), brand.store],
+    ['GET', '/brands/:id', 'brands.show', p('product.product.read'), brand.show],
+    ['POST', '/brands/:id', 'brands.update', p('product.settings.manage'), brand.update],
+    ['GET', '/brands/:id/delete', 'brands.delete', p('product.settings.manage'), brand.confirmDelete],
+    ['POST', '/brands/:id/delete', 'brands.destroy', p('product.settings.manage'), brand.destroy],
     // atlas:routes
   ]
   // /products/:id kalıbından önce bağlanmalı ("import" bir ürün kimliği sanılmasın).
@@ -109,6 +126,14 @@ export function registerRoutes(http: HttpRegistry): void {
     access: importing,
     uploads: true,
     handle: transfer.importStore,
+  })
+  http.route({
+    method: 'POST',
+    path: '/products/:id/images',
+    name: 'products.images.store',
+    access: update,
+    uploads: true,
+    handle: products.addImage,
   })
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
 }
