@@ -52,6 +52,21 @@ describe('Stok karantinası', () => {
     await expect(move('release-from-quarantine', v, '2')).rejects.toThrow('Negatif stok kapalı')
   })
 
+  it('karantinaya alınıp serbest bırakılan kabul, kabul belgesinden iade edilir', async () => {
+    const p = await cmd<{ id: string; version: number; variants: Array<{ id: string }> }>('product.create-product.v1', { name: 'İadelik', type: 'stockable', uomCode: 'C62', taxGroupId, tracking: 'none' })
+    await cmd('product.change-lifecycle.v1', { id: p.id, version: p.version, to: 'active' })
+    const v = p.variants[0]!.id
+    const t = await cmd<{ id: string; lines: Array<{ id: string }> }>('stock.create-transfer.v1', { type: 'receipt', warehouseId, scheduledDate: TODAY, lines: [{ variantId: v, qty: '5', unitCost: '4' }] })
+    await cmd('stock.confirm-transfer.v1', { id: t.id })
+    await cmd('stock.validate-transfer.v1', { id: t.id, lines: [{ lineId: t.lines[0]!.id, qtyDone: '5' }] })
+    await move('move-to-quarantine', v, '5')
+    await move('release-from-quarantine', v, '5')
+    const back = await cmd<{ id: string; lines: Array<{ id: string }> }>('stock.return-transfer.v1', { id: t.id })
+    await cmd('stock.confirm-transfer.v1', { id: back.id })
+    await cmd('stock.validate-transfer.v1', { id: back.id, lines: [{ lineId: back.lines[0]!.id, qtyDone: '5' }] })
+    expect(await stock(v)).toEqual([0, 0])
+  })
+
   it('hurda karantinadaki lotu maliyetiyle düşer; olmayan lot ve fazla miktar reddedilir', async () => {
     const v = await received('lot', '5', [{ code: 'A', qty: '2' }, { code: 'B', qty: '3' }])
     await move('move-to-quarantine', v, '3', [{ code: 'B', qty: '3' }])

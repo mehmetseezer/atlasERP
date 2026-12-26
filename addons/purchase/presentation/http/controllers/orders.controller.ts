@@ -17,6 +17,7 @@ import {
   GetSupplierDefaults,
   ListSupplierPrices,
   RecordManualReceipt,
+  RequestOrderReceipt,
   SavePurchaseOrderLines,
   UpdatePurchaseOrder,
   PurchaseOrderPanel,
@@ -211,6 +212,9 @@ async function form(
       actions.push({ text: 'İptal et', icon: 'ti ti-ban', href: '#cancel' })
     if (s === 'confirmed' && canReceive && !lookups.stockInstalled)
       actions.push({ text: 'Mal kabulü işle', icon: 'ti ti-package', href: '#receive' })
+    // Emir onayda açılmadıysa ya da stokta iptal edildiyse; açık emir varken stok yenisini açmaz.
+    if (s === 'confirmed' && canReceive && lookups.stockInstalled && doc.receiptStatus !== 'full')
+      actions.push({ text: 'Mal kabul emri aç', icon: 'ti ti-package', form: 'act-request-receipt' })
     // Alış faturası (iş kuralı 6): finance kurulu değilse düğme gizlidir; açık taslak varsa ona gidilir.
     const billing = await ctx.queries.ask(GetPurchaseOrderBilling, { id: doc.id })
     if (billing.openBillId)
@@ -360,6 +364,7 @@ export async function store(ctx: HttpRequestContext): Promise<HttpResponse> {
 
 const SAVED: Record<string, string> = {
   receive: 'Mal kabulü işlendi.',
+  'request-receipt': 'Bekleyen miktarın mal kabul emri depoda açık. Mal gelince stok ekranından kabul edilir.',
   created: 'Sipariş açıldı. Şimdi satırları ekleyin.',
   header: 'Sipariş kaydedildi.',
   lines: 'Satırlar güncellendi; tutarlar yeniden hesaplandı.',
@@ -465,7 +470,10 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
     else if (action === 'close') await ctx.commands.dispatch(ClosePurchaseOrder, ref)
     else if (action === 'bill')
       return respond.redirect(billUrl((await ctx.commands.dispatch(BillPurchaseOrder, ref)).invoiceId))
-    else if (action === 'receive') {
+    else if (action === 'request-receipt') {
+      const { transferNo } = await ctx.commands.dispatch(RequestOrderReceipt, ref)
+      return back(transferNo ? 'request-receipt' : 'receive')
+    } else if (action === 'receive') {
       const lines = doc.lines
         .map((l) => ({ lineId: l.id, qty: str(ctx.body[`qty_${l.id}`]).replace(',', '.') }))
         .filter((l) => /[1-9]/.test(l.qty))

@@ -22,7 +22,7 @@
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`, `product`. Opsiyonel: `stock`, `finance`. Komut verdiği: `stock` (`CreateReceiptOrder`, `CreateDeliveryOrder` iade için, `CancelTransferBySource`, `AdjustReceiptCost`), `finance` (`CreateVendorBillDraft`). Dinlediği olaylar: `stock.receipt-done.v1`, `stock.subcontract-changed.v1` (fason hizmet siparişi, ADR-0020), `stock.reorder-suggested.v1`, `finance.invoice-posted.v1` (satıcı faturası: faturalanan miktar ve fiyat farkı), `finance.invoice-cancelled.v1`.
+Zorunlu: `base`, `contacts`, `product`. Opsiyonel: `stock`, `finance`. Komut verdiği: `stock` (`CreateReceiptOrder`, `CreateDeliveryOrder` iade için, `CancelTransferBySource`, `AdjustReceiptCost`), `finance` (`CreateVendorBillDraft`). Dinlediği olaylar: `stock.receipt-done.v1`, `stock.return-shipped.v1`, `stock.transfer-cancelled.v1` (iade emri), `stock.subcontract-changed.v1` (fason hizmet siparişi, ADR-0020), `stock.reorder-suggested.v1`, `finance.invoice-posted.v1` (satıcı faturası: faturalanan miktar ve fiyat farkı), `finance.invoice-cancelled.v1`.
 
 ## Varlıklar
 
@@ -66,7 +66,7 @@ Sipariş:
 5. Kabul edilen miktar sipariş miktarını tolerans (%x) dışında aşamaz.
 6. Üçlü eşleştirme: satıcı faturası satırı sipariş satırına bağlanır. Faturalanan miktar ≤ kabul edilen miktar (kabul politikası) veya ≤ sipariş miktarı (sipariş politikası, hizmet). Fiyat farkı tolerans (% veya tutar) içindeyse otomatik kabul; dışındaysa `purchase_match_exceptions` kaydı açılır ve fatura ödeme blokesi için `finance`'a bilgi verilir (`finance` fatura ekranında purchase paneli). Fark kabul edilirse stok maliyeti `AdjustReceiptCost` ile düzeltilir. Kabul edilen fiyat farkı yalnızca faturanın kapsadığı kabul miktarına yazılır. Faturası gelmeden iade edilen mal faturalanacak miktardan düşer. Tamamlanmış siparişin faturası iptal edilirse sipariş yeniden açılır.
 7. Çerçeve sözleşmede çekilen miktar, taahhüt miktarını aştığında uyarı; süresi dolan sözleşmeden sipariş çekilemez.
-8. İade, kabul edilmiş miktar kadar yapılabilir; satıcıdan iade faturası beklenir veya alıcı iade faturası kesilir (finance).
+8. İade, kabul edilmiş miktar kadar yapılabilir; karantinadaki mal da iade edilebilir. Kabul belgesinden stokta yapılan iade siparişe işlenir, stokta iptal edilen iade emri iadeyi de iptal eder (ADR-0039). Kabul emri kalmayan siparişte emir yeniden açılır; satıcıdan iade faturası beklenir veya alıcı iade faturası kesilir (finance).
 9. Tedarikçinin risk durumu `blocked` ise sipariş onaylanamaz.
 10. İkmal önerisi (`stock.reorder-suggested.v1`) talep veya doğrudan taslak sipariş olarak açılır (ayar); aynı varyant ve depo için açık öneri varsa miktar güncellenir, yeni kayıt açılmaz.
 

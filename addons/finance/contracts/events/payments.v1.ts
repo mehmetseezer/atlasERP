@@ -53,6 +53,8 @@ export interface CashEntryPostedV1Payload {
   readonly amount: string
   readonly amountLocal: string
   readonly description: string
+  /** Fiş ödeme taleplerini kapatıyorsa talepleri açan modül (ör. `payroll`); talepsiz ya da karışık fişte yoktur */
+  readonly requestedBy?: string
 }
 
 export interface CashEntryCancelledV1Payload {
@@ -154,6 +156,7 @@ export function parseCashEntryPostedV1(payload: unknown): CashEntryPostedV1Paylo
     amount: text(v, 'amount'),
     amountLocal: text(v, 'amountLocal'),
     description: any(v, 'description'),
+    ...(any(v, 'requestedBy') ? { requestedBy: any(v, 'requestedBy') } : {}),
   }
 }
 

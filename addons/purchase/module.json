@@ -1,7 +1,7 @@
 {
   "id": "purchase",
   "name": "Satın alma",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "entry": "./index.ts",
   "trust": "internal",
   "platform": {
@@ -15,7 +15,7 @@
       "product": "^1.0.0"
     },
     "optional": {
-      "stock": ">=0.6.0 <2.0.0",
+      "stock": ">=0.8.0 <2.0.0",
       "finance": ">=0.1.0 <2.0.0"
     }
   },
@@ -133,6 +133,8 @@
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1",
       "stock.receipt-done.v1",
+      "stock.return-shipped.v1",
+      "stock.transfer-cancelled.v1",
       "finance.invoice-posted.v1",
       "finance.invoice-cancelled.v1",
       "stock.reorder-suggested.v1",

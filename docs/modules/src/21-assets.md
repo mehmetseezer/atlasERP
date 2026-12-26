@@ -20,7 +20,7 @@ Maddi ve maddi olmayan duran varlıkların edinimden elden çıkarmaya kadar ya�
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `finance`. Opsiyonel yoktur. Komut verdiği: `finance` (`CreateInvoiceDraft`, sabit kıymet satış faturası). Dinlediği olay: `finance.invoice-posted.v1` (satırı `account_role = asset` olan alış faturaları).
+Zorunlu: `base`, `finance`. Opsiyonel yoktur. Komut verdiği: `finance` (`CreateInvoiceDraft`, sabit kıymet satış faturası). Dinlediği olay: `finance.invoice-posted.v1` (satırı `account_role = asset` olan alış faturaları), `finance.invoice-cancelled.v1` (iptal edilen faturanın bekleyen edinimleri kapanır).
 
 
 ## Varlıklar

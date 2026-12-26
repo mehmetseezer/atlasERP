@@ -42,6 +42,9 @@
         @component('ui::components/field_group', { title: 'İade' })
           @!component('ui::components/datepicker', { name: 'returnDate', label: 'İade tarihi', value: values.returnDate, disabled: !editable, error: err('returnDate'), hint: doc ? '' : 'Boşsa bugün.' })
           @!component('ui::components/textarea', { name: 'reason', label: 'İade nedeni', value: values.reason, rows: 2, readonly: !editable, error: err('reason') })
+          @if(stockInstalled)
+            @!component('ui::components/checkbox', { name: 'fromQuarantine', value: 'true', checked: values.fromQuarantine, disabled: !editable, label: 'Karantinadaki malı iade et', description: 'Kalite kontrolünde reddedilip karantinada bekleyen mal çıkar; işaretli değilse kullanılabilir stoktan çıkar.' })
+          @end
         @end
       </div>
     @end

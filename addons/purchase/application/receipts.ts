@@ -6,7 +6,7 @@
  */
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney, divideRounded } from '@atlas/kernel'
 import { ID, InputReader, defineCommand, type CommandHandlerRegistration, type HandlerContext } from '@atlas/sdk'
-import { RecordManualReceipt, type ManualReceiptInput } from '../contracts/index.ts'
+import { RecordManualReceipt, RequestOrderReceipt, type ManualReceiptInput } from '../contracts/index.ts'
 import {
   billStatusOf,
   parsePercent,
@@ -181,6 +181,49 @@ export async function recompute(
   await refreshScoresForOrder(deps, ctx, o.id)
 }
 
+/** Sipariş satırları için stokta mal kabul emri açar; stoklu olmayan satırlar kabul edilmiş sayılır. Emir numarasını döner. */
+async function openReceipt(
+  deps: PurchaseDeps,
+  ctx: Ctx,
+  o: OrderRow,
+  lines: ReadonlyArray<OrderLineRow & { readonly qty_open: string }>,
+  remainder: boolean
+): Promise<string | null> {
+  const r = await deps.warehouses.receive({
+    orderId: o.id,
+    orderNo: o.number,
+    supplierId: o.supplier_id,
+    warehouseId: o.warehouse_id,
+    date: o.expected_date || today(ctx),
+    ...(remainder ? { remainder } : {}),
+    lines: lines.map((l) => ({
+      lineId: l.id,
+      variantId: l.variant_id,
+      qty: l.qty_open,
+      uomCode: l.uom_code,
+      unitCost: unitCostLocal(o, l),
+    })),
+  })
+  if (r.transferNo && !r.existing) await ctx.activity.note(ORDER_RESOURCE, o.id, `Mal kabul emri ${r.transferNo} açıldı.`)
+  if (!r.skippedLineIds.length) return r.transferNo
+  // Stoklu olmayan satırlar (hizmet, sarf) kabul adımı olmadan kabul edilmiş sayılır.
+  // Fason hizmet, iş fasondan teslim alındıkça kabul edilir (subcontracts.ts).
+  const subcontracted = new Set((await deps.t.subcontracts.find({ order_id: o.id })).map((s) => s.variant_id))
+  const skipped = new Set(r.skippedLineIds)
+  for (const l of lines.filter((x) => skipped.has(x.id) && !subcontracted.has(x.variant_id)))
+    await upsertMove(deps, ctx, {
+      order_id: o.id,
+      order_line_id: l.id,
+      kind: 'receipt',
+      source_type: 'purchase.non-stock',
+      source_id: o.id,
+      source_no: o.number,
+      qty: l.qty_ordered,
+    })
+  await recompute(deps, ctx, o.id)
+  return r.transferNo
+}
+
 /** Onay, iptal ve kapatma sonrası stok adımları (iş kuralı 4). */
 export function receiptHooks(): OrderHooks {
   return {
@@ -188,37 +231,7 @@ export function receiptHooks(): OrderHooks {
       if (!deps.modules.has('stock') || lines.length === 0) return
       const settings = await loadSettings(deps)
       if (!settings.receipt_on_confirm) return
-      const r = await deps.warehouses.receive({
-        orderId: o.id,
-        orderNo: o.number,
-        supplierId: o.supplier_id,
-        warehouseId: o.warehouse_id,
-        date: o.expected_date || today(ctx),
-        lines: lines.map((l) => ({
-          lineId: l.id,
-          variantId: l.variant_id,
-          qty: l.qty_ordered,
-          uomCode: l.uom_code,
-          unitCost: unitCostLocal(o, l),
-        })),
-      })
-      if (r.transferNo) await ctx.activity.note(ORDER_RESOURCE, o.id, `Mal kabul emri ${r.transferNo} açıldı.`)
-      if (!r.skippedLineIds.length) return
-      // Stoklu olmayan satırlar (hizmet, sarf) kabul adımı olmadan kabul edilmiş sayılır.
-      // Fason hizmet, iş fasondan teslim alındıkça kabul edilir (subcontracts.ts).
-      const subcontracted = new Set((await deps.t.subcontracts.find({ order_id: o.id })).map((s) => s.variant_id))
-      const skipped = new Set(r.skippedLineIds)
-      for (const l of lines.filter((x) => skipped.has(x.id) && !subcontracted.has(x.variant_id)))
-        await upsertMove(deps, ctx, {
-          order_id: o.id,
-          order_line_id: l.id,
-          kind: 'receipt',
-          source_type: 'purchase.non-stock',
-          source_id: o.id,
-          source_no: o.number,
-          qty: l.qty_ordered,
-        })
-      await recompute(deps, ctx, o.id)
+      await openReceipt(deps, ctx, o, lines.map((l) => ({ ...l, qty_open: l.qty_ordered })), false)
     },
     async cancelled(deps, ctx, o) {
       if (o.status !== 'draft' && deps.modules.has('stock')) await deps.warehouses.cancel(SOURCE, o.id)
@@ -321,5 +334,30 @@ export function receiptCommandHandlers(deps: PurchaseDeps) {
       await ctx.activity.note(ORDER_RESOURCE, o.id, `Mal kabul ${input.documentNo} işlendi.`)
     },
   }
-  return [manual, stock]
+
+  const request: CommandHandlerRegistration<{ id: string; version: number }, { transferNo: string }> = {
+    command: RequestOrderReceipt,
+    access: MANUAL,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      r.done()
+      return { id, version }
+    },
+    async handle(input, ctx) {
+      if (!deps.modules.has('stock')) throw new ValidationError('Stok modülü kurulu değil; mal kabulünü sipariş ekranından işleyin.', [])
+      const o = await loadOrder(deps, ctx, input.id, true)
+      assertStatus(['confirmed'], o.status, 'Yalnızca onaylı sipariş için mal kabul emri açılır.')
+      const lines = (await orderLines(deps, o.id))
+        .map((l) => ({ ...l, qty_open: qtyText(qty(l.qty_ordered).subtract(qty(l.qty_received))) }))
+        .filter((l) => qty(l.qty_open).compare(qty('0')) > 0)
+      if (!lines.length) throw new DomainError('Siparişin kabul bekleyen miktarı yok.')
+      await deps.t.orders.updateVersioned({ id: o.id }, input.version, { updated_at: ctx.now().toISOString() })
+      const transferNo = await openReceipt(deps, ctx, o, lines, true)
+      ctx.audit.resource(ORDER_RESOURCE, o.id)
+      return { transferNo: transferNo ?? '' }
+    },
+  }
+  return [manual, stock, request]
 }

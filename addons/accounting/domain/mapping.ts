@@ -155,6 +155,7 @@ export const ROLES = {
   stock_material: stock('Üretimde kullanılan malzeme', '710', '790'),
   stock_material_applied: stock('Malzeme gideri yansıtması', '711', '799'),
   stock_wip: stock('Üretimdeki yarı mamul', '151'),
+  stock_maintenance: stock('Bakımda kullanılan parça', '770', '790'),
   depreciation_admin: depreciation('Amortisman gideri (yönetim)', '770'),
   depreciation_sales: depreciation('Amortisman gideri (satış ve pazarlama)', '760'),
   depreciation_production: depreciation('Amortisman gideri (üretim)', '730'),

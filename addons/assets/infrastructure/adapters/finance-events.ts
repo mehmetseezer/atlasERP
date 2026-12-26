@@ -4,8 +4,8 @@
  */
 import { convertMoney, Money } from '@atlas/kernel'
 import type { SubscriberRegistry } from '@atlas/sdk'
-import { InvoicePostedV1, parseInvoicePostedV1 } from '@atlas/addon-finance/contracts'
-import { CreatePendingAcquisition } from '../../contracts/index.ts'
+import { InvoiceCancelledV1, InvoicePostedV1, parseInvoiceCancelledV1, parseInvoicePostedV1 } from '@atlas/addon-finance/contracts'
+import { CancelInvoiceAcquisitions, CreatePendingAcquisition } from '../../contracts/index.ts'
 import { CURRENCY } from '../../domain/depreciation.ts'
 
 export function registerFinanceEvents(subscribe: SubscriberRegistry): void {
@@ -28,6 +28,14 @@ export function registerFinanceEvents(subscribe: SubscriberRegistry): void {
           amount: (e.currencyCode === CURRENCY ? net : convertMoney(net, e.rate, CURRENCY)).toDecimalString(),
         })
       }
+    },
+  })
+  subscribe.register({
+    name: 'assets.pending-acquisition-invoice-cancelled',
+    event: InvoiceCancelledV1,
+    async handle({ payload }, ctx) {
+      const e = parseInvoiceCancelledV1(payload)
+      if (e.type === 'purchase') await ctx.commands.dispatch(CancelInvoiceAcquisitions, { vendorBillId: e.invoiceId, invoiceNo: e.invoiceNo })
     },
   })
 }
