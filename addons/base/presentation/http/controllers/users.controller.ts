@@ -118,6 +118,7 @@ async function detail(
         index: ctx.url('users.index'),
         update: ctx.url('users.update', { id }),
         password: ctx.url('users.password', { id }),
+        ...((await ctx.can('base.access.manage')) && access.length ? { access: ctx.url('access.show', { id }) } : {}),
       },
     },
     status
