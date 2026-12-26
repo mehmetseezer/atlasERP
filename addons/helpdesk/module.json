@@ -14,7 +14,8 @@
       "contacts": "^1.0.0"
     },
     "optional": {
-      "hr": ">=0.1.0 <2.0.0"
+      "hr": ">=0.1.0 <2.0.0",
+      "project": ">=0.1.0 <2.0.0"
     }
   },
   "capabilities": [
@@ -72,6 +73,14 @@
       },
       {
         "name": "helpdesk_mailbox_states",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_articles",
+        "scope": "company"
+      },
+      {
+        "name": "helpdesk_time_entries",
         "scope": "company"
       }
     ]
@@ -139,6 +148,16 @@
     "helpdesk.ticket.report",
     "helpdesk.ticket.read-all",
     "helpdesk.ticket.assign",
-    "helpdesk.ticket.reply"
+    "helpdesk.ticket.reply",
+    "helpdesk.article.read",
+    "helpdesk.article.create",
+    "helpdesk.article.update",
+    "helpdesk.article.delete",
+    "helpdesk.article.publish",
+    "helpdesk.article.archive",
+    "helpdesk.article.export",
+    "helpdesk.ticket.merge",
+    "helpdesk.ticket.log-time",
+    "helpdesk.ticket.survey"
   ]
 }

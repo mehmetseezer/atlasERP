@@ -25,6 +25,27 @@ import { GetLeaveType } from '../../contracts/leave-type.ts'
 import { GetLeaveEntitlement } from '../../contracts/leave-entitlement.ts'
 import { GetLeaveRequest, GetLeaveRequestTimeline } from '../../contracts/leave-request.ts'
 import { GetHoliday } from '../../contracts/holiday.ts'
+import { GetAssetIssue, GetAssetIssueTimeline } from '../../contracts/asset-issue.ts'
+import * as assetIssue from './controllers/asset-issue.controller.ts'
+import * as assetIssueReports from './controllers/asset-issue-reports.controller.ts'
+import { GetDocumentType } from '../../contracts/document-type.ts'
+import * as documentType from './controllers/document-type.controller.ts'
+import { GetDocumentRequirement } from '../../contracts/document-requirement.ts'
+import * as documentRequirement from './controllers/document-requirement.controller.ts'
+import { GetEmployeeDocument, GetEmployeeDocumentTimeline } from '../../contracts/employee-document.ts'
+import * as employeeDocument from './controllers/employee-document.controller.ts'
+import * as employeeDocumentReports from './controllers/employee-document-reports.controller.ts'
+import { GetShift } from '../../contracts/shift.ts'
+import * as shift from './controllers/shift.controller.ts'
+import { GetShiftAssignment, GetShiftAssignmentTimeline } from '../../contracts/shift-assignment.ts'
+import * as shiftAssignment from './controllers/shift-assignment.controller.ts'
+import * as shiftAssignmentReports from './controllers/shift-assignment-reports.controller.ts'
+import { GetExpenseCategory } from '../../contracts/expense-category.ts'
+import * as expenseCategory from './controllers/expense-category.controller.ts'
+import { GetExpense, GetExpenseTimeline } from '../../contracts/expense.ts'
+import * as expense from './controllers/expense.controller.ts'
+import * as expenseReports from './controllers/expense-reports.controller.ts'
+import * as staff from './controllers/staff.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -38,6 +59,14 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'leave-entitlements.index': { mine: true },
   'leave-requests.index': { mine: 'Onayı bende olanlar', open: true },
   'holidays.index': {},
+  'asset-issues.index': { mine: true, open: true },
+  'document-types.index': {},
+  'document-requirements.index': { mine: true },
+  'employee-documents.index': { mine: true },
+  'shifts.index': {},
+  'shift-assignments.index': { mine: true },
+  'expense-categories.index': {},
+  'expenses.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -52,6 +81,14 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'leave-entitlements.show': { type: 'hr.leave-entitlement', read: GetLeaveEntitlement, edit: 'hr.leave-entitlement.update' },
   'leave-requests.show': { type: 'hr.leave-request', read: GetLeaveRequest, edit: 'hr.leave-request.update', timeline: GetLeaveRequestTimeline },
   'holidays.show': { type: 'hr.holiday', read: GetHoliday, edit: 'hr.holiday.update' },
+  'asset-issues.show': { type: 'hr.asset-issue', read: GetAssetIssue, edit: 'hr.asset-issue.update', timeline: GetAssetIssueTimeline },
+  'document-types.show': { type: 'hr.document-type', read: GetDocumentType, edit: 'hr.document-type.update' },
+  'document-requirements.show': { type: 'hr.document-requirement', read: GetDocumentRequirement, edit: 'hr.document-requirement.update' },
+  'employee-documents.show': { type: 'hr.employee-document', read: GetEmployeeDocument, edit: 'hr.employee-document.update', timeline: GetEmployeeDocumentTimeline },
+  'shifts.show': { type: 'hr.shift', read: GetShift, edit: 'hr.shift.update' },
+  'shift-assignments.show': { type: 'hr.shift-assignment', read: GetShiftAssignment, edit: 'hr.shift-assignment.update', timeline: GetShiftAssignmentTimeline },
+  'expense-categories.show': { type: 'hr.expense-category', read: GetExpenseCategory, edit: 'hr.expense-category.update' },
+  'expenses.show': { type: 'hr.expense', read: GetExpense, edit: 'hr.expense.update', timeline: GetExpenseTimeline },
   // atlas:records
 }
 
@@ -153,6 +190,87 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/settings', 'settings.show', p('hr.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('hr.settings.manage'), settings.update],
     ['GET', '/pages/overview', 'pages.overview', p('hr.overview-page.read'), overviewPage.show],
+    ['GET', '/asset-issues', 'asset-issues.index', p('hr.asset-issue.read'), assetIssue.index],
+    ['GET', '/asset-issues/new', 'asset-issues.new', p('hr.asset-issue.create'), assetIssue.create],
+    ['GET', '/asset-issues/export', 'asset-issues.export', p('hr.asset-issue.export'), assetIssueReports.exportAll],
+    ['GET', '/asset-issues/reports/summary', 'asset-issues.report-summary', p('hr.asset-issue.report'), assetIssueReports.report('summary')],
+    ['GET', '/asset-issues/reports/summary/export', 'asset-issues.report-summary-export', p('hr.asset-issue.export'), assetIssueReports.exportReport('summary')],
+    ['POST', '/asset-issues', 'asset-issues.store', p('hr.asset-issue.create'), assetIssue.store],
+    ['GET', '/asset-issues/:id', 'asset-issues.show', p('hr.asset-issue.read'), assetIssue.show],
+    ['POST', '/asset-issues/:id', 'asset-issues.update', p('hr.asset-issue.update'), assetIssue.update],
+    ['GET', '/asset-issues/:id/delete', 'asset-issues.delete', p('hr.asset-issue.delete'), assetIssue.confirmDelete],
+    ['POST', '/asset-issues/:id/delete', 'asset-issues.destroy', p('hr.asset-issue.delete'), assetIssue.destroy],
+    ['POST', '/asset-issues/:id/issue', 'asset-issues.issue', p('hr.asset-issue.issue'), assetIssue.act('issue')],
+    ['POST', '/asset-issues/:id/return', 'asset-issues.return', p('hr.asset-issue.return'), assetIssue.act('return')],
+    ['POST', '/asset-issues/:id/lose', 'asset-issues.lose', p('hr.asset-issue.lose'), assetIssue.act('lose')],
+    ['GET', '/document-types', 'document-types.index', p('hr.document-type.read'), documentType.index],
+    ['GET', '/document-types/new', 'document-types.new', p('hr.document-type.create'), documentType.create],
+    ['POST', '/document-types', 'document-types.store', p('hr.document-type.create'), documentType.store],
+    ['POST', '/document-types/defaults', 'document-types.defaults', p('hr.document-type.create'), documentType.loadDefaults],
+    ['GET', '/document-types/:id', 'document-types.show', p('hr.document-type.read'), documentType.show],
+    ['POST', '/document-types/:id', 'document-types.update', p('hr.document-type.update'), documentType.update],
+    ['GET', '/document-types/:id/delete', 'document-types.delete', p('hr.document-type.delete'), documentType.confirmDelete],
+    ['POST', '/document-types/:id/delete', 'document-types.destroy', p('hr.document-type.delete'), documentType.destroy],
+    ['GET', '/document-requirements', 'document-requirements.index', p('hr.document-requirement.read'), documentRequirement.index],
+    ['GET', '/document-requirements/new', 'document-requirements.new', p('hr.document-requirement.create'), documentRequirement.create],
+    ['POST', '/document-requirements', 'document-requirements.store', p('hr.document-requirement.create'), documentRequirement.store],
+    ['GET', '/document-requirements/:id', 'document-requirements.show', p('hr.document-requirement.read'), documentRequirement.show],
+    ['POST', '/document-requirements/:id', 'document-requirements.update', p('hr.document-requirement.update'), documentRequirement.update],
+    ['GET', '/document-requirements/:id/delete', 'document-requirements.delete', p('hr.document-requirement.delete'), documentRequirement.confirmDelete],
+    ['POST', '/document-requirements/:id/delete', 'document-requirements.destroy', p('hr.document-requirement.delete'), documentRequirement.destroy],
+    ['GET', '/employee-documents', 'employee-documents.index', p('hr.employee-document.read'), employeeDocument.index],
+    ['GET', '/employee-documents/new', 'employee-documents.new', p('hr.employee-document.create'), employeeDocument.create],
+    ['GET', '/employee-documents/export', 'employee-documents.export', p('hr.employee-document.export'), employeeDocumentReports.exportAll],
+    ['POST', '/employee-documents', 'employee-documents.store', p('hr.employee-document.create'), employeeDocument.store],
+    ['GET', '/employee-documents/:id', 'employee-documents.show', p('hr.employee-document.read'), employeeDocument.show],
+    ['POST', '/employee-documents/:id', 'employee-documents.update', p('hr.employee-document.update'), employeeDocument.update],
+    ['GET', '/employee-documents/:id/delete', 'employee-documents.delete', p('hr.employee-document.delete'), employeeDocument.confirmDelete],
+    ['POST', '/employee-documents/:id/delete', 'employee-documents.destroy', p('hr.employee-document.delete'), employeeDocument.destroy],
+    ['GET', '/shifts', 'shifts.index', p('hr.shift.read'), shift.index],
+    ['GET', '/shifts/new', 'shifts.new', p('hr.shift.create'), shift.create],
+    ['POST', '/shifts', 'shifts.store', p('hr.shift.create'), shift.store],
+    ['POST', '/shifts/defaults', 'shifts.defaults', p('hr.shift.create'), shift.loadDefaults],
+    ['GET', '/shifts/:id', 'shifts.show', p('hr.shift.read'), shift.show],
+    ['POST', '/shifts/:id', 'shifts.update', p('hr.shift.update'), shift.update],
+    ['GET', '/shifts/:id/delete', 'shifts.delete', p('hr.shift.delete'), shift.confirmDelete],
+    ['POST', '/shifts/:id/delete', 'shifts.destroy', p('hr.shift.delete'), shift.destroy],
+    ['GET', '/shift-assignments', 'shift-assignments.index', p('hr.shift-assignment.read'), shiftAssignment.index],
+    ['GET', '/shift-assignments/new', 'shift-assignments.new', p('hr.shift-assignment.create'), shiftAssignment.create],
+    ['GET', '/shift-assignments/export', 'shift-assignments.export', p('hr.shift-assignment.export'), shiftAssignmentReports.exportAll],
+    ['POST', '/shift-assignments', 'shift-assignments.store', p('hr.shift-assignment.create'), shiftAssignment.store],
+    ['GET', '/shift-assignments/:id', 'shift-assignments.show', p('hr.shift-assignment.read'), shiftAssignment.show],
+    ['POST', '/shift-assignments/:id', 'shift-assignments.update', p('hr.shift-assignment.update'), shiftAssignment.update],
+    ['GET', '/shift-assignments/:id/delete', 'shift-assignments.delete', p('hr.shift-assignment.delete'), shiftAssignment.confirmDelete],
+    ['POST', '/shift-assignments/:id/delete', 'shift-assignments.destroy', p('hr.shift-assignment.delete'), shiftAssignment.destroy],
+    ['GET', '/expense-categories', 'expense-categories.index', p('hr.expense-category.read'), expenseCategory.index],
+    ['GET', '/expense-categories/new', 'expense-categories.new', p('hr.expense-category.create'), expenseCategory.create],
+    ['POST', '/expense-categories', 'expense-categories.store', p('hr.expense-category.create'), expenseCategory.store],
+    ['POST', '/expense-categories/defaults', 'expense-categories.defaults', p('hr.expense-category.create'), expenseCategory.loadDefaults],
+    ['GET', '/expense-categories/:id', 'expense-categories.show', p('hr.expense-category.read'), expenseCategory.show],
+    ['POST', '/expense-categories/:id', 'expense-categories.update', p('hr.expense-category.update'), expenseCategory.update],
+    ['GET', '/expense-categories/:id/delete', 'expense-categories.delete', p('hr.expense-category.delete'), expenseCategory.confirmDelete],
+    ['POST', '/expense-categories/:id/delete', 'expense-categories.destroy', p('hr.expense-category.delete'), expenseCategory.destroy],
+    ['GET', '/expenses', 'expenses.index', p('hr.expense.read'), expense.index],
+    ['GET', '/expenses/new', 'expenses.new', p('hr.expense.create'), expense.create],
+    ['GET', '/expenses/export', 'expenses.export', p('hr.expense.export'), expenseReports.exportAll],
+    ['GET', '/expenses/reports/summary', 'expenses.report-summary', p('hr.expense.report'), expenseReports.report('summary')],
+    ['GET', '/expenses/reports/summary/export', 'expenses.report-summary-export', p('hr.expense.export'), expenseReports.exportReport('summary')],
+    ['POST', '/expenses', 'expenses.store', p('hr.expense.create'), expense.store],
+    ['GET', '/expenses/:id', 'expenses.show', p('hr.expense.read'), expense.show],
+    ['POST', '/expenses/:id', 'expenses.update', p('hr.expense.update'), expense.update],
+    ['GET', '/expenses/:id/delete', 'expenses.delete', p('hr.expense.delete'), expense.confirmDelete],
+    ['POST', '/expenses/:id/delete', 'expenses.destroy', p('hr.expense.delete'), expense.destroy],
+    ['POST', '/expenses/:id/submit', 'expenses.submit', p('hr.expense.submit'), expense.act('submit')],
+    ['POST', '/expenses/:id/approve', 'expenses.approve', p('hr.expense.approve'), expense.act('approve')],
+    ['POST', '/expenses/:id/reject', 'expenses.reject', p('hr.expense.reject'), expense.act('reject')],
+    ['POST', '/expenses/:id/pay', 'expenses.pay', p('hr.expense.pay'), expense.act('pay')],
+    ['POST', '/expenses/:id/cancel', 'expenses.cancel', p('hr.expense.cancel'), expense.act('cancel')],
+    ['GET', '/me', 'me.show', p('hr.self-service.use'), staff.me],
+    ['POST', '/me', 'me.update', p('hr.self-service.use'), staff.updateMe],
+    ['GET', '/document-gaps', 'document-gaps.index', p('hr.employee-document.read'), staff.documents],
+    ['GET', '/shift-plan', 'shift-plan.index', p('hr.shift-assignment.read'), staff.shifts],
+    ['GET', '/organization', 'organization.index', p('hr.department.read'), staff.organization],
+    ['GET', '/asset-issues/:id/print', 'asset-issues.print', p('hr.asset-issue.read'), staff.handover],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

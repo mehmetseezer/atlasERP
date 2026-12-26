@@ -1,0 +1,11 @@
+{{-- Birleştirme bilgisi --}}
+@if(work.mergedInto)
+  <p class="ax-timeline__text"><i class="ti ti-git-merge" aria-hidden="true"></i> Bu bilet birleştirildi. Yazışma ve süreler asıl bilette: <a href="{{ work.mergedInto.href }}">{{ work.mergedInto.text }}</a></p>
+@end
+@if(work.merged.length)
+  <p class="ax-timeline__text"><i class="ti ti-git-merge" aria-hidden="true"></i> Bu biletle birleştirilenler:
+    @each(m in work.merged)
+      <a href="{{ m.href }}" style="margin-right: 12px">{{ m.text }}</a>
+    @end
+  </p>
+@end

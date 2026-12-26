@@ -1,0 +1,37 @@
+{{-- Proje · Kapasite ve doluluk --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kapasite', active: true }], groups: [{ caption: 'Dönem', items: [{ text: 'Önceki 4 hafta', icon: 'ti ti-chevron-left', href: links.previous }, { text: 'Bu hafta', icon: 'ti ti-calendar', href: links.current }, { text: 'Sonraki 4 hafta', icon: 'ti ti-chevron-right', href: links.next }] }, { caption: 'Kayıtlar', items: [{ text: 'Görevler', icon: 'ti ti-checklist', href: links.tasks }] }] })
+  @!component('ui::components/page_header', { title: 'Kapasite ve doluluk', breadcrumbs: [{ label: 'Proje' }, { label: 'Kapasite ve doluluk' }], meta: [{ text: rows.length + ' kişi' }] })
+  @each(n in notes)
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: n })
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false, comfortable: true })
+      @slot('header')
+        <th scope="col">Kişi</th>
+        <th scope="col" class="ax-num">Açık görev</th>
+        @each(w in weeks)
+          <th scope="col">{{ w }}</th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">{{ r.name }}</td>
+          <td class="ax-num">{{ r.openTasks }}</td>
+          @each(c in r.cells)
+            <td>
+              @!component('ui::components/badge', c.badge)
+              <div style="white-space: nowrap; margin-top: 4px">{{ c.hours }}</div>
+              @if(c.leave)
+                <div>{{ c.leave }}</div>
+              @end
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-users-group', title: 'Atanmış iş yok', description: 'Açık görevi olan ya da proje ekibindeki kişiler burada görünür.' })
+  @end
+@end

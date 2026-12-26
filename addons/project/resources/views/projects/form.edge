@@ -38,7 +38,11 @@
           @!component('ui::components/datepicker', { name: 'endDate', label: 'Bitiş', value: values.endDate, error: err('endDate'), disabled: !editable })
           @!component('ui::components/input', { name: 'budgetHours', label: 'Bütçe (saat)', value: values.budgetHours, error: err('budgetHours'), inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'budgetAmount', label: 'Bütçe (tutar)', value: values.budgetAmount, error: err('budgetAmount'), hint: 'Saatlik maliyetlerin toplamıyla karşılaştırılır', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/input', { name: 'contractAmount', label: 'Sözleşme bedeli', value: values.contractAmount, error: err('contractAmount'), hint: 'Hakediş ve kârlılık bu tutardan hesaplanır; vergi hariç', inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: values.currencyCode, error: err('currencyCode'), required: true, options: options.currencyCode, disabled: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'salesOrderRef', label: 'Satış siparişi', value: system.salesOrderRef, readonly: true })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Faturalama ve notlar' })
           @!component('ui::components/select', { name: 'billingType', label: 'Sözleşme türü', value: values.billingType, error: err('billingType'), required: true, options: options.billingType, disabled: !editable })

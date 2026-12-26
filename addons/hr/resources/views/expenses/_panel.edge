@@ -1,0 +1,23 @@
+{{-- İnsan kaynakları · Masraf talepleri: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Talep no</th>
+    <th scope="col">Konu</th>
+    <th scope="col">Ret nedeni</th>
+    <th scope="col">Ödeme fişi</th>
+    <th scope="col" class="ax-num">KDV toplamı</th>
+    <th scope="col" class="ax-num">Toplam</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/hr/expenses/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td class="ax-num">{{ r.cells[4] }}</td>
+      <td class="ax-num">{{ r.cells[5] }}</td>
+      <td>{{ r.cells[6] }}</td>
+    </tr>
+  @end
+@end

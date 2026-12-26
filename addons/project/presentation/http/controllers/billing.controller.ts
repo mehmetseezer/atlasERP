@@ -1,23 +1,24 @@
-/** Proje · Zaman faturalama: onaylı kayıtlardan satış faturası taslağı (Modül Kitapçığı project, kabul 1). */
+/** Proje · Zaman ve masraf faturalama: onaylı kayıtlardan satış faturası taslağı (Modül Kitapçığı project, kabul 1). */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { CanInvoiceTime, InvoiceTimesheets, ListBillableTime, ListProjects } from '../../../contracts/index.ts'
+import { CanInvoiceTime, InvoiceTimesheets, ListBillableExpenses, ListBillableTime, ListProjects } from '../../../contracts/index.ts'
 import { formFailure, str, type FormFailure } from '../form-errors.ts'
 import { dmy, hourText, moneyText, personNames, picked, taskNames } from '../time-view.ts'
 
 async function page(ctx: HttpRequestContext, projectId: string, failure: FormFailure | null, status = 200): Promise<HttpResponse> {
-  const [all, projects, ready, canDraft] = await Promise.all([
+  const [all, costs, projects, ready, canDraft] = await Promise.all([
     ctx.queries.ask(ListBillableTime, {}),
+    ctx.queries.ask(ListBillableExpenses, {}),
     ctx.queries.ask(ListProjects, {}),
     ctx.queries.ask(CanInvoiceTime, {}),
     ctx.can('finance.invoice.create'),
   ])
-  const waiting = projects.filter((p) => all.some((r) => r.projectId === p.id))
+  const waiting = projects.filter((p) => [...all, ...costs].some((r) => r.projectId === p.id))
   // Tek proje bekliyorsa doğrudan açılır.
   const project = projects.find((p) => p.id === projectId) ?? (waiting.length === 1 && !projectId ? waiting[0] : undefined)
   const rows = project ? all.filter((r) => r.projectId === project.id) : []
   const [task, person] = await Promise.all([taskNames(ctx), personNames(ctx)])
   const chosen = new Set(picked(ctx))
-  const count = (id: string) => all.filter((r) => r.projectId === id).length
+  const count = (id: string) => [...all, ...costs].filter((r) => r.projectId === id).length
   return respond.view(
     'project::billing',
     {
@@ -29,6 +30,12 @@ async function page(ctx: HttpRequestContext, projectId: string, failure: FormFai
         rated: r.rate !== null,
         checked: failure ? chosen.has(r.id) : r.rate !== null,
         cells: [dmy(r.workDate), person(r.userId), task(r.taskId), r.description, hourText(r.hours), r.rate === null ? 'Ücret yok' : moneyText(r.rate, r.currencyCode), moneyText(r.amount, r.currencyCode)],
+      })),
+      expenses: costs.filter((r) => r.projectId === project?.id).map((r) => ({
+        id: r.id,
+        href: ctx.url('expenses.show', { id: r.id }),
+        checked: failure ? chosen.has(r.id) : true,
+        cells: [dmy(r.spentOn), r.description, r.documentNo, moneyText(r.amount, r.currencyCode)],
       })),
       warnings: [
         ...(ready ? [] : ['Fatura açmak için Finans modülü kurulu ve etkin olmalı.']),
@@ -49,8 +56,10 @@ export const index = (ctx: HttpRequestContext) => page(ctx, str(ctx.query.projec
 
 export async function invoice(ctx: HttpRequestContext): Promise<HttpResponse> {
   const projectId = str(ctx.body.projectId)
+  const chosen = picked(ctx)
   try {
-    const { invoiceId } = await ctx.commands.dispatch(InvoiceTimesheets, { projectId, ids: picked(ctx), invoiceDate: str(ctx.body.invoiceDate) })
+    const expenses = new Set((await ctx.queries.ask(ListBillableExpenses, { projectId })).map((r) => r.id))
+    const { invoiceId } = await ctx.commands.dispatch(InvoiceTimesheets, { projectId, ids: chosen.filter((id) => !expenses.has(id)), expenseIds: chosen.filter((id) => expenses.has(id)), invoiceDate: str(ctx.body.invoiceDate) })
     return respond.redirect(`/finance/invoices/${invoiceId}`)
   } catch (error) {
     const failure = formFailure(error)

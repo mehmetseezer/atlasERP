@@ -11,6 +11,15 @@ import type { LeaveRequestRow } from './leave-request.ts'
 import type { HolidayRow } from './holiday.ts'
 import type { SettingsRow } from './settings.ts'
 import type { EmployeeIdentityRow } from './rows.ts'
+import type { AssetIssueRow } from './asset-issue.ts'
+import type { DocumentTypeRow } from './document-type.ts'
+import type { DocumentRequirementRow } from './document-requirement.ts'
+import type { EmployeeDocumentRow } from './employee-document.ts'
+import type { ShiftRow } from './shift.ts'
+import type { ShiftAssignmentRow } from './shift-assignment.ts'
+import type { ExpenseCategoryRow } from './expense-category.ts'
+import type { ExpenseRow } from './expense.ts'
+import type { ExpenseLineRow } from './expense-line.ts'
 // atlas:row-imports
 
 export interface HrTables {
@@ -25,5 +34,14 @@ export interface HrTables {
   holidays: ScopedTable<HolidayRow>
   settings: ScopedTable<SettingsRow>
   employeeIdentities: ScopedTable<EmployeeIdentityRow>
+  assetIssues: ScopedTable<AssetIssueRow>
+  documentTypes: ScopedTable<DocumentTypeRow>
+  documentRequirements: ScopedTable<DocumentRequirementRow>
+  employeeDocuments: ScopedTable<EmployeeDocumentRow>
+  shifts: ScopedTable<ShiftRow>
+  shiftAssignments: ScopedTable<ShiftAssignmentRow>
+  expenseCategories: ScopedTable<ExpenseCategoryRow>
+  expenses: ScopedTable<ExpenseRow>
+  expenseLines: ScopedTable<ExpenseLineRow>
   // atlas:table-types
 }

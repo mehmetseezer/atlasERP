@@ -9,8 +9,8 @@ import { CreateInvoiceDraft, InvoiceCancelledV1, InvoiceDraftDeletedV1, parseInv
 import { ReleaseInvoicedTimesheets, type Invoicing } from '../../application/billing.ts'
 
 const MODULE = 'project'
-/** UN/ECE Rec 20: saat */
-const HOUR = 'HUR'
+/** UN/ECE Rec 20: saat ve adet */
+const UNITS = { hour: 'HUR', piece: 'C62' } as const
 
 export const projectInvoicing = (bus: () => QueryBus, commands: () => CommandBus, available: () => boolean): Invoicing => ({
   available,
@@ -25,26 +25,26 @@ export const projectInvoicing = (bus: () => QueryBus, commands: () => CommandBus
   async openDraft({ project, lines, ...head }) {
     const source = { module: MODULE, type: 'project.project', id: project.id }
     try {
-      const invoice = await withInputLabels({ 'partnerId': 'Müşteri', 'invoiceDate': 'Fatura tarihi', 'lines[].unitPrice': 'Saat ücreti', 'lines[].taxIds': 'Fatura vergisi' }, () =>
+      const invoice = await withInputLabels({ 'partnerId': 'Müşteri', 'invoiceDate': 'Fatura tarihi', 'lines[].unitPrice': 'Saat ücreti ya da tutar', 'lines[].taxIds': 'Fatura vergisi' }, () =>
         commands().dispatch(CreateInvoiceDraft, {
           ...head,
           source,
           notes: `Proje: ${project.code} ${project.name}`,
           lines: lines.map((l) => ({
             description: l.description,
-            qty: l.hours,
-            uomCode: HOUR,
-            unitPrice: l.rate,
+            qty: l.qty,
+            uomCode: UNITS[l.unit],
+            unitPrice: l.price,
             taxIds: project.tax_id ? [project.tax_id] : [],
             accountRole: 'service' as const,
-            source: { ...source, lineId: l.timesheetId },
+            source: { ...source, lineId: l.id },
           })),
         })
       )
       return invoice.id
     } catch (error) {
       if (error instanceof AuthorizationError)
-        throw new AuthorizationError('Zamanı faturalamak için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.', { cause: error })
+        throw new AuthorizationError('Fatura taslağı açmak için rolünüzde "Satış faturası taslağı aç" (finance.invoice.create) izni de olmalı.', { cause: error })
       throw error
     }
   },

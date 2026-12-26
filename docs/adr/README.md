@@ -46,5 +46,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0040](0040-grafik-motoru.md) | Grafik motoru ve ortak grafik bileşeni | Öneri |
 | [0041](0041-belge-pdf-servisi.md) | Belge PDF'i ve ekli gönderim platform servisidir | Öneri |
 | [0042](0042-disariya-acik-baglantilar.md) | Dışarıya açık bağlantılar | Öneri |
+| [0047](0047-ik-proje-destek-baglari.md) | İnsan kaynakları, proje ve destek modüllerinin isteğe bağlı bağları | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

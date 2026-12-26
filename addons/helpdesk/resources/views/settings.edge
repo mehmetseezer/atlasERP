@@ -17,6 +17,7 @@
           @!component('ui::components/input', { name: 'reopenDays', label: 'Çözülen bilet müşteri yanıtıyla açılır (gün)', value: values.reopenDays, error: err('reopenDays'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/input', { name: 'autoCloseDays', label: 'Çözülen bilet kendiliğinden kapanır (gün)', value: values.autoCloseDays, error: err('autoCloseDays'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/switch', { name: 'notifyResolved', value: 'true', checked: values.notifyResolved === 'true', label: 'Çözülünce müşteriye e-posta gönder', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sendSurvey', value: 'true', checked: values.sendSurvey === 'true', label: 'Çözülünce memnuniyet anketi gönder', disabled: !editable })
         @end
       </div>
     @end

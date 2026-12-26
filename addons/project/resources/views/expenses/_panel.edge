@@ -1,0 +1,19 @@
+{{-- Proje · Proje masrafları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Tarih</th>
+    <th scope="col">Açıklama</th>
+    <th scope="col">Belge no</th>
+    <th scope="col" class="ax-num">Tutar (vergi hariç)</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/project/expenses/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td class="ax-num">{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

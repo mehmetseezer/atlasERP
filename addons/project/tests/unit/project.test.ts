@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readProjectInput } from '../../application/project.ts'
 import { ProjectMachine } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek proje adı', partnerId: 'kayit-1', billingType: 'time_material', managerUserId: 'kayit-1', privacy: 'team', startDate: '2026-01-31', endDate: '2026-01-31', budgetHours: '12,5', budgetAmount: '12,5', currencyCode: 'TRY', hourlyRate: '12,5', taxId: 'kayit-1', description: 'Örnek açıklama' }
+const VALID = { code: 'A-01', name: 'Örnek proje adı', partnerId: 'kayit-1', billingType: 'time_material', managerUserId: 'kayit-1', privacy: 'team', startDate: '2026-01-31', endDate: '2026-01-31', budgetHours: '12,5', budgetAmount: '12,5', contractAmount: '12,5', currencyCode: 'TRY', hourlyRate: '12,5', taxId: 'kayit-1', description: 'Örnek açıklama' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)

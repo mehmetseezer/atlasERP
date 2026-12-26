@@ -55,6 +55,21 @@ export function registerNavigation(navigation: NavigationRegistry): void {
         ],
       },
       {
+        id: 'helpdesk.knowledge',
+        label: 'Bilgi bankası',
+        icon: 'ti ti-book',
+        route: 'workspace.index',
+        children: [
+          {
+            id: 'helpdesk.articles',
+            label: 'Makaleler',
+            icon: 'ti ti-book',
+            route: 'articles.index',
+            permission: 'helpdesk.article.read',
+          },
+        ],
+      },
+      {
         id: 'helpdesk.report-list',
         label: 'Raporlar',
         icon: 'ti ti-chart-bar',
@@ -65,6 +80,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Bilet raporu',
             icon: 'ti ti-chart-bar',
             route: 'tickets.report-summary',
+            permission: 'helpdesk.ticket.report',
+          },
+          {
+            id: 'helpdesk.satisfaction',
+            label: 'Memnuniyet raporu',
+            icon: 'ti ti-mood-smile',
+            route: 'satisfaction.index',
             permission: 'helpdesk.ticket.report',
           },
         ],

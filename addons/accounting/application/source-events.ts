@@ -5,6 +5,7 @@ import {
   cashEntryLines,
   depreciationLines,
   disposalLines,
+  expenseLines,
   instrumentLines,
   invoiceLines,
   isInvoiceType,
@@ -63,11 +64,12 @@ export const variantsOf = (doc: PostedDocument): string[] =>
 export function centerCodesOf(doc: PostedDocument): string[] {
   if (doc.kind === 'payroll') return doc.payload.costCenters.map((c) => c.costCenter)
   if (doc.kind === 'termination') return [doc.payload.costCenter ?? '']
+  if (doc.kind === 'expense') return [doc.payload.costCenter]
   if (doc.kind === 'depreciation') return doc.payload.lines.map((l) => l.costCenter)
   return []
 }
 
-const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal'] as const
+const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal', 'expense'] as const
 const hasNoPartner = (doc: PostedDocument): doc is Extract<PostedDocument, { kind: (typeof WITHOUT_PARTNER)[number] }> =>
   (WITHOUT_PARTNER as readonly string[]).includes(doc.kind)
 
@@ -172,6 +174,8 @@ export function draftOf(
     }
   if (doc.kind === 'disposal')
     return { ...local, title: titled(DISPOSAL_LABEL[doc.payload.kind] ?? 'Elden çıkarma'), lines: disposalLines(doc.payload) }
+  if (doc.kind === 'expense')
+    return { ...local, title: titled('Personel masrafı'), lines: expenseLines(doc.payload, (code) => centers.get(code)) }
   const p = doc.payload
   const label = p.type === 'transfer' ? 'Virman' : `${p.cashboxId ? 'Kasa' : 'Banka'} ${p.type === 'in' ? 'girişi' : 'çıkışı'}`
   return {

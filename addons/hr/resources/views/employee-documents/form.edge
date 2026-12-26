@@ -1,0 +1,38 @@
+{{-- İnsan kaynakları · Personel belgesi kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Personel belgesi' : 'Yeni personel belgesi', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personel belgeleri', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Personel belgesi' })
+          @!component('ui::components/input', { name: 'number', label: 'Kayıt no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'typeId', label: 'Belge türü', value: values.typeId, error: err('typeId'), required: true, options: options.typeId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'documentNo', label: 'Belge no', value: values.documentNo, error: err('documentNo'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'issuedOn', label: 'Belge tarihi', value: values.issuedOn, error: err('issuedOn'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'validUntil', label: 'Geçerlilik bitişi', value: values.validUntil, error: err('validUntil'), hint: 'Boş bırakılırsa belge türünün süresinden hesaplanır', disabled: !editable })
+          @!component('ui::components/select', { name: 'responsibleUserId', label: 'Takip eden', value: values.responsibleUserId, error: err('responsibleUserId'), hint: 'Süre dolmadan 30 gün önce bu kişiye haber verilir', options: options.responsibleUserId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+@end

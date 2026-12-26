@@ -32,6 +32,16 @@ export async function visibleMember(ctx: Viewer, t: AccessTables): Promise<(row:
   return (row) => ids.has(row.project_id)
 }
 
+/** Kilometre taşı, hakediş, masraf ve bağımlılık projesini görenlere açıktır. */
+export async function projectItemScope<T extends { project_id: string } = { project_id: string }>(ctx: Viewer, t: AccessTables): Promise<Array<TableFilter<T>>> {
+  if (isSystem(ctx) || (await ctx.can('project.project.read-all'))) return [{}]
+  return [{ project_id: { in: [...(await visibleProjectIds(ctx, t))] } } as TableFilter<T>]
+}
+export async function visibleItem(ctx: Viewer, t: AccessTables): Promise<(row: { readonly project_id: string }) => boolean> {
+  const scope = await projectItemScope(ctx, t)
+  return (row) => matchesAny<{ project_id: string }>(scope, row)
+}
+
 /** Görev, projesini görenlere açıktır; `project.task.read-all` proje ayırt etmez. */
 export async function taskScope(ctx: Viewer, t: AccessTables): Promise<Array<TableFilter<TaskRow>>> {
   if (isSystem(ctx) || (await ctx.can('project.task.read-all'))) return [{}]

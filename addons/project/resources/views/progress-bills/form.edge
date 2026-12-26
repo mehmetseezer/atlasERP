@@ -1,0 +1,69 @@
+{{-- Proje · Hakediş kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Hakediş' : 'Yeni hakediş', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Hakedişler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('project::partials/_messages')
+  @if(approval)
+    @component('ui::components/alert', { variant: approval.variant, layout: 'singleline' })
+      {{ approval.text }}
+      @slot('actions')
+        @if(approval.href)
+          @!component('ui::components/button', { text: 'Onay talebini aç', icon: 'ti ti-arrow-right', variant: 'subtle', size: 'sm', href: approval.href })
+        @end
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Hakediş' })
+          @!component('ui::components/input', { name: 'number', label: 'Hakediş no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: values.projectId, error: err('projectId'), required: true, options: options.projectId, searchable: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'periodEnd', label: 'Dönem sonu', value: values.periodEnd, error: err('periodEnd'), required: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'progressPercent', label: 'Kümülatif ilerleme (%)', value: values.progressPercent, error: err('progressPercent'), required: true, hint: 'İşin başından bu dönemin sonuna kadar. En az 0, en çok 100', inputmode: 'decimal', readonly: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'contractAmount', label: 'Sözleşme bedeli', value: system.contractAmount, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'cumulativeAmount', label: 'Kümülatif tutar', value: system.cumulativeAmount, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'previousAmount', label: 'Önceki hakedişler', value: system.previousAmount, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'thisAmount', label: 'Bu dönem tutarı', value: system.thisAmount, readonly: true })
+          @end
+          @if(record)
+            @if(system.invoiceId)
+            @!component('ui::components/button', { text: 'Faturayı aç', icon: 'ti ti-file-invoice', variant: 'subtle', href: '/finance/invoices/' + system.invoiceId })
+            @end
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

@@ -12,6 +12,9 @@
     "@atlas/addon-base": "*",
     "@atlas/addon-contacts": "*",
     "@atlas/addon-finance": "*",
+    "@atlas/addon-hr": "*",
+    "@atlas/addon-product": "*",
+    "@atlas/addon-sales": "*",
     "@atlas/kernel": "*",
     "@atlas/sdk": "*"
   }

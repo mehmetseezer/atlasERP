@@ -10,6 +10,7 @@ import {
   GetProjectSettings,
   UpdateProjectSettings,
   type ProjectSettingsTimeUnit,
+  type ProjectSettingsLinkRule,
   type ProjectSettingsDto,
 } from '../contracts/index.ts'
 
@@ -20,6 +21,9 @@ export type SettingsRow = {
   daily_limit: string
   require_approval: number
   budget_alert: number
+  link_rule: string
+  weekly_hours: number
+  project_from_order: number
   version: number
   updated_at: string
 }
@@ -34,6 +38,9 @@ export const SETTINGS_DEFAULTS: ProjectSettingsDto = {
   dailyLimit: '24',
   requireApproval: true,
   budgetAlert: 80,
+  linkRule: 'block',
+  weeklyHours: 45,
+  projectFromOrder: false,
   version: 0,
 }
 
@@ -46,6 +53,9 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<Pro
     dailyLimit: row.daily_limit,
     requireApproval: row.require_approval === 1,
     budgetAlert: row.budget_alert,
+    linkRule: row.link_rule as ProjectSettingsLinkRule,
+    weeklyHours: row.weekly_hours,
+    projectFromOrder: row.project_from_order === 1,
     version: row.version,
   }
 }
@@ -58,11 +68,17 @@ export function readSettingsInput(r: InputReader) {
   const requireApproval = r.bool('requireApproval') ?? true
   if (dailyLimit && (Number(dailyLimit) <= 0 || Number(dailyLimit) > 24)) r.issues.push({ path: 'dailyLimit', message: '0 ile 24 arasında olmalı' })
   const budgetAlert = r.int('budgetAlert', { required: true, min: 0, max: 100 })
+  const linkRule = r.text('linkRule', { required: true, pattern: /^(block|warn)$/, patternMessage: 'listeden bir değer seçin' }) || undefined
+  const weeklyHours = r.int('weeklyHours', { required: true, min: 1, max: 168 })
+  const projectFromOrder = r.bool('projectFromOrder') ?? false
   return {
     timeUnit: timeUnit as ProjectSettingsTimeUnit,
     dailyLimit: dailyLimit as string,
     requireApproval,
     budgetAlert: budgetAlert as number,
+    linkRule: linkRule as ProjectSettingsLinkRule,
+    weeklyHours: weeklyHours as number,
+    projectFromOrder,
   }
 }
 
@@ -95,6 +111,9 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         daily_limit: input.dailyLimit,
         require_approval: input.requireApproval ? 1 : 0,
         budget_alert: input.budgetAlert,
+        link_rule: input.linkRule,
+        weekly_hours: input.weeklyHours,
+        project_from_order: input.projectFromOrder ? 1 : 0,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

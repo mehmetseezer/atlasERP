@@ -21,7 +21,7 @@ import { stepTimesheets } from './timesheet-steps.ts'
 
 const HOURS = /^\d{1,3}([.,]\d{1,4})?$/
 const MAX_ROWS = 100
-const MAX_IDS = 500
+export const MAX_IDS = 500
 
 const keyOf = (projectId: string, taskId: string | null | undefined) => (taskId ? `${projectId}|${taskId}` : projectId)
 

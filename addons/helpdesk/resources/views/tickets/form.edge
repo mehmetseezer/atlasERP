@@ -20,7 +20,9 @@
   @end
   @include('helpdesk::partials/_messages')
   @if(record)
+    @include('helpdesk::tickets/_merged')
     @include('helpdesk::tickets/_conversation')
+    @include('helpdesk::tickets/_work')
   @end
   <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}

@@ -7,7 +7,8 @@ import type { CategoryRow } from './category.ts'
 import type { SlaPolicyRow } from './sla-policy.ts'
 import type { MacroRow } from './macro.ts'
 import type { MailboxRow } from './mailbox.ts'
-import type { ClockRow, MailboxStateRow, MessageRow, TicketRow } from './rows.ts'
+import type { ClockRow, MailboxStateRow, MessageRow, TicketRow, TimeRow } from './rows.ts'
+import type { ArticleRow } from './article.ts'
 // atlas:row-imports
 
 export interface HelpdeskTables {
@@ -22,5 +23,7 @@ export interface HelpdeskTables {
   messages: ScopedTable<MessageRow>
   clocks: ScopedTable<ClockRow>
   mailboxStates: ScopedTable<MailboxStateRow>
+  articles: ScopedTable<ArticleRow>
+  timeEntries: ScopedTable<TimeRow>
   // atlas:table-types
 }

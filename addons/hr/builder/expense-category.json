@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "expense-category",
+  "plural": "expense-categories",
+  "label": "Masraf türü",
+  "pluralLabel": "Masraf türleri",
+  "icon": "ti ti-category-2",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Masraf türü"
+    },
+    {
+      "name": "receiptRequired",
+      "type": "bool",
+      "label": "Fiş ya da fatura no zorunlu",
+      "default": "true"
+    },
+    {
+      "name": "dailyLimit",
+      "type": "money",
+      "label": "Günlük üst sınır",
+      "help": "Aşılırsa talep onaya giderken uyarı verir",
+      "min": "0"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "YOL",
+      "name": "Ulaşım",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "YEMEK",
+      "name": "Yemek",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "KONAKLAMA",
+      "name": "Konaklama",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "YAKIT",
+      "name": "Yakıt",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "TEMSIL",
+      "name": "Temsil ve ağırlama",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "KIRTASIYE",
+      "name": "Kırtasiye",
+      "receiptRequired": "true",
+      "active": "true"
+    },
+    {
+      "code": "DIGER",
+      "name": "Diğer",
+      "receiptRequired": "false",
+      "active": "true"
+    }
+  ]
+}

@@ -18,6 +18,7 @@
           @!component('ui::components/switch', { name: 'allowAdvance', value: 'true', checked: values.allowAdvance === 'true', label: 'Bakiye yetmezse avans yıllık izne izin ver', disabled: !editable })
           @!component('ui::components/input', { name: 'probationMonths', label: 'Deneme süresi (ay)', value: values.probationMonths, error: err('probationMonths'), required: true, type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/datepicker', { name: 'accrualFrom', label: 'Kıdem hak edişinin hesaplanacağı ilk tarih', value: values.accrualFrom, error: err('accrualFrom'), disabled: !editable })
+          @!component('ui::components/input', { name: 'expensePaymentDays', label: 'Masrafın ödeneceği gün (onaydan sonra)', value: values.expensePaymentDays, error: err('expensePaymentDays'), required: true, hint: 'En az 0, en çok 90', type: 'number', step: '1', min: '0', max: '90', readonly: !editable })
         @end
       </div>
     @end

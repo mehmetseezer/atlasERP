@@ -4,6 +4,7 @@
  */
 import type { HandlerContext } from '@atlas/sdk'
 import { TaskDoneV1, type TaskDto } from '../contracts/index.ts'
+import { reachMilestone } from './milestone-steps.ts'
 import type { ProjectAppTables } from './rows.ts'
 
 /** Ne oldu: yeni kayıt, düzenleme (olay ve pano dahil) ya da düğme */
@@ -22,11 +23,13 @@ async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kin
     })
 }
 
-export async function signalTask(t: Pick<ProjectAppTables, 'taskStatuses'>, ctx: HandlerContext, on: TaskSignal, after: TaskDto, before?: TaskDto): Promise<void> {
+export async function signalTask(t: ProjectAppTables, ctx: HandlerContext, on: TaskSignal, after: TaskDto, before?: TaskDto): Promise<void> {
   if (before?.statusId !== after.statusId) {
     const done = async (id: string | null | undefined) => !!id && (await t.taskStatuses.findOne({ id }))?.is_done === 1
-    if ((await done(after.statusId)) && !(await done(before?.statusId)))
+    if ((await done(after.statusId)) && !(await done(before?.statusId))) {
+      for (const milestone of await t.milestones.find({ task_id: after.id, status: 'planned' })) await reachMilestone(t, ctx, milestone, milestone.version)
       ctx.publish(TaskDoneV1, { taskId: after.id, projectId: after.projectId, ...(after.assigneeId ? { assigneeId: after.assigneeId } : {}) }, { aggregateId: after.id })
+    }
   }
   if (on === 'create') await notify(ctx, [after.assigneeId], 'project.task-assigned', 'Size yeni görev atandı', after)
   if (before && before.assigneeId !== after.assigneeId) await notify(ctx, [before.assigneeId, after.assigneeId], 'project.task-reassigned', 'Görevin sorumlusu değişti', after)

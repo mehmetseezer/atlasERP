@@ -9,6 +9,13 @@ export const ProjectSettingsTimeUnitOptions = [
 ] as const
 export type ProjectSettingsTimeUnit = (typeof ProjectSettingsTimeUnitOptions)[number]['value']
 
+/** Öncül görev bitmeden ardılı başlatılırsa seçenekleri */
+export const ProjectSettingsLinkRuleOptions = [
+  { value: 'block', label: 'Engelle' },
+  { value: 'warn', label: 'Haber ver, engelleme' },
+] as const
+export type ProjectSettingsLinkRule = (typeof ProjectSettingsLinkRuleOptions)[number]['value']
+
 export interface ProjectSettingsDto {
   /** Zaman kaydı birimi */
   readonly timeUnit: ProjectSettingsTimeUnit
@@ -18,6 +25,12 @@ export interface ProjectSettingsDto {
   readonly requireApproval: boolean
   /** Bütçe uyarısı (yüzde) */
   readonly budgetAlert: number
+  /** Öncül görev bitmeden ardılı başlatılırsa */
+  readonly linkRule: ProjectSettingsLinkRule
+  /** Kişi başına haftalık çalışma (saat) */
+  readonly weeklyHours: number
+  /** Hizmet satırı olan satış siparişinden proje aç */
+  readonly projectFromOrder: boolean
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

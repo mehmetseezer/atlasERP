@@ -18,10 +18,14 @@ export type ProjectRow = {
   end_date: string | null
   budget_hours: string | null
   budget_amount: string | null
+  /** Vergi hariç */
+  contract_amount: string | null
   currency_code: string
   hourly_rate: string | null
   tax_id: string | null
   description: string
+  /** Projenin açıldığı satış siparişinin numarası; faturası satıştan kesilir */
+  sales_order_ref: string
   status: string
   version: number
   created_at: string
@@ -96,6 +100,74 @@ export type TimesheetRow = {
   updated_at: string
 }
 
+export type TaskLinkRow = {
+  id: string
+  company_id: string
+  from_task_id: string
+  to_task_id: string
+  lag_days: number
+  project_id: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type MilestoneRow = {
+  id: string
+  company_id: string
+  project_id: string
+  name: string
+  due_date: string | null
+  amount: string | null
+  task_id: string | null
+  reached_on: string | null
+  invoice_id: string
+  notes: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ProgressBillRow = {
+  id: string
+  company_id: string
+  number: string
+  project_id: string
+  period_end: string
+  progress_percent: string
+  contract_amount: string | null
+  cumulative_amount: string | null
+  previous_amount: string | null
+  this_amount: string | null
+  invoice_id: string
+  notes: string
+  status: string
+  approval_request_id: string | null
+  approval_note: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ExpenseRow = {
+  id: string
+  company_id: string
+  project_id: string
+  spent_on: string
+  description: string
+  document_no: string
+  amount: string
+  billable: number
+  markup: string | null
+  invoice_id: string
+  notes: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
 /** Görünürlük kuralının baktığı tablolar */
 export interface AccessTables {
   readonly projects: ScopedTable<ProjectRow>
@@ -106,4 +178,8 @@ export interface ProjectAppTables extends AccessTables {
   readonly taskStatuses: ScopedTable<TaskStatusRow>
   readonly tasks: ScopedTable<TaskRow>
   readonly timesheets: ScopedTable<TimesheetRow>
+  readonly taskLinks: ScopedTable<TaskLinkRow>
+  readonly milestones: ScopedTable<MilestoneRow>
+  readonly progressBills: ScopedTable<ProgressBillRow>
+  readonly expenses: ScopedTable<ExpenseRow>
 }

@@ -18,7 +18,8 @@
       "product": "^1.0.0",
       "payroll": ">=0.1.0 <2.0.0",
       "stock": ">=0.1.0 <2.0.0",
-      "assets": ">=0.1.0 <2.0.0"
+      "assets": ">=0.1.0 <2.0.0",
+      "hr": ">=0.1.0 <2.0.0"
     }
   },
   "capabilities": [
@@ -107,6 +108,8 @@
       "stock.valuation-posted.v1",
       "assets.depreciation-posted.v1",
       "assets.disposed.v1",
+      "hr.expense-approved.v1",
+      "hr.expense-cancelled.v1",
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1"

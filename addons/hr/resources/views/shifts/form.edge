@@ -1,0 +1,36 @@
+{{-- İnsan kaynakları · Vardiya kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Vardiya' : 'Yeni vardiya', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Vardiyalar', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Vardiya' })
+          @!component('ui::components/input', { name: 'code', label: 'Kod', value: values.code, error: err('code'), required: true, hint: 'Büyük harf, rakam, - ve _', readonly: !editable })
+          @!component('ui::components/input', { name: 'name', label: 'Vardiya adı', value: values.name, error: err('name'), required: true, readonly: !editable })
+          @!component('ui::components/input', { name: 'startTime', label: 'Başlangıç saati', value: values.startTime, error: err('startTime'), required: true, type: 'time', readonly: !editable })
+          @!component('ui::components/input', { name: 'endTime', label: 'Bitiş saati', value: values.endTime, error: err('endTime'), required: true, hint: 'Başlangıçtan küçükse vardiya ertesi gün biter', type: 'time', readonly: !editable })
+          @!component('ui::components/input', { name: 'breakMinutes', label: 'Ara dinlenmesi (dakika)', value: values.breakMinutes, error: err('breakMinutes'), required: true, hint: 'En az 0, en çok 480', type: 'number', step: '1', min: '0', max: '480', readonly: !editable })
+          @!component('ui::components/switch', { name: 'monday', value: 'true', checked: values.monday === 'true', label: 'Pazartesi', disabled: !editable })
+          @!component('ui::components/switch', { name: 'tuesday', value: 'true', checked: values.tuesday === 'true', label: 'Salı', disabled: !editable })
+          @!component('ui::components/switch', { name: 'wednesday', value: 'true', checked: values.wednesday === 'true', label: 'Çarşamba', disabled: !editable })
+          @!component('ui::components/switch', { name: 'thursday', value: 'true', checked: values.thursday === 'true', label: 'Perşembe', disabled: !editable })
+          @!component('ui::components/switch', { name: 'friday', value: 'true', checked: values.friday === 'true', label: 'Cuma', disabled: !editable })
+          @!component('ui::components/switch', { name: 'saturday', value: 'true', checked: values.saturday === 'true', label: 'Cumartesi', disabled: !editable })
+          @!component('ui::components/switch', { name: 'sunday', value: 'true', checked: values.sunday === 'true', label: 'Pazar', disabled: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Etkin', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end
