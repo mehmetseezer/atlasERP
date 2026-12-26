@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { ROLES, defaultRules, sameRule, selectRule, withAncestors, type Rule, type RuleContext } from '../../domain/mapping.ts'
-import { cashEntryLines, depreciationLines, disposalLines, instrumentLines, invoiceLines, paymentLines, payrollLines, stockLines, terminationLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
+import { cashEntryLines, depreciationLines, disposalLines, instrumentLines, invoiceLines, paymentLines, payrollLines, revaluationLines, stockLines, terminationLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
 import { chartTemplate } from '../../domain/chart.ts'
 
 const rule = (over: Partial<Rule>): Rule => ({
@@ -267,6 +267,13 @@ describe('stok, sabit kıymet ve çıkış hesabı satırları', () => {
     expect(text(disposalLines({ ...doc, saleAmount: '70.00' }))).toHaveLength(3)
     expect(text(depreciationLines({ lines: [{ costCenter: '', amount: '5.00' }] }, () => undefined))).toEqual(['depreciation_admin B 5.00', 'accumulated_tangible A 5.00'])
     expect(() => disposalLines({ ...doc, accountGroup: 'uçak' })).toThrow(/uçak/)
+  })
+
+  it('yeniden değerleme farkı 522 rolüne yazılır; satışta fon birikmiş amortisman gibi kapanır (537 sıra no.lu tebliğ, örnek 2)', () => {
+    const line = { accountGroup: 'machinery', costIncrease: '100.00', accumulatedIncrease: '65.00' }
+    expect(text(revaluationLines({ lines: [line] }))).toEqual(['asset_machinery B 100.00', 'accumulated_tangible A 65.00', 'asset_revaluation A 35.00'])
+    const sale = disposalLines({ kind: 'sale', cost: '500000.00', accumulated: '275000.00', saleAmount: '600000.00', accountGroup: 'machinery', revaluationSurplus: '35000.00' })
+    expect(text(sale)).toEqual(['accumulated_tangible B 275000.00', 'asset_revaluation B 35000.00', 'sales_asset B 600000.00', 'asset_machinery A 500000.00', 'asset_gain A 410000.00'])
   })
 
   it('çıkış hesabı dengelidir; kesinti ayrıntısı taşımayan eski olay gerekçesiyle reddedilir', () => {

@@ -7,7 +7,13 @@ import type { DepreciationRunRow } from './depreciation-run.ts'
 import type { DisposalRow } from './disposal.ts'
 import type { PendingAcquisitionRow } from './pending-acquisition.ts'
 import type { SettingsRow } from './settings.ts'
-import type { DepreciationLineRow } from './rows.ts'
+import type { AssetEventRow, DepreciationLineRow } from './rows.ts'
+import type { CountLineRow } from './count-lines.ts'
+import type { ImprovementRow } from './improvement.ts'
+import type { RevaluationRow } from './revaluation.ts'
+import type { TransferRow } from './transfer.ts'
+import type { TransferLineRow } from './transfer-line.ts'
+import type { CountRow } from './count.ts'
 // atlas:row-imports
 
 export interface AssetsTables {
@@ -19,5 +25,12 @@ export interface AssetsTables {
   pendingAcquisitions: ScopedTable<PendingAcquisitionRow>
   settings: ScopedTable<SettingsRow>
   depreciationLines: ScopedTable<DepreciationLineRow>
+  improvements: ScopedTable<ImprovementRow>
+  revaluations: ScopedTable<RevaluationRow>
+  transfers: ScopedTable<TransferRow>
+  transferLines: ScopedTable<TransferLineRow>
+  counts: ScopedTable<CountRow>
+  events: ScopedTable<AssetEventRow>
+  countLines: ScopedTable<CountLineRow>
   // atlas:table-types
 }

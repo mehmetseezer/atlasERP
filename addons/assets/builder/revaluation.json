@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "revaluation",
+  "plural": "revaluations",
+  "label": "Yeniden değerleme",
+  "pluralLabel": "Yeniden değerlemeler",
+  "icon": "ti ti-chart-arrows-vertical",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İşlem no",
+      "pattern": "YD-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "period",
+      "type": "text",
+      "required": true,
+      "label": "Dönem",
+      "help": "YYYY-AA; değerleme dönemin son günü itibarıyla yapılır"
+    },
+    {
+      "name": "rate",
+      "type": "decimal",
+      "required": true,
+      "label": "Yeniden değerleme oranı (%)",
+      "min": "0.01",
+      "max": "1000"
+    },
+    {
+      "name": "classId",
+      "type": "relation",
+      "label": "Kıymet sınıfı",
+      "target": "asset-class",
+      "help": "Boş bırakılırsa bütün sınıflar değerlenir"
+    },
+    {
+      "name": "costIncrease",
+      "type": "money",
+      "label": "Bedel artışı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "accumulatedIncrease",
+      "type": "money",
+      "label": "Birikmiş amortisman artışı (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "posted",
+      "label": "Kesinleşti",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "post",
+      "label": "Kesinleştir",
+      "from": [
+        "draft"
+      ],
+      "to": "posted"
+    }
+  ],
+  "panelSlot": true,
+  "timeline": true
+}

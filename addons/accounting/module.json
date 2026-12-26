@@ -107,6 +107,7 @@
       "stock.valuation-posted.v1",
       "assets.depreciation-posted.v1",
       "assets.disposed.v1",
+      "assets.revalued.v1",
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1"

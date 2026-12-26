@@ -1,6 +1,5 @@
 /**
- * assets modülü (Modül Kitapçığı assets, MVP). Kabul kriterleri "kabul N" ile işaretlidir; kabul 3 (kıst amortisman)
- * kitapçıkta v1.1'dedir, burada yalnızca yanlış amortisman yazılmasını önleyen engel sınanır.
+ * assets modülü (Modül Kitapçığı assets, MVP ve v1.1). Kabul kriterleri "kabul N" ile işaretlidir.
  */
 import Database from 'better-sqlite3'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -119,10 +118,35 @@ describe('Sabit kıymetler', () => {
     expect(lines.at(-1)).toMatchObject({ period: '2030-12', bookValue: '0.00' })
   })
 
-  it('yıl içinde kullanıma alınan binek otomobil, kıst hesabı gelene kadar kullanıma alınmaz', async () => {
-    const car = await create('OTO', { classId: vehicles, isPassengerCar: true, acquisitionDate: '2026-03-15', inServiceDate: '2026-03-15' })
-    await expect(run('commission-asset', { id: car.id, version: car.version })).rejects.toThrow(/kıst amortisman/)
-    await run('delete-asset', { id: car.id })
+  it('kabul 3: yıl içinde alınan binek otomobilde kıst zorunludur; kalan pay son yıla eklenir', async () => {
+    const car = await commission('OTO', { classId: vehicles, isPassengerCar: true, prorata: false, usefulLifeMonths: 60, acquisitionDate: '2026-03-15', inServiceDate: '2026-03-15' })
+    expect(car).toMatchObject({ status: 'in_service', prorata: true })
+    const lines = await schedule(car.id)
+    expect(lines[0]).toMatchObject({ period: '2026-03', amount: '2000.00' })
+    expect(lines.filter((l) => l.period.startsWith('2026'))).toHaveLength(10)
+    expect(lines.at(-1)).toMatchObject({ period: '2030-12', amount: '2333.33', bookValue: '0.00' })
+    const d = await run('create-disposal', { assetId: car.id, kind: 'loss', disposedOn: '2026-03-20' })
+    await run('complete-disposal', { id: d.id, version: d.version })
+  })
+
+  it('yeniden değerleme bedeli ve birikmişi aynı oranla artırır; elden çıkarmada fon payı olayda gelir', async () => {
+    const old = await commission('ESKI', { acquisitionDate: '2024-01-10', inServiceDate: '2024-01-10', acquisitionCost: '60000' })
+    const r = await run('create-revaluation', { period: '2025-12', rate: '25,49' })
+    // Dönemin amortismanı kesinleşmeden değerleme yapılmaz.
+    await expect(run('post-revaluation', { id: r.id, version: r.version })).rejects.toThrow(/amortisman/)
+    await depreciate('2025-12')
+    expect(await ask('get-revaluation-lines', { id: r.id })).toMatchObject([{ code: 'ESKI', cost: '60000.00', accumulated: '24000.00', costIncrease: '15294.00', accumulatedIncrease: '6117.60' }])
+    expect(await run('post-revaluation', { id: r.id, version: r.version })).toMatchObject({ status: 'posted', costIncrease: '15294.00', accumulatedIncrease: '6117.60' })
+    expect(await ask('get-asset-values', { id: old.id })).toMatchObject({ cost: '75294.00', accumulated: '30117.60', bookValue: '45176.40', events: [{ type: 'revaluation', rate: '25.49' }] })
+    const next = (await schedule(old.id)).find((l) => l.status === 'planned')!
+    expect(next).toMatchObject({ period: '2026-01', amount: '1254.90' })
+    // Aynı yıl ikinci kez değerlenmez.
+    const again = await run('create-revaluation', { period: '2025-12', rate: '10' })
+    await expect(run('post-revaluation', { id: again.id, version: again.version })).rejects.toThrow(/değerlenecek kıymet yok/)
+    expect(events('assets.revalued.v1')).toMatchObject([{ date: '2025-12-31', lines: [{ accountGroup: 'fixture', costIncrease: '15294.00' }] }])
+    const d = await run('create-disposal', { assetId: old.id, kind: 'scrap', disposedOn: '2025-12-31' })
+    await run('complete-disposal', { id: d.id, version: d.version })
+    expect(events('assets.disposed.v1')).toContainEqual(expect.objectContaining({ assetId: old.id, cost: '75294.00', accumulated: '30117.60', revaluationSurplus: '9176.40' }))
   })
 
   it('kabul 4: dönem bir kez kesinleşir; dönemler sırayla işler, kesinleşen satır değişmez', async () => {
@@ -135,7 +159,7 @@ describe('Sabit kıymetler', () => {
     await expect(run('delete-depreciation-run', { id: jan.id })).rejects.toThrow()
     await expect(run('create-depreciation-run', { period: '2025-12' })).rejects.toThrow()
     await expect(run('create-depreciation-run', { period: '2999-01' })).rejects.toThrow()
-    const [event] = events<{ period: string; total: string; sourceType: string; lines: unknown[] }>('assets.depreciation-posted.v1')
+    const event = events<{ period: string; total: string; sourceType: string; lines: unknown[] }>('assets.depreciation-posted.v1').find((e) => e.period === '2026-01')
     expect(event).toMatchObject({ period: '2026-01', sourceType: 'run', total: '6000.00' })
     expect(event!.lines).toContainEqual({ assetId: second.id, classId: furniture, costCenter: '', accountGroup: 'fixture', amount: '4000.00' })
 
@@ -180,14 +204,61 @@ describe('Sabit kıymetler', () => {
     const invoice = await harness.query<{ status: string; partnerId: string; source: unknown; totals: { total: string }; lines: Array<{ accountRole: string }> }>('finance.get-invoice.v1', { id: done.invoiceId }, companyId)
     expect(invoice).toMatchObject({ status: 'draft', partnerId: customer, source: { module: 'assets', type: 'assets.disposal', id: done.id }, totals: { total: '96000.00' } })
     expect(invoice.lines).toMatchObject([{ accountRole: 'asset' }])
-    expect(events('assets.disposed.v1')).toEqual([
-      { disposalId: done.id, number: expect.any(String), accountGroup: 'fixture', assetId: a.id, classId: furniture, kind: 'sale', date: '2026-06-20', cost: '120000.00', accumulated: '24000.00', saleAmount: '80000.00' },
-    ])
+    expect(events('assets.disposed.v1')).toContainEqual(
+      { disposalId: done.id, number: expect.any(String), accountGroup: 'fixture', assetId: a.id, classId: furniture, kind: 'sale', date: '2026-06-20', cost: '120000.00', accumulated: '24000.00', saleAmount: '80000.00' }
+    )
     expect(events('assets.depreciation-posted.v1')).toContainEqual(expect.objectContaining({ sourceType: 'disposal', period: '2026-06', total: '8000.00' }))
 
     const again = await run('create-disposal', { ...base, kind: 'scrap' })
     await expect(run('complete-disposal', { id: again.id, version: again.version })).rejects.toThrow()
     await run('delete-disposal', { id: again.id })
+  })
+
+  it('değer artışı kalan ömre yayılır; amortismanı biten kıymet ömür uzatılınca yeniden ayrılır', async () => {
+    const a = (await ask<Asset[]>('find-assets', { text: 'K1' }))[0]!
+    const add = async (assetId: string, over: Record<string, unknown>) => {
+      const d = await run('create-improvement', { assetId, happenedOn: '2026-05-10', amount: '37000', description: 'Yenileme', ...over })
+      return run('complete-improvement', { id: d.id, version: d.version })
+    }
+    // Kesinleşmiş nisandan önceye yazılmaz.
+    await expect(add(a.id, { happenedOn: '2026-03-10' })).rejects.toThrow()
+    await add(a.id, {})
+    expect((await schedule(a.id))[4]).toMatchObject({ period: '2026-05', amount: '3950.00' })
+    expect(await ask('get-asset-values', { id: a.id })).toMatchObject({ cost: '157000.00' })
+    const done = (await ask<Asset[]>('find-assets', { text: 'GEC' }))[0]!
+    await expect(add(done.id, { amount: '1200' })).rejects.toThrow()
+    await add(done.id, { amount: '1200', extraLifeMonths: 12 })
+    expect(await asset(done.id)).toMatchObject({ status: 'in_service', usefulLifeMonths: 16 })
+    expect((await schedule(done.id)).filter((l) => l.status === 'planned')).toMatchObject(Array.from({ length: 12 }, () => ({ amount: '100.00' })))
+  })
+
+  it('transfer yeri, sorumluyu ve masraf merkezini değiştirir; sayım farkı transfere çevrilir', async () => {
+    const place = (code: string) => run('create-location', { code, name: `Yer ${code}` })
+    const [office, depot] = [await place('OFIS'), await place('DEPO')]
+    const [x, y, z] = [await commission('S1', { barcode: 'ETK-1' }), await commission('S2'), await commission('S3', { serialNo: 'SN-3' })]
+    await expect(create('S9', { barcode: 'ETK-1' })).rejects.toThrow()
+    const move = async (assets: Asset[], over: Record<string, unknown>) => {
+      const d = await run('create-transfer', { happenedOn: '2026-06-01', lines: assets.map((a) => ({ assetId: a.id })), ...over })
+      return run('complete-transfer', { id: d.id, version: d.version })
+    }
+    await expect(move([x!], {})).rejects.toThrow(/en az birini/)
+    await move([x!, y!], { locationId: office.id, costCenter: 'YON' })
+    await move([z!], { locationId: depot.id })
+    await expect(move([z!], { locationId: depot.id })).rejects.toThrow()
+    expect(await asset(x!.id)).toMatchObject({ locationId: office.id, costCenter: 'YON' })
+    expect(events('assets.transferred.v1')).toHaveLength(2)
+
+    const c = await run('create-count', { countedOn: '2026-07-01', locationId: office.id })
+    await expect(run('scan-count-asset', { id: c.id, code: 'ETK-1' })).rejects.toThrow(/süren sayımda/)
+    const started = await run('start-count', { id: c.id, version: c.version })
+    expect(await run('scan-count-asset', { id: c.id, code: 'ETK-1' })).toMatchObject({ code: 'S1', result: 'found' })
+    expect(await run('scan-count-asset', { id: c.id, code: 'SN-3' })).toMatchObject({ code: 'S3', result: 'unexpected' })
+    await expect(run('scan-count-asset', { id: c.id, code: 'YOK' })).rejects.toThrow()
+    expect((await web.post(`/assets/counts/${c.id}/scan`, { code: 'YOK' })).status).toBe(422)
+    await run('complete-count', { id: c.id, version: started.version })
+    expect(await ask('get-count-lines', { id: c.id })).toMatchObject([{ code: 'S1', result: 'found' }, { code: 'S2', result: 'missing' }, { code: 'S3', result: 'unexpected' }])
+    const { transferId } = await run<{ transferId: string }>('open-count-transfer', { id: c.id })
+    expect(await ask('get-transfer', { id: transferId })).toMatchObject({ status: 'draft', locationId: office.id, lines: [{ assetId: z!.id }] })
   })
 
   it('hurdada fatura açılmaz', async () => {
@@ -216,16 +287,21 @@ describe('Sabit kıymetler', () => {
   })
 
   it('bekleyen edinim taslak karta eklenir, yok sayılır ve geri alınır', async () => {
-    const posted = await bill([{ description: 'Montaj', qty: '1', unitPrice: '2500.50', accountRole: 'asset' }, { description: 'Nakliye', qty: '1', unitPrice: '100', accountRole: 'asset' }])
+    const posted = await bill([{ description: 'Montaj', qty: '1', unitPrice: '2500.50', accountRole: 'asset' }, { description: 'Nakliye', qty: '1', unitPrice: '100', accountRole: 'asset' }, { description: 'Yükseltme', qty: '1', unitPrice: '750', accountRole: 'asset' }])
     const [montaj, nakliye] = ['Montaj', 'Nakliye']
     const rows = await pendingOf(posted.id)
     const m = rows.find((r) => r.description === montaj)!
+    const m2 = rows.find((r) => r.description === 'Yükseltme')!
     const target = (await ask<Asset[]>('find-assets', { text: 'PC-1' }))[0]!
     await run('card-pending-acquisition', { id: m.id, version: m.version, assetId: target.id })
     expect(await asset(target.id)).toMatchObject({ acquisitionCost: '12500.50', code: 'PC-1' })
     const inUse = (await ask<Asset[]>('find-assets', { text: 'K1' }))[0]!
     const n = rows.find((r) => r.description === nakliye)!
-    await expect(run('card-pending-acquisition', { id: n.id, version: n.version, assetId: inUse.id })).rejects.toThrow()
+    const sold = (await ask<Asset[]>('find-assets', { text: 'K2' }))[0]!
+    await expect(run('card-pending-acquisition', { id: n.id, version: n.version, assetId: sold.id })).rejects.toThrow()
+    // Kullanımdaki karta eklenen tutar değer artışı taslağı olur.
+    await run('card-pending-acquisition', { id: m2.id, version: m2.version, assetId: inUse.id })
+    expect((await ask<Array<Doc & { assetId: string; amount: string }>>('list-improvements')).find((d) => d.assetId === inUse.id)).toMatchObject({ status: 'draft', amount: '750.00' })
     const ignored = await run('ignore-pending-acquisition', { id: n.id, version: n.version })
     expect(ignored).toMatchObject({ status: 'ignored' })
     expect(await run('restore-pending-acquisition', { id: n.id, version: ignored.version })).toMatchObject({ status: 'pending' })
@@ -245,14 +321,17 @@ describe('Sabit kıymetler', () => {
     const [card] = await ask<Asset[]>('find-assets', { text: 'K1' })
     const [first] = await ask<Doc[]>('list-depreciation-runs')
     const [sold] = await ask<Doc[]>('list-disposals')
+    const [revalued] = await ask<Doc[]>('list-revaluations')
+    const [moved] = await ask<Doc[]>('list-transfers')
+    const [counted] = await ask<Doc[]>('list-counts')
     const open = (await ask<Pending[]>('list-pending-acquisitions')).find((p) => p.status === 'pending')!
-    const pages = ['workspace', 'assets', 'assets/new', `assets/${card!.id}`, 'assets/reports/list', 'classes', 'classes/new', 'locations', 'locations/new', 'depreciation-runs', 'depreciation-runs/new', `depreciation-runs/${first!.id}`, 'disposals', 'disposals/new', `disposals/${sold!.id}`, 'disposals/reports/summary', 'pending-acquisitions', `pending-acquisitions/${open.id}`, 'settings', 'pages/overview']
+    const pages = ['workspace', 'assets', 'assets/new', `assets/${card!.id}`, 'assets/reports/list', 'classes', 'classes/new', 'locations', 'locations/new', 'depreciation-runs', 'depreciation-runs/new', `depreciation-runs/${first!.id}`, 'disposals', 'disposals/new', `disposals/${sold!.id}`, 'disposals/reports/summary', 'pending-acquisitions', `pending-acquisitions/${open.id}`, 'settings', 'pages/overview', 'assets/labels', 'improvements', 'improvements/new', 'revaluations', 'revaluations/new', `revaluations/${revalued!.id}`, 'transfers', 'transfers/new', `transfers/${moved!.id}`, 'counts', 'counts/new', `counts/${counted!.id}`]
     const anonymous = harness.client()
     for (const path of pages) {
       expect((await web.get(`/assets/${path}`)).status, path).toBe(200)
       expect((await anonymous.get(`/assets/${path}`)).status, path).not.toBe(200)
     }
-    expect((await web.get(`/assets/assets/${card!.id}`)).text).toContain('Amortisman tablosu')
+    expect((await web.get(`/assets/assets/${card!.id}`)).text).toMatch(/Amortisman tablosu[\s\S]*Olaylar/)
     expect((await web.get(`/assets/pending-acquisitions/${open.id}`)).text).toContain('doğrudan gider yazma sınırını')
     const bad = await web.post(`/assets/pending-acquisitions/${open.id}/card`, { code: '', name: 'x', classId: furniture, count: '1' })
     expect(bad.status).toBe(422)
@@ -269,8 +348,9 @@ describe('Sabit kıymetler', () => {
 
   it('ayarlar: azalan bakiyeler üst oranı sonraki planlara uygulanır', async () => {
     await expect(run('update-settings', { version: 0, decliningMaxRate: '150', directExpenseLimit: '12000' })).rejects.toThrow()
-    await run('update-settings', { version: 0, decliningMaxRate: '25', directExpenseLimit: '12000' })
+    await run('update-settings', { version: 0, decliningMaxRate: '25', directExpenseLimit: '12000', prorataAll: true })
     const a = await create('ORAN', { method: 'declining' })
+    expect(a).toMatchObject({ prorata: true })
     expect((await schedule(a.id))[11]).toMatchObject({ accumulated: '30000.00' })
   })
 })

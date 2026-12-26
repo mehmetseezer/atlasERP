@@ -6,6 +6,8 @@ export interface AssetsSettingsDto {
   readonly decliningMaxRate: string
   /** Doğrudan gider yazma sınırı (TL) */
   readonly directExpenseLimit: string
+  /** Yeni kartlarda kıst amortisman uygula */
+  readonly prorataAll: boolean
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

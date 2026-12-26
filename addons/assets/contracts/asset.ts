@@ -26,13 +26,17 @@ export interface AssetDto {
   readonly inServiceDate: string | null
   readonly acquisitionCost: string
   readonly salvageValue: string | null
+  readonly costAdjustment: string | null
+  readonly accumulatedAdjustment: string | null
   readonly usefulLifeMonths: number | null
   readonly method: AssetMethod | null
   readonly isPassengerCar: boolean
+  readonly prorata: boolean
   readonly locationId: string | null
   readonly custodianUserId: string | null
   readonly costCenter: string
   readonly serialNo: string
+  readonly barcode: string
   readonly vendorBillId: string | null
   readonly warrantyUntil: string | null
   readonly notes: string
@@ -53,10 +57,12 @@ export interface AssetInput {
   readonly usefulLifeMonths?: number
   readonly method?: AssetMethod
   readonly isPassengerCar?: boolean
+  readonly prorata?: boolean
   readonly locationId?: string
   readonly custodianUserId?: string
   readonly costCenter?: string
   readonly serialNo?: string
+  readonly barcode?: string
   readonly vendorBillId?: string
   readonly warrantyUntil?: string
   readonly notes?: string

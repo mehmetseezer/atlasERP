@@ -5,6 +5,7 @@ import {
   cashEntryLines,
   depreciationLines,
   disposalLines,
+  revaluationLines,
   instrumentLines,
   invoiceLines,
   isInvoiceType,
@@ -67,7 +68,7 @@ export function centerCodesOf(doc: PostedDocument): string[] {
   return []
 }
 
-const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal'] as const
+const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal', 'revaluation'] as const
 const hasNoPartner = (doc: PostedDocument): doc is Extract<PostedDocument, { kind: (typeof WITHOUT_PARTNER)[number] }> =>
   (WITHOUT_PARTNER as readonly string[]).includes(doc.kind)
 
@@ -170,6 +171,8 @@ export function draftOf(
       title: titled(`Amortisman ${doc.payload.period} ·`),
       lines: depreciationLines(doc.payload, (code) => centers.get(code)),
     }
+  if (doc.kind === 'revaluation')
+    return { ...local, title: titled(`Yeniden değerleme %${doc.payload.rate.replace('.', ',')} ·`), lines: revaluationLines(doc.payload) }
   if (doc.kind === 'disposal')
     return { ...local, title: titled(DISPOSAL_LABEL[doc.payload.kind] ?? 'Elden çıkarma'), lines: disposalLines(doc.payload) }
   const p = doc.payload

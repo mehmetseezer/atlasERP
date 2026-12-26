@@ -29,6 +29,7 @@ import {
 import { LOCAL_CURRENCY } from '../domain/entry.ts'
 import {
   ASSET_DISPOSED,
+  ASSET_REVALUED,
   DEPRECIATION_POSTED,
   INSTRUMENT_SLIP_POSTED,
   PAYROLL_POSTED,
@@ -221,7 +222,7 @@ function movedOnly(draft: EntryDraft, accounts: readonly AccountRow[]): [EntryDr
 
 /** Kuralları bu belge türlerinden önce yüklenmiş şirkette türün rolleri eksiktir. */
 const PAYROLL_EVENTS = [PAYROLL_POSTED, TERMINATION_CALCULATED]
-const ASSET_EVENTS = [DEPRECIATION_POSTED, ASSET_DISPOSED]
+const ASSET_EVENTS = [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]
 const LATER_ROLES: Partial<Record<PostedDocument['kind'], readonly string[]>> = {
   instrument_slip: [INSTRUMENT_SLIP_POSTED],
   payroll: PAYROLL_EVENTS,
@@ -229,6 +230,7 @@ const LATER_ROLES: Partial<Record<PostedDocument['kind'], readonly string[]>> = 
   stock: [STOCK_VALUED],
   depreciation: ASSET_EVENTS,
   disposal: ASSET_EVENTS,
+  revaluation: ASSET_EVENTS,
 }
 
 /** Belgedeki masraf merkezleri, kaynak modülde yazılan koduyla; tanımsız ya da pasif olanlar sorun döner. */

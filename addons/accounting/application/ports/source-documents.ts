@@ -1,6 +1,6 @@
 /** Dinlenen olayın çözülmüş hâli: fişi oluşturulacak belge ya da asıl belgenin iptali. */
 import type { CashEntryDocument, InstrumentSlipDocument, InvoiceDocument, PaymentDocument } from './finance-events.ts'
-import type { AssetDisposalDocument, DepreciationDocument } from './asset-events.ts'
+import type { AssetDisposalDocument, AssetRevaluationDocument, DepreciationDocument } from './asset-events.ts'
 import type { PayrollPeriodDocument, TerminationDocument } from './payroll-events.ts'
 import type { StockValuationDocument } from './stock-events.ts'
 
@@ -17,6 +17,7 @@ export interface SourceDocument {
     | 'stock_move'
     | 'depreciation'
     | 'disposal'
+    | 'revaluation'
   readonly id: string
   readonly no: string
   /** İptalde ters kaydın tarihi; olayda yoksa boş */
@@ -33,6 +34,7 @@ export type SourceEventDocument = { readonly source: SourceDocument } & (
   | { readonly kind: 'stock'; readonly payload: StockValuationDocument }
   | { readonly kind: 'depreciation'; readonly payload: DepreciationDocument }
   | { readonly kind: 'disposal'; readonly payload: AssetDisposalDocument }
+  | { readonly kind: 'revaluation'; readonly payload: AssetRevaluationDocument }
   | { readonly kind: 'cancelled'; readonly reason: string }
 )
 

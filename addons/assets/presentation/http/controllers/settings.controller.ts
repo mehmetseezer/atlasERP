@@ -5,16 +5,18 @@ import {
   UpdateAssetsSettings,
   type AssetsSettingsDto,
 } from '../../../contracts/index.ts'
-import { formFailure, str, type FormFailure } from '../form-errors.ts'
+import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 
 interface Values {
   decliningMaxRate: string
   directExpenseLimit: string
+  prorataAll: string
 }
 
 const valuesOf = (s: AssetsSettingsDto): Values => ({
   decliningMaxRate: s.decliningMaxRate ?? '',
   directExpenseLimit: s.directExpenseLimit ?? '',
+  prorataAll: s.prorataAll ? 'true' : '',
 })
 
 async function page(
@@ -43,12 +45,14 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
   const v: Values = {
     decliningMaxRate: str(ctx.body.decliningMaxRate).trim(),
     directExpenseLimit: str(ctx.body.directExpenseLimit).trim(),
+    prorataAll: flag(ctx.body.prorataAll) ? 'true' : '',
   }
   const version = Number(ctx.body.version)
   try {
     await ctx.commands.dispatch(UpdateAssetsSettings, {
       ...(v.decliningMaxRate ? { decliningMaxRate: v.decliningMaxRate } : {}),
       ...(v.directExpenseLimit ? { directExpenseLimit: v.directExpenseLimit } : {}),
+      prorataAll: v.prorataAll === 'true',
       version,
     })
     return respond.redirect(`${ctx.url('settings.show')}?saved=1`)

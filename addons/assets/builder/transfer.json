@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "transfer",
+  "plural": "transfers",
+  "label": "Kıymet transferi",
+  "pluralLabel": "Kıymet transferleri",
+  "icon": "ti ti-transfer",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İşlem no",
+      "pattern": "KT-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "happenedOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "locationId",
+      "type": "relation",
+      "label": "Yeni yer",
+      "target": "location"
+    },
+    {
+      "name": "custodianUserId",
+      "type": "relation",
+      "label": "Yeni sorumlu",
+      "target": "base.user"
+    },
+    {
+      "name": "costCenter",
+      "type": "text",
+      "label": "Yeni masraf merkezi kodu"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Gerekçe"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "complete",
+      "label": "Transfer et",
+      "from": [
+        "draft"
+      ],
+      "to": "done",
+      "requireLines": true
+    }
+  ],
+  "lines": {
+    "label": "Kıymetler",
+    "fields": [
+      {
+        "name": "assetId",
+        "type": "relation",
+        "required": true,
+        "label": "Sabit kıymet",
+        "target": "asset"
+      },
+      {
+        "name": "note",
+        "type": "text",
+        "label": "Not"
+      }
+    ]
+  },
+  "timeline": true
+}

@@ -1,0 +1,42 @@
+{{-- Sabit kıymetler · Kıymet etiketleri, yazdırılabilir (62 × 29 mm) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.back,
+    tabs: [{ label: 'Etiketler', active: true }],
+    groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Kıymet etiketleri', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Sabit kıymetler', url: links.back }, { label: 'Etiketler' }], meta: [{ text: labels.length + ' etiket' }] })
+  @if(!single)
+    <form class="ax-no-print" method="GET" action="{{ links.self }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+      <div style="flex: 1 1 200px; max-width: 280px">
+        @!component('ui::components/select', { name: 'classId', label: 'Sınıf', value: filters.classId, options: options.classId, searchable: true })
+      </div>
+      <div style="flex: 1 1 200px; max-width: 280px">
+        @!component('ui::components/select', { name: 'locationId', label: 'Yer', value: filters.locationId, options: options.locationId, searchable: true })
+      </div>
+      @!component('ui::components/button', { text: 'Göster', variant: 'secondary', type: 'submit' })
+    </form>
+  @end
+  @if(more)
+    @!component('ui::components/alert', { variant: 'info', message: more, layout: 'singleline' })
+  @end
+  @if(labels.length)
+    <article class="ax-print-doc" style="display: flex; flex-wrap: wrap; gap: 4mm; background: #fff; color: #000; padding: 4mm">
+      @each(l in labels)
+        <div style="width: 62mm; height: 29mm; box-sizing: border-box; border: 1px dashed #bbb; padding: 2mm; break-inside: avoid; overflow: hidden; text-align: center">
+          <div style="font-size: 9pt; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.name }}</div>
+          @if(l.bars)
+            <svg viewBox="-10 0 {{ l.bars.width + 20 }} 40" preserveAspectRatio="none" style="width: 100%; height: 14mm" role="img" aria-label="{{ l.text }}" shape-rendering="crispEdges">
+              @each(b in l.bars.bars)
+                <rect x="{{ b.x }}" y="0" width="{{ b.width }}" height="40" fill="#000" />
+              @end
+            </svg>
+          @end
+          <div style="font-size: 8pt; font-family: monospace">{{ l.text }}</div>
+        </div>
+      @end
+    </article>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-barcode', title: 'Etiketi yazdırılacak kıymet yok', description: 'Başka bir sınıf ya da yer seçin.' })
+  @end
+@end

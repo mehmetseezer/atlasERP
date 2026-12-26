@@ -15,6 +15,7 @@ export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
 export const STOCK_VALUED = 'stock.valuation-posted.v1'
 export const DEPRECIATION_POSTED = 'assets.depreciation-posted.v1'
 export const ASSET_DISPOSED = 'assets.disposed.v1'
+export const ASSET_REVALUED = 'assets.revalued.v1'
 
 export type Condition = 'partnerGroup' | 'category' | 'tax' | 'currency' | 'costCenter'
 
@@ -85,7 +86,7 @@ const depreciation = (label: string, account: string): RoleInfo => ({
   conditions: ['costCenter'],
   defaults: [account, '796'],
 })
-const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED]): RoleInfo => ({
+const asset = (label: string, account: string, events: readonly string[] = [ASSET_DISPOSED, ASSET_REVALUED]): RoleInfo => ({
   label,
   events,
   conditions: [],
@@ -160,8 +161,8 @@ export const ROLES = {
   depreciation_sales: depreciation('Amortisman gideri (satış ve pazarlama)', '760'),
   depreciation_production: depreciation('Amortisman gideri (üretim)', '730'),
   depreciation_service: depreciation('Amortisman gideri (hizmet üretimi)', '740'),
-  accumulated_tangible: asset('Birikmiş amortisman (maddi)', '257', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
-  accumulated_intangible: asset('Birikmiş amortisman (maddi olmayan)', '268', [DEPRECIATION_POSTED, ASSET_DISPOSED]),
+  accumulated_tangible: asset('Birikmiş amortisman (maddi)', '257', [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]),
+  accumulated_intangible: asset('Birikmiş amortisman (maddi olmayan)', '268', [DEPRECIATION_POSTED, ASSET_DISPOSED, ASSET_REVALUED]),
   asset_land: asset('Arazi ve arsalar', '250'),
   asset_building: asset('Binalar', '252'),
   asset_machinery: asset('Tesis, makine ve cihazlar', '253'),
@@ -171,8 +172,9 @@ export const ROLES = {
   asset_rights: asset('Haklar', '260'),
   asset_leasehold: asset('Özel maliyetler', '264'),
   asset_other_intangible: asset('Diğer maddi olmayan duran varlıklar', '267'),
-  asset_gain: asset('Sabit kıymet satış kârı', '679'),
-  asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689'),
+  asset_revaluation: asset('Yeniden değerleme artışı', '522'),
+  asset_gain: asset('Sabit kıymet satış kârı', '679', [ASSET_DISPOSED]),
+  asset_loss: asset('Sabit kıymet satış ve hurda zararı', '689', [ASSET_DISPOSED]),
 } as const satisfies Record<string, RoleInfo>
 
 export type AccountRole = keyof typeof ROLES

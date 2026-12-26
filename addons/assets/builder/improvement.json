@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "name": "improvement",
+  "plural": "improvements",
+  "label": "Değer artışı",
+  "pluralLabel": "Değer artışları",
+  "icon": "ti ti-trending-up",
+  "menu": "İşlemler",
+  "fields": [
+    {
+      "name": "number",
+      "type": "number",
+      "label": "İşlem no",
+      "pattern": "DA-{YYYY}-{SEQ:5}"
+    },
+    {
+      "name": "assetId",
+      "type": "relation",
+      "required": true,
+      "label": "Sabit kıymet",
+      "target": "asset"
+    },
+    {
+      "name": "happenedOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar (KDV hariç, TL)"
+    },
+    {
+      "name": "extraLifeMonths",
+      "type": "int",
+      "label": "Ömre eklenen ay",
+      "help": "Boş bırakılırsa tutar kıymetin kalan ömrüne yayılır",
+      "min": "0",
+      "max": "600"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": true,
+      "label": "Açıklama"
+    },
+    {
+      "name": "vendorBillId",
+      "type": "relation",
+      "label": "Alış faturası",
+      "target": "finance.vendor-bill"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Not"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "done",
+      "label": "Tamamlandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "complete",
+      "label": "Değere ekle",
+      "from": [
+        "draft"
+      ],
+      "to": "done"
+    }
+  ],
+  "export": true,
+  "timeline": true
+}

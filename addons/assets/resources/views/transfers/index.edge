@@ -1,0 +1,34 @@
+{{-- Sabit kıymetler · Kıymet transferleri (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kıymet transferleri', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kıymet transferi', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Kıymet transferleri', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Kıymet transferleri' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">İşlem no</th>
+        <th scope="col">Tarih</th>
+        <th scope="col">Yeni yer</th>
+        <th scope="col">Yeni sorumlu</th>
+        <th scope="col">Yeni masraf merkezi kodu</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td style="white-space: nowrap">{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>{{ r.cells[4] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[5], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-transfer', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kıymet transferi" düğmesiyle açın.' })
+  @end
+@end

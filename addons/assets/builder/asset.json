@@ -50,6 +50,18 @@
       "default": "0"
     },
     {
+      "name": "costAdjustment",
+      "type": "money",
+      "label": "Değer artışı ve yeniden değerleme (TL)",
+      "readOnly": true
+    },
+    {
+      "name": "accumulatedAdjustment",
+      "type": "money",
+      "label": "Birikmiş amortismanın yeniden değerlemesi (TL)",
+      "readOnly": true
+    },
+    {
       "name": "usefulLifeMonths",
       "type": "int",
       "label": "Faydalı ömür (ay)",
@@ -76,6 +88,11 @@
       "label": "Binek otomobil"
     },
     {
+      "name": "prorata",
+      "type": "bool",
+      "label": "Kıst amortisman"
+    },
+    {
       "name": "locationId",
       "type": "relation",
       "label": "Yer",
@@ -96,6 +113,11 @@
       "name": "serialNo",
       "type": "text",
       "label": "Seri no"
+    },
+    {
+      "name": "barcode",
+      "type": "text",
+      "label": "Etiket (barkod)"
     },
     {
       "name": "vendorBillId",

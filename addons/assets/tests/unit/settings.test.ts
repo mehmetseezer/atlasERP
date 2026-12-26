@@ -5,7 +5,7 @@ import { readSettingsInput, SETTINGS_DEFAULTS } from '../../application/settings
 
 describe('assets · ayarlar', () => {
   it('geçerli girdiyi kabul eder', () => {
-    const r = new InputReader({ decliningMaxRate: '12,5', directExpenseLimit: '12,5' })
+    const r = new InputReader({ decliningMaxRate: '12,5', directExpenseLimit: '12,5', prorataAll: true })
     readSettingsInput(r)
     expect(r.issues).toEqual([])
   })

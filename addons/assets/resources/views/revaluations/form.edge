@@ -1,0 +1,80 @@
+{{-- Sabit kıymetler · Yeniden değerleme kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Yeniden değerleme' : 'Yeni yeniden değerleme', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions)
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Yeniden değerlemeler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('assets::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Yeniden değerleme' })
+          @!component('ui::components/input', { name: 'number', label: 'İşlem no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/input', { name: 'period', label: 'Dönem', value: values.period, error: err('period'), required: true, hint: 'YYYY-AA; değerleme dönemin son günü itibarıyla yapılır', readonly: !editable })
+          @!component('ui::components/input', { name: 'rate', label: 'Yeniden değerleme oranı (%)', value: values.rate, error: err('rate'), required: true, hint: 'En az 0.01, en çok 1000', inputmode: 'decimal', readonly: !editable })
+          @!component('ui::components/select', { name: 'classId', label: 'Kıymet sınıfı', value: values.classId, error: err('classId'), hint: 'Boş bırakılırsa bütün sınıflar değerlenir', options: options.classId, searchable: true, disabled: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'costIncrease', label: 'Bedel artışı (TL)', value: system.costIncrease, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'accumulatedIncrease', label: 'Birikmiş amortisman artışı (TL)', value: system.accumulatedIncrease, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+  @if(record)
+    @component('ui::components/accordion', { title: record.status === 'draft' ? 'Değerlenecek kıymetler' : 'Değerlenen kıymetler', open: true, summary: [{ label: 'Kıymet', value: String(lines.length) }] })
+      @if(lines.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Kod</th>
+            <th scope="col">Ad</th>
+            <th scope="col" class="ax-num">Bedel (TL)</th>
+            <th scope="col" class="ax-num">Birikmiş amortisman (TL)</th>
+            <th scope="col" class="ax-num">Bedel artışı (TL)</th>
+            <th scope="col" class="ax-num">Birikmiş artışı (TL)</th>
+          @end
+          @each(l in lines)
+            <tr>
+              <td style="white-space: nowrap"><a href="{{ l.href }}">{{ l.code }}</a></td>
+              <td>{{ l.name }}</td>
+              <td class="ax-num">{{ l.cost }}</td>
+              <td class="ax-num">{{ l.accumulated }}</td>
+              <td class="ax-num">{{ l.costIncrease }}</td>
+              <td class="ax-num">{{ l.accumulatedIncrease }}</td>
+            </tr>
+          @end
+        @end
+      @else
+        @!component('ui::components/empty_state', { icon: 'ti ti-chart-arrows-vertical', title: 'Değerlenecek kıymet yok', description: 'Dönemin yılında alınan ya da değerlenen kıymetler ile arazi ve arsalar değerlenmez.' })
+      @end
+    @end
+  @end
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+@end

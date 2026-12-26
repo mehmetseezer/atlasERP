@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Sabit kıymet' : 'Yeni sabit kıymet', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+    groups: [...(label ? [{ caption: 'Etiket', items: [{ text: 'Etiket yazdır', icon: 'ti ti-barcode', href: label }] }] : []), ...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
   })
   @if(record)
     @each(a in actions)
@@ -38,13 +38,21 @@
           @!component('ui::components/datepicker', { name: 'inServiceDate', label: 'Kullanıma alma tarihi', value: values.inServiceDate, error: err('inServiceDate'), disabled: !editable })
           @!component('ui::components/input', { name: 'acquisitionCost', label: 'Edinim bedeli (TL)', value: values.acquisitionCost, error: err('acquisitionCost'), required: true, inputmode: 'decimal', readonly: !editable })
           @!component('ui::components/input', { name: 'salvageValue', label: 'Hurda değeri (TL)', value: values.salvageValue, error: err('salvageValue'), inputmode: 'decimal', readonly: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'costAdjustment', label: 'Değer artışı ve yeniden değerleme (TL)', value: system.costAdjustment, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'accumulatedAdjustment', label: 'Birikmiş amortismanın yeniden değerlemesi (TL)', value: system.accumulatedAdjustment, readonly: true })
+          @end
           @!component('ui::components/input', { name: 'usefulLifeMonths', label: 'Faydalı ömür (ay)', value: values.usefulLifeMonths, error: err('usefulLifeMonths'), hint: 'Boş bırakılırsa sınıf kaydından gelir', type: 'number', step: '1', min: '0', readonly: !editable })
           @!component('ui::components/select', { name: 'method', label: 'Amortisman yöntemi', value: values.method, error: err('method'), hint: 'Boş bırakılırsa sınıf kaydından gelir', options: options.method, disabled: !editable })
           @!component('ui::components/switch', { name: 'isPassengerCar', value: 'true', checked: values.isPassengerCar === 'true', label: 'Binek otomobil', disabled: !editable })
+          @!component('ui::components/switch', { name: 'prorata', value: 'true', checked: values.prorata === 'true', label: 'Kıst amortisman', hint: 'İlk yıl yalnızca kalan aylar ayrılır, ayrılmayan pay son yıla eklenir. Binek otomobilde zorunludur.', disabled: !editable })
           @!component('ui::components/select', { name: 'locationId', label: 'Yer', value: values.locationId, error: err('locationId'), options: options.locationId, searchable: true, disabled: !editable })
           @!component('ui::components/select', { name: 'custodianUserId', label: 'Sorumlu', value: values.custodianUserId, error: err('custodianUserId'), options: options.custodianUserId, searchable: true, disabled: !editable })
           @!component('ui::components/input', { name: 'costCenter', label: 'Masraf merkezi kodu', value: values.costCenter, error: err('costCenter'), readonly: !editable })
           @!component('ui::components/input', { name: 'serialNo', label: 'Seri no', value: values.serialNo, error: err('serialNo'), readonly: !editable })
+          @!component('ui::components/input', { name: 'barcode', label: 'Etiket (barkod)', value: values.barcode, error: err('barcode'), hint: 'Sayımda okutulur; boşsa kıymet kodu kullanılır', readonly: !editable })
           @!component('ui::components/select', { name: 'vendorBillId', label: 'Alış faturası', value: values.vendorBillId, error: err('vendorBillId'), options: options.vendorBillId, searchable: true, disabled: !editable })
           @!component('ui::components/datepicker', { name: 'warrantyUntil', label: 'Garanti bitişi', value: values.warrantyUntil, error: err('warrantyUntil'), disabled: !editable })
         @end
@@ -83,6 +91,33 @@
             <td>
               @!component('ui::components/badge', { text: l.posted ? 'Kesinleşti' : 'Planlandı', variant: l.posted ? 'success' : 'neutral' })
             </td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+  @if(events.length)
+    @component('ui::components/accordion', { title: 'Olaylar', open: true })
+      @component('ui::components/data_table', { columnFilters: false })
+        @slot('header')
+          <th scope="col">Tarih</th>
+          <th scope="col">Olay</th>
+          <th scope="col">Belge</th>
+          <th scope="col" class="ax-num">Bedel farkı (TL)</th>
+          <th scope="col">Ayrıntı</th>
+        @end
+        @each(e in events)
+          <tr>
+            <td style="white-space: nowrap">{{ e.date }}</td>
+            <td>{{ e.label }}</td>
+            <td style="white-space: nowrap">
+              <a href="{{ e.href }}">{{ e.no }}</a>
+              @if(e.draft)
+                @!component('ui::components/badge', { text: 'Taslak', variant: 'neutral' })
+              @end
+            </td>
+            <td class="ax-num">{{ e.delta }}</td>
+            <td>{{ e.detail }}</td>
           </tr>
         @end
       @end

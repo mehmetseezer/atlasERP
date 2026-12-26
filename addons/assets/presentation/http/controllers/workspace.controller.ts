@@ -1,6 +1,6 @@
 /** Sabit kıymetler · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListAssets, ListClasses, ListDepreciationRuns, ListDisposals, ListLocations, ListPendingAcquisitions } from '../../../contracts/index.ts'
+import { ListAssets, ListClasses, ListCounts, ListDepreciationRuns, ListDisposals, ListImprovements, ListLocations, ListPendingAcquisitions, ListRevaluations, ListTransfers } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -61,6 +61,30 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Bekleyen edinimler', href })
   }
   if (await ctx.can('assets.overview-page.read')) links.push({ label: 'Sabit kıymet panosu', href: ctx.url('pages.overview') })
+  if (await ctx.can('assets.improvement.read')) {
+    const href = ctx.url('improvements.index')
+    const count = (await ctx.queries.ask(ListImprovements, {})).length
+    tiles.push({ title: 'Değer artışları', value: String(count), icon: 'ti ti-trending-up', href })
+    links.push({ label: 'Değer artışları', href })
+  }
+  if (await ctx.can('assets.revaluation.read')) {
+    const href = ctx.url('revaluations.index')
+    const count = (await ctx.queries.ask(ListRevaluations, {})).length
+    tiles.push({ title: 'Yeniden değerlemeler', value: String(count), icon: 'ti ti-chart-arrows-vertical', href })
+    links.push({ label: 'Yeniden değerlemeler', href })
+  }
+  if (await ctx.can('assets.transfer.read')) {
+    const href = ctx.url('transfers.index')
+    const count = (await ctx.queries.ask(ListTransfers, {})).length
+    tiles.push({ title: 'Kıymet transferleri', value: String(count), icon: 'ti ti-transfer', href })
+    links.push({ label: 'Kıymet transferleri', href })
+  }
+  if (await ctx.can('assets.count.read')) {
+    const href = ctx.url('counts.index')
+    const count = (await ctx.queries.ask(ListCounts, {})).length
+    tiles.push({ title: 'Kıymet sayımları', value: String(count), icon: 'ti ti-clipboard-check', href })
+    links.push({ label: 'Kıymet sayımları', href })
+  }
   // atlas:tiles
   return respond.view('assets::workspace', {
     charts: (await ctx.can('assets.asset.report')) ? ctx.url('assets.report-list') : '',

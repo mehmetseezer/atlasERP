@@ -1,0 +1,32 @@
+{{-- Sabit kıymetler · Kıymet sayımları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kıymet sayımları', active: true }],
+    groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kıymet sayımı', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Kıymet sayımları', breadcrumbs: [{ label: 'Sabit kıymetler' }, { label: 'Kıymet sayımları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Sayım no</th>
+        <th scope="col">Sayım tarihi</th>
+        <th scope="col">Yer</th>
+        <th scope="col">Sayan</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td style="white-space: nowrap">{{ r.cells[1] }}</td>
+          <td>{{ r.cells[2] }}</td>
+          <td>{{ r.cells[3] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[4], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-clipboard-check', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni kıymet sayımı" düğmesiyle açın.' })
+  @end
+@end
