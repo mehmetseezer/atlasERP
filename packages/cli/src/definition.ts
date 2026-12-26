@@ -6,12 +6,13 @@
 import type { AccessInput } from './access.ts'
 import { resolveDesign, type DesignInput } from './design.ts'
 import { buildFields, checkLabel, fieldAction, FieldSpecError, refuseGuarded, valueProblem, type Field, type FieldInput } from './fields.ts'
-import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type Machine } from './machine.ts'
+import { buildMachine, type ApprovalInput, type AskInput, type CallInput, type ConditionInput, type Machine } from './machine.ts'
 import { buildLines, type Lines, type LinesInput } from './lines.ts'
 import { camel, ICON } from './naming.ts'
 import { PlanError } from './plan.ts'
 import type { OutputInput } from './reports.ts'
 import type { FeaturesInput } from './features.ts'
+import { resolveRules, type RulesInput } from './rules.ts'
 
 export const DEFINITION_VERSION = 1
 
@@ -25,7 +26,7 @@ export const SETTINGS_FILE = 'builder/_settings.json'
 
 export type Seed = Readonly<Record<string, string>>
 
-export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInput, DesignInput {
+export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInput, DesignInput, RulesInput {
   readonly version: typeof DEFINITION_VERSION
   /** kebab: stock-level */
   readonly name: string
@@ -47,6 +48,8 @@ export interface EntityDefinition extends AccessInput, OutputInput, FeaturesInpu
     readonly requireFields?: readonly string[]
     readonly ask?: readonly AskInput[]
     readonly bulk?: boolean
+    readonly when?: readonly ConditionInput[]
+    readonly set?: Readonly<Record<string, string>>
     readonly approval?: ApprovalInput
     readonly call?: CallInput
   }>
@@ -77,6 +80,9 @@ function shape(at: string, value: unknown, keys: Record<string, 'string' | 'bool
   }
   return value
 }
+
+/** Kontrolün ve düğme koşulunun biçimi (rules.ts) */
+const CONDITION = { 'field': 'string', 'op': 'string', 'other?': 'string', 'value?': 'string', 'message?': 'string' } as const
 
 const list = (v: unknown) => (v ?? []) as unknown[]
 
@@ -167,6 +173,7 @@ export function readDefinition(text: string): EntityDefinition {
     'unique?': 'array',
     'list?': 'object',
     'copy?': 'boolean',
+    'checks?': 'array',
   })
   checkVersion(d)
   checkFieldShapes(d.fields)
@@ -182,10 +189,14 @@ export function readDefinition(text: string): EntityDefinition {
       'requireFields?': 'array',
       'ask?': 'array',
       'bulk?': 'boolean',
+      'when?': 'array',
+      'set?': 'object',
       'approval?': 'object',
       'call?': 'object',
     })
     list(step.ask).forEach((a, j) => shape(`transitions[${i}].ask[${j}]`, a, { 'field': 'string', 'required?': 'boolean' }))
+    list(step.when).forEach((w, j) => shape(`transitions[${i}].when[${j}]`, w, CONDITION))
+    if (step.set) checkTexts(`transitions[${i}].set`, step.set)
     if (step.approval) shape(`transitions[${i}].approval`, step.approval, { 'amount?': 'string', 'currency?': 'string' })
     if (step.call) {
       const call = shape(`transitions[${i}].call`, step.call, { 'command': 'string', 'input': 'object', 'result?': 'string', 'once?': 'boolean' })
@@ -210,6 +221,11 @@ export function readDefinition(text: string): EntityDefinition {
   checkReports(d.reports)
   checkFeatures(d)
   checkDesign(d)
+  list(d.checks).forEach((c, i) => {
+    const at = `checks[${i}]`
+    const { when } = shape(at, c, { ...CONDITION, 'when?': 'object' })
+    if (when) checkNames(`${at}.when`, shape(`${at}.when`, when, { 'field': 'string', 'values': 'array' }), ['values'])
+  })
   return { ...d, ...(d.seeds ? { seeds: readSeeds(d.seeds) } : {}) } as unknown as EntityDefinition
 }
 
@@ -329,6 +345,7 @@ export function checkDefinition(d: EntityDefinition): CheckedDefinition {
   if (taken) throw new FieldSpecError(`"${taken.id}": izne bağlı alanın izni bu adı kullanır; düğmenin kodunu değiştirin`)
   if (d.seeds?.length) checkSeeds(fields, d.seeds)
   resolveDesign(d, { fields, machine })
+  resolveRules(d, { fields, machine, ownership: d.ownership, unique: d.unique })
   const lines = d.lines ? buildLines(d.lines, camel(d.name), fields) : undefined
   if (!lines && machine?.transitions.some((t) => t.requireLines))
     throw new FieldSpecError('satır isteyen düğme yalnızca satırlı belgede kullanılır (--lines)')

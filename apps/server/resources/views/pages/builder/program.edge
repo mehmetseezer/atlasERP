@@ -1,0 +1,100 @@
+{{-- Modül Oluşturucu · program sihirbazı. Kapsam: axProgramBuilder (packages/ui/js) --}}
+@let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))
+@component('ui::components/layout')
+  <div x-data="axProgramBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: title, active: true }],
+      groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve oluştur', icon: 'ti ti-rocket', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy || !count', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
+    })
+    @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Hazır programlar', url: links.back }, { label: title }] })
+    @include('pages/builder/partials/_error')
+    @component('ui::components/accordion', { title: '1. Programın adı', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Ad' })
+          @!component('ui::components/input', { id: 'p-label', label: 'Program adı', required: true, placeholder: 'Örnek: Servis takibi', hint: 'Menüde bu ad görünür.', attributes: { 'x-model': 'head.label', 'x-on:input': 'nameChanged()' } })
+          @!component('ui::components/input', { id: 'p-id', label: 'Kısa kod', required: true, hint: 'Adresinde ve veritabanında kullanılır; addan kendiliğinden oluşur, sonradan değişmez.', attributes: { 'x-model': 'head.id', 'x-on:input': 'autoId = false' } })
+          @!component('ui::components/input', { id: 'p-desc', label: 'Açıklama', attributes: { 'x-model': 'head.description' } })
+        @end
+        @component('ui::components/field_group', { title: 'İkon' })
+          @include('pages/builder/partials/_icon')
+        @end
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: '2. Tablolar', open: true })
+      <p class="ax-muted" style="margin: 0 0 12px">Her tablo bir liste ve bir kayıt ekranı olur. Bir alan başka tablonun adını taşıyorsa (örnek: "Müşteri") ona bağlanır ve o kaydın ekranında liste olarak görünür.</p>
+      <div style="display: grid; gap: 12px">
+        <template x-for="r in ready" :key="r.key">
+          <div class="ax-builder__card" :class="{ 'is-off': !r.on }">
+            <div class="ax-builder__row">
+              <label class="ax-check" :title="neededBy(r).length ? 'Çıkarılamaz; şunlar buna bağlı: ' + neededBy(r).join(', ') : ''">
+                <input type="checkbox" x-model="r.on" @change="readyToggled(r)" :disabled="r.on && neededBy(r).length > 0" />
+                <span class="ax-check__text"><strong x-text="r.definition.pluralLabel"></strong></span>
+              </label>
+              <span class="ax-muted" x-text="r.definition.fields.length + ' alan' + (r.definition.states ? ', ' + r.definition.states.map((s) => s.label).join(' › ') : '')"></span>
+              <span style="flex: 1"></span>
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-plus', text: 'Alan ekle', attributes: { '@click': 'r.open = !r.open', 'x-show': 'r.on' } })
+            </div>
+            <div class="ax-builder__chips" x-show="r.on">
+              <template x-for="f in r.definition.fields" :key="f.name"><span class="ax-builder__chip" :class="{ 'is-link': f.type === 'relation' }" x-text="f.label"></span></template>
+              <template x-for="(f, i) in understood(r.extra)" :key="i"><span class="ax-builder__chip is-new"><span x-text="f.label"></span> <span class="ax-muted" x-text="f.kind"></span></span></template>
+            </div>
+            <div x-show="r.on && r.open" x-cloak>
+              <textarea class="ax-builder__text" rows="3" x-model="r.extra" :aria-label="r.definition.pluralLabel + ' için ek alanlar'" placeholder="Her satıra bir alan yazın&#10;Garanti süresi: tam sayı&#10;Geliş şekli: Kargo, Elden"></textarea>
+            </div>
+          </div>
+        </template>
+        <template x-for="(t, i) in tables" :key="t.key">
+          <div class="ax-builder__card" data-testid="program-table">
+            <div class="ax-builder__row">
+              <div style="width: 220px">
+                @!component('ui::components/input', { size: 'sm', placeholder: 'Tablo adı (tekil): Müşteri', attributes: cell('t.label', 'Tablonun tekil adı', { ':id': 't.key + "-label"', 'x-on:input': 'tableNamed(t)' }) })
+              </div>
+              <div style="width: 220px">
+                @!component('ui::components/input', { size: 'sm', placeholder: 'Çoğul adı: Müşteriler', attributes: cell('t.plural', 'Tablonun çoğul adı', { ':id': 't.key + "-plural"', 'x-on:input': 't.autoPlural = false' }) })
+              </div>
+              <div style="width: 180px">
+                @!component('ui::components/input', { size: 'sm', placeholder: 'Simge: ti ti-users', attributes: cell('t.icon', 'Simge', { ':id': 't.key + "-icon"', 'list': 'builder-icons' }) })
+              </div>
+              <span style="flex: 1"></span>
+              @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeTable(i)', 'aria-label': 'Tabloyu sil', 'title': 'Tabloyu sil' } })
+            </div>
+            <div class="ax-builder__split">
+              <label>
+                <span class="ax-muted">Alanlar, her satıra bir tane. Sonuna * koyarsanız zorunlu olur.</span>
+                <textarea class="ax-builder__text" rows="6" x-model="t.fields" data-testid="program-fields" placeholder="Ad *&#10;Telefon&#10;Kayıt tarihi&#10;Türü: Bireysel, Kurumsal&#10;Sorumlu: kullanıcı"></textarea>
+              </label>
+              <div>
+                <span class="ax-muted">Böyle anlaşıldı</span>
+                <div class="ax-builder__chips" style="margin-top: 4px">
+                  <template x-for="(f, j) in understood(t.fields)" :key="j">
+                    <span class="ax-builder__chip" :class="{ 'is-link': f.link }"><span x-text="f.label + (f.required ? ' *' : '')"></span> <span class="ax-muted" x-text="f.kind"></span></span>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <label>
+              <span class="ax-muted">Kayıt aşamalardan geçiyorsa sırayla yazın. | işaretinden sonrası iptal gibi yan durumlardır. Yoksa boş bırakın.</span>
+              @!component('ui::components/input', { size: 'sm', placeholder: 'Açık > Yapılıyor > Bitti | İptal', attributes: cell('t.flow', 'Aşamalar', { ':id': 't.key + "-flow"', 'data-testid': 'program-flow' }) })
+            </label>
+            <div class="ax-builder__chips" x-show="flowOf(t)">
+              <template x-for="s in flowOf(t)?.states || []" :key="s.id"><span class="ax-badge" :class="'ax-badge--' + (s.tone || 'neutral')" x-text="s.label"></span></template>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="ax-builder__add" style="padding-left: 0">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Tablo ekle', attributes: { '@click': 'addTable()', 'data-testid': 'program-table-add' } })
+      </div>
+    @end
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: '3. Giriş sayfası', open: true })
+      <label class="ax-switch">
+        <input type="checkbox" role="switch" x-model="overview" />
+        <span class="ax-check__text"><span>Genel bakış sayfası da oluştur</span><span class="ax-check__desc">Sayılar, durum grafikleri ve son kayıtlar. Sonradan sayfa tasarımcısında değiştirilir.</span></span>
+      </label>
+    @end
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

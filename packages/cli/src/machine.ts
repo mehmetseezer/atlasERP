@@ -14,6 +14,18 @@ import { checkLabel, FieldSpecError } from './fields.ts'
 /** Onay beklerken kaydın durumu (Modül Kitapçığı 03 · durum adları); onaya giden düğme varsa kendiliğinden eklenir. */
 export const APPROVAL_PENDING = 'pending_approval'
 
+/** Düğmenin çalışma koşulu */
+export interface ConditionInput {
+  readonly field: string
+  readonly op: string
+  /** Aynı kaydın karşılaştırılan alanı */
+  readonly other?: string
+  /** Sabit değer; tarihte `today`, evet/hayır alanında `true` ya da `false` */
+  readonly value?: string
+  /** Kural sağlanmazsa gösterilen açıklama; verilmezse alan adlarından kurulur */
+  readonly message?: string
+}
+
 export interface MachineState {
   readonly id: string
   readonly label: string
@@ -66,6 +78,9 @@ export interface MachineTransition {
   readonly bulk?: boolean
   /** Eşleşen onay kuralı varsa kayıt önce onaya gider (base onay motoru) */
   readonly approval?: ApprovalInput
+  /** Düğmenin çalışma koşulları ve kayda yazdığı değerler (rules.ts) */
+  readonly when?: readonly ConditionInput[]
+  readonly set?: Readonly<Record<string, string>>
   /** Düğme başka modülün komutunu da çalıştırır (access.ts) */
   readonly call?: CallInput
 }
@@ -113,14 +128,15 @@ export function buildMachine(
   if (st.some((s) => s.id === APPROVAL_PENDING && s.editable)) throw new FieldSpecError('onay bekleyen kayıt düzenlenemez')
   const known = new Set(st.map((s) => s.id))
   const tr: MachineTransition[] = []
-  for (const { id, label, from, to, group, requireLines, requireFields, ask, bulk, approval, call } of transitions) {
+  for (const { id, label, from, to, group, requireLines, requireFields, ask, bulk, when, set, approval, call } of transitions) {
     if (!TRANSITION.test(id)) throw new FieldSpecError(`"${id}": geçiş adı küçük harf ve tire olmalı (örnek: activate)`)
     if (RESERVED.has(id)) throw new FieldSpecError(`"${id}": bu ad kayıt işlemleri için ayrılmış`)
     if (tr.some((t) => t.id === id)) throw new FieldSpecError(`"${id}": geçiş iki kez tanımlanmış`)
     if (!from.length) throw new FieldSpecError(`"${id}": en az bir kaynak durum gerekli`)
     for (const s of [...from, to]) if (!known.has(s)) throw new FieldSpecError(`"${id}": bilinmeyen durum "${s}"`)
-    // Komut çalıştıran düğme kaydı yerinde bırakabilir: aynı fırsattan ikinci teklif.
-    if (from.includes(to) && (!call || approval)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez (yalnızca komut çalıştıran, onaysız düğme aynı durumda kalabilir)`)
+    // Komut çalıştıran ya da alan dolduran düğme kaydı yerinde bırakabilir: aynı fırsattan ikinci teklif, "üzerime al".
+    const fills = !!set && Object.keys(set).length > 0
+    if (from.includes(to) && ((!call && !fills) || approval)) throw new FieldSpecError(`"${id}": geçiş aynı duruma dönemez (yalnızca komut çalıştıran ya da alan dolduran, onaysız düğme aynı durumda kalabilir)`)
     if (approval && (from.length > 1 || from[0] === APPROVAL_PENDING))
       throw new FieldSpecError(`"${id}": onaya giden düğme tek bir durumdan başlar (onay reddedilince kayıt oraya döner)`)
     if (first && to === APPROVAL_PENDING) throw new FieldSpecError(`"${id}": onay bekleme durumuna yalnızca onay süreci geçirir`)
@@ -136,6 +152,8 @@ export function buildMachine(
       ...(requireFields?.length ? { requireFields: [...new Set(requireFields)] } : {}),
       ...(ask?.length ? { ask: ask.map((a) => ({ field: a.field, ...(a.required ? { required: true } : {}) })) } : {}),
       ...(bulk ? { bulk: true } : {}),
+      ...(when?.length ? { when } : {}),
+      ...(fills ? { set } : {}),
       ...(approval ? { approval } : {}),
       ...(call ? { call } : {}),
     })

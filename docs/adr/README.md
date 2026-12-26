@@ -56,5 +56,7 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0052](0052-fark-bordrosu-ve-kidem-karsiligi.md) | Fark bordrosu ve kıdem tazminatı karşılığı | Öneri |
 | [0053](0053-sabit-kiymet-olaylari-ve-sayim.md) | Sabit kıymette değer artışı, yeniden değerleme, transfer ve sayım | Öneri |
 | [0054](0054-modul-dosyalari-ve-formullu-fiyat.md) | Modülün kendi dosyaları ve formüllü fiyat | Öneri |
+| [0058](0058-alanlar-arasi-kurallar.md) | Alanlar arası kurallar tanımda | Öneri |
+| [0059](0059-hazir-programlar.md) | Hazır programlar ve tek adımda program üretme | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

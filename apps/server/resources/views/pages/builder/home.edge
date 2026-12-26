@@ -1,0 +1,35 @@
+{{-- Modül Oluşturucu · başlangıç: ne yapmak istediğine göre yol gösterir --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Modül Oluşturucu', breadcrumbs: [{ label: 'Geliştirme' }, { label: 'Modül Oluşturucu' }], meta: [{ text: counts.modules + ' modül' }, { text: counts.entities + ' kayıt türü' }, { text: counts.flows + ' süreç' }, { text: counts.pages + ' sayfa' }] })
+  @if(waiting.length)
+    @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+      Yazılan kod henüz yüklenmedi:
+      @each((m, i) in waiting)
+        <a href="{{ m.href }}">{{ m.name }}</a>{{ i < waiting.length - 1 ? ',' : '.' }}
+      @end
+      Modülü kurduktan sonra sunucuyu yeniden başlatın.
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <h2 class="ax-builder__title">Ne yapmak istiyorsunuz?</h2>
+  <div class="ax-builder__tiles">
+    @each(t in [
+      { href: links.home + '/programs', icon: 'ti ti-apps', title: 'Hazır programdan başla', text: 'Servis, randevu, kurs, kira gibi çalışan bir programı seçin, adını ve alanlarını kendinize göre değiştirin.' },
+      { href: links.home + '/programs/new', icon: 'ti ti-rocket', title: 'Kendi programımı yap', text: 'Tablolarınızı ve alanlarını düz yazıyla sıralayın; ekranlar, menü, düğmeler ve raporlar üretilsin.' },
+      { href: links.home + '/modules', icon: 'ti ti-puzzle', title: 'Var olan modülü geliştir', text: 'Bir modüle kayıt türü, alan, süreç adımı, sayfa ya da ayar ekleyin. Elle yazılmış kod korunur.' },
+      { href: links.home + '/guide', icon: 'ti ti-book', title: 'Nasıl çalıştığını öğren', text: 'Kayıt türü, süreç, bağlantı ve sayfa kavramları; ilk programı kurmanın adımları.' }
+    ])
+      <a class="ax-builder__tile" href="{{ t.href }}">
+        <i class="{{ t.icon }}" aria-hidden="true"></i>
+        <strong>{{ t.title }}</strong>
+        <span>{{ t.text }}</span>
+      </a>
+    @end
+  </div>
+  <h2 class="ax-builder__title" style="margin-top: 24px">Modülleriniz</h2>
+  <div class="ax-builder__chips">
+    @each(m in modules)
+      <a class="ax-builder__chip" href="{{ m.href }}">{{ m.name }} <span class="ax-muted">{{ m.entities }}</span></a>
+    @end
+  </div>
+@end

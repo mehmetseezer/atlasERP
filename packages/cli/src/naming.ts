@@ -42,3 +42,15 @@ export function labelProblem(label: string): string | undefined {
 }
 
 export const ICON = /^ti ti-[a-z0-9]+(-[a-z0-9]+)*$/
+
+const ASCII: Readonly<Record<string, string>> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
+/** Türkçe etiketin kod sözcükleri: "Servis Kaydı" → ['servis', 'kaydi'] (tarayıcıdaki karşılığı module_builder.js `words`) */
+export function labelWords(label: string): string[] {
+  const list = label
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[çğıöşüâîû]/g, (ch) => ASCII[ch]!)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+  while (list.length && /^[0-9]/.test(list[0]!)) list.shift()
+  return list
+}

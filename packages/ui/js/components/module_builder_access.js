@@ -38,7 +38,8 @@ export const accessMethods = {
     return (this.contract(kind, name)?.inputs || []).filter((leaf) => this.hasLines || !leaf.path.includes('[].'))
   },
   contractLabel(x) {
-    return x.blocked ? `${x.name} (kullanılamaz)` : x.name
+    const name = x.label || x.name
+    return x.blocked ? `${name} (kullanılamaz)` : name
   },
   /** Tek değerli liste birden çok değer alır; seçim kutusu yerine metin girilir. */
   leafOptions(leaf) {
@@ -187,6 +188,11 @@ export const accessMethods = {
   readable(fieldKey) {
     const f = this.fields.find((x) => x.key === fieldKey)
     return (f && this.relations.find((r) => r.target === f.target)?.fields) || []
+  },
+  /** Bağlı kaydın alanının ekrandaki adı */
+  readableLabel(fieldKey, name) {
+    const f = this.fields.find((x) => x.key === fieldKey)
+    return (f && this.relations.find((r) => r.target === f.target)?.names?.[name]) || name
   },
   addLookup() {
     this.lookups.push({ key: key(), field: this.linkFields()[0]?.key || '', source: '', label: '' })

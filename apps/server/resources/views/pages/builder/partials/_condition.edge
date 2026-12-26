@@ -1,0 +1,41 @@
+{{-- Tek kural: alan, karşılaştırma, değer ya da başka alan. r: kontrol ya da düğme koşulu (module_builder_checks.js) --}}
+<div style="width: 180px">
+  @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: { 'x-model': 'r.field', 'aria-label': 'Kuralın alanı', ':id': 'r.key + "-field"', 'x-on:change': 'ruleFieldChanged(r)' } })
+    <template x-for="f in ruleFields()" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === r.field"></option></template>
+  @end
+</div>
+<template x-if="needsRight(r)">
+  <div class="ax-builder__row">
+    <div style="width: 130px">
+      @component('ui::components/select', { size: 'sm', attributes: { 'x-model': 'r.against', 'aria-label': 'Neyle karşılaştırılır', ':id': 'r.key + "-against"' } })
+        <option value="value" x-show="ruleField(r)?.type !== 'relation'">Şu değer</option>
+        <option value="field" :disabled="!otherFields(r).length">Başka alan</option>
+      @end
+    </div>
+    <template x-if="r.against === 'field'">
+      <div style="width: 180px">
+        @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: { 'x-model': 'r.other', 'aria-label': 'Karşılaştırılan alan', ':id': 'r.key + "-other"' } })
+          <template x-for="f in otherFields(r)" :key="f.key"><option :value="f.key" x-text="f.label || f.name" :selected="f.key === r.other"></option></template>
+        @end
+      </div>
+    </template>
+    <template x-if="r.against === 'value'">
+      <div class="ax-builder__row">
+        <label class="ax-check" x-show="ruleField(r)?.type === 'date'"><input type="checkbox" :checked="r.value === 'today'" @change="r.value = $event.target.checked ? 'today' : ''" /><span class="ax-check__text"><span>Bugün</span></span></label>
+        <div style="width: 150px" x-show="r.value !== 'today'">
+          @each(v in [{ field: 'ruleField(r)', model: 'r.value', id: 'r.key + "-value"' }])
+            @include('pages/builder/partials/_constant')
+          @end
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
+<div style="width: 150px">
+  @component('ui::components/select', { size: 'sm', placeholder: 'Kural', attributes: { 'x-model': 'r.op', 'aria-label': 'Karşılaştırma', ':id': 'r.key + "-op"' } })
+    <template x-for="o in opsOf(r)" :key="o.value"><option :value="o.value" x-text="o.label" :selected="o.value === r.op"></option></template>
+  @end
+</div>
+<div style="width: 260px">
+  @!component('ui::components/input', { size: 'sm', attributes: { 'x-model': 'r.message', 'aria-label': 'Kullanıcıya söylenecek açıklama', ':id': 'r.key + "-message"', ':placeholder': 'ruleText(r) || "Kullanıcıya söylenecek açıklama"' } })
+</div>

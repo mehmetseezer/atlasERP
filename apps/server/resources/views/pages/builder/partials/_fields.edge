@@ -5,7 +5,7 @@
       <tr>
         <th scope="col" style="width: 28px"><span class="sr-only">Sırala</span></th>
         <th scope="col" style="min-width: 170px">Etiket</th>
-        <th scope="col" style="min-width: 140px">Ad</th>
+        <th scope="col" style="min-width: 140px" title="Etiketten kendiliğinden oluşur">Kod adı</th>
         <th scope="col" style="min-width: 160px">Tür</th>
         <th scope="col">Zorunlu</th>
         <th scope="col" style="min-width: 160px">Varsayılan</th>
@@ -81,10 +81,10 @@
                 <div style="width: 320px">
                   @component('ui::components/select', { size: 'sm', placeholder: 'Bağlanacak kayıt türü', attributes: cell('f.target', 'Bağlanacak kayıt türü', { ':id': 'f.key + "-target"', ':disabled': 'f.existing' }) })
                     @if(!update)
-                      <option :value="head.name" x-show="head.name" x-text="'Bu kayıt türünün kendisi (' + head.name + ')'" :selected="f.target === head.name"></option>
+                      <option :value="head.name" x-show="head.name" x-text="'Bu kayıt türünün kendisi'" :selected="f.target === head.name"></option>
                     @end
                     <template x-for="r in relations" :key="r.target">
-                      <option :value="r.target" x-text="r.blocked ? r.target + ' (isteğe bağlı bağımlılık)' : r.target" :disabled="Boolean(r.blocked)" :title="r.blocked || ''" :selected="r.target === f.target"></option>
+                      <option :value="r.target" x-text="r.label + (r.blocked ? ' (isteğe bağlı bağımlılık)' : '')" :disabled="Boolean(r.blocked)" :title="r.blocked || r.target" :selected="r.target === f.target"></option>
                     </template>
                   @end
                 </div>
@@ -135,7 +135,7 @@
                     </div>
                     <div style="width: 180px" x-show="f.copy.on">
                       @component('ui::components/select', { size: 'sm', placeholder: 'Alan', attributes: cell('f.copy.source', 'Kaynak alan', { ':id': 'f.key + "-copy-source"' }) })
-                        <template x-for="name in readable(f.copy.field)" :key="name"><option :value="name" x-text="name" :selected="name === f.copy.source"></option></template>
+                        <template x-for="name in readable(f.copy.field)" :key="name"><option :value="name" x-text="readableLabel(f.copy.field, name)" :selected="name === f.copy.source"></option></template>
                       @end
                     </div>
                     <span class="ax-muted" x-show="f.copy.on">Boşsa ve bağlantı değişince dolar; elle değiştirilebilir.</span>

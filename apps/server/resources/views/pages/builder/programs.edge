@@ -1,0 +1,24 @@
+{{-- Modül Oluşturucu · hazır programlar (packages/cli/templates/programs) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.home, tabs: [{ label: 'Hazır programlar', active: true }], groups: [{ caption: 'Üret', items: [{ text: 'Boş program', icon: 'ti ti-plus', variant: 'primary', href: links.blank }] }] })
+  @!component('ui::components/page_header', { title: 'Hazır programlar', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Hazır programlar' }] })
+  <p class="ax-muted" style="margin: 0 0 12px">Seçtiğiniz program kendi modülünüz olarak üretilir. Kaydetmeden önce adını, tablolarını ve alanlarını değiştirebilirsiniz; sonradan da her kısmı düzenlenir.</p>
+  <div class="ax-builder__tiles ax-builder__tiles--wide" data-testid="builder-programs">
+    @each(p in programs)
+      <a class="ax-builder__tile" href="{{ p.href }}">
+        <img src="{{ p.icon }}" alt="" width="40" height="40" />
+        <strong>{{ p.name }}</strong>
+        <span>{{ p.description }}</span>
+        <span class="ax-muted">Kimler için: {{ p.suits }}</span>
+        <span class="ax-builder__chips">
+          @each(e in p.entities)
+            <span class="ax-builder__chip">{{ e }}</span>
+          @end
+        </span>
+        @if(p.used)
+          <span class="ax-muted">Bu kodda bir modül zaten var; ikincisi başka kodla açılır.</span>
+        @end
+      </a>
+    @end
+  </div>
+@end

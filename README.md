@@ -28,9 +28,9 @@ manifest tabanlı modül runtime'ı. Mimari: `Atlas_ERP_Mimari_Kitapcigi_v2.1` v
 | `npm run dev`              | HTTP sunucusu (Vite HMR + hot-hook, yalnızca geliştirme)            |
 | `npm start -w @atlas/server` | HTTP sunucusu (üretim); gözetmen altında çalışır, Modüller ekranından yeniden başlatılabilir |
 | `npm run build:assets`     | Arayüz varlıklarının üretim derlemesi (`apps/server/public/assets`) |
-| `npm run atlas -- <komut>` | Module builder: `module:new`, `make:*`, `module:validate` (aşağıda); tarayıcıdan `/_dev/builder` |
+| `npm run atlas -- <komut>` | Modül Oluşturucu: `module:new`, `make:*`, `module:validate` (aşağıda); tarayıcıdan `/_dev/builder` |
 
-## Module builder
+## Module builder (Modül Oluşturucu)
 
 Referans modüllerin (contacts, product, sales) kalıbıyla yeni modül ve kayıt türü üretir. Çıktı
 repoya commit edilen kaynak koddur; iş kuralları sonra elle eklenir.
@@ -259,7 +259,7 @@ alanı `lines.alan` diye yazılır; satırı olmayan kayda sonradan satır, tuta
 durum ve seçenek silinmez, alan türü değişmez. Builder'ın kendi kalıbı değişirse
 üretilmiş kayıtlar kendiliğinden yenilenmez; güncelleme yalnızca tanımdaki farkı yazar. `make:settings --from ... --update` ayarlar için aynısını yapar.
 
-**Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Module builder" görünür
+**Arayüz.** `apps/server/.env` içinde `ATLAS_MODULE_BUILDER=true` iken menüde "Modül Oluşturucu" görünür
 (`/_dev/builder`, `base.settings.manage` izni ister). Modül, kayıt türü (satırları, toplamları, durum akışı ve diğer modüllerle bağlarıyla) ve ayar ekranı tarayıcıdan tasarlanır; yazmadan
 önce değişecek dosyalar satır satır gösterilir. "Kur ve etkinleştir" ve "Veritabanını güncelle" düğmeleri
 `modules:install` ve `modules:upgrade` komutlarını çalıştırır; yeni kod sunucu yeniden başlayınca yüklenir. Üretimde
@@ -268,6 +268,26 @@ açılırsa uygulama başlamaz.
 Düzenleyicide "Önizleme" formu ve listeyi örnek değerlerle, dosya yazmadan gösterir. "Toplu ekle" yapıştırılan satırlardan ya da
 Excel başlığından alan çıkarır ve türünü adından tahmin eder. Alanlar tutamacından sürüklenerek sıralanır. Modül sayfasındaki
 "Tasarımı kopyala" yeni kayıt türünü var olan tasarımdan başlatır.
+
+Menüdeki sayfalar: Başlangıç, Hazır programlar, Modüller, Kayıt türleri, Süreçler, Sayfalar, İlişki haritası, Denetim ve Rehber.
+Kayıt türü düzenleyicisinde az kullanılan bölümler kapalı gelir. "Tanım metni" tanım dosyasının tamamını gösterir; oradan da düzenlenir.
+
+**Program.** "Hazır programlar" altı örnekten (servis, randevu, ödünç, kurs, kira, iç talep) ya da boş başlayarak bir modülü ve bağlı
+kayıt türlerini tek önizlemeyle üretir (ADR-0059). Tablolar düz yazıyla da anlatılır: her satır bir alandır, başka tablonun adını
+taşıyan alan ona bağlanır, `Açık > Yapılıyor > Bitti | İptal` süreci kurar. Örnekler `packages/cli/templates/programs` içindedir.
+
+**Alanlar arası kurallar.** Tanım dosyasındaki `checks` kaydederken denetlenir; düğmenin `when` koşulları sağlanmadan düğme çalışmaz,
+`set` alanları düğmeye basınca yazılır (ADR-0058):
+
+```json
+"checks": [{ "field": "bitis", "op": "gte", "other": "baslangic" }],
+"transitions": [{ "id": "kapat", "from": ["acik"], "to": "kapali",
+  "when": [{ "field": "tutar", "op": "gt", "value": "0", "message": "Önce tutarı girin." }],
+  "set": { "kapanis": "$today", "kapatanId": "$me" } }]
+```
+
+Karşılaştırmalar: `filled`, `empty`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`. Sağ taraf `other` (başka alan) ya da `value` (sabit; tarihte
+`today`) olur. Boş alan kontrolde karşılaştırılmaz. `set` değeri `$today`, `$me`, `$alan`, sabit ya da boş metindir.
 
 **Modül ayarları.** `make:settings` şirket başına tek kayıtlık ayar ekranı üretir (tablo, sorgu, komut, izin, menü,
 test) ve tanımını `builder/_settings.json` dosyasına yazar. Kaydedilene kadar varsayılanlar geçerlidir, bu yüzden zorunlu ayarın varsayılanı olmalıdır. İş kuralları

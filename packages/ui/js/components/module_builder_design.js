@@ -51,8 +51,10 @@ const TYPE_WORDS = { 'metin': 'text', 'uzun metin': 'textarea', 'tam sayı': 'in
 /**
  * Yapıştırılan metinden alanlar: her satır bir alan, ya da Excel başlık satırı (sekmeyle ayrılmış).
  * "Durum: Açık, Kapalı" seçim listesi olur; "Kapora: tutar" türü söyler; sondaki * zorunlu demektir.
+ * `links` verilirse başka bir kaydın adını taşıyan satır o kayda bağlanır: "Müşteri", "Alıcı: Müşteri", "Sorumlu: kullanıcı".
  */
-export function parseFieldLines(text) {
+export function parseFieldLines(text, links = []) {
+  const target = (name) => links.find((l) => l.names.some((n) => n && fold(n) === fold(name)))?.target
   return String(text)
     .split(/[\n\t]+/)
     .map((line) => line.trim())
@@ -64,6 +66,8 @@ export function parseFieldLines(text) {
       const rest = tail.replace(/\*\s*$/, '').trim()
       const options = rest.split(',').map((o) => o.trim()).filter(Boolean)
       if (options.length > 1) return { label, required, type: 'select', options }
+      const linked = target(rest || label)
+      if (linked) return { label, required, type: 'relation', target: linked }
       const named = TYPE_WORDS[fold(rest)]
       const guess = named ? { type: named } : GUESSES.find(([re]) => re.test(fold(label)))?.[1] || { type: 'text' }
       return { label, required: required && guess.type !== 'bool', ...guess }
@@ -159,7 +163,8 @@ export const designMethods = {
 
   // --- Alan ekleme ve sıralama ---
   bulkFields() {
-    return parseFieldLines(this.bulkText)
+    // Başka modülün kaydı "Cariler: Cari" diye görünür; satırda yalnızca kayıt adı yazılır.
+    return parseFieldLines(this.bulkText, this.relations.filter((r) => !r.blocked).map((r) => ({ names: [r.label?.split(': ').at(-1)], target: r.target })))
   },
   typeLabel(type) {
     return this.types.find((t) => t.value === type)?.label || type
@@ -167,7 +172,7 @@ export const designMethods = {
   addBulk() {
     const taken = new Set(this.fields.map((f) => f.name))
     for (const found of this.bulkFields()) {
-      const base = this.nameFrom(found.label)
+      const base = this.nameFrom(found.label) + (found.type === 'relation' ? 'Id' : '')
       let name = base
       for (let n = 2; name && taken.has(name); n++) name = `${base}${n}`
       taken.add(name)
@@ -243,12 +248,26 @@ export const designMethods = {
   },
   goTo(id) {
     this.view = 'design'
-    this.$nextTick(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    this.$nextTick(() => {
+      const anchor = document.getElementById(id)
+      // Kapalı bölüme gidilince açılır.
+      anchor?.nextElementSibling?.querySelector('.ax-section__head[aria-expanded="false"]')?.click()
+      anchor?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   },
 
   /** Kopyadan başlanan yeni tasarımda hiçbir parça henüz kayıtlı değildir. */
   detach() {
     const own = this.head.name
+    this.markNew()
+    // Olay adı modülde tektir; kopya aynı olayı yayımlayamaz.
+    this.publishes = []
+    for (const f of this.fields) if (f.type === 'relation' && f.target === own) f.target = ''
+    Object.assign(this.head, { name: '', plural: '', label: this.head.label ? `${this.head.label} kopyası` : '', pluralLabel: '' })
+    this.autoName = this.autoPlural = true
+    this.headLabelChanged()
+  },
+  markNew() {
     const visit = (node) => {
       if (!node || typeof node !== 'object') return
       if ('existing' in node) node.existing = false
@@ -257,11 +276,5 @@ export const designMethods = {
     }
     for (const part of [this.fields, this.lineFields, this.amount, this.totals, this.states, this.transitions, this.reports, this.ownership, this.team, this.messages, this.panels, this.listens]) visit(part)
     this.linesExisting = this.machineExisting = this.exportExisting = this.reportsExisting = this.customFieldsExisting = this.panelSlotExisting = false
-    // Olay adı modülde tektir; kopya aynı olayı yayımlayamaz.
-    this.publishes = []
-    for (const f of this.fields) if (f.type === 'relation' && f.target === own) f.target = ''
-    Object.assign(this.head, { name: '', plural: '', label: this.head.label ? `${this.head.label} kopyası` : '', pluralLabel: '' })
-    this.autoName = this.autoPlural = true
-    this.headLabelChanged()
   },
 }

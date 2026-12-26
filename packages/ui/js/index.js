@@ -32,6 +32,7 @@ import { registerGanttTimeline } from './components/gantt_timeline.js'
 import { registerListFactbox } from './components/list_factbox.js'
 import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
+import { registerProgramBuilder } from './components/program_builder.js'
 import { registerLineRows } from './components/line_rows.js'
 import { registerHomeEditor } from './components/home_editor.js'
 import { registerPosTerminal } from './components/pos_terminal.js'
@@ -85,6 +86,7 @@ registerGanttTimeline(Alpine)
 registerListFactbox(Alpine)
 registerModuleBuilder(Alpine)
 registerPageBuilder(Alpine)
+registerProgramBuilder(Alpine)
 registerLineRows(Alpine)
 registerPosTerminal(Alpine)
 registerScanInput(Alpine)

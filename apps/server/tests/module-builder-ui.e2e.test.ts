@@ -84,7 +84,7 @@ describe('module builder arayüzü', () => {
     const r = await guest.post(`${HOME}/apply`, { kind: 'module', payload: '{"id":"gizli"}' })
     expect(r.status).toBe(302)
     expect(existsSync(join(tmp, 'addons/gizli'))).toBe(false)
-    expect((await client.get('/')).text).toContain('Module builder')
+    expect((await client.get('/')).text).toContain('Modül Oluşturucu')
   })
 
   it('modülü açar: önizleme yazmaz, eski özetle kaydetme reddedilir', async () => {
@@ -104,6 +104,37 @@ describe('module builder arayüzü', () => {
     for (const id of ['../x', 'base', 'Servis'])
       expect((await send('preview', { kind: 'module', payload: JSON.stringify({ id }) })).status, id).toBe(422)
     expect((await client.get(`${HOME}/modules/base`)).status).toBe(404)
+  })
+
+  it('menüdeki her sayfa açılır; harita ve denetim seçilen modülü gösterir', async () => {
+    for (const path of ['', '/programs', '/programs/new', '/programs/new?from=servis', '/modules', '/entities', '/flows', '/pages', '/map', '/check', '/guide'])
+      expect((await client.get(`${HOME}${path}`)).status, path).toBe(200)
+    expect((await client.get(`${HOME}/programs/new?from=yok`)).status).toBe(404)
+    const map = (await client.get(`${HOME}/map?module=project`)).text
+    expect(map).toContain('Cariler: Cari')
+    expect(map).toContain('/modules/project/entities/task"')
+    expect((await client.get(`${HOME}/check?module=sales`)).text).toContain('modülünde sorun bulunmadı')
+    // Tanım dosyasındaki ad ekranda Türkçe görünür.
+    const editor = (await client.get(`${HOME}/modules/project/entities/task`)).text
+    expect(editor).toContain('Cariler: Cari')
+    expect(editor).toMatch(/Finans: Fatura · yeni kayıt aç/)
+  })
+
+  it('programı tek önizlemeyle yazar; var olan kod ve hatalı tablo reddedilir', async () => {
+    const table = (name: string, fields: object[]) => ({ version: 1, name, label: name, fields })
+    const program = (id: string, entities: object[]) => ({ kind: 'program', payload: JSON.stringify({ module: { id, name: 'Deneme' }, entities, overview: true }) })
+    const ad = { name: 'ad', type: 'text', required: true, label: 'Ad' }
+    const link = { name: 'grupId', type: 'relation', target: 'grup', label: 'Grup' }
+    const good = program('deneme', [table('kart', [ad, link]), table('grup', [ad])])
+    const { body } = await send('preview', good)
+    expect(body.files.map((f) => f.path)).toContain('addons/deneme/builder/pages/genel-bakis.json')
+    expect(existsSync(join(tmp, 'addons/deneme'))).toBe(false)
+    expect((await send('apply', { ...good, digest: body.digest })).body.redirect).toBe(`${HOME}/modules/deneme?saved=1`)
+    expect((await send('preview', good)).body.error?.message).toContain('zaten var')
+    const missing = await send('preview', program('baska', [table('kart', [ad, link])]))
+    expect(missing.status).toBe(422)
+    expect(missing.body.error?.message).toMatch(/^kart: /)
+    rmSync(join(tmp, 'addons/deneme'), { recursive: true })
   })
 
   it('kayıt türü ve ayar üretir, kurar', async () => {
