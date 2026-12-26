@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
 import { FieldSpecError, MAX_DEPTH, PAGE_STYLES, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
 import { AuthorizationError } from '@atlas/kernel'
-import { buildPage, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
+import { buildPage, CHART_LOOKS, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
 import { atlasApplication } from './atlas_state.ts'
 
 export interface ModuleLocation {
@@ -44,6 +44,7 @@ interface PaletteItem {
   readonly data?: boolean
 }
 const data = (id: string, label: string, icon: string, type: string, given: Readonly<Record<string, unknown>> = {}): PaletteItem => ({ id, label, icon, type, given, data: true })
+const chart = (id: string, label: string, icon: string, look: string, given: Readonly<Record<string, unknown>> = {}) => data(id, label, `ti ti-${icon}`, 'chart', { ...(look ? { look } : {}), ...given })
 const section = (id: string, label: string, icon: string, given: Readonly<Record<string, unknown>>): PaletteItem => ({ id, label, icon, type: 'section', given })
 const tab = (title: string) => ({ type: 'section', title, blocks: [] })
 const ready = (...ids: string[]): PaletteItem[] => {
@@ -65,13 +66,55 @@ const paletteGroups = (): ReadonlyArray<{ readonly title: string; readonly items
     ],
   },
   {
-    title: 'Sayılar ve grafikler',
+    title: 'Sayılar',
     items: [
       data('stat-card', 'Kutucuk', 'ti ti-gauge', 'stat-card'),
       data('progress', 'Tamamlanma oranı', 'ti ti-target-arrow', 'progress'),
-      data('chart', 'Çubuk grafik', 'ti ti-chart-bar', 'chart'),
-      data('chart-line', 'Çizgi grafik', 'ti ti-trending-up', 'chart', { look: 'line' }),
-      data('chart-donut', 'Halka grafik', 'ti ti-chart-pie', 'chart', { look: 'donut', limit: 6 }),
+      chart('chart-gauge', 'Gösterge', 'gauge', 'gauge', { target: 100, size: 'small' }),
+    ],
+  },
+  {
+    title: 'Zaman grafikleri',
+    items: [
+      chart('chart-line', 'Çizgi grafik', 'chart-line', 'line', { limit: '' }),
+      chart('chart-area', 'Alan grafiği', 'chart-area', 'area', { limit: '' }),
+      chart('chart-stacked-area', 'Yığılmış alan', 'chart-area', 'stacked-area', { limit: '' }),
+      chart('chart-step', 'Basamak grafiği', 'chart-step', 'step', { limit: '' }),
+      chart('chart-cumulative', 'Birikimli çizgi', 'trending-up', 'cumulative', { limit: '' }),
+      chart('chart-calendar', 'Takvim haritası', 'calendar', 'calendar', { limit: '' }),
+    ],
+  },
+  {
+    title: 'Karşılaştırma grafikleri',
+    items: [
+      chart('chart', 'Çubuk grafik', 'chart-bar-horizontal', ''),
+      chart('chart-column', 'Dikey çubuk', 'chart-bar', 'column'),
+      chart('chart-stacked', 'Yığılmış çubuk', 'chart-stacked', 'stacked'),
+      chart('chart-percent', 'Yüzde dağılımı', 'chart-percent', 'percent'),
+      chart('chart-heatmap', 'Isı haritası', 'chart-grid', 'heatmap'),
+      chart('chart-radar', 'Radar', 'chart-radar', 'radar', { limit: 8 }),
+      chart('chart-pareto', 'Pareto', 'chart-percent', 'pareto'),
+      chart('chart-waterfall', 'Şelale', 'chart-waterfall', 'waterfall'),
+    ],
+  },
+  {
+    title: 'Pay ve akış grafikleri',
+    items: [
+      chart('chart-donut', 'Halka grafik', 'chart-pie', 'donut', { limit: 6 }),
+      chart('chart-pie', 'Pasta grafik', 'chart-pie', 'pie', { limit: 6 }),
+      chart('chart-rose', 'Gül grafiği', 'chart-sunburst', 'rose', { limit: 6 }),
+      chart('chart-treemap', 'Ağaç haritası', 'chart-treemap', 'treemap', { limit: 24 }),
+      chart('chart-sunburst', 'Güneş grafiği', 'chart-sunburst', 'sunburst'),
+      chart('chart-sankey', 'Akış grafiği', 'chart-flow', 'sankey'),
+      chart('chart-funnel', 'Huni', 'chart-funnel', 'funnel'),
+    ],
+  },
+  {
+    title: 'Dağılım grafikleri',
+    items: [
+      chart('chart-histogram', 'Histogram', 'chart-histogram', 'histogram'),
+      chart('chart-boxplot', 'Kutu grafiği', 'chart-box', 'boxplot'),
+      chart('chart-scatter', 'Dağılım grafiği', 'chart-dots', 'scatter'),
     ],
   },
   {
@@ -148,6 +191,7 @@ export function designState(l: ModuleLocation, id: string | undefined) {
     page,
     palette,
     groups: paletteGroups(),
+    looks: CHART_LOOKS,
     progressColors: PROGRESS_COLORS,
     styles: PAGE_STYLES,
     colors: STAT_COLORS,

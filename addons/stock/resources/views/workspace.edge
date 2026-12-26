@@ -16,6 +16,7 @@
           @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Henüz depo yok', description: 'Kurulum menüsünden ilk depoyu açın.' })
         @end
       </section>
+      @!component('ui::components/report_charts', { charts: charts })
     </div>
     <aside class="ax-ws__side">
       @!component('ui::components/link_list', { groups: sideLinks })

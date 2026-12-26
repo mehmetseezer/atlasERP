@@ -16,6 +16,8 @@
     <div class="ax-ws">
       <div class="ax-ws__main">
         @if(report && report.rows.length)
+          @!component('ui::components/chart', { title: title, type: 'bar', table: {} })
+          <div style="height: 12px"></div>
           @component('ui::components/data_table', { columnFilters: false })
             @slot('header')
               @each(c in report.columns)

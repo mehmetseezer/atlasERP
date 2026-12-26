@@ -13,6 +13,7 @@
     {{-- İlk boyamadan önce tema, menü ve hareket tercihi uygulanır (yanıp sönme olmaz) --}}
     <script nonce="{{ cspNonce || '' }}">
       (function () {
+        document.documentElement.classList.add('js');
         try {
           if (localStorage.getItem('atlas_sidebar_collapsed') === 'true') {
             document.documentElement.classList.add('sidebar-collapsed');

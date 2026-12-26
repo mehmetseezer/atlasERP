@@ -139,6 +139,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (canPlan) links.push({ label: 'Kontrol planları', href: ctx.url('plans.index') })
   // atlas:tiles
   return respond.view('quality::workspace', {
+    charts: (await ctx.can('quality.ncr.report')) ? ctx.url('ncrs.report-summary') : '',
     tiles,
     sections,
     create: (await ctx.can('quality.ncr.create')) ? ctx.url('ncrs.new') : '',

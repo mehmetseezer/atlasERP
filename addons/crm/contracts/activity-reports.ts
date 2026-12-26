@@ -1,5 +1,5 @@
 /** Aktiviteler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { ActivityDto } from './activity.ts'
 
 /** İzin: crm.activity.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface ActivityReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface ActivityReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface ActivityReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

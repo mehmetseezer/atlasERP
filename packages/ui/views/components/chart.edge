@@ -1,71 +1,117 @@
 {{--
-  Atlas v4 — Tek serili grafik: büyüklük karşılaştırması ('bar', yatay) ya da zaman içinde değişim ('column', dikey).
-  'line' zaman içindeki eğilim, 'donut' bir bütünün en çok altı parçası.
-  Props: title, type ('bar'|'column'|'line'|'donut'), items [{ label, value (sayı), text (yazılan değer), href }], limit (varsayılan 12), empty
-  Çubuklar sıfırdan başlar. Sığmayan 'bar' kalemleri "Diğer" satırında toplanır; tablo her zaman grafiğin altında verilir.
+  Atlas v4 — Grafik. Türü kullanıcı ekranda değiştirebilir; ipucu, yakınlaştırma, tablo, tam ekran, PNG ve CSV hazır gelir.
+  Veri (biri):
+    items [{ label, value (sayı), text (yazılan değer), href, target }]  tek seri
+    labels [ad] + series [{ name, values, texts, hrefs }]                aynı eksende birkaç seri
+    measures [{ label, unit, digits, items | labels + series }]          kullanıcının seçtiği ölçüler
+    points [{ x, y, label, group, href }] + axes { x, y }                dağılım
+    boxes [{ label, values: [en düşük, alt çeyrek, ortanca, üst çeyrek, en yüksek], count, href }]
+    table { label, values: [başlık], measure, count, pick }              grafikten sonraki ilk tablonun sütunları
+  Props: title, subtitle, type (js/lib/chart_model.js CHART_TYPES), limit (varsayılan 12), unit, digits, target, targetLabel, max,
+         average, trend, additive (false: ortalama gibi toplanamayan değer), size ('small'|'large'), compact (araçsız), empty, class
+  Türü veriye uymayan grafik uyan ilk türle çizilir. Betik çalışmazsa aynı veri tablo olarak görünür.
 --}}
-@let(type = ['column', 'line', 'donut'].includes($props.get('type')) ? $props.get('type') : 'bar')
-@let(limit = type === 'donut' ? Math.min(6, Number($props.get('limit') || 6)) : Number($props.get('limit') || 12))
-@let(all = ($props.get('items') || []).map((x) => ({ ...x, value: Number(x.value) || 0 })).filter((x) => type !== 'donut' || x.value > 0))
-@let(rest = ['bar', 'donut'].includes(type) && all.length > limit ? all.slice(limit - 1) : [])
-@let(restSum = rest.reduce((sum, x) => sum + x.value, 0))
-@let(items = rest.length ? [...all.slice(0, limit - 1), { label: 'Diğer (' + rest.length + ')', value: restSum, text: restSum.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }] : ['column', 'line'].includes(type) ? all.slice(-limit) : all)
-@let(low = Math.min(0, ...items.map((x) => x.value)))
-@let(span = Math.max(0, ...items.map((x) => x.value)) - low || 1)
-@let(pct = (n) => (Math.round((n / span) * 10000) / 100) + '%')
-@let(start = (x) => pct(Math.min(0, x.value) - low))
-@let(sum = items.reduce((total, x) => total + x.value, 0) || 1)
-@let(share = (x) => (x.value / sum) * 100)
-@let(before = (i) => items.slice(0, i).reduce((total, x) => total + share(x), 0))
-@let(px = (i) => (items.length > 1 ? (i / (items.length - 1)) * 100 : 50))
-@let(py = (x) => 100 - ((x.value - low) / span) * 100)
-<figure class="ax-chart ax-chart--{{ type }} {{ $props.get('class') || '' }}">
-  @if($props.get('title'))
-    <figcaption class="ax-chart__title">{{ $props.get('title') }}</figcaption>
+@let(first = ($props.get('measures') || [])[0] || {})
+@let(items = $props.get('items') || first.items || [])
+@let(series = $props.get('series') || first.series || [])
+@let(labels = series.length ? ($props.get('labels') || first.labels || []) : items.map((x) => x.label))
+@let(points = $props.get('points') || [])
+@let(boxes = $props.get('boxes') || [])
+@let(table = $props.get('table'))
+@let(filled = labels.length || points.length || boxes.length || table)
+@let(compact = Boolean($props.get('compact')))
+@let(spec = Object.fromEntries(['title', 'type', 'limit', 'unit', 'digits', 'target', 'targetLabel', 'max', 'average', 'trend', 'additive', 'ordered', 'name', 'axes', 'items', 'labels', 'series', 'measures', 'points', 'boxes', 'table', 'compact'].map((k) => [k, $props.get(k)]).filter((x) => x[1] !== undefined)))
+<figure class="ax-chart {{ $props.get('size') ? 'ax-chart--' + $props.get('size') : '' }} {{ $props.get('class') || '' }}" data-type="{{ $props.get('type') || 'bar' }}"
+  @if(filled)
+    x-data="axChart" data-chart="{{ JSON.stringify(spec) }}" :class="{ 'is-table': asTable, 'is-full': full }" x-show="!empty || {{ table ? 'false' : 'true' }}" @keydown.escape="escape()"
   @end
-  @if(items.length && type === 'line')
-    <div class="ax-chart__plot">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <polyline points="{{ items.map((x, i) => px(i) + ',' + py(x)).join(' ') }}" />
-      </svg>
-      @each((x, i) in items)
-        <span class="ax-chart__point" style="left: {{ px(i) }}%; top: {{ py(x) }}%" title="{{ x.label }}: {{ x.text ?? x.value }}"></span>
-      @end
-    </div>
-    <ul class="ax-chart__axis">
-      @each((x, i) in items)
-        <li><span>{{ x.label }}</span><b>{{ x.text ?? x.value }}</b></li>
-      @end
-    </ul>
-  @elseif(items.length && type === 'donut')
-    <div class="ax-chart__round">
-      <svg viewBox="0 0 42 42" aria-hidden="true">
-        @each((x, i) in items)
-          <circle class="ax-chart__slice ax-chart__slice--{{ i + 1 }}" cx="21" cy="21" r="15.9155" pathLength="100" stroke-dasharray="{{ Math.max(0.5, share(x) - (items.length > 1 ? 1 : 0)) }} 100" stroke-dashoffset="{{ -before(i) }}"><title>{{ x.label }}: {{ x.text ?? x.value }}</title></circle>
+>
+  @if($props.get('title') || (filled && !compact))
+    <figcaption class="ax-chart__head">
+      <span class="ax-chart__title">
+        {{ $props.get('title') || '' }}
+        @if($props.get('subtitle'))
+          <small>{{ $props.get('subtitle') }}</small>
         @end
-      </svg>
-      <ul class="ax-chart__legend">
-        @each((x, i) in items)
-          <li><i class="ax-chart__key ax-chart__key--{{ i + 1 }}" aria-hidden="true"></i><span>{{ x.label }}</span><b>{{ x.text ?? x.value }}</b><small>%{{ Math.round(share(x)) }}</small></li>
-        @end
-      </ul>
-    </div>
-  @elseif(items.length)
-    <ul class="ax-chart__items">
-      @each(x in items)
-        <li class="ax-chart__item" title="{{ x.label }}: {{ x.text ?? x.value }}">
-          <span class="ax-chart__label">
-            @if(x.href)
-              <a href="{{ x.href }}">{{ x.label }}</a>
+      </span>
+      @if(filled && !compact)
+        <div class="ax-chart__tools" x-show="ready || failed" x-cloak>
+          <template x-if="groupsBy.length > 1">
+            <select aria-label="Grupla" :value="groupBy" @change="setGroup($event.target.value)">
+              <template x-for="g in groupsBy" :key="g"><option :value="g" x-text="g" :selected="g === groupBy"></option></template>
+            </select>
+          </template>
+          <template x-if="measures.length > 1">
+            <select aria-label="Ölçü" @change="setMeasure($event.target.value)">
+              <template x-for="(m, i) in measures" :key="i"><option :value="i" x-text="m" :selected="i === measure"></option></template>
+            </select>
+          </template>
+          <div class="ax-chart__menu" x-show="types.length > 1 && !failed" @click.outside="menu === 'type' && (menu = '')">
+            <button type="button" class="ax-chart__btn" title="Grafik türü" :aria-label="'Grafik türü: ' + nameOf(type)" aria-haspopup="menu" :aria-expanded="(menu === 'type').toString()" @click="menu = menu === 'type' ? '' : 'type'"><i :class="iconOf(type)" aria-hidden="true"></i></button>
+            <div class="ax-menu ax-chart__types" role="menu" aria-label="Grafik türü" x-show="menu === 'type'" x-cloak>
+              <template x-for="t in types" :key="t">
+                <button type="button" class="ax-menu__item" role="menuitemradio" :aria-checked="(t === type).toString()" @click="pick(t)"><i :class="iconOf(t)" aria-hidden="true"></i><span x-text="nameOf(t)"></span></button>
+              </template>
+            </div>
+          </div>
+          <button type="button" class="ax-chart__btn" title="Tablo olarak göster" aria-label="Tablo olarak göster" :aria-pressed="asTable.toString()" @click="toggleTable()"><i class="ti ti-table" aria-hidden="true"></i></button>
+          <button type="button" class="ax-chart__btn" :title="full ? 'Küçült' : 'Tam ekran'" :aria-label="full ? 'Küçült' : 'Tam ekran'" @click="toggleFull()"><i class="ti" :class="full ? 'ti-minimize' : 'ti-maximize'" aria-hidden="true"></i></button>
+          <div class="ax-chart__menu" @click.outside="menu === 'more' && (menu = '')">
+            <button type="button" class="ax-chart__btn" title="Diğer" aria-label="Grafik seçenekleri" aria-haspopup="menu" :aria-expanded="(menu === 'more').toString()" @click="menu = menu === 'more' ? '' : 'more'"><i class="ti ti-dots" aria-hidden="true"></i></button>
+            <div class="ax-menu" role="menu" aria-label="Grafik seçenekleri" x-show="menu === 'more'" x-cloak>
+              <button type="button" class="ax-menu__item" role="menuitemcheckbox" :aria-checked="values.toString()" @click="flip('values')"><i class="ti" :class="values ? 'ti-check' : 'ti-point'" aria-hidden="true"></i>Değerleri yaz</button>
+              <button type="button" class="ax-menu__item" role="menuitemcheckbox" x-show="canAverage" :aria-checked="average.toString()" @click="flip('average')"><i class="ti" :class="average ? 'ti-check' : 'ti-point'" aria-hidden="true"></i>Ortalama çizgisi</button>
+              <button type="button" class="ax-menu__item" role="menuitemcheckbox" x-show="canTrend" :aria-checked="trend.toString()" @click="flip('trend')"><i class="ti" :class="trend ? 'ti-check' : 'ti-point'" aria-hidden="true"></i>Eğilim çizgisi</button>
+              <button type="button" class="ax-menu__item" role="menuitem" x-show="!failed" @click="savePng()"><i class="ti ti-photo" aria-hidden="true"></i>Resim indir (PNG)</button>
+              <button type="button" class="ax-menu__item" role="menuitem" @click="saveCsv()"><i class="ti ti-download" aria-hidden="true"></i>Veriyi indir (CSV)</button>
+            </div>
+          </div>
+        </div>
+      @end
+    </figcaption>
+  @end
+  @if(filled)
+    <div class="ax-chart__plot" x-ref="plot" role="img" aria-label="{{ $props.get('title') || 'Grafik' }}. Değerler tablo görünümündedir."></div>
+    <div class="ax-chart__table" x-ref="table" tabindex="0" role="region" aria-label="{{ $props.get('title') || 'Grafik' }}: değerler">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            @if(series.length)
+              @each(s in series)
+                <th class="ax-num">{{ s.name }}</th>
+              @end
             @else
-              {{ x.label }}
+              <th class="ax-num">{{ $props.get('name') || first.label || 'Değer' }}</th>
             @end
-          </span>
-          <span class="ax-chart__track" aria-hidden="true"><i class="{{ x.value < 0 ? 'is-negative' : '' }}" style="--start: {{ start(x) }}; --size: {{ pct(Math.abs(x.value)) }}"></i></span>
-          <span class="ax-chart__value">{{ x.text ?? x.value }}</span>
-        </li>
-      @end
-    </ul>
+          </tr>
+        </thead>
+        <tbody>
+          @each((label, i) in labels)
+            <tr>
+              <th scope="row">{{ label }}</th>
+              @if(series.length)
+                @each(s in series)
+                  <td class="ax-num">{{ (s.texts && s.texts[i]) ?? s.values[i] }}</td>
+                @end
+              @else
+                <td class="ax-num">{{ items[i].text ?? items[i].value }}</td>
+              @end
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+    @if(!compact)
+      <template x-if="stats.length && !asTable">
+        <dl class="ax-chart__stats">
+          <template x-for="s in stats" :key="s.label">
+            <div><dt x-text="s.label"></dt><dd><span x-text="s.text"></span> <small x-show="s.at" x-text="s.at"></small></dd></div>
+          </template>
+        </dl>
+      </template>
+      <p class="ax-chart__note" x-show="note" x-text="note" x-cloak></p>
+    @end
   @else
     <p class="ax-muted" style="margin: 0">{{ $props.get('empty') || 'Gösterilecek veri yok.' }}</p>
   @end

@@ -70,6 +70,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('project.overview-page.read')) links.push({ label: 'Proje özeti', href: ctx.url('pages.overview') })
   // atlas:tiles
   return respond.view('project::workspace', {
+    charts: (await ctx.can('project.task.report')) ? ctx.url('tasks.report-summary') : '',
     tiles,
     mine: mine.slice(0, MY_TASKS),
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],

@@ -15,6 +15,11 @@
     @end
   </form>
   @if(report.rows.length)
+    <div class="ax-charts">
+      @!component('ui::components/chart', { title: 'Stok değeri, ürün bazında', type: 'treemap', table: { label: 'Ürün', values: ['Değer'] } })
+      @!component('ui::components/chart', { title: 'Stok değeri, depo bazında', type: 'donut', table: { label: 'Depo', values: ['Değer'] } })
+    </div>
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Depo</th>

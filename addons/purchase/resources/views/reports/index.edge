@@ -19,6 +19,8 @@
   <div style="height: 12px"></div>
   @component('ui::components/accordion', { title: 'Satın alma özeti · tedarikçi', open: true })
     @if(bySupplier.length)
+      @!component('ui::components/chart', { title: 'Alım tutarı, tedarikçi bazında', type: 'pareto', table: { label: 'Tedarikçi', values: ['Tutar (TL, KDV dahil)'] } })
+      <div style="height: 12px"></div>
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Tedarikçi</th>
@@ -35,6 +37,8 @@
   @end
   @component('ui::components/accordion', { title: 'Satın alma özeti · alıcı', open: false })
     @if(byBuyer.length)
+      @!component('ui::components/chart', { title: 'Alım tutarı, alıcı bazında', type: 'donut', table: { label: 'Alıcı', values: ['Tutar (TL)'] } })
+      <div style="height: 12px"></div>
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Alıcı</th>
@@ -51,6 +55,8 @@
   @end
   @component('ui::components/accordion', { title: 'Açık siparişler ve geciken teslimatlar', open: true })
     @if(openOrders.length)
+      @!component('ui::components/chart', { title: 'Açık sipariş tutarı, beklenen teslime göre', type: 'column', table: { label: 'Beklenen teslim', values: ['Tutar (TL)'] } })
+      <div style="height: 12px"></div>
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Sipariş</th>
@@ -111,6 +117,8 @@
   @end
   @component('ui::components/accordion', { title: 'Sözleşme kullanımı', open: true })
     @if(agreementUsage.length)
+      @!component('ui::components/chart', { title: 'Taahhüt ve çekilen miktar', type: 'bar', table: { label: 'Ürün', values: ['Taahhüt', 'Çekilen'] } })
+      <div style="height: 12px"></div>
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Sözleşme</th>

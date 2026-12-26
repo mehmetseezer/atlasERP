@@ -58,6 +58,7 @@ export function registerPageBuilder(Alpine) {
       blocks: [],
       sources: [],
       palette: {},
+      looks: {},
       /** Paletteki öğeler: ad → { label, type, given } */
       items: {},
       /** Palet araması */
@@ -86,6 +87,7 @@ export function registerPageBuilder(Alpine) {
         this.module = s.module || ''
         this.sources = s.sources || []
         this.palette = s.palette || {}
+        this.looks = s.looks || {}
         this.items = Object.fromEntries((s.groups || []).flatMap((g) => g.items.map((x) => [x.id, x])))
         this.maxDepth = s.maxDepth || this.maxDepth
         const p = s.page
@@ -142,7 +144,7 @@ export function registerPageBuilder(Alpine) {
         const shape = {
           'stat-card': { measure: '', calc: '', icon: '', color: '' },
           'data-table': { columns: [], sort: '', descending: false, limit: 10 },
-          'chart': { group: '', measure: '', look: '', period: '', limit: 12 },
+          'chart': { group: '', split: '', measure: '', calc: '', against: '', target: '', average: false, trend: false, size: '', look: '', period: '', limit: 12 },
           'form-field': { field: '', label: '' },
           'progress': { measure: '', color: '' },
           'records': { look: '', main: '', detail: '', badge: '', date: '', sort: '', descending: false, limit: 10 },
@@ -168,7 +170,7 @@ export function registerPageBuilder(Alpine) {
       },
       /** Bloğun istediği türden alanı olan ilk kaynak */
       sourceFor(type, look) {
-        const kinds = type === 'board' ? ['enum'] : type === 'calendar' || look === 'line' ? ['date'] : undefined
+        const kinds = type === 'board' ? ['enum'] : type === 'calendar' || this.needs(look, 'date') ? ['date'] : this.needs(look, 'measure') ? ['number'] : undefined
         return ((kinds && this.sources.find((s) => s.fields.some((f) => kinds.includes(f.kind)))) || this.sources[0])?.id || ''
       },
       /** Kaynağa göre ilk seçimler */
@@ -177,7 +179,16 @@ export function registerPageBuilder(Alpine) {
         const only = (kinds) => fields.find((f) => kinds.includes(f.kind))?.name || ''
         const first = (kinds) => only(kinds) || fields[0]?.name || ''
         if (type === 'data-table') return { columns: fields.slice(0, 4).map((f) => f.name), sort: '', descending: false }
-        if (type === 'chart') return { group: look === 'line' ? first(['date']) : first(GROUPABLE), measure: '' }
+        if (type === 'chart') {
+          const group = this.needs(look, 'date') ? first(['date']) : first(GROUPABLE)
+          const numbers = fields.filter((f) => f.kind === 'number').map((f) => f.name)
+          return {
+            group,
+            split: this.needs(look, 'split') ? fields.find((f) => GROUPABLE.includes(f.kind) && f.name !== group)?.name || fields.find((f) => f.name !== group)?.name || '' : '',
+            measure: this.needs(look, 'measure') ? numbers[0] || '' : '',
+            against: this.needs(look, 'against') ? numbers[1] || numbers[0] || '' : '',
+          }
+        }
         if (type === 'form-field') return { field: first(GROUPABLE) }
         if (type === 'records') {
           const date = only(['date'])
@@ -187,6 +198,22 @@ export function registerPageBuilder(Alpine) {
         if (type === 'board') return { group: only(['enum']), main: first(['text']), detail: '', measure: '' }
         if (type === 'calendar') return { date: only(['date']), main: first(['text']) }
         return { measure: '' }
+      },
+      /** Grafik türünün istediği ayar: date, split, single (kırılım almaz), measure, against, target */
+      needs(look, what) {
+        return Boolean(this.looks[look]?.needs?.includes(what))
+      },
+      /** Yeni türün istemediği ayarlar silinir, istedikleri doldurulur. */
+      lookChanged() {
+        const node = this.node
+        const fresh = this.fresh('chart', node.source, node.look)
+        if (this.needs(node.look, 'date') && this.fieldOf(node.group)?.kind !== 'date') node.group = fresh.group
+        if (this.needs(node.look, 'single')) node.split = ''
+        if (node.split === node.group) node.split = ''
+        if (this.needs(node.look, 'split') && !node.split) node.split = fresh.split === node.group ? '' : fresh.split
+        if (this.needs(node.look, 'measure') && !node.measure) node.measure = fresh.measure
+        node.against = this.needs(node.look, 'against') ? node.against || fresh.against : ''
+        if (this.needs(node.look, 'target') && !node.target) node.target = 100
       },
       fieldsOf(source, kinds) {
         const fields = this.sources.find((s) => s.id === source)?.fields || []
@@ -379,10 +406,13 @@ export function registerPageBuilder(Alpine) {
           source: b.source,
           ...compact({ title: b.title.trim() }),
           ...(b.columns ? { columns: [...b.columns] } : {}),
-          ...compact({ look: b.look, group: b.group, main: b.main, detail: b.detail, badge: b.badge, date: b.date, measure: b.measure, icon: b.icon, color: b.color }),
+          ...compact({ look: b.look, group: b.group, split: b.split, against: b.against, size: b.size, main: b.main, detail: b.detail, badge: b.badge, date: b.date, measure: b.measure, icon: b.icon, color: b.color }),
           // Tarihi olmayan grupta dönem, alanı olmayan kutucukta hesap anlamsızdır.
           ...(b.period && this.fieldsOf(b.source).find((f) => f.name === b.group)?.kind === 'date' ? { period: b.period } : {}),
           ...(b.calc && b.measure ? { calc: b.calc } : {}),
+          ...(Number(b.target) > 0 ? { target: Number(b.target) } : {}),
+          ...(b.average ? { average: true } : {}),
+          ...(b.trend ? { trend: true } : {}),
           ...(b.sort ? { sort: `${b.descending ? '-' : ''}${b.sort}` } : {}),
           ...(b.limit ? { limit: Number(b.limit) } : {}),
           ...(where.length ? { where } : {}),

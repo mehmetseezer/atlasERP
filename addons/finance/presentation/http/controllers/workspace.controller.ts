@@ -139,6 +139,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (canBank) links.push({ label: 'Banka hesapları', href: ctx.url('bank-accounts.index') })
   // atlas:tiles
   return respond.view('finance::workspace', {
+    charts: [...(canLedger ? [{ title: 'Alacak yaşlandırma', type: 'treemap', table: { src: ctx.url('aging.index'), label: 'Cari' } }, { title: 'Borç yaşlandırma', type: 'treemap', table: { src: `${ctx.url('aging.index')}?side=payable`, label: 'Cari' } }] : []), ...(canCash ? [{ title: 'Kasa giriş ve çıkışı', type: 'column', table: { src: ctx.url('reports.cash'), label: 'Gün', values: ['Giriş', 'Çıkış'] } }] : []), ...(canInstruments ? [{ title: 'Çek ve senet vadeleri', type: 'column', table: { src: ctx.url('reports.instruments'), label: 'Vade', values: ['Tahsil edilecek', 'Ödenecek'] } }] : [])],
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })

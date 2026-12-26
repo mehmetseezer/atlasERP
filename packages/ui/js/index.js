@@ -22,6 +22,7 @@ import { initRealtime } from './modules/realtime.js'
 import { registerUiStore } from './stores/ui.js'
 import { registerToastStore } from './stores/toasts.js'
 import { registerLoadingStore } from './stores/loading.js'
+import { registerChart } from './components/chart.js'
 import { registerDataGrid } from './components/data_grid.js'
 import { registerGridOptions } from './components/grid_options.js'
 import { registerLookup } from './components/lookup.js'
@@ -46,6 +47,8 @@ import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
 window.Alpine = Alpine
+// Yerleşim bunu ilk boyamadan önce ekler; kendi yerleşimini kullanan sayfada burada eklenir (components/chart.css).
+document.documentElement.classList.add('js')
 Turbo.config.drive.progressBarDelay = 150
 Alpine.plugin(focus)
 window.Sortable = Sortable
@@ -70,6 +73,7 @@ registerToastStore(Alpine)
 initRealtime(Alpine)
 
 // Alpine components (x-data="…")
+registerChart(Alpine)
 registerDataGrid(Alpine)
 registerGridOptions(Alpine)
 registerLookup(Alpine)

@@ -103,6 +103,17 @@
         </div>
       @end
       @if(views)
+        <div class="ax-viewsel" x-data="axListChart" x-show="possible" x-cloak>
+          <button type="button" class="ax-viewsel__btn" @click="toggle()" :aria-pressed="shown.toString()" aria-pressed="false">
+            <i class="ti ti-chart-bar" aria-hidden="true"></i>
+            <span x-text="shown ? 'Grafiği gizle' : 'Grafik'">Grafik</span>
+          </button>
+          <template x-ref="shell">
+            <div style="margin-bottom: 12px">
+              @!component('ui::components/chart', { title: 'Listenin özeti', subtitle: 'Yalnızca bu sayfadaki satırlar', type: 'donut', table: { pick: true } })
+            </div>
+          </template>
+        </div>
         <div class="ax-viewsel ax-gridopts" x-data="axGridOptions" x-show="columns.length > 1" x-cloak @keydown.escape="open = false" @click.outside="open = false">
           <button type="button" class="ax-viewsel__btn" @click="open = !open" :aria-expanded="open.toString()" aria-expanded="false" aria-haspopup="true">
             <i class="ti ti-columns-3" aria-hidden="true"></i>

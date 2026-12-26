@@ -58,6 +58,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (data.pendingCardLines !== null) tiles.push({ title: 'Eşleşme bekleyen ekstre satırı', value: int(data.pendingCardLines), icon: 'ti ti-credit-card', href: ctx.url('card-lines.index'), ...(data.pendingCardLines ? { color: 'amber' } : {}) })
   // atlas:tiles
   return respond.view('fleet::workspace', {
+    charts: (await ctx.can('fleet.fuel-log.report')) ? ctx.url('fuel-logs.report-summary') : '',
     tiles,
     compliance: rows(ctx, data.compliance, 'compliances.show'),
     services: rows(ctx, data.services, 'services.show'),

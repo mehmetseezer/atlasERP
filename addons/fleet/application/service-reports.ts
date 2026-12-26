@@ -2,7 +2,7 @@
  * Servisler: dışa aktarma ve raporlar (üreten: atlas make:entity).
  * Hesaplanan ölçüler (kâr, yaş gibi) RULES içindeki `totals` işlevlerine elle eklenir.
  */
-import { InputReader, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
+import { InputReader, reportCuts, summarize, type QueryHandlerRegistration, type ReportValue, type ScopedTable, type TableWhere } from '@atlas/sdk'
 import {
   ExportServices,
   ExportServiceReport,
@@ -49,10 +49,12 @@ function readInput(input: unknown): ServiceReportInput {
   const from = r.text('from', { max: 10, pattern: DATE })
   const to = r.text('to', { max: 10, pattern: DATE })
   const group = r.text('group', { max: 60 })
+  const split = r.text('split', { max: 60 })
   // Rapor geçersizse öbür girdiler onun kurallarıyla denetlenemez.
   r.done()
   const rule = RULES[report]
   if (group && !Object.hasOwn(rule.groups, group)) r.issues.push({ path: 'group', message: 'bu raporda böyle bir gruplama yok' })
+  if (split && (!group || split === group || !Object.hasOwn(rule.groups, split))) r.issues.push({ path: 'split', message: 'bu gruplamayla kullanılamaz' })
   const nested = r.nested('filters')
   const filters: Record<string, string> = {}
   for (const name of Object.keys(rule.filters)) {
@@ -61,7 +63,7 @@ function readInput(input: unknown): ServiceReportInput {
   }
   r.absorb('filters', nested)
   r.done()
-  return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), filters }
+  return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
 }
 
 export function serviceReportQueryHandlers(table: ScopedTable<ServiceRow>) {
@@ -80,7 +82,7 @@ export function serviceReportQueryHandlers(table: ScopedTable<ServiceRow>) {
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })
-    return { groups, records: input.group ? [] : records, total }
+    return { groups, ...reportCuts(records, rule, input), records: input.group ? [] : records, total }
   }
   const report: QueryHandlerRegistration<ServiceReportInput, ServiceReportDto> = {
     query: RunServiceReport,

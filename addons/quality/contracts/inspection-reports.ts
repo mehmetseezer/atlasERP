@@ -1,5 +1,5 @@
 /** Muayeneler: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { InspectionDto } from './inspection.ts'
 
 /** İzin: quality.inspection.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface InspectionReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface InspectionReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface InspectionReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

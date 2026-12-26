@@ -1,6 +1,6 @@
 /** İnsan kaynakları · Personeller: dışa aktarma ve rapor ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { localDate, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { localDate, reportCharts, respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ExportEmployees,
   ExportEmployeeReport,
@@ -126,23 +126,25 @@ function criteria(ctx: HttpRequestContext, id: EmployeeReportId): EmployeeReport
   const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(k)) ? text(k) : '')
   const report = reportOf(id)
   const group = report.groups.some((g) => g.name === text('group')) ? text('group') : ''
+  const split = group && text('split') !== group && report.groups.some((g) => g.name === text('split')) ? text('split') : ''
   const filters = Object.fromEntries(report.filters.map((f): [string, string] => [f.name, text(`f_${f.name}`)]).filter(([, v]) => v))
-  return { report: id, ...(date('from') ? { from: date('from') } : {}), ...(date('to') ? { to: date('to') } : {}), ...(group ? { group } : {}), filters }
+  return { report: id, ...(date('from') ? { from: date('from') } : {}), ...(date('to') ? { to: date('to') } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
+}
+
+/** Gruplanan değerin ekrandaki adı */
+function groupLabel(options: Options, group: string, key: string): string {
+  if (!key) return 'Belirtilmemiş'
+  if (group === 'month') return key.split('-').reverse().join('.')
+  const list = (options as Readonly<Record<string, readonly Option[]>>)[group]
+  return list ? labelOf(list, key) : key
 }
 
 /** Grupları etiketler ve sıralar: ay eskiden yeniye, öbürleri büyükten küçüğe. */
 function groupsOf(input: EmployeeReportInput, data: EmployeeReportDto, options: Options) {
   const first = reportOf(input.report).totals[0]?.name
   const size = (g: EmployeeReportDto['groups'][number]) => (first ? Number(g.totals[first]) : g.count)
-  const lists: Readonly<Record<string, readonly Option[]>> = options
-  const label = (key: string) => {
-    if (!key) return 'Belirtilmemiş'
-    if (input.group === 'month') return key.split('-').reverse().join('.')
-    const list = lists[input.group ?? '']
-    return list ? labelOf(list, key) : key
-  }
   return data.groups
-    .map((g) => ({ ...g, label: label(g.key), size: size(g) }))
+    .map((g) => ({ ...g, label: groupLabel(options, input.group ?? '', g.key), size: size(g) }))
     .sort((a, b) => (input.group === 'month' ? a.key.localeCompare(b.key) : b.size - a.size || a.label.localeCompare(b.label, 'tr')))
 }
 
@@ -153,7 +155,7 @@ export const report = (id: EmployeeReportId) => async (ctx: HttpRequestContext):
   const totalText = (name: string, v: string) => num(v, TOTAL_DIGITS[name] ?? 0)
   const columns = columnsOf(options).filter((x) => x.listed)
   const groups = groupsOf(input, data, options)
-  const groupLabel = meta.groups.find((g) => g.name === input.group)?.label ?? ''
+  const groupName = meta.groups.find((g) => g.name === input.group)?.label ?? ''
   const lists: Readonly<Record<string, readonly Option[]>> = options
   const query = new URLSearchParams(Object.entries(ctx.query).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== ''))
   const href = (name: string) => (query.size ? `${ctx.url(name)}?${query}` : ctx.url(name))
@@ -165,19 +167,13 @@ export const report = (id: EmployeeReportId) => async (ctx: HttpRequestContext):
     ],
     count: data.total.count,
     dateLabel: meta.date,
-    values: { from: input.from ?? '', to: input.to ?? '', group: input.group ?? '' },
+    values: { from: input.from ?? '', to: input.to ?? '', group: input.group ?? '', split: input.split ?? '' },
     filters: meta.filters.map((f) => ({ name: `f_${f.name}`, label: f.label, value: input.filters?.[f.name] ?? '', options: lists[f.name] ?? [] })),
     groups: meta.groups.map((g) => ({ value: g.name, label: g.label })),
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
-    chart: input.group
-      ? {
-          title: `${meta.totals[0]?.label ?? 'Kayıt sayısı'}, ${groupLabel.toLocaleLowerCase('tr-TR')} bazında`,
-          type: input.group === 'month' ? 'column' : 'bar',
-          items: groups.map((g) => ({ label: g.label, value: g.size, text: meta.totals[0] ? totalText(meta.totals[0].name, g.totals[meta.totals[0].name] ?? '0') : String(g.count) })),
-        }
-      : null,
+    charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(options, group, key), query, action: ctx.url(`${PREFIX}.report-${id}`) }),
     heads: input.group
-      ? [{ label: groupLabel, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))

@@ -7,6 +7,8 @@
     meta: [{ text: rows.length + ' satır' }]
   })
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Ürün bazında ' + openLabel.toLocaleLowerCase('tr-TR'), type: 'bar', table: { label: 'Ürün', values: [openLabel] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Sipariş</th>

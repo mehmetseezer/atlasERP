@@ -95,6 +95,25 @@ Aşağıdakiler ortak bileşenlerden gelir; modül görünümünde kod gerekmez.
 - **Kısayollar:** Ctrl+S, Alt+N, `/`; liste `?` ile açılır (`shortcuts.js`, `partials/shortcuts_dialog`).
 - **Gösterge kartı:** Değeri sıfır olan `stat_card` sönük çizilir ve uyarı rengi almaz.
 
+## Grafikler
+
+`@!ui::components.chart` 27 türü tek veri biçiminden çizer (ADR-0040): zaman, karşılaştırma, pay, akış ve dağılım. Kullanıcı veriye
+uyan türler arasında geçer; tabloya çevirir, tam ekran açar, PNG ve CSV indirir, ortalama ve eğilim çizgisi ekler. Seçimi
+tarayıcıda hatırlanır. Betik çalışmıyorsa ve yazdırırken yanında tablo vardır.
+
+| Prop | Ne için |
+|---|---|
+| `items` | Tek seri: `[{ label, value, text?, href?, target? }]`. `href` tıklanınca açılır |
+| `labels` + `series` | Aynı eksende birkaç seri: `[{ name, values, hrefs? }]`. Sekizden fazlası "Diğer" olur |
+| `measures` | Seçilebilen ölçüler; her biri kendi `items` ya da `series` verisiyle |
+| `points` + `axes`, `boxes` | Dağılım ve kutu grafiği |
+| `table: { label, values }` | Veriyi bileşenden sonraki tablodan okur; `src` verilirse o sayfadaki tablodan |
+| `type`, `target`, `average`, `trend`, `unit`, `digits`, `limit`, `size` | Açılış türü ve ayarları |
+| `additive: false` | Toplanamayan ölçü (oran, ortalama): pay grafikleri ve toplam sunulmaz |
+
+Tür veriye uymazsa (eksi değerle halka gibi) uygun olan çizilir. Kurallar `js/lib/chart_model.js`, çizim
+`js/lib/chart_option.js` dosyasındadır. Liste sayfalarındaki "Grafik" düğmesi ek kod istemez.
+
 ## Fluent 2 eşlemesi
 
 Bileşenlerin durum davranışı (üzerine gelme, basılı, seçili, odak, pasif) [fluent-css](https://github.com/aipx-proto/fluent-css)

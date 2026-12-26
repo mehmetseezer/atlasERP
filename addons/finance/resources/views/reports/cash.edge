@@ -43,6 +43,8 @@
     @component('ui::components/accordion', { title: b.title + ' (' + b.currency + ')', open: true })
       <p style="margin: 0 0 12px">Açılış <strong>{{ b.opening }}</strong> · Giriş <strong>{{ b.totalIn }}</strong> · Çıkış <strong>{{ b.totalOut }}</strong> · Kapanış <strong>{{ b.closing }}</strong> · <a href="{{ b.href }}">Hareketler</a></p>
       @if(b.days.length)
+        @!component('ui::components/chart', { title: 'Günlük giriş ve çıkış', type: 'column', table: { label: 'Gün', values: ['Giriş', 'Çıkış'] } })
+        <div style="height: 12px"></div>
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')
             <th scope="col">Gün</th>

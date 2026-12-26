@@ -117,6 +117,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   // atlas:tiles
   return respond.view('purchase::workspace', {
+    charts: (await ctx.can('purchase.report.read')) ? [{ title: 'Alım tutarı, tedarikçi bazında', type: 'pareto', table: { src: ctx.url('reports.index'), label: 'Tedarikçi', values: ['Tutar (TL, KDV dahil)'] } }] : [],
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })

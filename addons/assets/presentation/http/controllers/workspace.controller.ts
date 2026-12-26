@@ -63,6 +63,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('assets.overview-page.read')) links.push({ label: 'Sabit kıymet panosu', href: ctx.url('pages.overview') })
   // atlas:tiles
   return respond.view('assets::workspace', {
+    charts: (await ctx.can('assets.asset.report')) ? ctx.url('assets.report-list') : '',
     tiles,
     alerts,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],

@@ -1,0 +1,293 @@
+/* Grafik (views/components/chart.edge, js/components/chart.js). Seri renkleri renk körlüğüne göre sınanmış
+   sıradadır, sırası değiştirilmez; tonlar (ramp) tek renkle büyüklük gösterir. */
+.ax-chart {
+  --ax-series-1: #257de0;
+  --ax-series-2: #f47230;
+  --ax-series-3: #00b894;
+  --ax-series-4: #f2a600;
+  --ax-series-5: #ee7fac;
+  --ax-series-6: #008a17;
+  --ax-series-7: #6a4ce2;
+  --ax-series-8: #ec4647;
+  --ax-ramp-1: #cce3fd;
+  --ax-ramp-2: #9dc8f7;
+  --ax-ramp-3: #6aabf1;
+  --ax-ramp-4: #338ced;
+  --ax-ramp-5: #2370cd;
+  --ax-ramp-6: #1757ac;
+  --ax-ramp-7: #0e3d7e;
+  --ax-chart-neutral: #9aa1ab;
+  --ax-chart-empty: #eef0f3;
+  --ax-chart-up: #0aac23;
+  --ax-chart-down: #dc3c3d;
+  --height: 260px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ax-r-lg);
+  background: var(--ax-surface);
+  box-shadow: var(--ax-card-shadow);
+}
+.dark .ax-chart {
+  --ax-series-1: #338ced;
+  --ax-series-2: #e76624;
+  --ax-series-3: #00a888;
+  --ax-series-4: #d28e05;
+  --ax-series-5: #e24d8b;
+  --ax-series-6: #0aac23;
+  --ax-series-7: #9887ef;
+  --ax-series-8: #eb6263;
+  --ax-ramp-1: #0e3d7e;
+  --ax-ramp-2: #1757ac;
+  --ax-ramp-3: #2370cd;
+  --ax-ramp-4: #338ced;
+  --ax-ramp-5: #6aabf1;
+  --ax-ramp-6: #9dc8f7;
+  --ax-ramp-7: #cce3fd;
+  --ax-chart-neutral: #6b7480;
+  --ax-chart-empty: #232a33;
+}
+.ax-chart--small {
+  --height: 180px;
+}
+.ax-chart--large {
+  --height: 380px;
+}
+
+.ax-chart__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+.ax-chart__title {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+  font: var(--ax-body1-strong);
+}
+.ax-chart__title small {
+  display: block;
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1);
+}
+.ax-chart__tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.ax-chart__tools select {
+  max-width: 170px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  font: var(--ax-caption1);
+}
+.ax-chart__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  color: var(--ax-fg-2);
+  cursor: pointer;
+}
+.ax-chart__btn:hover,
+.ax-chart__btn[aria-pressed='true'],
+.ax-chart__btn[aria-expanded='true'] {
+  background: var(--ax-fill-hover);
+  color: var(--ax-brand-fg);
+}
+.ax-chart__menu {
+  position: relative;
+}
+.ax-chart__menu .ax-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.ax-chart__types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 330px;
+  max-width: min(330px, 84vw) !important;
+}
+.ax-chart__types .ax-menu__item[aria-checked='true'] {
+  background: var(--ax-info-bg);
+  font-weight: 600;
+}
+
+.ax-chart__plot {
+  flex: none;
+  height: max(var(--height), var(--rows, 0px));
+  min-width: 0;
+  overflow: hidden;
+}
+.ax-chart__table {
+  overflow: auto;
+  max-height: max(var(--height), 320px);
+}
+.ax-chart__table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ax-chart__table th,
+.ax-chart__table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ax-border);
+  font: var(--ax-body1);
+  text-align: start;
+}
+.ax-chart__table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--ax-surface);
+  color: var(--ax-fg-2);
+  font: var(--ax-caption1-strong);
+}
+.ax-chart__table .ax-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+/* Betik çalışıyorsa tablo istenince görünür; çalışmıyorsa grafiğin yerini tutar. */
+.js .ax-chart:not(.is-table) .ax-chart__table,
+html:not(.js) .ax-chart__plot,
+.ax-chart.is-table .ax-chart__plot {
+  display: none;
+}
+
+.ax-chart__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ax-border);
+  font: var(--ax-caption1);
+}
+.ax-chart__stats div {
+  display: flex;
+  gap: 5px;
+}
+.ax-chart__stats dt {
+  color: var(--ax-fg-3);
+}
+.ax-chart__stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ax-chart__stats small {
+  color: var(--ax-fg-3);
+}
+.ax-chart__note {
+  margin: 6px 0 0;
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1);
+}
+
+/* Hiçbiri veri bulamadıysa bölüm başlığıyla birlikte gizlenir. */
+.ax-ws__charts:not(:has(turbo-frame, .ax-chart:not([style*='display: none']))) {
+  display: none;
+}
+
+/* Yan yana grafikler */
+.ax-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+}
+.ax-charts > .ax-chart--wide {
+  grid-column: 1 / -1;
+}
+
+.ax-chart.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  overflow: auto;
+  border-radius: 0;
+}
+.ax-chart.is-full .ax-chart__plot {
+  flex: 1 0 auto;
+  height: max(calc(100dvh - 130px), var(--rows, 0px));
+}
+.ax-chart.is-full .ax-chart__table {
+  max-height: none;
+}
+.has-full-chart {
+  overflow: hidden;
+}
+
+/* İpucu kutusu (içeriğini js/lib/chart_option.js yazar) */
+.ax-chart-tip {
+  display: grid;
+  gap: 3px;
+  max-width: 320px;
+  white-space: normal;
+}
+.ax-chart-tip__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.ax-chart-tip__row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ax-chart-tip__row span {
+  grid-column: 2;
+  color: var(--ax-fg-2);
+}
+.ax-chart-tip__row b {
+  font-variant-numeric: tabular-nums;
+}
+.ax-chart-tip__row small {
+  min-width: 40px;
+  color: var(--ax-fg-3);
+  text-align: end;
+}
+
+@media (max-width: 639px) {
+  .ax-chart__head {
+    flex-wrap: wrap;
+  }
+  .ax-chart__title {
+    flex-basis: 100%;
+  }
+  .ax-chart__tools {
+    width: 100%;
+  }
+  .ax-chart__btn {
+    width: 36px;
+    height: 36px;
+  }
+  .ax-chart__tools select {
+    flex: 1;
+    height: 36px;
+  }
+}
+@media print {
+  .ax-chart {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .ax-chart__tools {
+    display: none;
+  }
+}

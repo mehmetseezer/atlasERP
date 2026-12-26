@@ -23,6 +23,8 @@
   </div>
   <div style="height: 16px"></div>
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Vade dilimleri, cari bazında', type: 'stacked-bar', table: { label: 'Cari', values: columns.slice(0, -1) } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
         <th scope="col">Cari</th>

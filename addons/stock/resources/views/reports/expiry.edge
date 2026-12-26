@@ -6,6 +6,8 @@
   })
   @!component('ui::components/page_header', { title: 'Son kullanma tarihi yaklaşan lotlar', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'SKT raporu' }], meta: [{ text: days + ' gün içinde' }, { text: rows.length + ' satır' }] })
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Son kullanma tarihine göre miktar', type: 'column', table: { label: 'SKT', values: ['Miktar'] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">SKT</th>

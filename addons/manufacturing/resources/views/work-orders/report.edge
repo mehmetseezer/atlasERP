@@ -1,4 +1,10 @@
 {{-- Üretim · İş emirleri raporu: ölçütler, grafik, tablo ve toplamlar (üreten: atlas make:entity) --}}
+@let(day = (iso) => (iso ? iso.split('-').reverse().join('.') : '…'))
+@let(summary = [
+  { label: dateLabel, value: values.from || values.to ? day(values.from) + ' – ' + day(values.to) : 'Hepsi' },
+  ...filters.filter((f) => f.value).map((f) => ({ label: f.label, value: (f.options.find((o) => o.value === f.value) || f).label })),
+  { label: 'Gruplama', value: (groups.find((g) => g.value === values.group) || { label: 'Yok' }).label }
+])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: tabs,
@@ -9,7 +15,7 @@
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Üretim' }, { label: 'İş emirleri' }, { label: title }], meta: [{ text: count + ' kayıt' }] })
   <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
-    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+    @component('ui::components/accordion', { title: 'Ölçütler', open: !rows.length, summary: summary })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })
           @!component('ui::components/datepicker', { name: 'from', label: dateLabel + ', başlangıç', value: values.from })
@@ -25,6 +31,7 @@
         @if(groups.length)
           @component('ui::components/field_group', { title: 'Gruplama' })
             @!component('ui::components/select', { name: 'group', label: 'Grupla', value: values.group, options: [{ value: '', label: 'Gruplama yok' }, ...groups] })
+            @!component('ui::components/select', { name: 'split', label: 'Grafikte kırılım', value: values.split, options: [{ value: '', label: 'Kırılım yok' }, ...groups.filter((g) => g.value !== values.group)], hint: 'Gruplama seçiliyken her değeri ayrı bir seri olur.' })
           @end
         @end
       </div>
@@ -40,8 +47,14 @@
       </div>
       <div style="height: 12px"></div>
     @end
-    @if(chart)
-      @!component('ui::components/chart', chart)
+    @if(charts.length)
+      <turbo-frame id="report-charts" target="_top">
+        <div class="ax-charts">
+          @each(chart in charts)
+            @!component('ui::components/chart', chart)
+          @end
+        </div>
+      </turbo-frame>
       <div style="height: 12px"></div>
     @end
     @component('ui::components/data_table', { columnFilters: false })

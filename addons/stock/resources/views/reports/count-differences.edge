@@ -10,6 +10,8 @@
     @end
   </form>
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Ürün bazında sayım farkı', type: 'bar', table: { label: 'Ürün', values: ['Fark'] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Sayım</th>

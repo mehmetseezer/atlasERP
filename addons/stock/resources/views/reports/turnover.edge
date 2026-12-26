@@ -16,6 +16,8 @@
     @end
   </form>
   @if(report.rows.length)
+    @!component('ui::components/chart', { title: 'Ürün bazında stok devri', type: 'bar', additive: false, table: { label: 'Ürün', measure: 'Devir hızı' } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Ürün</th>

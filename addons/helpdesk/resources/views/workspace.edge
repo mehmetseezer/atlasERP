@@ -16,6 +16,7 @@
           @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Bu modüldeki kayıtları görmek için yetki gerekir.' })
         @end
       </section>
+      @!component('ui::components/report_charts', { src: charts })
       @if(mine.length)
         <section>
           <h2 class="ax-ws__title">Biletlerim</h2>

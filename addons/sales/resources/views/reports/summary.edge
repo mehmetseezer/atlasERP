@@ -25,6 +25,8 @@
   </form>
   <div style="height: 12px"></div>
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Satış, ' + groupLabel.toLocaleLowerCase('tr-TR') + ' bazında', type: values.groupBy === 'month' ? 'area' : 'pareto', table: { label: groupLabel, measure: 'Genel toplam (TRY)' } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
         <th scope="col">{{ groupLabel }}</th>

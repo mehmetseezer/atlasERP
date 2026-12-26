@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { CHART_LOOKS } from '@atlas/sdk'
 import type { PageBlock, PageCondition, PageDefinition, PageField, PageSource, SectionBlock, StaticBlock, StaticValue } from '@atlas/sdk'
 import { loadRegistry, type RegistryEntry } from '@atlas/ui'
 import { leavesOf, type Leaf } from './contracts.ts'
@@ -74,7 +75,7 @@ const SHAPES = {
   'section': { 'type': 'string', ...COMMON, 'title?': 'string', 'columns?': 'number', 'look?': 'string', 'closed?': 'boolean', 'blocks': 'array' },
   'stat-card': { ...BOUND, 'measure?': 'string', 'calc?': 'string', 'icon?': 'string', 'color?': 'string' },
   'data-table': { ...BOUND, 'columns': 'strings', 'sort?': 'string', 'limit?': 'number' },
-  'chart': { ...BOUND, 'group': 'string', 'look?': 'string', 'period?': 'string', 'measure?': 'string', 'limit?': 'number' },
+  'chart': { ...BOUND, 'group': 'string', 'look?': 'string', 'period?': 'string', 'split?': 'string', 'measure?': 'string', 'calc?': 'string', 'against?': 'string', 'target?': 'number', 'average?': 'boolean', 'trend?': 'boolean', 'size?': 'string', 'limit?': 'number' },
   'progress': { ...BOUND, 'measure?': 'string', 'color?': 'string' },
   'records': { ...BOUND, 'look?': 'string', 'main': 'string', 'detail?': 'string', 'badge?': 'string', 'date?': 'string', 'sort?': 'string', 'limit?': 'number' },
   'board': { ...BOUND, 'group': 'string', 'main': 'string', 'detail?': 'string', 'measure?': 'string', 'limit?': 'number' },
@@ -372,10 +373,25 @@ export function resolvePage(input: PageInput, module: { readonly id: string; rea
     }
     if (b.type === 'chart') {
       const group = fieldOf(at, b.source, b.group)
-      oneOf(`${at}.look`, b.look, ['bar', 'column', 'line', 'donut'])
-      oneOf(`${at}.period`, b.period, ['day', 'year'])
-      if (b.look === 'line' && group.kind !== 'date') throw new PlanError(`${at}: çizgi grafik tarih alanıyla gruplanır`)
-      whole(`${at}.limit`, b.limit, 24)
+      oneOf(`${at}.look`, b.look, Object.keys(CHART_LOOKS))
+      oneOf(`${at}.period`, b.period, ['day', 'week', 'quarter', 'year'])
+      oneOf(`${at}.size`, b.size, ['small', 'large'])
+      oneOf(`${at}.calc`, b.calc, ['avg', 'min', 'max'])
+      if (b.calc && !b.measure) throw new PlanError(`${at}.calc: önce hesaplanacak sayı alanını seçin`)
+      if (b.split) fieldOf(at, b.source, b.split)
+      if (b.split === b.group) throw new PlanError(`${at}: kırılım gruplanan alanla aynı olamaz`)
+      if (b.against) fieldOf(at, b.source, b.against, ['number'])
+      if (b.target !== undefined && !(Number.isFinite(b.target) && b.target > 0)) throw new PlanError(`${at}.target: sıfırdan büyük sayı olmalı`)
+      const look: { readonly label: string; readonly needs?: readonly string[] } = CHART_LOOKS[b.look ?? 'bar']
+      const needs = new Set(look.needs)
+      const name = look.label.toLocaleLowerCase('tr-TR')
+      if (needs.has('date') && group.kind !== 'date') throw new PlanError(`${at}: ${name} grafiği tarih alanıyla gruplanır`)
+      if (needs.has('split') && !b.split) throw new PlanError(`${at}: ${name} grafiği için kırılım alanı seçin`)
+      if (needs.has('single') && b.split) throw new PlanError(`${at}: ${name} grafiğinde kırılım kullanılamaz`)
+      if (needs.has('measure') && !b.measure) throw new PlanError(`${at}: ${name} grafiği için sayı alanı seçin`)
+      if (needs.has('against') && !b.against) throw new PlanError(`${at}: ${name} grafiğinin dikey ekseni için sayı alanı seçin`)
+      if (needs.has('target') && b.target === undefined) throw new PlanError(`${at}: ${name} grafiği için hedef yazın`)
+      whole(`${at}.limit`, b.limit, 400)
       return b
     }
     oneOf(`${at}.calc`, b.calc, ['avg', 'min', 'max'])
