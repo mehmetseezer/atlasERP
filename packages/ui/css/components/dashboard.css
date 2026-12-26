@@ -1,11 +1,101 @@
 /* Ana sayfa bileşenleri ve düzenleme ekranı (ADR-0035) */
+/* Karşılama alanı: üst çubuğun mavisi sis gibi iner, sayı kartlarına gelmeden zemine karışır */
+.ax-hero {
+  margin: -16px -20px 0;
+  padding: 26px 28px 82px;
+  /* Lacivert doğrudan açılınca griye döner; aşağı indikçe aynı mavinin daha canlı tonuna geçilir. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ax-brand-50) 36%, #fff) 0,
+    color-mix(in srgb, var(--ax-brand-70) 18%, #fff) 14px,
+    color-mix(in srgb, var(--ax-brand-80) 10%, #fff) 40px,
+    color-mix(in srgb, var(--ax-brand-90) 5%, #fff) 80px,
+    #fff 140px,
+    var(--ax-canvas) 100%
+  );
+}
+.dark .ax-hero {
+  background: linear-gradient(180deg in oklab, var(--ax-hdr-bg) 0, color-mix(in oklab, var(--ax-hdr-bg) 45%, var(--ax-canvas)) 60px, var(--ax-canvas) 150px);
+}
+/* Sayfa kabuğunun giriş hareketi katman açtığı için kartlar alanın üstünde açıkça konumlanır. */
+.ax-hero + .ax-dash {
+  position: relative;
+  margin-top: -58px;
+}
+.ax-hero__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ax-hero__title {
+  margin: 0;
+  color: var(--ax-fg);
+  font: 600 30px/38px var(--ax-font);
+  letter-spacing: -0.3px;
+}
+.ax-hero__meta {
+  margin: 2px 0 0;
+  color: var(--ax-fg-2);
+}
+.ax-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ax-hero__brief {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ax-hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ax-surface);
+  box-shadow: var(--ax-card-shadow);
+  color: var(--ax-fg-2);
+  font: var(--ax-body1);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ax-hero__pill:hover {
+  box-shadow: var(--ax-shadow8);
+}
+.ax-hero__pill b {
+  color: var(--ax-fg);
+  font-weight: 600;
+}
+.ax-hero__pill.is-late b,
+.ax-hero__pill.is-late .ti {
+  color: var(--ax-danger);
+}
+.ax-hero__saved {
+  margin-top: 14px;
+}
+@media (max-width: 639px) {
+  .ax-hero {
+    margin: -12px -12px 0;
+    padding: 18px 16px 76px;
+  }
+  .ax-hero__title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
 .ax-dash {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 12px;
-}
-.ax-dash__alert {
-  margin-bottom: 12px;
 }
 .ax-dash__cell {
   display: flex;

@@ -7,6 +7,7 @@ const active = async (ctx: WidgetContext) => (await ctx.queries.ask(ListTickets,
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni bilet', route: 'tickets.new', order: 60 })
   const permission = 'helpdesk.ticket.read'
   widgets.define({
     id: 'my-tickets',

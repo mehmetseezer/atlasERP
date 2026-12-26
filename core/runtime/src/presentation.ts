@@ -37,6 +37,14 @@ export interface RegisteredNavigation {
 }
 
 /** Ana sayfa bileşeni (ADR-0035) */
+export interface RegisteredQuickAction {
+  readonly owner: string
+  readonly label: string
+  readonly order: number
+  readonly path: string
+  readonly permission: string
+}
+
 export interface RegisteredWidget {
   readonly owner: string
   /** '<modül>.<id>' */
@@ -95,6 +103,7 @@ export class PresentationRegistry {
   readonly #navigation = new Map<string, RegisteredNavigation>()
   readonly #widgets = new Map<string, RegisteredWidget>()
   readonly #views = new Map<string, RegisteredViews>()
+  readonly #actions: RegisteredQuickAction[] = []
   readonly #icons = new Map<string, RegisteredIcon>()
   readonly #roots = new Map<string, string>()
 
@@ -219,11 +228,21 @@ export class PresentationRegistry {
             throw new ValidationError(`${owner}: "${id}" bileşeni manifest’te bildirilmemiş bir izin kullanıyor: ${permission}`)
         this.#widgets.set(id, Object.freeze({ owner, id, permissions: Object.freeze(permissions), definition: definition as unknown as WidgetDefinition }))
       },
+      action: ({ label, route: name, order }) => {
+        const route = this.#routes.get(`${owner}.${name}`)
+        if (!route) throw new ValidationError(`${owner}: hızlı işlem kayıtlı olmayan bir route'a gidiyor: ${name}`)
+        if (!('permission' in route.definition.access)) throw new ValidationError(`${owner}: hızlı işlemin route'u izin istemeli: ${name}`)
+        this.#actions.push(Object.freeze({ owner, label, order, path: route.path, permission: route.definition.access.permission }))
+      },
     }
   }
 
   widgets(): RegisteredWidget[] {
     return [...this.#widgets.values()]
+  }
+
+  quickActions(): RegisteredQuickAction[] {
+    return [...this.#actions].sort((a, b) => a.order - b.order)
   }
 
   /** 'views' kabiliyeti bildiren modülün resources/views klasörünü kaydeder. */
@@ -286,6 +305,7 @@ export class PresentationRegistry {
     }
     for (const [id, item] of this.#navigation) if (item.owner === owner) this.#navigation.delete(id)
     for (const [id, widget] of this.#widgets) if (widget.owner === owner) this.#widgets.delete(id)
+    this.#actions.splice(0, this.#actions.length, ...this.#actions.filter((a) => a.owner !== owner))
     this.#views.delete(owner)
     this.#icons.delete(owner)
     this.#roots.delete(owner)

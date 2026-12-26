@@ -6,6 +6,7 @@ const open = async (ctx: WidgetContext) => (await ctx.queries.ask(ListOpportunit
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni fırsat', route: 'opportunities.new', order: 30 })
   widgets.define({
     id: 'my-activities',
     kind: 'list',
@@ -13,6 +14,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Size atanmış, yapılmamış arama, toplantı ve görevler.',
     icon: 'ti ti-calendar-event',
     permission: 'crm.activity.read',
+    brief: 'geciken aktivite',
     suggest: 16,
     load: async (ctx) => ({
       items: (await ctx.queries.ask(ListActivities, {}))

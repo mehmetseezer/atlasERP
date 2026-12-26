@@ -3,6 +3,7 @@ import { GetTimesheetWeek, ListPendingTimesheets, ListProjects, ListTaskStatuses
 
 /** Ana sayfa bileşenleri (ADR-0035) */
 export function registerWidgets(widgets: WidgetRegistry): void {
+  widgets.action({ label: 'Yeni görev', route: 'tasks.new', order: 50 })
   widgets.define({
     id: 'my-tasks',
     kind: 'list',
@@ -10,6 +11,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     description: 'Size atanmış, bitmemiş proje görevleri; terminine göre.',
     icon: 'ti ti-checklist',
     permission: ['project.task.read', 'project.task-status.read'],
+    brief: 'geciken görev',
     suggest: 14,
     async load(ctx) {
       const [tasks, statuses] = await Promise.all([ctx.queries.ask(ListTasks, {}), ctx.queries.ask(ListTaskStatuses, {})])

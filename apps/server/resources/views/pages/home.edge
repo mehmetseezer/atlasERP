@@ -1,18 +1,7 @@
 {{-- Ana sayfa (ADR-0035): oturum açıksa kullanıcının seçtiği bileşenler, değilse karşılama. --}}
 @if(signedIn)
   @component('ui::components/layout')
-    @component('ui::components/page_header', { title: 'Ana sayfa', statusText: greeting.text + (auth && auth.user ? ', ' + auth.user.fullName : ''), meta: [{ text: greeting.date }, ...(activeCompany && activeCompany.name ? [{ text: activeCompany.name, muted: true }] : [])] })
-      @slot('actions')
-        @if(canEdit)
-          @!component('ui::components/button', { text: 'Kişiselleştir', href: '/home/edit', icon: 'ti ti-adjustments-horizontal', variant: 'secondary' })
-        @end
-      @end
-    @end
-    @if(saved)
-      <div class="ax-dash__alert">
-        @!component('ui::components/alert', { variant: 'success', message: saved, layout: 'singleline' })
-      </div>
-    @end
+    @!component('partials/home_hero', { hero, saved, canEdit, name: auth && auth.user ? auth.user.fullName.split(' ')[0] : '', company: activeCompany ? activeCompany.name : '' })
     @if(!sidebarMenus.length && widgets.every((w) => w.id.startsWith('platform.')))
       @!component('ui::components/empty_state', { title: 'Henüz erişebileceğiniz bir modül yok', description: 'Etkin modüller ve yetkileriniz burada listelenir.', icon: 'ti ti-apps' })
     @elseif(widgets.length)
