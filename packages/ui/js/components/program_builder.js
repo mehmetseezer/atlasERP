@@ -95,7 +95,8 @@ export function programEntities({ module, from, ready, tables }) {
   const links = [...names.map((t) => ({ names: [t.label], target: slug(t.label) })), USER]
   const out = [
     ...chosen.map(({ definition, extra }) => {
-      const d = structuredClone(definition)
+      // Alpine nesneleri Proxy ile sarar, structuredClone onları kopyalayamaz; tanım zaten JSON'dur.
+      const d = JSON.parse(JSON.stringify(definition))
       // Hazır tanımdaki panel yuvaları programın özgün koduyla yazılıdır.
       if (d.panels) d.panels = d.panels.map((p) => ({ ...p, slot: p.slot.replace(new RegExp(`^${from}\\.`), `${module}.`) }))
       if (extra.trim()) {

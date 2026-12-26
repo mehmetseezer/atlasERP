@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { checkDefinition, makeProgram, PROGRAM_TEMPLATES, readProgram } from '@atlas/cli'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -6,10 +6,23 @@ import { join, resolve } from 'node:path'
 // @ts-expect-error: tarayıcı betiği, tip bildirimi yok
 import { parseFlow, pluralOf, programEntities, registerProgramBuilder } from '../js/components/program_builder.js'
 
+/** Alpine bileşen verisini derin Proxy ile sarar; testler de aynı biçimde çalışır (structuredClone Proxy'de hata verir). */
+function reactive<T extends object>(target: T, seen = new WeakMap<object, object>()): T {
+  if (seen.has(target)) return seen.get(target) as T
+  const proxy = new Proxy(target, {
+    get(o, k, receiver) {
+      const v = Reflect.get(o, k, receiver)
+      return v !== null && typeof v === 'object' ? reactive(v, seen) : v
+    },
+  })
+  seen.set(target, proxy)
+  return proxy
+}
+
 function wizard(state: object): any {
   let factory: (() => any) | undefined
   registerProgramBuilder({ data: (_name: string, f: () => any) => (factory = f) })
-  const w = factory!()
+  const w = reactive(factory!())
   w.$root = { dataset: { state: JSON.stringify(state) } }
   w.init()
   return w
@@ -20,6 +33,9 @@ const templateState = (id: string) => {
 }
 
 describe('program sihirbazı', () => {
+  beforeAll(() => void vi.stubGlobal('document', { querySelector: () => null }))
+  afterAll(() => void vi.unstubAllGlobals())
+
   it('çoğul ad son ünlüye göre kurulur', () => {
     expect(['Müşteri', 'Kart', 'Ürün', 'Araç', ''].map(pluralOf)).toEqual(['Müşteriler', 'Kartlar', 'Ürünler', 'Araçlar', ''])
   })
@@ -65,6 +81,31 @@ describe('program sihirbazı', () => {
       expect(saved).toContain('"hasarNotu"')
     } finally {
       rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it.each(PROGRAM_TEMPLATES.map((t) => t.id))('hazır program %s değiştirilmeden kaydedilebilir', (id) => {
+    const w = wizard(templateState(id))
+    const { entities } = readProgram(JSON.parse(w.form({}).get('payload')))
+    expect(entities).toHaveLength(w.ready.length)
+  })
+
+  it('istek gönderilmeden çıkan hata sunucu hatası gibi gösterilmez', async () => {
+    const w = wizard(templateState('servis'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fetched = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    try {
+      await w.send('preview')
+      expect(w.error).toBe('Sunucuya ulaşılamadı.')
+      w.payload = () => {
+        throw new Error('bozuk')
+      }
+      await w.send('preview')
+      expect(w.error).toBe('Tanım hazırlanamadı: bozuk')
+      expect(fetched).toHaveBeenCalledTimes(1)
+    } finally {
+      log.mockRestore()
+      fetched.mockRestore()
     }
   })
 

@@ -4,6 +4,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import Database from 'better-sqlite3'
+import { localDate } from '@atlas/sdk'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'
 
@@ -24,7 +25,8 @@ interface Gap {
   typeId: string
   state: string
 }
-const today = new Date().toISOString().slice(0, 10)
+/** Uygulamanın bugünü (Türkiye saati); UTC günü 00:00-03:00 arasında bir gün geridedir. */
+const today = localDate(new Date())
 const shift = (date: string, by: number) => new Date(Date.parse(date) + by * 86_400_000).toISOString().slice(0, 10)
 
 describe('İnsan kaynakları: zimmet, belge, vardiya, masraf', () => {
