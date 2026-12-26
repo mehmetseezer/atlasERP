@@ -217,7 +217,11 @@ a.ax-apane__tab:hover::after {
 }
 /* `~`: araya gizli form giren sayfalarda da boşluk kalır. */
 .ax-apane ~ .ax-page-header {
-  margin-top: 14px;
+  margin-top: 12px;
+}
+/* Kayıt bandıyla ortak formlarda boşluğu zaten aradaki boş satır verir. */
+.ax-apane ~ div:not([class]) + .ax-page-header {
+  margin-top: 0;
 }
 /* Sekmeden gidilen bölüm, yapışkan işlem bölmesinin altında kalmasın. */
 .ax-apane ~ * section[id] {
