@@ -14,10 +14,10 @@
     ]
   })
   @if(canSend)
-    <form id="send-form" method="POST" action="{{ links.send }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
+    <form id="send-form" method="POST" action="{{ links.send }}" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
   @end
   @if(canResend)
-    <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
+    <form id="resend-form" method="POST" action="{{ links.resend }}" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /></form>
   @end
   <div style="height: 14px"></div>
   @!component('ui::components/record_header', { number: doc.documentNo, title: doc.receiverName, variant: 'neutral', badge: badge, meta: [{ icon: 'ti ti-calendar', text: date }, ...(total ? [{ icon: 'ti ti-coins', text: total }] : [])], figs: [] })
@@ -52,7 +52,7 @@
     <section id="portal">
       @component('ui::components/accordion', { title: 'Portal iptalini bildir', open: !!err('reason') })
         <p class="ax-muted" style="margin: 0 0 12px">Gönderilmiş e-Fatura buradan iptal edilmez. Faturayı alıcının onayıyla GİB portalında iptal ettiyseniz bildirin; ardından faturayı finansta iptal edebilirsiniz.</p>
-        <form method="POST" action="{{ links.portal }}" data-turbo="false">
+        <form method="POST" action="{{ links.portal }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <div class="ax-form-grid">

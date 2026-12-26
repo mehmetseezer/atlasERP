@@ -9,7 +9,7 @@
   @!component('ui::components/page_header', { title: 'Zaman onayı', breadcrumbs: [{ label: 'Proje' }, { label: 'Zaman onayı' }], meta: [{ text: rows.length + ' kayıt bekliyor' }] })
   @include('project::partials/_messages')
   @if(rows.length)
-    <form id="approval-form" method="POST" action="{{ links.approve }}" data-turbo="false" x-data>
+    <form id="approval-form" method="POST" action="{{ links.approve }}" x-data>
       {{ csrfField() }}
       @component('ui::components/data_table', {})
         @slot('header')

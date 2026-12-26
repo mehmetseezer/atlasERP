@@ -26,7 +26,7 @@
     <div class="ax-workarea__main">
       @if(request.canAct)
         @component('ui::components/accordion', { title: 'Kararınız', open: true })
-          <form id="decision-form" method="POST" action="{{ links.approve }}" data-turbo="false">
+          <form id="decision-form" method="POST" action="{{ links.approve }}">
             {{ csrfField() }}
             @!component('ui::components/textarea', { name: 'comment', id: 'decision-comment', label: 'Açıklama', value: comment, rows: 3, maxlength: 1000, error: failure && failure.fields.comment, hint: 'Ret için zorunlu, onayda isteğe bağlı. İşlem bölmesindeki Onayla ya da Reddet ile gönderin.' })
           </form>
@@ -36,7 +36,7 @@
         <div style="height: 12px"></div>
       @end
       @if(request.canWithdraw)
-        <form id="withdraw-form" method="POST" action="{{ links.withdraw }}" data-turbo="false">
+        <form id="withdraw-form" method="POST" action="{{ links.withdraw }}">
           {{ csrfField() }}
         </form>
       @end

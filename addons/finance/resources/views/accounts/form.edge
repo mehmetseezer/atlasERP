@@ -13,7 +13,7 @@
   @!component('ui::components/page_header', { title: doc ? doc.name : 'Yeni ' + k.single.toLocaleLowerCase('tr'), breadcrumbs: [{ label: 'Finans' }, { label: k.plural, url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: balance ? [{ text: 'Bakiye ' + balance }] : [] })
   @include('finance::partials/_messages')
   <div class="ax-workarea__main">
-  <form id="account-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="account-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />

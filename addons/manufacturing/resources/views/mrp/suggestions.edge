@@ -9,7 +9,7 @@
   @!component('ui::components/tabs', { tabs: tabs })
   <div style="height: 12px"></div>
   @if(selectable)
-    <form id="pick-form" method="POST" action="{{ links.accept }}" data-turbo="false">
+    <form id="pick-form" method="POST" action="{{ links.accept }}">
       {{ csrfField() }}
       <input type="hidden" name="tab" value="{{ tab }}" />
     </form>

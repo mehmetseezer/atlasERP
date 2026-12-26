@@ -7,7 +7,7 @@
   })
   @!component('ui::components/page_header', { title: 'Yeni kullanıcı', breadcrumbs: [{ label: 'Sistem yönetimi' }, { label: 'Kullanıcılar', url: links.index }, { label: 'Yeni' }] })
   @include('base::partials/_messages')
-  <form id="user-form" method="POST" action="{{ links.store }}" data-turbo="false">
+  <form id="user-form" method="POST" action="{{ links.store }}">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">

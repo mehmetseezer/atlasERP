@@ -27,7 +27,7 @@
           </td>
           <td>
             @if(canDismiss && r.open)
-              <form method="POST" action="{{ r.dismissUrl }}" data-turbo="false">
+              <form method="POST" action="{{ r.dismissUrl }}">
                 {{ csrfField() }}
                 @!component('ui::components/button', { text: 'Yok say', icon: 'ti ti-x', size: 'sm', type: 'submit' })
               </form>

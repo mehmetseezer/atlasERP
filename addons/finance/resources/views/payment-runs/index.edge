@@ -5,7 +5,7 @@
   @!component('ui::components/page_header', { title: 'Ödeme önerisi', breadcrumbs: [{ label: 'Finans' }, { label: 'Tahsilat ve ödeme' }, { label: 'Ödeme önerisi' }], meta: [{ text: rows.length + ' öneri' }] })
   @include('finance::partials/_messages')
   @if(canCreate)
-    <form id="run-form" method="POST" action="{{ links.create }}" data-turbo="false">
+    <form id="run-form" method="POST" action="{{ links.create }}">
       {{ csrfField() }}
       @component('ui::components/accordion', { title: 'Yeni öneri', open: true })
         <div class="ax-form-grid">

@@ -14,11 +14,11 @@
     <div style="height: 12px"></div>
   @end
   @if(doc)
-    <form id="rule-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Kural silinir; oluşmuş fişler değişmez." data-confirm-title="Kuralı sil">
+    <form id="rule-delete" method="POST" action="{{ links.remove }}" hidden data-confirm="Kural silinir; oluşmuş fişler değişmez." data-confirm-title="Kuralı sil">
       {{ csrfField() }}
     </form>
   @end
-  <form id="rule-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="rule-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />

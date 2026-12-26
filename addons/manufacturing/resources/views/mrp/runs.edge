@@ -7,7 +7,7 @@
   @!component('ui::components/page_header', { title: 'İhtiyaç planlaması', breadcrumbs: [{ label: 'Üretim' }, { label: 'İhtiyaç planlaması' }], meta: last ? [{ text: 'Son plan ' + last.number + ', ' + last.at }] : [] })
   @include('manufacturing::partials/_messages')
   @if(canRun)
-    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false">
+    <form id="run-form" method="POST" action="{{ links.run }}">
       {{ csrfField() }}
     </form>
   @end

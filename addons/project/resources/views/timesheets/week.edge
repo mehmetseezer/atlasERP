@@ -15,7 +15,7 @@
     <div style="height: 12px"></div>
   @end
   @if(choices.length || rows.some((r) => r.label))
-    <form id="week-form" method="POST" action="{{ links.save }}" data-turbo="false">
+    <form id="week-form" method="POST" action="{{ links.save }}">
       {{ csrfField() }}
       <input type="hidden" name="from" value="{{ from }}" />
       <input type="hidden" name="count" value="{{ rows.length }}" />

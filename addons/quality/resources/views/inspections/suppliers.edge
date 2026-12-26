@@ -8,7 +8,7 @@
     ]
   })
   @!component('ui::components/page_header', { title: 'Tedarikçi kalitesi', breadcrumbs: [{ label: 'Kalite' }, { label: 'Raporlar' }, { label: 'Tedarikçi kalitesi' }], meta: [{ text: rows.length + ' tedarikçi' }] })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Karar dönemi' })

@@ -7,13 +7,37 @@ import { composeTitle, pageHeading } from '../lib/page_heading.js'
 import { initFluentRecordForms } from '../modules/record_form.js'
 
 export function installTurboHooks(Alpine) {
+  // Hatalı form 422 ile yerinde yeniden çizilir; Turbo bunu gezinme saymaz ve turbo:load göndermez. Sayfayı kuran bütün
+  // modüller turbo:load dinlediği için burada gönderilir. Sayfa önbelleğe alınmaz: sonucu bir kez gösterilen değer taşıyabilir.
+  let visiting = false
+  document.addEventListener('turbo:visit', () => (visiting = true))
+  document.addEventListener('turbo:load', () => (visiting = false))
+  document.addEventListener('turbo:render', ({ detail }) => {
+    if (visiting || detail.renderMethod === 'morph') return
+    document.querySelector('meta[name="turbo-cache-control"]')?.setAttribute('content', 'no-cache')
+    document.dispatchEvent(new CustomEvent('turbo:load', { detail: { url: window.location.href, timing: {} } }))
+  })
+
   document.addEventListener('turbo:visit', () => {
     Alpine.store('ui').isMobileOpen = false
     Alpine.store('loading').start('Sayfa yükleniyor…')
   })
 
-  document.addEventListener('turbo:fetch-request-error', () => {
+  // Kaydedip aynı sayfaya dönmek geçmişe yeni adım eklemez; "geri" listeye götürür.
+  document.addEventListener('turbo:before-fetch-response', ({ target, detail }) => {
+    if (!(target instanceof HTMLFormElement) || target.closest('turbo-frame')) return
+    const { response } = detail.fetchResponse
+    if (response.redirected && new URL(response.url).pathname === window.location.pathname) target.dataset.turboAction = 'replace'
+  })
+
+  document.addEventListener('turbo:fetch-request-error', ({ target }) => {
     Alpine.store('loading').stop()
+    if (target instanceof HTMLFormElement)
+      Alpine.store('toasts').add({
+        type: 'error',
+        title: 'Sunucuya ulaşılamadı',
+        message: 'Sonuç alınamadı. Bağlantınızı kontrol edin; yeniden göndermeden önce kaydın oluşup oluşmadığına bakın.',
+      })
   })
 
   document.addEventListener('turbo:load', () => {

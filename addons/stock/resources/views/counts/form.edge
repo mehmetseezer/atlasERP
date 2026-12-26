@@ -14,7 +14,7 @@
   })
   @if(doc)
     @each(a in actions)
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
       </form>
     @end
@@ -35,7 +35,7 @@
   @include('stock::partials/_messages')
 
   @if(!doc)
-    <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    <form id="header-form" method="POST" action="{{ links.action }}">
       {{ csrfField() }}
       @component('ui::components/accordion', { title: 'Kapsam', open: true })
         <div class="ax-form-grid">
@@ -60,7 +60,7 @@
       @if(doc.status === 'draft')
         <p class="ax-field__hint">Sayım başlatıldığında {{ doc.locationPath }} ve altındaki lokasyonlardaki stok listeye alınır.</p>
       @else
-        <form id="entries-form" method="POST" action="{{ links.entries }}" data-turbo="false">
+        <form id="entries-form" method="POST" action="{{ links.entries }}">
           {{ csrfField() }}
           @component('ui::components/data_table', { columnFilters: false })
             @slot('header')

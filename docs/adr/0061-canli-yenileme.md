@@ -1,4 +1,4 @@
-# ADR-0061: Canlı yenileme yerinde yapılır, bağlantı sekmeler arasında paylaşılır
+# ADR-0061: Turbo: yerinde yenileme, paylaşılan bağlantı ve formlar
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-26
@@ -18,8 +18,12 @@ Kitapçık 14.5'teki hat (Outbox → SSE → Turbo) çalışıyordu ama üç sor
 2. **Yerinde yenileme.** `<turbo-stream action="refresh">` yalnızca `#main-content` içindeki farkları uygular
    (`modules/page_refresh.js`). Karşılaştırmayı `@alpinejs/morph` yapar. Kaydedilmemiş form varken yenileme bekler.
 3. **Konum.** `modules/scroll_memory.js` içeriğin ve kenar menünün yerini `sessionStorage`'da tutar.
+4. **Formlar.** Bütün formlar Turbo ile gönderilir: başarıda 303, hatada 422. Kaydedip aynı sayfaya dönünce sayfa yerini korur ve
+   geçmişe adım eklenmez. Yönlendirmeden sonuç sayfası çizen işlemin yanıtını `turbo_form_middleware` Turbo'nun göstereceği
+   422'ye çevirir. `data-turbo="false"` yalnızca dosya indiren ve oturum açıp kapatan formlardadır
+   (`apps/server/tests/turbo-forms.test.ts`).
 
-Üçü de ortak yerleşimdedir; Modül Oluşturucu'nun ürettiği sayfalar ek kod istemez. Satırlara sonradan öğe ekleyen
+Hepsi ortak yerleşimdedir; Modül Oluşturucu'nun ürettiği sayfalar ek kod istemez. Satırlara sonradan öğe ekleyen
 Alpine bileşeni `beforeRefresh()` ve `afterRefresh()` işlevleriyle uyum sağlar.
 
 ## Değerlendirilen seçenekler

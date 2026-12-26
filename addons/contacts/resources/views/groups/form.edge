@@ -8,7 +8,7 @@
   })
   @!component('ui::components/page_header', { title: group ? group.name : 'Yeni grup', breadcrumbs: [{ label: 'Cariler' }, { label: 'Cari grupları', url: links.index }, { label: group ? group.code : 'Yeni' }] })
   @include('contacts::partials/_messages')
-  <form id="group-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="group-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(group)
       <input type="hidden" name="version" value="{{ group.version }}" />

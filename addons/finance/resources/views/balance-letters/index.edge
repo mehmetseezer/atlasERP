@@ -16,7 +16,7 @@
   @end
   @if(candidates)
     @if(candidates.length)
-      <form id="letter-form" method="POST" action="{{ links.create }}" data-turbo="false" style="margin-bottom: 16px">
+      <form id="letter-form" method="POST" action="{{ links.create }}" style="margin-bottom: 16px">
         {{ csrfField() }}
         <input type="hidden" name="date" value="{{ date }}" />
         @component('ui::components/data_table', { columnFilters: false })

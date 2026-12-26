@@ -12,7 +12,7 @@
   })
   @if(doc)
     @each(action in ['post', 'delete'])
-      <form id="act-{{ action }}" method="POST" action="{{ links.act(action) }}" data-turbo="false" hidden
+      <form id="act-{{ action }}" method="POST" action="{{ links.act(action) }}" hidden
         @if(action === 'delete')
           data-confirm="Taslak kalıcı olarak silinir." data-confirm-title="Taslağı sil"
         @end
@@ -32,7 +32,7 @@
     <div style="height: 12px"></div>
   @end
   <div class="ax-workarea__main">
-  <form id="entry-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="entry-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -57,7 +57,7 @@
   @if(canCancel)
     <section id="cancel">
       @component('ui::components/accordion', { title: 'Fişi iptal et', open: !!err('reason') })
-        <form method="POST" action="{{ links.act('cancel') }}" data-turbo="false">
+        <form method="POST" action="{{ links.act('cancel') }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <div class="ax-form-grid">

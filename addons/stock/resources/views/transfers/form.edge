@@ -16,7 +16,7 @@
   })
   @if(doc)
     @each(a in actions)
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
       </form>
     @end
@@ -36,7 +36,7 @@
   @end
   @include('stock::partials/_messages')
 
-  <form id="header-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="header-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -117,7 +117,7 @@
           <span role="status" x-text="message" :style="failed ? 'color: var(--ax-danger)' : 'color: var(--ax-fg-2)'">{{ barcodeRequired ? 'Barkod okutma zorunlu: her satırın ürününü okutun.' : 'Okutma başlayınca miktarlar sıfırdan sayılır.' }}</span>
         </div>
       @end
-      <form id="validate-form" method="POST" action="{{ work === 'pick' ? links.act('pick') : links.validate }}" data-turbo="false">
+      <form id="validate-form" method="POST" action="{{ work === 'pick' ? links.act('pick') : links.validate }}">
         {{ csrfField() }}
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')
@@ -186,9 +186,9 @@
       </form>
       @if(editable)
         @each(l in lines)
-          <form id="remove-{{ l.id }}" method="POST" action="{{ links.removeLine(l.id) }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+          <form id="remove-{{ l.id }}" method="POST" action="{{ links.removeLine(l.id) }}" hidden>{{ csrfField() }}</form>
         @end
-        <form method="POST" action="{{ links.lines }}" data-turbo="false" style="margin-top: 16px">
+        <form method="POST" action="{{ links.lines }}" style="margin-top: 16px">
           {{ csrfField() }}
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'Yeni satır' })
@@ -221,7 +221,7 @@
               <td class="ax-num">{{ p.weight || '—' }}</td>
               <td>
                 @if(canUnpack)
-                  <form method="POST" action="{{ links.unpack(p.id) }}" data-turbo="false">
+                  <form method="POST" action="{{ links.unpack(p.id) }}">
                     {{ csrfField() }}
                     @!component('ui::components/button', { text: 'Koliyi boz', icon: 'ti ti-trash', type: 'submit', size: 'sm', variant: 'subtle' })
                   </form>
@@ -232,7 +232,7 @@
         @end
       @end
       @if(packing)
-        <form method="POST" action="{{ links.packages }}" data-turbo="false" style="margin-top: 16px">
+        <form method="POST" action="{{ links.packages }}" style="margin-top: 16px">
           {{ csrfField() }}
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'Yeni koli' })

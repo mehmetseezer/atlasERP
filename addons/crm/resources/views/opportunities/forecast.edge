@@ -5,7 +5,7 @@
     groups: [{ caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }, ...(links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', 'download': '' } }] : [])] }]
   })
   @!component('ui::components/page_header', { title: 'Satış tahmini', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Raporlar' }, { label: 'Satış tahmini' }] })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })

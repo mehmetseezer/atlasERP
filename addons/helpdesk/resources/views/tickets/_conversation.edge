@@ -24,7 +24,7 @@
             @if(m.failed)
               <p class="ax-timeline__text">{{ m.error }}</p>
               @if(reply)
-                <form method="POST" action="{{ links.resend(m.id) }}" data-turbo="false">
+                <form method="POST" action="{{ links.resend(m.id) }}">
                   {{ csrfField() }}
                   @!component('ui::components/button', { text: 'Yeniden gönder', type: 'submit', size: 'sm' })
                 </form>
@@ -46,7 +46,7 @@
         @!component('ui::components/button', { text: 'Şablonu getir', type: 'submit' })
       </form>
     @end
-    <form id="reply-form" method="POST" action="{{ links.reply }}" data-turbo="false" style="max-width: 860px; margin-top: 16px">
+    <form id="reply-form" method="POST" action="{{ links.reply }}" style="max-width: 860px; margin-top: 16px">
       {{ csrfField() }}
       <input type="hidden" name="articleId" value="{{ reply.articleId }}" />
       @!component('ui::components/textarea', { name: 'body', label: 'Yanıt', value: reply.body, error: failure && failure.fields.body, rows: 6, hint: reply.hint })

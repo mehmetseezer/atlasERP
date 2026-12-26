@@ -5,7 +5,7 @@
     groups: canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni görev durumu', icon: 'ti ti-plus', variant: 'primary', href: links.create }, ...(loadable ? [{ text: 'Hazır kayıtları ekle', icon: 'ti ti-download', type: 'submit', form: 'defaults-form' }] : [])] }] : []
   })
   @if(loadable)
-    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" hidden>
       {{ csrfField() }}
     </form>
   @end

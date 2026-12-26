@@ -6,7 +6,7 @@
         <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
           <span><a class="ax-link" href="{{ d.href }}">{{ d.text }}</a> ({{ d.reasons }})</span>
           @if(d.partnerId)
-            <form method="POST" action="{{ duplicates.action }}" data-turbo="false">
+            <form method="POST" action="{{ duplicates.action }}">
               {{ csrfField() }}
               <input type="hidden" name="partnerId" value="{{ d.partnerId }}" />
               @!component('ui::components/button', { type: 'submit', size: 'sm', variant: 'secondary', icon: 'ti ti-link', text: 'Bu cariye bağla' })

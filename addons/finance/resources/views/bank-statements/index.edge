@@ -6,7 +6,7 @@
   })
   @!component('ui::components/page_header', { title: 'Banka ekstreleri', breadcrumbs: [{ label: 'Finans' }, { label: 'Kasa ve banka' }, { label: 'Banka ekstreleri' }], meta: [{ text: rows.length + ' ekstre' }] })
   @include('finance::partials/_messages')
-  <form id="import-form" method="POST" action="{{ links.import }}" enctype="multipart/form-data" data-turbo="false">
+  <form id="import-form" method="POST" action="{{ links.import }}" enctype="multipart/form-data">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Yeni ekstre', open: true })
       <div class="ax-form-grid">

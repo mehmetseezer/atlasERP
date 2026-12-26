@@ -14,7 +14,7 @@
     @!component('ui::components/alert', { variant: 'info', message: message })
   @end
   @include('base::partials/_messages')
-  <form id="import-form" method="POST" action="{{ links.import }}" data-turbo="false" hidden>
+  <form id="import-form" method="POST" action="{{ links.import }}" hidden>
     {{ csrfField() }}
     <input type="hidden" name="date" value="{{ date }}" />
   </form>
@@ -58,7 +58,7 @@
   @end
   @if(canManage)
     @component('ui::components/accordion', { title: 'Elle kur gir veya düzelt', open: Boolean(failure) })
-      <form id="manual-rate-form" method="POST" action="{{ links.manual }}" data-turbo="false">
+      <form id="manual-rate-form" method="POST" action="{{ links.manual }}">
         {{ csrfField() }}
         <div class="ax-form-grid">
           @component('ui::components/field_group', { title: 'Kur' })
@@ -88,7 +88,7 @@
                 <td>{{ rateTypeLabels[r.type] }}</td>
                 <td class="ax-num ax-mono">{{ r.rate }}</td>
                 <td>
-                  <form method="POST" action="{{ links.remove }}" data-turbo="false">
+                  <form method="POST" action="{{ links.remove }}">
                     {{ csrfField() }}
                     <input type="hidden" name="currencyCode" value="{{ r.currencyCode }}" />
                     <input type="hidden" name="date" value="{{ r.date }}" />

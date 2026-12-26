@@ -9,7 +9,7 @@
     breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Hedef gerçekleşme' }],
     meta: [{ text: values.year }, { text: scopeLabel + ' bazında' }]
   })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })

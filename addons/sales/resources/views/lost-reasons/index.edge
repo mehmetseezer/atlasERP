@@ -24,7 +24,7 @@
   @else
     @!component('ui::components/empty_state', { icon: 'ti ti-list', title: 'Henüz ' + cfg.one + ' yok', description: cfg.empty })
   @end
-  <form id="reason-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+  <form id="reason-form" method="POST" action="{{ links.action }}" style="margin-top: 16px">
     {{ csrfField() }}
     @if(edit)
       <input type="hidden" name="version" value="{{ edit.version }}" />

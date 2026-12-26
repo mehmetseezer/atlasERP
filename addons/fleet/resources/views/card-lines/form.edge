@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('fleet::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -49,7 +49,7 @@
     @if(actions.some((a) => a.id === 'post' && !a.disabled))
       <div x-data="{ ask_post: {{ asking && asking.id === 'post' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_post', title: 'Yakıt kaydına aktar', mode: 'dialog' })
-          <form id="act-post" class="ax-form-group" method="POST" action="{{ links.act('post') }}" data-turbo="false">
+          <form id="act-post" class="ax-form-group" method="POST" action="{{ links.act('post') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/select', { id: 'ask-post-vehicleId', name: 'vehicleId', label: 'Araç', value: asked('post', 'vehicleId'), error: askError('post', 'vehicleId'), required: true, options: options.vehicleId })

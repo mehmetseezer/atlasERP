@@ -8,7 +8,7 @@
 @let(text = $props.get('text'))
 <div x-data="{ {{ modal }}: false }">
   @component('ui::components/modal', { id: modal, title: text, mode: 'dialog' })
-    <form id="bulk-{{ id }}" class="ax-form-group" method="POST" action="{{ $props.get('href') }}" data-bulk data-turbo="false">
+    <form id="bulk-{{ id }}" class="ax-form-group" method="POST" action="{{ $props.get('href') }}" data-bulk>
       {{{ $props.get('csrf') }}}
       <input type="hidden" name="back" value="{{ $props.get('back') || '' }}" />
       <p><b data-bulk-count>0</b> kayıt seçildi. {{ $props.get('danger') ? 'Kayıtlar kalıcı olarak silinir; bu işlem geri alınamaz.' : 'İşlem her kayıtta ayrı ayrı yapılır; yapılamayanlar nedeniyle listelenir.' }}</p>

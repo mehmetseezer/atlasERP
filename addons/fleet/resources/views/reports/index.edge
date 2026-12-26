@@ -8,7 +8,7 @@
   @include('fleet::partials/_messages')
   <div class="ax-ws">
     <div class="ax-ws__main">
-      <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+      <form id="report-form" method="GET" action="{{ links.action }}">
         <input type="hidden" name="kind" value="{{ values.kind }}" />
         @component('ui::components/accordion', { title: 'Dönem', open: true })
           <div class="ax-form-grid">

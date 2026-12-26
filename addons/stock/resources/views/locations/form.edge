@@ -11,7 +11,7 @@
   @if(system)
     @!component('ui::components/alert', { variant: 'info', message: 'Sistemin açtığı lokasyondur: yeri, kodu ve türü değişmez, silinemez. Ad, barkod ve bloke durumu düzenlenebilir.' })
   @end
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />

@@ -5,7 +5,7 @@
     groups: started ? [{ caption: 'Kayıt', items: [{ text: 'Yeni kural', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }, { caption: 'İşlem', items: [{ text: 'Eksik varsayılanları ekle', icon: 'ti ti-refresh', type: 'submit', form: 'defaults-form' }] }] : []
   })
   @if(started)
-    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" hidden>{{ csrfField() }}</form>
   @end
   @!component('ui::components/page_header', { title: 'Hesap belirleme kuralları', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Kurulum' }, { label: 'Hesap belirleme kuralları' }], meta: [{ text: rows.length + ' kural' }] })
   @include('accounting::partials/_messages')

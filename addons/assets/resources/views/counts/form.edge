@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions)
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('assets::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -41,7 +41,7 @@
   @if(sheet)
     @component('ui::components/accordion', { title: 'Sayılan kıymetler', open: true, summary: sheet.summary })
       @if(sheet.open)
-        <form method="POST" action="{{ links.scan }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px">
+        <form method="POST" action="{{ links.scan }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px">
           {{ csrfField() }}
           <div style="flex: 1 1 260px; max-width: 420px">
             @!component('ui::components/input', { name: 'code', label: 'Etiket okut', value: '', error: err('code'), hint: 'Etiket, kıymet kodu ya da seri no', attributes: { autofocus: true, autocomplete: 'off', enterkeyhint: 'done' } })
@@ -49,7 +49,7 @@
           @!component('ui::components/button', { text: 'Bulundu işaretle', variant: 'primary', type: 'submit', icon: 'ti ti-barcode' })
         </form>
       @end
-      <form id="count-lines" method="POST" action="{{ links.lines }}" data-turbo="false">
+      <form id="count-lines" method="POST" action="{{ links.lines }}">
         {{ csrfField() }}
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')
@@ -90,7 +90,7 @@
         @end
       </form>
       @if(sheet.canTransfer)
-        <form method="POST" action="{{ links.transfer }}" data-turbo="false" style="margin-top: 12px">
+        <form method="POST" action="{{ links.transfer }}" style="margin-top: 12px">
           {{ csrfField() }}
           @!component('ui::components/button', { text: 'Beklenmeyenler için transfer aç', variant: 'primary', type: 'submit', icon: 'ti ti-arrows-exchange' })
         </form>

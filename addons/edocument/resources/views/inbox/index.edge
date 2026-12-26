@@ -7,7 +7,7 @@
     @!component('ui::components/alert', { variant: 'warning', message: 'Gelen belgeler alınırken hata oluştu: ' + syncError, layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="sync-form" method="POST" action="{{ links.sync }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  <form id="sync-form" method="POST" action="{{ links.sync }}" hidden>{{ csrfField() }}</form>
   @if(grid.shown)
     @component('ui::components/data_table', grid)
       @slot('header')

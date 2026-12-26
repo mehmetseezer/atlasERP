@@ -15,7 +15,7 @@
     meta: [{ icon: 'ti ti-package', text: product.code + ' · ' + product.name }]
   })
   @include('product::partials/_messages')
-  <form id="variant-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="variant-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ variant.version }}" />
     @component('ui::components/accordion', { title: 'Genel', open: true })

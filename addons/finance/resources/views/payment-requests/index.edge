@@ -14,7 +14,7 @@
     <div style="height: 12px"></div>
   @end
   @if(rows.length)
-    <form id="pay-form" method="POST" action="{{ links.pay }}" data-turbo="false">
+    <form id="pay-form" method="POST" action="{{ links.pay }}">
       {{ csrfField() }}
       @if(payable)
         @component('ui::components/accordion', { title: 'Ödeme', open: true })

@@ -7,7 +7,7 @@
   })
   @!component('ui::components/page_header', { title: 'Destek ayarları', breadcrumbs: [{ label: 'Destek' }, { label: 'Destek ayarları' }] })
   @include('helpdesk::partials/_messages')
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="settings-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Genel', open: true })

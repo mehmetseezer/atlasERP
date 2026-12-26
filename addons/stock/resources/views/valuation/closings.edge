@@ -8,7 +8,7 @@
   @!component('ui::components/page_header', { title: 'Maliyet kapanışı', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Maliyet kapanışı' }], meta: [{ text: rows.length + ' kapanış' }] })
   @include('stock::partials/_messages')
   @if(canClose)
-    <form id="close-form" method="POST" action="{{ links.action }}" data-turbo="false" class="ax-form-grid" style="margin-bottom: 12px">
+    <form id="close-form" method="POST" action="{{ links.action }}" class="ax-form-grid" style="margin-bottom: 12px">
       {{ csrfField() }}
       @component('ui::components/field_group', { title: 'Kapatılacak ay' })
         @!component('ui::components/input', { name: 'period', label: 'Ay (YYYY-AA)', value: period, error: err('period'), hint: 'Ay sonundaki stok değeri depo bazında kaydedilir. Aylar sırayla kapanır.' })

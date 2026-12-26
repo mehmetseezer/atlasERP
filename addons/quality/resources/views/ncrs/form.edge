@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('quality::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -75,7 +75,7 @@
     @if(actions.some((a) => a.id === 'disposition' && !a.disabled))
       <div x-data="{ ask_disposition: {{ asking && asking.id === 'disposition' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_disposition', title: 'Karar ver', mode: 'dialog' })
-          <form id="act-disposition" class="ax-form-group" method="POST" action="{{ links.act('disposition') }}" data-turbo="false">
+          <form id="act-disposition" class="ax-form-group" method="POST" action="{{ links.act('disposition') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/select', { id: 'ask-disposition-disposition', name: 'disposition', label: 'Karar', value: asked('disposition', 'disposition'), error: askError('disposition', 'disposition'), required: true, options: options.disposition })
@@ -91,7 +91,7 @@
     @if(actions.some((a) => a.id === 'close' && !a.disabled))
       <div x-data="{ ask_close: {{ asking && asking.id === 'close' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_close', title: 'Kapat', mode: 'dialog' })
-          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}" data-turbo="false">
+          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/input', { id: 'ask-close-cost', name: 'cost', label: 'Maliyet', value: asked('close', 'cost'), error: askError('close', 'cost'), hint: 'En az 0', inputmode: 'decimal' })

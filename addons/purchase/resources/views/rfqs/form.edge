@@ -12,7 +12,7 @@
   })
   @if(doc)
     @each(a in actions)
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
       </form>
@@ -33,7 +33,7 @@
     @!component('ui::components/alert', { variant: 'info', message: 'Seçim gerekçesi: ' + doc.awardReason, layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="rfq-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="rfq-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="lineCount" value="{{ rows.length }}" />
     @if(doc)
@@ -95,7 +95,7 @@
   @if(biddable)
     @each(b in bidForms)
       @component('ui::components/accordion', { title: 'Teklif · ' + b.supplierName + (b.received ? ' (girildi)' : ''), open: !b.received })
-        <form method="POST" action="{{ links.act('bid') }}" data-turbo="false">
+        <form method="POST" action="{{ links.act('bid') }}">
           {{ csrfField() }}
           <input type="hidden" name="supplierId" value="{{ b.supplierId }}" />
           <div class="ax-form-grid">
@@ -187,7 +187,7 @@
         </tr>
       @end
       @if(awardable)
-        <form method="POST" action="{{ links.act('award') }}" data-turbo="false" style="margin-top: 12px">
+        <form method="POST" action="{{ links.act('award') }}" style="margin-top: 12px">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <div class="ax-form-grid">

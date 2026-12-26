@@ -7,7 +7,7 @@
     meta: [{ text: 'Sayfa ' + page }, { text: 'Kayıtlar değiştirilemez ve silinemez' }]
   })
   @include('base::partials/_messages')
-  <form method="GET" action="{{ links.index }}" class="ax-filterbar" data-turbo="false">
+  <form method="GET" action="{{ links.index }}" class="ax-filterbar">
     @!component('ui::components/select', { name: 'actorId', label: 'Kullanıcı', value: filter.actorId || '', options: userOptions, size: 'sm' })
     @!component('ui::components/select', { name: 'module', label: 'Modül', value: filter.module || '', options: moduleOptions, size: 'sm' })
     @!component('ui::components/select', { name: 'outcome', label: 'Sonuç', value: filter.outcome || '', options: outcomeOptions, size: 'sm' })

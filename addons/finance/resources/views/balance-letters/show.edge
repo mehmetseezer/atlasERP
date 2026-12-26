@@ -16,7 +16,7 @@
   @end
   @!component('ui::components/kv_list', { items: [{ label: 'Bildirilen bakiye', value: letter.balance }, ...(letter.foreign ? [{ label: 'Döviz bakiyesi', value: letter.foreign }] : []), ...(letter.answerDate ? [{ label: 'Yanıt tarihi', value: letter.answerDate }] : []), ...(letter.answerBalance ? [{ label: 'Carinin bildirdiği bakiye', value: letter.answerBalance }] : []), ...(letter.answerNote ? [{ label: 'Not', value: letter.answerNote }] : [])] })
   @if(editable)
-    <form id="answer-form" method="POST" action="{{ links.answer }}" data-turbo="false" style="max-width: 480px; margin-top: 16px">
+    <form id="answer-form" method="POST" action="{{ links.answer }}" style="max-width: 480px; margin-top: 16px">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ letter.version }}" />
       @!component('ui::components/select', { name: 'status', label: 'Carinin yanıtı', value: values.status, options: statuses, required: true, error: failure ? failure.fields.status : undefined })

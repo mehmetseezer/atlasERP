@@ -16,7 +16,7 @@
     <div style="height: 12px"></div>
   @end
   @if(links.retry)
-    <form id="retry-form" method="POST" action="{{ links.retry }}" data-turbo="false" hidden>
+    <form id="retry-form" method="POST" action="{{ links.retry }}" hidden>
       {{ csrfField() }}
     </form>
   @end
@@ -58,7 +58,7 @@
       @end
       @if(links.zReport)
         @component('ui::components/accordion', { title: 'Z raporu', open: !record.zReportNo })
-          <form method="POST" action="{{ links.zReport }}" data-turbo="false">
+          <form method="POST" action="{{ links.zReport }}">
             {{ csrfField() }}
             <div class="ax-form-grid">
               @component('ui::components/field_group', { title: 'Yazar kasanın gün sonu raporu' })

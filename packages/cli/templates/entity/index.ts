@@ -1640,7 +1640,7 @@ export function listView(c: EntityContext): string {
     c.seeds?.length
       ? `
   @if(loadable)
-    <form id="defaults-form" method="POST" action="{{ links.defaults }}" data-turbo="false" hidden>
+    <form id="defaults-form" method="POST" action="{{ links.defaults }}" hidden>
       {{ csrfField() }}
     </form>
   @end`
@@ -1747,7 +1747,7 @@ function askDialogs(c: EntityContext): string {
     @if(actions.some((a) => a.id === ${q(t.id)} && !a.disabled))
       <div x-data="{ ${askModal(t.id)}: {{ asking && asking.id === ${q(t.id)} ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: ${q(askModal(t.id))}, title: ${q(t.label)}, mode: 'dialog' })
-          <form id="act-${t.id}" class="ax-form-group" method="POST" action="{{ links.act(${q(t.id)}) }}" data-turbo="false">
+          <form id="act-${t.id}" class="ax-form-group" method="POST" action="{{ links.act(${q(t.id)}) }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
 ${asksOf(c, t.id).map((f) => `            ${askControl(t.id, f)}`).join('\n')}
@@ -1866,7 +1866,7 @@ ${fields
       ? `
   @if(record)
     @each(a in ${hasAsks(c) ? 'actions.filter((x) => !x.ask)' : 'actions'})
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -1883,13 +1883,13 @@ ${fields
     secretFields(c).length
       ? `
   @if(revealable)
-    <form id="reveal-form" method="POST" action="{{ links.reveal }}" data-turbo="false" hidden>
+    <form id="reveal-form" method="POST" action="{{ links.reveal }}" hidden>
       {{ csrfField() }}
     </form>
   @end`
       : ''
   }
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -1918,7 +1918,7 @@ export function deleteView(c: EntityContext): string {
   })
   @!component('ui::components/page_header', { title: title + ' silinsin mi?', breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }, { label: title, url: links.show }, { label: 'Sil' }] })
   @!component('ui::components/alert', { variant: 'warning', message: 'Kayıt kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
-  <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
+  <form id="delete-form" method="POST" action="{{ links.destroy }}" style="margin-top: 16px">
     {{ csrfField() }}
     @!component('ui::components/kv_list', { items: [${summary.join(', ')}] })
   </form>
