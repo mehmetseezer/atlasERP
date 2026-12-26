@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { HttpContext } from '@adonisjs/core/http'
-import { FieldSpecError, MAX_DEPTH, PAGE_STYLES, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type SourceChoice } from '@atlas/cli'
+import { FieldSpecError, joinedSources, MAX_DEPTH, PAGE_STYLES, pageBlocks, pagePath, pageSources, PlanError, PROGRESS_COLORS, readPageInput, resolvePageInput, STAT_COLORS, type PageInput, type SourceChoice } from '@atlas/cli'
 import { AuthorizationError } from '@atlas/kernel'
 import { buildPage, CHART_LOOKS, defineQuery, type PageField, type PageRow } from '@atlas/sdk'
 import { atlasApplication } from './atlas_state.ts'
@@ -121,6 +121,7 @@ const paletteGroups = (): ReadonlyArray<{ readonly title: string; readonly items
     title: 'Kayıtlar',
     items: [
       data('data-table', 'Tablo', 'ti ti-table', 'data-table'),
+      data('summary', 'Özet tablo', 'ti ti-sum', 'summary'),
       data('records', 'Kayıt listesi', 'ti ti-list', 'records'),
       data('records-cards', 'Kayıt kartları', 'ti ti-id-badge-2', 'records', { look: 'cards' }),
       data('records-timeline', 'Zaman çizelgesi', 'ti ti-timeline', 'records', { look: 'timeline' }),
@@ -178,6 +179,7 @@ function resolveDrawn(l: ModuleLocation, payload: string) {
 /** Tasarım ekranının başlangıç durumu */
 export function designState(l: ModuleLocation, id: string | undefined) {
   const page = id === undefined ? null : readPage(l, id)
+  const sources = scan(l)
   const palette = Object.fromEntries(
     Object.entries(pageBlocks()).map(([type, x]) => [
       type,
@@ -196,6 +198,28 @@ export function designState(l: ModuleLocation, id: string | undefined) {
     styles: PAGE_STYLES,
     colors: STAT_COLORS,
     maxDepth: MAX_DEPTH,
+    sources: [...joinsOf(page, sources), ...sources].map(({ id: source, label, fields }) => ({ id: source, label, fields })),
+  }
+}
+
+/** Sayfanın birleşik kaynakları; tablosu artık okunamayan sorgu listede görünmez, kaydederken nedeni bildirilir. */
+function joinsOf(page: PageInput | null | undefined, sources: readonly SourceChoice[]) {
+  try {
+    return joinedSources(page?.joins ?? [], sources)
+  } catch (error) {
+    if (error instanceof PlanError || error instanceof FieldSpecError) return []
+    throw error
+  }
+}
+
+/** Sorgu tasarımcısının başlangıç durumu */
+export function queryState(l: ModuleLocation, id: string | undefined) {
+  const page = id === undefined ? null : readPage(l, id)
+  return {
+    module: l.module,
+    mode: page ? 'update' : 'create',
+    page,
+    looks: CHART_LOOKS,
     sources: scan(l).map(({ id: source, label, fields }) => ({ id: source, label, fields })),
   }
 }
@@ -237,5 +261,5 @@ export async function drawCanvas(ctx: HttpContext, l: ModuleLocation) {
     return samples(s)
   }
   const data = Object.fromEntries(await Promise.all(resolved.sources.map(async (s) => [s.id, await load(s)] as const)))
-  return ctx.view.render('pages/builder/canvas', { nodes: buildPage(resolved.page, data).nodes, sampled, css: resolved.css, scope: `${l.module}.${resolved.input.id}` })
+  return ctx.view.render('pages/builder/canvas', { nodes: buildPage(resolved.page, data).nodes, sampled, css: resolved.css, design: ctx.request.input('view') !== 'plain', scope: `${l.module}.${resolved.input.id}` })
 }

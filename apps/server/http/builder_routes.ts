@@ -7,7 +7,7 @@
  * kurar ve özet aynıysa yazar. Arada dosya değiştiyse yazmaz.
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import router from '@adonisjs/core/services/router'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -47,8 +47,8 @@ import { SecurityTokens } from '@atlas/core-security'
 import { isAtlasError } from '@atlas/kernel'
 import { REPO_ROOT } from '../start/kernel.ts'
 import { atlasApplication } from './atlas_state.ts'
-import { designState, drawCanvas, forgetSources, pagesOf } from './builder_pages.ts'
-import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, relationMap } from './builder_overview.ts'
+import { designState, drawCanvas, forgetSources, pagesOf, queryState } from './builder_pages.ts'
+import { entityList, flowList, guide, home, moduleCheck, pageList, programList, programWizard, queryList, relationMap } from './builder_overview.ts'
 import { contractNames, relationNames } from './builder_names.ts'
 import { changed, definitionsOf, HOME, locate, locations, manifestOf, places, type Location } from './builder_places.ts'
 import { BUILDER_PERMISSION } from './shell.ts'
@@ -256,6 +256,22 @@ function editor(ctx: HttpContext, kind: 'entity' | 'settings') {
   })
 }
 
+function queryDesigner(ctx: HttpContext) {
+  const id = String(ctx.params.module)
+  const l = locate(id)
+  if (!l) return notFound(ctx, 'Modül bulunamadı.')
+  const name = ctx.params.name as string | undefined
+  const design = name === undefined || ENTITY.test(name) ? queryState({ ...l, module: id }, name) : undefined
+  if (!design || (name !== undefined && !design.page?.joins?.length)) return notFound(ctx, 'Sorgunun tanım dosyası yok.')
+  const base = `${HOME}/modules/${id}`
+  return ctx.view.render('pages/builder/query', {
+    manifest: manifestOf(l, id),
+    icons: ICONS,
+    links: { back: `${HOME}/queries`, home: HOME, canvas: `${base}/canvas`, page: name ? `${base}/pages/${name}` : '' },
+    design,
+  })
+}
+
 function designer(ctx: HttpContext) {
   const id = String(ctx.params.module)
   const l = locate(id)
@@ -356,6 +372,14 @@ const assertPageIcons = (page: unknown): void => {
   })
 }
 
+/** Yeni modülün paketi `npm install` beklenmeden bağlanır; yoksa onun kaydını okuyan başka modül açılışta yüklenemez. */
+function linkPackage(id: string): void {
+  const l = locate(id)
+  const scope = l && join(l.root, 'node_modules/@atlas')
+  if (!scope || !existsSync(scope) || existsSync(join(scope, `addon-${id}`))) return
+  symlinkSync(join('../..', l.addons, id), join(scope, `addon-${id}`), 'junction')
+}
+
 const digestOf = (files: readonly PlannedFile[]) =>
   createHash('sha256').update(JSON.stringify(files)).digest('hex')
 
@@ -386,6 +410,7 @@ async function apply(ctx: HttpContext) {
         .status(409)
         .json({ error: { message: 'Dosyalar önizlemeden sonra değişti; yeniden önizleyin.' } })
     plan.apply({ allowConflicts: ctx.request.input('allowConflicts') === '1' })
+    linkPackage(module)
     changed.add(module)
     forgetSources()
     await atlasApplication()
@@ -433,6 +458,7 @@ export function registerBuilderRoutes(): void {
   router.get(`${HOME}/entities`, guarded(entityList)).as('dev.builder.entities')
   router.get(`${HOME}/flows`, guarded(flowList)).as('dev.builder.flows')
   router.get(`${HOME}/pages`, guarded(pageList)).as('dev.builder.pages')
+  router.get(`${HOME}/queries`, guarded(queryList)).as('dev.builder.queries')
   router.get(`${HOME}/map`, guarded(relationMap)).as('dev.builder.map')
   router.get(`${HOME}/check`, guarded(moduleCheck)).as('dev.builder.check')
   router.get(`${HOME}/guide`, guarded(guide)).as('dev.builder.guide')
@@ -449,6 +475,8 @@ export function registerBuilderRoutes(): void {
   router.get(`${HOME}/modules/:module/entities/:name`, guarded((ctx) => editor(ctx, 'entity'))).as('dev.builder.entity')
   router.get(`${HOME}/modules/:module/pages/new`, guarded(designer)).as('dev.builder.page.new')
   router.get(`${HOME}/modules/:module/pages/:name`, guarded(designer)).as('dev.builder.page')
+  router.get(`${HOME}/modules/:module/queries/new`, guarded(queryDesigner)).as('dev.builder.query.new')
+  router.get(`${HOME}/modules/:module/queries/:name`, guarded(queryDesigner)).as('dev.builder.query')
   router.post(`${HOME}/modules/:module/canvas`, guarded(canvas)).as('dev.builder.canvas')
   router.post(`${HOME}/modules/:module/database`, guarded(database)).as('dev.builder.database')
 }

@@ -1,0 +1,232 @@
+{{-- Modül Oluşturucu · sorgu tasarımcısı: tablolar, alanlar, koşullar ve sonuç. Kapsam: axQueryDesigner (packages/ui/js) --}}
+@let(update = design.mode === 'update')
+@let(title = update ? design.page.title : 'Yeni sorgu')
+@let(size = 'sm')
+@let(periods = [{ value: '', label: 'Ay' }, { value: 'day', label: 'Gün' }, { value: 'week', label: 'Hafta' }, { value: 'quarter', label: 'Çeyrek' }, { value: 'year', label: 'Yıl' }])
+@component('ui::components/layout')
+  <div x-data="axQueryDesigner()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
+    @!component('ui::components/action_pane', {
+      backUrl: links.back,
+      tabs: [{ label: title, active: true }],
+      groups: [
+        { caption: 'Sorgu', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'review()', ':disabled': 'busy || foreign || !main || Boolean(missing)', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] },
+        ...(update ? [{ caption: 'Düzen', items: [{ text: 'Sayfa olarak tasarla', icon: 'ti ti-layout-dashboard', href: links.page }] }] : [])
+      ]
+    })
+    <header class="ax-page-header">
+      <div class="ax-page-header__main">
+        <nav class="ax-breadcrumb" aria-label="Sayfa yolu">
+          <a href="{{ links.home }}">Modül Oluşturucu</a>
+          <i class="ti ti-chevron-right" aria-hidden="true"></i>
+          <a href="{{ links.back }}">Sorgular</a>
+          <i class="ti ti-chevron-right" aria-hidden="true"></i>
+          <span aria-current="page">{{ manifest.name }}</span>
+        </nav>
+        <h1 class="ax-page-header__title ax-designer__name">
+          <input x-ref="name" x-model="head.title" @input="titleChanged()" @keydown.enter.prevent="$el.blur()" aria-label="Sorgunun adı" :placeholder="suggestedTitle || 'Sorgunun adını yazın'" maxlength="80" autocomplete="off" spellcheck="false" data-testid="query-name" />
+          <i class="ti ti-pencil" aria-hidden="true" @click="$refs.name.select()"></i>
+        </h1>
+      </div>
+    </header>
+    @include('pages/builder/partials/_error')
+    <div x-show="foreign" x-cloak style="margin-bottom: 12px" data-testid="query-foreign">
+      @component('ui::components/alert', { variant: 'warning', layout: 'singleline' })
+        Bu sorgu sayfa tasarımında değiştirilmiş. Eklenen öğeler kaybolmasın diye burada kaydedilemez.
+        <a href="{{ links.page || links.back }}">Sayfa tasarımında aç</a>
+      @end
+    </div>
+    <form x-ref="drawing" method="POST" action="{{ links.canvas }}" data-turbo-frame="page-canvas" data-no-guard hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="view" value="plain" />
+      <input type="hidden" name="payload" />
+    </form>
+
+    @if(!design.sources.length)
+      @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Bu modülün okuyabileceği tablo yok', description: 'Önce modüle bir kayıt türü ekleyin.' })
+    @else
+      <div class="ax-query">
+        <div class="ax-query__steps">
+          <section class="ax-query__step" aria-label="Tablolar" data-testid="query-tables">
+            <h2 class="ax-builder__title">1. Hangi kayıtlar?</h2>
+            @component('ui::components/select', { size: size, id: 'q-main', label: 'Ana tablo', hint: 'Sonuçtaki her satır bu kayıttan başlar.', attributes: { ':value': 'main?.source || ""', 'x-on:change': 'start($event.target.value)' } })
+              <option value="">Seçin</option>
+              <template x-for="s in sources" :key="s.id"><option :value="s.id" x-text="s.label" :selected="s.id === main?.source"></option></template>
+            @end
+            <template x-for="(t, i) in tables" :key="t.key">
+              <div class="ax-builder__card" x-show="i > 0" data-testid="query-link">
+                <div class="ax-builder__row" style="justify-content: space-between">
+                  <b x-text="t.label"></b>
+                  @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(i)', 'aria-label': 'Tabloyu çıkar', 'title': 'Tabloyu çıkar' } })
+                </div>
+                <template x-if="i > 0">
+                  <div style="display: grid; gap: 8px">
+                    @component('ui::components/select', { size: size, label: 'Nasıl bağlanıyor?', attributes: { ':id': 't.key + "-link"', ':value': 'linkOf(t)', 'x-on:change': 'pickLink(t, $event.target.value)' } })
+                      <template x-for="x in suggestionsAt(i)" :key="x.from + '|' + x.to"><option :value="x.from + '|' + x.to" x-text="x.label" :selected="!t.custom && x.from === t.from && x.to === t.to"></option></template>
+                      <option value="custom" :selected="t.custom">Alanları kendim eşleştireceğim</option>
+                    @end
+                    <template x-if="t.custom">
+                      <div class="ax-query__fields">
+                        @component('ui::components/select', { size: size, label: 'Bu alan', attributes: { 'x-model': 't.from', ':id': 't.key + "-from"' } })
+                          <option value="">Seçin</option>
+                          <template x-for="f in keysBefore(i)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === t.from"></option></template>
+                        @end
+                        @component('ui::components/select', { size: size, label: 'Şuna eşit', attributes: { 'x-model': 't.to', ':id': 't.key + "-to"' } })
+                          <option value="">Seçin</option>
+                          <template x-for="f in keysOf(t.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === t.to"></option></template>
+                        @end
+                      </div>
+                    </template>
+                    <label class="ax-check"><input type="checkbox" x-model="t.required" /><span class="ax-check__text"><span>Karşılığı olmayan satırları gösterme</span></span></label>
+                    <p class="ax-muted" style="margin: 0" x-show="multiplies(t)">Bir kaydın birden çok karşılığı olabilir; o zaman satır yinelenir. Toplamlarda her kayıt bir kez sayılır.</p>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template x-if="main && tables.length < 7">
+              @component('ui::components/select', { size: size, id: 'q-add', label: 'Tablo bağla', attributes: { 'x-on:change': 'add($event.target.value); $event.target.value = ""' } })
+                <option value="">Tablo seçin</option>
+                <optgroup label="Önerilen">
+                  <template x-for="s in choices(true)" :key="s.id"><option :value="s.id" x-text="s.label"></option></template>
+                </optgroup>
+                <optgroup label="Alanı elle seçilecek">
+                  <template x-for="s in choices(false)" :key="s.id"><option :value="s.id" x-text="s.label"></option></template>
+                </optgroup>
+              @end
+            </template>
+          </section>
+
+          <template x-if="main">
+            <section class="ax-query__step" aria-label="Sonucun biçimi" data-testid="query-shape">
+              <h2 class="ax-builder__title">2. Nasıl görünsün?</h2>
+              @!component('ui::components/tabs', { model: 'view', active: 'list', variant: 'pill', tabs: [{ id: 'list', label: 'Liste' }, { id: 'report', label: 'Rapor' }, { id: 'chart', label: 'Grafik' }] })
+              <template x-if="view === 'list'">
+                <div style="display: grid; gap: 10px">
+                  @each(q in [{ list: 'columns' }])
+                    @include('pages/builder/partials/_query_fields')
+                  @end
+                  <details x-show="columns.length > 1">
+                    <summary>Kolon sırası</summary>
+                    <ol class="ax-query__order">
+                      <template x-for="(c, i) in columns" :key="c">
+                        <li>
+                          <span x-text="fieldOf(c)?.label"></span>
+                          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-up', attributes: { '@click': 'shift(i, -1)', ':disabled': 'i === 0', 'aria-label': 'Öne al', 'title': 'Öne al' } })
+                          @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-arrow-down', attributes: { '@click': 'shift(i, 1)', ':disabled': 'i === columns.length - 1', 'aria-label': 'Arkaya al', 'title': 'Arkaya al' } })
+                        </li>
+                      </template>
+                    </ol>
+                  </details>
+                  @component('ui::components/select', { size: size, id: 'q-sort', label: 'Sıralama', attributes: { 'x-model': 'sort' } })
+                    <option value="">Listenin sırası</option>
+                    <template x-for="f in fields" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === sort"></option></template>
+                  @end
+                  <label class="ax-check" x-show="sort"><input type="checkbox" x-model="descending" /><span class="ax-check__text"><span>Büyükten küçüğe</span></span></label>
+                </div>
+              </template>
+              <template x-if="view === 'report'">
+                <div style="display: grid; gap: 10px">
+                  <span class="ax-field__label">Grupla (en çok üç alan, seçim sırasıyla)</span>
+                  @each(q in [{ list: 'groups', max: 3 }])
+                    @include('pages/builder/partials/_query_fields')
+                  @end
+                  @each(q in [{ list: 'values', fields: "fieldsOf(['number'])" }])
+                    @include('pages/builder/partials/_values')
+                  @end
+                  <label class="ax-check"><input type="checkbox" x-model="ranked" /><span class="ax-check__text"><span>İlk hesabı en büyük olan üstte</span></span></label>
+                </div>
+              </template>
+              <template x-if="view === 'chart'">
+                <div style="display: grid; gap: 10px">
+                  @component('ui::components/select', { size: size, id: 'q-look', label: 'Grafik türü', attributes: { 'x-model': 'chart.look', 'x-on:change': 'lookChanged()' } })
+                    <option value="">Kendiliğinden</option>
+                    <template x-for="x in chartLooks" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === chart.look"></option></template>
+                  @end
+                  @component('ui::components/select', { size: size, id: 'q-group', label: 'Neye göre', attributes: { 'x-model': 'chart.group' } })
+                    <template x-for="f in fieldsOf(needs('date') ? ['date'] : undefined)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === chart.group"></option></template>
+                  @end
+                  @component('ui::components/select', { size: size, id: 'q-measure', label: 'Değer', attributes: { 'x-model': 'chart.measure' } })
+                    <option value="">Kayıt sayısı</option>
+                    <template x-for="f in fieldsOf(['number'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === chart.measure"></option></template>
+                  @end
+                  <div x-show="chart.measure">
+                    @!component('ui::components/select', { size: size, id: 'q-calc', label: 'Hesap', options: [{ value: '', label: 'Toplam' }, { value: 'avg', label: 'Ortalama' }, { value: 'min', label: 'En düşük' }, { value: 'max', label: 'En yüksek' }], attributes: { 'x-model': 'chart.calc' } })
+                  </div>
+                  <div x-show="!needs('single')">
+                    @component('ui::components/select', { size: size, id: 'q-split', label: 'Kırılım', hint: 'Her değeri ayrı bir seri olur.', attributes: { 'x-model': 'chart.split' } })
+                      <option value="">Yok</option>
+                      <template x-for="f in fields.filter((x) => x.name !== chart.group)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === chart.split"></option></template>
+                    @end
+                  </div>
+                </div>
+              </template>
+              <div x-show="(view === 'report' && groups.some((g) => fieldOf(g)?.kind === 'date')) || (view === 'chart' && fieldOf(chart.group)?.kind === 'date')">
+                @!component('ui::components/select', { size: size, id: 'q-period', label: 'Dönem', options: periods, attributes: { 'x-model': 'period' } })
+              </div>
+              @!component('ui::components/input', { size: size, id: 'q-limit', type: 'number', min: 1, max: 100, label: 'En çok satır ya da grup', attributes: { 'x-model': 'limit' } })
+            </section>
+          </template>
+
+          <template x-if="main">
+            <section class="ax-query__step" aria-label="Koşullar" data-testid="query-conditions">
+              <h2 class="ax-builder__title">3. Hangileri gelsin?</h2>
+              <template x-for="(c, i) in where" :key="c.key">
+                <div class="ax-builder__card">
+                  <div class="ax-query__fields">
+                    @component('ui::components/select', { size: size, attributes: { 'x-model': 'c.field', 'aria-label': 'Koşul alanı', ':id': 'c.key + "-field"', 'x-on:change': 'conditionChanged(c)' } })
+                      <template x-for="f in fields" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === c.field"></option></template>
+                    @end
+                    @component('ui::components/select', { size: size, attributes: { 'x-model': 'c.is', 'aria-label': 'Koşul', ':id': 'c.key + "-is"' } })
+                      <template x-for="x in conditionsOf(c.field)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === c.is"></option></template>
+                    @end
+                  </div>
+                  <template x-if="['in', 'not-in'].includes(c.is) && valuesOf(c.field).length">
+                    <div class="ax-builder__froms">
+                      <template x-for="v in valuesOf(c.field)" :key="v.value">
+                        <label class="ax-check"><input type="checkbox" :value="v.value" x-model="c.values" /><span class="ax-check__text"><span x-text="v.label"></span></span></label>
+                      </template>
+                    </div>
+                  </template>
+                  <template x-if="needsValue(c.is) && !valuesOf(c.field).length">
+                    <div>
+                      @!component('ui::components/input', { size: size, attributes: { ':value': 'c.values[0] || ""', 'x-on:input': 'c.values = [$event.target.value]', ':placeholder': 'c.is === "within" ? "Gün sayısı" : "Değer"', 'aria-label': 'Koşulun değeri', ':id': 'c.key + "-value"' } })
+                    </div>
+                  </template>
+                  <div>
+                    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', text: 'Koşulu sil', attributes: { '@click': 'where.splice(i, 1)' } })
+                  </div>
+                </div>
+              </template>
+              <div>
+                @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Koşul ekle', attributes: { '@click': 'addCondition()' } })
+              </div>
+              <details :open="asks.length > 0">
+                <summary>Sayfayı açan kişinin seçebileceği süzgeçler</summary>
+                @each(q in [{ list: 'asks' }])
+                  @include('pages/builder/partials/_query_fields')
+                @end
+              </details>
+              <details>
+                <summary>Adres ve menü simgesi</summary>
+                <div style="display: grid; gap: 10px; padding-top: 8px">
+                  @!component('ui::components/input', { size: size, id: 'q-id', label: 'Kod', readonly: update, hint: update ? '' : 'Adres ve izin adı; sonradan değişmez.', attributes: { 'x-model': 'head.id', 'x-on:input': 'autoId = false' } })
+                  @!component('ui::components/input', { size: size, id: 'q-icon', label: 'Menü simgesi', placeholder: 'ti ti-layout-dashboard', attributes: { 'x-model': 'head.icon', 'list': 'builder-icons' } })
+                </div>
+              </details>
+            </section>
+          </template>
+        </div>
+
+        <div class="ax-query__result" x-ref="result" data-testid="query-result">
+          <p class="ax-muted" style="margin: 0 0 8px" x-show="missing" x-text="missing" x-cloak role="status"></p>
+          <div x-show="!main">
+            @!component('ui::components/empty_state', { icon: 'ti ti-table', title: 'Ana tabloyu seçin', description: 'Sonuç, siz seçim yaptıkça burada kendi kayıtlarınızla görünür.' })
+          </div>
+          <div x-show="main">
+            <turbo-frame id="page-canvas"></turbo-frame>
+          </div>
+        </div>
+      </div>
+    @end
+    @include('pages/builder/partials/_preview')
+  </div>
+@end

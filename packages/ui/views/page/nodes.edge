@@ -57,6 +57,8 @@
           @end
         @elseif(node.denied)
           @!component('ui::components/alert', { variant: 'warning', message: node.title + ': bu kaynağı görme izniniz yok; blok sayfada gizlenir.', layout: 'singleline' })
+        @elseif(node.problem)
+          @!component('ui::components/alert', { variant: 'warning', message: node.title + ': ' + node.problem, layout: 'singleline' })
         @elseif(design)
           <div inert>
             @!component(node.partial, node.props)

@@ -9,6 +9,13 @@
     <style>{{{ css }}}</style>
   @end
   <div data-page="{{ scope }}">
-    @!component('ui::page/nodes', { nodes: nodes, path: '', design: true })
+    @if(design)
+      @!component('ui::page/nodes', { nodes: nodes, path: '', design: true })
+    @else
+      {{-- Sorgu tasarımcısının sonucu: seçilmez, bağlantıları çalışmaz --}}
+      <div inert>
+        @!component('ui::page/nodes', { nodes: nodes, path: '' })
+      </div>
+    @end
   </div>
 </turbo-frame>

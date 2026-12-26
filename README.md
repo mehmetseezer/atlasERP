@@ -269,8 +269,11 @@ Düzenleyicide "Önizleme" formu ve listeyi örnek değerlerle, dosya yazmadan g
 Excel başlığından alan çıkarır ve türünü adından tahmin eder. Alanlar tutamacından sürüklenerek sıralanır. Modül sayfasındaki
 "Tasarımı kopyala" yeni kayıt türünü var olan tasarımdan başlatır.
 
-Menüdeki sayfalar: Başlangıç, Hazır programlar, Modüller, Kayıt türleri, Süreçler, Sayfalar, İlişki haritası, Denetim ve Rehber.
+Menüdeki sayfalar: Başlangıç, Hazır programlar, Modüller, Kayıt türleri, Süreçler, Sayfalar, Sorgular, İlişki haritası, Denetim ve Rehber.
 Kayıt türü düzenleyicisinde az kullanılan bölümler kapalı gelir. "Tanım metni" tanım dosyasının tamamını gösterir; oradan da düzenlenir.
+
+**Sorgu.** "Sorgular" birden çok tabloyu birleştirip liste, rapor (gruplar ve toplamlar) ya da grafik çıkarır; sonuç menüde bir sayfadır.
+Bağlantıyı ekran önerir. Yalnızca okur, tablolardan birini görme izni olmayan kullanıcı sonucu göremez (ADR-0060).
 
 **Program.** "Hazır programlar" altı örnekten (servis, randevu, ödünç, kurs, kira, iç talep) ya da boş başlayarak bir modülü ve bağlı
 kayıt türlerini tek önizlemeyle üretir (ADR-0059). Tablolar düz yazıyla da anlatılır: her satır bir alandır, başka tablonun adını

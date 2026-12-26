@@ -1,0 +1,21 @@
+{{-- Özet tablonun hesapları. q: { list, fields } Alpine ifadeleri --}}
+<div style="display: grid; gap: 6px" data-testid="summary-values">
+  <span class="ax-field__label">Hesaplar</span>
+  <template x-for="(v, i) in {{ q.list }}" :key="v.key">
+    <div class="ax-builder__row">
+      <div style="flex: 1; min-width: 130px">
+        @component('ui::components/select', { size: 'sm', attributes: { 'x-model': 'v.field', 'aria-label': 'Hesaplanan alan', ':id': 'v.key + "-field"' } })
+          <option value="">Kayıt sayısı</option>
+          <template x-for="f in {{ q.fields }}" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === v.field"></option></template>
+        @end
+      </div>
+      <div style="width: 120px" x-show="v.field">
+        @!component('ui::components/select', { size: 'sm', options: [{ value: '', label: 'Toplam' }, { value: 'avg', label: 'Ortalama' }, { value: 'min', label: 'En düşük' }, { value: 'max', label: 'En yüksek' }], attributes: { 'x-model': 'v.calc', 'aria-label': 'Hesap', ':id': 'v.key + "-calc"' } })
+      </div>
+      @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': q.list + '.splice(i, 1)', ':disabled': q.list + '.length < 2', 'aria-label': 'Hesabı sil', 'title': 'Hesabı sil' } })
+    </div>
+  </template>
+  <div>
+    @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Hesap ekle', attributes: { '@click': q.list + '.push({ key: "v" + Date.now(), field: "", calc: "" })', ':disabled': q.list + '.length > 7' } })
+  </div>
+</div>

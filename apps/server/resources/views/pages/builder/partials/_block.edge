@@ -170,6 +170,23 @@
         </fieldset>
       </div>
     </template>
+    <template x-if="node.type === 'summary'">
+      <div style="display: grid; gap: 10px">
+        <fieldset style="margin: 0; padding: 0; border: 0">
+          <legend class="ax-field__label">Grupla (en çok üç alan, seçim sırasıyla)</legend>
+          <template x-for="f in fieldsOf(node.source)" :key="f.name">
+            <label class="ax-check"><input type="checkbox" :checked="node.groups.includes(f.name)" :disabled="node.groups.length > 2 && !node.groups.includes(f.name)" @change="toggleGroup(f.name, $event.target.checked)" /><span class="ax-check__text"><span x-text="f.label"></span></span></label>
+          </template>
+        </fieldset>
+        <template x-if="node.groups.some((name) => fieldOf(name)?.kind === 'date')">
+          @!component('ui::components/select', { size: size, id: 'b-period', label: 'Dönem', options: [{ value: '', label: 'Ay' }, { value: 'day', label: 'Gün' }, { value: 'week', label: 'Hafta' }, { value: 'quarter', label: 'Çeyrek' }, { value: 'year', label: 'Yıl' }], attributes: { 'x-model': 'node.period' } })
+        </template>
+        @each(q in [{ list: 'node.values', fields: "fieldsOf(node.source, ['number'])" }])
+          @include('pages/builder/partials/_values')
+        @end
+        <label class="ax-check"><input type="checkbox" x-model="node.ranked" /><span class="ax-check__text"><span>İlk hesabı en büyük olan üstte</span></span></label>
+      </div>
+    </template>
     <template x-if="node.sort !== undefined">
       <div style="display: grid; gap: 10px">
         @component('ui::components/select', { size: size, id: 'b-sort', label: 'Sıralama', attributes: { 'x-model': 'node.sort' } })

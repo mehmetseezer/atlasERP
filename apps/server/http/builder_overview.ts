@@ -8,6 +8,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { CHECK_TITLES, describeModule, PROGRAM_TEMPLATES, validateModule, type EntitySummary } from '@atlas/cli'
 import { atlasApplication } from './atlas_state.ts'
 import { targetNames } from './builder_names.ts'
+import { pagesOf } from './builder_pages.ts'
 import { changed, HOME, manifestOf, places } from './builder_places.ts'
 
 const summaries = () => places().map(({ id, at }) => ({ ...describeModule(join(at.root, at.addons), id), at, name: manifestOf(at, id).name }))
@@ -112,6 +113,24 @@ export function pageList(ctx: HttpContext) {
     pages: all.flatMap((m) => m.pages.map((p) => ({ title: p.title, module: m.name, href: `${HOME}/modules/${m.id}/pages/${p.id}`, live: isLive(m.id) ? `/${m.id}/pages/${p.id}` : '' }))),
     modules: all.map((m) => ({ value: `${HOME}/modules/${m.id}/pages/new`, label: m.name })),
     links: { home: HOME },
+  })
+}
+
+export function queryList(ctx: HttpContext) {
+  const all = places().map(({ id, at }) => ({ id, name: manifestOf(at, id).name, pages: pagesOf({ ...at, module: id }).filter((p) => p.joins?.length) }))
+  return ctx.view.render('pages/builder/queries', {
+    queries: all.flatMap((m) => {
+      const target = targetNames(m.id)
+      return m.pages.map((p) => ({
+        title: p.title,
+        module: m.name,
+        tables: (p.joins ?? []).flatMap((j) => [j.from, ...j.links.map((l) => l.source)]).map(target),
+        href: `${HOME}/modules/${m.id}/queries/${p.id}`,
+        live: isLive(m.id) ? `/${m.id}/pages/${p.id}` : '',
+      }))
+    }),
+    modules: all.map((m) => ({ value: `${HOME}/modules/${m.id}/queries/new`, label: m.name })),
+    links: { home: HOME, create: `${HOME}/new` },
   })
 }
 
