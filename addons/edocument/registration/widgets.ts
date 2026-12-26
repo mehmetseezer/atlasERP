@@ -1,5 +1,5 @@
 import { widgetAlarm, widgetDate, type WidgetContext, type WidgetRegistry } from '@atlas/sdk'
-import { ListEDocuments } from '../contracts/index.ts'
+import { GetInboxSummary, ListEDocuments } from '../contracts/index.ts'
 
 const PROBLEM: Readonly<Record<string, string>> = { error: 'Hatalı', failed: 'Gönderilemedi', rejected: 'Reddedildi' }
 const problems = async (ctx: WidgetContext) => (await ctx.queries.ask(ListEDocuments, {})).filter((d) => d.status in PROBLEM)
@@ -11,7 +11,7 @@ export function registerWidgets(widgets: WidgetRegistry): void {
     id: 'problems',
     kind: 'stat',
     title: 'Sorunlu e-Belge',
-    description: 'Hatalı, gönderilemeyen ya da reddedilen e-Fatura ve e-Arşiv belgeleri.',
+    description: 'Hatalı, gönderilemeyen ya da reddedilen giden e-Belgeler.',
     icon: 'ti ti-alert-triangle',
     permission,
     suggest: 25,
@@ -32,5 +32,18 @@ export function registerWidgets(widgets: WidgetRegistry): void {
       empty: 'Sorunlu belge yok.',
       href: ctx.url('workspace.index'),
     }),
+  })
+  widgets.define({
+    id: 'inbox',
+    kind: 'stat',
+    title: 'İşlem bekleyen gelen e-Belge',
+    description: 'Alış faturasına ya da mal kabule dönüştürülmemiş gelen e-Fatura ve e-İrsaliyeler.',
+    icon: 'ti ti-inbox',
+    permission: 'edocument.inbox.read',
+    async load(ctx) {
+      const s = await ctx.queries.ask(GetInboxSummary, {})
+      const count = s.todo.efatura + s.todo.eirsaliye
+      return { value: String(count), tone: widgetAlarm(s.urgent + s.failed, 'warning'), href: `${ctx.url(count && !s.todo.efatura ? 'inbox-eirsaliye.index' : 'inbox-efatura.index')}?view=todo` }
+    },
   })
 }

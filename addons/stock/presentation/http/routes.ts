@@ -83,6 +83,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ]),
     ['GET', '/transfers/:id', 'transfers.show', T('read'), transfers.show],
     ['POST', '/transfers/:id', 'transfers.update', T('update'), transfers.update],
+    ['POST', '/transfers/:id/transport', 'transfers.transport', T('update'), transfers.transport],
     ['GET', '/transfers/:id/print', 'transfers.print', T('read'), transfers.print],
     ['POST', '/transfers/:id/lines', 'transfers.lines.store', T('update'), transfers.addLine],
     ['POST', '/transfers/:id/lines/:lineId/remove', 'transfers.lines.remove', T('update'), transfers.removeLine],

@@ -1,4 +1,4 @@
--- stock · Adımlı sevk ve kabul, koliler, dönem kilidi (elle yazıldı, ADR-0041).
+-- stock · Adımlı sevk ve kabul, koliler, dönem kilidi (elle yazıldı, ADR-0042).
 -- Emir açıldığındaki adım sayısı: depo ayarı sonradan değişse de süren emrin akışı değişmez.
 ALTER TABLE stock_transfers ADD COLUMN steps INTEGER NOT NULL DEFAULT 1;
 -- Sevkte '' | picked | packed; kabulden doğan iç transferde inspect | putaway

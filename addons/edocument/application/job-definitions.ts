@@ -12,3 +12,7 @@ export const TestConnectionJob = defineJob<{ providerCode: string; environment: 
   'edocument.test-connection'
 )
 export const PollDocumentsJob = defineJob<void>('edocument.poll-documents')
+/** Gelen kutusunu entegratörden alır */
+export const SyncInboxJob = defineJob<void>('edocument.sync-inbox')
+/** Kabul ya da ret yanıtını entegratöre iletir */
+export const RespondInboxJob = defineJob<{ inboxId: string }>('edocument.respond-inbox')

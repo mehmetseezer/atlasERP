@@ -23,7 +23,7 @@
             @if(found.pending)
               <p class="ax-muted" style="margin: 0"><a href="{{ links.index }}?id={{ found.id }}">Sonucu yenile</a></p>
             @else
-              @!component('ui::components/kv_list', { items: [{ label: 'Başlangıç', value: found.since || '—' }, { label: 'Posta kutusu', value: found.aliases || '—' }, { label: 'Son sorgu', value: found.checkedAt }] })
+              @!component('ui::components/kv_list', { items: [{ label: 'Başlangıç', value: found.since || '—' }, { label: 'Posta kutusu', value: found.aliases || '—' }, { label: 'e-İrsaliye', value: found.despatch }, { label: 'Son sorgu', value: found.checkedAt }] })
             @end
             @!component('ui::components/select', { name: 'profile', label: 'Fatura senaryosu', value: found.profile, options: profiles, placeholder: 'Şirket varsayılanı', disabled: !canManage, hint: 'Bu alıcıya kesilen e-Faturalarda kullanılır.' })
             @if(canManage)

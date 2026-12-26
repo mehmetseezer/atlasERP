@@ -1,5 +1,5 @@
 /**
- * Adımlı akışın ara lokasyonları ve maldan seçim (ADR-0041). Sevk alanı, kabul alanı ve kontrol alanı deponun iç
+ * Adımlı akışın ara lokasyonları ve maldan seçim (ADR-0042). Sevk alanı, kabul alanı ve kontrol alanı deponun iç
  * lokasyonlarıdır: mal şirketin stokundadır, hareketi değerleme üretmez.
  */
 import { ConflictError } from '@atlas/kernel'

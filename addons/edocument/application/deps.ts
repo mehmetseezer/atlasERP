@@ -2,6 +2,7 @@
 import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type InputIssue } from '@atlas/sdk'
 import type { Invoices, Receivers, References } from './ports/sources.ts'
+import type { Bills, Catalog, InboxPartners, InboxReferences, StockDocuments } from './ports/targets.ts'
 import type { ValidateXml } from './ports/validator.ts'
 import type { EDocumentTables } from './tables.ts'
 
@@ -11,6 +12,11 @@ export interface EDocumentDeps {
   readonly receivers: Receivers
   readonly refs: References
   readonly validateXml: ValidateXml
+  readonly inboxPartners: InboxPartners
+  readonly inboxRefs: InboxReferences
+  readonly bills: Bills
+  readonly stock: StockDocuments
+  readonly catalog: Catalog
 }
 
 export type Ctx = Omit<HandlerContext, 'publish'>
@@ -24,6 +30,9 @@ export const SERIES_RESOURCE = 'edocument.series'
 export const SETTINGS_RESOURCE = 'edocument.settings'
 export const PROVIDER_RESOURCE = 'edocument.provider'
 export const TAXPAYER_RESOURCE = 'edocument.taxpayer'
+export const INBOX_RESOURCE = 'edocument.inbox'
+export const INVOICE_RESPONSE_DAYS_PARAMETER = 'edocument.invoice-response-days'
+export const DESPATCH_RESPONSE_DAYS_PARAMETER = 'edocument.despatch-response-days'
 export const CANCEL_DAYS_PARAMETER = 'edocument.earsiv-cancel-days'
 
 /** Yalnızca sistem: olay tüketicileri ve arka plan işleri */

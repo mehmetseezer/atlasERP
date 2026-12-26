@@ -69,17 +69,22 @@
       </div>
     @end
     @if(!incoming)
-      @component('ui::components/accordion', { title: 'Taşıma (e-İrsaliye)', open: false })
+      @component('ui::components/accordion', { title: 'Taşıma (e-İrsaliye)', open: !!(err('carrier') || err('carrierTaxId') || err('driverNationalId')) })
         <div class="ax-form-grid">
           @component('ui::components/field_group', { title: 'Taşıyıcı' })
-            @!component('ui::components/input', { name: 'carrier', label: 'Taşıyıcı', value: h.carrier, readonly: !editable, error: err('carrier') })
-            @!component('ui::components/input', { name: 'carrierTaxId', label: 'Taşıyıcı VKN/TCKN', value: h.carrierTaxId, readonly: !editable, error: err('carrierTaxId'), attributes: { inputmode: 'numeric' } })
+            @!component('ui::components/input', { name: 'carrier', label: 'Taşıyıcı', value: h.carrier, readonly: !editable && !transportOnly, error: err('carrier') })
+            @!component('ui::components/input', { name: 'carrierTaxId', label: 'Taşıyıcı VKN/TCKN', value: h.carrierTaxId, readonly: !editable && !transportOnly, error: err('carrierTaxId'), attributes: { inputmode: 'numeric' } })
           @end
           @component('ui::components/field_group', { title: 'Araç ve sürücü' })
-            @!component('ui::components/input', { name: 'vehiclePlate', label: 'Araç plakası', value: h.vehiclePlate, readonly: !editable, error: err('vehiclePlate') })
-            @!component('ui::components/input', { name: 'trailerPlate', label: 'Dorse plakası', value: h.trailerPlate, readonly: !editable, error: err('trailerPlate') })
-            @!component('ui::components/input', { name: 'driverName', label: 'Sürücü adı', value: h.driverName, readonly: !editable, error: err('driverName') })
-            @!component('ui::components/input', { name: 'driverNationalId', label: 'Sürücü TCKN', value: h.driverNationalId, readonly: !editable, error: err('driverNationalId'), attributes: { inputmode: 'numeric', maxlength: 11 } })
+            @!component('ui::components/input', { name: 'vehiclePlate', label: 'Araç plakası', value: h.vehiclePlate, readonly: !editable && !transportOnly, error: err('vehiclePlate') })
+            @!component('ui::components/input', { name: 'trailerPlate', label: 'Dorse plakası', value: h.trailerPlate, readonly: !editable && !transportOnly, error: err('trailerPlate') })
+            @!component('ui::components/input', { name: 'driverName', label: 'Sürücü adı', value: h.driverName, readonly: !editable && !transportOnly, error: err('driverName') })
+            @!component('ui::components/input', { name: 'driverNationalId', label: 'Sürücü TCKN', value: h.driverNationalId, readonly: !editable && !transportOnly, error: err('driverNationalId'), attributes: { inputmode: 'numeric', maxlength: 11 } })
+            @if(transportOnly)
+              <div>
+                @!component('ui::components/button', { text: 'Taşıma bilgisini kaydet', icon: 'ti ti-truck-delivery', type: 'submit' })
+              </div>
+            @end
           @end
         </div>
       @end

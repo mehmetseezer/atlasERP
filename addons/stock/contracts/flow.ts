@@ -1,4 +1,4 @@
-/** Adımlı sevk ve kabul (Modül Kitapçığı stock, "iki/üç adımlı akış"; ADR-0041): toplama, paketleme, yerleştirme. */
+/** Adımlı sevk ve kabul (Modül Kitapçığı stock, "iki/üç adımlı akış"; ADR-0042): toplama, paketleme, yerleştirme. */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 import type { TransferDto, ValidateLineInput } from './transfer.ts'
 

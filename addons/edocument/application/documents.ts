@@ -26,6 +26,7 @@ import {
   DocumentSentV1,
   GetDocumentStatusBySource,
   GetEDocument,
+  GetEDocumentContent,
   GetEDocumentXml,
   GetInvoicePlan,
   ListEDocuments,
@@ -34,6 +35,7 @@ import {
   SendDocument,
   PageEDocuments,
   type DocumentActionDto,
+  type DocumentContentDto,
   type DocumentSourceDto,
   type EDocumentDetailDto,
   type EDocumentDto,
@@ -47,6 +49,8 @@ import {
 } from '../contracts/index.ts'
 import {
   ANONYMOUS_TCKN,
+  ANSWERED_PROFILES,
+  FOREIGN_VKN,
   MAX_ATTEMPTS,
   RESENDABLE,
   UNSENT,
@@ -57,7 +61,9 @@ import {
   retryDelayMs,
   type Status,
 } from '../domain/document.ts'
+import { buildDespatchXml } from '../domain/despatch.ts'
 import { buildInvoiceXml } from '../domain/ubl.ts'
+import { readUbl } from '../domain/ubl-reader.ts'
 import {
   CANCEL_DAYS_PARAMETER,
   DOCUMENT_RESOURCE,
@@ -70,6 +76,7 @@ import {
   type EDocumentDeps,
   type Ref,
 } from './deps.ts'
+import { despatchContent, despatchRoute } from './despatch.ts'
 import { CancelDocumentJob, SendDocumentJob } from './job-definitions.ts'
 import { documentContent, planInvoice, type DocumentSource } from './plan.ts'
 import type { DocumentRow } from './rows.ts'
@@ -84,6 +91,7 @@ export const INVOICE_SOURCE = { source_module: 'finance', source_type: 'invoice'
 /** Yanıt alınamayan gönderim bu süreden sonra yeniden kuyruğa girer. */
 const STUCK_MS = 15 * 60_000
 const POLL_LIMIT = 200
+const ANSWER_WINDOW_MS = 30 * 86_400_000
 
 // --- Modül içi komutlar -------------------------------------------------------------------------
 
@@ -104,6 +112,8 @@ export interface SendRequest {
   readonly via: ProviderKey
   readonly document: OutgoingDocument
   readonly issueDate: string
+  /** Belgede yazan alıcı; e-İrsaliyede iletilen adresten farklı olabilir */
+  readonly partyVkn: string
   /** Mükellef bilgisi eskidi: göndermeden önce yeniden sorulur (iş kuralı 1) */
   readonly recheckTaxpayer: boolean
 }
@@ -150,7 +160,8 @@ type NewDocument = Pick<
   | 'currency_code'
   | 'total'
   | 'delivery_method'
->
+> &
+  Partial<Pick<Doc, 'source_no' | 'created_by'>>
 /** Faturadan ve perakende satıştan açılan belgelerin ortak yaşam döngüsü */
 export interface DocumentLifecycle {
   bySource(source: DocumentSourceDto): Promise<Doc | undefined>
@@ -179,6 +190,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       invoiceType: d.invoice_type,
       source: { module: d.source_module, type: d.source_type, id: d.source_id },
       sourceKind: d.source_kind,
+      sourceNo: d.source_no,
       documentNo: d.document_no,
       uuid: d.uuid,
       partnerId: d.partner_id,
@@ -217,11 +229,31 @@ export function documentHandlers(deps: EDocumentDeps) {
   }
   const ofInvoice = (invoiceId: string) => documents.findOne({ ...INVOICE_SOURCE, source_id: invoiceId })
 
-  /** Belgenin kaynağı ve hâlâ geçerli olup olmadığı */
-  async function sourceOf(d: Doc): Promise<(DocumentSource & { valid: boolean }) | undefined> {
+  /** Faturanın kaynağı ve hâlâ geçerli olup olmadığı */
+  async function invoiceSource(d: Doc): Promise<(DocumentSource & { valid: boolean }) | undefined> {
     if (d.source_module !== INVOICE_SOURCE.source_module) return retailSource(deps, d)
     const invoice = await deps.invoices.get(d.source_id, d.source_kind)
     return invoice && { invoice, valid: invoice.status === 'posted' }
+  }
+  /** Kaynağın güncel verisinden XML ve alıcı; `issues` doluysa belge gönderilemez */
+  async function render(d: Doc): Promise<{ xml: () => string; customer: { name: string; taxId: string }; issues: string[] }> {
+    if (d.kind === 'eirsaliye') {
+      const transfer = await deps.stock.despatch(d.source_id)
+      if (!transfer) throw new NotFoundError('Kaynak sevk bulunamadı.')
+      const { data, issues } = await despatchContent(deps, d, transfer)
+      return { xml: () => buildDespatchXml(data), customer: data.customer, issues }
+    }
+    const source = await invoiceSource(d)
+    if (!source) throw new NotFoundError('Kaynak fatura bulunamadı.')
+    const { data, issues } = await documentContent(deps, d, source)
+    // Faturada irsaliye, varsa e-İrsaliye numarasıyla gösterilir; satış modülü transfer numarasını bilir.
+    const dispatches = await Promise.all(
+      data.dispatches.map(async (x) => {
+        const e = await documents.findOne({ source_module: 'stock', source_no: x.no })
+        return e && e.status !== 'cancelled' ? { no: e.document_no, date: e.issue_date } : x
+      })
+    )
+    return { xml: () => buildInvoiceXml({ ...data, dispatches }), customer: data.customer, issues }
   }
 
   const writeLog = (ctx: HandlerContext, d: Doc, status: Status, message: string, code = '') =>
@@ -270,17 +302,15 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   /** XML'i güncel verilerle üretir. Veri eksikse belge `error` olur ve false döner. */
   async function build(ctx: HandlerContext, d: Doc): Promise<boolean> {
-    const source = await sourceOf(d)
-    if (!source) throw new NotFoundError('Kaynak fatura bulunamadı.')
-    const { data, issues } = await documentContent(deps, d, source)
+    const { xml, customer, issues } = await render(d)
     if (issues.length) {
       await fail(ctx, d, 'error', issues.join(' '))
       return false
     }
-    const row = { xml: buildInvoiceXml(data), updated_at: ctx.now().toISOString() }
+    const row = { xml: xml(), updated_at: ctx.now().toISOString() }
     if (!(await contents.update({ id: d.id }, row)))
       await contents.insert({ id: d.id, company_id: d.company_id, ...row })
-    await documents.update({ id: d.id }, { receiver_name: data.customer.name, receiver_vkn: data.customer.taxId })
+    await documents.update({ id: d.id }, { receiver_name: customer.name, receiver_vkn: customer.taxId })
     return true
   }
   /**
@@ -299,6 +329,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       id: ctx.newId(),
       company_id: ctx.companyId!,
       ...given,
+      source_no: given.source_no ?? '',
       document_no: await nextNumber(deps, ctx, given.kind, Number(given.issue_date.slice(0, 4))),
       uuid: randomUUID(),
       issue_time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', timeStyle: 'medium' }).format(now),
@@ -312,7 +343,7 @@ export function documentHandlers(deps: EDocumentDeps) {
       response: '',
       response_reason: '',
       retry_count: 0,
-      created_by: ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
+      created_by: given.created_by ?? ctx.principal?.userId ?? ctx.principal?.onBehalfOf ?? null,
       version: 1,
       created_at: at,
       updated_at: at,
@@ -329,7 +360,7 @@ export function documentHandlers(deps: EDocumentDeps) {
   /** Kaynağı iptal edilen belge: gönderilmemişse kapanır, gönderilmiş e-Arşiv'in iptali entegratöre iletilir. */
   async function close(ctx: HandlerContext, d: Doc, message: string): Promise<void> {
     if (d.status === 'cancelled') return
-    if (UNSENT.has(d.status) || d.kind === 'efatura') {
+    if (UNSENT.has(d.status) || d.kind !== 'earsiv') {
       // Gönderilmiş e-Fatura buraya ancak portalda iptal edildiği bildirildikten sonra gelir.
       await change(ctx, d, { status: 'cancelled', status_detail: '' }, message)
       return
@@ -418,9 +449,9 @@ export function documentHandlers(deps: EDocumentDeps) {
       if (!d || d.status !== 'queued') return null
       const content = await contents.findOne({ id })
       if (!content) return null
-      // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir.
-      const source = await sourceOf(d)
-      if (!source?.valid) {
+      // Fatura, belge kuyruktayken iptal edilmiş olabilir; iptal olayı henüz işlenmemiştir. Tamamlanmış sevk iptal olmaz.
+      const source = d.kind === 'eirsaliye' ? undefined : await invoiceSource(d)
+      if (d.kind !== 'eirsaliye' && !source?.valid) {
         await change(ctx, d, { status: 'cancelled', status_detail: '' }, 'Fatura iptal edildi; belge gönderilmedi.')
         return null
       }
@@ -429,7 +460,19 @@ export function documentHandlers(deps: EDocumentDeps) {
       const via = d.provider_code ? viaOf(d) : await activeProvider(deps)
       const s = await loadSettings(deps)
       const taxpayer = await deps.t.taxpayers.findOne({ vkn: d.receiver_vkn })
-      const checkedAt = taxpayer?.checked_at ? Date.parse(taxpayer.checked_at) : 0
+      const stale = (at: string | undefined) => ctx.now().getTime() - (at ? Date.parse(at) : 0) > s.taxpayerCacheHours * 3_600_000
+      const route =
+        d.kind === 'eirsaliye'
+          ? despatchRoute(
+              d.receiver_vkn,
+              taxpayer && {
+                isUser: taxpayer.is_eirsaliye === 1,
+                since: taxpayer.eirsaliye_since,
+                aliases: JSON.parse(taxpayer.eirsaliye_aliases) as string[],
+              },
+              d.issue_date
+            )
+          : { vkn: d.receiver_vkn, alias: d.receiver_alias }
       await documents.updateVersioned({ id }, d.version, {
         status: 'sending',
         provider_code: via.providerCode,
@@ -442,19 +485,21 @@ export function documentHandlers(deps: EDocumentDeps) {
           kind: d.kind,
           documentNo: d.document_no,
           uuid: d.uuid,
-          receiverVkn: d.receiver_vkn,
-          receiverAlias: d.receiver_alias,
+          receiverVkn: route.vkn,
+          receiverAlias: route.alias,
           deliveryMethod: d.delivery_method,
           xml: content.xml,
         },
         issueDate: d.issue_date,
-        recheckTaxpayer:
-          s.efaturaSince !== '' &&
-          s.efaturaSince <= d.issue_date &&
-          source.invoice.partnerId === d.partner_id &&
-          // Kasada yazılan VKN/TCKN daha önce hiç sorgulanmamış olabilir.
-          (source.receiver ? d.receiver_vkn !== ANONYMOUS_TCKN : !!taxpayer) &&
-          ctx.now().getTime() - checkedAt > s.taxpayerCacheHours * 3_600_000,
+        partyVkn: d.receiver_vkn,
+        recheckTaxpayer: source
+          ? s.efaturaSince !== '' &&
+            s.efaturaSince <= d.issue_date &&
+            source.invoice.partnerId === d.partner_id &&
+            // Kasada yazılan VKN/TCKN daha önce hiç sorgulanmamış olabilir.
+            (source.receiver ? d.receiver_vkn !== ANONYMOUS_TCKN : !!taxpayer) &&
+            stale(taxpayer?.checked_at)
+          : d.receiver_vkn !== FOREIGN_VKN && stale(taxpayer?.eirsaliye_checked_at),
       }
     },
   }
@@ -553,9 +598,13 @@ export function documentHandlers(deps: EDocumentDeps) {
           await enqueue(ctx, d.id)
         }
       const orderBy = [['updated_at', 'asc'] as ['updated_at', 'asc']]
+      // Yanıt süresi kapanan belge bir daha sorulmaz; entegratörün gecikmesi için pay bırakılır.
+      const answerable = new Date(ctx.now().getTime() - ANSWER_WINDOW_MS).toISOString()
       const waiting = [
         ...(await documents.find({ status: 'sent' }, { orderBy, limit: POLL_LIMIT })),
-        ...(await documents.find({ status: 'delivered', profile: 'TICARIFATURA' }, { orderBy, limit: POLL_LIMIT })),
+        ...(
+          await documents.select({ where: { status: 'delivered', profile: { in: [...ANSWERED_PROFILES] }, sent_at: { from: answerable } }, orderBy, limit: POLL_LIMIT })
+        ),
       ]
       // Sorulan belge sıranın sonuna geçer; belge sayısı sınırı aşsa da her biri sırayla sorulur.
       const updated_at = ctx.now().toISOString()
@@ -588,8 +637,8 @@ export function documentHandlers(deps: EDocumentDeps) {
       ctx.publish(DocumentRejectedV1, { ...eventOf(after), reason: s.message || 'Gerekçe bildirilmedi.' })
       await notify(ctx, after, {
         kind: 'edocument.document-rejected',
-        title: `${d.receiver_name}, ${d.document_no} numaralı faturayı reddetti`,
-        body: `${s.message} Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.`.trim(),
+        title: `${d.receiver_name}, ${d.document_no} numaralı ${d.kind === 'eirsaliye' ? 'irsaliyeyi' : 'faturayı'} reddetti`,
+        body: `${s.message} ${d.kind === 'eirsaliye' ? 'Sevk stokta geri alınmaz; mal dönerse iade kabulü açın.' : 'Fatura kendiliğinden iptal edilmez; iade ya da iptal kararı sizindir.'}`.trim(),
       })
     },
   }
@@ -724,6 +773,16 @@ export function documentHandlers(deps: EDocumentDeps) {
       return { fileName: `${d.document_no}.xml`, xml: content.xml }
     },
   }
+  const content: QueryHandlerRegistration<{ id: string }, DocumentContentDto> = {
+    query: GetEDocumentContent,
+    access: READ,
+    validate: validator(readId),
+    async handle({ id }) {
+      const row = await contents.findOne({ id })
+      if (!row) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      return readUbl(row.xml)
+    },
+  }
   const bySource: QueryHandlerRegistration<DocumentSourceDto, EDocumentDto | null> = {
     query: GetDocumentStatusBySource,
     access: READ,
@@ -735,7 +794,7 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   return {
     lifecycle,
-    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, bySource],
+    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, content, bySource],
     commands: [
       assign,
       prepare,

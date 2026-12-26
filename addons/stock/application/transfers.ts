@@ -2,7 +2,7 @@
  * Transfer emirleri (Modül Kitapçığı stock, "Durum makinesi", iş kuralları 3, 5, 10):
  * mal kabul, sevk, depo transferi ve iadeler. Emir onaylanınca `ready` (stok yetmiyorsa `waiting`), doğrulanınca
  * hareketler oluşur; kısmi doğrulamada kalan için backorder. İki ve üç adımlı depoda sevkten önce toplama ve
- * paketleme (pick-pack.ts), kabulden sonra yerleştirme emri vardır (ADR-0041).
+ * paketleme (pick-pack.ts), kabulden sonra yerleştirme emri vardır (ADR-0042).
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
@@ -36,6 +36,7 @@ import {
   ReturnTransfer,
   TransferCancelledV1,
   UpdateTransfer,
+  UpdateTransport,
   ValidateTransfer,
   ValuationPostedV1,
   PageTransfers,
@@ -106,14 +107,20 @@ function readLines(r: InputReader, input: unknown): TransferLineInput[] {
   })
 }
 
+const TRANSPORT_TEXT = ['carrier', 'carrierTaxId', 'vehiclePlate', 'trailerPlate', 'driverName', 'driverNationalId'] as const
+
+function checkTransport(r: InputReader, v: { readonly [key: string]: string }) {
+  if (v.driverNationalId && !/^\d{11}$/.test(v.driverNationalId)) r.issues.push({ path: 'driverNationalId', message: '11 haneli TCKN' })
+  if (v.carrierTaxId && !/^\d{10,11}$/.test(v.carrierTaxId)) r.issues.push({ path: 'carrierTaxId', message: '10 haneli VKN ya da 11 haneli TCKN' })
+}
+
 function readHeader(r: InputReader) {
   const fromLocationId = r.text('fromLocationId', { pattern: ID })
   const toLocationId = r.text('toLocationId', { pattern: ID })
   const partnerId = r.text('partnerId', { pattern: ID })
   const scheduledDate = r.text('scheduledDate', { required: true, pattern: DATE }) ?? ''
   const texts = Object.fromEntries(HEADER_TEXT.map((k) => [k, r.text(k, { max: k === 'notes' || k === 'deliveryAddress' ? 2000 : 120 }) ?? '']))
-  if (texts.driverNationalId && !/^\d{11}$/.test(texts.driverNationalId)) r.issues.push({ path: 'driverNationalId', message: '11 haneli TCKN' })
-  if (texts.carrierTaxId && !/^\d{10,11}$/.test(texts.carrierTaxId)) r.issues.push({ path: 'carrierTaxId', message: '10 haneli VKN ya da 11 haneli TCKN' })
+  checkTransport(r, texts)
   return {
     ...(fromLocationId ? { fromLocationId } : {}),
     ...(toLocationId ? { toLocationId } : {}),
@@ -369,16 +376,19 @@ export const STATUS_LABEL: Record<TransferStatus, string> = {
 // ---------------------------------------------------------------------------------------------
 // Yazma
 
-const headerColumns = (input: Omit<TransferInput, 'type' | 'warehouseId' | 'lines'>) => ({
-  partner_id: input.partnerId ?? null,
-  delivery_address: input.deliveryAddress ?? '',
-  scheduled_date: input.scheduledDate,
+const transportColumns = (input: Pick<TransferInput, (typeof TRANSPORT_TEXT)[number]>) => ({
   carrier: input.carrier ?? '',
   carrier_tax_id: input.carrierTaxId ?? '',
   vehicle_plate: (input.vehiclePlate ?? '').toUpperCase().replace(/\s+/g, ' '),
   trailer_plate: (input.trailerPlate ?? '').toUpperCase().replace(/\s+/g, ' '),
   driver_name: input.driverName ?? '',
   driver_national_id: input.driverNationalId ?? '',
+})
+const headerColumns = (input: Omit<TransferInput, 'type' | 'warehouseId' | 'lines'>) => ({
+  partner_id: input.partnerId ?? null,
+  delivery_address: input.deliveryAddress ?? '',
+  scheduled_date: input.scheduledDate,
+  ...transportColumns(input),
   notes: input.notes ?? '',
 })
 
@@ -842,11 +852,13 @@ export function transferQueryHandlers(deps: StockDeps) {
     const status = r.text('status') as TransferStatus | undefined
     if (status && !STATUSES.includes(status)) r.issues.push({ path: 'status', message: 'geçersiz durum' })
     const warehouseId = r.text('warehouseId', { pattern: ID })
-    return { ...(types.length ? { types } : {}), ...(status ? { status } : {}), ...(warehouseId ? { warehouseId } : {}) }
+    const partnerId = r.text('partnerId', { pattern: ID })
+    return { ...(types.length ? { types } : {}), ...(status ? { status } : {}), ...(warehouseId ? { warehouseId } : {}), ...(partnerId ? { partnerId } : {}) }
   }
   const matching = (f: TransferFilter): TableFilter<TransferRow> => ({
     ...(f.status ? { status: f.status } : {}),
     ...(f.warehouseId ? { warehouse_id: f.warehouseId } : {}),
+    ...(f.partnerId ? { partner_id: f.partnerId } : {}),
     ...(f.types ? { type: { in: f.types } } : {}),
   })
   const BY_DATE = [
@@ -966,6 +978,28 @@ export function transferCommandHandlers(deps: StockDeps) {
       await writeLines(deps, ctx, t.id, resolved.lines)
       ctx.audit.resource(TRANSFER_RESOURCE, t.id)
       return toDto(deps, await load(deps, t.id), all)
+    },
+  }
+
+  const transport: CommandHandlerRegistration<Pick<TransferInput, (typeof TRANSPORT_TEXT)[number]> & { id: string; version: number }, TransferDto> = {
+    command: UpdateTransport,
+    access: TRANSFER.update,
+    validate(input) {
+      const r = new InputReader(input)
+      const id = r.text('id', { required: true, pattern: ID }) ?? ''
+      const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const texts = Object.fromEntries(TRANSPORT_TEXT.map((k) => [k, r.text(k, { max: 120 }) ?? '']))
+      checkTransport(r, texts)
+      r.done()
+      return { id, version, ...texts }
+    },
+    async handle(input, ctx) {
+      const t = await load(deps, input.id, true)
+      if (t.status === 'cancelled') throw new ConflictError('İptal edilmiş transferin taşıma bilgisi değişmez.')
+      await deps.t.transfers.updateVersioned({ id: t.id }, input.version, { ...transportColumns(input), updated_at: ctx.now().toISOString() })
+      // Sürücünün TCKN'si ve taşıyıcının vergi numarası denetim kaydına yazılmaz.
+      ctx.audit.resource(TRANSFER_RESOURCE, t.id)
+      return toDto(deps, await load(deps, t.id), await locationMap(deps))
     },
   }
 
@@ -1107,5 +1141,5 @@ export function transferCommandHandlers(deps: StockDeps) {
     },
   }
 
-  return [create, update, confirm, check, validate, cancel, ret]
+  return [create, update, transport, confirm, check, validate, cancel, ret]
 }

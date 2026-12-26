@@ -1,7 +1,7 @@
 /**
  * Depolar (Modül Kitapçığı stock, "Varlıklar"). Depo açılırken ana iç lokasyonu (kod = depo
  * kodu) ve şirketin sanal lokasyonları açılır. Kabul ve sevk bir, iki ya da üç adımda
- * yürür (ADR-0041). İskelet `atlas make:entity stock warehouse` ile üretildi.
+ * yürür (ADR-0042). İskelet `atlas make:entity stock warehouse` ile üretildi.
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'

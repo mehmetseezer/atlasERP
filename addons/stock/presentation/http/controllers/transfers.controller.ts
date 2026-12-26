@@ -20,6 +20,7 @@ import {
   RecordTransferPrint,
   ReturnTransfer,
   UpdateTransfer,
+  UpdateTransport,
   ValidateTransfer,
   PageTransfers,
   type TransferDto,
@@ -210,6 +211,8 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
   // Toplanmış sevkte miktar bellidir; satır girişi yalnızca toplama, kabul ve tek adımlı doğrulamadadır.
   const validating = !!doc && (s === 'ready' || s === 'waiting') && !!canValidate && work !== 'pack' && work !== 'ship'
   const editable = doc ? s === 'draft' && canUpdate : canCreate
+  // e-İrsaliye eksik plaka ya da sürücüyle gönderilmez; bilgi sevkten sonra da tamamlanabilir.
+  const transportOnly = !!doc && s !== 'draft' && s !== 'cancelled' && canUpdate
   const actions: Array<{ text: string; icon: string; form: string }> = []
   if (doc) {
     if (s === 'draft' && canConfirm) actions.push({ text: 'Onayla', icon: 'ti ti-check', form: 'act-confirm' })
@@ -235,6 +238,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
       typeLabel: TYPE_LABEL[type] ?? '',
       header,
       editable,
+      transportOnly,
       validating,
       work,
       stepped,
@@ -267,7 +271,7 @@ export async function page(ctx: HttpRequestContext, kind: Kind, doc: TransferDto
       lv: extra.lineValues ?? { variantId: '', qty: '', unitCost: '' },
       links: {
         index: ctx.url(`${kind}.index`),
-        action: doc ? ctx.url('transfers.update', { id: doc.id }) : ctx.url(`${kind}.store`),
+        action: doc ? ctx.url(transportOnly ? 'transfers.transport' : 'transfers.update', { id: doc.id }) : ctx.url(`${kind}.store`),
         lines: doc ? ctx.url('transfers.lines.store', { id: doc.id }) : '',
         removeLine: (lineId: string) => (doc ? ctx.url('transfers.lines.remove', { id: doc.id, lineId }) : ''),
         act: (a: string) => (doc ? ctx.url(`transfers.${a}`, { id: doc.id }) : ''),
@@ -355,6 +359,19 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
     return respond.redirect(`${ctx.url('transfers.show', { id: doc.id })}?saved=1`)
   } catch (error) {
     return page(ctx, kindOf(doc.type), doc, header, { failure: formFailure(error) }, 422)
+  }
+}
+
+/** Onaylı ve tamamlanmış çıkışta yalnızca taşıma bilgisi değişir. */
+export async function transport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const doc = await ctx.queries.ask(GetTransfer, { id: ctx.params.id! })
+  const { carrier, carrierTaxId, vehiclePlate, trailerPlate, driverName, driverNationalId } = readHeader(ctx)
+  const given = { carrier, carrierTaxId, vehiclePlate, trailerPlate, driverName, driverNationalId }
+  try {
+    await ctx.commands.dispatch(UpdateTransport, { id: doc.id, version: Number(ctx.body.version) || doc.version, ...given })
+    return respond.redirect(`${ctx.url('transfers.show', { id: doc.id })}?saved=1`)
+  } catch (error) {
+    return page(ctx, kindOf(doc.type), doc, { ...headerOf(doc), ...given }, { failure: formFailure(error) }, 422)
   }
 }
 

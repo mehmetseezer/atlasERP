@@ -141,6 +141,7 @@ export interface TransferFilter {
   readonly types?: readonly TransferType[]
   readonly status?: TransferStatus
   readonly warehouseId?: string
+  readonly partnerId?: string
 }
 
 /** İzin: stock.transfer.read */
@@ -161,6 +162,17 @@ export const UpdateTransfer = defineCommand<
   Omit<TransferInput, 'type' | 'warehouseId'> & { readonly id: string; readonly version: number },
   TransferDto
 >('stock.update-transfer.v1')
+/**
+ * İzin: stock.transfer.update. Taşıyıcı, araç ve sürücü; onaylı ve tamamlanmış çıkışta da değişir: e-İrsaliye bu
+ * bilgiyle düzenlenir ve eksiği sevkten sonra fark edilebilir. Verilmeyen alan boşalır.
+ */
+export const UpdateTransport = defineCommand<
+  Pick<TransferInput, 'carrier' | 'carrierTaxId' | 'vehiclePlate' | 'trailerPlate' | 'driverName' | 'driverNationalId'> & {
+    readonly id: string
+    readonly version: number
+  },
+  TransferDto
+>('stock.update-transport.v1')
 /** İzin: stock.transfer.confirm. `draft` → `ready` ya da (stok yetmiyorsa) `waiting`. */
 export const ConfirmTransfer = defineCommand<{ readonly id: string }, TransferDto>('stock.confirm-transfer.v1')
 /** İzin: stock.transfer.confirm. `waiting` emirde stoku yeniden dener. */

@@ -1,6 +1,6 @@
 /**
  * stock modülü · adımlı sevk ve kabul, barkod okutma, dönem kilidi, mobil sayım ve yeniden sipariş kuralları
- * (Modül Kitapçığı stock, iş kuralları 9 ve 12; ADR-0041).
+ * (Modül Kitapçığı stock, iş kuralları 9 ve 12; ADR-0042).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CookieClient, startHttpApp, type HttpHarness } from './http-harness.ts'

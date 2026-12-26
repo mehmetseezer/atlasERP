@@ -4,7 +4,9 @@ import { respond, pageGrid, pageRequest, type HttpRequestContext, type HttpRespo
 import {
   ConfirmPortalCancellation,
   GetEDocument,
+  GetEDocumentContent,
   GetEDocumentXml,
+  IssueDespatch,
   ResendDocument,
   ResendPendingDocuments,
   SendDocument,
@@ -14,9 +16,16 @@ import {
   type EDocumentDetailDto,
   type DocumentStatusDto,
 } from '../../../contracts/index.ts'
+import { contentView } from '../content-view.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { DELIVERY, DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
 
+const TITLES: Record<DocumentKindDto, string> = { efatura: 'e-Faturalar', earsiv: 'e-Arşiv faturalar', eirsaliye: 'e-İrsaliyeler' }
+const EMPTY: Record<DocumentKindDto, string> = {
+  efatura: 'Alıcısı e-Fatura kullanıcısı olan satış faturaları kesinleşince burada görünür.',
+  earsiv: 'Alıcısı e-Fatura kullanıcısı olmayan satış faturaları kesinleşince burada görünür.',
+  eirsaliye: 'e-İrsaliye kullanımı açıkken doğrulanan sevkler ve tedarikçiye iadeler burada görünür.',
+}
 const failureOf = (error: unknown): FormFailure =>
   error instanceof AuthorizationError ? { message: error.message, fields: {} } : formFailure(error)
 
@@ -48,12 +57,12 @@ async function listPage(
     ctx.queries.ask(PageEDocuments, { kind, statuses: view.statuses, grid }),
     ctx.can('edocument.document.resend'),
   ])
-  const base = ctx.url(kind === 'efatura' ? 'efatura.index' : 'earsiv.index')
-  const title = kind === 'efatura' ? 'e-Faturalar' : 'e-Arşiv faturalar'
+  const base = ctx.url(`${kind}.index`)
   return respond.view(
     'edocument::documents/index',
     {
-      title,
+      title: TITLES[kind],
+      empty: EMPTY[kind],
       kind,
       ...extra,
       active: view.label,
@@ -67,6 +76,7 @@ async function listPage(
         profile: PROFILE[d.profile],
         type: INVOICE_TYPE[d.invoiceType],
         total: `${trMoney(d.total)} ${d.currencyCode}`,
+        source: d.sourceNo,
         badge: DOCUMENT_STATUS[d.status],
         detail: d.statusDetail,
         href: ctx.url(`${d.kind}.show`, { id: d.id }),
@@ -82,9 +92,10 @@ const requeued = (ctx: HttpRequestContext) => {
 }
 export const efatura = (ctx: HttpRequestContext) => listPage(ctx, 'efatura', requeued(ctx))
 export const earsiv = (ctx: HttpRequestContext) => listPage(ctx, 'earsiv', requeued(ctx))
+export const eirsaliye = (ctx: HttpRequestContext) => listPage(ctx, 'eirsaliye', requeued(ctx))
 
 export async function resendPending(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const kind = ctx.body.kind === 'earsiv' ? 'earsiv' : 'efatura'
+  const kind = (['earsiv', 'eirsaliye'] as const).find((k) => k === ctx.body.kind) ?? 'efatura'
   try {
     const { queued } = await ctx.commands.dispatch(ResendPendingDocuments, {})
     return respond.redirect(`${ctx.url(`${kind}.index`)}?queued=${queued}`)
@@ -110,6 +121,12 @@ async function page(
     ctx.can('edocument.document.resend'),
     ctx.can('edocument.document.cancel'),
   ])
+  const despatch = doc.kind === 'eirsaliye'
+  // XML yalnızca belge hazırlanınca vardır; içerik okunamazsa sayfa yine açılır.
+  const content = await ctx.queries.ask(GetEDocumentContent, { id: doc.id }).catch((error: unknown) => {
+    if (error instanceof NotFoundError) return null
+    throw error
+  })
   const act = (action: string) => ctx.url(`${doc.kind}.act`, { id: doc.id, action })
   const allows = (action: DocumentActionDto) => doc.actions.includes(action)
   return respond.view(
@@ -123,8 +140,9 @@ async function page(
       info: [
         { label: 'Belge türü', value: KIND[doc.kind] },
         { label: 'Senaryo', value: PROFILE[doc.profile] },
-        { label: 'Fatura tipi', value: INVOICE_TYPE[doc.invoiceType] },
+        { label: despatch ? 'İrsaliye tipi' : 'Fatura tipi', value: INVOICE_TYPE[doc.invoiceType] },
         { label: 'ETTN', value: doc.uuid },
+        ...(despatch ? [{ label: 'Sevk', value: doc.sourceNo }] : []),
         ...(doc.kind === 'earsiv' ? [{ label: 'Teslim şekli', value: DELIVERY[doc.deliveryMethod] }] : []),
       ],
       receiver: [
@@ -135,7 +153,12 @@ async function page(
         ...(doc.respondedAt ? [{ label: 'Yanıt', value: `${dateTime(doc.respondedAt)} · ${doc.responseReason}` }] : []),
       ],
       date: dmy(doc.issueDate),
-      total: `${trMoney(doc.total)} ${doc.currencyCode}`,
+      total: despatch ? '' : `${trMoney(doc.total)} ${doc.currencyCode}`,
+      sourceLabel: despatch ? 'Sevk' : 'Fatura',
+      fixHint: despatch
+        ? 'Eksik araç, sürücü ya da taşıyıcı bilgisini sevk ekranındaki Taşıma bölümünde, adresi cari kartında tamamlayıp belgeyi yeniden gönderin. Numara ve ETTN değişmez.'
+        : 'Eksik ya da yanlış bilgiyi cari kartında veya şirket kartında düzeltip belgeyi yeniden gönderin. Numara ve ETTN değişmez.',
+      content: content && contentView(content),
       history: doc.history.map((h) => ({
         title: DOCUMENT_STATUS[h.status]!.text,
         text: h.code ? `${h.message} (${h.code})` : h.message,
@@ -148,9 +171,10 @@ async function page(
       reason: str(ctx.body.reason),
       links: {
         index: ctx.url(`${doc.kind}.index`),
-        // Fatura finansın, perakende fişi mağaza kasasının ekranındadır; yolu modülün dışa açık adresidir.
-        invoice: doc.source.module === 'pos' ? `/pos/receipts/${doc.source.id}` : `/finance/${doc.sourceKind === 'purchase_return' ? 'bills' : 'invoices'}/${doc.source.id}`,
-        xml: doc.hasXml ? ctx.url(`${doc.kind}.xml`, { id: doc.id }) : '',
+        // Fatura finansın, sevk stokun, perakende fişi mağaza kasasının ekranındadır; yolu modülün dışa açık adresidir.
+        source: despatch ? `/stock/transfers/${doc.source.id}` : doc.source.module === 'pos' ? `/pos/receipts/${doc.source.id}` : `/finance/${doc.sourceKind === 'purchase_return' ? 'bills' : 'invoices'}/${doc.source.id}`,
+        xml: content ? ctx.url(`${doc.kind}.xml`, { id: doc.id }) : '',
+        preview: content ? ctx.url(`${doc.kind}.preview`, { id: doc.id }) : '',
         send: act('send'),
         resend: act('resend'),
         portal: act('portal'),
@@ -186,4 +210,36 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
 export async function xml(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { fileName, xml } = await ctx.queries.ask(GetEDocumentXml, { id: ctx.params.id! })
   return { kind: 'download', filename: fileName, contentType: 'application/xml; charset=utf-8', body: xml }
+}
+
+export async function preview(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { kind, id } = await load(ctx)
+  return respond.view('edocument::preview', {
+    content: contentView(await ctx.queries.ask(GetEDocumentContent, { id })),
+    links: { back: ctx.url(`${kind}.show`, { id }) },
+  })
+}
+
+/** Transfer ekranındaki panelden: e-İrsaliyesi olmayan tamamlanmış sevk */
+const despatchForm = (ctx: HttpRequestContext, transferId: string, failure?: FormFailure) =>
+  respond.view(
+    'edocument::documents/new_despatch',
+    {
+      transferId,
+      ...(failure ? { failure } : {}),
+      links: { action: ctx.url('eirsaliye.store'), index: ctx.url('eirsaliye.index'), back: transferId ? `/stock/transfers/${transferId}` : ctx.url('eirsaliye.index') },
+    },
+    failure ? 422 : undefined
+  )
+/** Kimlik adres satırından gelir; bağlantıya yalnızca kimlik biçimindeyse yazılır */
+const transferOf = (value: unknown) => (/^[\w-]{1,64}$/.test(str(value)) ? str(value) : '')
+export const newDespatch = async (ctx: HttpRequestContext) => despatchForm(ctx, transferOf(ctx.query.transfer))
+export async function storeDespatch(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const transferId = transferOf(ctx.body.transferId)
+  try {
+    const d = await ctx.commands.dispatch(IssueDespatch, { transferId })
+    return respond.redirect(ctx.url('eirsaliye.show', { id: d.id }))
+  } catch (error) {
+    return despatchForm(ctx, transferId, failureOf(error))
+  }
 }

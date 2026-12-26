@@ -14,7 +14,7 @@ import { SERIES_RESOURCE, failOn, readId, validator, type EDocumentDeps } from '
 import type { SeriesRow } from './rows.ts'
 
 const MANAGE = { permission: 'edocument.settings.manage' } as const
-const KIND_LABEL: Record<Kind, string> = { efatura: 'e-Fatura', earsiv: 'e-Arşiv' }
+const KIND_LABEL: Record<Kind, string> = { efatura: 'e-Fatura', earsiv: 'e-Arşiv', eirsaliye: 'e-İrsaliye' }
 
 const isUsed = (s: SeriesRow) => s.next_no > s.start_no
 const toSeries = (s: SeriesRow): SeriesDto => ({
@@ -84,7 +84,7 @@ export function seriesHandlers(deps: EDocumentDeps) {
     access: MANAGE,
     validate: validator((r) => {
       const kind = r.text('kind', { required: true }) ?? ''
-      if (kind && kind !== 'efatura' && kind !== 'earsiv') r.issues.push({ path: 'kind', message: 'geçersiz tür' })
+      if (kind && !(kind in KIND_LABEL)) r.issues.push({ path: 'kind', message: 'geçersiz tür' })
       const year = r.int('year', { min: 2020, max: 2099 })
       const nextNo = r.int('nextNo', { min: 1, max: MAX_SEQUENCE })
       return {

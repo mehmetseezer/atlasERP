@@ -7,7 +7,7 @@
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: title }], meta: [{ text: grid.total + ' belge' }], view: { label: active, items: views } })
   @include('edocument::partials/_messages')
   @if(canResend)
-    <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden data-confirm="Hatalı ve gönderilemeyen bütün e-Fatura ve e-Arşiv faturalar, güncel cari ve şirket bilgileriyle yeniden kuyruğa alınır." data-confirm-title="Hatalı belgeleri yeniden gönder">
+    <form id="resend-form" method="POST" action="{{ links.resend }}" data-turbo="false" hidden data-confirm="Hatalı ve gönderilemeyen bütün e-Fatura, e-Arşiv ve e-İrsaliyeler, güncel cari ve şirket bilgileriyle yeniden kuyruğa alınır." data-confirm-title="Hatalı belgeleri yeniden gönder">
       {{ csrfField() }}
       <input type="hidden" name="kind" value="{{ kind }}" />
     </form>
@@ -20,8 +20,12 @@
         <th scope="col">Alıcı</th>
         <th scope="col">VKN / TCKN</th>
         <th scope="col">Senaryo</th>
-        <th scope="col">Tip</th>
-        <th scope="col" class="ax-num">Ödenecek</th>
+        @if(kind === 'eirsaliye')
+          <th scope="col">Sevk</th>
+        @else
+          <th scope="col">Tip</th>
+          <th scope="col" class="ax-num">Ödenecek</th>
+        @end
         <th scope="col">Durum</th>
       @end
       @each(r in rows)
@@ -31,8 +35,12 @@
           <td>{{ r.receiver }}</td>
           <td style="white-space: nowrap">{{ r.vkn }}</td>
           <td style="white-space: nowrap">{{ r.profile }}</td>
-          <td style="white-space: nowrap">{{ r.type }}</td>
-          <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          @if(kind === 'eirsaliye')
+            <td style="white-space: nowrap">{{ r.source }}</td>
+          @else
+            <td style="white-space: nowrap">{{ r.type }}</td>
+            <td class="ax-num" style="white-space: nowrap">{{ r.total }}</td>
+          @end
           <td>
             @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
             @if(r.detail)
@@ -43,6 +51,6 @@
       @end
     @end
   @else
-    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Belge yok', description: kind === 'efatura' ? 'Alıcısı e-Fatura kullanıcısı olan satış faturaları kesinleşince burada görünür.' : 'Alıcısı e-Fatura kullanıcısı olmayan satış faturaları kesinleşince burada görünür.' })
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'Belge yok', description: empty })
   @end
 @end
