@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Filo: aynı yöne akan üç şerit -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="4" y1="38" x2="22" y2="8"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="22" y1="8" x2="44" y2="40"><stop stop-color="#16b8a6"/><stop offset="1" stop-color="#0a7d7a"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="14" y1="40" x2="40" y2="30"><stop stop-color="#064a4d"/><stop offset="1" stop-color="#0a7d7a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="18" y1="8" x2="8" y2="40"><stop stop-color="#b8f5e6"/><stop offset="1" stop-color="#2fd0b0"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="29" y1="8" x2="19" y2="40"><stop stop-color="#19b8a0"/><stop offset="1" stop-color="#0b6f7d"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="40" y1="8" x2="30" y2="40"><stop stop-color="#0d6b80"/><stop offset="1" stop-color="#062f45"/></linearGradient>
   </defs>
-  <path d="M4 41V25a18 18 0 0 1 18-18v34z" fill="url(#a)"/>
-  <path d="M22 7a22 22 0 0 1 22 22v12H22z" fill="url(#b)"/>
-  <path d="M14 41a13 13 0 0 1 26 0z" fill="url(#c)"/>
+  <path d="M5.5 40L14.5 8H20.5L11.5 40Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16.5 40L25.5 8H31.5L22.5 40Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M27.5 40L36.5 8H42.5L33.5 40Z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

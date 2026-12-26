@@ -1,7 +1,8 @@
 {{--
   Atlas v4 — Kenar menü (D365 düzeni)
   En altta modül seçici (D365 Sales alan seçicisi): etkin modülün ikonu ve adı; tıklanınca modüller yukarı doğru tek sütun listelenir.
-  Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menü yalnızca etkin modülün sayfalarını gösterir.
+  Üst çubuktaki uygulama ızgarası aynı modülleri kutucuk olarak açar. Menüde etkin modülün sayfaları, altında bütün modüller durur.
+  Menüdeki modüle tıklanınca modülün menüsü sağda açılır (D365 gezinti bölmesi; js/components/module_nav.js).
   Alt öğesi olan menüler açılır bölüm olur. Sık kullanılanlar ve son kullanılanlar tarayıcıda (kullanıcı ve şirket bazında) tutulur.
   Daraltıldığında yalnızca ikonlar kalır; mobilde çekmece olarak açılır.
 --}}
@@ -20,7 +21,8 @@
 @let(moduleName = activeModule ? activeModule.name : 'Genel bakış')
 
 <aside id="app-sidebar" class="ax-side" :class="{ 'is-open': $store.ui.isMobileOpen }" aria-label="Ana menü"
-  x-data="{ modOpen: false, modFrom: 'bottom' }" x-on:keydown.escape="modOpen = false"
+  x-data="atlasModuleNav()" x-on:keydown.escape="escape()" x-on:keydown.right="enterPane($event)"
+  x-on:click.outside="hidePane()" x-on:focusout="if (pane && $event.relatedTarget && !$root.contains($event.relatedTarget)) hidePane()"
   x-on:ax-modules.window="modFrom = $event.detail?.from || 'bottom'; modOpen = !modOpen">
   <div class="ax-side__top">
     <button type="button" class="ax-side__toggle" x-on:click="$store.ui.toggleSidebar()" aria-controls="app-sidebar"
@@ -102,18 +104,29 @@
           @!component('ui::partials/sidebar_item', { entry: item, bestRoute, moduleName })
         @end
       @end
-    @else
-      @each(mod in appModules)
-        <a href="{{ mod.route }}" class="ax-nav-item" title="{{ mod.name }}">
-          @!component('ui::components/icon', { icon: mod.icon, size: 'sm' })
-          <span class="ax-nav-item__label">{{ mod.name }}</span>
-        </a>
-      @end
+      <div class="ax-nav-divider" role="separator"></div>
+    @end
+
+    @if(appModules.length)
+      <button type="button" class="ax-nav-section" x-on:click="toggleList()" :aria-expanded="listOpen.toString()" aria-expanded="true">Modüller<i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+      <div x-show="listOpen || $store.ui.isCollapsed">
+        @each(mod in appModules)
+          <a href="{{ mod.route }}" class="ax-nav-item ax-nav-item--module" aria-label="{{ mod.name }}" title="{{ mod.name }}" x-on:click="openModule($event)" :aria-expanded="(pane?.id === $el.dataset.moduleId).toString()" data-module-id="{{ mod.id }}" :class="{ 'is-peeked': pane?.id === $el.dataset.moduleId }"
+            @if(activeModule && activeModule.id === mod.id)
+              aria-current="true"
+            @end
+          >
+            @!component('ui::components/icon', { icon: mod.icon, size: 'md' })
+            <span class="ax-nav-item__label">{{ mod.name }}</span>
+            <i class="ti ti-chevron-right ax-nav-item__more" aria-hidden="true"></i>
+          </a>
+        @end
+      </div>
     @end
   </nav>
 
   <div class="ax-side__foot ax-side__foot--module">
-    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="(modOpen && modFrom === 'bottom').toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
+    <button type="button" class="ax-modsw" data-modules-trigger x-on:click="hidePane(); modFrom = 'bottom'; modOpen = !modOpen" :aria-expanded="(modOpen && modFrom === 'bottom').toString()" aria-expanded="false" aria-haspopup="dialog" aria-controls="ax-module-flyout" title="Modül değiştir">
       <span class="ax-modicon" aria-hidden="true">
         @if(activeModule && activeModule.icon)
           @!component('ui::components/icon', { icon: activeModule.icon, size: 'md' })
@@ -124,6 +137,41 @@
       <span class="ax-modsw__name">{{ activeModule ? moduleName : 'Modül seç' }}</span>
       <i class="ti ti-selector ax-modsw__chev" aria-hidden="true"></i>
     </button>
+  </div>
+
+  <div class="ax-modpane" x-ref="pane" x-show="pane" x-cloak :style="paneStyle" role="region" :aria-label="pane ? pane.name + ' menüsü' : ''"
+    x-on:keydown.left="hidePane(true)">
+    <template x-if="pane">
+      <div class="ax-modpane__inner">
+        <div class="ax-modpane__head">
+          <a class="ax-modpane__title" :href="pane.route" x-text="pane.name"></a>
+          <div class="ax-modpane__tools" x-show="pane.groups.some((g) => g.name)">
+            <button type="button" class="ax-modpane__tool" x-on:click="toggleAll(true)">Tümünü genişlet</button>
+            <button type="button" class="ax-modpane__tool" x-on:click="toggleAll(false)">Tümünü daralt</button>
+          </div>
+        </div>
+        <div class="ax-modpane__groups">
+          <template x-for="g in pane.groups" :key="g.id">
+            <div class="ax-modpane__group">
+              <button type="button" class="ax-modpane__section" x-show="g.name" x-on:click="toggleGroup(g.id)" :aria-expanded="(!isClosed(g.id)).toString()">
+                <i class="ti ti-chevron-down" aria-hidden="true"></i><span x-text="g.name"></span>
+              </button>
+              <div x-show="!g.name || !isClosed(g.id)">
+                <template x-for="item in g.items" :key="item.id">
+                  <div class="ax-modpane__row" :class="{ 'is-active': item.route === $store.ui.currentPath }">
+                    <a class="ax-modpane__link" :href="item.route" x-text="item.name" :aria-current="item.route === $store.ui.currentPath ? 'page' : null"></a>
+                    <button type="button" class="ax-nav-item__pin" :class="{ 'is-on': $store.ui.isFavorite(item.route) }" x-on:click="$store.ui.toggleFavorite(item.route, item.name, item.icon, pane.name)"
+                      :aria-pressed="$store.ui.isFavorite(item.route).toString()" :aria-label="item.name + ': sık kullanılanlara ekle'">
+                      <i class="ti" :class="$store.ui.isFavorite(item.route) ? 'ti-star-filled' : 'ti-star'" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
   </div>
 </aside>
 <div class="ax-side-backdrop" :class="{ 'is-open': $store.ui.isMobileOpen }" x-on:click="$store.ui.isMobileOpen = false" aria-hidden="true"></div>

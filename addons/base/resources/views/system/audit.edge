@@ -11,8 +11,8 @@
     @!component('ui::components/select', { name: 'actorId', label: 'Kullanıcı', value: filter.actorId || '', options: userOptions, size: 'sm' })
     @!component('ui::components/select', { name: 'module', label: 'Modül', value: filter.module || '', options: moduleOptions, size: 'sm' })
     @!component('ui::components/select', { name: 'outcome', label: 'Sonuç', value: filter.outcome || '', options: outcomeOptions, size: 'sm' })
-    @!component('ui::components/input', { name: 'from', type: 'date', label: 'Başlangıç', value: filter.from || '' })
-    @!component('ui::components/input', { name: 'to', type: 'date', label: 'Bitiş', value: filter.to || '' })
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from || '' })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to || '' })
     @!component('ui::components/button', { text: 'Uygula', type: 'submit', variant: 'secondary' })
   </form>
   <div style="height: 12px"></div>

@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Kalite: iki şeritten onay -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="28" y1="4" x2="36" y2="44"><stop stop-color="#16b8a6"/><stop offset="1" stop-color="#064a4d"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="4" y1="24" x2="24" y2="44"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="8" y1="6" x2="24" y2="20"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="18" x2="22" y2="36"><stop stop-color="#16b8a6"/><stop offset="1" stop-color="#064a4d"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="42" y1="10" x2="18" y2="38"><stop stop-color="#7ff0d3"/><stop offset="1" stop-color="#16b8a6"/></linearGradient>
   </defs>
-  <path d="M24 4a20 20 0 0 1 0 40V33a9 9 0 0 0 0-18z" fill="url(#a)"/>
-  <path d="M24 44A20 20 0 0 1 4 24h11a9 9 0 0 0 9 9z" fill="url(#b)"/>
-  <path d="M8 6h16v14H12a4 4 0 0 1-4-4z" fill="url(#c)"/>
+  <path d="M5.5 24L14 15.5L25 26.5L18.5 37Z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M18.5 37L16 29L34 9.5L42.5 17.5L22 40Z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

@@ -4,8 +4,8 @@
   @!component('ui::components/page_header', { title: 'Sayım farkları', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Sayım farkları' }], meta: [{ text: rows.length + ' satır' }] })
   <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
     @component('ui::components/field_group', { title: 'Tarih aralığı' })
-      @!component('ui::components/input', { name: 'from', label: 'Başlangıç', type: 'date', value: from })
-      @!component('ui::components/input', { name: 'to', label: 'Bitiş', type: 'date', value: to })
+      @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
+      @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
       @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
     @end
   </form>

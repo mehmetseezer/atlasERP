@@ -2,6 +2,7 @@
   Atlas v4 — DatePicker (Türkçe takvim; panel body'ye taşınır, kırpılmaz)
   Props: name, id, value (YYYY-MM-DD), placeholder, label, hint, error, required, disabled, min, max, size, class
   Form gönderiminde ISO tarih gider; ekranda GG.AA.YYYY gösterilir ve elle yazılabilir.
+  Kısaltmalar: b (bugün), d (dün), y (yarın), 15, 1503, +30, +2h, +1a, +1y.
 --}}
 @let(name = $props.get('name') || '')
 @let(id = $props.get('id') || name || 'dp_' + Math.random().toString(36).substring(2, 8))
@@ -47,7 +48,7 @@
     <span class="ax-input__icon" aria-hidden="true"><i class="ti ti-calendar"></i></span>
     <input {{ html.attrs(inputAttrs) }} x-ref="input" x-bind:value="text" :aria-expanded="open.toString()"
       x-on:input="typed($el.value)" x-on:change.stop x-on:blur="commit()" x-on:keydown.enter="commit(); close(false)"
-      x-on:keydown.down.prevent="openPanel()" x-on:keydown.tab="close(false)" />
+      x-on:keydown.down.prevent="enterGrid()" x-on:keydown.tab="close(false)" />
     @if(!disabled)
       <button type="button" class="ax-lookup__clear ax-date__clear" tabindex="-1" aria-label="Tarihi temizle" x-show="text" x-cloak x-on:click.stop="clear()"><i class="ti ti-x" aria-hidden="true"></i></button>
     @end
@@ -60,45 +61,50 @@
     <p id="{{ id }}-error" class="ax-field__error" x-show="!problem"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ error }}</span></p>
   @end
   <template x-teleport="body">
-    <div class="ax-calendar" role="dialog" aria-label="Tarih seçin" x-show="open" x-cloak x-bind:style="panelStyle"
+    <div class="ax-calendar" role="dialog" aria-label="Tarih seçin" x-show="open" x-cloak x-bind:style="panelStyle" x-on:keydown.tab="if (!$event.shiftKey && $event.target.matches('[data-last]')) { $event.preventDefault(); close() }"
       x-on:click.outside="if (!$refs.trigger.contains($event.target)) close(false)">
-      <div class="ax-calendar__head">
-        <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon ax-btn--sm" x-on:click="shift(-1)" :aria-label="'Önceki ' + stepLabel"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
-        <div class="ax-calendar__title">
-          <button type="button" class="ax-calendar__jump" :class="{ 'is-open': view === 'months' }" :aria-expanded="(view === 'months').toString()" x-on:click="show('months')">
-            <span x-text="months[month]"></span><i class="ti ti-chevron-down" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="ax-calendar__jump" :class="{ 'is-open': view === 'years' }" :aria-expanded="(view === 'years').toString()" x-on:click="show('years')">
-            <span x-text="year"></span><i class="ti ti-chevron-down" aria-hidden="true"></i>
-          </button>
-        </div>
-        <button type="button" class="ax-btn ax-btn--subtle ax-btn--icon ax-btn--sm" x-on:click="shift(1)" :aria-label="'Sonraki ' + stepLabel"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-      </div>
-      <div class="ax-calendar__grid ax-calendar__grid--wide" x-show="view === 'months'">
-        <template x-for="m in monthCells" :key="m.index">
-          <button type="button" class="ax-calendar__day" :class="{ 'is-selected': m.selected }" :disabled="m.disabled" :aria-pressed="m.selected.toString()" x-on:click="pickMonth(m.index)" x-text="m.label"></button>
-        </template>
-      </div>
-      <div class="ax-calendar__grid ax-calendar__grid--wide" x-show="view === 'years'">
-        <template x-for="y in yearCells" :key="y.year">
-          <button type="button" class="ax-calendar__day" :class="{ 'is-selected': y.selected }" :disabled="y.disabled" :aria-pressed="y.selected.toString()" x-on:click="pickYear(y.year)" x-text="y.year"></button>
-        </template>
-      </div>
-      <div class="ax-calendar__grid" x-show="view === 'days'">
-        <template x-for="d in days" :key="d"><span class="ax-calendar__dow" x-text="d"></span></template>
-        <template x-for="c in cells" :key="c.key">
-          <span>
-            <template x-if="!c.empty">
-              <button type="button" class="ax-calendar__day" :class="{ 'is-today': c.today, 'is-selected': c.selected }" :disabled="c.disabled"
-                :aria-pressed="c.selected.toString()" :aria-label="c.iso" x-on:click="pick(c.iso)" x-text="c.day"></button>
+      <div class="ax-calendar__panes" :class="{ 'is-narrow': narrow }">
+        <div class="ax-calendar__pane" x-show="!narrow || view === 'days'">
+          <div class="ax-calendar__head">
+            <button type="button" class="ax-calendar__title" :disabled="!narrow" x-on:click="show('months')" aria-live="polite" x-text="months[month] + ' ' + year"></button>
+            <button type="button" class="ax-calendar__nav" x-on:click="shift(-1, 'days')" :aria-label="'Önceki ' + 'ay'"><i class="ti ti-arrow-up" aria-hidden="true"></i></button>
+            <button type="button" class="ax-calendar__nav" x-on:click="shift(1, 'days')" :aria-label="'Sonraki ' + 'ay'"><i class="ti ti-arrow-down" aria-hidden="true"></i></button>
+          </div>
+          <div class="ax-calendar__grid" role="grid" x-ref="grid" x-on:keydown="gridKey($event)">
+            <div class="ax-calendar__week" role="row">
+              <template x-for="d in days" :key="d"><span class="ax-calendar__dow" role="columnheader" x-text="d"></span></template>
+            </div>
+            <template x-for="w in weeks" :key="w.key">
+              <div class="ax-calendar__week" role="row">
+                <template x-for="c in w.days" :key="c.key">
+                  <button type="button" class="ax-calendar__day" role="gridcell" :data-iso="c.iso" :tabindex="c.iso === cursor ? 0 : -1"
+                    :class="{ 'is-today': c.today, 'is-selected': c.selected, 'is-outside': c.outside }" :aria-disabled="c.disabled.toString()"
+                    :aria-selected="c.selected.toString()" :aria-label="c.label" x-on:click="pick(c.iso)"><span x-text="c.day"></span></button>
+                </template>
+              </div>
             </template>
-          </span>
-        </template>
+          </div>
+        </div>
+        <div class="ax-calendar__pane ax-calendar__pane--picker" x-show="!narrow || view !== 'days'">
+          <div class="ax-calendar__head">
+            <button type="button" class="ax-calendar__title" x-on:click="view = view === 'years' ? 'months' : 'years'" :aria-expanded="(view === 'years').toString()"
+              x-text="view === 'years' ? yearsFrom + ' - ' + (yearsFrom + 11) : year"></button>
+            <button type="button" class="ax-calendar__nav" x-on:click="shift(-1, view === 'years' ? 'years' : 'months')" :aria-label="'Önceki ' + pickerStep"><i class="ti ti-arrow-up" aria-hidden="true"></i></button>
+            <button type="button" class="ax-calendar__nav" x-on:click="shift(1, view === 'years' ? 'years' : 'months')" :aria-label="'Sonraki ' + pickerStep"><i class="ti ti-arrow-down" aria-hidden="true"></i></button>
+          </div>
+          <div class="ax-calendar__items" x-show="view !== 'years'">
+            <template x-for="m in monthCells" :key="m.index">
+              <button type="button" class="ax-calendar__item" :class="{ 'is-selected': m.selected }" :disabled="m.disabled" :aria-pressed="m.selected.toString()" :aria-label="m.name" x-on:click="pickMonth(m.index)" x-text="m.label"></button>
+            </template>
+          </div>
+          <div class="ax-calendar__items" x-show="view === 'years'">
+            <template x-for="y in yearCells" :key="y.year">
+              <button type="button" class="ax-calendar__item" :class="{ 'is-selected': y.selected }" :disabled="y.disabled" :aria-pressed="y.selected.toString()" x-on:click="pickYear(y.year)" x-text="y.year"></button>
+            </template>
+          </div>
+        </div>
       </div>
-      <div class="ax-calendar__foot">
-        <button type="button" class="ax-btn ax-btn--transparent ax-btn--sm" x-on:click="clear(); close()">Temizle</button>
-        <button type="button" class="ax-btn ax-btn--subtle ax-btn--sm" x-on:click="today()"><i class="ti ti-calendar-event" aria-hidden="true"></i><span>Bugün</span></button>
-      </div>
+      <button type="button" class="ax-calendar__today" data-last :aria-disabled="onToday.toString()" x-on:click="goToday()">Bugüne git</button>
     </div>
   </template>
 </div>

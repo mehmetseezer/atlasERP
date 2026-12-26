@@ -55,9 +55,9 @@
               @if(tax)
                 @!component('ui::components/input', { name: 'validFromText', label: 'Başlangıç', value: tax.validFrom, readonly: true })
               @else
-                @!component('ui::components/input', { name: 'validFrom', type: 'date', label: 'Başlangıç', value: values.validFrom, required: true, error: err('validFrom') })
+                @!component('ui::components/datepicker', { name: 'validFrom', label: 'Başlangıç', value: values.validFrom, required: true, error: err('validFrom') })
               @end
-              @!component('ui::components/input', { name: 'validTo', type: 'date', label: 'Bitiş', value: values.validTo, readonly: !canManage || (tax && tax.replacedById), error: err('validTo'), hint: 'Boşsa süresiz' })
+              @!component('ui::components/datepicker', { name: 'validTo', label: 'Bitiş', value: values.validTo, disabled: !canManage || (tax && tax.replacedById), error: err('validTo'), hint: 'Boşsa süresiz' })
               @if(tax)
                 @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive, label: 'Etkin', description: 'Kullanımdaki vergi silinmez; pasife alınır.', disabled: !canManage })
               @end
@@ -74,7 +74,7 @@
             <div class="ax-form-grid">
               @component('ui::components/field_group', { title: 'Yeni oran' })
                 @!component('ui::components/input', { name: 'rate', label: 'Yeni oran', value: rateValues.rate, required: true, error: rateErr('rate'), hint: 'Yüzde (22) veya kesir (5/10)' })
-                @!component('ui::components/input', { name: 'validFrom', type: 'date', label: 'Geçerlilik başlangıcı', value: rateValues.validFrom, required: true, error: rateErr('validFrom') })
+                @!component('ui::components/datepicker', { name: 'validFrom', label: 'Geçerlilik başlangıcı', value: rateValues.validFrom, required: true, error: rateErr('validFrom') })
                 @!component('ui::components/input', { name: 'name', label: 'Yeni ad', value: rateValues.name, error: rateErr('name'), hint: 'Boşsa mevcut ad kullanılır (ör. KDV %22)' })
               @end
             </div>

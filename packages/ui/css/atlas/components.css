@@ -2772,97 +2772,183 @@ a.ax-pager__page:hover {
 
 /* ── Tarih seçici takvimi ──────────────────────────────── */
 .ax-calendar {
-  width: 288px;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
-  padding: 12px;
   background: var(--ax-surface);
-  border: 1px solid var(--ax-border);
+  border: 1px solid transparent;
   border-radius: var(--ax-r-md);
   box-shadow: var(--ax-shadow16);
+  color: var(--ax-fg);
+}
+.ax-calendar__panes {
+  display: flex;
+}
+.ax-calendar__pane {
+  box-sizing: content-box;
+  width: 196px;
+  padding: 12px;
+}
+.ax-calendar__panes:not(.is-narrow) .ax-calendar__pane--picker {
+  box-shadow: inset 1px 0 0 var(--ax-border);
 }
 .ax-calendar__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font: var(--ax-body1-strong);
+  height: 28px;
+  margin-bottom: 4px;
 }
 .ax-calendar__title {
-  display: flex;
-  gap: 2px;
-}
-.ax-calendar__jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 0 10px;
   border: 0;
   border-radius: var(--ax-r-md);
   background: none;
   color: var(--ax-fg);
   font: var(--ax-body1-strong);
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
-.ax-calendar__jump:hover,
-.ax-calendar__jump.is-open {
-  background: var(--ax-hover);
+.ax-calendar__title:disabled {
+  cursor: default;
 }
-.ax-calendar__jump .ti {
-  color: var(--ax-fg-3);
-  font-size: 14px;
-}
-.ax-calendar__grid {
+.ax-calendar__nav {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  text-align: center;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  color: var(--ax-fg-3);
+  font-size: 16px;
+  cursor: pointer;
 }
-.ax-calendar__grid--wide {
-  grid-template-columns: repeat(3, 1fr);
+.ax-calendar__title:hover:not(:disabled),
+.ax-calendar__nav:hover {
+  background: var(--ax-brand-bg-subtle);
+  color: var(--ax-brand-fg);
 }
-.ax-calendar__grid--wide .ax-calendar__day {
-  height: 48px;
+.ax-calendar__week {
+  display: grid;
+  grid-template-columns: repeat(7, 28px);
 }
 .ax-calendar__dow {
-  padding: 4px 0;
-  font: var(--ax-caption1-strong);
-  color: var(--ax-fg-3);
+  height: 28px;
+  font: var(--ax-caption1);
+  line-height: 28px;
+  text-align: center;
 }
 .ax-calendar__day {
-  height: 32px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
   border-radius: var(--ax-r-md);
   background: none;
   color: var(--ax-fg);
-  font: var(--ax-body1);
-  font-variant-numeric: tabular-nums;
+  font: var(--ax-caption1);
   cursor: pointer;
 }
-.ax-calendar__day:hover {
-  background: var(--ax-hover);
+.ax-calendar__day > span {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: var(--ax-r-md);
 }
-.ax-calendar__day.is-today {
-  box-shadow: inset 0 0 0 1px var(--ax-primary);
-  color: var(--ax-brand-fg);
-  font-weight: 600;
+.ax-calendar__day:hover > span {
+  background: var(--ax-brand-bg-subtle);
 }
-.ax-calendar__day.is-selected {
+.ax-calendar__day.is-outside {
+  color: var(--ax-fg-3);
+}
+.ax-calendar__day.is-selected > span {
+  background: var(--ax-brand-stroke-subtle);
+  border-color: var(--ax-primary);
+}
+.ax-calendar__day.is-today > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
   background: var(--ax-primary);
   color: var(--ax-on-primary);
   font-weight: 600;
 }
-.ax-calendar__day:disabled {
+.ax-calendar__day.is-today.is-selected > span {
+  outline: 1px solid var(--ax-primary);
+  outline-offset: 1px;
+}
+.ax-calendar__day[aria-disabled='true'] {
   color: var(--ax-fg-disabled);
   cursor: not-allowed;
+}
+.ax-calendar__day[aria-disabled='true']:not(.is-today, .is-selected):hover > span {
   background: none;
 }
-.ax-calendar__foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--ax-border);
+.ax-calendar__day:focus-visible,
+.ax-calendar__item:focus-visible,
+.ax-calendar__nav:focus-visible,
+.ax-calendar__title:focus-visible,
+.ax-calendar__today:focus-visible {
+  outline: 2px solid var(--ax-fg);
+  outline-offset: -2px;
+}
+.ax-calendar__items {
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 16px 12px;
+}
+.ax-calendar__item {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: none;
+  color: var(--ax-fg-3);
+  font: var(--ax-caption1);
+  cursor: pointer;
+}
+.ax-calendar__item:hover:not(:disabled) {
+  background: var(--ax-brand-bg-subtle);
+  color: var(--ax-fg);
+}
+.ax-calendar__item.is-selected {
+  background: var(--ax-brand-stroke-subtle);
+  color: var(--ax-fg);
+  font-weight: 600;
+}
+.ax-calendar__item:disabled {
+  color: var(--ax-fg-disabled);
+  cursor: not-allowed;
+}
+.ax-calendar__today {
+  align-self: flex-end;
+  height: 30px;
+  margin: -34px 16px 4px 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  font: var(--ax-caption1);
+  cursor: pointer;
+}
+.is-narrow + .ax-calendar__today {
+  margin-top: -8px;
+}
+.ax-calendar__today:hover {
+  color: var(--ax-brand-fg);
+}
+.ax-calendar__today[aria-disabled='true'] {
+  color: var(--ax-fg-disabled);
+  cursor: default;
 }
 
 /* Tekil denetim (sarmalayıcısız ilkel bileşenler: input.control, select.control, textarea.control) */

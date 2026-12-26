@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Mağaza: açılan tente -->
   <defs>
-    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="30" x2="18" y2="42"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#fb8f24"/></linearGradient>
-    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="42"><stop stop-color="#fb8f24"/><stop offset="1" stop-color="#d4500f"/></linearGradient>
-    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="42" y2="42"><stop stop-color="#d4500f"/><stop offset="1" stop-color="#7f2608"/></linearGradient>
-    <linearGradient id="d" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="30" y2="6"><stop stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="6" y1="9" x2="10" y2="41"><stop stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff9a56"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="32" y1="12" x2="8" y2="41"><stop stop-color="#ff8466"/><stop offset="1" stop-color="#f0447a"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="42" y1="24" x2="10" y2="41"><stop stop-color="#d42a86"/><stop offset="1" stop-color="#7a1670"/></linearGradient>
   </defs>
-  <path d="M6 30L18 30L18 42L6 42z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 18L30 42L18 42z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M30 6L42 6L42 42L30 42z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M18 18L30 6L30 18z" fill="url(#d)" stroke="url(#d)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M8 41L6 9L20 9z" fill="url(#a)" stroke="url(#a)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M8 41L20 9L38 18z" fill="url(#b)" stroke="url(#b)" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M8 41L38 18L42 41z" fill="url(#c)" stroke="url(#c)" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>

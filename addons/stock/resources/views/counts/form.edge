@@ -42,7 +42,7 @@
           @component('ui::components/field_group', { title: 'Sayım' })
             @!component('ui::components/select', { name: 'type', label: 'Tür', value: h.type, options: options.types, required: true, error: err('type') })
             @!component('ui::components/select', { name: 'warehouseId', label: 'Depo', value: h.warehouseId, options: options.warehouses, required: true, error: err('warehouseId') })
-            @!component('ui::components/input', { name: 'countDate', label: 'Sayım tarihi', type: 'date', value: h.countDate, required: true, error: err('countDate') })
+            @!component('ui::components/datepicker', { name: 'countDate', label: 'Sayım tarihi', value: h.countDate, required: true, error: err('countDate') })
           @end
           @component('ui::components/field_group', { title: 'Ne sayılacak' })
             @!component('ui::components/select', { name: 'locationId', label: 'Lokasyon', value: h.locationId, options: options.stock, searchable: true, placeholder: 'Deponun tamamı', error: err('locationId'), hint: 'Seçilen lokasyon ve altındakiler sayılır.' })

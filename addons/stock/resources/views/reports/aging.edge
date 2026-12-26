@@ -10,7 +10,7 @@
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
     @component('ui::components/field_group', { title: 'Tarih' })
-      @!component('ui::components/input', { name: 'asOf', label: 'Hangi tarih itibarıyla', type: 'date', value: report.asOf })
+      @!component('ui::components/datepicker', { name: 'asOf', label: 'Hangi tarih itibarıyla', value: report.asOf })
       @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
     @end
   </form>
