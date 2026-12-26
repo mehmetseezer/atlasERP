@@ -2,22 +2,7 @@
 type Badge = { text: string; variant: string }
 
 export const KIND: Record<string, string> = { efatura: 'e-Fatura', earsiv: 'e-Arşiv fatura', eirsaliye: 'e-İrsaliye' }
-export const PROFILE: Record<string, string> = {
-  TEMELFATURA: 'Temel fatura',
-  TICARIFATURA: 'Ticari fatura',
-  EARSIVFATURA: 'e-Arşiv',
-  TEMELIRSALIYE: 'Temel irsaliye',
-}
-export const INVOICE_TYPE: Record<string, string> = {
-  SATIS: 'Satış',
-  IADE: 'İade',
-  TEVKIFAT: 'Tevkifat',
-  ISTISNA: 'İstisna',
-  OZELMATRAH: 'Özel matrah',
-  IHRACKAYITLI: 'İhraç kayıtlı',
-  SEVK: 'Sevk',
-  MATBUDAN: 'Matbudan',
-}
+export { INVOICE_TYPE, PROFILE } from '../../application/content-view.ts'
 export const DOCUMENT_STATUS: Record<string, Badge> = {
   queued: { text: 'Kuyrukta', variant: 'info' },
   sending: { text: 'Gönderiliyor', variant: 'info' },

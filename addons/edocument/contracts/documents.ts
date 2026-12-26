@@ -119,6 +119,10 @@ export const GetEDocument = defineQuery<{ readonly id: string }, EDocumentDetail
 export const GetEDocumentXml = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly xml: string }>(
   'edocument.get-document-xml.v1'
 )
+/** Belgenin A4 çıktısı. İzin: edocument.document.read */
+export const GetEDocumentPdf = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly data: Uint8Array }>(
+  'edocument.get-document-pdf.v1'
+)
 /** Belgenin okunmuş içeriği: önizleme ve PDF. İzin: edocument.document.read */
 export const GetEDocumentContent = defineQuery<{ readonly id: string }, DocumentContentDto>('edocument.get-document-content.v1')
 /** Kaynağın e-belgesi yoksa null */

@@ -27,13 +27,7 @@ export function formFailure(error: unknown): FormFailure {
 export const str = (v: unknown) => (typeof v === 'string' ? v : '')
 export const flag = (v: unknown) => v === 'true' || v === 'on' || v === '1'
 
-/** "1234.5" → "1.234,50" (yalnızca gösterim) */
-export function trMoney(value: string): string {
-  const neg = value.startsWith('-')
-  const [i = '0', f = ''] = (neg ? value.slice(1) : value).split('.')
-  return `${neg ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f.padEnd(2, '0').slice(0, 2)}`
-}
-export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
+export { dmy, trMoney } from '../../application/content-view.ts'
 /** "2026-12-24T09:05:00Z" → "24.12.2026 12:05" (İstanbul) */
 export const dateTime = (iso: string) =>
   iso

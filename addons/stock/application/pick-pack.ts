@@ -1,5 +1,5 @@
 /**
- * Toplama ve paketleme (ADR-0042): adımlı sevkte mal önce raftan sevk alanına taşınır, üç adımda kolilenir, sonra yola
+ * Toplama ve paketleme (ADR-0043): adımlı sevkte mal önce raftan sevk alanına taşınır, üç adımda kolilenir, sonra yola
  * çıkar. Toplanan mal emre ayrılmış kalır; sevk doğrulaması yalnızca toplanan miktarı çıkarır.
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'

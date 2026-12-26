@@ -1,5 +1,5 @@
 /**
- * Stok sevkinden e-İrsaliye (iş kuralı 11; ADR-0043). Sevk doğrulanınca düzenlenir; plaka ve sürücü eksikse belge
+ * Stok sevkinden e-İrsaliye (iş kuralı 11; ADR-0044). Sevk doğrulanınca düzenlenir; plaka ve sürücü eksikse belge
  * `error` olur, transferde tamamlanıp yeniden gönderilir. Alıcı kullanıcı değilse belge GİB sanal alıcısına iletilir.
  */
 import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'

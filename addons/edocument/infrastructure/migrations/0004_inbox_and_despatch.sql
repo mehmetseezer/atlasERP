@@ -1,4 +1,4 @@
--- Gelen kutusu ve e-İrsaliye (Modül Kitapçığı edocument, v1.1; ADR-0043).
+-- Gelen kutusu ve e-İrsaliye (Modül Kitapçığı edocument, v1.1; ADR-0044).
 
 -- Gelen e-Fatura ve e-İrsaliye. Yanıt (kabul/ret) ile dönüştürme birbirinden bağımsızdır; ayrı kolonlarda durur.
 CREATE TABLE edocument_inbox (

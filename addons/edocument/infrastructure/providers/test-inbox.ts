@@ -22,7 +22,7 @@ const party = (name: string, taxId: string, email: string): UblParty => ({
   mersisNo: '',
 })
 const supplier = party('Örnek Tedarik Sanayi A.Ş.', '1234567808', 'fatura@ornek.invalid')
-const customer = party('Test Alıcısı A.Ş.', '9876543219', '')
+const customer = party('Test Alıcısı A.Ş.', '9876543217', '')
 const vat = (base: string, amount: string): UblTax => ({ type: 'vat', code: '0015', rate: ratio(1, 5), base, amount })
 
 function invoice(no: number, profile: InvoiceProfile, date: string): string {

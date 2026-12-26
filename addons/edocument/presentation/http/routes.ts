@@ -48,6 +48,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ...(['efatura', 'earsiv', 'eirsaliye'] as const).flatMap((kind): Array<[Method, string, string, RouteAccess, Handler]> => [
       ['GET', `/${kind}/:id`, `${kind}.show`, p('edocument.document.read'), documents.show],
       ['GET', `/${kind}/:id/preview`, `${kind}.preview`, p('edocument.document.read'), documents.preview],
+      ['GET', `/${kind}/:id/pdf`, `${kind}.pdf`, p('edocument.document.read'), documents.pdf],
       ['GET', `/${kind}/:id/xml`, `${kind}.xml`, p('edocument.document.read'), documents.xml],
       // Gönder, yeniden gönder ve portal iptali; asıl yetki komutta denetlenir.
       ['POST', `/${kind}/:id/actions/:action`, `${kind}.act`, p('edocument.document.read'), documents.act],
@@ -57,6 +58,7 @@ export function registerRoutes(http: HttpRegistry): void {
       ['POST', `/inbox-${kind}/sync`, `inbox-${kind}.sync`, p('edocument.inbox.read'), inbox.sync(kind)],
       ['GET', `/inbox-${kind}/:id`, `inbox-${kind}.show`, p('edocument.inbox.read'), inbox.show],
       ['GET', `/inbox-${kind}/:id/preview`, `inbox-${kind}.preview`, p('edocument.inbox.read'), inbox.preview],
+      ['GET', `/inbox-${kind}/:id/pdf`, `inbox-${kind}.pdf`, p('edocument.inbox.read'), inbox.pdf],
       ['GET', `/inbox-${kind}/:id/xml`, `inbox-${kind}.xml`, p('edocument.inbox.read'), inbox.xml],
       ['POST', `/inbox-${kind}/:id/respond`, `inbox-${kind}.respond`, p('edocument.inbox.respond'), inbox.answer],
       ['POST', `/inbox-${kind}/:id/convert`, `inbox-${kind}.convert`, p('edocument.inbox.convert'), inbox.convert],

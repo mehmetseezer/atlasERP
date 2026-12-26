@@ -1,7 +1,30 @@
-/** Okunmuş belgenin ekran modeli; kayıt sayfası ve önizleme aynı şablonu kullanır. Metinler burada biçimlenir. */
-import type { DocumentContentDto, DocumentPartyDto, DocumentReferenceDto, DocumentTaxDto } from '../../contracts/index.ts'
-import { dmy, trMoney } from './form-errors.ts'
-import { INVOICE_TYPE, PROFILE } from './labels.ts'
+/** Okunmuş belgenin görünümü; kayıt sayfası, önizleme ve PDF aynı modeli kullanır. Metinler burada biçimlenir. */
+import type { PrintDocument } from '@atlas/sdk'
+import type { DocumentContentDto, DocumentPartyDto, DocumentReferenceDto, DocumentTaxDto } from '../contracts/index.ts'
+
+export const PROFILE: Record<string, string> = {
+  TEMELFATURA: 'Temel fatura',
+  TICARIFATURA: 'Ticari fatura',
+  EARSIVFATURA: 'e-Arşiv',
+  TEMELIRSALIYE: 'Temel irsaliye',
+}
+export const INVOICE_TYPE: Record<string, string> = {
+  SATIS: 'Satış',
+  IADE: 'İade',
+  TEVKIFAT: 'Tevkifat',
+  ISTISNA: 'İstisna',
+  OZELMATRAH: 'Özel matrah',
+  IHRACKAYITLI: 'İhraç kayıtlı',
+  SEVK: 'Sevk',
+  MATBUDAN: 'Matbudan',
+}
+/** "1234.5" → "1.234,50" (yalnızca gösterim) */
+export function trMoney(value: string): string {
+  const neg = value.startsWith('-')
+  const [i = '0', f = ''] = (neg ? value.slice(1) : value).split('.')
+  return `${neg ? '−' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${f.padEnd(2, '0').slice(0, 2)}`
+}
+export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
 
 export interface ContentView {
   readonly title: string
@@ -90,5 +113,48 @@ export function contentView(d: DocumentContentDto): ContentView {
         ]
       : [],
     notes: d.notes,
+  }
+}
+
+/** Karekodun alanları GİB'in belge görüntüsündeki adlarla yazılır (irsaliye.xslt); tutarlar noktalıdır. */
+function qrText(d: DocumentContentDto): string {
+  const common = { vkntckn: d.supplier.taxId, avkntckn: d.customer.taxId, senaryo: d.profile, tip: d.type, tarih: d.issueDate, no: d.number, ettn: d.uuid }
+  if (d.kind === 'despatch')
+    return JSON.stringify({ ...common, sevktarihi: d.shipment?.date ?? '', sevkzamani: d.shipment?.time ?? '', tasiyicivkn: d.shipment?.carrier?.taxId ?? '', plaka: d.shipment?.plate ?? '' })
+  const vat = d.taxes.filter((t) => t.code === '0015')
+  return JSON.stringify({
+    ...common,
+    parabirimi: d.currency,
+    malhizmettoplam: d.totals.lines,
+    ...Object.fromEntries(vat.flatMap((t) => [[`kdvmatrah(${t.percent})`, t.base], [`hesaplanankdv(${t.percent})`, t.amount]])),
+    vergidahil: d.totals.total,
+    odenecek: d.totals.payable,
+  })
+}
+/** Belgenin A4 çıktısı; hukuken geçerli olan XML'dir, çıktı onun okunur görüntüsüdür. */
+export function printContent(d: DocumentContentDto): PrintDocument {
+  const v = contentView(d)
+  const [issuer, customer] = v.parties
+  return {
+    title: v.title,
+    number: v.number,
+    issuer: { name: issuer!.name, lines: issuer!.lines },
+    parties: [customer!],
+    facts: v.facts.slice(1),
+    table: {
+      columns: [
+        { label: '#' },
+        { label: 'Mal / hizmet', fill: true },
+        { label: 'Miktar', align: 'right' },
+        ...(v.priced ? ([{ label: 'Birim fiyat', align: 'right' }, { label: 'İskonto', align: 'right' }, { label: 'Vergi' }, { label: 'Tutar', align: 'right' }] as const) : []),
+      ],
+      rows: v.lines.map((l) => ({
+        cells: [l.no, [[l.code, l.name].filter(Boolean).join(' · '), l.note].filter(Boolean).join('\n'), l.qty, ...(v.priced ? [l.price, l.discount, l.taxes, l.net] : [])],
+      })),
+    },
+    totals: v.totals,
+    ...(v.notes.length ? { notes: [{ title: 'Notlar', text: v.notes.join('\n') }] } : {}),
+    qr: qrText(d),
+    footer: 'Bu çıktı elektronik belgenin görüntüsüdür; hukuken geçerli olan XML dosyasıdır.',
   }
 }

@@ -27,6 +27,7 @@ import {
   GetDocumentStatusBySource,
   GetEDocument,
   GetEDocumentContent,
+  GetEDocumentPdf,
   GetEDocumentXml,
   GetInvoicePlan,
   ListEDocuments,
@@ -84,6 +85,7 @@ import { retailSource } from './retail-source.ts'
 import { nextNumber } from './series.ts'
 import { activeProvider, type ProviderKey } from './providers.ts'
 import { loadSettings } from './settings.ts'
+import { printContent } from './content-view.ts'
 
 const READ = { permission: 'edocument.document.read' } as const
 /** Kaynak: finans faturası */
@@ -783,6 +785,17 @@ export function documentHandlers(deps: EDocumentDeps) {
       return readUbl(row.xml)
     },
   }
+  const pdf: QueryHandlerRegistration<{ id: string }, { fileName: string; data: Uint8Array }> = {
+    query: GetEDocumentPdf,
+    access: READ,
+    validate: validator(readId),
+    async handle({ id }, ctx) {
+      const d = await load(id)
+      const row = await contents.findOne({ id })
+      if (!row) throw new NotFoundError('Belgenin XML’i henüz oluşturulmadı.')
+      return { fileName: `${d.document_no}.pdf`, data: await ctx.documents.pdf(printContent(readUbl(row.xml))) }
+    },
+  }
   const bySource: QueryHandlerRegistration<DocumentSourceDto, EDocumentDto | null> = {
     query: GetDocumentStatusBySource,
     access: READ,
@@ -794,7 +807,7 @@ export function documentHandlers(deps: EDocumentDeps) {
 
   return {
     lifecycle,
-    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, content, bySource],
+    queries: [plan, checkCancel, cancelRequest, list, page, get, xml, pdf, content, bySource],
     commands: [
       assign,
       prepare,

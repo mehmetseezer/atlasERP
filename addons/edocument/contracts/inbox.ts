@@ -72,6 +72,10 @@ export const GetInboxDocument = defineQuery<{ readonly id: string }, InboxDetail
 export const GetInboxXml = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly xml: string }>(
   'edocument.get-inbox-xml.v1'
 )
+/** Belgenin A4 çıktısı */
+export const GetInboxPdf = defineQuery<{ readonly id: string }, { readonly fileName: string; readonly data: Uint8Array }>(
+  'edocument.get-inbox-pdf.v1'
+)
 export interface InboxSummaryDto {
   /** Dönüştürülmemiş ve yok sayılmamış */
   readonly todo: Readonly<Record<InboxKindDto, number>>

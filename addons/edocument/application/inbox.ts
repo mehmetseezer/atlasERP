@@ -1,5 +1,5 @@
 /**
- * Gelen kutusu (Modül Kitapçığı edocument, iş kuralları 12 ve 13; ADR-0043): entegratörden alma, kabul ve ret yanıtı.
+ * Gelen kutusu (Modül Kitapçığı edocument, iş kuralları 12 ve 13; ADR-0044): entegratörden alma, kabul ve ret yanıtı.
  * Bu dosyadaki komutlar ağa çıkmaz; alma ve yanıt arka plan işlerindedir (jobs.ts). Dönüştürme inbox-convert.ts'tedir.
  */
 import { ConflictError, DomainError, NotFoundError } from '@atlas/kernel'
@@ -18,6 +18,7 @@ import {
 import {
   GetInboxDocument,
   GetInboxSummary,
+  GetInboxPdf,
   GetInboxXml,
   IgnoreInbox,
   InboxReceivedV1,
@@ -38,6 +39,7 @@ import { rounded, scaled } from '../domain/bill-lines.ts'
 import { MAX_ATTEMPTS, daysBetween, retryDelayMs } from '../domain/document.ts'
 import { readUbl } from '../domain/ubl-reader.ts'
 import { XmlReadError } from '../domain/xml-reader.ts'
+import { printContent } from './content-view.ts'
 import {
   DESPATCH_RESPONSE_DAYS_PARAMETER,
   INBOX_RESOURCE,
@@ -453,6 +455,15 @@ export function inboxHandlers(deps: EDocumentDeps) {
       return { fileName: `${r.document_no.replace(/[^\w-]/g, '_')}.xml`, xml: await inboxContent(deps, id) }
     },
   }
+  const pdf: QueryHandlerRegistration<{ id: string }, { fileName: string; data: Uint8Array }> = {
+    query: GetInboxPdf,
+    access: INBOX_READ,
+    validate: validator(readId),
+    async handle({ id }, ctx) {
+      const r = await loadInbox(deps, id)
+      return { fileName: `${r.document_no.replace(/[^\w-]/g, '_')}.pdf`, data: await ctx.documents.pdf(printContent(readUbl(await inboxContent(deps, id)))) }
+    },
+  }
   const summary: QueryHandlerRegistration<Record<string, never>, InboxSummaryDto> = {
     query: GetInboxSummary,
     access: INBOX_READ,
@@ -472,7 +483,7 @@ export function inboxHandlers(deps: EDocumentDeps) {
     },
   }
   return {
-    queries: [cursor, pending, page, get, xml, summary] as unknown[],
+    queries: [cursor, pending, page, get, xml, pdf, summary] as unknown[],
     commands: [receive, finish, sync, deadlines, respond, record, ignore] as unknown[],
   }
 }

@@ -12,6 +12,7 @@ import type { ExecutionContext, Logger } from '@atlas/core-kernel'
 import type { TransactionManager } from '@atlas/core-data'
 import type { AuditEntryInput, Authorizer } from '@atlas/core-security'
 import type {
+  PrintDocument,
   CommandBus,
   CommandDefinition,
   CommandHandlerRegistration,
@@ -73,6 +74,8 @@ export interface MessageBusOptions {
   /** Tarihli parametreler (core-services ParameterStore). */
   parameters?: { access(): ParameterAccess }
   notifications?: { accessFor(owner: string): NotificationAccess }
+  /** PDF üretici (core-services PdfRenderer) */
+  pdf?: { render(document: PrintDocument): Promise<Uint8Array> }
   cache?: { accessFor(owner: string): CacheAccess }
   /** Özel alanlar (core-services CustomFieldService, ADR-0010). */
   customFields?: { access(): CustomFieldAccess }
@@ -343,6 +346,12 @@ export class MessageBus implements CommandBus, QueryBus {
           if (kind === 'query') throw new InfrastructureError('Query handler bildirim gönderemez.')
           if (!this.#options.notifications) throw new InfrastructureError('Bildirim servisi yapılandırılmamış.')
           return this.#options.notifications.accessFor(entry.owner).notify(userIds, n)
+        },
+      },
+      documents: {
+        pdf: async (document) => {
+          if (!this.#options.pdf) throw new InfrastructureError('PDF üretici yapılandırılmamış.')
+          return this.#options.pdf.render(document)
         },
       },
       cache: this.#options.cache?.accessFor(entry.owner) ?? {

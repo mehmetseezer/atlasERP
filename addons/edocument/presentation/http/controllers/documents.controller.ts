@@ -5,6 +5,7 @@ import {
   ConfirmPortalCancellation,
   GetEDocument,
   GetEDocumentContent,
+  GetEDocumentPdf,
   GetEDocumentXml,
   IssueDespatch,
   ResendDocument,
@@ -16,7 +17,7 @@ import {
   type EDocumentDetailDto,
   type DocumentStatusDto,
 } from '../../../contracts/index.ts'
-import { contentView } from '../content-view.ts'
+import { contentView } from '../../../application/content-view.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { DELIVERY, DOCUMENT_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
 
@@ -174,6 +175,7 @@ async function page(
         // Fatura finansın, sevk stokun, perakende fişi mağaza kasasının ekranındadır; yolu modülün dışa açık adresidir.
         source: despatch ? `/stock/transfers/${doc.source.id}` : doc.source.module === 'pos' ? `/pos/receipts/${doc.source.id}` : `/finance/${doc.sourceKind === 'purchase_return' ? 'bills' : 'invoices'}/${doc.source.id}`,
         xml: content ? ctx.url(`${doc.kind}.xml`, { id: doc.id }) : '',
+        pdf: content ? ctx.url(`${doc.kind}.pdf`, { id: doc.id }) : '',
         preview: content ? ctx.url(`${doc.kind}.preview`, { id: doc.id }) : '',
         send: act('send'),
         resend: act('resend'),
@@ -207,6 +209,10 @@ export async function act(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
 }
 
+export async function pdf(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { fileName, data } = await ctx.queries.ask(GetEDocumentPdf, { id: ctx.params.id! })
+  return { kind: 'download', filename: fileName, contentType: 'application/pdf', body: data }
+}
 export async function xml(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { fileName, xml } = await ctx.queries.ask(GetEDocumentXml, { id: ctx.params.id! })
   return { kind: 'download', filename: fileName, contentType: 'application/xml; charset=utf-8', body: xml }
@@ -216,7 +222,7 @@ export async function preview(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { kind, id } = await load(ctx)
   return respond.view('edocument::preview', {
     content: contentView(await ctx.queries.ask(GetEDocumentContent, { id })),
-    links: { back: ctx.url(`${kind}.show`, { id }) },
+    links: { back: ctx.url(`${kind}.show`, { id }), pdf: ctx.url(`${kind}.pdf`, { id }) },
   })
 }
 

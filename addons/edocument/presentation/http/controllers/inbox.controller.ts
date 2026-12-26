@@ -5,6 +5,7 @@ import {
   ConvertInbox,
   GetInboxConversion,
   GetInboxDocument,
+  GetInboxPdf,
   GetInboxXml,
   IgnoreInbox,
   PageInbox,
@@ -15,7 +16,7 @@ import {
   type InboxKindDto,
   type InboxPageFilter,
 } from '../../../contracts/index.ts'
-import { contentView } from '../content-view.ts'
+import { contentView } from '../../../application/content-view.ts'
 import { dateTime, dmy, formFailure, str, trMoney, type FormFailure } from '../form-errors.ts'
 import { INBOX_STATUS, INVOICE_TYPE, KIND, PROFILE } from '../labels.ts'
 
@@ -176,6 +177,7 @@ async function page(ctx: HttpRequestContext, doc: InboxDetailDto, extra: Extra, 
         // Fatura finansın, mal kabul stokun ekranındadır; yolu modülün dışa açık adresidir.
         target: doc.target ? (doc.target.type === 'bill' ? `/finance/bills/${doc.target.id}` : `/stock/transfers/${doc.target.id}`) : '',
         preview: url('preview'),
+        pdf: url('pdf'),
         xml: url('xml'),
         respond: url('respond'),
         convert: url('convert'),
@@ -201,8 +203,12 @@ export async function preview(ctx: HttpRequestContext): Promise<HttpResponse> {
   const doc = await load(ctx)
   return respond.view('edocument::preview', {
     content: contentView(doc.content),
-    links: { back: ctx.url(`inbox-${doc.kind}.show`, { id: doc.id }) },
+    links: { back: ctx.url(`inbox-${doc.kind}.show`, { id: doc.id }), pdf: ctx.url(`inbox-${doc.kind}.pdf`, { id: doc.id }) },
   })
+}
+export async function pdf(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const { fileName, data } = await ctx.queries.ask(GetInboxPdf, { id: ctx.params.id! })
+  return { kind: 'download', filename: fileName, contentType: 'application/pdf', body: data }
 }
 export async function xml(ctx: HttpRequestContext): Promise<HttpResponse> {
   const { fileName, xml } = await ctx.queries.ask(GetInboxXml, { id: ctx.params.id! })

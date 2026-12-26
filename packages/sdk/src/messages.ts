@@ -7,6 +7,7 @@ import type { ExtensionAccess } from './extension-access.ts'
 import type { FieldCrypto, SecretAccess } from './protection.ts'
 import type { ParameterAccess } from './parameters.ts'
 import type { CacheAccess, NotificationAccess } from './notifications.ts'
+import type { DocumentAccess } from './documents.ts'
 import type { CustomFieldAccess } from './custom-fields.ts'
 
 /**
@@ -67,6 +68,8 @@ export interface HandlerContext {
   readonly parameters: ParameterAccess
   /** Kullanıcılara bildirim (command transaction'ıyla; query'de hata verir). */
   readonly notifications: NotificationAccess
+  /** Belge modelinden PDF üretir (ADR-0041). */
+  readonly documents: DocumentAccess
   /** Modül ve şirket kapsamlı önbellek. */
   readonly cache: CacheAccess
   /** Özel alan değerleri (ADR-0010); yazma command transaction'ı içinde. */

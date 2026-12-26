@@ -2,7 +2,7 @@
  * Transfer emirleri (Modül Kitapçığı stock, "Durum makinesi", iş kuralları 3, 5, 10):
  * mal kabul, sevk, depo transferi ve iadeler. Emir onaylanınca `ready` (stok yetmiyorsa `waiting`), doğrulanınca
  * hareketler oluşur; kısmi doğrulamada kalan için backorder. İki ve üç adımlı depoda sevkten önce toplama ve
- * paketleme (pick-pack.ts), kabulden sonra yerleştirme emri vardır (ADR-0042).
+ * paketleme (pick-pack.ts), kabulden sonra yerleştirme emri vardır (ADR-0043).
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import {
