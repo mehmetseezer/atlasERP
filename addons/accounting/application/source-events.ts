@@ -12,6 +12,7 @@ import {
   paymentLines,
   payrollLines,
   stockLines,
+  severanceProvisionLines,
   terminationLines,
 } from '../domain/posting.ts'
 import { LOCAL_CURRENCY, type EntryType } from '../domain/entry.ts'
@@ -62,13 +63,13 @@ export const variantsOf = (doc: PostedDocument): string[] =>
 
 /** Belgede koduyla geçen masraf merkezleri */
 export function centerCodesOf(doc: PostedDocument): string[] {
-  if (doc.kind === 'payroll') return doc.payload.costCenters.map((c) => c.costCenter)
+  if (doc.kind === 'payroll' || doc.kind === 'severance_provision') return doc.payload.costCenters.map((c) => c.costCenter)
   if (doc.kind === 'termination') return [doc.payload.costCenter ?? '']
   if (doc.kind === 'depreciation') return doc.payload.lines.map((l) => l.costCenter)
   return []
 }
 
-const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal', 'revaluation'] as const
+const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'severance_provision', 'stock', 'depreciation', 'disposal', 'revaluation'] as const
 const hasNoPartner = (doc: PostedDocument): doc is Extract<PostedDocument, { kind: (typeof WITHOUT_PARTNER)[number] }> =>
   (WITHOUT_PARTNER as readonly string[]).includes(doc.kind)
 
@@ -160,6 +161,8 @@ export function draftOf(
   const titled = (label: string) => `${label} ${doc.source.no}`.trim()
   if (doc.kind === 'termination')
     return { ...local, title: titled('Çıkış hesabı'), lines: terminationLines(doc.payload, (code) => centers.get(code)) }
+  if (doc.kind === 'severance_provision')
+    return { ...local, title: titled(`Kıdem tazminatı karşılığı ${doc.payload.month} ·`), lines: severanceProvisionLines(doc.payload, (code) => centers.get(code)) }
   if (doc.kind === 'stock') {
     const { adjusts } = doc.payload
     const label = adjusts === 'landed' ? 'Alış masrafı dağıtımı' : adjusts ? 'Stok maliyet düzeltmesi' : STOCK_LABEL[doc.source.type as keyof typeof STOCK_LABEL]

@@ -79,6 +79,26 @@
       {
         "name": "payroll_slip_lines",
         "scope": "company"
+      },
+      {
+        "name": "payroll_severance_provisions",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_severance_provision_lines",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_retro_runs",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_retro_people",
+        "scope": "company"
+      },
+      {
+        "name": "payroll_retro_lines",
+        "scope": "company"
       }
     ]
   },
@@ -98,6 +118,14 @@
       },
       {
         "name": "payroll.termination-reversed.v1",
+        "realtime": false
+      },
+      {
+        "name": "payroll.severance-provision-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "payroll.severance-provision-reversed.v1",
         "realtime": false
       }
     ],
@@ -165,6 +193,12 @@
     "payroll.termination.approve",
     "payroll.termination.reverse",
     "payroll.report.read",
-    "payroll.payment.export"
+    "payroll.payment.export",
+    "payroll.severance-provision.read",
+    "payroll.severance-provision.manage",
+    "payroll.severance-provision.post",
+    "payroll.retro-run.read",
+    "payroll.retro-run.manage",
+    "payroll.retro-run.approve"
   ]
 }

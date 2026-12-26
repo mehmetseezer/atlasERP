@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Money } from '@atlas/kernel'
 import { ROLES, defaultRules, sameRule, selectRule, withAncestors, type Rule, type RuleContext } from '../../domain/mapping.ts'
-import { cashEntryLines, depreciationLines, disposalLines, instrumentLines, invoiceLines, paymentLines, payrollLines, revaluationLines, stockLines, terminationLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
+import { cashEntryLines, depreciationLines, disposalLines, instrumentLines, invoiceLines, paymentLines, payrollLines, revaluationLines, severanceProvisionLines, stockLines, terminationLines, toLocal, type DraftLine, type InstrumentSource, type InvoiceSource } from '../../domain/posting.ts'
 import { chartTemplate } from '../../domain/chart.ts'
 
 const rule = (over: Partial<Rule>): Rule => ({
@@ -271,6 +271,12 @@ describe('stok, sabit kıymet ve çıkış hesabı satırları', () => {
     expect(text(disposalLines({ ...doc, saleAmount: '70.00' }))).toHaveLength(3)
     expect(text(depreciationLines({ lines: [{ costCenter: '', amount: '5.00' }] }, () => undefined))).toEqual(['depreciation_admin B 5.00', 'accumulated_tangible A 5.00'])
     expect(() => disposalLines({ ...doc, accountGroup: 'uçak' })).toThrow(/uçak/)
+  })
+
+  it('kıdem karşılığının artışı gidere borç, azalışı alacak yazılır', () => {
+    const doc = { costCenters: [{ costCenter: 'A', change: '100.00' }, { costCenter: 'B', change: '-40.00' }] }
+    const centers: Record<string, { id: string; type: 'production' }> = { A: { id: 'a', type: 'production' } }
+    expect(text(severanceProvisionLines(doc, (code) => centers[code]))).toEqual(['payroll_cost_production B 100.00', 'payroll_severance_provision A 100.00', 'payroll_cost_admin A 40.00', 'payroll_severance_provision B 40.00'])
   })
 
   it('yeniden değerleme farkı 522 rolüne yazılır; satışta fon birikmiş amortisman gibi kapanır (537 sıra no.lu tebliğ, örnek 2)', () => {

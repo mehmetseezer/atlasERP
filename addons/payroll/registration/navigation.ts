@@ -49,6 +49,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             menu: 'Dönem',
           },
           {
+            id: 'payroll.retro-runs',
+            label: 'Fark bordroları',
+            icon: 'ti ti-history',
+            route: 'retro-runs.index',
+            permission: 'payroll.retro-run.read',
+            menu: 'Dönem',
+          },
+          {
             id: 'payroll.contracts',
             label: 'Ücret tanımları',
             icon: 'ti ti-coin',
@@ -78,6 +86,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-door-exit',
             route: 'terminations.index',
             permission: 'payroll.termination.read',
+            menu: 'Çıkış',
+          },
+          {
+            id: 'payroll.severance-provisions',
+            label: 'Kıdem karşılığı',
+            icon: 'ti ti-coins',
+            route: 'severance-provisions.index',
+            permission: 'payroll.severance-provision.read',
             menu: 'Çıkış',
           },
           {

@@ -55,5 +55,11 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('payroll.termination.reverse', { label: 'Çıkış hesabı: Kesinleşmeyi geri al' })
   permissions.define('payroll.report.read', { label: 'Bordro raporları, yasal listeler ve ödeme listesini görüntüle ve dışa aktar' })
   permissions.define('payroll.payment.export', { label: 'Banka ödeme dosyasını indir (açık IBAN)' })
+  permissions.define('payroll.severance-provision.read', { label: 'Kıdem karşılığı kayıtlarını görüntüle' })
+  permissions.define('payroll.severance-provision.manage', { label: 'Kıdem karşılığı aç, düzenle ve sil' })
+  permissions.define('payroll.severance-provision.post', { label: 'Kıdem karşılığı: Kesinleştir ve geri al' })
+  permissions.define('payroll.retro-run.read', { label: 'Fark bordrolarını görüntüle' })
+  permissions.define('payroll.retro-run.manage', { label: 'Fark bordrosu aç, düzenle ve sil' })
+  permissions.define('payroll.retro-run.approve', { label: 'Fark bordrosu: Onayla ve onayı geri al' })
   // atlas:permissions
 }

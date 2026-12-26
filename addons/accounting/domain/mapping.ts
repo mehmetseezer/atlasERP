@@ -12,6 +12,7 @@ export const INSTRUMENT_SLIP_POSTED = 'finance.instrument-slip-posted.v1'
 
 export const PAYROLL_POSTED = 'payroll.payroll-posted.v1'
 export const TERMINATION_CALCULATED = 'payroll.termination-calculated.v1'
+export const SEVERANCE_PROVISION_POSTED = 'payroll.severance-provision-posted.v1'
 export const STOCK_VALUED = 'stock.valuation-posted.v1'
 export const DEPRECIATION_POSTED = 'assets.depreciation-posted.v1'
 export const ASSET_DISPOSED = 'assets.disposed.v1'
@@ -76,7 +77,7 @@ const payroll = (label: string, defaults: readonly string[], conditions: readonl
   defaults,
 })
 /** Ücret gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
-const wages = (label: string, account: string): RoleInfo => payroll(label, [account, '791'], ['costCenter'])
+const wages = (label: string, account: string): RoleInfo => ({ ...payroll(label, [account, '791'], ['costCenter']), events: [PAYROLL_POSTED, TERMINATION_CALCULATED, SEVERANCE_PROVISION_POSTED] })
 /** Stok fişinin stok dışındaki tarafı; ürün kategorisine göre ayrı hesap verilebilir (ör. mamulün maliyeti 620). */
 const stock = (label: string, ...defaults: string[]): RoleInfo => ({ label, events: [STOCK_VALUED], conditions: ['category'], defaults })
 /** Amortisman gideri: 7/A'da masraf merkezinin türüne göre ayrı hesap, 7/B'de tek çeşit hesabı. */
@@ -148,6 +149,7 @@ export const ROLES = {
   payroll_union: payroll('Sendika aidatı kesintisi', ['369']),
   payroll_insurance: payroll('Sigorta primi kesintisi', ['369']),
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
+  payroll_severance_provision: { ...payroll('Kıdem tazminatı karşılığı', ['472']), events: [SEVERANCE_PROVISION_POSTED] },
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
   // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0042).

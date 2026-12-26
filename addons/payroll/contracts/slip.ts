@@ -114,7 +114,8 @@ export const PayrollReportOptions = [
   { value: 'tesvik', label: 'Teşvik raporu' },
   { value: 'odeme', label: 'Ödeme listesi' },
   { value: 'yillik', label: 'Yıllık ücret özeti' },
-  { value: 'kidem', label: 'Kıdem tazminatı yükü' },
+  { value: 'kidem', label: 'Kıdem ve ihbar yükü' },
+  { value: 'fark', label: 'Fark bordrosu ek prim listesi' },
 ] as const
 export type PayrollReportKind = (typeof PayrollReportOptions)[number]['value']
 export interface PayrollReportColumn {

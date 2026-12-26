@@ -1,0 +1,34 @@
+{{-- Bordro · Kıdem karşılıkları --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Kıdem karşılığı', active: true }],
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Karşılık hesapla', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Kıdem karşılığı', breadcrumbs: [{ label: 'Bordro' }, { label: 'Kıdem karşılığı' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Numara</th>
+        <th scope="col">Ay</th>
+        <th scope="col" class="ax-num">Önceki karşılık (TL)</th>
+        <th scope="col" class="ax-num">Fark (TL)</th>
+        <th scope="col" class="ax-num">Karşılık (TL)</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          <td>{{ r.month }}</td>
+          @each(c in r.amounts)
+            <td class="ax-num">{{ c }}</td>
+          @end
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-coins', title: 'Henüz kıdem karşılığı yok', description: 'Karşılık, ay sonunda bütün personel ayrılsa ödenecek kıdem tazminatıdır. Kesinleşince önceki karşılığa göre farkı muhasebeleşir.' })
+  @end
+@end

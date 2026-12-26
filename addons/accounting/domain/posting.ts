@@ -351,6 +351,25 @@ export function terminationLines(doc: TerminationSource, centerOf: CenterOf): Dr
   ])
 }
 
+export interface SeveranceProvisionSource {
+  /** Merkezin önceki karşılığa göre farkı; azalışta eksi */
+  readonly costCenters: ReadonlyArray<{ readonly costCenter: string; readonly change: string }>
+}
+
+/** Kıdem karşılığı: artış gidere borç, karşılığa alacak; azalış aynı hesapların tersine yazılır (ADR-0043). */
+export function severanceProvisionLines(doc: SeveranceProvisionSource, centerOf: CenterOf): DraftLine[] {
+  return filled(
+    doc.costCenters.flatMap((c): DraftLine[] => {
+      const change = tl(c.change)
+      const cost = costLine('payroll_cost', centerOf(c.costCenter), change.isNegative() ? change.negate() : change)
+      return [
+        { ...cost, side: change.isNegative() ? 'credit' : 'debit' },
+        { role: 'payroll_severance_provision', side: change.isNegative() ? 'debit' : 'credit', amount: cost.amount },
+      ]
+    })
+  )
+}
+
 /** Bakım iş emri parçayı üretim hareketiyle çeker (ADR-0027), ama ürettiği bir mal yoktur. */
 const MAINTENANCE_ORDER = 'maintenance.work-order'
 
