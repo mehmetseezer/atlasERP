@@ -852,6 +852,8 @@ import {
     ...(foreign ? [choicesQuery(c)] : []),
     ...(link ? [moveCommand(c)] : [`Get${c.pascal}`, M, ...c.machine!.transitions.map((t) => `${pascal(t.id)}${c.pascal}`)]),
     ...b.fields.filter((f) => f.type === 'select').map((f) => selectOptions(c, f)),
+    // Soru soran düğmenin komut tipi satırlı belgede ayrıntı DTO'sunu döner.
+    ...(!link && hasAsks(c) && c.lines ? [`type ${detailType(c)}`] : []),
     `type ${c.pascal}Dto`,
   ].join(',\n  ')},
 } from '../../../contracts/index.ts'

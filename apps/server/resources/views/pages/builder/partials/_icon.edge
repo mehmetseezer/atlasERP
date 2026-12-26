@@ -1,0 +1,25 @@
+{{-- Modül ikonu seçici: head.iconShape ve head.iconColor --}}
+<div class="ax-iconpick" data-testid="builder-icon">
+  <img class="ax-iconpick__preview" :src="'{{ iconBase }}/' + head.iconShape + '-' + head.iconColor + '.svg'" alt="Seçilen ikon" />
+  <div>
+    <fieldset>
+      <legend>Biçim</legend>
+      @each(s in shapes)
+        <label title="{{ s.label }}">
+          <input type="radio" name="iconShape" value="{{ s.id }}" aria-label="{{ s.label }}" x-model="head.iconShape" />
+          <img :src="'{{ iconBase }}/{{ s.id }}-' + head.iconColor + '.svg'" alt="" />
+        </label>
+      @end
+    </fieldset>
+    <fieldset>
+      <legend>Renk</legend>
+      @each(c in colors)
+        <label title="{{ c.label }}">
+          <input type="radio" name="iconColor" value="{{ c.id }}" aria-label="{{ c.label }}" x-model="head.iconColor" />
+          <img :src="'{{ iconBase }}/' + head.iconShape + '-{{ c.id }}.svg'" alt="" />
+        </label>
+      @end
+    </fieldset>
+    <p class="ax-muted">Modülün klasörüne icon.svg olarak yazılır. Kendi çiziminizi kullanmak isterseniz bu dosyayı değiştirin.</p>
+  </div>
+</div>

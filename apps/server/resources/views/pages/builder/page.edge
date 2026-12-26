@@ -1,4 +1,4 @@
-{{-- Module builder · sayfa tasarımı: palet, tuval, özellik paneli. Kapsam: axPageBuilder (packages/ui/js) --}}
+{{-- Modül Oluşturucu · sayfa tasarımı: palet, tuval, özellik paneli. Kapsam: axPageBuilder (packages/ui/js) --}}
 @let(update = design.mode === 'update')
 @let(title = update ? design.page.title : 'Yeni sayfa')
 @let(cell = (model, label, extra) => ({ 'x-model': model, 'aria-label': label, ...(extra || {}) }))

@@ -1,4 +1,4 @@
-{{-- Module builder · yeni modül --}}
+{{-- Modül Oluşturucu · yeni modül --}}
 @component('ui::components/layout')
   <div x-data="axModuleBuilder()" data-state="{{ JSON.stringify(design) }}" style="display: contents">
     @!component('ui::components/action_pane', {
@@ -6,7 +6,7 @@
       tabs: [{ label: 'Yeni modül', active: true }],
       groups: [{ caption: 'Kayıt', items: [{ text: 'Önizle ve kaydet', icon: 'ti ti-file-text', variant: 'primary', attributes: { '@click': 'preview()', ':disabled': 'busy', 'data-testid': 'builder-preview' } }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }]
     })
-    @!component('ui::components/page_header', { title: 'Yeni modül', breadcrumbs: [{ label: 'Module builder', url: links.back }, { label: 'Yeni modül' }] })
+    @!component('ui::components/page_header', { title: 'Yeni modül', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Modüller', url: links.back }, { label: 'Yeni modül' }] })
     @include('pages/builder/partials/_error')
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">
@@ -21,30 +21,7 @@
       </div>
     @end
     @component('ui::components/accordion', { title: 'İkon', open: true })
-      <div class="ax-iconpick" data-testid="builder-icon">
-        <img class="ax-iconpick__preview" :src="'{{ iconBase }}/' + head.iconShape + '-' + head.iconColor + '.svg'" alt="Seçilen ikon" />
-        <div>
-          <fieldset>
-            <legend>Biçim</legend>
-            @each(s in shapes)
-              <label title="{{ s.label }}">
-                <input type="radio" name="iconShape" value="{{ s.id }}" aria-label="{{ s.label }}" x-model="head.iconShape" />
-                <img :src="'{{ iconBase }}/{{ s.id }}-' + head.iconColor + '.svg'" alt="" />
-              </label>
-            @end
-          </fieldset>
-          <fieldset>
-            <legend>Renk</legend>
-            @each(c in colors)
-              <label title="{{ c.label }}">
-                <input type="radio" name="iconColor" value="{{ c.id }}" aria-label="{{ c.label }}" x-model="head.iconColor" />
-                <img :src="'{{ iconBase }}/' + head.iconShape + '-{{ c.id }}.svg'" alt="" />
-              </label>
-            @end
-          </fieldset>
-          <p class="ax-muted">Modülün klasörüne icon.svg olarak yazılır. Kendi çiziminizi kullanmak isterseniz bu dosyayı değiştirin.</p>
-        </div>
-      </div>
+      @include('pages/builder/partials/_icon')
     @end
     @include('pages/builder/partials/_preview')
   </div>

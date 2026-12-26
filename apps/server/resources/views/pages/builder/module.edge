@@ -1,4 +1,4 @@
-{{-- Module builder · modül: kayıt türleri, ayarlar ve veritabanı durumu --}}
+{{-- Modül Oluşturucu · modül: kayıt türleri, ayarlar ve veritabanı durumu --}}
 @let(installed = database.state !== 'NOT_INSTALLED' && database.state !== 'UNINSTALLED')
 @let(needsDatabase = !database.problem && (database.state !== 'ENABLED' || database.pending.length > 0))
 @component('ui::components/layout')
@@ -10,7 +10,7 @@
       ...(needsDatabase ? [{ caption: 'Veritabanı', items: [{ text: installed ? 'Veritabanını güncelle' : 'Kur ve etkinleştir', icon: 'ti ti-database', type: 'submit', form: 'database-form' }] }] : [])
     ]
   })
-  @!component('ui::components/page_header', { title: manifest.name, breadcrumbs: [{ label: 'Module builder', url: links.back }, { label: manifest.name }], meta: [{ text: id }, { text: 'Sürüm ' + manifest.version }] })
+  @!component('ui::components/page_header', { title: manifest.name, breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Modüller', url: links.back }, { label: manifest.name }], meta: [{ text: id }, { text: 'Sürüm ' + manifest.version }] })
   <form id="database-form" method="POST" action="{{ links.database }}" data-turbo="false" hidden>
     {{ csrfField() }}
   </form>
@@ -61,7 +61,7 @@
           <td class="ax-num">{{ e.states || '–' }}</td>
           <td class="ax-num">{{ e.seeds || '–' }}</td>
           <td>
-            @!component('ui::components/badge', { text: 'Builder', variant: 'info' })
+            @!component('ui::components/badge', { text: 'Oluşturucu', variant: 'info' })
           </td>
           <td>
             @if(e.live)

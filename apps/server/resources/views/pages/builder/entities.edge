@@ -1,0 +1,28 @@
+{{-- Modül Oluşturucu · bütün modüllerin kayıt türleri --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Kayıt türleri', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Kayıt türleri' }], meta: [{ text: entities.length + ' kayıt türü' }] })
+  <p class="ax-muted" style="margin: 0 0 12px">Oluşturucuyla yapılmış kayıt türleri. Yenisini eklemek için <a href="{{ links.modules }}">modülünü açın</a>.</p>
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Kayıt türü</th>
+      <th scope="col">Modül</th>
+      <th scope="col">Bağlı olduğu kayıtlar</th>
+      <th scope="col" class="ax-num">Alan</th>
+      <th scope="col" class="ax-num">Durum</th>
+    @end
+    @each(e in entities)
+      <tr>
+        <td>
+          <a href="{{ e.href }}">{{ e.label }}</a>
+          @if(e.problem)
+            <span class="ax-muted">Tanım okunamadı: {{ e.problem }}</span>
+          @end
+        </td>
+        <td><a href="{{ e.moduleHref }}">{{ e.module }}</a></td>
+        <td>{{ e.links.join(', ') || '–' }}</td>
+        <td class="ax-num">{{ e.fields }}</td>
+        <td class="ax-num">{{ e.states || '–' }}</td>
+      </tr>
+    @end
+  @end
+@end

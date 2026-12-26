@@ -219,3 +219,151 @@
   border-style: dashed;
   background: var(--ax-surface-2);
 }
+
+.ax-builder__more > summary {
+  padding: 2px 0 10px 12px;
+  color: var(--ax-fg-2);
+  cursor: pointer;
+}
+.ax-builder__fault {
+  margin: 0 0 8px;
+  color: var(--ax-danger);
+}
+.ax-builder__text {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  resize: vertical;
+}
+
+/* Başlangıç ve hazır programlar */
+.ax-builder__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ax-builder__tiles--wide {
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+}
+.ax-builder__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+  color: var(--ax-fg);
+  text-decoration: none;
+}
+.ax-builder__tile:hover {
+  border-color: var(--ax-primary);
+}
+.ax-builder__tile > i {
+  font-size: 24px;
+  color: var(--ax-primary);
+}
+.ax-builder__tile > strong {
+  font-size: 15px;
+}
+.ax-builder__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax-builder__chip.is-link {
+  border-color: var(--ax-primary);
+}
+.ax-builder__chip.is-new {
+  border-style: dashed;
+}
+.ax-builder__card.is-off {
+  opacity: 0.6;
+}
+.ax-builder__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+@media (max-width: 800px) {
+  .ax-builder__split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+td.ax-builder__wrap {
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+}
+.ax-builder__steps {
+  margin: 6px 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+/* İlişki haritası */
+.ax-builder__map-view {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--ax-border);
+  border-radius: var(--ax-r-md);
+  background: var(--ax-surface);
+}
+.ax-builder__map-view svg {
+  display: block;
+}
+.ax-builder__map-view marker path {
+  fill: var(--ax-fg-3);
+}
+.ax-builder__edge {
+  fill: none;
+  stroke: var(--ax-fg-3);
+  stroke-width: 1.25;
+}
+.ax-builder__edge.is-optional {
+  stroke-dasharray: 5 4;
+}
+.ax-builder__node rect {
+  fill: var(--ax-surface);
+  stroke: var(--ax-primary);
+}
+.ax-builder__node.is-foreign rect {
+  fill: var(--ax-surface-2);
+  stroke: var(--ax-border);
+}
+.ax-builder__node:hover rect {
+  fill: var(--ax-surface-2);
+}
+.ax-builder__node text {
+  fill: var(--ax-fg);
+  font-size: 13px;
+}
+.ax-builder__node .ax-builder__node-note {
+  fill: var(--ax-fg-2);
+  font-size: 11px;
+}
+
+.ax-builder__guide {
+  display: grid;
+  gap: 24px;
+  max-width: 780px;
+  line-height: 1.6;
+}
+.ax-builder__guide h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ax-builder__guide ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.ax-builder__guide dt {
+  font-weight: 600;
+}
+.ax-builder__guide dd {
+  margin: 0 0 8px;
+}

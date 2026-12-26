@@ -4,12 +4,14 @@
  * tanımı komut satırıyla aynı kurallardan geçirir ve değişecek dosyaları döner.
  */
 import { accessMethods, accessState } from './module_builder_access.js'
+import { checkMethods, checkState } from './module_builder_checks.js'
 import { designField, designMethods, designState } from './module_builder_design.js'
 import { featureMethods, featureState } from './module_builder_features.js'
 import { reportMethods, reportState } from './module_builder_reports.js'
 import { fieldRules, ruleMethods } from './module_builder_rules.js'
 import { guardState, sharingMethods, sharingState } from './module_builder_sharing.js'
 import { withSaving } from './module_builder_save.js'
+import { sourceMethods, sourceState } from './module_builder_source.js'
 
 const ASCII = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
 
@@ -74,6 +76,10 @@ export function registerModuleBuilder(Alpine) {
     ...featureState(),
     ...featureMethods,
     ...ruleMethods,
+    ...checkState(),
+    ...checkMethods,
+    ...sourceState(),
+    ...sourceMethods,
     ...sharingState(),
     ...sharingMethods,
     ...designState(),
@@ -120,11 +126,22 @@ export function registerModuleBuilder(Alpine) {
         if (this.kind === 'settings') this.addField(this.fields)
         return
       }
+      this.saved = this.mode === 'update' ? d : null
+      this.load(d)
+      if (s.copied) this.detach()
+    },
+
+    /** Tanımı ekrana açar; bütün parçaları kayıtlı sayar. */
+    load(d) {
       this.autoName = this.autoPlural = false
       for (const k of ['label', 'pluralLabel', 'name', 'plural', 'icon', 'menu']) this.head[k] = d[k] || ''
       this.fields = d.fields.map((f) => fieldFrom(f, true))
       this.states = (d.states || []).map((x) => ({ key: key(), existing: true, auto: false, id: x.id, label: x.label || x.id, editable: Boolean(x.editable), tone: x.tone || '', aside: Boolean(x.aside) }))
       // Düğmenin tutar ve komut değerleri satır alanlarına da bağlanabilir.
+      this.hasLines = this.linesExisting = false
+      this.lineFields = []
+      this.amount = { on: false, existing: false, label: 'Tutar', quantity: '', price: '' }
+      this.totals = {}
       if (d.lines) this.loadLines(d.lines)
       const stateKey = (id) => this.states.find((x) => x.id === id)?.key || ''
       this.transitions = (d.transitions || []).map((t) => ({
@@ -142,12 +159,14 @@ export function registerModuleBuilder(Alpine) {
         requiring: Boolean(t.requireFields?.length),
         ...this.asksFrom(t),
         ...this.stepFrom(t),
+        ...this.conditionsFrom(t),
       }))
       this.hasMachine = this.machineExisting = this.states.length > 0
       if (this.kind === 'entity') {
         this.loadAccess(d)
         this.loadFeatures(d)
         this.loadRules(d)
+        this.loadChecks(d)
         this.loadSharing(d)
         this.loadReports(d)
         this.loadDesign(d)
@@ -156,7 +175,6 @@ export function registerModuleBuilder(Alpine) {
         key: key(),
         values: Object.fromEntries(this.fields.map((f) => [f.key, seed[f.name] || ''])),
       }))
-      if (s.copied) this.detach()
     },
 
     loadLines(l) {
@@ -227,9 +245,9 @@ export function registerModuleBuilder(Alpine) {
       }
       this.numericLinesChanged()
     },
-    /** Kendisine dönen düğme yalnızca başka modülün komutunu çalıştırır. */
+    /** Kaydı aynı durumda bırakan düğme başka bir iş yapmalıdır: komut çalıştırır ya da alan doldurur. */
     sameState(t) {
-      return t.call.on && !t.approval.on
+      return (t.call.on || t.fills.length > 0) && !t.approval.on
     },
     move(list, index, step) {
       const to = index + step
@@ -301,7 +319,7 @@ export function registerModuleBuilder(Alpine) {
         { key: key(), existing: false, auto: false, id: 'done', label: 'Tamamlandı', editable: false, tone: 'success', aside: false },
       ]
       this.transitions = [
-        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() },
+        { key: key(), existing: false, auto: false, id: 'complete', label: 'Tamamla', from: [this.states[0].key], to: this.states[1].key, group: '', requireLines: this.hasLines, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom(), ...this.conditionsFrom() },
       ]
     },
     addState() {
@@ -315,7 +333,7 @@ export function registerModuleBuilder(Alpine) {
       }
     },
     addTransition() {
-      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom() })
+      this.transitions.push({ key: key(), existing: false, auto: true, id: '', label: '', from: [], to: '', group: '', requireLines: false, bulk: false, requires: [], requiring: false, ...this.asksFrom(), ...this.stepFrom(), ...this.conditionsFrom() })
     },
     get seedFields() {
       return this.fields.filter((f) => !['relation', 'number', 'secret'].includes(f.type) && !f.readOnly && this.isOpen(f))
@@ -395,6 +413,7 @@ export function registerModuleBuilder(Alpine) {
                 ...this.requiresPayload(t),
                 ...this.asksPayload(t),
                 ...this.stepPayload(t),
+                ...this.conditionsPayload(t),
               })),
             }
           : {}),
@@ -403,6 +422,7 @@ export function registerModuleBuilder(Alpine) {
         ...this.sharingPayload(),
         ...this.reportsPayload(),
         ...this.designPayload(),
+        ...this.checksPayload(),
         ...(this.seeds.length && this.canSeed
           ? { seeds: this.seeds.map((s) => compact(Object.fromEntries(this.seedFields.map((f) => [f.name.trim(), this.value(f, s.values[f.key])])))) }
           : {}),

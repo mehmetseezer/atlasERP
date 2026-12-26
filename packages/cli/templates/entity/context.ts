@@ -3,13 +3,14 @@
  * access.ts (modüller arası erişim) buradan okur.
  */
 import type { Access } from '../../src/access.ts'
-import { indexColumn, type Field } from '../../src/fields.ts'
+import { indexColumn, isTextual, type Field } from '../../src/fields.ts'
 import type { Lines } from '../../src/lines.ts'
 import type { Machine } from '../../src/machine.ts'
 import { pascal, q, snake } from '../../src/naming.ts'
 import type { Relation } from '../../src/relations.ts'
 import type { Design } from '../../src/design.ts'
 import type { Features } from '../../src/features.ts'
+import type { Condition, Rules, SetValue } from '../../src/rules.ts'
 import type { Output } from '../../src/reports.ts'
 
 export interface EntityContext {
@@ -44,6 +45,8 @@ export interface EntityContext {
   readonly features: Features
   /** Başlık, liste, benzersizlik ve kopyalama (design.ts) */
   readonly design: Design
+  /** Kaydederken denetlenen kontroller, düğmenin koşulları ve doldurduğu alanlar (rules.ts) */
+  readonly rules: Rules
 }
 
 /** `entity`: satır tablosunun adları ve alanları (order → order-line). */
@@ -167,6 +170,88 @@ function assertFilled(row: ${c.pascal}Row, id: keyof typeof REQUIRED) {
 
 `
     : ''
+
+// --- Alanlar arası kurallar (rules.ts) ------------------------------------------------------------
+
+export const hasChecks = (c: EntityContext) => c.rules.checks.length > 0
+export const hasConditions = (c: EntityContext) => c.rules.steps.some((s) => s.conditions.length)
+export const hasSets = (c: EntityContext) => c.rules.steps.some((s) => s.set.length)
+/** Düğme kaydın alanlarını değiştiriyor: kontroller geçişte de çalışır */
+export const checksOnStep = (c: EntityContext) => hasChecks(c) && (hasAsks(c) || hasSets(c))
+
+const ruleText = (r: Condition): string =>
+  `{ ${[
+    `column: ${q(r.field.column)}`,
+    `path: ${q(r.field.name)}`,
+    `op: ${q(r.op)}`,
+    ...(['int', 'decimal', 'money'].includes(r.field.type) ? ['numeric: true'] : []),
+    ...(r.other ? [`other: ${q(r.other.column)}`] : []),
+    ...(r.value !== undefined ? [`value: ${q(r.value)}`] : []),
+    ...(r.when ? [`when: { column: ${q(r.when.field.column)}, values: [${r.when.values.map(q).join(', ')}] }`] : []),
+    `message: ${q(r.message)}`,
+  ].join(', ')} }`
+
+function setText(f: Field, v: SetValue): string {
+  if (v.kind === 'today') return 'localDate(ctx.now())'
+  if (v.kind === 'me') return 'ctx.principal?.userId ?? null'
+  if (v.kind === 'field') return `row.${v.from.column}`
+  if (f.type === 'bool') return v.text === 'true' ? '1' : '0'
+  if (v.text === '') return isTextual(f) ? "''" : 'null'
+  return f.type === 'int' ? v.text : q(v.text)
+}
+
+/** application/<kayıt>.ts: kontroller, düğme koşulları ve düğmenin yazdığı değerler. */
+export function ruleHelpers(c: EntityContext): string {
+  const { checks, steps } = c.rules
+  const step = c.machine ? `(typeof ${machineName(c)}.transitions)[number]['id']` : ''
+  const conditions = steps.filter((s) => s.conditions.length)
+  const sets = steps.filter((s) => s.set.length)
+  const usesRow = sets.some((s) => s.set.some((x) => x.value.kind === 'field'))
+  return [
+    ...(checks.length
+      ? [
+          `/** Kaydederken denetlenen kontroller; karşılaştırılan değerlerden biri boşsa kontrol atlanır. */
+const CHECKS: ReadonlyArray<RecordRule<keyof ${c.pascal}Row>> = [
+${checks.map((r) => `  ${ruleText(r)},`).join('\n')}
+]
+function assertChecks(row: ${c.pascal}Row, ctx: HandlerContext) {
+  const issues = brokenRules(CHECKS, row, { today: localDate(ctx.now()), skipBlank: true })
+  if (issues.length) throw new ValidationError(issues.map((i) => i.message).join(' '), issues)
+}`,
+        ]
+      : []),
+    ...(conditions.length
+      ? [
+          `/** Düğmenin çalışması için sağlanması gereken koşullar */
+const CONDITIONS: Partial<Record<${step}, ReadonlyArray<RecordRule<keyof ${c.pascal}Row>>>> = {
+${conditions.map((s) => `  ${q(s.transition)}: [\n${s.conditions.map((r) => `    ${ruleText(r)},`).join('\n')}\n  ],`).join('\n')}
+}
+function assertReady(row: ${c.pascal}Row, id: ${step}, ctx: HandlerContext) {
+  const broken = brokenRules(CONDITIONS[id] ?? [], row, { today: localDate(ctx.now()) })
+  if (broken.length) throw new ValidationError(broken.map((i) => i.message).join(' '), [])
+}`,
+        ]
+      : []),
+    ...(sets.length
+      ? [
+          `/** Düğmenin durumla birlikte kayda yazdığı değerler */
+const SETS: Partial<Record<${step}, (ctx: HandlerContext${usesRow ? `, row: ${c.pascal}Row` : ''}) => Partial<${c.pascal}Row>>> = {
+${sets.map((s) => `  ${q(s.transition)}: (${s.set.some((x) => ['today', 'me'].includes(x.value.kind)) || usesRow ? (s.set.some((x) => ['today', 'me'].includes(x.value.kind)) ? 'ctx' : '_ctx') : ''}${s.set.some((x) => x.value.kind === 'field') ? ', row' : ''}) => ({ ${s.set.map((x) => `${x.field.column}: ${setText(x.field, x.value)}`).join(', ')} }),`).join('\n')}
+}`,
+        ]
+      : []),
+  ]
+    .map((s) => `\n${s}\n`)
+    .join('')
+}
+/** `...SETS[id]?.(ctx, row), ` */
+export const setSpread = (c: EntityContext, row: string): string =>
+  hasSets(c) ? `...SETS[id]?.(ctx${c.rules.steps.some((s) => s.set.some((x) => x.value.kind === 'field')) ? `, ${row}` : ''}), ` : ''
+/** SDK'dan alınan adlar */
+export const ruleImports = (c: EntityContext): string[] => [
+  ...(hasChecks(c) || hasConditions(c) ? ['brokenRules', 'type RecordRule'] : []),
+  ...(hasChecks(c) || hasConditions(c) || c.rules.steps.some((s) => s.set.some((x) => x.value.kind === 'today')) ? ['localDate'] : []),
+]
 
 // --- Kaydın kendi yetenekleri (features.ts): kaydı okuyan ve yazan bütün şablonların ortak satırları ---
 

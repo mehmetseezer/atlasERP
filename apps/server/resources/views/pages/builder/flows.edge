@@ -1,0 +1,36 @@
+{{-- Modül Oluşturucu · süreçler: kayıt türlerinin durumları ve aralarındaki düğmeler --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'Süreçler', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'Süreçler' }], meta: [{ text: flows.length + ' süreç' }] })
+  <p class="ax-muted" style="margin: 0 0 12px">Aşamalardan geçen kayıtlar. Durum ve düğmeler kayıt türünün "Durum akışı" bölümünde değiştirilir.</p>
+  @component('ui::components/data_table', {})
+    @slot('header')
+      <th scope="col">Kayıt türü</th>
+      <th scope="col">Modül</th>
+      <th scope="col">Durumlar</th>
+      <th scope="col">Düğmeler</th>
+    @end
+    @each(f in flows)
+      <tr>
+        <td><a href="{{ f.href }}">{{ f.label }}</a></td>
+        <td>{{ f.module }}</td>
+        <td class="ax-builder__wrap">
+          <span class="ax-builder__chips">
+            @each(s in f.states)
+              @!component('ui::components/badge', { text: s.label, variant: s.tone || 'neutral' })
+            @end
+          </span>
+        </td>
+        <td class="ax-builder__wrap">
+          <details>
+            <summary>{{ f.steps.length }} düğme</summary>
+            <ul class="ax-builder__steps">
+              @each(s in f.steps)
+                <li><strong>{{ s.label }}</strong>: {{ s.from }} → {{ s.to }}{{ s.approval ? ' (onaya gider)' : '' }}</li>
+              @end
+            </ul>
+          </details>
+        </td>
+      </tr>
+    @end
+  @end
+@end

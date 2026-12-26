@@ -545,3 +545,63 @@ describe('module builder düzenleyicisi · kayıt tasarımı', () => {
     expect(e.fields.slice(4).map((f: { name: string }) => f.name)).toEqual(['customer2', 'customer3'])
   })
 })
+
+describe('modül oluşturucu düzenleyicisi · kontroller ve tanım metni', () => {
+  const DEFINITION = {
+    version: 1,
+    name: 'is',
+    plural: 'isler',
+    label: 'İş',
+    pluralLabel: 'İşler',
+    fields: [
+      { name: 'konu', type: 'text', required: true, label: 'Konu' },
+      { name: 'baslangic', type: 'date', label: 'Başlangıç' },
+      { name: 'bitis', type: 'date', label: 'Bitiş' },
+      { name: 'kapanis', type: 'date', label: 'Kapanış', readOnly: true },
+      { name: 'kapatanId', type: 'relation', label: 'Kapatan', target: 'base.user' },
+    ],
+    states: [{ id: 'acik', label: 'Açık' }, { id: 'kapali', label: 'Kapalı' }],
+    transitions: [{ id: 'kapat', label: 'Kapat', from: ['acik'], to: 'kapali', when: [{ field: 'bitis', op: 'filled', message: 'Önce bitişi yazın.' }], set: { kapanis: '$today', kapatanId: '$me' } }],
+    checks: [{ field: 'bitis', op: 'gte', other: 'baslangic' }],
+  }
+  const open = (mode: string) => {
+    let factory: (() => any) | undefined
+    registerModuleBuilder({ data: (_name: string, f: () => any) => (factory = f) })
+    const e = factory!()
+    e.$root = { dataset: { state: JSON.stringify({ kind: 'entity', mode, module: 'servis', definition: DEFINITION }) } }
+    e.init()
+    return e
+  }
+
+  it('açılan tanım değişmeden geri yazılır', () => {
+    expect(open('update').payload()).toEqual(DEFINITION)
+  })
+
+  it('alan silinince ona bakan kural, koşul ve doldurma da düşer', () => {
+    const e = open('update')
+    e.remove(e.fields, 2)
+    e.remove(e.fields, 2)
+    const saved = e.payload()
+    expect(saved).not.toHaveProperty('checks')
+    expect(saved.transitions[0]).not.toHaveProperty('when')
+    expect(saved.transitions[0].set).toEqual({ kapatanId: '$me' })
+  })
+
+  it('metinden eklenen alan yeni sayılır, kayıtlı olanlar kilitli kalır', () => {
+    const e = open('update')
+    e.openSource()
+    const d = JSON.parse(e.source)
+    d.name = 'baska'
+    d.fields.push({ name: 'puan', type: 'int', label: 'Puan' })
+    e.source = JSON.stringify(d)
+    e.applySource()
+    expect(e.view).toBe('design')
+    expect(e.fields.map((f: { existing: boolean }) => f.existing)).toEqual([true, true, true, true, true, false])
+    expect(e.head.name).toBe('is')
+    e.openSource()
+    e.source = '{'
+    e.applySource()
+    expect(e.view).toBe('source')
+    expect(e.sourceError).toContain('Tanım uygulanamadı')
+  })
+})

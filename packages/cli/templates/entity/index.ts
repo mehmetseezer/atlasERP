@@ -48,6 +48,13 @@ import {
   foreignImports,
   editableStates,
   hasRequired,
+  checksOnStep,
+  hasChecks,
+  hasConditions,
+  hasSets,
+  ruleHelpers,
+  ruleImports,
+  setSpread,
   machineName,
   requiredFields,
   numberField,
@@ -545,7 +552,7 @@ ${sets
   const checkOnSave = !!L && !m
   const handlerParams = `table: ScopedTable<${c.pascal}Row>${L ? `, lines: ScopedTable<${L.pascal}Row>` : ''}`
   const guarded = hasGuarded(c)
-  const needsValidation = !!code || sets.length > 0 || !!m || refs.length > 0 || checkOnSave || c.features.customFields || guarded
+  const needsValidation = !!code || sets.length > 0 || !!m || refs.length > 0 || checkOnSave || c.features.customFields || guarded || hasChecks(c)
   const given = givenName(c)
   const mine = refs.filter(ownFieldOf(c))
   // Düğmenin sorduğu bağlantı da aynı denetimden geçer.
@@ -708,8 +715,8 @@ function transition(
       const after = await apply${c.pascal}Step({ table${L ? ', lines' : ''}${actions ? ', actions' : ''} }, ctx, before, id, { version: input.version${asks ? ', ...(input.asked ? { values: input.asked } : {})' : ''} })
       ${c.features.timeline ? `ctx.audit.resource(RESOURCE, before.id, ${c.camel}Changes(before, after))` : 'ctx.audit.resource(RESOURCE, before.id)'}
       return ${result('after')}`
-          : `${asks && hasRequired(c) ? '\n      const current = { ...before, ...input.asked }' : ''}${hasRequired(c) ? `\n      assertFilled(${now}, id)` : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
-      const patch = { ${asks ? '...input.asked, ' : ''}status: step.to, updated_at: ctx.now().toISOString() }
+          : `${asks && (hasRequired(c) || hasConditions(c) || setSpread(c, 'x').includes(', x')) ? '\n      const current = { ...before, ...input.asked }' : ''}${hasRequired(c) ? `\n      assertFilled(${now}, id)` : ''}${hasConditions(c) ? `\n      assertReady(${now}, id, ctx)` : ''}${L ? `\n      if (step.requireLines) assertComplete(await find${L.pluralPascal}(lines, before.id))` : ''}
+      const patch = { ${asks ? '...input.asked, ' : ''}${setSpread(c, now)}status: step.to, updated_at: ctx.now().toISOString() }${checksOnStep(c) ? '\n      assertChecks({ ...before, ...patch }, ctx)' : ''}
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${
         hasAfter(c)
           ? `
@@ -732,8 +739,8 @@ function transition(
 import { ${needsValidation ? 'ConflictError, NotFoundError, ValidationError' : 'ConflictError, NotFoundError'} } from '@atlas/kernel'
 import {${c.features.timeline ? '\n  auditDiff,' : ''}
   ID,
-  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${measureImports(c).filter((n) => n !== 'subtractDecimals').map((n) => `\n  ${n},`).join('')}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}${measureImports(c).includes('subtractDecimals') ? '\n  subtractDecimals,' : ''}${formats ? '\n  TEXT_FORMATS,' : ''}
-  type CommandHandlerRegistration,${step || c.features.owner || guarded ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
+  InputReader,${c.features.owner ? '\n  matchesAny,' : ''}${measureImports(c).filter((n) => n !== 'subtractDecimals').map((n) => `\n  ${n},`).join('')}${paged(c) && c.machine ? '\n  openStates,' : ''}${paged(c) ? '\n  pageInput,\n  tablePage,' : ''}${secretImports.map((n) => `\n  ${n},`).join('')}${measureImports(c).includes('subtractDecimals') ? '\n  subtractDecimals,' : ''}${formats ? '\n  TEXT_FORMATS,' : ''}${ruleImports(c).map((n) => `\n  ${n},`).join('')}
+  type CommandHandlerRegistration,${step || c.features.owner || guarded || hasChecks(c) || hasConditions(c) || hasSets(c) ? '\n  type HandlerContext,' : ''}${paged(c) ? '\n  type PageRequest,\n  type PageResult,' : ''}
   type QueryHandlerRegistration,
   type ScopedTable,${c.features.owner ? '\n  type TableFilter,' : ''}
 } from '@atlas/sdk'
@@ -791,7 +798,7 @@ export function read${c.pascal}Input(r: InputReader): ${c.pascal}Input {
 ${secrets.length ? '/** Maskeli gelen gizli alanda kayıttaki değer korunur. */\n' : ''}const columnsOf = (input: ${c.pascal}Input${secrets.length ? `, before?: ${c.pascal}Row` : ''}) => ({
 ${columns}
 })
-${customReader(c)}${unique}${uniqueSets}${refHelpers}${featureHelpers(c)}${lineHelpers}${machineHelpers}
+${customReader(c)}${unique}${uniqueSets}${refHelpers}${featureHelpers(c)}${lineHelpers}${ruleHelpers(c)}${machineHelpers}
 export function ${c.camel}QueryHandlers(${handlerParams}${teamsParam(c)}) {
   const list: QueryHandlerRegistration<Record<string, never>, ${c.pascal}Dto[]> = {
     query: List${c.pluralPascal},
@@ -838,7 +845,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
         created_at: now,
         updated_at: now,
       }
-      await table.insert(row)${L ? `\n      await save${L.pluralPascal}(lines, ctx, row.id, input.lines)` : ''}${saveCustom(c, 'row.id')}${hasSignals(c) ? afterSave(c, "'create'", 'row', undefined, '      ') : '\n      ctx.audit.resource(RESOURCE, row.id)'}
+${hasChecks(c) ? '      assertChecks(row, ctx)\n' : ''}      await table.insert(row)${L ? `\n      await save${L.pluralPascal}(lines, ctx, row.id, input.lines)` : ''}${saveCustom(c, 'row.id')}${hasSignals(c) ? afterSave(c, "'create'", 'row', undefined, '      ') : '\n      ctx.audit.resource(RESOURCE, row.id)'}
       return ${result('row')}
     },
   }
@@ -857,7 +864,7 @@ export function ${c.camel}CommandHandlers(${handlerParams}${refs.length ? `, ref
     async handle(${given}, ctx) {
       const before = await table.lockForUpdate({ id: ${given}.id })
       if (!before${hidden(c, 'before')}) throw new NotFoundError(${q(`${c.label} bulunamadı.`)})${m ? '\n      assertEditable(before)' : ''}${prepareInput(c, ', before')}${code ? `\n      await assertUnique(table, input.${code.name}${code.required ? '' : " ?? ''"}, before.id)` : ''}${sets.length ? '\n      await assertUniqueSets(table, input, before.id)' : ''}${selfCheck}${inputRefs.length ? '\n      await assertRefs(refs, input, before' + (mine.length ? ', ctx.principal?.userId' : '') + ')' : ''}${assertLines(', await lines.find({ ' + parentColumn(c) + ': before.id })')}
-      const patch = { ...columnsOf(input${secrets.length ? ', before' : ''}),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input${secrets.length ? ', before' : ''}),${totals.length ? ' ...totalColumns(input),' : ''} updated_at: ctx.now().toISOString() }${hasChecks(c) ? '\n      assertChecks({ ...before, ...patch }, ctx)' : ''}
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)${L ? `\n      await save${L.pluralPascal}(lines, ctx, before.id, input.lines)` : ''}${saveCustom(c, 'before.id')}${
         hasAfter(c)
           ? `

@@ -1,0 +1,30 @@
+{{-- Modül Oluşturucu · ilişki haritası: hangi kayıt hangisine bağlı (http/builder_overview.ts layoutMap) --}}
+@component('ui::components/layout')
+  @!component('ui::components/page_header', { title: 'İlişki haritası', breadcrumbs: [{ label: 'Modül Oluşturucu', url: links.home }, { label: 'İlişki haritası' }] })
+  @each(pick in [{ action: links.self, value: module ? module.id : '', options: modules }])
+    @include('pages/builder/partials/_pick')
+  @end
+  @if(map)
+    <p class="ax-muted" style="margin: 0 0 12px">Ok, bağlanılan kayıttan ona bağlı olana gider. Kesikli çizgi isteğe bağlı bağlantıdır. Kaydı düzenlemek için kutuya tıklayın.</p>
+    <div class="ax-builder__map-view" tabindex="0" role="region" aria-label="{{ module.name }} ilişki haritası">
+      <svg width="{{ map.width }}" height="{{ map.height }}" viewBox="0 0 {{ map.width }} {{ map.height }}" data-testid="builder-map">
+        <defs>
+          <marker id="builder-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>
+        </defs>
+        @each(e in map.edges)
+          <path class="ax-builder__edge {{ e.required ? '' : 'is-optional' }}" d="{{ e.path }}" marker-end="url(#builder-arrow)"><title>{{ e.title }}</title></path>
+        @end
+        @each(n in map.nodes)
+          <a {{ html.attrs(n.href ? { href: n.href } : {}) }} class="ax-builder__node {{ n.href ? '' : 'is-foreign' }}">
+            <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ map.box.width }}" height="{{ map.box.height }}" rx="4" />
+            <text x="{{ n.x + 12 }}" y="{{ n.y + 19 }}">{{ n.label.length > 26 ? n.label.slice(0, 25) + '…' : n.label }}</text>
+            <text x="{{ n.x + 12 }}" y="{{ n.y + 34 }}" class="ax-builder__node-note">{{ n.note }}</text>
+            <title>{{ n.label }}</title>
+          </a>
+        @end
+      </svg>
+    </div>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-sitemap', title: 'Gösterilecek kayıt türü yok', description: 'Oluşturucuyla bir kayıt türü yapınca bağlantıları burada görünür.' })
+  @end
+@end
