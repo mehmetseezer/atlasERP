@@ -17,6 +17,25 @@
       <div style="height: 12px"></div>
     @end
 
+    @let(parts = entity ? [['b-general', 'Genel'], ['b-fields', 'Alanlar'], ['b-lines', 'Satırlar'], ['b-design', 'Ekran ve kurallar'], ['b-flow', 'Durum akışı'], ['b-access', 'Diğer modüller'], ['b-features', 'Görünüm ve otomasyon'], ['b-reports', 'Raporlar'], ['b-seeds', 'Hazır kayıtlar']] : [['b-general', 'Genel'], ['b-fields', 'Ayarlar']])
+    <div class="ax-builder__bar">
+      <div class="ax-builder__switch" role="group" aria-label="Görünüm">
+        <button type="button" :aria-pressed="(view === 'design').toString()" @click="view = 'design'">Tasarım</button>
+        <button type="button" :aria-pressed="(view === 'preview').toString()" @click="view = 'preview'" data-testid="builder-live">Önizleme</button>
+      </div>
+      <nav class="ax-builder__nav" aria-label="Bölümler" x-show="view === 'design'">
+        @each(part in parts)
+          <button type="button" @click="goTo('{{ part[0] }}')">{{ part[1] }}</button>
+        @end
+      </nav>
+      <span class="ax-muted" x-show="view === 'preview'" x-cloak>Üretilecek ekranın yaklaşık görünümü; değerler örnektir.</span>
+    </div>
+    <datalist id="builder-sections"><template x-for="name in sectionNames()" :key="name"><option :value="name"></option></template></datalist>
+    <div x-show="view === 'preview'" x-cloak>
+      @include('pages/builder/partials/_screen')
+    </div>
+    <div x-show="view === 'design'">
+    <span id="b-general" class="ax-builder__anchor"></span>
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">
         @if(entity)
@@ -41,6 +60,7 @@
     @end
     <div style="height: 12px"></div>
 
+    <span id="b-fields" class="ax-builder__anchor"></span>
     @component('ui::components/accordion', { title: entity ? 'Alanlar' : 'Ayarlar', open: true })
       @each(table in [{ rows: 'fields', testid: 'builder-fields' }])
         @include('pages/builder/partials/_fields')
@@ -49,11 +69,19 @@
 
     @if(entity)
       <div style="height: 12px"></div>
+      <span id="b-lines" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Satırlar', open: true })
         @include('pages/builder/partials/_lines')
       @end
 
       <div style="height: 12px"></div>
+      <span id="b-design" class="ax-builder__anchor"></span>
+      @component('ui::components/accordion', { title: 'Ekran ve kurallar', open: true })
+        @include('pages/builder/partials/_design')
+      @end
+
+      <div style="height: 12px"></div>
+      <span id="b-flow" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Durum akışı', open: true })
         <label class="ax-switch">
           <input type="checkbox" role="switch" x-model="hasMachine" @change="machineToggled()" :disabled="machineExisting" data-testid="builder-machine" />
@@ -159,21 +187,25 @@
       @end
 
       <div style="height: 12px"></div>
+      <span id="b-access" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Diğer modüller', open: true })
         @include('pages/builder/partials/_access')
       @end
 
       <div style="height: 12px"></div>
+      <span id="b-features" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Görünüm ve otomasyon', open: true })
         @include('pages/builder/partials/_features')
       @end
 
       <div style="height: 12px"></div>
+      <span id="b-reports" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Raporlar ve dışa aktarma', open: true })
         @include('pages/builder/partials/_reports')
       @end
 
       <div style="height: 12px"></div>
+      <span id="b-seeds" class="ax-builder__anchor"></span>
       @component('ui::components/accordion', { title: 'Hazır kayıtlar', open: true })
         <p class="ax-muted" style="margin: 0 0 8px" x-show="!canSeed">Hazır kayıt için zorunlu bir "Kod" alanı gerekir; kayıt kodundan tanınır.</p>
         <div x-show="canSeed">
@@ -219,6 +251,8 @@
         </div>
       @end
     @end
+    </div>
+    @include('pages/builder/partials/_bulk')
     @include('pages/builder/partials/_preview')
   </div>
 @end

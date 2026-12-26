@@ -40,6 +40,8 @@ export interface SelfEntity {
   readonly tableProp: string
   readonly table: string
   readonly fields: readonly Field[]
+  /** Kaydı tanıtan alan (design.ts) */
+  readonly title?: Field | undefined
 }
 
 const membersOf = (q: MessageContract) => (q.input.kind === 'object' ? q.input.members : [])
@@ -99,11 +101,19 @@ function foreignLabels(fields: readonly string[]): string[] {
   return name ? [...labels, name] : labels
 }
 
+/** Builder kaydında başlık alanı seçilmişse etiket odur; kod ya da numara önünde kalır. */
+function withTitle(moduleDir: string, entity: string, labels: readonly string[], listed: readonly string[]): string[] {
+  const path = join(moduleDir, `builder/${entity}.json`)
+  const title = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as { title?: string }).title : undefined
+  if (!title || !listed.includes(title)) return [...labels]
+  return [...new Set([...labels.filter((l) => KEYS.includes(l)), title])]
+}
+
 /** Kaydın liste sorgusu, döndürdüğü satırın biçimi ve kaydı tanıtan alanlar (tasarlanan sayfaların kaynağı). */
 export function listContract(moduleDir: string, entity: string, foreign: boolean): { readonly const: string; readonly name: string; readonly item: Shape; readonly labels: readonly string[] } {
   const list = findList(readContracts(moduleDir), entity)
   if (list?.output.kind !== 'array') throw new PlanError(`"${entity}": contracts içinde liste sorgusu bulunamadı.`)
-  return { const: list.const, name: list.name, item: list.output.item, labels: (foreign ? foreignLabels : labelFields)(listedText(list)) }
+  return { const: list.const, name: list.name, item: list.output.item, labels: withTitle(moduleDir, entity, (foreign ? foreignLabels : labelFields)(listedText(list)), listedText(list)) }
 }
 
 export function resolveRelation(o: {
@@ -118,7 +128,7 @@ export function resolveRelation(o: {
   const { target, self } = o
   const foreign = target.module && target.module !== o.moduleId ? target.module : undefined
   if (!foreign && target.entity === self.name) {
-    const labels = [...new Set([keyField(self.fields), titleField(self.fields)].flatMap((f) => f?.name ?? []))]
+    const labels = [...new Set([keyField(self.fields), self.title ?? titleField(self.fields)].flatMap((f) => f?.name ?? []))]
     if (!labels.length) throw new PlanError(`"${self.name}": kendine bağlantı için bir text ya da code alanı gerekli.`)
     return { key: self.name, listQuery: self.listQuery, tableProp: self.tableProp, table: self.table, labels, readable: [] }
   }
@@ -131,7 +141,7 @@ export function resolveRelation(o: {
     throw new PlanError(
       `"${key}": contracts içinde liste sorgusu bulunamadı (List${pascal(plural(target.entity))} ya da ${pascal(target.entity)}Dto[] döndüren bir sorgu).`
     )
-  const labels = (foreign ? foreignLabels : labelFields)(listedText(list))
+  const labels = withTitle(dir, target.entity, (foreign ? foreignLabels : labelFields)(listedText(list)), listedText(list))
   const get = findGet(contracts, target.entity)
   if (!labels.length) throw new PlanError(`"${key}": ${list.const} sonucunda etiket olacak metin alanı bulunamadı.`)
   if (foreign) {

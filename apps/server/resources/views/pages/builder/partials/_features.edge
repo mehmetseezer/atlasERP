@@ -147,13 +147,19 @@
               <template x-for="x in amounts(false)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === m.left"></option></template>
             @end
           </div>
-          <span aria-hidden="true">×</span>
+          <div style="width: 64px">
+            @component('ui::components/select', { size: 'sm', attributes: cell('m.op', 'İşlem', { ':id': 'm.key + "-op"' }) })
+              <option value="times">×</option>
+              <option value="plus">+</option>
+              <option value="minus">−</option>
+            @end
+          </div>
           <div style="width: 180px">
             @component('ui::components/select', { size: 'sm', placeholder: 'Sayı', attributes: cell('m.right', 'İkinci sayı', { ':id': 'm.key + "-right"' }) })
               <template x-for="x in amounts(false)" :key="x.value"><option :value="x.value" x-text="x.label" :selected="x.value === m.right"></option></template>
             @end
           </div>
-          <label class="ax-check"><input type="checkbox" x-model="m.percent" /><span class="ax-check__text"><span>İkinci sayı yüzde</span></span></label>
+          <label class="ax-check" x-show="m.op === 'times'"><input type="checkbox" x-model="m.percent" /><span class="ax-check__text"><span>İkinci sayı yüzde</span></span></label>
           <span style="flex: 1"></span>
           @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'remove(measures, i)', 'aria-label': 'Ölçüyü sil', 'title': 'Ölçüyü sil' } })
         </div>

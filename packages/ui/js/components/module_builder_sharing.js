@@ -74,7 +74,7 @@ export const sharingMethods = {
     return this.fields.filter((f) => f.name && f.type === 'text' && this.isOpen(f))
   },
   messagesToggled() {
-    if (this.messages.on) this.messages.email ||= this.emailFields().find((f) => /e-?mail|e-?posta/i.test(f.name + f.label))?.key || ''
+    if (this.messages.on) this.messages.email ||= this.emailFields().find((f) => f.textFormat === 'email' || /e-?mail|e-?posta/i.test(f.name + f.label))?.key || ''
   },
 
   loadSharing(d) {

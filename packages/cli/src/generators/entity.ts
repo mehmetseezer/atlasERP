@@ -22,13 +22,14 @@ import {
   type EntityDefinition,
   type Seed,
 } from '../definition.ts'
+import { designInput, NO_DESIGN, resolveDesign, type DesignInput } from '../design.ts'
 import { addedFields, alterColumns, checkMachineChange, sealedLater, type Backfill } from '../evolve.ts'
 import { checkFeaturesChange, featuresInput, NO_FEATURES, resolveFeatures, resolveMeasures, type FeaturesInput, type OwnEntity, type Publish, WRITE_MESSAGE } from '../features.ts'
 import { buildFields, fieldAction, FieldSpecError, parseFields, type Field } from '../fields.ts'
 import { checkLinesChange, parseLines, type Lines } from '../lines.ts'
 import { parseMachine, type ApprovalInput, type CallInput } from '../machine.ts'
 import { replaceBlock } from '../merge.ts'
-import { camel, KEBAB, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
+import { camel, KEBAB, lowerFirst, pascal, plural as pluralOf, q, snake, upperFirst } from '../naming.ts'
 import { insertAt, Plan, PlanError } from '../plan.ts'
 import { listRelationTargets, resolveRelation, type Relation, type RelationChoice } from '../relations.ts'
 import { checkOutputChange, NO_OUTPUT, outputInput, resolveOutput, type OutputInput } from '../reports.ts'
@@ -64,6 +65,8 @@ export interface EntityOptions {
   readonly output?: OutputInput
   /** Olay, bildirim, pano, takvim, kendi kayıtları gibi yetenekler */
   readonly features?: FeaturesInput
+  /** Başlık alanı, liste sütunları, birlikte benzersiz alanlar, kopyalama */
+  readonly design?: DesignInput
 }
 
 export interface Manifest {
@@ -122,6 +125,7 @@ export function makeEntity(o: EntityOptions): Plan {
       ...accessInput(o.access ?? {}),
       ...o.output,
       ...featuresInput(o.features ?? {}),
+      ...designInput(o.design ?? {}),
     }
   // Çağrı ve dinleyiciler JSON olarak gelir; tanım dosyasıyla aynı biçim denetiminden geçer.
   return makeEntityFrom({
@@ -186,6 +190,7 @@ function describe(o: Target): Entity {
   if (plural === d.name) throw new PlanError('çoğul ad tekil addan farklı olmalı (--plural)')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest
   const { fields, machine, seeds, lines } = checkDefinition(d)
+  const design = resolveDesign(d, { fields, machine })
   const table = `${manifest.data.tablePrefix}${snake(plural)}`
   const lay = moduleLayout(dir, `${o.addons ?? 'addons'}/${o.module}`)
   const relationsOf = (list: readonly Field[]) => {
@@ -200,7 +205,7 @@ function describe(o: Target): Entity {
           moduleId: manifest.id,
           addonsDir,
           tableTypes: lay.tableTypes,
-          self: { name: d.name, listQuery: `List${pascal(plural)}`, tableProp: camel(plural), table, fields },
+          self: { name: d.name, listQuery: `List${pascal(plural)}`, tableProp: camel(plural), table, fields, title: design.title },
         })
     return out
   }
@@ -223,6 +228,7 @@ function describe(o: Target): Entity {
     access: NO_ACCESS,
     output: NO_OUTPUT,
     features: NO_FEATURES,
+    design: NO_DESIGN,
   })
   const pluralLabel = d.pluralLabel?.trim() || label
   const menu = d.menu?.trim()
@@ -268,13 +274,14 @@ function describe(o: Target): Entity {
     access,
     output: resolveOutput(d, { label, fields, machine, lines, measures }),
     features,
+    design,
   }
   const L = c.lines?.entity
   const linked = [...Object.values(relations), ...Object.values(L?.relations ?? {})]
   const perm = (action: string) => `${c.module.id}.${c.name}.${action}`
   const permissions = [
     { name: perm('read'), label: `${c.pluralLabel} kayıtlarını görüntüle` },
-    { name: perm('create'), label: `Yeni ${c.label.toLocaleLowerCase('tr-TR')} kaydı aç` },
+    { name: perm('create'), label: `Yeni ${lowerFirst(c.label)} kaydı aç` },
     { name: perm('update'), label: `${c.label} kaydını düzenle` },
     { name: perm('delete'), label: `${c.label} kaydını sil` },
     ...(machine?.transitions ?? []).map((t) => ({ name: perm(t.id), label: `${c.label}: ${t.label}` })),
@@ -313,6 +320,7 @@ function describe(o: Target): Entity {
         ...accessInput(d),
         ...outputInput(c.output),
         ...featuresInput(d),
+        ...designInput(d),
       }),
     ],
     [`contracts/${c.name}.ts`, tpl.contracts(c)],
@@ -730,7 +738,8 @@ export function updateEntityFrom(o: Target & { readonly backfill?: Backfill }): 
   const [headerFill, lineFill] = splitBackfill(o.backfill ?? {})
   const lines = lineChanges(before.c, c, lineFill)
   const approval = tpl.approvalColumns(before.c).length ? [] : tpl.approvalColumns(c)
-  const more = [...approval.map((sql) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`), ...lines.sql]
+  const uniques = tpl.alterUniques(before.c, c)
+  const more = [...uniques, ...approval.map((sql) => `ALTER TABLE ${c.table} ADD COLUMN ${sql};`), ...lines.sql]
   const sealed = sealedLater(before.c.fields, c.fields)
   if (added.length || newMachine || more.length || sealed.length)
     plan.create(

@@ -50,6 +50,7 @@
         <th scope="col" class="ax-num">Hazır kayıt</th>
         <th scope="col">Kaynak</th>
         <th scope="col">Ekran</th>
+        <th scope="col"><span class="sr-only">İşlemler</span></th>
       @end
       @each(e in entities)
         <tr>
@@ -69,6 +70,7 @@
               –
             @end
           </td>
+          <td><a href="{{ e.copy }}" title="Bu tasarımdan yeni kayıt türü başlat">Tasarımı kopyala</a></td>
         </tr>
       @end
       @each(t in handwritten)
@@ -83,6 +85,7 @@
             @!component('ui::components/badge', { text: 'Elle yazılmış', variant: 'neutral' })
           </td>
           <td>–</td>
+          <td></td>
         </tr>
       @end
     @end
