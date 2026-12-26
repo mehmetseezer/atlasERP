@@ -83,6 +83,10 @@
       {
         "name": "accounting.period-reopened.v1",
         "realtime": true
+      },
+      {
+        "name": "accounting.fiscal-year-closed.v1",
+        "realtime": true
       }
     ],
     "subscribes": [
@@ -122,6 +126,7 @@
     "accounting.vat.manage",
     "accounting.period.lock",
     "accounting.period.reopen",
+    "accounting.year.close",
     "accounting.settings.manage"
   ]
 }

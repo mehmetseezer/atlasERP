@@ -8,5 +8,6 @@ export * from './reports.ts'
 export * from './cost-centers.ts'
 export * from './settings.ts'
 export * from './vat-offset.ts'
+export * from './year-end.ts'
 export * from './events/accounting.v1.ts'
 // atlas:exports

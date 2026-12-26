@@ -28,9 +28,18 @@ export interface PeriodReopenedV1Payload {
   readonly reason: string
 }
 
+export interface FiscalYearClosedV1Payload {
+  readonly fiscalYearId: string
+  readonly year: number
+  readonly endDate: string
+  /** Kâr artı, zarar eksi; yerel para */
+  readonly netProfit: string
+}
+
 export const EntryPostedV1 = defineEvent<EntryPostedV1Payload>('accounting.entry-posted.v1')
 export const PeriodLockedV1 = defineEvent<PeriodLockedV1Payload>('accounting.period-locked.v1')
 export const PeriodReopenedV1 = defineEvent<PeriodReopenedV1Payload>('accounting.period-reopened.v1')
+export const FiscalYearClosedV1 = defineEvent<FiscalYearClosedV1Payload>('accounting.fiscal-year-closed.v1')
 
 type Obj = Record<string, unknown>
 const obj = (v: unknown, what = 'payload'): Obj => {
@@ -77,5 +86,15 @@ export function parsePeriodReopenedV1(payload: unknown): PeriodReopenedV1Payload
     startDate: text(v, 'startDate'),
     endDate: text(v, 'endDate'),
     reason: text(v, 'reason'),
+  }
+}
+export function parseFiscalYearClosedV1(payload: unknown): FiscalYearClosedV1Payload {
+  const v = obj(payload)
+  if (typeof v.year !== 'number' || !Number.isInteger(v.year)) throw new Error('year tam sayı olmalı')
+  return {
+    fiscalYearId: text(v, 'fiscalYearId'),
+    year: v.year,
+    endDate: text(v, 'endDate'),
+    netProfit: text(v, 'netProfit'),
   }
 }

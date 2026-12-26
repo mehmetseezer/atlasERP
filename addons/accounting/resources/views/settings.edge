@@ -7,7 +7,7 @@
   <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
-    @component('ui::components/accordion', { title: 'Elle fiş ve KDV mahsubu', open: true })
+    @component('ui::components/accordion', { title: 'Elle fiş, KDV mahsubu ve yıl sonu', open: true })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Elle fiş' })
           @!component('ui::components/input', { name: 'approvalThreshold', label: 'Onay eşiği (TRY)', value: values.approvalThreshold, placeholder: 'Onay aranmaz', error: err('approvalThreshold'), hint: 'Bu tutar ve üstündeki elle girilen fiş onaylanınca kesinleşir. Onaylayanlar, onay kurallarında "accounting.journal-entry" belge türüyle tanımlanır; kural yoksa fiş kesinleşmez. Boşsa onay aranmaz.', attributes: { inputmode: 'decimal' } })
@@ -15,6 +15,9 @@
         @component('ui::components/field_group', { title: 'KDV mahsubu hesapları' })
           @!component('ui::components/input', { name: 'vatPayableAccountCode', label: 'Ödenecek KDV', value: values.vatPayableAccountCode, required: true, error: err('vatPayableAccountCode'), hint: '360 ya da alt hesabı.' })
           @!component('ui::components/input', { name: 'vatCarriedAccountCode', label: 'Devreden KDV', value: values.vatCarriedAccountCode, required: true, error: err('vatCarriedAccountCode'), hint: '190 ya da alt hesabı.' })
+        @end
+        @component('ui::components/field_group', { title: 'Yıl sonu kapanışı' })
+          @!component('ui::components/input', { name: 'taxRate', label: 'Vergi karşılığı oranı (%)', value: values.taxRate, placeholder: 'Karşılık önerilmez', error: err('taxRate'), hint: 'Kapanışta ticari kâra uygulanıp önerilir (ör. kurumlar vergisi oranı). Tutar kapanış ekranında değiştirilebilir.', attributes: { inputmode: 'decimal' } })
         @end
       </div>
     @end

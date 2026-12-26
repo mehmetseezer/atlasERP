@@ -1,0 +1,63 @@
+{{-- Genel muhasebe · Mali tablolar · Bilanço (MSUGT biçimi) --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Bilanço', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Bilanço', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Mali tablolar' }, { label: 'Bilanço' }], meta: report ? [{ text: report.date }, { text: report.isClosed ? 'Kapanmış yıl' : 'Geçici' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::reports/_notes')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: report ? report.dateValue : filter.date, error: err('to') || err('date') })
+    @!component('ui::components/select', { name: 'compare', label: 'Karşılaştırma', value: filter.compare, options: compares })
+  </form>
+  @if(report && !report.isEmpty)
+    @if(!report.isBalanced)
+      @!component('ui::components/alert', { variant: 'danger', message: 'Aktif ve pasif toplamları eşit değil; mizanı inceleyin.', layout: 'singleline' })
+      <div style="height: 12px"></div>
+    @end
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; align-items: start">
+      @each(s in report.sides)
+        <section style="min-width: 0">
+          <h2 style="margin: 0 0 8px; font-size: 15px">{{ s.title }}</h2>
+          @!component('accounting::reports/_statement_table', { rows: s.rows, columns: report.columns })
+        </section>
+      @end
+    </div>
+    <p class="ax-muted" style="margin: 12px 0 0">
+      Kapanış fişi hariçtir. Düzenleyici hesaplar ayraç içindedir.
+      @if(!report.isClosed)
+        Yıl kapanmadığı için dönem sonucu gelir ve gider hesaplarından hesaplanıp 590 ya da 591 satırına eklenir.
+      @end
+      @if(report.unreflected)
+        Henüz yansıtılmamış {{ report.unreflected }} tutarındaki 7. sınıf gider hesaba katılmıştır; üretim giderleri 151 satırındadır.
+      @end
+    </p>
+    @if(report.reversed.length)
+      <section style="margin-top: 16px">
+        @component('ui::components/accordion', { title: 'Ters bakiye veren hesaplar', open: false, summary: [{ label: 'Hesap', value: String(report.reversed.length) }] })
+          <p class="ax-muted" style="margin: 0 0 12px">Bilançoda karşı tarafta gösterilmesi gereken bakiyeler: alacaklı müşteri alınan avansa (340), borçlu satıcı verilen avansa (159) aktarılır; eksi kasa ve banka incelenir.</p>
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Hesap</th>
+              <th scope="col" class="ax-num">Cari sayısı</th>
+              <th scope="col" class="ax-num">Ters bakiye</th>
+            @end
+            @each(r in report.reversed)
+              <tr>
+                <td><a class="ax-mono" href="{{ r.href }}">{{ r.code }}</a> {{ r.name }}</td>
+                <td class="ax-num">{{ r.partners || '' }}</td>
+                <td class="ax-num">{{ r.amount }}</td>
+              </tr>
+            @end
+          @end
+        @end
+      </section>
+    @end
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-scale', title: 'Kesinleşmiş kayıt yok', description: 'Yıl başından bu tarihe kadar kesinleşmiş fiş bulunmuyor.' })
+  @end
+@end

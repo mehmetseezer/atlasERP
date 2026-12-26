@@ -6,6 +6,11 @@ export const PERIOD_STATUS: Record<string, Badge> = {
   soft_locked: { text: 'Yumuşak kilitli', variant: 'warning' },
   locked: { text: 'Kilitli', variant: 'danger' },
 }
+export const YEAR_STATUS: Record<string, Badge> = {
+  open: { text: 'Açık', variant: 'success' },
+  closing: { text: 'Kapanıyor', variant: 'warning' },
+  closed: { text: 'Kapalı', variant: 'neutral' },
+}
 export const ENTRY_STATUS: Record<string, Badge> = {
   draft: { text: 'Taslak', variant: 'neutral' },
   posted: { text: 'Kesinleşmiş', variant: 'success' },
