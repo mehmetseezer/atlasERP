@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "name": "expense",
+  "plural": "expenses",
+  "label": "Proje masrafı",
+  "pluralLabel": "Proje masrafları",
+  "icon": "ti ti-receipt-2",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "spentOn",
+      "type": "date",
+      "required": true,
+      "label": "Tarih",
+      "default": "today"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "required": true,
+      "label": "Açıklama"
+    },
+    {
+      "name": "documentNo",
+      "type": "text",
+      "label": "Belge no",
+      "help": "Fatura, fiş ya da stok çıkış numarası"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "required": true,
+      "label": "Tutar (vergi hariç)",
+      "help": "Projenin para biriminde",
+      "min": "0"
+    },
+    {
+      "name": "billable",
+      "type": "bool",
+      "label": "Müşteriye yansıtılır",
+      "default": "false"
+    },
+    {
+      "name": "markup",
+      "type": "decimal",
+      "label": "Kâr payı (%)",
+      "help": "Müşteriye yansıtılırken tutara eklenir",
+      "min": "0",
+      "max": "1000"
+    },
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Fatura",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "label": "Taslak"
+    },
+    {
+      "id": "approved",
+      "label": "Onaylandı",
+      "tone": "info"
+    },
+    {
+      "id": "invoiced",
+      "label": "Faturalandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "approve",
+      "label": "Onayla",
+      "from": [
+        "draft"
+      ],
+      "to": "approved",
+      "group": "Onay"
+    },
+    {
+      "id": "reopen",
+      "label": "Taslağa al",
+      "from": [
+        "approved"
+      ],
+      "to": "draft",
+      "group": "Onay"
+    },
+    {
+      "id": "invoice",
+      "label": "Faturala",
+      "from": [
+        "approved"
+      ],
+      "to": "invoiced",
+      "group": "Fatura"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Masraflar"
+    }
+  ],
+  "export": true,
+  "reports": [
+    {
+      "id": "summary",
+      "label": "Proje masraf raporu",
+      "date": "spentOn",
+      "filters": [
+        "status",
+        "projectId",
+        "billable"
+      ],
+      "groups": [
+        "projectId",
+        "billable",
+        "status",
+        "month"
+      ],
+      "totals": [
+        "amount"
+      ]
+    }
+  ],
+  "timeline": true,
+  "title": "description"
+}

@@ -1,0 +1,11 @@
+{{-- Proje · Görev bağımlılıkları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col" class="ax-num">Bekleme (gün)</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td class="ax-num"><a href="/project/task-links/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+    </tr>
+  @end
+@end

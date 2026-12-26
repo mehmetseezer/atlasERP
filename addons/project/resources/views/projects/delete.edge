@@ -9,6 +9,6 @@
   @!component('ui::components/alert', { variant: 'warning', message: 'Kayıt kalıcı olarak silinir; bu işlem geri alınamaz.', layout: 'multiline' })
   <form id="delete-form" method="POST" action="{{ links.destroy }}" data-turbo="false" style="margin-top: 16px">
     {{ csrfField() }}
-    @!component('ui::components/kv_list', { items: [{ label: 'Proje kodu', value: record.code || '–' }, { label: 'Proje adı', value: record.name || '–' }] })
+    @!component('ui::components/kv_list', { items: [{ label: 'Proje kodu', value: record.code || '–' }, { label: 'Proje adı', value: record.name || '–' }, { label: 'Satış siparişi', value: record.salesOrderRef || '–' }] })
   </form>
 @end

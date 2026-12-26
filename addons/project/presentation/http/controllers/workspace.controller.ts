@@ -1,6 +1,6 @@
 /** Proje · Çalışma alanı: kişinin işleri, bekleyen onaylar, bütçesi dolan projeler ve bağlantılar. */
 import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetTimesheetWeek, ListBillableTime, ListPendingTimesheets, ListProjectBudgets, ListProjects, ListTaskStatuses, ListTasks } from '../../../contracts/index.ts'
+import { GetTimesheetWeek, ListBillableTime, ListMilestones, ListPendingTimesheets, ListProjectBudgets, ListProjects, ListTaskStatuses, ListTasks } from '../../../contracts/index.ts'
 import { dmy, hourText, projectNames } from '../time-view.ts'
 // atlas:imports
 
@@ -68,6 +68,16 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (members) links.push({ label: 'Ekip ve ücretler', href: ctx.url('members.index') })
   if (taskStatuses) links.push({ label: 'Görev durumları', href: ctx.url('task-statuses.index') })
   if (await ctx.can('project.overview-page.read')) links.push({ label: 'Proje özeti', href: ctx.url('pages.overview') })
+  if (tasks) links.push({ label: 'Zaman çizelgesi (Gantt)', href: ctx.url('gantt.index') })
+  if (await ctx.can('project.milestone.read')) {
+    const waiting = (await ctx.queries.ask(ListMilestones, {})).filter((m) => m.status === 'reached' && m.amount !== null).length
+    tiles.push({ title: 'Fatura bekleyen kilometre taşı', value: String(waiting), icon: 'ti ti-flag', href: ctx.url('milestones.index'), ...(waiting ? { color: 'amber' } : {}) })
+    links.push({ label: 'Kilometre taşları', href: ctx.url('milestones.index') })
+  }
+  if (await ctx.can('project.progress-bill.read')) links.push({ label: 'Hakedişler', href: ctx.url('progress-bills.index') })
+  if (await ctx.can('project.expense.read')) links.push({ label: 'Proje masrafları', href: ctx.url('expenses.index') })
+  if (await ctx.can('project.capacity.read')) links.push({ label: 'Kapasite ve doluluk', href: ctx.url('capacity.index') })
+  if (await ctx.can('project.cost.read')) links.push({ label: 'Kârlılık', href: ctx.url('profitability.index') })
   // atlas:tiles
   return respond.view('project::workspace', {
     charts: (await ctx.can('project.task.report')) ? ctx.url('tasks.report-summary') : '',

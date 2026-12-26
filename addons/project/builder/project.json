@@ -96,6 +96,13 @@
       "label": "Bütçe (tutar)"
     },
     {
+      "name": "contractAmount",
+      "type": "money",
+      "label": "Sözleşme bedeli",
+      "help": "Hakediş ve kârlılık bu tutardan hesaplanır; vergi hariç",
+      "min": "0"
+    },
+    {
       "name": "currencyCode",
       "type": "select",
       "required": true,
@@ -135,6 +142,12 @@
       "name": "description",
       "type": "textarea",
       "label": "Açıklama"
+    },
+    {
+      "name": "salesOrderRef",
+      "type": "text",
+      "label": "Satış siparişi",
+      "readOnly": true
     }
   ],
   "states": [

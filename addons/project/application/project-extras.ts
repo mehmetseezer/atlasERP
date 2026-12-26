@@ -17,7 +17,7 @@ const ACTIONS: Readonly<Record<string, readonly [string, string]>> = {
   'project.close-project.v1': ['Projeyi kapat', 'ti ti-arrow-right'],
   'project.cancel-project.v1': ['İptal et', 'ti ti-arrow-right'],
 }
-const LABELS: Readonly<Record<string, string>> = { code: 'Proje kodu', name: 'Proje adı', partnerId: 'Müşteri', billingType: 'Sözleşme türü', managerUserId: 'Proje yöneticisi', privacy: 'Kimler görür', startDate: 'Başlangıç', endDate: 'Bitiş', budgetHours: 'Bütçe (saat)', budgetAmount: 'Bütçe (tutar)', currencyCode: 'Para birimi', hourlyRate: 'Saat ücreti', taxId: 'Fatura vergisi', description: 'Açıklama' }
+const LABELS: Readonly<Record<string, string>> = { code: 'Proje kodu', name: 'Proje adı', partnerId: 'Müşteri', billingType: 'Sözleşme türü', managerUserId: 'Proje yöneticisi', privacy: 'Kimler görür', startDate: 'Başlangıç', endDate: 'Bitiş', budgetHours: 'Bütçe (saat)', budgetAmount: 'Bütçe (tutar)', contractAmount: 'Sözleşme bedeli', currencyCode: 'Para birimi', hourlyRate: 'Saat ücreti', taxId: 'Fatura vergisi', description: 'Açıklama', salesOrderRef: 'Satış siparişi' }
 
 export function projectExtraQueryHandlers(t: AccessTables & { readonly projects: ScopedTable<ProjectRow> }) {
   const table = t.projects

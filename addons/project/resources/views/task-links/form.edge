@@ -1,0 +1,29 @@
+{{-- Proje · Görev bağımlılığı kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Görev bağımlılığı' : 'Yeni görev bağımlılığı', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Proje' }, { label: 'Görev bağımlılıkları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('project::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Görev bağımlılığı' })
+          @!component('ui::components/select', { name: 'fromTaskId', label: 'Öncül görev', value: values.fromTaskId, error: err('fromTaskId'), required: true, hint: 'Bu görev bitmeden ardıl görev başlamaz', options: options.fromTaskId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'toTaskId', label: 'Ardıl görev', value: values.toTaskId, error: err('toTaskId'), required: true, options: options.toTaskId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'lagDays', label: 'Bekleme (gün)', value: values.lagDays, error: err('lagDays'), required: true, hint: 'En az 0, en çok 365', type: 'number', step: '1', min: '0', max: '365', readonly: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'projectId', label: 'Proje', value: system.projectId, readonly: true })
+          @end
+        @end
+      </div>
+    @end
+  </form>
+@end
