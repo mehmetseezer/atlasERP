@@ -1,0 +1,13 @@
+{{-- Satış hedefi satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td class="ax-num">
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/input', { name: 'l' + i + '_month', value: l.month, size: 'sm', error: err('lines.' + i + '.month'), type: 'number', step: '1', min: '0', attributes: { 'aria-label': 'Ay (1-12)' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_revenue', value: l.revenue, size: 'sm', error: err('lines.' + i + '.revenue'), inputmode: 'decimal', attributes: { 'aria-label': 'Ciro hedefi' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

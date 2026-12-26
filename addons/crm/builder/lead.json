@@ -40,6 +40,85 @@
       "label": "Telefon"
     },
     {
+      "name": "industry",
+      "type": "select",
+      "label": "Sektör",
+      "options": [
+        {
+          "value": "manufacturing",
+          "label": "Üretim"
+        },
+        {
+          "value": "trade",
+          "label": "Ticaret ve perakende"
+        },
+        {
+          "value": "food",
+          "label": "Gıda"
+        },
+        {
+          "value": "construction",
+          "label": "İnşaat"
+        },
+        {
+          "value": "logistics",
+          "label": "Lojistik"
+        },
+        {
+          "value": "technology",
+          "label": "Teknoloji"
+        },
+        {
+          "value": "health",
+          "label": "Sağlık"
+        },
+        {
+          "value": "tourism",
+          "label": "Turizm"
+        },
+        {
+          "value": "public",
+          "label": "Kamu"
+        },
+        {
+          "value": "services",
+          "label": "Hizmet"
+        },
+        {
+          "value": "other",
+          "label": "Diğer"
+        }
+      ]
+    },
+    {
+      "name": "companySize",
+      "type": "select",
+      "label": "Şirket büyüklüğü",
+      "options": [
+        {
+          "value": "micro",
+          "label": "1-9 çalışan"
+        },
+        {
+          "value": "small",
+          "label": "10-49 çalışan"
+        },
+        {
+          "value": "medium",
+          "label": "50-249 çalışan"
+        },
+        {
+          "value": "large",
+          "label": "250 ve üstü çalışan"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "type": "textarea",
+      "label": "Talep"
+    },
+    {
       "name": "taxNumber",
       "type": "text",
       "label": "Vergi no"

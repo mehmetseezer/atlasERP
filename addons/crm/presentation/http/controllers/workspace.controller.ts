@@ -1,6 +1,6 @@
 /** Müşteri ilişkileri · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListActivities, ListCampaigns, ListLeads, ListLostReasons, ListOpportunities, ListSources, ListStages } from '../../../contracts/index.ts'
+import { ListActivities, ListCampaigns, ListLeads, ListLostReasons, ListOpportunities, ListScoringRules, ListSources, ListStages, ListWebForms } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -56,6 +56,18 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Aktiviteler', href })
   }
   if (await ctx.can('crm.overview-page.read')) links.push({ label: 'CRM panosu', href: ctx.url('pages.overview') })
+  if (await ctx.can('crm.scoring-rule.read')) {
+    const href = ctx.url('scoring-rules.index')
+    const count = (await ctx.queries.ask(ListScoringRules, {})).length
+    tiles.push({ title: 'Puanlama kuralları', value: String(count), icon: 'ti ti-flame', href })
+    links.push({ label: 'Puanlama kuralları', href })
+  }
+  if (await ctx.can('crm.web-form.read')) {
+    const href = ctx.url('web-forms.index')
+    const count = (await ctx.queries.ask(ListWebForms, {})).length
+    tiles.push({ title: 'Web formları', value: String(count), icon: 'ti ti-forms', href })
+    links.push({ label: 'Web formları', href })
+  }
   // atlas:tiles
   return respond.view('crm::workspace', {
     charts: (await ctx.can('crm.opportunity.report')) ? ctx.url('opportunities.report-pipeline') : '',

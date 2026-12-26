@@ -49,6 +49,8 @@ export const appConfigSchema = defineConfig({
   authMaxLockMinutes: { type: 'number', env: 'AUTH_MAX_LOCK_MINUTES', default: 15, min: 1 },
   /** Giriş uçlarında (login, logout) dakikadaki istek sınırı; genel sınırdan daha sıkı. */
   authRateLimitPerMinute: { type: 'number', env: 'AUTH_RATE_LIMIT_PER_MINUTE', default: 10, min: 1 },
+  /** Dışarıya açık bağlantılardan (web formu) IP başına dakikadaki gönderim sınırı (ADR-0042). */
+  publicLinkRateLimitPerMinute: { type: 'number', env: 'PUBLIC_LINK_RATE_LIMIT_PER_MINUTE', default: 5, min: 1 },
   /**
    * Yalnızca geliştirme: giriş ekranı (Aşama 6) gelene kadar /_dev/login tüm
    * kayıtlı izinlere sahip bir geliştirici oturumu açar. Üretimde açılırsa

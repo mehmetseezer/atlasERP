@@ -81,6 +81,18 @@ Sipariş:
 12. Proforma fatura sipariş veya tekliften üretilir, numara serisi ayrıdır ve mali kayıt oluşturmaz.
 13. Teklif onaylanırken (`ConfirmQuotation`) `is_optional` satırlar kullanıcı seçimine göre siparişe aktarılır.
 
+### Uygulama notları
+
+- **İskonto anlaşması:** satırda iskonto boş bırakılırsa uygulanır, 0 yazılırsa uygulanmaz. Birleşebilen anlaşmaların zinciri ile tek
+  başına uygulanan en yüksek anlaşmadan müşteriye çok indirim veren seçilir. Uygulanan anlaşmanın kodu satırda görünür.
+- **Revizyon:** yeni sürüm taslak açılır, eski sürüm "Yenilendi" olur. Taslak revizyon silinirse önceki sürüm yeniden geçerli olur.
+- **Kâr marjı:** ayar açıkken yalnızca `product.cost.read` izni olana görünür. Taslakta güncel maliyet, onaylı siparişte onay
+  anındaki maliyet kullanılır.
+- **Ekip:** kişi tek ekipten sayılır. Lider üyelerinin belgelerini görür. Ekipler ve hedefler bu modüldedir, `crm` de bunları okur.
+- **Hedef gerçekleşme:** onaylı ve tamamlanmış siparişlerin KDV hariç yerel tutarı sayılır.
+- **E-posta:** belge PDF ekiyle kaydın yazışmasından gider (ADR-0041). Taslak teklif gönderilince "gönderildi" olur; sipariş
+  onaylanmadan gönderilemez.
+
 ## Ekranlar ve menü
 
 Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örneği).
@@ -106,6 +118,9 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 | Sorgu | `GetOpenOrderExposure(customerId)` | Onaylı ama faturalanmamış tutar (finance risk hesabı için de kullanılabilir) |
 | Sorgu | `GetQuotation(id)` | crm |
 | Olay | `sales.quotation-sent.v1` | teklif, müşteri, tutar, fırsat referansı |
+| Komut | `ReviseQuotation(id)`, `EmailQuotation`, `EmailSalesOrder` | |
+| Sorgu | `GetDocumentPdf` | Teklif ve siparişin PDF'i |
+| Olay | `sales.quotation-revised.v1` | eski ve yeni teklif, fırsat referansı |
 | Olay | `sales.quotation-won.v1`, `sales.quotation-lost.v1` | fırsat referansı, kayıp nedeni |
 | Olay | `sales.order-confirmed.v1` | sipariş, müşteri, satırlar (varyant, miktar, rota, istenen tarih), tutar (Mimari Kitapçık Şekil 8) |
 | Olay | `sales.order-cancelled.v1` | sipariş |
@@ -115,7 +130,7 @@ Modül seçicide **Satış ve pazarlama** adıyla görünür (kurumsal-v4 örne�
 
 ## İzinler
 
-`sales.quotation.read|create|update|delete|send|confirm`, `sales.order.read|create|update|delete|confirm|cancel|close|export`, `sales.order.release-hold`, `sales.order.override-price` (liste fiyatı altına inme), `sales.return.read|create|confirm`, `sales.discount-agreement.manage`, `sales.report`, `sales.settings.manage`. Kayıt kuralları: "kendi kayıtları" (`sales_rep_user_id`), "ekibimin kayıtları".
+`sales.quotation.read|create|update|delete|send|confirm`, `sales.order.read|create|update|delete|confirm|cancel|close|export`, `sales.order.release-hold`, `sales.order.override-price` (liste fiyatı altına inme), `sales.return.read|create|confirm`, `sales.discount-agreement.read|create|update|delete|export`, `sales.team.*`, `sales.target.*` (aynı işlemler), `sales.quotation.write-message`, `sales.order.write-message` (e-postayla gönderme), `sales.report.read`, `sales.settings.manage`. Kayıt kuralları: "kendi kayıtları" (`sales_rep_user_id`), "ekibimin kayıtları".
 
 ## Ayarlar
 

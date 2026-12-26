@@ -270,5 +270,11 @@
   "mood-smile": "emoji",
   "percentage": "data_pie",
   "sitemap": "organization",
-  "user-question": "person_question_mark"
+  "user-question": "person_question_mark",
+  "discount-2": "tag_percent",
+  "external-link": "open",
+  "file-type-pdf": "document_pdf",
+  "flame": "fire",
+  "mail-forward": "mail_arrow_forward",
+  "target": "target"
 }

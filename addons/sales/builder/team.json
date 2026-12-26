@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "name": "team",
+  "plural": "teams",
+  "label": "Satış ekibi",
+  "pluralLabel": "Satış ekipleri",
+  "icon": "ti ti-users-group",
+  "menu": "Ekipler ve hedefler",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ekip adı"
+    },
+    {
+      "name": "leaderId",
+      "type": "relation",
+      "label": "Ekip lideri",
+      "target": "base.user",
+      "help": "Lider, ekibindeki herkesin teklif, sipariş, aday ve fırsatlarını görür."
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "lines": {
+    "label": "Üyeler",
+    "fields": [
+      {
+        "name": "userId",
+        "type": "relation",
+        "required": true,
+        "label": "Kullanıcı",
+        "target": "base.user"
+      }
+    ]
+  },
+  "export": true
+}

@@ -37,6 +37,8 @@ export interface SalesLineDto {
   readonly withholding: string
   readonly total: string
   readonly isOptional: boolean
+  /** İskonto anlaşmadan geldiyse anlaşma kodları */
+  readonly agreementCodes: readonly string[]
 }
 
 export interface OrderLineDto extends SalesLineDto {
@@ -93,6 +95,7 @@ interface DocumentBase {
 }
 
 export interface QuotationDto extends DocumentBase {
+  /** Aynı numaralı teklifin sürümü; 1'den başlar */
   readonly revision: number
   /** Süresi dolan açık teklif `expired` döner */
   readonly status: QuotationStatusDto
@@ -104,7 +107,17 @@ export interface QuotationDto extends DocumentBase {
   /** Teklifi açan kayıt (CRM fırsatı); boşsa satıştan açılmıştır */
   readonly source: string
 }
+export interface QuotationRevisionDto {
+  readonly id: string
+  readonly revision: number
+  readonly status: QuotationStatusDto
+  readonly documentDate: string
+  readonly total: string
+  readonly currencyCode: string
+}
 export interface QuotationDetailDto extends QuotationDto {
+  /** Teklifin bütün sürümleri, eskiden yeniye; revize edilmemişse yalnızca kendisi */
+  readonly revisions: readonly QuotationRevisionDto[]
   readonly lines: readonly SalesLineDto[]
 }
 
@@ -178,6 +191,7 @@ export interface SalesLineInput {
   readonly uomCode?: string
   /** Boşsa fiyat listesinden bulunur (iş kuralı 1) */
   readonly unitPrice?: string
+  /** Üç iskonto da verilmezse geçerli iskonto anlaşmaları uygulanır; "0" iskontosuz demektir (iş kuralı 2) */
   readonly discount1?: string
   readonly discount2?: string
   readonly discount3?: string
@@ -308,6 +322,13 @@ export const SaveQuotationLines = defineCommand<
 >('sales.save-quotation-lines.v1')
 export const SendQuotation = defineCommand<{ readonly id: string; readonly version: number }, QuotationDetailDto>(
   'sales.send-quotation.v1'
+)
+/**
+ * Gönderilmiş ya da süresi dolmuş teklifin yeni revizyonunu taslak olarak açar; eskisi `superseded` olur. Satırlar
+ * ve fiyatlar aynen gelir, geçerlilik süresi yenilenir. İzin: sales.quotation.update
+ */
+export const ReviseQuotation = defineCommand<{ readonly id: string; readonly version: number }, QuotationDetailDto>(
+  'sales.revise-quotation.v1'
 )
 export const MarkQuotationWon = defineCommand<{ readonly id: string; readonly version: number }, QuotationDetailDto>(
   'sales.mark-quotation-won.v1'

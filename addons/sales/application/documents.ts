@@ -9,6 +9,7 @@ import { chainDiscount, parsePercent, percentText, type DocumentTotals } from '.
 import { invoiceableQty, qtyText } from '../domain/fulfilment.ts'
 import { LOCAL_CURRENCY, READ_ALL, type SalesDeps } from './deps.ts'
 import type { CustomerRef } from './ports/catalog.ts'
+import { ledUserIds, teamIdOf, type TeamTables } from './team-scope.ts'
 import type { HeaderRow, LineRow, OrderLineRow } from './rows.ts'
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -124,6 +125,7 @@ export async function resolveHeader(
       payment_term_id: paymentTermId,
       incoterm: input.incoterm ?? customer.incoterm,
       sales_rep_user_id: salesRepUserId,
+      team_id: await teamIdOf(deps.t, salesRepUserId),
       notes_customer: input.notesCustomer ?? '',
       notes_internal: input.notesInternal ?? '',
     },
@@ -156,24 +158,26 @@ type ScopeCtx = Pick<HandlerContext, 'principal' | 'can'>
 
 /**
  * Kayıt kuralı "kendi kayıtları" (kabul 8): `sales.order.read-all` izni olmayan kullanıcı
- * yalnızca temsilcisi olduğu ve temsilcisi atanmamış teklif ve siparişleri görür.
+ * yalnızca temsilcisi olduğu, ekibindekilerin (liderse) ve temsilcisi atanmamış teklif ve siparişleri görür.
  */
 /** Kayıt kuralının baktığı tek alan: belgenin satış temsilcisi. */
 type Owned = { readonly sales_rep_user_id: string | null }
 
-export async function documentRule(ctx: ScopeCtx): Promise<Array<TableFilter<Owned>>> {
+export async function documentRule(ctx: ScopeCtx, t: TeamTables): Promise<Array<TableFilter<Owned>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
   const me = ctx.principal?.userId
-  return [{ sales_rep_user_id: null }, ...(me ? [{ sales_rep_user_id: me }] : [])]
+  if (!me) return [{ sales_rep_user_id: null }]
+  // Ekip lideri ekibindekilerin belgelerini de görür.
+  return [{ sales_rep_user_id: null }, { sales_rep_user_id: { in: [me, ...(await ledUserIds(t, me))] } }]
 }
 /** Aynı kural, okunmuş belgede */
-export async function documentScope(ctx: ScopeCtx): Promise<(row: Owned) => boolean> {
-  const rule = await documentRule(ctx)
+export async function documentScope(ctx: ScopeCtx, t: TeamTables): Promise<(row: Owned) => boolean> {
+  const rule = await documentRule(ctx, t)
   return (row) => matchesAny<Owned>(rule, row)
 }
 
-export async function assertVisible<R extends Owned>(ctx: ScopeCtx, row: R, what: string): Promise<R> {
-  if (!(await documentScope(ctx))(row))
+export async function assertVisible<R extends Owned>(ctx: ScopeCtx, t: TeamTables, row: R, what: string): Promise<R> {
+  if (!(await documentScope(ctx, t))(row))
     throw new AuthorizationError(`Bu ${what} başka bir satış temsilcisine ait; görme yetkiniz yok.`)
   return row
 }
@@ -209,6 +213,7 @@ export function toLineDto(l: LineRow, variantCodes: ReadonlyMap<string, string>)
     withholding: l.line_withholding,
     total: l.line_total,
     isOptional: l.is_optional === 1,
+    agreementCodes: l.agreement_codes ? l.agreement_codes.split(',') : [],
   }
 }
 

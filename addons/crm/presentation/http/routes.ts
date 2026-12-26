@@ -21,6 +21,13 @@ import { GetCampaign } from '../../contracts/campaign.ts'
 import { GetOpportunity, GetOpportunityTimeline } from '../../contracts/opportunity.ts'
 import { GetLead, GetLeadTimeline } from '../../contracts/lead.ts'
 import { GetActivity } from '../../contracts/activity.ts'
+import { GetScoringRule } from '../../contracts/scoring-rule.ts'
+import * as scoringRule from './controllers/scoring-rule.controller.ts'
+import { GetWebForm } from '../../contracts/web-form.ts'
+import * as webForm from './controllers/web-form.controller.ts'
+import * as settings from './controllers/settings.controller.ts'
+import * as publicForm from './controllers/public-form.controller.ts'
+import * as forecast from './controllers/forecast.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -32,6 +39,8 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'opportunities.index': { mine: true, open: true },
   'leads.index': { mine: true, open: true },
   'activities.index': { mine: true, open: true },
+  'scoring-rules.index': { mine: true },
+  'web-forms.index': { mine: true },
   // atlas:lists
 }
 
@@ -44,6 +53,8 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'opportunities.show': { type: 'crm.opportunity', read: GetOpportunity, edit: 'crm.opportunity.update', timeline: GetOpportunityTimeline },
   'leads.show': { type: 'crm.lead', read: GetLead, edit: 'crm.lead.update', timeline: GetLeadTimeline },
   'activities.show': { type: 'crm.activity', read: GetActivity, edit: 'crm.activity.update' },
+  'scoring-rules.show': { type: 'crm.scoring-rule', read: GetScoringRule, edit: 'crm.scoring-rule.update' },
+  'web-forms.show': { type: 'crm.web-form', read: GetWebForm, edit: 'crm.web-form.update' },
   // atlas:records
 }
 
@@ -94,6 +105,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/opportunities/reports/pipeline/export', 'opportunities.report-pipeline-export', p('crm.opportunity.export'), opportunityReports.exportReport('pipeline')],
     ['GET', '/opportunities/reports/lost', 'opportunities.report-lost', p('crm.opportunity.report'), opportunityReports.report('lost')],
     ['GET', '/opportunities/reports/lost/export', 'opportunities.report-lost-export', p('crm.opportunity.export'), opportunityReports.exportReport('lost')],
+    ['GET', '/opportunities/reports/forecast', 'opportunities.report-forecast', p('crm.opportunity.report'), forecast.show],
+    ['GET', '/opportunities/reports/forecast/export', 'opportunities.report-forecast-export', p('crm.opportunity.export'), forecast.exportCsv],
     ['GET', '/opportunities/board', 'opportunities.board', p('crm.opportunity.read'), opportunityBoard.board],
     ['POST', '/opportunities', 'opportunities.store', p('crm.opportunity.create'), opportunity.store],
     ['GET', '/opportunities/:id', 'opportunities.show', p('crm.opportunity.read'), opportunity.show],
@@ -133,6 +146,25 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/activities/:id/delete', 'activities.destroy', p('crm.activity.delete'), activity.destroy],
     ['POST', '/activities/:id/complete', 'activities.complete', p('crm.activity.complete'), activity.act('complete')],
     ['GET', '/pages/overview', 'pages.overview', p('crm.overview-page.read'), overviewPage.show],
+    ['GET', '/scoring-rules', 'scoring-rules.index', p('crm.scoring-rule.read'), scoringRule.index],
+    ['GET', '/scoring-rules/new', 'scoring-rules.new', p('crm.scoring-rule.create'), scoringRule.create],
+    ['POST', '/scoring-rules', 'scoring-rules.store', p('crm.scoring-rule.create'), scoringRule.store],
+    ['GET', '/scoring-rules/:id', 'scoring-rules.show', p('crm.scoring-rule.read'), scoringRule.show],
+    ['POST', '/scoring-rules/:id', 'scoring-rules.update', p('crm.scoring-rule.update'), scoringRule.update],
+    ['GET', '/scoring-rules/:id/delete', 'scoring-rules.delete', p('crm.scoring-rule.delete'), scoringRule.confirmDelete],
+    ['POST', '/scoring-rules/:id/delete', 'scoring-rules.destroy', p('crm.scoring-rule.delete'), scoringRule.destroy],
+    ['GET', '/web-forms', 'web-forms.index', p('crm.web-form.read'), webForm.index],
+    ['GET', '/web-forms/new', 'web-forms.new', p('crm.web-form.create'), webForm.create],
+    ['POST', '/web-forms', 'web-forms.store', p('crm.web-form.create'), webForm.store],
+    ['GET', '/web-forms/:id', 'web-forms.show', p('crm.web-form.read'), webForm.show],
+    ['POST', '/web-forms/:id', 'web-forms.update', p('crm.web-form.update'), webForm.update],
+    ['GET', '/web-forms/:id/delete', 'web-forms.delete', p('crm.web-form.delete'), webForm.confirmDelete],
+    ['POST', '/web-forms/:id/delete', 'web-forms.destroy', p('crm.web-form.delete'), webForm.destroy],
+    ['GET', '/settings', 'settings.show', p('crm.settings.manage'), settings.show],
+    ['POST', '/settings', 'settings.update', p('crm.settings.manage'), settings.update],
+    ['POST', '/web-forms/:id/renew', 'web-forms.renew', p('crm.web-form.update'), webForm.renew],
+    ['GET', '/forms/:token', 'public-form.show', { publicLink: 'crm.web-form' }, publicForm.show],
+    ['POST', '/forms/:token', 'public-form.submit', { publicLink: 'crm.web-form' }, publicForm.submit],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

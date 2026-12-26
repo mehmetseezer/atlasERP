@@ -8,6 +8,9 @@ import type { OpportunityRow } from './opportunity.ts'
 import type { OpportunityLineRow } from './opportunity-line.ts'
 import type { LeadRow } from './lead.ts'
 import type { ActivityRow } from './activity.ts'
+import type { ScoringRuleRow } from './scoring-rule.ts'
+import type { WebFormRow } from './web-form.ts'
+import type { SettingsRow } from './settings.ts'
 // atlas:row-imports
 
 export interface CrmTables {
@@ -19,5 +22,8 @@ export interface CrmTables {
   opportunityLines: ScopedTable<OpportunityLineRow>
   leads: ScopedTable<LeadRow>
   activities: ScopedTable<ActivityRow>
+  scoringRules: ScopedTable<ScoringRuleRow>
+  webForms: ScopedTable<WebFormRow>
+  settings: ScopedTable<SettingsRow>
   // atlas:table-types
 }

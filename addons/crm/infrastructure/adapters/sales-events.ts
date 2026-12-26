@@ -11,7 +11,9 @@ import {
   OrderConfirmedV1,
   parseOrderConfirmedV1,
   parseQuotationLostV1,
+  parseQuotationRevisedV1,
   QuotationLostV1,
+  QuotationRevisedV1,
 } from '@atlas/addon-sales/contracts'
 import { ApplyOpportunityEvent } from '../../application/opportunity-events.ts'
 import { CreateLostReason, ListLostReasons } from '../../contracts/index.ts'
@@ -43,6 +45,20 @@ export function registerSalesEvents(subscribe: SubscriberRegistry): void {
         where: { id: e.opportunityRef, status: 'quoted' },
         set: { ...(reason ? { lost_reason_id: reason } : {}), ...(quotation.lostNote ? { lost_note: quotation.lostNote } : {}) },
         transition: 'lose',
+      })
+    },
+  })
+  subscribe.register({
+    name: 'crm.opportunity-quotation-revised',
+    event: QuotationRevisedV1,
+    async handle({ payload }, ctx) {
+      const e = parseQuotationRevisedV1(payload)
+      if (!e.opportunityRef) return
+      // Fırsat her zaman geçerli sürümü gösterir; başka bir teklife bağlandıysa dokunulmaz.
+      await ctx.commands.dispatch(ApplyOpportunityEvent, {
+        event: QuotationRevisedV1.name,
+        where: { id: e.opportunityRef, quotation_id: e.previousId },
+        set: { quotation_id: e.quotationId },
       })
     },
   })

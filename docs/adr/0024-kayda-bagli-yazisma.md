@@ -29,7 +29,7 @@ Alıcı önerisi kaydın metin alanından gelir; izne bağlı ya da gizli alan �
 
 - Gelen yanıt kayda düşmez. Her iletinin `Message-ID` değeri saklanır; posta kutusu okuma eklenince yanıt bununla eşlenir.
 - E-posta gidip sonucu yazılamadan süreç durursa ileti ikinci kez gidebilir; ikisi aynı `Message-ID` değerini taşır.
-- Dosya eki ve şablon yoktur; metin düz yazıdır.
+- Kullanıcının yazdığı iletide dosya eki ve şablon yoktur; metin düz yazıdır. Modülün gönderdiği iletide ek olabilir (ADR-0041).
 - İleti alıcı adresi ve metin taşır. Kaydın kişisel verisi silinirken yazışma ayrıca ele alınmalıdır; bugün silen bir adım yoktur.
 - Modülün kayıtları kaldırılsa da iletiler yorumlar gibi platform tablosunda kalır.
 

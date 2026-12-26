@@ -1,0 +1,51 @@
+{{-- Müşteri ilişkileri · Dışarıya açık web formu (ADR-0042) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/guest_layout', { title: form.title })
+  <h1 class="ax-guest__title">{{ form.title }}</h1>
+  @if(done)
+    <div role="status">
+      @!component('ui::components/alert', { variant: 'success', title: 'Teşekkür ederiz', message: done })
+    </div>
+  @else
+    @if(form.intro)
+      <p class="ax-guest__text">{{ form.intro }}</p>
+    @end
+    @if(failure)
+      @!component('ui::components/alert', { variant: 'danger', message: failure.message, layout: 'singleline' })
+    @end
+    <form method="POST" action="{{ action }}" class="ax-guest__form">
+      @!component('ui::components/input', { name: 'contactName', label: 'Ad soyad', value: values.contactName, required: true, autocomplete: 'name', error: err('contactName') })
+      @!component('ui::components/input', { name: 'companyName', label: 'Şirket', value: values.companyName, autocomplete: 'organization', error: err('companyName') })
+      @!component('ui::components/input', { name: 'email', label: 'E-posta', type: 'email', value: values.email, required: true, autocomplete: 'email', error: err('email') })
+      @if(form.phoneField !== 'hidden')
+        @!component('ui::components/input', { name: 'phone', label: 'Telefon', type: 'tel', value: values.phone, required: form.phoneField === 'required', autocomplete: 'tel', error: err('phone') })
+      @end
+      @if(form.askIndustry)
+        @!component('ui::components/select', { name: 'industry', label: 'Sektör', value: values.industry, options: options.industry })
+      @end
+      @if(form.askCompanySize)
+        @!component('ui::components/select', { name: 'companySize', label: 'Şirket büyüklüğü', value: values.companySize, options: options.companySize })
+      @end
+      @!component('ui::components/textarea', { name: 'message', label: 'Mesajınız', value: values.message, rows: 4, error: err('message') })
+      <div class="ax-guest__trap" aria-hidden="true">
+        <label>Web siteniz <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <details class="ax-guest__privacy">
+        <summary>Kişisel verilerin korunması aydınlatma metni</summary>
+        <p class="ax-guest__text">{{ form.privacyText }}</p>
+      </details>
+      <div>
+        @!component('ui::components/checkbox', { name: 'privacyRead', value: 'true', checked: values.privacyRead === 'true', required: true, label: 'Aydınlatma metnini okudum' })
+        @if(err('privacyRead'))
+          <p class="ax-field__error">{{ err('privacyRead') }}</p>
+        @end
+      </div>
+      @if(form.askConsent)
+        @!component('ui::components/checkbox', { name: 'consentMarketing', value: 'true', checked: values.consentMarketing === 'true', label: 'Kampanya ve duyurular için e-posta almak istiyorum (isteğe bağlı)' })
+      @end
+      <div>
+        @!component('ui::components/button', { text: 'Gönder', variant: 'primary', type: 'submit' })
+      </div>
+    </form>
+  @end
+@end

@@ -7,6 +7,7 @@ import {
   auditDiff,
   ID,
   InputReader,
+  localDate,
   matchesAny,
   multiplyDecimals,
   openStates,
@@ -50,6 +51,7 @@ import {
   type OpportunityLineRow,
 } from './opportunity-line.ts'
 import { signalOpportunity } from './opportunity-signals.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 export type OpportunityRow = {
   id: string
@@ -68,6 +70,8 @@ export type OpportunityRow = {
   lost_note: string
   status: string
   amount_total: string | null
+  /** Kazanıldığı ya da kaybedildiği gün */
+  closed_on: string | null
   version: number
   created_at: string
   updated_at: string
@@ -105,6 +109,7 @@ export function toOpportunity(r: OpportunityRow): OpportunityDto {
     lostNote: r.lost_note,
     status: r.status as OpportunityStatus,
     amountTotal: r.amount_total ?? '0',
+    closedOn: r.closed_on,
     weightedRevenue: multiplyDecimals(r.expected_revenue, r.probability, { percent: true }),
     version: r.version,
     createdAt: r.created_at,
@@ -206,26 +211,27 @@ async function assertRefs(refs: OpportunityRefs, input: OpportunityInput, before
 const READ_ALL = 'crm.opportunity.read-all'
 
 /**
- * Kayıt kuralı "kendi kayıtları": crm.opportunity.read-all izni olmayan kullanıcı yalnızca kendisinin ve
- * sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
+ * Kayıt kuralı "kendi kayıtları": crm.opportunity.read-all izni olmayan kullanıcı yalnızca kendisinin,
+ * yönettiği satış ekibinin ve sahibi atanmamış kayıtları görür; başkasının kaydı yokmuş gibi davranılır (404).
  */
-async function opportunityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<Array<TableFilter<OpportunityRow>>> {
+async function opportunityScope(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<Array<TableFilter<OpportunityRow>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can(READ_ALL))) return [{}]
   const me = ctx.principal?.userId
-  return [{ owner_id: null }, ...(me ? [{ owner_id: me }] : [])]
+  return [{ owner_id: null }, ...(me ? [{ owner_id: { in: [me, ...(await teams.ledBy(me))] } }] : [])]
 }
 /** Aynı kural, okunmuş kayıtta */
-export async function visibleOpportunity(ctx: Pick<HandlerContext, 'principal' | 'can'>): Promise<(row: Pick<OpportunityRow, 'owner_id'>) => boolean> {
-  const scope = await opportunityScope(ctx)
+export async function visibleOpportunity(ctx: Pick<HandlerContext, 'principal' | 'can'>, teams: TeamDirectory): Promise<(row: Pick<OpportunityRow, 'owner_id'>) => boolean> {
+  const scope = await opportunityScope(ctx, teams)
   return (row) => matchesAny<OpportunityRow>(scope, row)
 }
 
-/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine alır; boş bırakırsa yeni kayıt kendisinin olur. */
-async function assignOwner<T extends Pick<OpportunityInput, 'ownerId'>>(ctx: HandlerContext, input: T, before?: OpportunityRow): Promise<T> {
+/** Tümünü görme izni olmayan kullanıcı kaydı yalnızca kendine ya da yönettiği ekibe verir; boş bırakırsa yeni kayıt kendisinin olur. */
+async function assignOwner<T extends Pick<OpportunityInput, 'ownerId'>>(ctx: HandlerContext, teams: TeamDirectory, input: T, before?: OpportunityRow): Promise<T> {
   const me = ctx.principal?.userId
   if (!me || ctx.principal?.kind === 'system' || input.ownerId === me || (await ctx.can(READ_ALL))) return input
   if (!input.ownerId) return before && !before.owner_id ? input : { ...input, ownerId: me }
-  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı başkasına vermek için tümünü görme izni gerekir' }])
+  if ((await teams.ledBy(me)).includes(input.ownerId)) return input
+  throw new ValidationError('Geçersiz girdi', [{ path: 'ownerId', message: 'kaydı ekibiniz dışında birine vermek için tümünü görme izni gerekir' }])
 }
 
 /**
@@ -339,13 +345,15 @@ export async function applyOpportunityStep(
   const record = await detail(s.lines, before)
   const created = await s.actions.run(id, record)
   const target = RESULT_COLUMNS[id]
-  const after = await save({ status: step.to, ...(target && created ? { [target]: created } : {}) })
+  const closed = step.to === 'won' || step.to === 'lost'
+  const after = await save({ status: step.to, closed_on: closed ? localDate(ctx.now()) : null, ...(target && created ? { [target]: created } : {}) })
   await signalOpportunity(ctx, id, toOpportunity(after), toOpportunity(before))
   return after
 }
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
 function transition(
+  teams: TeamDirectory,
   table: ScopedTable<OpportunityRow>,
   lines: ScopedTable<OpportunityLineRow>,
   actions: OpportunityActions,
@@ -365,7 +373,7 @@ function transition(
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
       const after = await applyOpportunityStep({ table, lines, actions }, ctx, before, id, { version: input.version })
@@ -375,12 +383,12 @@ function transition(
   }
 }
 
-export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>) {
+export function opportunityQueryHandlers(teams: TeamDirectory, table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>) {
   const list: QueryHandlerRegistration<Record<string, never>, OpportunityDto[]> = {
     query: ListOpportunities,
     access: READ,
     async handle(_input, ctx) {
-      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx)))).map(toOpportunity)
+      return (await withOpportunityTotals(lines, (await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleOpportunity(ctx, teams)))).map(toOpportunity)
     },
   }
   const page: QueryHandlerRegistration<{ grid: PageRequest }, PageResult<OpportunityDto>> = {
@@ -390,7 +398,7 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
     async handle({ grid }, ctx) {
       const found = await tablePage(
         table,
-        { anyOf: [await opportunityScope(ctx)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(OpportunityMachine) } }] }, orderBy: [['created_at', 'desc']] },
+        { anyOf: [await opportunityScope(ctx, teams)], views: { mine: [{ owner_id: ctx.principal?.userId ?? '' }], open: [{ status: { in: openStates(OpportunityMachine) } }] }, orderBy: [['created_at', 'desc']] },
         grid,
         { number: 'number', name: 'name', partnerId: 'partner_id', stageId: 'stage_id' }
       )
@@ -408,14 +416,14 @@ export function opportunityQueryHandlers(table: ScopedTable<OpportunityRow>, lin
     },
     async handle(input, ctx) {
       const row = await table.findOne({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
       return detail(lines, row)
     },
   }
   return [list, page, get]
 }
 
-export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>, refs: OpportunityRefs, lineRefs: OpportunityLineRefs, actions: OpportunityActions) {
+export function opportunityCommandHandlers(teams: TeamDirectory, table: ScopedTable<OpportunityRow>, lines: ScopedTable<OpportunityLineRow>, refs: OpportunityRefs, lineRefs: OpportunityLineRefs, actions: OpportunityActions) {
   const create: CommandHandlerRegistration<OpportunityDocumentInput, OpportunityDetailDto> = {
     command: CreateOpportunity,
     access: CREATE,
@@ -426,7 +434,7 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
       return value
     },
     async handle(given, ctx) {
-      const owned = await assignOwner(ctx, given)
+      const owned = await assignOwner(ctx, teams, given)
       const input = await applyLinks(refs, owned)
       await assertRefs(refs, input, undefined, ctx.principal?.userId)
       await assertOpportunityLineRefs(lineRefs, input.lines)
@@ -437,6 +445,7 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
         number: await ctx.sequences.next(OpportunitySequence.code),
         ...columnsOf(input),
         status: OpportunityMachine.initial,
+        closed_on: null,
         ...totalColumns(input),
         version: 1,
         created_at: now,
@@ -464,9 +473,9 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     },
     async handle(given, ctx) {
       const before = await table.lockForUpdate({ id: given.id })
-      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
       assertEditable(before)
-      const owned = await assignOwner(ctx, given, before)
+      const owned = await assignOwner(ctx, teams, given, before)
       const input = await applyLinks(refs, owned, before)
       await assertRefs(refs, input, before, ctx.principal?.userId)
       await assertOpportunityLineRefs(lineRefs, input.lines, await lines.find({ opportunity_id: before.id }))
@@ -492,7 +501,7 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     },
     async handle(input, ctx) {
       const row = await table.lockForUpdate({ id: input.id })
-      if (!row || !(await visibleOpportunity(ctx))(row)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!row || !(await visibleOpportunity(ctx, teams))(row)) throw new NotFoundError('Fırsat bulunamadı.')
       assertDeletable(row)
       try {
         await lines.delete({ opportunity_id: row.id })
@@ -520,7 +529,7 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleOpportunity(ctx))(before)) throw new NotFoundError('Fırsat bulunamadı.')
+      if (!before || !(await visibleOpportunity(ctx, teams))(before)) throw new NotFoundError('Fırsat bulunamadı.')
       assertEditable(before)
       if (before.stage_id === input.stageId) return detail(lines, before)
       if (!(await refs.stageId(input.stageId))) throw new ValidationError('Geçersiz girdi', [{ path: 'stageId', message: 'kayıt bulunamadı' }])
@@ -534,5 +543,5 @@ export function opportunityCommandHandlers(table: ScopedTable<OpportunityRow>, l
     },
   }
 
-  return [create, update, remove, move, transition(table, lines, actions, QuoteOpportunity, 'quote'), transition(table, lines, actions, WinOpportunity, 'win'), transition(table, lines, actions, LoseOpportunity, 'lose'), transition(table, lines, actions, ReopenOpportunity, 'reopen')]
+  return [create, update, remove, move, transition(teams, table, lines, actions, QuoteOpportunity, 'quote'), transition(teams, table, lines, actions, WinOpportunity, 'win'), transition(teams, table, lines, actions, LoseOpportunity, 'lose'), transition(teams, table, lines, actions, ReopenOpportunity, 'reopen')]
 }

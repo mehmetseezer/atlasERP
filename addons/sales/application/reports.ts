@@ -20,6 +20,8 @@ import { qty, qtyText } from '../domain/fulfilment.ts'
 import { quotationState } from '../domain/sales.ts'
 import { DATE, addDays, assertVisible, customerNames, documentScope, today, variantCodes } from './documents.ts'
 import { LOCAL_CURRENCY, O_READ, type SalesDeps } from './deps.ts'
+import { marginDto, showsMargin } from './margin.ts'
+import { teamByUser } from './team-scope.ts'
 import type { OrderLineRow, OrderRow } from './rows.ts'
 
 const REPORT = { permission: 'sales.report.read' } as const
@@ -45,6 +47,10 @@ const localLine = (o: OrderRow, l: OrderLineRow) =>
     : convertMoney(Money.parse(l.line_subtotal, o.currency_code), o.rate, LOCAL_CURRENCY)
 const activeLines = (lines: readonly OrderLineRow[]) => lines.filter((l) => l.type === 'product' && !l.is_optional)
 
+/** Maliyeti bilinen satırların satışı ve maliyeti */
+type Margin = { costed: Money; cost: Money; known: boolean }
+const noMargin = (): Margin => ({ costed: Money.zero(LOCAL_CURRENCY), cost: Money.zero(LOCAL_CURRENCY), known: false })
+
 const AGING = [
   { key: '0-7', label: '0–7 gün', max: 7 },
   { key: '8-30', label: '8–30 gün', max: 30 },
@@ -53,7 +59,7 @@ const AGING = [
 ] as const
 
 async function visibleOrders(deps: SalesDeps, ctx: Parameters<typeof documentScope>[0]) {
-  const [rows, scope] = await Promise.all([deps.t.orders.find({}), documentScope(ctx)])
+  const [rows, scope] = await Promise.all([deps.t.orders.find({}), documentScope(ctx, deps.t)])
   return rows.filter(scope)
 }
 
@@ -80,7 +86,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
       const from = r.text('from', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
       const to = r.text('to', { required: true, pattern: DATE, patternMessage: 'YYYY-AA-GG' }) ?? ''
       const groupBy = r.text('groupBy') || 'customer'
-      if (!['customer', 'rep', 'product', 'month'].includes(groupBy))
+      if (!['customer', 'rep', 'team', 'product', 'month'].includes(groupBy))
         r.issues.push({ path: 'groupBy', message: 'geçersiz' })
       if (from && to && from > to) r.issues.push({ path: 'to', message: 'başlangıçtan önce olamaz' })
       r.done()
@@ -92,7 +98,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
       )
       const groups = new Map<
         string,
-        { label: string; sublabel: string; orders: Set<string>; qty: ReturnType<typeof qty>; net: Money; total: Money }
+        { label: string; sublabel: string; orders: Set<string>; qty: ReturnType<typeof qty>; net: Money; total: Money } & Margin
       >()
       const add = (
         key: string,
@@ -110,37 +116,60 @@ export function reportQueryHandlers(deps: SalesDeps) {
           qty: qty('0'),
           net: Money.zero(LOCAL_CURRENCY),
           total: Money.zero(LOCAL_CURRENCY),
+          ...noMargin(),
         }
         g.orders.add(orderId)
         g.qty = g.qty.add(qty(q))
         g.net = g.net.add(net)
         g.total = g.total.add(total)
         groups.set(key, g)
+        return g
+      }
+      const showMargin = await showsMargin(deps, ctx)
+      const lines = showMargin || input.groupBy === 'product' ? await linesByOrder(deps, new Set(orders.map((o) => o.id))) : new Map<string, OrderLineRow[]>()
+      const all = noMargin()
+      let missingCostCount = 0
+      /** Satırın onayda saklanan maliyeti gruba ve genel toplama işlenir. */
+      const addMargin = (g: Margin, o: OrderRow, l: OrderLineRow) => {
+        if (!showMargin) return
+        if (l.cost_snapshot === null) {
+          missingCostCount++
+          return
+        }
+        for (const m of [g, all]) {
+          m.costed = m.costed.add(localLine(o, l))
+          m.cost = m.cost.add(money(l.cost_snapshot))
+          m.known = true
+        }
       }
       if (input.groupBy === 'product') {
-        const [lines, variants] = await Promise.all([
-          linesByOrder(deps, new Set(orders.map((o) => o.id))),
-          deps.products.variants(),
-        ])
+        const variants = await deps.products.variants()
         const names = new Map(variants.map((v) => [v.id, v]))
         for (const o of orders)
           for (const l of activeLines(lines.get(o.id) ?? [])) {
             const v = names.get(l.variant_id!)
             const net = localLine(o, l)
-            add(l.variant_id!, v?.name ?? l.description, v?.code ?? '', o.id, l.qty, net, net)
+            addMargin(add(l.variant_id!, v?.name ?? l.description, v?.code ?? '', o.id, l.qty, net, net), o, l)
           }
       } else {
-        const [customers, users] = await Promise.all([customerNames(deps), deps.refs.users()])
+        const [customers, users, teams, byUser] = await Promise.all([
+          customerNames(deps),
+          deps.refs.users(),
+          deps.t.teams.find({}),
+          teamByUser(deps.t),
+        ])
+        const teamName = new Map(teams.map((t) => [t.id, t.name]))
         const userName = new Map(users.map((u) => [u.id, u.name]))
         for (const o of orders) {
           const total = money(o.total_local)
           const net = localNet(o)
+          let g: Margin
           if (input.groupBy === 'customer') {
             const c = customers.get(o.customer_id)
-            add(o.customer_id, c?.name ?? '', c?.code ?? '', o.id, '0', net, total)
+            g = add(o.customer_id, c?.name ?? '', c?.code ?? '', o.id, '0', net, total)
           } else if (input.groupBy === 'rep') {
             const key = o.sales_rep_user_id ?? '-'
-            add(
+            g = add(
               key,
               o.sales_rep_user_id ? (userName.get(o.sales_rep_user_id) ?? '') : 'Temsilci atanmamış',
               '',
@@ -149,10 +178,14 @@ export function reportQueryHandlers(deps: SalesDeps) {
               net,
               total
             )
+          } else if (input.groupBy === 'team') {
+            const key = o.team_id ?? byUser.get(o.sales_rep_user_id ?? '') ?? '-'
+            g = add(key, key === '-' ? 'Ekipsiz' : (teamName.get(key) ?? 'Silinmiş ekip'), '', o.id, '0', net, total)
           } else {
             const month = o.document_date.slice(0, 7)
-            add(month, month, '', o.id, '0', net, total)
+            g = add(month, month, '', o.id, '0', net, total)
           }
+          for (const l of activeLines(lines.get(o.id) ?? [])) addMargin(g, o, l)
         }
       }
       const rows = [...groups.entries()]
@@ -164,6 +197,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
           qty: qtyText(g.qty),
           netLocal: g.net.toDecimalString(),
           totalLocal: g.total.toDecimalString(),
+          margin: g.known ? marginDto(g.costed, g.cost) : null,
         }))
         .sort((a, b) =>
           input.groupBy === 'month' ? a.key.localeCompare(b.key) : money(b.netLocal).compare(money(a.netLocal))
@@ -177,7 +211,10 @@ export function reportQueryHandlers(deps: SalesDeps) {
           orderCount: orders.length,
           netLocal: sum(orders.map(localNet)).toDecimalString(),
           totalLocal: sum(orders.map((o) => money(o.total_local))).toDecimalString(),
+          margin: all.known ? marginDto(all.costed, all.cost) : null,
         },
+        showMargin,
+        missingCostCount,
       }
     },
   }
@@ -278,7 +315,7 @@ export function reportQueryHandlers(deps: SalesDeps) {
       const [orders, names, scope, quotes] = await Promise.all([
         visibleOrders(deps, ctx),
         customerNames(deps),
-        documentScope(ctx),
+        documentScope(ctx, deps.t),
         (await ctx.can('sales.quotation.read')) ? deps.t.quotations.find({}) : Promise.resolve([]),
       ])
       const name = (id: string) => names.get(id)?.name ?? ''
@@ -356,7 +393,7 @@ export function proformaCommandHandlers(deps: SalesDeps) {
       const table = input.kind === 'quotation' ? deps.t.quotations : deps.t.orders
       const row = await table.lockForUpdate({ id: input.id })
       if (!row) throw new NotFoundError(input.kind === 'quotation' ? 'Teklif bulunamadı.' : 'Sipariş bulunamadı.')
-      await assertVisible(ctx, row, input.kind === 'quotation' ? 'teklif' : 'sipariş')
+      await assertVisible(ctx, deps.t, row, input.kind === 'quotation' ? 'teklif' : 'sipariş')
       if (row.proforma_no) return { proformaNo: row.proforma_no }
       if ('status' in row && (row.status === 'cancelled' || row.status === 'lost'))
         throw new DomainError('İptal edilmiş ya da kaybedilmiş belgeye proforma verilmez.')

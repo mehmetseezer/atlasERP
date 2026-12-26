@@ -20,6 +20,8 @@ import {
   RecordOrderDelivery,
   RecordOrderInvoice,
 } from '../../application/fulfilment.ts'
+import { RecordOrderCosts } from '../../application/margin.ts'
+import { OrderConfirmedV1, parseOrderConfirmedV1 } from '../../contracts/index.ts'
 import { RecordStockReturn } from '../../application/returns.ts'
 import {
   DeliveryDoneV1,
@@ -75,6 +77,14 @@ export function registerSubscribers(subscribe: SubscriberRegistry): void {
         decision: 'withdrawn',
         reason: e.comment,
       })
+    },
+  })
+  // Maliyet onay anında dondurulur. Sistem okur: siparişi onaylayan kullanıcının maliyet izni olmayabilir.
+  subscribe.register({
+    name: 'sales.order-cost-snapshot',
+    event: OrderConfirmedV1,
+    async handle(envelope, ctx) {
+      await ctx.commands.dispatch(RecordOrderCosts, { orderId: parseOrderConfirmedV1(envelope.payload).orderId })
     },
   })
   subscribe.register({

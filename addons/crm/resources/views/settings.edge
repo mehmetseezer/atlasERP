@@ -1,0 +1,21 @@
+{{-- Müşteri ilişkileri · CRM ayarları (üreten: atlas make:settings) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'CRM ayarları', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'settings-form' }] }]
+  })
+  @!component('ui::components/page_header', { title: 'CRM ayarları', breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'CRM ayarları' }] })
+  @include('crm::partials/_messages')
+  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'CRM ayarları' })
+          @!component('ui::components/input', { name: 'hotLeadScore', label: 'Sıcak aday puanı', value: values.hotLeadScore, error: err('hotLeadScore'), required: true, hint: 'Puanı bu sayıya ulaşan aday sıcak aday sayılır. En az 1', type: 'number', step: '1', min: '1', readonly: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

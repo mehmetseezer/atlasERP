@@ -51,5 +51,14 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('crm.activity.report', { label: 'Aktiviteler raporlarını görüntüle' })
   permissions.define('crm.activity.read-all', { label: 'Aktiviteler: başkalarının kayıtlarını da gör' })
   permissions.define('crm.overview-page.read', { label: 'CRM panosu sayfasını görüntüle' })
+  permissions.define('crm.scoring-rule.read', { label: 'Puanlama kuralları kayıtlarını görüntüle' })
+  permissions.define('crm.scoring-rule.create', { label: 'Yeni puanlama kuralı kaydı aç' })
+  permissions.define('crm.scoring-rule.update', { label: 'Puanlama kuralı kaydını düzenle' })
+  permissions.define('crm.scoring-rule.delete', { label: 'Puanlama kuralı kaydını sil' })
+  permissions.define('crm.web-form.read', { label: 'Web formları kayıtlarını görüntüle' })
+  permissions.define('crm.web-form.create', { label: 'Yeni web formu kaydı aç' })
+  permissions.define('crm.web-form.update', { label: 'Web formu kaydını düzenle' })
+  permissions.define('crm.web-form.delete', { label: 'Web formu kaydını sil' })
+  permissions.define('crm.settings.manage', { label: 'CRM ayarları: görüntüle ve değiştir' })
   // atlas:permissions
 }

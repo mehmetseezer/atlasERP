@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "name": "discount-agreement",
+  "plural": "discount-agreements",
+  "label": "İskonto anlaşması",
+  "pluralLabel": "İskonto anlaşmaları",
+  "icon": "ti ti-discount-2",
+  "menu": "İskontolar",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Ad"
+    },
+    {
+      "name": "customerScope",
+      "type": "select",
+      "required": true,
+      "label": "Müşteri kapsamı",
+      "default": "all",
+      "options": [
+        {
+          "value": "all",
+          "label": "Tüm müşteriler"
+        },
+        {
+          "value": "group",
+          "label": "Müşteri grubu"
+        },
+        {
+          "value": "customer",
+          "label": "Müşteri"
+        }
+      ],
+      "section": "Kapsam"
+    },
+    {
+      "name": "partnerGroupId",
+      "type": "relation",
+      "label": "Müşteri grubu",
+      "target": "contacts.partner-group",
+      "section": "Kapsam",
+      "showWhen": {
+        "field": "customerScope",
+        "values": [
+          "group"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "customerId",
+      "type": "relation",
+      "label": "Müşteri",
+      "target": "contacts.partner",
+      "section": "Kapsam",
+      "showWhen": {
+        "field": "customerScope",
+        "values": [
+          "customer"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "productScope",
+      "type": "select",
+      "required": true,
+      "label": "Ürün kapsamı",
+      "default": "all",
+      "options": [
+        {
+          "value": "all",
+          "label": "Tüm ürünler"
+        },
+        {
+          "value": "category",
+          "label": "Kategori"
+        },
+        {
+          "value": "product",
+          "label": "Ürün"
+        }
+      ],
+      "section": "Kapsam"
+    },
+    {
+      "name": "categoryId",
+      "type": "relation",
+      "label": "Kategori",
+      "target": "product.category",
+      "help": "Alt kategoriler de kapsama girer.",
+      "section": "Kapsam",
+      "showWhen": {
+        "field": "productScope",
+        "values": [
+          "category"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "variantId",
+      "type": "relation",
+      "label": "Ürün",
+      "target": "product.variant",
+      "section": "Kapsam",
+      "showWhen": {
+        "field": "productScope",
+        "values": [
+          "product"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "percent",
+      "type": "decimal",
+      "required": true,
+      "label": "İskonto (%)",
+      "section": "Koşullar",
+      "min": "0",
+      "max": "100"
+    },
+    {
+      "name": "minQty",
+      "type": "decimal",
+      "label": "En az miktar",
+      "help": "Satırın satış birimindeki miktarı.",
+      "section": "Koşullar",
+      "min": "0"
+    },
+    {
+      "name": "minAmount",
+      "type": "money",
+      "label": "En az satır tutarı",
+      "help": "İskonto öncesi, KDV hariç, TL.",
+      "section": "Koşullar",
+      "min": "0"
+    },
+    {
+      "name": "validFrom",
+      "type": "date",
+      "label": "Başlangıç",
+      "section": "Koşullar"
+    },
+    {
+      "name": "validTo",
+      "type": "date",
+      "label": "Bitiş",
+      "section": "Koşullar"
+    },
+    {
+      "name": "stackable",
+      "type": "bool",
+      "label": "Diğer anlaşmalarla birleşir",
+      "help": "Kapalıysa tek başına uygulanır; birden çok anlaşma uyarsa müşteriye en çok indirimi veren seçilir.",
+      "section": "Koşullar"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true",
+      "section": "Koşullar"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "export": true
+}

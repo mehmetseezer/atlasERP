@@ -128,7 +128,7 @@ const notFound = () => new NotFoundError('Sipariş bulunamadı.')
 async function load(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<OrderRow> {
   const row = lock ? await deps.t.orders.lockForUpdate({ id }) : await deps.t.orders.findOne({ id })
   if (!row) throw notFound()
-  return assertVisible(ctx, row, 'sipariş')
+  return assertVisible(ctx, deps.t, row, 'sipariş')
 }
 
 export async function orderDetail(deps: SalesDeps, ctx: Ctx, id: string): Promise<SalesOrderDetailDto> {
@@ -226,6 +226,7 @@ async function writeLines(deps: SalesDeps, ctx: HandlerContext, documentId: stri
       qty_returned: '0',
       qty_waived: '0',
       requested_date: '',
+      cost_snapshot: null,
     })
 }
 
@@ -255,7 +256,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
           ],
         }),
         customerNames(deps),
-        documentScope(ctx),
+        documentScope(ctx, deps.t),
       ])
       return rows.filter(scope).map((o) => toOrder(o, names))
     },
@@ -269,7 +270,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(ORDER_RESOURCE) } }], open: [{ status: { in: ['draft', 'pending_approval', 'on_hold', 'confirmed'] } }] },
           where: input.status ? { status: input.status as OrderRow['status'] } : {},
-          anyOf: [await documentRule(ctx)],
+          anyOf: [await documentRule(ctx, deps.t)],
           orderBy: [
             ['document_date', 'desc'],
             ['number', 'desc'],
@@ -294,7 +295,7 @@ export function orderQueryHandlers(deps: SalesDeps) {
       const [rows, names, scope] = await Promise.all([
         deps.t.orders.find({ customer_id: input.customerId }, { orderBy: [['document_date', 'desc']] }),
         customerNames(deps),
-        documentScope(ctx),
+        documentScope(ctx, deps.t),
       ])
       return rows
         .filter((o) => OPEN.includes(o.status))
@@ -429,7 +430,7 @@ export function orderCommandHandlers(deps: SalesDeps) {
       const terms = await customerTermsRow(deps, input.customerId)
       const { header, customer } = await resolveHeader(deps, ctx, input, terms?.pricelist_id ?? null)
       const current = await deps.t.orderLines.find({ document_id: before.id }, { orderBy: [['sequence', 'asc']] })
-      const built = await computeLines(deps, ctx, header, customer, current.map(lineInput))
+      const built = await computeLines(deps, ctx, header, customer, current.map((l) => lineInput(l, header.customer_id !== before.customer_id)))
       if (built.issues.length)
         throw new ValidationError('Satırlar yeni başlıkla hesaplanamadı; satırları düzeltin.', built.issues)
       await deps.t.orders.updateVersioned({ id: before.id }, input.version, {

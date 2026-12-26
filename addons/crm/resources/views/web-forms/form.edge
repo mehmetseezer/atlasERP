@@ -1,0 +1,68 @@
+{{-- Müşteri ilişkileri · Web formu kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Web formu' : 'Yeni web formu', active: true }],
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : [])]
+  })
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Müşteri ilişkileri' }, { label: 'Web formları', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @include('crm::partials/_messages')
+  @if(record)
+    @component('ui::components/accordion', { title: 'Paylaşım', open: true, summary: [{ label: 'Gelen gönderim', value: String(record.submissionCount) }] })
+      @if(record.active)
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Adres' })
+            @!component('ui::components/input', { name: 'publicUrl', label: 'Formun adresi', value: links.public, readonly: true })
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              @!component('ui::components/button', { text: 'Formu aç', icon: 'ti ti-external-link', variant: 'secondary', href: links.public, target: '_blank' })
+              @if(editable)
+                <form method="POST" action="{{ links.renew }}" data-turbo="false">
+                  {{ csrfField() }}
+                  @!component('ui::components/button', { text: 'Adresi yenile', icon: 'ti ti-refresh', variant: 'secondary', type: 'submit' })
+                </form>
+              @end
+            </div>
+            <p class="ax-muted" style="margin: 0">Adresi yenilerseniz eski adres ve sitenize eklediğiniz kod çalışmaz.</p>
+          @end
+          @component('ui::components/field_group', { title: 'Sitenize ekleme' })
+            @!component('ui::components/textarea', { name: 'embed', label: 'Ekleme kodu', value: embed, rows: 3, readonly: true, hint: 'Bu kodu web sayfanızın içine yapıştırın.' })
+            <p class="ax-muted" style="margin: 0">{{ lastSubmission ? 'Son gönderim: ' + lastSubmission : 'Henüz gönderim yok.' }}</p>
+          @end
+        </div>
+      @else
+        <p class="ax-muted" style="margin: 0">Form yayında değil; adresi açan ziyaretçi sayfayı bulamaz.</p>
+      @end
+    @end
+    <div style="height: 12px"></div>
+  @end
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Web formu' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: values.name, error: err('name'), required: true, hint: 'Yalnızca burada görünür.', readonly: !editable })
+          @!component('ui::components/switch', { name: 'active', value: 'true', checked: values.active === 'true', label: 'Yayında', disabled: !editable })
+          @!component('ui::components/select', { name: 'sourceId', label: 'Kaynak', value: values.sourceId, error: err('sourceId'), options: options.sourceId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'campaignId', label: 'Kampanya', value: values.campaignId, error: err('campaignId'), options: options.campaignId, searchable: true, disabled: !editable })
+          @!component('ui::components/select', { name: 'ownerId', label: 'Gelen adayın sahibi', value: values.ownerId, error: err('ownerId'), options: options.ownerId, searchable: true, disabled: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Sayfa' })
+          @!component('ui::components/input', { name: 'title', label: 'Başlık', value: values.title, error: err('title'), required: true, readonly: !editable })
+          @!component('ui::components/textarea', { name: 'intro', label: 'Açıklama', value: values.intro, error: err('intro'), rows: 3, readonly: !editable })
+          @!component('ui::components/select', { name: 'phoneField', label: 'Telefon alanı', value: values.phoneField, error: err('phoneField'), required: true, options: options.phoneField, disabled: !editable })
+          @!component('ui::components/switch', { name: 'askIndustry', value: 'true', checked: values.askIndustry === 'true', label: 'Sektörü sor', disabled: !editable })
+          @!component('ui::components/switch', { name: 'askCompanySize', value: 'true', checked: values.askCompanySize === 'true', label: 'Şirket büyüklüğünü sor', disabled: !editable })
+          @!component('ui::components/textarea', { name: 'thanks', label: 'Teşekkür metni', value: values.thanks, error: err('thanks'), rows: 3, readonly: !editable })
+        @end
+        @component('ui::components/field_group', { title: 'Kişisel veriler' })
+          @!component('ui::components/textarea', { name: 'privacyText', label: 'Aydınlatma metni', value: values.privacyText, error: err('privacyText'), required: true, hint: 'KVKK aydınlatma metni; ziyaretçi okuduğunu işaretlemeden form gönderilmez.', rows: 8, readonly: !editable })
+          @!component('ui::components/switch', { name: 'askConsent', value: 'true', checked: values.askConsent === 'true', label: 'Pazarlama izni sor', disabled: !editable })
+        @end
+      </div>
+    @end
+  </form>
+@end

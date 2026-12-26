@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "name": "target",
+  "plural": "targets",
+  "label": "Satış hedefi",
+  "pluralLabel": "Satış hedefleri",
+  "icon": "ti ti-target",
+  "menu": "Ekipler ve hedefler",
+  "fields": [
+    {
+      "name": "scope",
+      "type": "select",
+      "required": true,
+      "label": "Hedef kime",
+      "default": "team",
+      "options": [
+        {
+          "value": "team",
+          "label": "Ekip"
+        },
+        {
+          "value": "user",
+          "label": "Kişi"
+        }
+      ]
+    },
+    {
+      "name": "teamId",
+      "type": "relation",
+      "label": "Ekip",
+      "target": "team",
+      "showWhen": {
+        "field": "scope",
+        "values": [
+          "team"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "userId",
+      "type": "relation",
+      "label": "Kişi",
+      "target": "base.user",
+      "showWhen": {
+        "field": "scope",
+        "values": [
+          "user"
+        ],
+        "required": true
+      }
+    },
+    {
+      "name": "year",
+      "type": "int",
+      "required": true,
+      "label": "Yıl",
+      "min": "2000",
+      "max": "2100"
+    },
+    {
+      "name": "annualRevenue",
+      "type": "money",
+      "label": "Yıllık ciro hedefi",
+      "help": "Ay satırı girilmezse on iki aya eşit dağıtılır. Tutarlar KDV hariç, TL.",
+      "min": "0"
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "lines": {
+    "label": "Aylık hedefler",
+    "fields": [
+      {
+        "name": "month",
+        "type": "int",
+        "required": true,
+        "label": "Ay (1-12)",
+        "min": "1",
+        "max": "12"
+      },
+      {
+        "name": "revenue",
+        "type": "money",
+        "required": true,
+        "label": "Ciro hedefi",
+        "min": "0"
+      }
+    ]
+  },
+  "export": true,
+  "unique": [
+    {
+      "fields": [
+        "teamId",
+        "year"
+      ]
+    },
+    {
+      "fields": [
+        "userId",
+        "year"
+      ]
+    }
+  ]
+}
