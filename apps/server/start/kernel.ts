@@ -68,6 +68,8 @@ import {
   PublicLinkService,
   ExtensionRegistry,
   FileService,
+  BackupService,
+  PasswordService,
   JobQueue,
   JobWorker,
   CacheService,
@@ -130,7 +132,7 @@ export interface Application {
   readonly health: HealthRegistry
   readonly metrics: Metrics
   /** Yapılandırmadan çözülmüş mutlak yollar (kernel açılmadan da kullanılabilir; örn. db:restore). */
-  readonly paths: { readonly database: string; readonly backups: string }
+  readonly paths: { readonly database: string; readonly backups: string; readonly storage: string }
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -207,6 +209,8 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         busyTimeoutMs: config.dbBusyTimeoutMs,
         writeLockTimeoutMs: config.dbWriteLockTimeoutMs,
         synchronous: config.dbSynchronous,
+        // Ağır sorgu web isteklerini ve worker zamanlayıcılarını durdurmasın (ADR-0056)
+        readThreads: options.profile !== 'console',
       })
       await db.open()
       const dbHealth = await db.health()
@@ -366,6 +370,18 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
       })
       const jobs = new JobQueue({ tx, context, ids, defaultMaxAttempts: config.jobsMaxAttempts })
       container.register(ServicesTokens.Jobs, { useValue: jobs })
+      const backups = new BackupService({
+        database: container.resolve(DataTokens.Database),
+        context,
+        logger,
+        queue: jobs,
+        directory: fromRoot(config.backupDir),
+        storageDir: fromRoot(config.storageDir),
+        ...(config.backupCron === 'off' ? {} : { cron: config.backupCron }),
+        keep: config.backupKeep,
+      })
+      container.register(ServicesTokens.Backups, { useValue: backups })
+      health.register({ name: 'backup', check: () => backups.health() })
       const extensions = new ExtensionRegistry({ context })
       container.register(ServicesTokens.Extensions, { useValue: extensions })
       const parameters = new ParameterStore({ tx, context })
@@ -393,6 +409,20 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
         notifications.attachEmail(mailer)
         container.register(ServicesTokens.Mailer, { useValue: mailer })
       }
+      container.register(ServicesTokens.Passwords, {
+        useValue: new PasswordService({
+          tx,
+          context,
+          queue: jobs,
+          credentials: container.resolve(SecurityTokens.Credentials),
+          sessions: container.resolve(SecurityTokens.Sessions),
+          audit,
+          logger,
+          user: (userId) => container.resolve(SecurityTokens.IdentityBridge).user(userId),
+          ...(mailTransport ? { transport: mailTransport } : {}),
+          appUrl: config.appUrl,
+        }),
+      })
       const cache = new CacheService({ context })
       container.register(ServicesTokens.Notifications, { useValue: notifications })
       const activity = new ActivityService({
@@ -622,6 +652,6 @@ export function createApplication(options: CreateApplicationOptions): Applicatio
     database: () => container.resolve(DataTokens.Database),
     health,
     metrics,
-    paths: { database: fromRoot(config.dbFile), backups: fromRoot(config.backupDir) },
+    paths: { database: fromRoot(config.dbFile), backups: fromRoot(config.backupDir), storage: fromRoot(config.storageDir) },
   }
 }

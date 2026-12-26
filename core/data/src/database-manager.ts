@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type BetterSqlite3 from 'better-sqlite3'
 import { Database } from '@adonisjs/lucid/database'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -10,6 +11,7 @@ import { InfrastructureError } from '@atlas/kernel'
 import { AsyncMutex } from './async-mutex.ts'
 import { LucidConnection, type SqlConnection } from './connection.ts'
 import { sqliteDialect, type Dialect } from './dialect.ts'
+import { ReadThread } from './read-thread.ts'
 
 export interface SqliteOptions {
   /** Veritabanı dosyası (örn. var/atlas.db). ':memory:' yalnızca testler içindir (WAL yok, okuyucular yazarı paylaşır). */
@@ -17,6 +19,8 @@ export interface SqliteOptions {
   /** Okuma bağlantısı havuz boyutu. */
   readers?: number
   busyTimeoutMs?: number
+  /** Okumalar ayrı iş parçacıklarında çalışır; ağır sorgu süreci durdurmaz (ADR-0056). Bellek içi veritabanında geçersizdir. */
+  readThreads?: boolean
   /**
    * Yazma kilidini bekleme üst sınırı (ms). Aşılırsa LockTimeoutError (503);
    * takılan bir transaction diğer yazmaları süresiz bekletemez. 0 = sınırsız.
@@ -51,30 +55,80 @@ export interface DatabaseHealth {
 export const WRITE_CONNECTION = 'atlas'
 export const READ_CONNECTION = 'atlas_read'
 
+const isBusy = (error: unknown) => String((error as { code?: unknown }).code ?? '').startsWith('SQLITE_BUSY')
+
 /**
- * PDF 7.2: yazma transaction'ı BEGIN IMMEDIATE ile açılır (okuma→yazma
- * yükseltmesinden doğan kilitlenmeyi önler). Knex'in SQLite transaction'ı
- * düz BEGIN kullandığı için better-sqlite3 istemcisinin transaction sınıfı
- * burada, tek noktada genişletilir. Salt-okunur bağlantıda BEGIN kalır.
+ * Yazma kilidini başka süreç (ayrı worker) tutuyorsa SQLite'ın kendi beklemesi bütün süreci durdurur. Bu yüzden kilit
+ * beklemeden denenir ve busy_timeout dolana kadar aralarda diğer isteklere yer verilir.
  */
-let immediatePatched = false
-function patchImmediateTransactions(): void {
-  if (immediatePatched) return
+async function beginImmediate(conn: BetterSqlite3.Database): Promise<void> {
+  const timeoutMs = Number(conn.pragma('busy_timeout', { simple: true }))
+  const deadline = Date.now() + timeoutMs
+  for (let waitMs = 1; ; waitMs = Math.min(25, waitMs * 2)) {
+    conn.pragma('busy_timeout = 0')
+    try {
+      conn.exec('BEGIN IMMEDIATE')
+      return
+    } catch (error) {
+      if (!isBusy(error) || Date.now() >= deadline) throw error
+    } finally {
+      conn.pragma(`busy_timeout = ${timeoutMs}`)
+    }
+    await sleep(waitMs)
+  }
+}
+
+interface KnexQuery {
+  sql: string
+  bindings?: unknown[]
+  response?: unknown
+  context?: unknown
+}
+
+interface KnexClient {
+  connectionSettings: { filename: string; options?: { readThread?: { busyTimeoutMs: number } } }
+  acquireRawConnection(): Promise<unknown>
+  transaction(container: unknown, config: unknown, outerTx: unknown): unknown
+  _query(connection: unknown, query: KnexQuery): Promise<KnexQuery>
+  _formatBindings(bindings: unknown[] | undefined): unknown[]
+}
+
+/**
+ * Knex'in better-sqlite3 istemcisi tek noktada genişletilir:
+ * - PDF 7.2: yazma transaction'ı BEGIN IMMEDIATE ile açılır (okuma→yazma yükseltmesinden doğan kilitlenmeyi önler);
+ *   salt-okunur bağlantıda BEGIN kalır.
+ * - `readThread` ayarlı bağlantının sorguları ayrı iş parçacığında çalışır.
+ */
+let clientPatched = false
+function patchKnexClient(): void {
+  if (clientPatched) return
   const require = createRequire(import.meta.url)
   const lucidRequire = createRequire(require.resolve('@adonisjs/lucid/database'))
-  const Client = lucidRequire('knex/lib/dialects/better-sqlite3/index.js')
+  const client = (lucidRequire('knex/lib/dialects/better-sqlite3/index.js') as { prototype: KnexClient }).prototype
   const Transaction = lucidRequire('knex/lib/dialects/sqlite3/execution/sqlite-transaction.js') as new (
     ...args: unknown[]
-  ) => { query(conn: BetterSqlite3.Database, sql: string): unknown }
+  ) => { query(conn: unknown, sql: string): unknown }
   class ImmediateTransaction extends Transaction {
-    begin(conn: BetterSqlite3.Database) {
-      return this.query(conn, conn.readonly ? 'BEGIN;' : 'BEGIN IMMEDIATE;')
+    begin(conn: BetterSqlite3.Database | ReadThread) {
+      return conn instanceof ReadThread || conn.readonly ? this.query(conn, 'BEGIN;') : beginImmediate(conn)
     }
   }
-  Client.prototype.transaction = function (container: unknown, config: unknown, outerTx: unknown) {
+  client.transaction = function (container, config, outerTx) {
     return new ImmediateTransaction(this, container, config, outerTx)
   }
-  immediatePatched = true
+  const { acquireRawConnection, _query } = client
+  client.acquireRawConnection = function () {
+    const { filename, options } = this.connectionSettings
+    return options?.readThread ? ReadThread.open({ filename, ...options.readThread }) : acquireRawConnection.call(this)
+  }
+  client._query = async function (connection, query) {
+    if (!(connection instanceof ReadThread)) return _query.call(this, connection, query)
+    const reply = await connection.query(query.sql, this._formatBindings(query.bindings))
+    query.response = reply.rows ?? { changes: reply.changes, lastInsertRowid: reply.lastInsertRowid }
+    if (!reply.rows) query.context = { lastID: reply.lastInsertRowid, changes: reply.changes }
+    return query
+  }
+  clientPatched = true
 }
 
 /**
@@ -100,6 +154,7 @@ export class SqliteDatabaseManager {
     this.#options = {
       readers: 2,
       busyTimeoutMs: 5000,
+      readThreads: false,
       writeLockTimeoutMs: DEFAULT_WRITE_LOCK_TIMEOUT_MS,
       synchronous: 'NORMAL',
       ...options,
@@ -126,7 +181,7 @@ export class SqliteDatabaseManager {
 
   async open(): Promise<void> {
     if (this.#lucid) return
-    patchImmediateTransactions()
+    patchKnexClient()
     const { filename } = this.#options
     const pragmas = (readOnly: boolean) => (conn: BetterSqlite3.Database, done: (err: Error | null, conn: unknown) => void) => {
       try {
@@ -144,8 +199,12 @@ export class SqliteDatabaseManager {
     if (!this.inMemory) {
       connections[READ_CONNECTION] = {
         ...base,
-        connection: { filename, options: { readonly: true } },
-        pool: { min: 0, max: Math.max(1, this.#options.readers), afterCreate: pragmas(true) },
+        connection: {
+          filename,
+          options: this.#options.readThreads ? { readThread: { busyTimeoutMs: this.#options.busyTimeoutMs } } : { readonly: true },
+        },
+        // İş parçacığı PRAGMA'larını kendisi ayarlar
+        pool: { min: 0, max: Math.max(1, this.#options.readers), ...(this.#options.readThreads ? {} : { afterCreate: pragmas(true) }) },
       }
     }
     const logger = new AdonisLogger({ enabled: false, name: 'lucid' })
@@ -215,20 +274,17 @@ export class SqliteDatabaseManager {
   }
 
   /**
-   * Tutarlı yedek (PDF 5.4, 8: VACUUM INTO). Yazma kilidi altında alınır;
+   * Tutarlı yedek (PDF 5.4, 8: VACUUM INTO). Okuma bağlantısında alınır: yedek sürerken yazmalar beklemez.
    * WAL dosyaları elle kopyalanmaz. Hedef dosya önceden var olmamalı.
    */
   async backup(targetPath: string): Promise<string> {
     if (this.inMemory) throw new InfrastructureError('Bellek içi veritabanının yedeği alınamaz.')
     if (existsSync(targetPath)) throw new InfrastructureError(`Yedek hedefi zaten var: ${targetPath}`)
     mkdirSync(dirname(targetPath), { recursive: true, mode: 0o700 })
-    const release = await this.acquireWriteLock()
     try {
-      await this.writer.run('VACUUM INTO ?', [targetPath])
+      await this.reader().run('VACUUM INTO ?', [targetPath])
     } catch (error) {
       throw new InfrastructureError(`Yedek alınamadı: ${(error as Error).message}`, { cause: error })
-    } finally {
-      release()
     }
     if (process.platform !== 'win32') chmodSync(targetPath, 0o600)
     return targetPath

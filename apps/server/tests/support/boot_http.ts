@@ -3,6 +3,7 @@
  * Node'un yerel modül yükleyicisiyle çalışır).
  */
 import { randomBytes } from 'node:crypto'
+import { dirname, join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Ignitor } from '@adonisjs/core/ignitor'
@@ -43,6 +44,7 @@ export async function bootHttpApp(options: {
     APP_KEY: process.env.APP_KEY!,
     ...options.env,
     ATLAS_DB_FILE: options.dbFile,
+    ATLAS_BACKUP_DIR: join(dirname(options.dbFile), 'backups'),
     LOG_LEVEL: process.env.ATLAS_TEST_LOG ?? 'fatal',
     NODE_ENV: 'test',
     ATLAS_DEV_LOGIN: 'true',

@@ -49,5 +49,8 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0043](0043-adimli-depo-akisi.md) | Adımlı depo akışı ve stok dönem kilidi | Öneri |
 | [0044](0044-gelen-e-belge-ve-e-irsaliye.md) | Gelen e-belge kutusu ve e-İrsaliye | Öneri |
 | [0047](0047-ik-proje-destek-baglari.md) | İnsan kaynakları, proje ve destek modüllerinin isteğe bağlı bağları | Öneri |
+| [0055](0055-tam-yedek.md) | Zamanlanmış tam yedek | Öneri |
+| [0056](0056-web-surecini-bekletmeyen-isler.md) | Web sürecini bekletmeyen sorgu ve arka plan işleri | Öneri |
+| [0057](0057-kullanicinin-kendi-parolasi.md) | Kullanıcının kendi parolası | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

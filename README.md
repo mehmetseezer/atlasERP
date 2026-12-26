@@ -312,9 +312,9 @@ node apps/server/bin/console.ts modules:install example --enable
 npm run dev                                       # http://localhost:3333
 ```
 
-Olaylar varsayılan olarak HTTP süreci içinde gömülü worker ile teslim edilir
-(`ATLAS_EMBEDDED_WORKER=true`). Ayrı süreç isterseniz bunu `false` yapıp
-`node apps/server/bin/worker.ts` çalıştırın. Operatör komutları:
+Olay, iş ve zamanlama işçileri geliştirmede HTTP süreci içinde, `npm start` ile ayrı bir worker sürecinde
+çalışır (ADR-0056). `ATLAS_EMBEDDED_WORKER=true` hep tek süreç kullanır; `false` ise worker'ı
+`node apps/server/bin/worker.ts` ile siz çalıştırırsınız. Operatör komutları:
 
 ```sh
 node apps/server/bin/console.ts outbox:status               # bekleyen / dead-letter sayıları
@@ -327,9 +327,30 @@ printf '%s' "$DEGER" | node apps/server/bin/console.ts secret:set edocument.api-
 node apps/server/bin/console.ts queue:status                # iş kuyruğu durumu (queue:retry <id>, queue:run)
 node apps/server/bin/console.ts schedule:list               # zamanlanmış işler (schedule:run [ad])
 node apps/server/bin/console.ts ops:health                  # ayrıntılı sağlık raporu + metrikler
-node apps/server/bin/console.ts db:backup                   # var/backups altına anlık yedek
-node apps/server/bin/console.ts db:restore <yedek.db>       # uygulama durmuşken geri yükle (önce güvenlik yedeği alır)
+node apps/server/bin/console.ts db:backup                   # veritabanı ve yüklenen dosyaların tam yedeği (var/backups)
+node apps/server/bin/console.ts db:restore <yedek>          # yedek dizini ya da .db; uygulama durmuşken geri yükle (önce güvenlik yedeği alır)
 ```
+
+### Canlı kullanım
+
+- **Reverse proxy:** HTTPS'i nginx, Caddy ya da IIS karşılıyorsa `TRUST_PROXY` proxy'nin adresi olmalıdır (aynı makinede
+  `loopback`). Tanımlı değilse bütün kullanıcılar proxy'nin adresinden geliyor görünür: istek ve giriş sınırlarını paylaşırlar,
+  denetim kaydına yanlış adres yazılır. Yalnızca proxy'nin adresini yazın; güvenilen adres kullanıcı adresini belirleyebilir.
+
+  ```nginx
+  location / {
+    proxy_pass http://127.0.0.1:3333;
+    proxy_http_version 1.1;
+    proxy_buffering off;                                   # canlı iletim (SSE)
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+  ```
+
+- **Yedek (ADR-0055):** her gece 02.00'de veritabanı ve yüklenen dosyalar `ATLAS_BACKUP_DIR` altına yedeklenir, son 14'ü saklanır.
+  Dizini başka bir diske verin. `.env` yedeğe girmez: `APP_KEY` ve `ATLAS_FIELD_KEYS` olmadan şifreli alanlar okunamaz, ayrıca saklayın.
+- **Parola sıfırlama (ADR-0057):** `ATLAS_MAIL_TRANSPORT=smtp` ve doğru `APP_URL` ister; yoksa parolayı yönetici belirler.
 
 Dayanıklılık ayarları:
 

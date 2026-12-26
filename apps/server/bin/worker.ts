@@ -1,7 +1,7 @@
 /**
  * 'worker' runtime profili (PDF 3.2): outbox dispatcher (Aşama 5) kernel
- * içinde başlar. Kuyruk işçisi ve scheduler Aşama 6'da eklenecek.
- * Ayrı worker kullanılıyorsa http sürecinde ATLAS_EMBEDDED_WORKER=false yapın.
+ * içinde başlar. `npm start` bu süreci kendisi açar (bin/server.ts). Elle çalıştırıyorsanız
+ * http sürecinde ATLAS_EMBEDDED_WORKER=false yapın.
  */
 import { fileURLToPath } from 'node:url'
 import { ModuleInstallStore } from '@atlas/core-runtime'

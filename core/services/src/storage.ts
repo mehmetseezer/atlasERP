@@ -13,7 +13,8 @@ export interface BlobStore {
   list(): AsyncIterable<{ key: string; modifiedAt: Date }>
 }
 
-const KEY = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/
+/** Depolama anahtarı biçimi; `..` ve mutlak yol içeremez. */
+export const STORAGE_KEY = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/
 
 /** var/storage altında anahtar → dosya. Yazma geçici dosya + rename ile atomiktir. */
 export class LocalBlobStore implements BlobStore {
@@ -24,7 +25,7 @@ export class LocalBlobStore implements BlobStore {
   }
 
   #path(key: string): string {
-    if (!KEY.test(key)) throw new ValidationError(`Geçersiz depolama anahtarı: ${key}`)
+    if (!STORAGE_KEY.test(key)) throw new ValidationError(`Geçersiz depolama anahtarı: ${key}`)
     const path = resolve(this.#root, key)
     if (!path.startsWith(this.#root + sep)) throw new ValidationError(`Geçersiz depolama anahtarı: ${key}`)
     return path
@@ -63,7 +64,7 @@ export class LocalBlobStore implements BlobStore {
       if (!entry.isFile() || entry.name.includes('.tmp-')) continue
       const full = join(entry.parentPath, entry.name)
       const key = relative(this.#root, full).split(sep).join('/')
-      if (KEY.test(key)) yield { key, modifiedAt: (await stat(full)).mtime }
+      if (STORAGE_KEY.test(key)) yield { key, modifiedAt: (await stat(full)).mtime }
     }
   }
 }
