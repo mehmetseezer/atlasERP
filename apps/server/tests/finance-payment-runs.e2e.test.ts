@@ -93,6 +93,16 @@ describe('Finans · ödeme önerisi', () => {
     expect((await web.get(`/finance/payment-runs/${id}/file?format=csv`)).text).toContain('geçerli ödemesi yok')
   })
 
+  it('nakit akış: açık faturalar vadesine göre döneme girer, bakiye banka hesabından başlar', async () => {
+    const flow = await q<{ opening: string; periods: Array<{ closing: string }>; overdue: { payables: string } }>('finance.get-cash-flow')
+    expect(flow.opening).toBe('0.00')
+    expect(flow.periods).toHaveLength(13)
+    expect(Number(flow.overdue.payables)).toBeGreaterThanOrEqual(370)
+    const page = await web.get('/finance/reports/cash-flow?unit=month&overdue=0')
+    expect(page.text).toContain('Satıcı borçları')
+    expect((await web.get('/finance/reports/cash-flow/export')).text).toContain('Tahmini bakiye')
+  })
+
   it('IBAN eksikse talimat dosyası verilmez; taslak silinir, mahsup edilebilir avans görünür', async () => {
     const advance = await cmd('finance.create-payment', { direction: 'out', partnerId: b, date: '2026-09-01', bankAccountId: bank, amount: '30', isAdvance: true })
     await cmd('finance.post-payment', { id: advance.id, version: advance.version })

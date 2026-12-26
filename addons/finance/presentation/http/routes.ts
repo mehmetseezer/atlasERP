@@ -176,6 +176,8 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/payment-runs/:id', 'payment-runs.update', p('finance.payment.create'), paymentRuns.update],
     ['POST', '/payment-runs/:id/delete', 'payment-runs.delete', p('finance.payment.create'), paymentRuns.remove],
     ['GET', '/payment-runs/:id/file', 'payment-runs.file', p('finance.payment.post'), paymentRuns.file],
+    ['GET', '/reports/cash-flow', 'reports.cash-flow', p('finance.report.read'), reports.cashFlow],
+    ['GET', '/reports/cash-flow/export', 'reports.cash-flow-export', p('finance.report.read'), reports.cashFlowExport],
     ['GET', '/reports/fx', 'reports.fx', p('finance.report.read'), fx.differences],
     ['GET', '/reports/fx/export', 'reports.fx-export', p('finance.report.read'), fx.differencesExport],
     ['POST', '/reports/fx/:id/invoice', 'reports.fx-invoice', p('finance.fx.manage'), fx.createInvoice],

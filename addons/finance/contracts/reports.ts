@@ -149,3 +149,26 @@ export const CloseCashDay = defineCommand<
   { readonly cashboxId: string; readonly date: string; readonly counted: string; readonly note?: string },
   CashClosingDto
 >('finance.close-cash-day.v1')
+
+export type CashFlowKindDto = 'receivables' | 'instruments_in' | 'payables' | 'instruments_out' | 'requests'
+export type CashFlowAmountsDto = Readonly<Record<CashFlowKindDto, string>>
+export interface CashFlowDto {
+  readonly unit: 'week' | 'month'
+  readonly withOverdue: boolean
+  /** TL; bütün kasa ve banka bakiyelerini görme izni yoksa null, dönemlerin `closing` alanı da null olur */
+  readonly opening: string | null
+  readonly periods: ReadonlyArray<{
+    readonly from: string
+    readonly to: string
+    readonly amounts: CashFlowAmountsDto
+    readonly net: string
+    readonly closing: string | null
+  }>
+  readonly overdue: CashFlowAmountsDto
+  /** Son dönemden sonra vadesi gelenler */
+  readonly later: CashFlowAmountsDto
+  /** Bugünün kuru bulunamadığı için belge kuruyla çevrilen para birimleri */
+  readonly oldRates: readonly string[]
+}
+/** Nakit akış: açık faturalar, çek ve senetler, ödeme talepleri vadesine göre. İzin: finance.report.read */
+export const GetCashFlow = defineQuery<{ readonly unit?: 'week' | 'month'; readonly withOverdue?: boolean }, CashFlowDto>('finance.get-cash-flow.v1')

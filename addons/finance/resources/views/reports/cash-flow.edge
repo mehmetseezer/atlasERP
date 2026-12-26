@@ -1,0 +1,56 @@
+{{-- Finans · Nakit akış (Modül Kitapçığı finance, "Raporlar") --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: tabs,
+    groups: [
+      { caption: 'Rapor', items: [{ text: overdueLink.text, icon: 'ti ti-clock-exclamation', href: overdueLink.href }] },
+      { caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Nakit akış', breadcrumbs: [{ label: 'Finans' }, { label: 'Raporlar' }, { label: 'Nakit akış' }], meta: [{ text: 'Bugünkü kasa ve banka: ' + opening }, { text: 'TRY' }] })
+  @if(warning)
+    @!component('ui::components/alert', { variant: 'warning', message: warning, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(oldRates)
+    @!component('ui::components/alert', { variant: 'info', message: oldRates, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @component('ui::components/data_table', { columnFilters: false })
+    @slot('header')
+      <th scope="col">Dönem</th>
+      @each(c in columns)
+        <th scope="col" class="ax-num">{{ c }}</th>
+      @end
+      <th scope="col" class="ax-num">Net</th>
+      @if(visible)
+        <th scope="col" class="ax-num">Tahmini bakiye</th>
+      @end
+    @end
+    @each(r in rows)
+      <tr>
+        <td style="white-space: nowrap">{{ r.label }}</td>
+        @each(c in r.cells)
+          <td class="ax-num">{{ c }}</td>
+        @end
+        <td class="ax-num">{{ r.net }}</td>
+        @if(visible)
+          <td class="ax-num" style="font-weight: 600; {{ r.low ? 'color: var(--ax-danger)' : '' }}">{{ r.closing }}</td>
+        @end
+      </tr>
+    @end
+    @each(r in [overdue, later])
+      <tr class="ax-muted">
+        <td>{{ r.label }}</td>
+        @each(c in r.cells)
+          <td class="ax-num">{{ c }}</td>
+        @end
+        <td></td>
+        @if(visible)
+          <td></td>
+        @end
+      </tr>
+    @end
+  @end
+  <p class="ax-muted" style="margin: 12px 0 0">{{ withOverdue ? 'Vadesi geçmiş kalemler ilk döneme katılmıştır.' : 'Vadesi geçmiş kalemler bakiyeye katılmamıştır.' }} Döviz bugünün kuruyla çevrilir. Dağıtılmamış avanslar, teminattaki çekler, POS, kredi kartı ve kredi hesapları hesaba girmez.</p>
+@end

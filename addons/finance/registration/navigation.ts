@@ -201,6 +201,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'finance.report.read',
           },
           {
+            id: 'finance.cash-flow',
+            label: 'Nakit akış',
+            icon: 'ti ti-chart-line',
+            route: 'reports.cash-flow',
+            permission: 'finance.report.read',
+          },
+          {
             id: 'finance.cash-report',
             label: 'Kasa raporu ve gün sonu',
             icon: 'ti ti-wallet',

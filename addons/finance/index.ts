@@ -48,6 +48,7 @@ import { bankStatementCommandHandlers, bankStatementQueryHandlers } from './appl
 import { fxDifferenceCommandHandlers, fxDifferenceQueryHandlers } from './application/fx-differences.ts'
 import { fxRevaluationCommandHandlers, fxRevaluationQueryHandlers } from './application/fx-revaluation.ts'
 import { paymentRunCommandHandlers, paymentRunQueryHandlers } from './application/payment-runs.ts'
+import { cashFlowQueryHandlers } from './application/cash-flow.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -121,6 +122,7 @@ export default defineModule({
       ...fxDifferenceQueryHandlers(deps),
       ...fxRevaluationQueryHandlers(deps),
       ...paymentRunQueryHandlers(deps),
+      ...cashFlowQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)
