@@ -1,7 +1,7 @@
 /** Satış ve pazarlama · Satış yönetimi çalışma alanı (Modül Kitapçığı sales, "Ekranlar ve menü"). */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { GetSalesWorkspace } from '../../../contracts/index.ts'
-import { dmy, trMoney } from './documents.controller.ts'
+import { GetSalesWorkspace, ListDiscountAgreements, ListTargets, ListTeams } from '../../../contracts/index.ts'
+import { dmy, trMoney } from '../../../application/format.ts'
 import { reportTabs } from './reports.controller.ts'
 // atlas:imports
 
@@ -59,6 +59,24 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     },
   ]
   const links: Array<{ label: string; href: string }> = []
+  if (await ctx.can('sales.team.read')) {
+    const href = ctx.url('teams.index')
+    const count = (await ctx.queries.ask(ListTeams, {})).length
+    tiles.push({ title: 'Satış ekipleri', value: String(count), icon: 'ti ti-users-group', href })
+    links.push({ label: 'Satış ekipleri', href })
+  }
+  if (await ctx.can('sales.target.read')) {
+    const href = ctx.url('targets.index')
+    const count = (await ctx.queries.ask(ListTargets, {})).length
+    tiles.push({ title: 'Satış hedefleri', value: String(count), icon: 'ti ti-target', href })
+    links.push({ label: 'Satış hedefleri', href })
+  }
+  if (await ctx.can('sales.discount-agreement.read')) {
+    const href = ctx.url('discount-agreements.index')
+    const count = (await ctx.queries.ask(ListDiscountAgreements, {})).length
+    tiles.push({ title: 'İskonto anlaşmaları', value: String(count), icon: 'ti ti-discount-2', href })
+    links.push({ label: 'İskonto anlaşmaları', href })
+  }
   // atlas:tiles
   return respond.view('sales::workspace', {
     charts: canReport ? [{ title: 'Bu ay satış, müşteri bazında', type: 'pareto', table: { src: ctx.url('reports.summary'), label: 'Müşteri', measure: 'Genel toplam (TRY)' } }, { title: 'Bu yıl satış, ay bazında', type: 'area', table: { src: `${ctx.url('reports.summary')}?groupBy=month&from=${new Date().getFullYear()}-01-01`, label: 'Ay', measure: 'Genel toplam (TRY)' } }, { title: 'Bu ay satış, ürün bazında', type: 'treemap', table: { src: `${ctx.url('reports.summary')}?groupBy=product`, label: 'Ürün', measure: 'Genel toplam (TRY)' } }, { title: 'Açık siparişler, müşteri bazında', type: 'donut', table: { src: ctx.url('reports.aging'), label: 'Müşteri', values: ['Genel toplam (TRY)'] } }] : [],

@@ -17,12 +17,16 @@ export interface CustomerRef {
   readonly paymentTermId: string | null
   readonly incoterm: string | null
   readonly salesRepUserId: string | null
+  /** Cari grubu */
+  readonly groupId: string | null
+  readonly email: string
+  readonly taxNumber: string
   readonly riskStatus: string
   readonly creditLimit: string | null
   readonly creditLimitCurrency: string | null
   readonly isDesignatedBuyer: boolean
   readonly addresses: ReadonlyArray<{ id: string; type: string; text: string; isDefault: boolean }>
-  readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean }>
+  readonly people: ReadonlyArray<{ id: string; name: string; isPrimary: boolean; email: string }>
 }
 
 /** `ids` ya da adı/kodu ile başlayan cariler; verilmezse etkin carilerin tümü */
@@ -70,6 +74,8 @@ export interface Products {
   }): Promise<PriceRef>
   pricelists(): Promise<Array<{ id: string; code: string; name: string; currencyCode: string }>>
   units(): Promise<Array<{ code: string; name: string }>>
+  /** Ürünün kategorisi ve üst kategorileri; kategorisizse boş */
+  categoryIds(variantId: string): Promise<readonly string[]>
 }
 
 export interface References {
@@ -170,6 +176,12 @@ export interface Finance {
   draftReturnInvoices(
     input: ReturnInvoiceRequest & { readonly notes: string }
   ): Promise<{ invoiceIds: readonly string[]; created: boolean }>
+}
+
+/** Ürün maliyeti: stok kuruluysa ortalama birim maliyet, yoksa üründeki standart maliyet. */
+export interface Costs {
+  /** Verilen miktarın toplam maliyeti (yerel para birimi); maliyet bilinmiyor ya da okuma izni yoksa undefined. */
+  total(input: { variantId: string; qty: string; uomCode: string }): Promise<string | undefined>
 }
 
 /** Opsiyonel modüllerin varlığı (boot'ta bağlanır). */

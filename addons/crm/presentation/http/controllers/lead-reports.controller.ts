@@ -12,6 +12,8 @@ import {
   ListStages,
   ListLeadLinkChoices,
   LeadMachine,
+  LeadIndustryOptions,
+  LeadCompanySizeOptions,
   type LeadDto,
   type LeadReportDto,
   type LeadReportId,
@@ -57,6 +59,8 @@ async function optionsOf(ctx: HttpRequestContext) {
     ),
   ])
   return {
+    industry: LeadIndustryOptions,
+    companySize: LeadCompanySizeOptions,
     taxOfficeId: baseTaxOffice,
     sourceId: source,
     campaignId: campaign,
@@ -85,6 +89,9 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Kişi', listed: true, text: (d) => d.contactName },
   { label: 'E-posta', listed: true, text: (d) => d.email },
   { label: 'Telefon', listed: true, text: (d) => d.phone },
+  { label: 'Sektör', listed: false, text: (d) => labelOf(o.industry, d.industry) },
+  { label: 'Şirket büyüklüğü', listed: false, text: (d) => labelOf(o.companySize, d.companySize) },
+  { label: 'Talep', listed: false, text: (d) => d.message },
   { label: 'Vergi no', listed: false, text: (d) => d.taxNumber },
   { label: 'Vergi dairesi', listed: false, text: (d) => labelOf(o.taxOfficeId, d.taxOfficeId) },
   { label: 'Kaynak', listed: false, text: (d) => labelOf(o.sourceId, d.sourceId) },

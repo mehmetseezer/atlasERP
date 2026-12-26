@@ -13,6 +13,7 @@ import {
   type ActivityReportInput,
 } from '../contracts/index.ts'
 import { toActivity, visibleActivity, type ActivityRow } from './activity.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 const EXPORT = { permission: 'crm.activity.export' } as const
 const REPORT = { permission: 'crm.activity.report' } as const
@@ -69,19 +70,19 @@ function readInput(input: unknown): ActivityReportInput {
   return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
 }
 
-export function activityReportQueryHandlers(table: ScopedTable<ActivityRow>) {
+export function activityReportQueryHandlers(teams: TeamDirectory, table: ScopedTable<ActivityRow>) {
   const all: QueryHandlerRegistration<Record<string, never>, ActivityDto[]> = {
     query: ExportActivities,
     access: EXPORT,
     async handle(_input, ctx) {
-      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx))).map(toActivity)
+      return ((await table.find({}, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx, teams))).map(toActivity)
     },
   }
   async function run(input: ActivityReportInput, ctx: Parameters<typeof visibleActivity>[0]): Promise<ActivityReportDto> {
     const rule = RULES[input.report]
     const where: TableWhere<ActivityRow> = {}
     for (const [name, value] of Object.entries(input.filters ?? {})) Object.assign(where, rule.filters[name]!(value))
-    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx))).map(toActivity)
+    const found = ((await table.find(where, { orderBy: [['created_at', 'desc']] })).filter(await visibleActivity(ctx, teams))).map(toActivity)
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })

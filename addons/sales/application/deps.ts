@@ -1,11 +1,12 @@
 /** Uygulama katmanının bağımlılıkları ve erişim tanımları. */
-import type { Approvals, Finance, Modules, Partners, Products, References, StockOrders } from './ports/catalog.ts'
+import type { Approvals, Costs, Finance, Modules, Partners, Products, References, StockOrders } from './ports/catalog.ts'
 import type { SalesTables } from './rows.ts'
 
 export interface SalesDeps {
   readonly t: SalesTables
   readonly partners: Partners
   readonly products: Products
+  readonly costs: Costs
   readonly refs: References
   readonly approvals: Approvals
   readonly finance: Finance
@@ -35,6 +36,8 @@ export const O_RELEASE = p('sales.order.release-hold')
 export const O_FULFIL = p('sales.order.record-fulfilment')
 export const TERMS = p('sales.discount-agreement.manage')
 export const SETTINGS = p('sales.settings.manage')
+/** Maliyet ve kâr marjı yalnızca ürün maliyetini görebilenlere gösterilir. */
+export const COST_READ = 'product.cost.read'
 /** Kayıt kuralı "kendi kayıtları": bu izin yoksa yalnızca kendi ve temsilcisiz belgeler görünür. */
 export const READ_ALL = 'sales.order.read-all'
 /** Liste fiyatının altına birim fiyatla inmek (iş kuralı 1: normalde iskonto kullanılır). */

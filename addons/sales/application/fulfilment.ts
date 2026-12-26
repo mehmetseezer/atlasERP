@@ -115,7 +115,8 @@ async function discountExceeded(deps: SalesDeps, o: OrderRow, lines: readonly Or
   const priced = productLines(lines).map((l) => ({
     listPrice: l.list_price,
     unitPrice: l.unit_price,
-    discount: lineDiscount([l.discount1, l.discount2, l.discount3]),
+    // İskonto anlaşması önceden kabul edilmiş indirimdir; üst sınır elle verilen iskontoya uygulanır.
+    discount: lineDiscount(l.agreement_codes ? [] : [l.discount1, l.discount2, l.discount3]),
   }))
   const exceeded =
     exceedsMaxDiscount(
@@ -615,7 +616,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
       return { id, version, note }
     },
     async handle(input, ctx) {
-      const o = await assertVisible(ctx, await lockOrder(deps, input.id), 'sipariş')
+      const o = await assertVisible(ctx, deps.t, await lockOrder(deps, input.id), 'sipariş')
       assertStatus(['on_hold'], o.status, 'Yalnızca kredi blokesindeki siparişin blokesi kaldırılabilir.')
       await deps.t.orders.updateVersioned({ id: o.id }, input.version, {
         credit_check_result: 'released',
@@ -751,7 +752,7 @@ export function fulfilmentCommandHandlers(deps: SalesDeps, detail: Detail) {
       return { id, version }
     },
     async handle(input, ctx) {
-      const o = await assertVisible(ctx, await lockOrder(deps, input.id), 'sipariş')
+      const o = await assertVisible(ctx, deps.t, await lockOrder(deps, input.id), 'sipariş')
       assertStatus(['confirmed'], o.status, 'Yalnızca onaylı sipariş için sevk emri açılır.')
       if (!deps.modules.has('stock')) throw new DomainError('Stok modülü kurulu değil; sevk emri açılamaz.')
       const rest = undelivered(await orderLines(deps, o.id))
@@ -783,7 +784,7 @@ export function fulfilmentQueryHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const row = await deps.t.orders.findOne({ id: input.id })
       if (!row) throw new NotFoundError('Sipariş bulunamadı.')
-      const o = await assertVisible(ctx, row, 'sipariş')
+      const o = await assertVisible(ctx, deps.t, row, 'sipariş')
       if (o.status !== 'confirmed' || !deps.modules.has('stock')) return false
       if (!undelivered(await orderLines(deps, o.id)).length) return false
       return (await deps.stock.hasOpenDelivery(o.id)) === false

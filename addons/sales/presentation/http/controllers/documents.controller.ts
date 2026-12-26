@@ -13,7 +13,12 @@ import {
   CreateSalesOrder,
   DeleteQuotation,
   DeleteSalesOrder,
+  EmailQuotation,
+  EmailSalesOrder,
   GetCustomerDefaults,
+  GetDocumentEmailDraft,
+  GetDocumentPdf,
+  GetDocumentMargin,
   GetOrderInvoicing,
   GetQuotation,
   GetSalesLookups,
@@ -25,6 +30,7 @@ import {
   IssueProforma,
   MarkQuotationLost,
   MarkQuotationWon,
+  ReviseQuotation,
   SaveQuotationLines,
   SaveSalesOrderLines,
   SendQuotation,
@@ -43,6 +49,7 @@ import {
   type QuotationDto,
   type SalesOrderDto,
 } from '../../../contracts/index.ts'
+import { dmy, documentNo, marginText, trMoney, trPrice, trQty } from '../../../application/format.ts'
 import { flag, formFailure, list, str, type FormFailure } from '../form-errors.ts'
 
 export type Kind = 'quotation' | 'order'
@@ -108,18 +115,6 @@ export const invoiceUrl = (id: string) => `/finance/invoices/${id}`
 
 const statusOf = (kind: Kind) => (kind === 'quotation' ? QUOTATION_STATUS : ORDER_STATUS)
 
-/** "1234.5" → "1.234,50" */
-export function trMoney(value: string): string {
-  const n = Number(value)
-  return Number.isFinite(n) ? n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value
-}
-/** "12.5000" → "12,50"; ölçek 4'e kadar anlamlı haneler korunur. */
-export function trPrice(value: string): string {
-  const [int, frac = ''] = value.split('.')
-  return `${Number(int).toLocaleString('tr-TR')},${frac.replace(/0+$/, '').padEnd(2, '0')}`
-}
-export const trQty = (value: string) => value.replace('.', ',')
-export const dmy = (iso: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
 const rateLabel = (r: string) => {
   const [n, d] = r.split('/').map(Number)
   if (!d || !n) return '%0'
@@ -158,7 +153,7 @@ export function index(kind: Kind) {
       canExport,
       ...pageGrid(grid, page, FIELDS, (d: QuotationDto | SalesOrderDto) => ({
         id: d.id,
-        number: d.number,
+        number: documentNo(d),
         customer: d.customerName || d.customerId,
         customerCode: d.customerCode,
         date: dmy(d.documentDate),
@@ -167,7 +162,7 @@ export function index(kind: Kind) {
         badge: labels[d.status] ?? { text: d.status, variant: 'neutral' },
       })),
       statusFilters: Object.entries(labels)
-        .filter(([s]) => s !== 'superseded' && s !== 'pending_approval')
+        .filter(([s]) => s !== 'pending_approval')
         .map(([value, l]) => ({ value, text: l.text, href: `${ctx.url(`${k.prefix}.index`)}?status=${value}` })),
       links: {
         create: ctx.url(`${k.prefix}.new`),
@@ -253,6 +248,7 @@ const valuesOf = (d: Detail): Values => ({
 })
 
 interface FormExtra {
+  mail?: { values: Values; failure: FormFailure }
   failure?: FormFailure
   line?: { values: Values; failure: FormFailure }
   saved?: string
@@ -313,6 +309,7 @@ async function form(
     []
   if (doc && kind === 'quotation') {
     if (open && can['sales.quotation.send']) actions.push({ text: 'Gönder', icon: 'ti ti-send', form: 'act-send' })
+    if ((s === 'sent' || s === 'expired') && canUpdate) actions.push({ text: 'Revize et', icon: 'ti ti-versions', form: 'act-revise' })
     if (open && can['sales.quotation.confirm']) {
       actions.push({ text: 'Siparişe çevir', icon: 'ti ti-shopping-cart', form: 'act-confirm', variant: 'primary' })
       actions.push({ text: 'Kazanıldı', icon: 'ti ti-circle-check', form: 'act-won' })
@@ -373,6 +370,15 @@ async function form(
       href: ctx.url(`${k.prefix}.print`, { id: doc.id }),
       group: 'Çıktı',
     })
+  const hasProducts = !!doc && doc.lines.some((l) => l.type === 'product')
+  if (doc && hasProducts) actions.push({ text: 'PDF', icon: 'ti ti-file-type-pdf', href: ctx.url(`${k.prefix}.pdf`, { id: doc.id }), group: 'Çıktı' })
+  // Taslak teklif de gönderilebilir (gönderildi olur); siparişte yalnızca onaylı belge gider.
+  const mailable =
+    hasProducts &&
+    (kind === 'quotation' ? open && (s === 'sent' || !!can['sales.quotation.send']) : s === 'confirmed' || s === 'done') &&
+    (await ctx.can(`sales.${kind}.write-message`))
+  const email = doc && mailable ? await ctx.queries.ask(GetDocumentEmailDraft, { kind, id: doc.id }) : null
+  if (email) actions.push({ text: 'E-posta ile gönder', icon: 'ti ti-mail-forward', href: '#email', group: 'Çıktı' })
   const deletable =
     doc &&
     canDelete &&
@@ -382,11 +388,28 @@ async function form(
   const customer = lookups.customers.find((c) => c.id === (doc?.customerId ?? values.customerId))
   const opt = <T>(items: readonly T[], map: (t: T) => { value: string; label: string; sublabel?: string }) =>
     items.map(map)
+  const margin = doc ? await ctx.queries.ask(GetDocumentMargin, { kind, id: doc.id }) : null
+  const lineMargins = new Map((margin?.lines ?? []).map((l) => [l.lineId, l.margin]))
+  const revisions = doc && 'revisions' in doc && doc.revisions.length > 1 ? doc.revisions : []
   const panels = doc && kind === 'order' ? await ctx.panels(SalesOrderPanel, { orderId: doc.id, customerId: doc.customerId, status: doc.status }) : []
   return respond.view(
     'sales::documents/form',
     {
       panels,
+      email: email ? { ...email, ...extra.mail?.values, failure: extra.mail?.failure } : null,
+      showMargin: !!margin,
+      margin: margin?.total
+        ? { ...marginText(margin.total), missing: margin.missingCount, frozen: margin.frozen }
+        : null,
+      revisions: revisions.map((r) => ({
+        label: `Revizyon ${r.revision}`,
+        current: r.id === doc!.id,
+        date: dmy(r.documentDate),
+        total: `${trMoney(r.total)} ${r.currencyCode}`,
+        badge: labels[r.status] ?? { text: r.status, variant: 'neutral' },
+        href: ctx.url('quotations.show', { id: r.id }),
+      })),
+      numberText: doc ? documentNo(doc) : '',
       kind,
       k,
       doc: doc ?? null,
@@ -408,10 +431,17 @@ async function form(
         priceText: trPrice(l.unitPrice),
         listText: l.listPrice ? trPrice(l.listPrice) : '',
         discountText: Number(l.discountPercent) > 0 ? `%${trQty(l.discountPercent)}` : '',
-        discountDetail: l.discounts
-          .filter((d) => Number(d) > 0)
-          .map((d) => `%${trQty(d)}`)
-          .join(' + '),
+        discountDetail: [
+          l.discounts
+            .filter((d) => Number(d) > 0)
+            .map((d) => `%${trQty(d)}`)
+            .join(' + '),
+          l.agreementCodes.length ? `İskonto anlaşması: ${l.agreementCodes.join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        agreements: l.agreementCodes.join(', '),
+        margin: marginText(lineMargins.get(l.id) ?? null),
         taxText: l.exemptionCode ? `İstisna ${l.exemptionCode}` : rateLabel(l.taxRate),
         subtotalText: trMoney(l.subtotal),
         totalText: trMoney(l.total),
@@ -525,6 +555,8 @@ const SAVED: Record<string, string> = {
   header: 'Belge kaydedildi.',
   lines: 'Satırlar güncellendi; tutarlar yeniden hesaplandı.',
   send: 'Teklif gönderildi olarak işaretlendi.',
+  email: 'E-posta gönderim kuyruğuna alındı. Durumunu Yazışma sekmesinde görebilirsiniz.',
+  revise: 'Yeni revizyon taslak olarak açıldı; önceki sürüm kapandı.',
   won: 'Teklif kazanıldı olarak işaretlendi.',
   lost: 'Teklif kaybedildi olarak kapatıldı.',
   confirm: 'Sipariş onaylandı.',
@@ -574,9 +606,8 @@ const asInput = (l: SalesLineDto): SalesLineInput => ({
   description: l.description,
   ...(l.type === 'product' ? { qty: l.qty, unitPrice: l.unitPrice } : {}),
   ...(l.uomCode ? { uomCode: l.uomCode } : {}),
-  discount1: l.discounts[0],
-  discount2: l.discounts[1],
-  discount3: l.discounts[2],
+  // Anlaşmadan gelen iskonto gönderilmez: komut geçerli anlaşmayı yeniden bulur.
+  ...(l.agreementCodes.length ? {} : { discount1: l.discounts[0], discount2: l.discounts[1], discount3: l.discounts[2] }),
   ...(l.isOptional ? { isOptional: true } : {}),
 })
 
@@ -650,6 +681,26 @@ async function proformaRedirect(kind: Kind, ctx: HttpRequestContext, id: string)
   return respond.redirect(ctx.url(`${KINDS[kind].prefix}.proforma`, { id }))
 }
 
+/** Belgenin PDF çıktısı */
+export function pdf(kind: Kind) {
+  return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
+    const { filename, data } = await ctx.queries.ask(GetDocumentPdf, { kind, id: ctx.params.id! })
+    return { kind: 'download', filename, contentType: 'application/pdf', body: data }
+  }
+}
+
+async function sendEmail(kind: Kind, ctx: HttpRequestContext, doc: Detail, version: number): Promise<HttpResponse> {
+  const values = { recipient: str(ctx.body.recipient), subject: str(ctx.body.subject), body: str(ctx.body.body) }
+  try {
+    const input = { id: doc.id, version, recipient: values.recipient, subject: values.subject, body: values.body }
+    if (kind === 'quotation') await ctx.commands.dispatch(EmailQuotation, input)
+    else await ctx.commands.dispatch(EmailSalesOrder, input)
+    return respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: doc.id })}?saved=email`)
+  } catch (error) {
+    return form(kind, ctx, doc, valuesOf(doc), { mail: { values, failure: formFailure(error) } }, 422)
+  }
+}
+
 /** Süreç düğmeleri: gönder, kazanıldı, kaybedildi, siparişe çevir; onayla, kapat, iptal et. */
 export function act(kind: Kind) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
@@ -658,8 +709,13 @@ export function act(kind: Kind) {
     const ref = { id: doc.id, version: Number(ctx.body.version) || doc.version }
     const back = (saved: string) =>
       respond.redirect(`${ctx.url(`${KINDS[kind].prefix}.show`, { id: doc.id })}?saved=${saved}`)
+    if (action === 'email') return sendEmail(kind, ctx, doc, ref.version)
     try {
       if (kind === 'quotation') {
+        if (action === 'revise') {
+          const next = await ctx.commands.dispatch(ReviseQuotation, ref)
+          return respond.redirect(`${ctx.url('quotations.show', { id: next.id })}?saved=revise`)
+        }
         if (action === 'send') await ctx.commands.dispatch(SendQuotation, ref)
         else if (action === 'won') await ctx.commands.dispatch(MarkQuotationWon, ref)
         else if (action === 'lost')

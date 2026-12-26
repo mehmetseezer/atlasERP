@@ -12,6 +12,7 @@ import {
 import { duplicateReasons, type DuplicateCandidate } from '../domain/duplicates.ts'
 import { leadChanges, toLead, visibleLead, type LeadRow } from './lead.ts'
 import { signalLead } from './lead-signals.ts'
+import type { TeamDirectory } from './team-directory.ts'
 
 const RESOURCE = 'crm.lead'
 const notFound = () => new NotFoundError('Aday bulunamadı.')
@@ -22,7 +23,7 @@ export interface PartnerDirectory {
   exists(id: string): Promise<boolean>
 }
 
-export function leadDuplicateQueryHandlers(table: ScopedTable<LeadRow>, partners: PartnerDirectory) {
+export function leadDuplicateQueryHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>, partners: PartnerDirectory) {
   const find: QueryHandlerRegistration<{ id: string }, LeadDuplicatesDto> = {
     query: FindLeadDuplicates,
     access: { permission: 'crm.lead.read' },
@@ -34,7 +35,7 @@ export function leadDuplicateQueryHandlers(table: ScopedTable<LeadRow>, partners
     },
     async handle(input, ctx) {
       const lead = await table.findOne({ id: input.id })
-      const visible = await visibleLead(ctx)
+      const visible = await visibleLead(ctx, teams)
       if (!lead || !visible(lead)) throw notFound()
       const me: DuplicateCandidate = { email: lead.email, phone: lead.phone, name: lead.company_name }
       const others = (await table.find({}, { orderBy: [['created_at', 'desc']] }))
@@ -57,7 +58,7 @@ export function leadDuplicateQueryHandlers(table: ScopedTable<LeadRow>, partners
   return [find]
 }
 
-export function leadDuplicateCommandHandlers(table: ScopedTable<LeadRow>, partners: PartnerDirectory) {
+export function leadDuplicateCommandHandlers(teams: TeamDirectory, table: ScopedTable<LeadRow>, partners: PartnerDirectory) {
   const link: CommandHandlerRegistration<{ id: string; partnerId: string }, LeadDto> = {
     command: LinkLeadPartner,
     access: { permission: 'crm.lead.update' },
@@ -70,7 +71,7 @@ export function leadDuplicateCommandHandlers(table: ScopedTable<LeadRow>, partne
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
-      if (!before || !(await visibleLead(ctx))(before)) throw notFound()
+      if (!before || !(await visibleLead(ctx, teams))(before)) throw notFound()
       if (!(LeadMachine.editable as readonly string[]).includes(before.status))
         throw new ValidationError('Dönüştürülmüş ya da elenmiş aday değiştirilemez.', [])
       if (!(await partners.exists(input.partnerId)))

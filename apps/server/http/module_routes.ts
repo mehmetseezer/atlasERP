@@ -1,11 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readFile, rm } from 'node:fs/promises'
 import type { HttpRequestContext, HttpResponse, PanelSlot, RenderedPanel, TurboStream, UploadedFile } from '@atlas/sdk'
-import { AuthenticationError, AuthorizationError, InfrastructureError, ValidationError } from '@atlas/kernel'
+import { AuthenticationError, AuthorizationError, InfrastructureError, SYSTEM_PRINCIPAL, ValidationError } from '@atlas/kernel'
 import { SecurityTokens } from '@atlas/core-security'
 import { ServicesTokens } from '@atlas/core-services'
 import { RuntimeTokens, type PresentationRegistry, type RegisteredRoute } from '@atlas/core-runtime'
 import { atlasApplication } from './atlas_state.ts'
+import { openPublicLink } from './public_links.ts'
 import { defaultViewOf, listViewsOf } from './list_views.ts'
 
 const INTERNAL_FIELDS = new Set(['_csrf', '_method'])
@@ -53,13 +54,16 @@ export function routeHandler(route: RegisteredRoute) {
     const atlas = atlasApplication()
     const access = route.definition.access
     if ('permission' in access) {
-      const principal = ctx.atlas.principal
-      if (!principal) throw new AuthenticationError('Bu sayfa için oturum açmanız gerekiyor.')
+      const user = ctx.atlas.principal
+      if (!user) throw new AuthenticationError('Bu sayfa için oturum açmanız gerekiyor.')
       const allowed = await atlas.container
         .resolve(SecurityTokens.Authorizer)
-        .can(principal, access.permission, ctx.atlas.companyId)
+        .can(user, access.permission, ctx.atlas.companyId)
       if (!allowed) throw new AuthorizationError('Bu sayfaya erişim yetkiniz yok.')
     }
+    const link = 'publicLink' in access ? await openPublicLink(ctx, route, access.publicLink) : undefined
+    // Dışarıya açık bağlantıda ziyaretçinin oturumu varsa bile kullanılmaz.
+    const principal = link ? undefined : ctx.atlas.principal
     const preferred = await defaultViewOf(ctx, route)
     if (preferred) return ctx.response.redirect().status(303).toPath(preferred)
     const presentation = atlas.container.resolve(RuntimeTokens.Presentation)
@@ -74,13 +78,14 @@ export function routeHandler(route: RegisteredRoute) {
       files: route.definition.uploads ? await readUploads(ctx) : Object.freeze({}),
       turboFrame: ctx.request.header('turbo-frame') ?? undefined,
       acceptsTurboStream: (ctx.request.header('accept') ?? '').includes(TURBO_STREAM),
-      userId: ctx.atlas.principal?.userId ?? undefined,
+      userId: principal?.userId ?? undefined,
+      linkedId: link?.resourceId,
       commands: bus,
       queries: bus,
       panels: async (slot: PanelSlot<unknown>, input: unknown) => {
         const authorizer = atlas.container.resolve(SecurityTokens.Authorizer)
         const loaded = await atlas.container.resolve(ServicesTokens.Extensions).loadPanels(slot.name, input, {
-          principal: ctx.atlas.principal,
+          principal,
           can: async (p, permission) => authorizer.can(p, permission, ctx.atlas.companyId),
           queries: bus,
           onError: (panel, error) =>
@@ -99,14 +104,21 @@ export function routeHandler(route: RegisteredRoute) {
         return rendered
       },
       can: async (permission: string) =>
-        !!ctx.atlas.principal &&
+        !!principal &&
         (await atlas.container
           .resolve(SecurityTokens.Authorizer)
-          .can(ctx.atlas.principal, permission, ctx.atlas.companyId)),
+          .can(principal, permission, ctx.atlas.companyId)),
       url: (name: string, params?: Readonly<Record<string, string | number>>) =>
         urlFor(presentation, `${route.owner}.${name}`, params),
+      fullUrl: (name: string, params?: Readonly<Record<string, string | number>>) =>
+        `${atlas.config.appUrl.replace(/\/$/, '')}${urlFor(presentation, `${route.owner}.${name}`, params)}`,
     })
-    const response = await route.definition.handle(request)
+    const response = await (link
+      ? atlas.context.run(
+          { correlationId: ctx.atlas.correlationId, client: { ip: ctx.request.ip(), userAgent: ctx.request.header('user-agent')?.slice(0, 200) }, principal: SYSTEM_PRINCIPAL, companyId: link.companyId },
+          () => route.definition.handle(request)
+        )
+      : route.definition.handle(request))
     return send(ctx, route, response)
   }
 }

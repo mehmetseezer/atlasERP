@@ -31,6 +31,9 @@ function dependencyOrder(): string[] {
   return order
 }
 
+/** Oturumsuz ziyaretçiye açılan sayfalar (ADR-0042). Ekleme yapmak bilinçli bir karardır. */
+const PUBLIC_LINK_ROUTES: readonly string[] = ['GET /crm/forms/:token', 'POST /crm/forms/:token']
+
 /**
  * İzin istemeden çağrılabilen komut ve sorgular (PDF 3.7: "ayrıca listelenir").
  * Çoğu ortak ana veri okumasıdır. `edocument.assign-document` yalnızca faturayı kesinleştiren
@@ -75,6 +78,7 @@ const PUBLIC_HANDLERS: readonly string[] = [
   'query hr.list-absent-users.v1',
   'query quality.find-shipment-hold.v1',
   'query quality.needs-receipt-inspection.v1',
+  'query sales.list-team-members.v1',
 ]
 
 /** Ortak yan paneli olmayan kayıt sayfaları: tek kayıtlı ayarlar, küçük tanımlar, hesap ekstreleri her planlamada yeniden yazılan öneriler ve kullanıcı kaydının yetki sayfası. */
@@ -179,6 +183,11 @@ describe('platform kuralları bütün modüllerde', () => {
     const open = app.bus().handlers().filter((h) => 'public' in h.access)
     expect(open.map((h) => `${h.kind} ${h.name}`).sort()).toEqual(PUBLIC_HANDLERS)
   })
+
+  it('dışarıya açık bağlantılar yalnızca listelenenlerdir (ADR-0042)', () => {
+    const routes = app.container.resolve(RuntimeTokens.Presentation).routes().filter((r) => 'publicLink' in r.definition.access)
+    expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual(PUBLIC_LINK_ROUTES)
+  })
 })
 
 describe('yetki matrisi (8.13)', () => {
@@ -209,6 +218,11 @@ describe('yetki matrisi (8.13)', () => {
       const call = (client: typeof powerless) =>
         route.method === 'GET' ? client.get(path, { accept: 'application/json' }) : client.post(path, {}, { accept: 'application/json' })
       const [guest, user] = [await call(anonymous), await call(powerless)]
+      if (PUBLIC_LINK_ROUTES.includes(`${route.method} ${route.path}`)) {
+        // Oturum aranmaz; geçerli anahtar olmadan sayfa yoktur.
+        expect([guest.status, user.status]).toEqual([404, 404])
+        continue
+      }
       if (![401, 419].includes(guest.status)) allowed.push(`oturumsuz ${guest.status} ${route.method} ${route.path}`)
       if (user.status !== 403) allowed.push(`izinsiz ${user.status} ${route.method} ${route.path}`)
     }

@@ -88,6 +88,17 @@ describe('PresentationRegistry — route kaydı (Aşama 4)', () => {
     expect(registry.publicRoutes().map((r) => r.name)).toEqual(['sales.status'])
   })
 
+  it('dışarıya açık bağlantı yalnızca modülün kendi kaydına, ":token" içeren yolda verilir', () => {
+    const registry = new PresentationRegistry()
+    const http = registry.httpFor(manifest())
+    const link = (over: Record<string, unknown> = {}) => page({ path: '/forms/:token', name: 'form', access: { publicLink: 'sales.form' }, ...over })
+    expect(() => http.route(link({ access: { publicLink: 'crm.form' } }))).toThrow(/kendi kayıt türüne/)
+    expect(() => http.route(link({ path: '/forms/:id' }))).toThrow(/:token/)
+    expect(() => http.route(link({ uploads: true }))).toThrow(/dosya almaz/)
+    http.route(link())
+    expect(registry.publicRoutes().map((r) => r.name)).toEqual(['sales.form'])
+  })
+
   it('removeOwner tüm kayıtları geri alır', () => {
     const registry = new PresentationRegistry()
     registry.httpFor(manifest()).route(page())

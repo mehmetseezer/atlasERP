@@ -2,6 +2,7 @@
  * Satış iadesi, proforma, raporlar ve çalışma alanı sözleşmeleri (Modül Kitapçığı sales,
  * üçüncü dilim).
  */
+import type { MarginDto } from './performance.ts'
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export type ReturnStatusDto = 'draft' | 'confirmed' | 'cancelled'
@@ -157,13 +158,19 @@ export interface SalesSummaryRowDto {
   readonly qty: string
   readonly netLocal: string
   readonly totalLocal: string
+  /** Maliyeti bilinen satırların marjı; gösterilmiyorsa ya da maliyet yoksa null */
+  readonly margin: MarginDto | null
 }
 export interface SalesSummaryDto {
   readonly from: string
   readonly to: string
-  readonly groupBy: 'customer' | 'rep' | 'product' | 'month'
+  readonly groupBy: 'customer' | 'rep' | 'team' | 'product' | 'month'
   readonly rows: readonly SalesSummaryRowDto[]
-  readonly totals: { readonly orderCount: number; readonly netLocal: string; readonly totalLocal: string }
+  readonly totals: { readonly orderCount: number; readonly netLocal: string; readonly totalLocal: string; readonly margin: MarginDto | null }
+  /** Kâr marjı sütunları gösterilir (ayar açık ve product.cost.read var) */
+  readonly showMargin: boolean
+  /** Maliyeti bilinmediği için marja girmeyen satır sayısı */
+  readonly missingCostCount: number
 }
 
 export interface OrderAgingDto {

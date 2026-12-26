@@ -49,6 +49,17 @@ import { leadDuplicateCommandHandlers, leadDuplicateQueryHandlers } from './appl
 import { partnerDirectory } from './infrastructure/adapters/lead-duplicates.ts'
 import { registerSalesEvents } from './infrastructure/adapters/sales-events.ts'
 import { overviewPageQueryHandler } from './infrastructure/adapters/overview-page.ts'
+import { scoringRuleCommandHandlers, scoringRuleQueryHandlers } from './application/scoring-rule.ts'
+import { scoringRuleRefs } from './infrastructure/adapters/scoring-rule-refs.ts'
+import { webFormCommandHandlers, webFormQueryHandlers } from './application/web-form.ts'
+import { webFormRefs } from './infrastructure/adapters/web-form-refs.ts'
+import { webFormLinkQueryHandlers } from './application/web-form-links.ts'
+import { webFormLinks } from './infrastructure/adapters/web-form-links.ts'
+import { getSettings, updateSettings } from './application/settings.ts'
+import { teamDirectory, targetSource } from './infrastructure/adapters/teams.ts'
+import { leadScorer, leadScoringQueryHandlers } from './application/lead-scoring.ts'
+import { forecastQueryHandlers } from './application/forecast.ts'
+import { webFormSubmissionCommandHandlers } from './application/web-form-submission.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -67,19 +78,25 @@ export default defineModule({
       return queryBus
     }
     const t = crmTables(ctx.data)
+    const teams = teamDirectory(bus)
+    const scorer = leadScorer(t)
     registerPermissions(ctx.permissions)
     const commands: unknown[] = [
       ...sourceCommandHandlers(t.sources),
       ...lostReasonCommandHandlers(t.lostReasons),
       ...stageCommandHandlers(t.stages),
       ...campaignCommandHandlers(t.campaigns),
-      ...opportunityCommandHandlers(t.opportunities, t.opportunityLines, opportunityRefs(t, bus), opportunityLineRefs(bus), opportunityActions(commandsBus)),
+      ...opportunityCommandHandlers(teams, t.opportunities, t.opportunityLines, opportunityRefs(t, bus), opportunityLineRefs(bus), opportunityActions(commandsBus)),
       ...opportunityEventCommandHandlers(t.opportunities, t.opportunityLines, opportunityActions(commandsBus)),
       ...opportunityReminderCommandHandlers(t.opportunities),
-      ...leadCommandHandlers(t.leads, leadRefs(t, bus), leadActions(commandsBus)),
-      ...activityCommandHandlers(t.activities, activityRefs(t, bus)),
+      ...leadCommandHandlers(teams, t.leads, leadRefs(t, bus), leadActions(commandsBus), scorer),
+      ...activityCommandHandlers(teams, t.activities, activityRefs(t, bus), scorer),
       ...activityReminderCommandHandlers(t.activities),
-      ...leadDuplicateCommandHandlers(t.leads, partnerDirectory(bus)),
+      ...leadDuplicateCommandHandlers(teams, t.leads, partnerDirectory(bus)),
+      ...scoringRuleCommandHandlers(t.scoringRules, scoringRuleRefs(t), scorer),
+      ...webFormCommandHandlers(t.webForms, webFormRefs(t, bus)),
+      updateSettings(t.settings),
+      ...webFormSubmissionCommandHandlers(t.webForms, t.leads, commandsBus),
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -88,22 +105,28 @@ export default defineModule({
       ...stageQueryHandlers(t.stages),
       ...campaignQueryHandlers(t.campaigns),
       ...campaignExtraQueryHandlers(t.campaigns),
-      ...opportunityQueryHandlers(t.opportunities, t.opportunityLines),
-      ...opportunityLinkQueryHandlers(t.opportunities, opportunityLinks(bus)),
-      ...opportunityPanelQueryHandlers(t.opportunities, t.opportunityLines),
-      ...opportunityReportQueryHandlers(t.opportunities, t.opportunityLines),
-      ...opportunityExtraQueryHandlers(t.opportunities),
-      ...leadQueryHandlers(t.leads),
+      ...opportunityQueryHandlers(teams, t.opportunities, t.opportunityLines),
+      ...opportunityLinkQueryHandlers(teams, t.opportunities, opportunityLinks(bus)),
+      ...opportunityPanelQueryHandlers(teams, t.opportunities, t.opportunityLines),
+      ...opportunityReportQueryHandlers(teams, t.opportunities, t.opportunityLines),
+      ...opportunityExtraQueryHandlers(teams, t.opportunities),
+      ...leadQueryHandlers(teams, t.leads),
       ...leadLinkQueryHandlers(leadLinks(bus)),
-      ...leadReportQueryHandlers(t.leads),
-      ...leadExtraQueryHandlers(t.leads),
-      ...activityQueryHandlers(t.activities),
+      ...leadReportQueryHandlers(teams, t.leads),
+      ...leadExtraQueryHandlers(teams, t.leads),
+      ...activityQueryHandlers(teams, t.activities),
       ...activityLinkQueryHandlers(activityLinks(bus)),
-      ...activityPanelQueryHandlers(t.activities),
-      ...activityReportQueryHandlers(t.activities),
-      ...activityExtraQueryHandlers(t.activities),
+      ...activityPanelQueryHandlers(teams, t.activities),
+      ...activityReportQueryHandlers(teams, t.activities),
+      ...activityExtraQueryHandlers(teams, t.activities),
       overviewPageQueryHandler(bus),
-      ...leadDuplicateQueryHandlers(t.leads, partnerDirectory(bus)),
+      ...leadDuplicateQueryHandlers(teams, t.leads, partnerDirectory(bus)),
+      ...scoringRuleQueryHandlers(t.scoringRules),
+      ...webFormQueryHandlers(t.webForms),
+      ...webFormLinkQueryHandlers(webFormLinks(bus)),
+      getSettings(t.settings),
+      ...leadScoringQueryHandlers(t, teams),
+      ...forecastQueryHandlers(teams, t.opportunities, targetSource(bus)),
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

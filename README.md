@@ -342,6 +342,8 @@ Dayanıklılık ayarları:
 - Giriş uçlarında IP başına dakikalık sıkı sınır (`AUTH_RATE_LIMIT_PER_MINUTE`, 10) ve
   hesap + IP bazlı kademeli kilit (`AUTH_ACCOUNT_FREE_ATTEMPTS` 5, `AUTH_IP_FREE_ATTEMPTS` 20;
   kilit 30 sn'den başlayıp her denemede ikiye katlanır, en fazla 15 dk).
+- Dışarıya açık sayfalarda (web formu, ADR-0042) IP başına dakikalık gönderim sınırı
+  (`PUBLIC_LINK_RATE_LIMIT_PER_MINUTE`, 5).
 
 ## Bildirimler ve canlı iletim
 
@@ -358,6 +360,7 @@ yapar ve kayda götürür. Kullanıcı tür bazında uygulama içi ve e-posta ka
   yeniden denetlenir.
 - **E-posta:** `ATLAS_MAIL_TRANSPORT=log|smtp`. Gönderim kuyruktan yapılır (bildirim `core.notification-email`, kayıt yazışması `core.send-correspondence`);
   bildirim bu arada uygulamada okunduysa veya kullanıcı pasife alındıysa e-posta gitmez.
+- **Belge PDF'i:** modül `ctx.documents.pdf` ile A4 dosya üretir, `ctx.correspondence.send` ile kayıttan ekli e-posta yollar (ADR-0041).
 
 ## API token ve JSON API
 

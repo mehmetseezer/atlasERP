@@ -286,7 +286,7 @@ export class PresentationRegistry {
 
   /** CI'da ayrıca listelenen public uçlar (PDF 3.7). */
   publicRoutes(): RegisteredRoute[] {
-    return this.routes().filter((r) => 'public' in r.definition.access)
+    return this.routes().filter((r) => !('permission' in r.definition.access))
   }
 
   navigation(): RegisteredNavigation[] {
@@ -320,6 +320,13 @@ function assertAccess(owner: string, definition: RouteDefinition, declared: Read
   }
   if ('public' in access) {
     if ((access as { public: unknown }).public !== true) throw new ValidationError(`${name}: public yalnızca true olabilir.`)
+    return
+  }
+  if ('publicLink' in access) {
+    const type = (access as { publicLink: unknown }).publicLink
+    if (typeof type !== 'string' || !type.startsWith(`${owner}.`)) throw new ValidationError(`${name}: dışarıya açık bağlantı yalnızca modülün kendi kayıt türüne verilir: ${String(type)}`)
+    if (!definition.path.split('/').includes(':token')) throw new ValidationError(`${name}: dışarıya açık bağlantının yolunda ":token" olmalı.`)
+    if (definition.uploads || definition.record || definition.list) throw new ValidationError(`${name}: dışarıya açık bağlantı dosya almaz, kayıt ya da liste sayfası olamaz.`)
     return
   }
   if ('permission' in access) {

@@ -433,6 +433,24 @@ const CORE_SCHEMA_STEPS: ReadonlyArray<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX IF NOT EXISTS core_messages_message_uq ON core_messages (message_id);
       CREATE INDEX IF NOT EXISTS core_messages_resource_idx ON core_messages (company_id, resource_type, resource_id, created_at);`,
   },
+  {
+    // İletinin ekleri: core_files kimliklerinin JSON listesi
+    id: '0023_core_message_attachments',
+    sql: `ALTER TABLE core_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]';`,
+  },
+  {
+    // Dışarıya açık bağlantılar (ADR-0042): anahtar şirketi ve kaydı belirler
+    id: '0024_core_public_links',
+    sql: `
+      CREATE TABLE IF NOT EXISTS core_public_links (
+        token TEXT PRIMARY KEY NOT NULL,
+        company_id TEXT NOT NULL,
+        resource_type TEXT NOT NULL,
+        resource_id TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS core_public_links_resource_uq ON core_public_links (company_id, resource_type, resource_id);`,
+  },
 ]
 
 export const CORE_TABLES = [
@@ -448,6 +466,7 @@ export const CORE_TABLES = [
   'core_files',
   'core_activity',
   'core_messages',
+  'core_public_links',
   'core_followers',
   'core_custom_fields',
   'core_custom_values',

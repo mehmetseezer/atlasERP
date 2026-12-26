@@ -13,7 +13,7 @@ import {
   type InvoicePolicyDto,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
-import { trQty } from './documents.controller.ts'
+import { trQty } from '../../../application/format.ts'
 
 const POLICY: Record<string, string> = { ordered: 'Sipariş miktarı', delivered: 'Sevk edilen miktar' }
 

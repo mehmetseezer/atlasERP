@@ -68,7 +68,7 @@ const returnable = (l: OrderLineRow) => qty(l.qty_delivered).subtract(qty(l.qty_
 export async function loadReturn(deps: SalesDeps, ctx: Ctx, id: string, lock = false): Promise<ReturnRow> {
   const row = lock ? await deps.t.returns.lockForUpdate({ id }) : await deps.t.returns.findOne({ id })
   if (!row) throw notFound()
-  return assertVisible(ctx, row, 'iade')
+  return assertVisible(ctx, deps.t, row, 'iade')
 }
 
 function toReturn(
@@ -243,7 +243,7 @@ export function returnQueryHandlers(deps: SalesDeps) {
         }),
         customerNames(deps),
         deps.t.orders.find({}),
-        documentScope(ctx),
+        documentScope(ctx, deps.t),
       ])
       const orderNo = new Map(orders.map((o) => [o.id, o.number]))
       return rows.filter(scope).map((r) => toReturn(r, orderNo.get(r.order_id) ?? '', names))
@@ -258,7 +258,7 @@ export function returnQueryHandlers(deps: SalesDeps) {
         {
           views: { mine: async () => [{ id: { in: await ctx.activity.openedByMe(RETURN_RESOURCE) } }], open: [{ status: 'draft' }] },
           where: input.status ? { status: input.status } : {},
-          anyOf: [await documentRule(ctx)],
+          anyOf: [await documentRule(ctx, deps.t)],
           orderBy: [
             ['return_date', 'desc'],
             ['number', 'desc'],
@@ -292,7 +292,7 @@ export function returnQueryHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const order = await deps.t.orders.findOne({ id: input.orderId })
       if (!order) throw new NotFoundError('Sipariş bulunamadı.')
-      await assertVisible(ctx, order, 'sipariş')
+      await assertVisible(ctx, deps.t, order, 'sipariş')
       const [lines, codes] = await Promise.all([
         deps.t.orderLines.find({ document_id: order.id }, { orderBy: [['sequence', 'asc']] }),
         variantCodes(deps),
@@ -331,7 +331,7 @@ export function returnCommandHandlers(deps: SalesDeps) {
     async handle(input, ctx) {
       const order = await deps.t.orders.lockForUpdate({ id: input.orderId })
       if (!order) throw new NotFoundError('Sipariş bulunamadı.')
-      await assertVisible(ctx, order, 'sipariş')
+      await assertVisible(ctx, deps.t, order, 'sipariş')
       if (order.status !== 'confirmed' && order.status !== 'done')
         throw new ValidationError('Yalnızca onaylı ya da tamamlanmış siparişten iade açılabilir.', [])
       await assertReason(deps, input.reasonId)
