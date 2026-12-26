@@ -6,47 +6,38 @@
   <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ settings.version }}" />
-    @component('ui::components/parameters', {
-      errors: failure ? failure.fields : {},
-      sections: [
-        { id: 's1', title: 'Tahsilat, ödeme, kasa ve faturalama', fields: ['autoReconcile', 'allowNegativeCash', 'invoiceDueDays'] },
-        { id: 's2', title: 'Çek ve senet', fields: ['instrumentsInRisk', 'blockOnBounce', 'instrumentNoticeDays', 'instrumentOwnerUserId'] },
-        { id: 's3', title: 'Banka ekstresi', fields: ['bankMatchDays', 'bankMatchTolerance'] }
-      ]
-    })
-      @slot('s1')
-        <div class="ax-form-grid">
-          @component('ui::components/field_group', { title: 'Kapatma' })
-            @!component('ui::components/checkbox', { name: 'autoReconcile', value: 'true', checked: settings.autoReconcile, label: 'Otomatik kapatma', description: 'Dağıtımı girilmeyen tahsilat ve ödeme, kesinleşince açık faturaları en eski vadeden başlayarak kapatır.' })
-          @end
-          @component('ui::components/field_group', { title: 'Kasa' })
-            @!component('ui::components/checkbox', { name: 'allowNegativeCash', value: 'true', checked: settings.allowNegativeCash, label: 'Kasa eksi bakiyeye düşebilsin', description: 'Kapalıyken kasada olmayan para çıkışı engellenir.' })
-          @end
-          @component('ui::components/field_group', { title: 'Faturalama' })
-            @!component('ui::components/input', { name: 'invoiceDueDays', label: 'Sevkten sonra fatura süresi (gün)', value: String(settings.invoiceDueDays), error: failure ? failure.fields.invoiceDueDays : undefined, hint: 'Bu süreyi aşan faturasız sevkler çalışma alanında uyarı olur. 0 yazılırsa uyarı kapanır.', attributes: { inputmode: 'numeric' } })
-          @end
-        </div>
-      @end
-      @slot('s2')
-        <div class="ax-form-grid">
-          @component('ui::components/field_group', { title: 'Risk' })
-            @!component('ui::components/checkbox', { name: 'instrumentsInRisk', value: 'true', checked: settings.instrumentsInRisk, label: 'Çek ve senetler cari riskine eklensin', description: 'Tahsil edilmemiş evrak müşterinin risk kullanımında görünür; ciro edilen evrak vadesine kadar sayılır.' })
-            @!component('ui::components/checkbox', { name: 'blockOnBounce', value: 'true', checked: settings.blockOnBounce, label: 'Karşılıksız çıkınca cariyi bloke et', description: 'Karşılıksız bordrosu kesinleşince müşterinin risk durumu bloke olur. Kesinleştiren kişinin carinin risk durumunu değiştirme izni olmalı.' })
-          @end
-          @component('ui::components/field_group', { title: 'Bildirim' })
-            @!component('ui::components/input', { name: 'instrumentNoticeDays', label: 'Vadeden önce uyarı (gün)', value: String(settings.instrumentNoticeDays), error: failure ? failure.fields.instrumentNoticeDays : undefined, hint: '0 yazılırsa vade uyarısı gönderilmez.', attributes: { inputmode: 'numeric' } })
-            @!component('ui::components/select', { name: 'instrumentOwnerUserId', label: 'Çek ve senet sorumlusu', value: settings.instrumentOwnerUserId || '', options: users, searchable: true, placeholder: 'Evrakı kaydeden kişi', error: failure ? failure.fields.instrumentOwnerUserId : undefined, hint: 'Vade ve karşılıksız bildirimleri bu kişiye gider.' })
-          @end
-        </div>
-      @end
-      @slot('s3')
-        <div class="ax-form-grid">
-          @component('ui::components/field_group', { title: 'Eşleştirme toleransı' })
-            @!component('ui::components/input', { name: 'bankMatchDays', label: 'Gün farkı', value: String(settings.bankMatchDays), error: failure ? failure.fields.bankMatchDays : undefined, hint: 'Ekstre satırı ile defter kaydı ya da fatura vadesi arasındaki en çok gün.', attributes: { inputmode: 'numeric' } })
-            @!component('ui::components/input', { name: 'bankMatchTolerance', label: 'Tutar farkı', value: settings.bankMatchTolerance.replace('.', ','), error: failure ? failure.fields.bankMatchTolerance : undefined, hint: 'Yalnızca fatura önerisinde kullanılır; kayıt her zaman ekstredeki tutarla açılır.', attributes: { inputmode: 'decimal' } })
-          @end
-        </div>
-      @end
+    @component('ui::components/accordion', { title: 'Tahsilat, ödeme, kasa ve faturalama', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kapatma' })
+          @!component('ui::components/checkbox', { name: 'autoReconcile', value: 'true', checked: settings.autoReconcile, label: 'Otomatik kapatma', description: 'Dağıtımı girilmeyen tahsilat ve ödeme, kesinleşince açık faturaları en eski vadeden başlayarak kapatır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Kasa' })
+          @!component('ui::components/checkbox', { name: 'allowNegativeCash', value: 'true', checked: settings.allowNegativeCash, label: 'Kasa eksi bakiyeye düşebilsin', description: 'Kapalıyken kasada olmayan para çıkışı engellenir.' })
+        @end
+        @component('ui::components/field_group', { title: 'Faturalama' })
+          @!component('ui::components/input', { name: 'invoiceDueDays', label: 'Sevkten sonra fatura süresi (gün)', value: String(settings.invoiceDueDays), error: failure ? failure.fields.invoiceDueDays : undefined, hint: 'Bu süreyi aşan faturasız sevkler çalışma alanında uyarı olur. 0 yazılırsa uyarı kapanır.', attributes: { inputmode: 'numeric' } })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Çek ve senet', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Risk' })
+          @!component('ui::components/checkbox', { name: 'instrumentsInRisk', value: 'true', checked: settings.instrumentsInRisk, label: 'Çek ve senetler cari riskine eklensin', description: 'Tahsil edilmemiş evrak müşterinin risk kullanımında görünür; ciro edilen evrak vadesine kadar sayılır.' })
+          @!component('ui::components/checkbox', { name: 'blockOnBounce', value: 'true', checked: settings.blockOnBounce, label: 'Karşılıksız çıkınca cariyi bloke et', description: 'Karşılıksız bordrosu kesinleşince müşterinin risk durumu bloke olur. Kesinleştiren kişinin carinin risk durumunu değiştirme izni olmalı.' })
+        @end
+        @component('ui::components/field_group', { title: 'Bildirim' })
+          @!component('ui::components/input', { name: 'instrumentNoticeDays', label: 'Vadeden önce uyarı (gün)', value: String(settings.instrumentNoticeDays), error: failure ? failure.fields.instrumentNoticeDays : undefined, hint: '0 yazılırsa vade uyarısı gönderilmez.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/select', { name: 'instrumentOwnerUserId', label: 'Çek ve senet sorumlusu', value: settings.instrumentOwnerUserId || '', options: users, searchable: true, placeholder: 'Evrakı kaydeden kişi', error: failure ? failure.fields.instrumentOwnerUserId : undefined, hint: 'Vade ve karşılıksız bildirimleri bu kişiye gider.' })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Banka ekstresi', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Eşleştirme toleransı' })
+          @!component('ui::components/input', { name: 'bankMatchDays', label: 'Gün farkı', value: String(settings.bankMatchDays), error: failure ? failure.fields.bankMatchDays : undefined, hint: 'Ekstre satırı ile defter kaydı ya da fatura vadesi arasındaki en çok gün.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/input', { name: 'bankMatchTolerance', label: 'Tutar farkı', value: settings.bankMatchTolerance.replace('.', ','), error: failure ? failure.fields.bankMatchTolerance : undefined, hint: 'Yalnızca fatura önerisinde kullanılır; kayıt her zaman ekstredeki tutarla açılır.', attributes: { inputmode: 'decimal' } })
+        @end
+      </div>
     @end
   </form>
 @end

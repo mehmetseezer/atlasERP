@@ -10,36 +10,28 @@
   <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ settings.version }}" />
-    @component('ui::components/parameters', {
-      errors: failure ? failure.fields : {},
-      sections: [
-        { id: 's1', title: 'Teklif ve sipariş', fields: ['quotationValidityDays', 'discountLevels', 'defaultInvoicePolicy', 'showMargin'] },
-        { id: 's2', title: 'Kredi, sevk ve fatura', fields: ['creditCheck', 'deliveryTolerance', 'deliverWithoutStock'] }
-      ]
-    })
-      @slot('s1')
-        <div class="ax-form-grid">
-          @component('ui::components/field_group', { title: 'Teklif' })
-            @!component('ui::components/input', { name: 'quotationValidityDays', label: 'Teklif geçerlilik süresi (gün)', value: String(values.quotationValidityDays), required: true, error: err('quotationValidityDays'), attributes: { inputmode: 'numeric' } })
-            @!component('ui::components/select', { name: 'discountLevels', label: 'Satır iskontosu', value: String(values.discountLevels), options: levelOptions, error: err('discountLevels') })
-          @end
-          @component('ui::components/field_group', { title: 'Sipariş' })
-            @!component('ui::components/select', { name: 'defaultInvoicePolicy', label: 'Faturalanacak miktar', value: values.defaultInvoicePolicy, options: policyOptions, error: err('defaultInvoicePolicy') })
-            @!component('ui::components/checkbox', { name: 'showMargin', value: 'true', checked: !!values.showMargin, label: 'Kâr marjını göster', description: 'Teklif, sipariş ve satış özetinde; yalnızca ürün maliyetini görme izni olanlara.' })
-          @end
-        </div>
-      @end
-      @slot('s2')
-        <div class="ax-form-grid">
-          @component('ui::components/field_group', { title: 'Kredi kontrolü' })
-            @!component('ui::components/select', { name: 'creditCheck', label: 'Kredi limiti aşılınca', value: values.creditCheck, options: creditOptions, error: err('creditCheck'), hint: 'Sipariş onayında açık siparişler (ve finans kuruluysa açık bakiye) ile bu sipariş toplamı, müşterinin kredi limitiyle karşılaştırılır.' })
-          @end
-          @component('ui::components/field_group', { title: 'Sevk' })
-            @!component('ui::components/input', { name: 'deliveryTolerance', label: 'Teslim toleransı (%)', value: String(values.deliveryTolerance), error: err('deliveryTolerance'), hint: 'Sipariş miktarının en çok bu oranda fazlası sevk edilebilir.', attributes: { inputmode: 'decimal' } })
-            @!component('ui::components/checkbox', { name: 'deliverWithoutStock', value: 'true', checked: !!values.deliverWithoutStock, label: 'Stok modülü kurulu değilken onaylanan sipariş sevk edilmiş sayılsın', description: 'Finans modülü de kurulu değilse sipariş onayla birlikte tamamlanır.' })
-          @end
-        </div>
-      @end
+    @component('ui::components/accordion', { title: 'Teklif ve sipariş', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Teklif' })
+          @!component('ui::components/input', { name: 'quotationValidityDays', label: 'Teklif geçerlilik süresi (gün)', value: String(values.quotationValidityDays), required: true, error: err('quotationValidityDays'), attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/select', { name: 'discountLevels', label: 'Satır iskontosu', value: String(values.discountLevels), options: levelOptions, error: err('discountLevels') })
+        @end
+        @component('ui::components/field_group', { title: 'Sipariş' })
+          @!component('ui::components/select', { name: 'defaultInvoicePolicy', label: 'Faturalanacak miktar', value: values.defaultInvoicePolicy, options: policyOptions, error: err('defaultInvoicePolicy') })
+          @!component('ui::components/checkbox', { name: 'showMargin', value: 'true', checked: !!values.showMargin, label: 'Kâr marjını göster', description: 'Teklif, sipariş ve satış özetinde; yalnızca ürün maliyetini görme izni olanlara.' })
+        @end
+      </div>
+    @end
+    @component('ui::components/accordion', { title: 'Kredi, sevk ve fatura', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Kredi kontrolü' })
+          @!component('ui::components/select', { name: 'creditCheck', label: 'Kredi limiti aşılınca', value: values.creditCheck, options: creditOptions, error: err('creditCheck'), hint: 'Sipariş onayında açık siparişler (ve finans kuruluysa açık bakiye) ile bu sipariş toplamı, müşterinin kredi limitiyle karşılaştırılır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Sevk' })
+          @!component('ui::components/input', { name: 'deliveryTolerance', label: 'Teslim toleransı (%)', value: String(values.deliveryTolerance), error: err('deliveryTolerance'), hint: 'Sipariş miktarının en çok bu oranda fazlası sevk edilebilir.', attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/checkbox', { name: 'deliverWithoutStock', value: 'true', checked: !!values.deliverWithoutStock, label: 'Stok modülü kurulu değilken onaylanan sipariş sevk edilmiş sayılsın', description: 'Finans modülü de kurulu değilse sipariş onayla birlikte tamamlanır.' })
+        @end
+      </div>
     @end
   </form>
 @end

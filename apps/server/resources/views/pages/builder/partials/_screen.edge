@@ -9,7 +9,7 @@
   @if(entity)
     <div class="ax-builder__card" style="margin-bottom: 12px; background: var(--ax-surface)">
       <div class="ax-builder__row">
-        <b style="font-size: 20px" x-text="titleKey() ? sampleOf(fields.find((f) => f.key === titleKey())) : head.label || 'Kayıt'"></b>
+        <b style="font-size: 18px" x-text="titleKey() ? sampleOf(fields.find((f) => f.key === titleKey())) : head.label || 'Kayıt'"></b>
         <span class="ax-badge ax-badge--info" x-show="hasMachine && states.length" x-text="states[0]?.label"></span>
         <span style="flex: 1"></span>
         <template x-for="t in hasMachine ? transitions : []" :key="t.key">
@@ -78,7 +78,7 @@
 @if(entity)
   <div x-show="previewTab === 'list'" x-cloak data-testid="preview-list">
     <div class="ax-builder__card" style="background: var(--ax-surface)">
-      <b style="font-size: 20px" x-text="head.pluralLabel || head.label || 'Liste'"></b>
+      <b style="font-size: 18px" x-text="head.pluralLabel || head.label || 'Liste'"></b>
       <div class="ax-grid__scroll">
         <table class="ax-grid__table">
           <thead><tr>

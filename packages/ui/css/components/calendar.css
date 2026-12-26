@@ -73,7 +73,7 @@
   overflow: hidden;
   padding: 2px 6px;
   border-left: 3px solid var(--ax-primary);
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--ax-selected);
   color: var(--ax-fg);
   font: var(--ax-caption1);

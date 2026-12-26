@@ -44,7 +44,7 @@
       <label x-show="asksReceiptNo()">Yazar kasa fiş no
         <input class="ax-input" maxlength="30" x-model="pay.ecrReceiptNo" />
       </label>
-      <label class="ax-check ax-pos__check"><input type="checkbox" x-model="pay.invoice" x-bind:disabled="needsInvoice()" /> <span x-text="needsInvoice() ? 'Bu tutarda fatura zorunlu' : 'Müşteri fatura istiyor'"></span></label>
+      <label class="ax-pos__check"><input type="checkbox" x-model="pay.invoice" x-bind:disabled="needsInvoice()" /> <span x-text="needsInvoice() ? 'Bu tutarda fatura zorunlu' : 'Müşteri fatura istiyor'"></span></label>
       <div class="ax-pos__fields" x-show="pay.invoice">
         <label>VKN ya da TCKN <input class="ax-input" inputmode="numeric" maxlength="11" x-model="buyer.taxId" x-bind:aria-invalid="!!fields['buyer.taxId']" /></label>
         <label>Ad soyad ya da ünvan <input class="ax-input" maxlength="200" x-model="buyer.name" x-bind:aria-invalid="!!fields['buyer.name']" /></label>

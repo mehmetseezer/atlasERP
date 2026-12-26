@@ -1,140 +1,129 @@
-/** İnsan kaynakları · Çalışma alanı: bekleyen izin ve masraf talepleri, süresi dolan belgeler ve bağlantılar. */
-import {
-  localDate,
-  respond,
-  workspaceList,
-  type HttpRequestContext,
-  type HttpResponse,
-  type WorkspaceList,
-  type WorkspaceTile,
-} from '@atlas/sdk'
-import { ExpenseMachine, LeaveRequestMachine, ListEmployeeDocuments, ListEmployees, ListExpenses, ListLeaveRequests } from '../../../contracts/index.ts'
+/** İnsan kaynakları · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
+import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { ListAssetIssues, ListDepartments, ListDocumentRequirements, ListDocumentTypes, ListEmployeeDocuments, ListEmployees, ListEmployments, ListExpenseCategories, ListExpenses, ListHolidays, ListLeaveEntitlements, ListLeaveRequests, ListLeaveTypes, ListPositions, ListShiftAssignments, ListShifts, ListTerminationCodes } from '../../../contracts/index.ts'
 // atlas:imports
 
-
-const DAY = 86_400_000
-const DOCUMENT_DAYS = 30
-const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('.') : '')
-const money = (value: string) => Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const LINKS = [
-  ['hr.self-service.use', 'me.show', 'Bilgilerim'],
-  ['hr.employee.read', 'employees.index', 'Personeller'],
-  ['hr.employment.read', 'employments.index', 'İstihdam dönemleri'],
-  ['hr.leave-request.read', 'leave-requests.index', 'İzin talepleri'],
-  ['hr.leave-entitlement.read', 'leave-entitlements.index', 'İzin hak edişleri'],
-  ['hr.expense.read', 'expenses.index', 'Masraf talepleri'],
-  ['hr.employee-document.read', 'employee-documents.index', 'Personel belgeleri'],
-  ['hr.employee-document.read', 'document-gaps.index', 'Belge takibi'],
-  ['hr.asset-issue.read', 'asset-issues.index', 'Zimmetler'],
-  ['hr.shift-assignment.read', 'shift-plan.index', 'Vardiya planı'],
-  ['hr.shift-assignment.read', 'shift-assignments.index', 'Vardiya atamaları'],
-  ['hr.overview-page.read', 'pages.overview', 'İK panosu'],
-] as const
-const SETUP = [
-  ['hr.department.read', 'organization.index', 'Organizasyon şeması'],
-  ['hr.department.read', 'departments.index', 'Departmanlar'],
-  ['hr.position.read', 'positions.index', 'Pozisyonlar'],
-  ['hr.leave-type.read', 'leave-types.index', 'İzin türleri'],
-  ['hr.holiday.read', 'holidays.index', 'Resmî tatiller'],
-  ['hr.shift.read', 'shifts.index', 'Vardiyalar'],
-  ['hr.expense-category.read', 'expense-categories.index', 'Masraf türleri'],
-  ['hr.document-type.read', 'document-types.index', 'Belge türleri'],
-  ['hr.document-requirement.read', 'document-requirements.index', 'Belge zorunlulukları'],
-  ['hr.termination-code.read', 'termination-codes.index', 'Çıkış nedenleri (SGK)'],
-] as const
+interface Tile {
+  title: string
+  value: string
+  icon: string
+  href: string
+}
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
-  const tiles: WorkspaceTile[] = []
-  const lists: WorkspaceList[] = []
-  const linksOf = async (items: typeof LINKS | typeof SETUP): Promise<Array<{ label: string; href: string }>> => {
-    const allowed = await Promise.all(items.map(([permission]) => ctx.can(permission)))
-    return items.flatMap(([, route, label], i) => (allowed[i] ? [{ label, href: ctx.url(route) }] : []))
+  const tiles: Tile[] = []
+  const links: Array<{ label: string; href: string }> = []
+  if (await ctx.can('hr.department.read')) {
+    const href = ctx.url('departments.index')
+    const count = (await ctx.queries.ask(ListDepartments, {})).length
+    tiles.push({ title: 'Departmanlar', value: String(count), icon: 'ti ti-hierarchy', href })
+    links.push({ label: 'Departmanlar', href })
   }
-  const [links, setup] = await Promise.all([linksOf(LINKS), linksOf(SETUP)])
-  const today = localDate(new Date())
-  const employees = (await ctx.can('hr.employee.read')) ? await ctx.queries.ask(ListEmployees, {}) : []
-  const names = new Map(employees.map((e) => [e.id, e.name]))
+  if (await ctx.can('hr.position.read')) {
+    const href = ctx.url('positions.index')
+    const count = (await ctx.queries.ask(ListPositions, {})).length
+    tiles.push({ title: 'Pozisyonlar', value: String(count), icon: 'ti ti-id-badge-2', href })
+    links.push({ label: 'Pozisyonlar', href })
+  }
   if (await ctx.can('hr.employee.read')) {
-    const active = employees.filter((e) => !e.leftOn || e.leftOn >= today).length
-    tiles.push({ title: 'Çalışan personel', value: String(active), icon: 'ti ti-users', href: ctx.url('employees.index') })
+    const href = ctx.url('employees.index')
+    const count = (await ctx.queries.ask(ListEmployees, {})).length
+    tiles.push({ title: 'Personeller', value: String(count), icon: 'ti ti-users', href })
+    links.push({ label: 'Personeller', href })
+  }
+  if (await ctx.can('hr.termination-code.read')) {
+    const href = ctx.url('termination-codes.index')
+    const count = (await ctx.queries.ask(ListTerminationCodes, {})).length
+    tiles.push({ title: 'Çıkış nedenleri (SGK)', value: String(count), icon: 'ti ti-logout', href })
+    links.push({ label: 'Çıkış nedenleri (SGK)', href })
+  }
+  if (await ctx.can('hr.employment.read')) {
+    const href = ctx.url('employments.index')
+    const count = (await ctx.queries.ask(ListEmployments, {})).length
+    tiles.push({ title: 'İstihdam dönemleri', value: String(count), icon: 'ti ti-file-text', href })
+    links.push({ label: 'İstihdam dönemleri', href })
+  }
+  if (await ctx.can('hr.leave-type.read')) {
+    const href = ctx.url('leave-types.index')
+    const count = (await ctx.queries.ask(ListLeaveTypes, {})).length
+    tiles.push({ title: 'İzin türleri', value: String(count), icon: 'ti ti-category', href })
+    links.push({ label: 'İzin türleri', href })
+  }
+  if (await ctx.can('hr.leave-entitlement.read')) {
+    const href = ctx.url('leave-entitlements.index')
+    const count = (await ctx.queries.ask(ListLeaveEntitlements, {})).length
+    tiles.push({ title: 'İzin hak edişleri', value: String(count), icon: 'ti ti-calendar-stats', href })
+    links.push({ label: 'İzin hak edişleri', href })
   }
   if (await ctx.can('hr.leave-request.read')) {
     const href = ctx.url('leave-requests.index')
-    const requests = await ctx.queries.ask(ListLeaveRequests, {})
-    const waiting = requests.filter((r) => r.status === 'submitted' || r.status === 'pending_approval').sort((a, b) => a.startDate.localeCompare(b.startDate))
-    const away = requests.filter((r) => r.status === 'approved' && r.startDate <= today && r.endDate >= today)
-    const row = (r: (typeof requests)[number]) => ({
-      href: ctx.url('leave-requests.show', { id: r.id }),
-      cells: [r.number, names.get(r.employeeId) ?? '', dmy(r.startDate), dmy(r.endDate), (r.days ?? '').replace('.', ','), LeaveRequestMachine.states.find((x) => x.id === r.status)?.label ?? r.status],
-    })
-    const heads = ['Talep', 'Personel', 'Başlangıç', 'Bitiş', '#Gün', 'Durum']
-    tiles.push(
-      { title: 'Bekleyen izin talepleri', value: String(waiting.length), icon: 'ti ti-calendar-event', href: '#leave', highlight: waiting.length > 0 },
-      { title: 'Bugün izinli', value: String(away.length), icon: 'ti ti-calendar-user', href: '#away' }
-    )
-    lists.push(
-      workspaceList('leave', 'Bekleyen izin talepleri', heads, waiting, row, { more: href, empty: 'Onay bekleyen izin talebi yok.' }),
-      workspaceList('away', 'Bugün izinli', heads, away, row, { more: ctx.url('leave-requests.calendar'), empty: 'Bugün izinli personel yok.' })
-    )
+    const count = (await ctx.queries.ask(ListLeaveRequests, {})).length
+    tiles.push({ title: 'İzin talepleri', value: String(count), icon: 'ti ti-calendar-event', href })
+    links.push({ label: 'İzin talepleri', href })
   }
-  if (await ctx.can('hr.expense.read')) {
-    const waiting = (await ctx.queries.ask(ListExpenses, {})).filter((e) => e.status === 'submitted' || e.status === 'pending_approval')
-    tiles.push({ title: 'Bekleyen masraf talepleri', value: String(waiting.length), icon: 'ti ti-receipt-2', href: '#expenses', highlight: waiting.length > 0 })
-    lists.push(
-      workspaceList(
-        'expenses',
-        'Bekleyen masraf talepleri',
-        ['Talep', 'Personel', 'Konu', 'Durum', '#Tutar'],
-        waiting,
-        (e) => ({
-          href: ctx.url('expenses.show', { id: e.id }),
-          cells: [e.number, names.get(e.employeeId) ?? '', e.subject, ExpenseMachine.states.find((x) => x.id === e.status)?.label ?? e.status, money(e.amountTotal)],
-        }),
-        { more: ctx.url('expenses.index'), empty: 'Onay bekleyen masraf talebi yok.' }
-      )
-    )
+  if (await ctx.can('hr.holiday.read')) {
+    const href = ctx.url('holidays.index')
+    const count = (await ctx.queries.ask(ListHolidays, {})).length
+    tiles.push({ title: 'Resmî tatiller', value: String(count), icon: 'ti ti-calendar', href })
+    links.push({ label: 'Resmî tatiller', href })
+  }
+  if (await ctx.can('hr.overview-page.read')) links.push({ label: 'İK panosu', href: ctx.url('pages.overview') })
+  if (await ctx.can('hr.asset-issue.read')) {
+    const href = ctx.url('asset-issues.index')
+    const count = (await ctx.queries.ask(ListAssetIssues, {})).length
+    tiles.push({ title: 'Zimmetler', value: String(count), icon: 'ti ti-device-laptop', href })
+    links.push({ label: 'Zimmetler', href })
+  }
+  if (await ctx.can('hr.document-type.read')) {
+    const href = ctx.url('document-types.index')
+    const count = (await ctx.queries.ask(ListDocumentTypes, {})).length
+    tiles.push({ title: 'Belge türleri', value: String(count), icon: 'ti ti-file-certificate', href })
+    links.push({ label: 'Belge türleri', href })
+  }
+  if (await ctx.can('hr.document-requirement.read')) {
+    const href = ctx.url('document-requirements.index')
+    const count = (await ctx.queries.ask(ListDocumentRequirements, {})).length
+    tiles.push({ title: 'Belge zorunlulukları', value: String(count), icon: 'ti ti-file-alert', href })
+    links.push({ label: 'Belge zorunlulukları', href })
   }
   if (await ctx.can('hr.employee-document.read')) {
-    const limit = localDate(new Date(Date.now() + DOCUMENT_DAYS * DAY))
-    const due = (await ctx.queries.ask(ListEmployeeDocuments, {}))
-      .filter((d) => d.validUntil && d.validUntil <= limit)
-      .sort((a, b) => a.validUntil!.localeCompare(b.validUntil!))
-    const expired = due.some((d) => d.validUntil! < today)
-    tiles.push({ title: 'Süresi dolan belgeler', value: String(due.length), icon: 'ti ti-file-alert', href: '#documents', alert: expired })
-    lists.push(
-      workspaceList(
-        'documents',
-        'Süresi dolan belgeler',
-        ['Belge', 'Personel', 'Belge no', 'Geçerlilik'],
-        due,
-        (d) => ({
-          href: ctx.url('employee-documents.show', { id: d.id }),
-          cells: [d.number, names.get(d.employeeId) ?? '', d.documentNo, d.validUntil! < today ? { text: `${dmy(d.validUntil)} doldu`, badge: 'danger' } : dmy(d.validUntil)],
-        }),
-        { more: ctx.url('document-gaps.index'), empty: `${DOCUMENT_DAYS} gün içinde süresi dolacak belge yok.` }
-      )
-    )
+    const href = ctx.url('employee-documents.index')
+    const count = (await ctx.queries.ask(ListEmployeeDocuments, {})).length
+    tiles.push({ title: 'Personel belgeleri', value: String(count), icon: 'ti ti-files', href })
+    links.push({ label: 'Personel belgeleri', href })
   }
+  if (await ctx.can('hr.shift.read')) {
+    const href = ctx.url('shifts.index')
+    const count = (await ctx.queries.ask(ListShifts, {})).length
+    tiles.push({ title: 'Vardiyalar', value: String(count), icon: 'ti ti-clock-hour-8', href })
+    links.push({ label: 'Vardiyalar', href })
+  }
+  if (await ctx.can('hr.shift-assignment.read')) {
+    const href = ctx.url('shift-assignments.index')
+    const count = (await ctx.queries.ask(ListShiftAssignments, {})).length
+    tiles.push({ title: 'Vardiya atamaları', value: String(count), icon: 'ti ti-calendar-user', href })
+    links.push({ label: 'Vardiya atamaları', href })
+  }
+  if (await ctx.can('hr.expense-category.read')) {
+    const href = ctx.url('expense-categories.index')
+    const count = (await ctx.queries.ask(ListExpenseCategories, {})).length
+    tiles.push({ title: 'Masraf türleri', value: String(count), icon: 'ti ti-category-2', href })
+    links.push({ label: 'Masraf türleri', href })
+  }
+  if (await ctx.can('hr.expense.read')) {
+    const href = ctx.url('expenses.index')
+    const count = (await ctx.queries.ask(ListExpenses, {})).length
+    tiles.push({ title: 'Masraf talepleri', value: String(count), icon: 'ti ti-receipt-2', href })
+    links.push({ label: 'Masraf talepleri', href })
+  }
+  if (await ctx.can('hr.self-service.use')) links.unshift({ label: 'Bilgilerim', href: ctx.url('me.show') })
+  if (await ctx.can('hr.employee-document.read')) links.push({ label: 'Belge takibi', href: ctx.url('document-gaps.index') })
+  if (await ctx.can('hr.shift-assignment.read')) links.push({ label: 'Vardiya planı', href: ctx.url('shift-plan.index') })
+  if (await ctx.can('hr.department.read')) links.push({ label: 'Organizasyon şeması', href: ctx.url('organization.index') })
   // atlas:tiles
   return respond.view('hr::workspace', {
-    workspace: {
-      title: 'İnsan kaynakları',
-      groups: [
-        {
-          caption: 'Kayıt',
-          items: [
-            ...((await ctx.can('hr.employee.create')) ? [{ text: 'Yeni personel', icon: 'ti ti-plus', variant: 'primary', href: ctx.url('employees.new') }] : []),
-            ...((await ctx.can('hr.leave-request.create')) ? [{ text: 'Yeni izin talebi', icon: 'ti ti-calendar-event', href: ctx.url('leave-requests.new') }] : []),
-          ],
-        },
-      ],
-      tiles,
-      lists,
-      charts: (await ctx.can('hr.employee.report')) ? ctx.url('employees.report-headcount') : [],
-      links: [
-        { title: 'Kayıtlar', links },
-        { title: 'Kurulum', links: setup },
-      ].filter((g) => g.links.length),
-    },
+    charts: (await ctx.can('hr.employee.report')) ? ctx.url('employees.report-headcount') : '',
+    tiles,
+    sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })
 }

@@ -5,13 +5,15 @@
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
   @!component('ui::components/page_header', { title: 'ABC analizi', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'ABC analizi' }], meta: [{ text: range }, { text: 'Tüketim ' + report.totalValue + ' ' + report.currencyCode }] })
-  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
     @if(warehouseId)
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
-    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: report.from })
-    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: report.to })
-    @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @component('ui::components/field_group', { title: 'Dönem' })
+      @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: report.from })
+      @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: report.to })
+      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
+    @end
   </form>
   @if(rows.length)
     <div class="ax-charts">

@@ -86,7 +86,7 @@
   fill: var(--ax-brand-90);
 }
 .ax-header__brand b {
-  font: 600 14px/20px var(--ax-font);
+  font: 700 15px/1 var(--ax-font);
   letter-spacing: 0.005em;
 }
 .ax-header__brand small {
@@ -129,7 +129,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--ax-r-sm);
-  font: var(--ax-caption1-strong);
+  font: 600 11px/1 var(--ax-font);
+  letter-spacing: 0.04em;
   background: var(--ax-warning-bg);
   color: var(--ax-warning);
 }
@@ -168,7 +169,7 @@
   box-shadow: 0 0 0 2px var(--ax-hdr-fg);
 }
 .ax-header__btn .ti {
-  font-size: 20px;
+  font-size: 18px;
 }
 .ax-header__count {
   position: absolute;
@@ -191,7 +192,7 @@
   cursor: pointer;
   background: var(--ax-brand-150);
   color: var(--ax-brand-60);
-  font: 600 12px/32px var(--ax-font);
+  font: 700 12px/32px var(--ax-font);
   margin-left: 4px;
 }
 .dark .ax-header__me {
@@ -913,7 +914,7 @@ html.sidebar-collapsed .ax-side [data-collapse-show] {
   cursor: pointer;
 }
 .ax-dock__item .ti {
-  font-size: 24px;
+  font-size: 22px;
 }
 .ax-dock__item.is-active {
   color: var(--ax-brand-fg);

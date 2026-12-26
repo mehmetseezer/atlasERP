@@ -54,7 +54,7 @@
     </form>
     </div>
   @end
-  <h2 style="margin: 16px 0 8px; font-size: 16px">{{ closed ? 'Oluşan fişler' : 'Oluşacak fişler' }}</h2>
+  <h2 style="margin: 16px 0 8px; font-size: 15px">{{ closed ? 'Oluşan fişler' : 'Oluşacak fişler' }}</h2>
   @if(!entries.length)
     @!component('ui::components/empty_state', { icon: 'ti ti-notes', title: 'Fiş yok', description: 'Yılda kapatılacak bakiye bulunmuyor.' })
   @end

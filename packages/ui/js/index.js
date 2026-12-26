@@ -31,7 +31,6 @@ import { registerModuleNav } from './components/module_nav.js'
 import { registerKanbanBoard } from './components/kanban_board.js'
 import { registerGanttTimeline } from './components/gantt_timeline.js'
 import { registerListFactbox } from './components/list_factbox.js'
-import { registerWorkspace } from './components/workspace.js'
 import { registerModuleBuilder } from './components/module_builder.js'
 import { registerPageBuilder } from './components/page_builder.js'
 import { registerQueryDesigner } from './components/query_designer.js'
@@ -88,7 +87,6 @@ registerModuleNav(Alpine)
 registerKanbanBoard(Alpine)
 registerGanttTimeline(Alpine)
 registerListFactbox(Alpine)
-registerWorkspace(Alpine)
 registerModuleBuilder(Alpine)
 registerPageBuilder(Alpine)
 registerQueryDesigner(Alpine)

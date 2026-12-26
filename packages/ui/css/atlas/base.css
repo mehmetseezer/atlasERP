@@ -37,7 +37,9 @@
   }
   :focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--ax-focus-outer);
+    box-shadow:
+      0 0 0 1px var(--ax-focus-inner) inset,
+      0 0 0 2px var(--ax-focus-outer);
   }
   * {
     scrollbar-width: thin;
@@ -112,12 +114,12 @@ html.no-motion *::after {
 .atlas-kbd {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 4px;
+  height: 18px;
+  padding: 0 5px;
   border: 1px solid var(--ax-border-strong);
   border-radius: var(--ax-r-sm);
   background: var(--ax-surface-2);
-  font: 400 12px/1 var(--ax-mono);
+  font: 500 11px/1 var(--ax-mono);
   color: var(--ax-fg-2);
 }
 

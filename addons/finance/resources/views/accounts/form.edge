@@ -48,7 +48,7 @@
   @if(doc)
     @component('ui::components/accordion', { title: 'Hareketler', open: true })
       @if(movements)
-        <form method="GET" action="{{ links.self }}" class="ax-filterbar">
+        <form method="GET" action="{{ links.self }}" style="display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px">
           @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: from })
           @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: to })
           @!component('ui::components/button', { text: 'Uygula', icon: 'ti ti-filter', variant: 'secondary', type: 'submit' })

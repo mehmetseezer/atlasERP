@@ -59,7 +59,7 @@
   overflow-x: auto;
   border: 1px solid var(--ax-border);
   border-radius: var(--ax-r-md);
-  font: 12px/16px var(--font-mono);
+  font: 12px/18px var(--font-mono);
 }
 .ax-builder__diff > code {
   display: block;
@@ -153,7 +153,7 @@
 .ax-builder__switch button,
 .ax-builder__nav button {
   padding: 4px 12px;
-  border-radius: 4px;
+  border-radius: 3px;
   color: var(--ax-fg-2);
 }
 .ax-builder__nav {
@@ -267,7 +267,7 @@
   color: var(--ax-primary);
 }
 .ax-builder__tile > strong {
-  font-size: 16px;
+  font-size: 15px;
 }
 .ax-builder__chips {
   display: flex;
@@ -339,11 +339,11 @@ td.ax-builder__wrap {
 }
 .ax-builder__node text {
   fill: var(--ax-fg);
-  font-size: 14px;
+  font-size: 13px;
 }
 .ax-builder__node .ax-builder__node-note {
   fill: var(--ax-fg-2);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .ax-builder__guide {

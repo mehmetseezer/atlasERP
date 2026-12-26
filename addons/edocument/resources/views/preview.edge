@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: links.back,
-    title: 'Belge önizlemesi',
+    tabs: [{ label: 'Önizleme', active: true }],
     groups: [{ caption: 'Çıktı', items: [
       ...(links.pdf ? [{ text: 'PDF indir', icon: 'ti ti-download', variant: 'primary', href: links.pdf }] : []),
       { text: 'Yazdır', icon: 'ti ti-printer', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } },
