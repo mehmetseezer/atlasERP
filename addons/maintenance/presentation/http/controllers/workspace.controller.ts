@@ -64,6 +64,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('maintenance.equipment.report')) links.push({ label: 'Ekipman performansı', href: ctx.url('equipment-list.performance') })
   // atlas:tiles
   return respond.view('maintenance::workspace', {
+    charts: (await ctx.can('maintenance.work-order.report')) ? ctx.url('work-orders.report-summary') : '',
     tiles,
     mine,
     stopped,

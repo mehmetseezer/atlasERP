@@ -587,22 +587,104 @@
         "title": {
           "type": "string"
         },
+        "subtitle": {
+          "type": "string"
+        },
         "type": {
           "type": "enum",
-          "values": ["bar", "column", "line", "donut"],
+          "values": ["column", "bar", "stacked", "stacked-bar", "percent", "line", "area", "stacked-area", "step", "cumulative", "waterfall", "donut", "pie", "rose", "treemap", "sunburst", "sankey", "funnel", "pareto", "radar", "heatmap", "calendar", "bullet", "gauge", "histogram", "scatter", "boxplot"],
           "default": "bar"
         },
         "items": {
           "type": "array",
           "default": []
         },
+        "labels": {
+          "type": "array"
+        },
+        "series": {
+          "type": "array"
+        },
+        "measures": {
+          "type": "array"
+        },
+        "points": {
+          "type": "array"
+        },
+        "boxes": {
+          "type": "array"
+        },
+        "axes": {
+          "type": "object"
+        },
+        "table": {
+          "type": "object",
+          "description": "Sonraki tablodan: { label, values, measure, count, pick }"
+        },
         "limit": {
           "type": "number",
           "default": 12
         },
+        "unit": {
+          "type": "string"
+        },
+        "digits": {
+          "type": "number"
+        },
+        "target": {
+          "type": "number"
+        },
+        "targetLabel": {
+          "type": "string"
+        },
+        "max": {
+          "type": "number"
+        },
+        "average": {
+          "type": "boolean",
+          "default": false
+        },
+        "trend": {
+          "type": "boolean",
+          "default": false
+        },
+        "additive": {
+          "type": "boolean",
+          "default": true
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "large"]
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false
+        },
         "empty": {
           "type": "string"
+        },
+        "class": {
+          "type": "string"
         }
+      }
+    },
+    "report-charts": {
+      "partial": "ui::components/report_charts",
+      "file": "views/components/report_charts.edge",
+      "label": "Report charts",
+      "icon": "ti ti-chart-bar",
+      "category": "data",
+      "slots": [],
+      "props": {
+        "title": { "type": "string", "default": "Göstergeler" },
+        "src": { "type": "string" },
+        "charts": { "type": "array", "default": [] }
       }
     },
     "stat-card": {
@@ -2253,6 +2335,17 @@
       "slots": [],
       "props": {},
       "js": ["modules/confirm_dialog.js"]
+    },
+    "shell.shortcuts-dialog": {
+      "partial": "ui::partials/shortcuts_dialog",
+      "file": "views/partials/shortcuts_dialog.edge",
+      "label": "Keyboard shortcuts",
+      "icon": "ti ti-keyboard",
+      "category": "shell",
+      "builder": false,
+      "slots": [],
+      "props": {},
+      "js": ["modules/shortcuts.js"]
     },
     "shell.loading-feedback": {
       "partial": "ui::partials/loading_feedback",

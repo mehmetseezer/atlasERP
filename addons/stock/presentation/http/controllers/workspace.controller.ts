@@ -48,6 +48,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   // atlas:tiles
   return respond.view('stock::workspace', {
+    charts: (await ctx.can('stock.valuation.read')) ? [{ title: 'Stok değeri, ürün bazında', type: 'treemap', table: { src: ctx.url('reports.inventory'), label: 'Ürün', values: ['Değer'] } }, { title: 'Stok değeri, depo bazında', type: 'donut', table: { src: ctx.url('reports.inventory'), label: 'Depo', values: ['Değer'] } }, { title: 'Ürün bazında tüketim', type: 'pareto', table: { src: ctx.url('reports.abc'), nth: 1, label: 'Ürün', values: ['Tüketim değeri'] } }] : [],
     tiles,
     sideLinks: links.length ? [{ title: 'Kurulum', links }] : [],
   })

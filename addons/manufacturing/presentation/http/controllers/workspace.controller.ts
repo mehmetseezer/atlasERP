@@ -70,6 +70,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   })
   const { today, late, missing, load } = overview
   return respond.view('manufacturing::workspace', {
+    charts: (await ctx.can('manufacturing.work-order.report')) ? ctx.url('work-orders.report-summary') : '',
     tiles: [
       { title: 'Bugünkü iş emirleri', value: String(today.length), icon: 'ti ti-clipboard-check', href },
       { title: 'Geciken iş emirleri', value: String(late.length), icon: 'ti ti-clock', href, ...(late.length ? { color: 'danger' } : {}) },

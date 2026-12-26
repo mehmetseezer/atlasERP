@@ -133,21 +133,10 @@
   background: none;
   box-shadow: none;
 }
-.ax-dash__card .ax-chart--column .ax-chart__items {
-  grid-auto-columns: minmax(max-content, 1fr);
-}
 @container (max-width: 220px) {
   .ax-kpi__value {
     font-size: 20px;
     line-height: 28px;
-  }
-}
-@container (max-width: 440px) {
-  .ax-dash__card .ax-chart--column .ax-chart__value {
-    font-size: 10px;
-  }
-  .ax-dash__card .ax-chart--column .ax-chart__items {
-    gap: 4px;
   }
 }
 .ax-dash__head {

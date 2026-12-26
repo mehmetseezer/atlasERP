@@ -135,9 +135,9 @@ describe('module builder · rapor ve CSV', () => {
     expect(text).toContain('Belirtilmemiş')
     expect(text).toContain('1.007,00')
     expect(text).toContain('1.307,30')
-    expect(text.indexOf('ax-chart--bar')).toBeGreaterThan(0)
-    expect(text.indexOf('ax-chart--bar')).toBeLessThan(text.indexOf('ax-grid__table'))
-    expect(await page('?group=month')).toMatch(/ax-chart--column[\s\S]*01\.2026[\s\S]*02\.2026/)
+    expect(text.indexOf('data-type="bar"')).toBeGreaterThan(0)
+    expect(text.indexOf('data-type="bar"')).toBeLessThan(text.indexOf('ax-grid__table'))
+    expect(await page('?group=month')).toMatch(/data-type="area"[\s\S]*01\.2026[\s\S]*02\.2026/)
   })
 
   it('dönem ve süzgeç uygulanır; bilinmeyen gruplama yok sayılır', async () => {

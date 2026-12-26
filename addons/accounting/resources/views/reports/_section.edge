@@ -1,4 +1,6 @@
 {{-- Defter bölümü: devir, hareketler, yürüyen bakiye, toplam (değişken: s) --}}
+@!component('ui::components/chart', { title: 'Borç ve alacak hareketi', type: 'column', table: { label: 'Tarih', values: ['Borç', 'Alacak'] } })
+<div style="height: 12px"></div>
 @component('ui::components/data_table', { columnFilters: false })
   @slot('header')
     <th scope="col">Tarih</th>

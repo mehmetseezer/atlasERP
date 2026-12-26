@@ -16,6 +16,10 @@
     @end
   </form>
   @if(rows.length)
+    <div class="ax-charts">
+      @!component('ui::components/chart', { title: 'Sınıfa göre tüketim değeri', type: 'donut', table: { label: 'Sınıf', values: ['Tüketim değeri'] } })
+    </div>
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Sınıf</th>
@@ -32,6 +36,8 @@
         </tr>
       @end
     @end
+    @!component('ui::components/chart', { title: 'Ürün bazında tüketim', type: 'pareto', limit: 20, table: { label: 'Ürün', values: ['Tüketim değeri'] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Sınıf</th>

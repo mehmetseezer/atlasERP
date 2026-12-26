@@ -20,6 +20,8 @@
         @end
       </form>
       @if(rows.length)
+        @!component('ui::components/chart', { title: title, type: 'bar', table: {} })
+        <div style="height: 12px"></div>
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')
             @each(h in heads)

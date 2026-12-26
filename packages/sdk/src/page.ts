@@ -6,8 +6,9 @@
  * Veri yalnızca sorgu yolundan gelir (`readPage`): kullanıcının göremediği kaynak `null` olur ve blokları gösterilmez.
  */
 import { AuthorizationError } from '@atlas/kernel'
+import { fillPeriods, periodKey, periodLabel, type ChartPeriod } from './charts.ts'
 import { localDate, monthGrid, shiftMonth } from './dates.ts'
-import { sumDecimals, summarize, type ReportValue } from './report.ts'
+import { sumDecimals, type ReportValue } from './report.ts'
 
 // --- Tanım --------------------------------------------------------------------------------------
 
@@ -81,14 +82,55 @@ export interface TableBlock extends Bound {
   readonly sort?: string
   readonly limit?: number
 }
+/** Grafik türü; `needs` builder denetiminde ve panelinde kullanılır. */
+export const CHART_LOOKS = {
+  'bar': { label: 'Yatay çubuk' },
+  'column': { label: 'Dikey çubuk' },
+  'stacked': { label: 'Yığılmış çubuk', needs: ['split'] },
+  'stacked-bar': { label: 'Yığılmış yatay çubuk', needs: ['split'] },
+  'percent': { label: 'Yüzde dağılımı', needs: ['split'] },
+  'line': { label: 'Çizgi', needs: ['date'] },
+  'area': { label: 'Alan', needs: ['date', 'single'] },
+  'stacked-area': { label: 'Yığılmış alan', needs: ['date', 'split'] },
+  'step': { label: 'Basamak', needs: ['date'] },
+  'cumulative': { label: 'Birikimli çizgi', needs: ['date'] },
+  'calendar': { label: 'Takvim haritası', needs: ['date', 'single'] },
+  'heatmap': { label: 'Isı haritası', needs: ['split'] },
+  'donut': { label: 'Halka', needs: ['single'] },
+  'pie': { label: 'Pasta', needs: ['single'] },
+  'rose': { label: 'Gül', needs: ['single'] },
+  'treemap': { label: 'Ağaç haritası', needs: ['single'] },
+  'sunburst': { label: 'Güneş', needs: ['split'] },
+  'sankey': { label: 'Akış', needs: ['split'] },
+  'funnel': { label: 'Huni', needs: ['single'] },
+  'pareto': { label: 'Pareto', needs: ['single'] },
+  'waterfall': { label: 'Şelale', needs: ['single'] },
+  'radar': { label: 'Radar' },
+  'histogram': { label: 'Histogram', needs: ['measure', 'single'] },
+  'boxplot': { label: 'Kutu grafiği', needs: ['measure', 'single'] },
+  'scatter': { label: 'Dağılım', needs: ['measure', 'against', 'single'] },
+  'gauge': { label: 'Gösterge', needs: ['target', 'single'] },
+} as const satisfies Record<string, { readonly label: string; readonly needs?: ReadonlyArray<'split' | 'single' | 'date' | 'measure' | 'against' | 'target'> }>
+export type ChartLook = keyof typeof CHART_LOOKS
 export interface ChartBlock extends Bound {
   readonly type: 'chart'
   /** Tarih alanı `period` ile (varsayılan ay) gruplanır */
   readonly group: string
-  /** Verilmezse tarihte dikey, öbürlerinde yatay çubuk */
-  readonly look?: 'bar' | 'column' | 'line' | 'donut'
-  readonly period?: 'day' | 'year'
+  /** Verilmezse tarihte dikey, öbürlerinde yatay çubuk; kırılım varsa yığılmış */
+  readonly look?: ChartLook
+  readonly period?: 'day' | 'week' | 'quarter' | 'year'
+  /** İkinci alan: her değeri ayrı bir seridir */
+  readonly split?: string
   readonly measure?: string
+  /** measure ile ne yapılır; verilmezse toplanır */
+  readonly calc?: 'avg' | 'min' | 'max'
+  /** Dağılım grafiğinde dikey eksen */
+  readonly against?: string
+  /** Hedef çizgisi; göstergede üst sınır */
+  readonly target?: number
+  readonly average?: boolean
+  readonly trend?: boolean
+  readonly size?: 'small' | 'large'
   readonly limit?: number
 }
 /** Koşula uyanların bütün kayıtlara oranı; measure verilirse tutarların oranı */
@@ -214,6 +256,28 @@ const number = (v: string, digits: number): string =>
 
 const filterName = (b: FilterBlock) => `f_${b.source.replaceAll('.', '-')}_${b.field.replaceAll('.', '-')}`
 
+/** Dağılım grafiğinde çizilen en çok kayıt */
+const MAX_POINTS = 2000
+/** Sıralı değerlerin yüzdelik noktası (doğrusal ara değer) */
+function quantile(sorted: readonly number[], q: number): number {
+  const at = (sorted.length - 1) * q
+  const low = Math.floor(at)
+  return sorted[low]! + ((sorted[low + 1] ?? sorted[low]!) - sorted[low]!) * (at - low)
+}
+/** Değerleri yuvarlak genişlikte en çok on iki aralığa böler. */
+function binsOf(values: readonly number[], digits: number) {
+  if (!values.length) return []
+  const [low, high] = values.reduce(([a, z], v) => [Math.min(a, v), Math.max(z, v)], [Infinity, -Infinity])
+  const rough = (high - low) / Math.min(10, Math.max(4, Math.ceil(Math.sqrt(values.length)))) || 1
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const width = Math.max([1, 2, 5, 10].map((x) => x * power).find((x) => x >= rough)!, digits ? 0 : 1)
+  const first = Math.floor(low / width)
+  const counts = Array.from({ length: Math.floor(high / width) - first + 1 }, () => 0)
+  for (const v of values) counts[Math.floor(v / width) - first]!++
+  const edge = (i: number) => ((first + i) * width).toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+  return counts.map((value, i) => ({ label: `${edge(i)} – ${edge(i + 1)}`, value }))
+}
+
 const walk = (blocks: readonly PageBlock[]): PageBlock[] => blocks.flatMap((b) => (b.type === 'section' ? [b, ...walk(b.blocks)] : [b]))
 
 export function buildPage(page: PageDefinition, data: PageData, query: Readonly<Record<string, unknown>> = {}, now = new Date()): PageView {
@@ -293,28 +357,89 @@ export function buildPage(page: PageDefinition, data: PageData, query: Readonly<
     }
   }
 
+  const amount = (row: PageRow, name: string): number | undefined => {
+    const value = raw(valueAt(row, name))
+    const n = Number(value)
+    return value === '' || !Number.isFinite(n) ? undefined : n
+  }
   const chartOf = (b: ChartBlock, title: string) => {
     const g = field(b.source, b.group)
     const m = b.measure ? field(b.source, b.measure) : undefined
-    const month = g.kind === 'date'
-    const type = b.look ?? (month ? 'column' : 'bar')
-    const length = b.period === 'day' ? 10 : b.period === 'year' ? 4 : 7
-    const key = (row: PageRow) => {
-      const value = raw(valueAt(row, g.name))
-      return month && value ? day(value).slice(0, length) : value
+    const s = b.split ? field(b.source, b.split) : undefined
+    const dated = g.kind === 'date'
+    const period: ChartPeriod = b.look === 'calendar' ? 'day' : (b.period ?? 'month')
+    const type = b.look ?? (s ? (dated ? 'stacked' : 'stacked-bar') : dated ? 'column' : 'bar')
+    const rows = rowsOf(b)
+    const extra = {
+      ...(b.target === undefined ? {} : { target: b.target }),
+      ...(b.average ? { average: true } : {}),
+      ...(b.trend ? { trend: true } : {}),
+      ...(b.size ? { size: b.size } : {}),
+      ...(b.calc ? { additive: false } : {}),
+      digits: b.calc === 'avg' ? Math.max(2, m?.digits ?? 0) : (m?.digits ?? 0),
+      name: m?.label ?? page.sources[b.source]?.label ?? '',
+    }
+    const base = { title, type, limit: b.limit ?? 12, ...extra }
+    const keyOf = (f: PageField, row: PageRow) => {
+      const value = raw(valueAt(row, f.name))
+      return f.kind === 'date' && value ? periodKey(day(value), f === g ? period : 'month') : value
+    }
+    const labelOf = (f: PageField, key: string) => (f.kind === 'date' && key ? periodLabel(key, f === g ? period : 'month') : show(f, key) || 'Belirtilmemiş')
+    /** Çizilecek sayı; ortalama ve uç değerler yalnızca gösterilir. */
+    const valueOf = (list: readonly PageRow[]): number => {
+      if (!m) return list.length
+      const known = list.map((r) => valueAt(r, m.name) as ReportValue).filter((v) => raw(v) !== '')
+      if (!b.calc) return Number(sumDecimals(known))
+      if (!known.length) return 0
+      if (b.calc === 'avg') return Number(sumDecimals(known)) / known.length
+      return Math[b.calc](...known.map(Number))
     }
     try {
-      const { groups } = summarize(rowsOf(b), { group: key, totals: m ? { m: (r) => valueAt(r, m.name) as ReportValue } : {} })
-      const items = groups
-        // Tarihi olmayan kayıt zaman ekseninde gösterilemez.
-        .filter((x) => !month || x.key)
-        .map((x) => {
-          const total = m ? x.totals.m! : String(x.count)
-          const label = month ? x.key.split('-').reverse().join('.') : show(g, x.key) || 'Belirtilmemiş'
-          return { key: x.key, label, value: Number(total), text: number(total, m?.digits ?? 0) }
+      if (type === 'gauge') return { ...base, items: [{ label: title, value: valueOf(rows) }] }
+      if (type === 'scatter') {
+        const [x, y] = [m!, field(b.source, b.against ?? '')]
+        const points = rows.flatMap((row) => {
+          const [px, py] = [amount(row, x.name), amount(row, y.name)]
+          const label = labelsOf(b.source).get(raw(row.id)) || 'Kayıt'
+          return px === undefined || py === undefined ? [] : [{ x: px, y: py, label, group: labelOf(g, keyOf(g, row)), href: linkOf(b.source, row) }]
         })
-        .sort((x, y) => (month ? x.key.localeCompare(y.key) : y.value - x.value || x.label.localeCompare(y.label, 'tr')))
-      return { title, type, items, limit: b.limit ?? 12 }
+        return { ...base, points: points.slice(0, MAX_POINTS), axes: { x: x.label, y: y.label } }
+      }
+      if (type === 'histogram') return { ...base, digits: 0, name: page.sources[b.source]?.label ?? '', items: binsOf(rows.flatMap((row) => amount(row, m!.name) ?? []), m!.digits ?? 0) }
+      const groups = Map.groupBy(rows, (row) => keyOf(g, row))
+      // Tarihi olmayan kayıt zaman ekseninde gösterilemez; ortalamada kayıtsız dönem sıfır sayılmaz.
+      const known = [...groups.keys()].filter((key) => !dated || key)
+      const periods = dated ? (b.calc ? known.sort() : fillPeriods(known, period)) : known
+      // Takvim bütün günleri gösterir.
+      const keys = dated && b.limit && type !== 'calendar' ? periods.slice(-b.limit) : periods
+      if (type === 'boxplot') {
+        const boxes = keys.flatMap((key) => {
+          const values = (groups.get(key) ?? []).flatMap((row) => amount(row, m!.name) ?? []).sort((x, y) => x - y)
+          return values.length ? [{ label: labelOf(g, key), values: [0, 0.25, 0.5, 0.75, 1].map((q) => quantile(values, q)), count: values.length }] : []
+        })
+        return { ...base, boxes: dated ? boxes : boxes.sort((x, y) => y.count - x.count).slice(0, b.limit ?? 12) }
+      }
+      if (s) {
+        const splits = [...new Set(rows.map((row) => keyOf(s, row)))]
+        const parts = new Map(keys.map((key) => [key, Map.groupBy(groups.get(key) ?? [], (row) => keyOf(s, row))]))
+        // Seçim alanının sırası korunur; renk süzgeçle değişmez.
+        const order = s.kind === 'enum' ? Object.keys(s.options ?? {}) : []
+        const place = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length)
+        splits.sort((x, y) => place(x) - place(y) || labelOf(s, x).localeCompare(labelOf(s, y), 'tr'))
+        return {
+          ...base,
+          labels: keys.map((key) => labelOf(g, key)),
+          series: splits.map((x) => ({ name: labelOf(s, x), values: keys.map((key) => valueOf(parts.get(key)!.get(x) ?? [])) })),
+        }
+      }
+      const items = keys.map((key) => {
+        const value = valueOf(groups.get(key) ?? [])
+        return { key, label: labelOf(g, key), value, ...(b.calc ? {} : { text: number(String(value), m?.digits ?? 0) }) }
+      })
+      const steps = type === 'funnel' && g.kind === 'enum' ? Object.keys(g.options ?? {}) : []
+      if (steps.length) items.sort((x, y) => steps.indexOf(x.key) - steps.indexOf(y.key))
+      else if (!dated) items.sort((x, y) => y.value - x.value || x.label.localeCompare(y.label, 'tr'))
+      return { ...base, items }
     } catch (error) {
       if (error instanceof RangeError) return { title, type, items: [], empty: 'Bu alan toplanamıyor.' }
       throw error

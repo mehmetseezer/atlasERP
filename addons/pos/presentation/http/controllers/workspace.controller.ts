@@ -36,6 +36,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     : []
   // atlas:tiles
   return respond.view('pos::workspace', {
+    charts: (await ctx.can('pos.report.read')) ? [['Saatlik satış', 'hours', 'column'], ['Ödeme yöntemi dağılımı', 'payments', 'donut'], ['En çok satan ürünler', 'products', 'pareto'], ['Kasiyer performansı', 'cashiers', 'bar']].map(([title, kind, type]) => ({ title, type, table: { src: `${ctx.url('reports.index')}?kind=${kind}` } })) : [],
     tiles,
     openShifts: (data?.openShifts ?? []).map((s) => ({ ...s, href: shiftUrl(s.id), openedAt: moment(s.openedAt) })),
     waiting: (data?.waiting ?? []).map((s) => ({ ...s, href: shiftUrl(s.id) })),

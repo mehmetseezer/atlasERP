@@ -181,7 +181,7 @@ describe('module builder · sayfa tasarımı', () => {
     const rich = { version: 1, id: 'rich', title: 'Zengin', blocks }
     const drawn = await canvas(rich)
     expect(drawn.status, drawn.text).toBe(200)
-    for (const part of ['Pano sekmesi', 'ax-pboard__card', 'ax-month', 'ax-records--timeline', '%33', 'ax-chart__slice--2', 'polyline', '1.050,25', '&lt;b&gt;Not', '&lt;i&gt;künye', '<dt>Telefon</dt>', 'href="/contacts/partners"', '%40', 'src="/favicon.svg"']) expect(drawn.text).toContain(part)
+    for (const part of ['Pano sekmesi', 'ax-pboard__card', 'ax-month', 'ax-records--timeline', '%33', 'data-type="donut"', 'data-type="line"', '1.050,25', '&lt;b&gt;Not', '&lt;i&gt;künye', '<dt>Telefon</dt>', 'href="/contacts/partners"', '%40', 'src="/favicon.svg"']) expect(drawn.text).toContain(part)
     const bad = async (block: object) => (await canvas({ ...rich, blocks: [block] })).text
     expect(await bad({ type: 'static', block: 'shortcuts', props: { items: 'Kötü | javascript:alert(1)' } })).toContain('biçiminde olmalı')
     expect(await bad({ type: 'static', block: 'image', props: { src: 'https://ornek.com/a.png' } })).toContain('bu sunucudan')

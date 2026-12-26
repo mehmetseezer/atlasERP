@@ -1,5 +1,5 @@
 /** İzin talepleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { LeaveRequestDto } from './leave-request.ts'
 
 /** İzin: hr.leave-request.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface LeaveRequestReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface LeaveRequestReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface LeaveRequestReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

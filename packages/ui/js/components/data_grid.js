@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the legacy resources/js/app.js.
  */
+import { columnKind, compareCells } from '../lib/cell_value.js'
 import { cssRect, cssViewport } from '../lib/zoom.js'
 
 export function registerDataGrid(Alpine) {
@@ -30,24 +31,6 @@ export function registerDataGrid(Alpine) {
         this.$nextTick(() => {
           this.setupGrid()
         })
-      },
-
-      parseNumeric(text) {
-        const cleaned = String(text || '')
-          .replace(/[₺$€£%\s]/g, '')
-          .replace(/\b(adet|kg|gr|lt|m|cm|saat|gün|ay|yıl)\b/gi, '')
-          .trim()
-        if (!cleaned) return null
-        // Handle Turkish format 1.250,50 or standard 1250.50
-        const normalized =
-          cleaned.includes(',') && cleaned.includes('.')
-            ? cleaned.replace(/\./g, '').replace(',', '.')
-            : cleaned.includes(',')
-              ? cleaned.replace(',', '.')
-              : cleaned
-        if (!/^-?\d+(\.\d+)?$/.test(normalized)) return null
-        const num = Number.parseFloat(normalized)
-        return Number.isFinite(num) ? num : null
       },
 
       getCellText(row, idx) {
@@ -81,38 +64,31 @@ export function registerDataGrid(Alpine) {
           const disabled =
             th.hasAttribute('data-no-filter') || !label || hasCheckbox || skipPattern.test(label)
 
-          // Collect value counts & detect numeric column
+          // Collect value counts & detect the column type (number, date, text)
           const countMap = new Map()
-          let numericHits = 0
           let nonEmptyHits = 0
 
           for (const row of rawRows) {
             const val = this.getCellText(row, idx)
             if (!val) continue
             nonEmptyHits++
-            if (this.parseNumeric(val) !== null) numericHits++
             // Split multi-badge cells only if short tokens, otherwise keep full cell value
             countMap.set(val, (countMap.get(val) || 0) + 1)
           }
 
-          const isNumeric = nonEmptyHits > 0 && numericHits / nonEmptyHits >= 0.65
+          const kind = columnKind([...countMap.keys()])
           const uniqueValues = Array.from(countMap.entries())
             .map(([value, count]) => ({ value, count }))
-            .sort((a, b) => {
-              if (isNumeric) {
-                return (this.parseNumeric(a.value) ?? 0) - (this.parseNumeric(b.value) ?? 0)
-              }
-              return a.value.localeCompare(b.value, 'tr')
-            })
+            .sort((a, b) => compareCells(a.value, b.value, kind))
           const isCategorical =
-            !isNumeric &&
+            kind === 'text' &&
             uniqueValues.length > 0 &&
             uniqueValues.length <= 8 &&
             uniqueValues.length < nonEmptyHits
 
           if (!disabled && rawRows.length > 0 && !th.dataset.fluentEnhanced) {
             th.dataset.fluentEnhanced = 'true'
-            const alignClass = th.classList.contains('text-right')
+            const alignClass = th.matches('.text-right, .ax-num')
               ? 'justify-end'
               : th.classList.contains('text-center')
                 ? 'justify-center'
@@ -133,8 +109,13 @@ export function registerDataGrid(Alpine) {
             th.appendChild(btn)
           }
 
-          return { idx, label, disabled, isNumeric, isCategorical, uniqueValues, th }
+          return { idx, label, disabled, kind, isCategorical, uniqueValues, th }
         })
+      },
+
+      sortLabel(dir) {
+        const labels = { number: ['Küçükten büyüğe', 'Büyükten küçüğe'], date: ['Eskiden yeniye', 'Yeniden eskiye'], text: ['A → Z', 'Z → A'] }
+        return labels[this.activeColumn?.kind ?? 'text'][dir === 'asc' ? 0 : 1]
       },
 
       get activeColumn() {
@@ -289,6 +270,8 @@ export function registerDataGrid(Alpine) {
           const filtered = this.isColFiltered(col.idx)
           const sorted = this.sortCol === col.idx && this.sortDir
           btn.classList.toggle('is-filtered', Boolean(filtered || sorted))
+          if (sorted) col.th.setAttribute('aria-sort', sorted === 'asc' ? 'ascending' : 'descending')
+          else col.th.removeAttribute('aria-sort')
 
           let iconsHtml = ''
           if (sorted === 'asc') {
@@ -352,14 +335,9 @@ export function registerDataGrid(Alpine) {
         if (this.sortCol !== null && this.sortDir) {
           const col = this.columns[this.sortCol]
           const dir = this.sortDir === 'asc' ? 1 : -1
-          ordered.sort((a, b) => {
-            const va = this.getCellText(a, this.sortCol)
-            const vb = this.getCellText(b, this.sortCol)
-            if (col && col.isNumeric) {
-              return ((this.parseNumeric(va) ?? 0) - (this.parseNumeric(vb) ?? 0)) * dir
-            }
-            return va.localeCompare(vb, 'tr') * dir
-          })
+          ordered.sort((a, b) =>
+            compareCells(this.getCellText(a, this.sortCol), this.getCellText(b, this.sortCol), col?.kind ?? 'text', dir)
+          )
         }
         for (const row of ordered) {
           tbody.appendChild(row)

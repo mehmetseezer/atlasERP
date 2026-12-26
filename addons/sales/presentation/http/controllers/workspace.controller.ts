@@ -61,6 +61,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const links: Array<{ label: string; href: string }> = []
   // atlas:tiles
   return respond.view('sales::workspace', {
+    charts: canReport ? [{ title: 'Bu ay satış, müşteri bazında', type: 'pareto', table: { src: ctx.url('reports.summary'), label: 'Müşteri', measure: 'Genel toplam (TRY)' } }, { title: 'Bu yıl satış, ay bazında', type: 'area', table: { src: `${ctx.url('reports.summary')}?groupBy=month&from=${new Date().getFullYear()}-01-01`, label: 'Ay', measure: 'Genel toplam (TRY)' } }, { title: 'Bu ay satış, ürün bazında', type: 'treemap', table: { src: `${ctx.url('reports.summary')}?groupBy=product`, label: 'Ürün', measure: 'Genel toplam (TRY)' } }, { title: 'Açık siparişler, müşteri bazında', type: 'donut', table: { src: ctx.url('reports.aging'), label: 'Müşteri', values: ['Genel toplam (TRY)'] } }] : [],
     data: {
       ...data,
       heldOrders: data.heldOrders.map((o) => ({ ...o, total: trMoney(o.totalLocal) })),

@@ -19,6 +19,8 @@
     @!component('ui::components/input', { name: 'threshold', label: 'En az tutar (TRY)', value: threshold, attributes: { inputmode: 'decimal' } })
   </form>
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'KDV hariç tutar, cari bazında', type: 'pareto', table: { label: 'Cari', values: ['KDV hariç tutar'] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
         <th scope="col">Cari</th>

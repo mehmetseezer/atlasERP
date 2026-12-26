@@ -10,6 +10,8 @@
     @!component('ui::components/empty_state', { icon: 'ti ti-calendar-due', title: 'Açık çek ya da senet yok', description: 'Portföydeki, bankadaki ve verilen evrak burada vadesine göre toplanır.' })
   @else
     @component('ui::components/accordion', { title: 'Vade dağılımı', open: true })
+      @!component('ui::components/chart', { title: 'Vadeye göre tahsil edilecek ve ödenecek', type: 'column', table: { label: 'Vade', values: ['Tahsil edilecek', 'Ödenecek'] } })
+      <div style="height: 12px"></div>
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')
           <th scope="col">Vade</th>

@@ -857,21 +857,61 @@ form:has(> .ax-section:last-child) + .ax-section {
   text-decoration: none;
   overflow: hidden;
 }
+a.ax-kpi,
+.ax-kpi--link {
+  transition: box-shadow var(--ax-dur-fast) var(--ax-ease);
+}
 a.ax-kpi:hover,
 .ax-kpi--link:hover {
-  box-shadow: var(--ax-shadow8);
+  box-shadow: var(--ax-shadow8), inset 0 0 0 1px var(--ax-brand-stroke-subtle);
 }
 .ax-kpi__title {
-  padding-right: 28px;
+  padding-right: 36px;
   font: var(--ax-body1);
   color: var(--ax-fg-2);
 }
+/* Simge zemini kutucuğun durum rengini taşır; durum yoksa marka rengindedir. */
+.ax-kpi {
+  --_tone: var(--ax-brand-fg);
+  --_tone-bg: var(--ax-brand-bg-subtle);
+}
+.ax-kpi--success {
+  --_tone: var(--ax-success);
+  --_tone-bg: var(--ax-success-bg);
+}
+.ax-kpi--danger {
+  --_tone: var(--ax-danger);
+  --_tone-bg: var(--ax-danger-bg);
+}
+.ax-kpi--warning,
+.ax-kpi--alert {
+  --_tone: var(--ax-warning);
+  --_tone-bg: var(--ax-warning-bg);
+}
+.ax-kpi--zero {
+  --_tone: var(--ax-fg-3);
+  --_tone-bg: var(--ax-subtle);
+}
+.ax-kpi--highlight {
+  --_tone: currentColor;
+  --_tone-bg: rgba(255, 255, 255, 0.16);
+}
+.ax-kpi__title::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ax-r-lg);
+  background: var(--_tone-bg);
+}
 .ax-kpi__icon {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 16px;
+  right: 16px;
   font-size: 18px;
-  color: var(--ax-fg-3);
+  color: var(--_tone);
 }
 .ax-kpi__value {
   margin-top: auto;
@@ -909,6 +949,16 @@ a.ax-kpi:hover,
 .ax-kpi--highlight .ax-kpi__foot {
   color: inherit;
   opacity: 0.85;
+}
+/* Uzun tutar kesilmez, küçülür. */
+.ax-kpi--long .ax-kpi__value {
+  font-size: 20px;
+}
+.ax-kpi--zero .ax-kpi__value {
+  color: var(--ax-fg-3);
+}
+.ax-kpi--zero::before {
+  content: none !important;
 }
 .ax-kpi--alert::before {
   content: '';
@@ -2884,104 +2934,6 @@ textarea.ax-control {
   text-align: center;
   font: var(--ax-body1);
   color: var(--ax-fg-3);
-}
-
-/* Grafik: tek seri, tek renk; değerler metin renginde yazılır. */
-.ax-chart {
-  margin: 0;
-  padding: 12px 14px;
-  background: var(--ax-surface);
-  border-radius: var(--ax-r-lg);
-  box-shadow: var(--ax-card-shadow);
-}
-.ax-chart__title {
-  margin-bottom: 10px;
-  font: var(--ax-body1-strong);
-}
-.ax-chart__items {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ax-chart__label {
-  overflow: hidden;
-  color: var(--ax-fg-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ax-chart__value {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-.ax-chart__track {
-  position: relative;
-}
-.ax-chart__track i {
-  position: absolute;
-  background: var(--ax-primary);
-}
-.ax-chart__item:hover i {
-  background: var(--ax-primary-hover);
-}
-.ax-chart--bar .ax-chart__items {
-  grid-template-columns: fit-content(220px) minmax(80px, 1fr) max-content;
-  gap: 6px 10px;
-}
-.ax-chart--bar .ax-chart__item {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-}
-.ax-chart--bar .ax-chart__track {
-  height: 16px;
-}
-.ax-chart--bar .ax-chart__track i {
-  inset-block: 0;
-  left: var(--start);
-  width: var(--size);
-  border-radius: 0 4px 4px 0;
-}
-.ax-chart--bar .ax-chart__track i.is-negative {
-  border-radius: 4px 0 0 4px;
-}
-.ax-chart--column .ax-chart__items {
-  grid-auto-columns: minmax(44px, 96px);
-  grid-auto-flow: column;
-  gap: 10px;
-  overflow-x: auto;
-}
-.ax-chart--column .ax-chart__item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: center;
-}
-.ax-chart--column .ax-chart__value {
-  order: -1;
-  font: var(--ax-caption1);
-  text-align: center;
-}
-.ax-chart--column .ax-chart__label {
-  order: 1;
-  font: var(--ax-caption1);
-}
-.ax-chart--column .ax-chart__track {
-  height: 140px;
-  border-bottom: 1px solid var(--ax-border);
-}
-.ax-chart--column .ax-chart__track i {
-  bottom: var(--start);
-  left: 50%;
-  width: min(32px, 80%);
-  height: var(--size);
-  border-radius: 4px 4px 0 0;
-  transform: translateX(-50%);
-}
-.ax-chart--column .ax-chart__track i.is-negative {
-  border-radius: 0 0 4px 4px;
 }
 
 /* Module builder · ikon seçimi */

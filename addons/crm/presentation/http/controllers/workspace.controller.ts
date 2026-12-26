@@ -58,6 +58,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('crm.overview-page.read')) links.push({ label: 'CRM panosu', href: ctx.url('pages.overview') })
   // atlas:tiles
   return respond.view('crm::workspace', {
+    charts: (await ctx.can('crm.opportunity.report')) ? ctx.url('opportunities.report-pipeline') : '',
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })

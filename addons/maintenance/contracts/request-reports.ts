@@ -1,5 +1,5 @@
 /** Arıza bildirimleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { RequestDto } from './request.ts'
 
 /** İzin: maintenance.request.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface RequestReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface RequestReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface RequestReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

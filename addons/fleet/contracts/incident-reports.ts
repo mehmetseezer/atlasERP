@@ -1,5 +1,5 @@
 /** Hasar ve cezalar: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { IncidentDto } from './incident.ts'
 
 /** İzin: fleet.incident.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface IncidentReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface IncidentReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface IncidentReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

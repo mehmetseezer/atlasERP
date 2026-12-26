@@ -1,5 +1,5 @@
 /** Bakım iş emirleri: dışa aktarma ve raporlar (üreten: atlas make:entity). */
-import { defineQuery, type ReportGroup, type ReportTotals } from '@atlas/sdk'
+import { defineQuery, type ReportCuts, type ReportGroup, type ReportTotals } from '@atlas/sdk'
 import type { WorkOrderDto } from './work-order.ts'
 
 /** İzin: maintenance.work-order.export. Bütün kayıtlar. */
@@ -36,10 +36,13 @@ export interface WorkOrderReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface WorkOrderReportDto {
+/** `cells` ve `panels` grafikler içindir. */
+export interface WorkOrderReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */

@@ -15,6 +15,11 @@
     @end
   </form>
   @if(rows.length)
+    <div class="ax-charts">
+      @!component('ui::components/chart', { title: 'Bekleyen stok değeri, ürün bazında', type: 'pareto', table: { label: 'Ürün', values: ['Değer'] } })
+      @!component('ui::components/chart', { title: 'Depo bazında', type: 'donut', table: { label: 'Depo', values: ['Değer'] } })
+    </div>
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Depo</th>

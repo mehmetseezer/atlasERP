@@ -1,0 +1,24 @@
+{{-- Atlas v4 — Klavye kısayolları (js/modules/shortcuts.js, "?" ile açılır) --}}
+@let(shortcuts = [
+  { label: 'Formu kaydet', keys: ['Ctrl', 'S'] },
+  { label: 'Yeni kayıt', keys: ['Alt', 'N'] },
+  { label: 'Listede ara', keys: ['/'] },
+  { label: 'Sayfayı çalışma sekmesine sabitle', keys: ['Alt', 'T'] },
+  { label: 'Çalışma sekmesine geç', keys: ['Alt', '1…8'] },
+  { label: 'Açık menüyü ya da pencereyi kapat', keys: ['Esc'] },
+  { label: 'Bu listeyi aç', keys: ['?'] },
+])
+@component('ui::components/modal', { id: 'ax-shortcuts', mode: 'dialog', title: 'Klavye kısayolları' })
+  <dl class="ax-keys">
+    @each(s in shortcuts)
+      <div>
+        <dt>{{ s.label }}</dt>
+        <dd>
+          @each(key in s.keys)
+            <kbd>{{ key }}</kbd>
+          @end
+        </dd>
+      </div>
+    @end
+  </dl>
+@end

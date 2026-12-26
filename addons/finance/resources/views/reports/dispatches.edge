@@ -7,6 +7,8 @@
     meta: [{ text: rows.length + ' sevk' }, { text: dueDays ? overdueCount + ' tanesi ' + dueDays + ' günü geçti' : 'Süre uyarısı kapalı' }]
   })
   @if(rows.length)
+    @!component('ui::components/chart', { title: 'Bekleyen sevk, cari bazında', type: 'bar', table: { label: 'Cari', count: true } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">İrsaliye / sevk no</th>

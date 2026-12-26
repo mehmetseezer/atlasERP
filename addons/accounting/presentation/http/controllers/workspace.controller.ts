@@ -111,6 +111,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (canMapping) links.push({ label: 'Hesap belirleme kuralları', href: ctx.url('mapping.index') })
   // atlas:tiles
   return respond.view('accounting::workspace', {
+    charts: (await ctx.can('accounting.report.read')) ? [{ title: 'Hesap bakiyeleri', type: 'bar', class: 'ax-chart--wide', table: { src: ctx.url('reports.trial'), label: 'Hesap', values: ['Borç bakiyesi', 'Alacak bakiyesi'] } }] : [],
     started: years.length > 0,
     tiles,
     canSetup,

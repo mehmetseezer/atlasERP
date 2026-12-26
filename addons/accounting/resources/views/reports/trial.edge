@@ -21,6 +21,8 @@
       @!component('ui::components/alert', { variant: 'danger', message: 'Borç ve alacak toplamları eşit değil; kayıtları inceleyin.', layout: 'singleline' })
       <div style="height: 12px"></div>
     @end
+    @!component('ui::components/chart', { title: 'Hesap bakiyeleri', type: 'bar', limit: 15, table: { label: 'Hesap', values: ['Borç bakiyesi', 'Alacak bakiyesi'] } })
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', { columnFilters: false })
       @slot('header')
         <th scope="col">Kod</th>

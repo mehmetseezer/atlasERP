@@ -28,6 +28,8 @@
     @each(s in sections)
       @if(s.rows.length)
         <h2 style="margin: 16px 0 8px; font-size: 15px">{{ s.title }}</h2>
+        @!component('ui::components/chart', { title: 'Orana göre matrah ve KDV', type: 'column', table: { label: 'Oran', values: ['Matrah', 'KDV'] } })
+        <div style="height: 12px"></div>
         @component('ui::components/data_table', { columnFilters: false })
           @slot('header')
             <th scope="col">Tür</th>

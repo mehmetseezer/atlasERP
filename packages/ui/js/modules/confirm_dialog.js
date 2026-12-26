@@ -3,12 +3,22 @@
  * Replaces native browser window.confirm() with an accessible Smoke + Solid Fluent 2 modal.
  * Usage: <form data-confirm="Bu kaydı silmek istediğinize emin misiniz?" data-confirm-title="Kaydı Sil">
  */
+let openConfirm = null
+
+/** Betikten sorar: { title, message, confirmText, cancelText, isDanger, onConfirm }. */
+export function askConfirm(options) {
+  // Pencere yoksa (yalın sayfa) işlem engellenmez.
+  if (!openConfirm?.(options)) options.onConfirm()
+}
+
 export function initFluentConfirmDialog() {
   if (window.__atlasConfirmBound) return
   window.__atlasConfirmBound = true
 
   let pendingForm = null
   let pendingTrigger = null
+  let pendingAction = null
+  let returnFocus = null
 
   function getEls() {
     const backdrop = document.getElementById('atlas-confirm-modal')
@@ -18,7 +28,7 @@ export function initFluentConfirmDialog() {
       title: backdrop.querySelector('[data-confirm-title]'),
       message: backdrop.querySelector('[data-confirm-message]'),
       confirmBtn: backdrop.querySelector('[data-confirm-ok]'),
-      cancelBtn: backdrop.querySelector('[data-confirm-cancel]'),
+      cancelBtn: backdrop.querySelector('button[data-confirm-cancel]'),
     }
   }
 
@@ -29,14 +39,20 @@ export function initFluentConfirmDialog() {
     els.backdrop.setAttribute('aria-hidden', 'true')
     pendingForm = null
     pendingTrigger = null
+    pendingAction = null
+    returnFocus?.focus?.()
+    returnFocus = null
   }
 
-  function openDialog({ title, message, confirmText, isDanger, form, trigger }) {
+  function openDialog({ title, message, confirmText, cancelText, isDanger, form, trigger, onConfirm }) {
     const els = getEls()
     if (!els) return false
 
     pendingForm = form || null
     pendingTrigger = trigger || null
+    pendingAction = onConfirm || null
+    returnFocus = document.activeElement
+    if (els.cancelBtn) els.cancelBtn.textContent = cancelText || 'Vazgeç'
 
     if (els.title) els.title.textContent = title || 'İşlemi Onayla'
     if (els.message)
@@ -51,6 +67,8 @@ export function initFluentConfirmDialog() {
     els.confirmBtn?.focus()
     return true
   }
+
+  openConfirm = openDialog
 
   function upgradeNativeConfirmForms() {
     document.querySelectorAll('form[onsubmit]').forEach((form) => {
@@ -103,8 +121,11 @@ export function initFluentConfirmDialog() {
     if (okBtn) {
       const formToSubmit = pendingForm
       const triggerToClick = pendingTrigger
+      const actionToRun = pendingAction
       closeDialog()
-      if (formToSubmit) {
+      if (actionToRun) {
+        actionToRun()
+      } else if (formToSubmit) {
         formToSubmit.dataset.confirmApproved = '1'
         formToSubmit.requestSubmit ? formToSubmit.requestSubmit() : formToSubmit.submit()
       } else if (triggerToClick) {

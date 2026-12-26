@@ -59,16 +59,22 @@
     </template>
 
     <template x-if="node.type === 'chart'">
-      @!component('ui::components/select', { size: size, id: 'b-look', label: 'Grafik türü', hint: 'Çizgi tarih alanı ister; halka en çok altı parça gösterir.', options: [{ value: '', label: 'Kendiliğinden' }, { value: 'bar', label: 'Yatay çubuk' }, { value: 'column', label: 'Dikey çubuk' }, { value: 'line', label: 'Çizgi' }, { value: 'donut', label: 'Halka' }], attributes: { 'x-model': 'node.look' } })
-    </template>
-    <template x-if="node.type === 'chart'">
-      @component('ui::components/select', { size: size, id: 'b-group', label: 'Grupla', attributes: { 'x-model': 'node.group' } })
-        <template x-for="f in fieldsOf(node.source)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.group"></option></template>
-      @end
+      <div style="display: grid; gap: 10px">
+        @!component('ui::components/select', { size: size, id: 'b-look', label: 'Grafik türü', options: [{ value: '', label: 'Kendiliğinden' }, ...Object.entries(design.looks).map(([value, x]) => ({ value, label: x.label }))], attributes: { 'x-model': 'node.look', 'x-on:change': 'lookChanged()' } })
+        @component('ui::components/select', { size: size, id: 'b-group', label: 'Grupla', attributes: { 'x-model': 'node.group' } })
+          <template x-for="f in fieldsOf(node.source, needs(node.look, 'date') ? ['date'] : undefined)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.group"></option></template>
+        @end
+      </div>
     </template>
 
-    <template x-if="node.type === 'chart' && fieldOf(node.group)?.kind === 'date'">
-      @!component('ui::components/select', { size: size, id: 'b-period', label: 'Dönem', options: [{ value: '', label: 'Ay' }, { value: 'day', label: 'Gün' }, { value: 'year', label: 'Yıl' }], attributes: { 'x-model': 'node.period' } })
+    <template x-if="node.type === 'chart' && fieldOf(node.group)?.kind === 'date' && node.look !== 'calendar'">
+      @!component('ui::components/select', { size: size, id: 'b-period', label: 'Dönem', options: [{ value: '', label: 'Ay' }, { value: 'day', label: 'Gün' }, { value: 'week', label: 'Hafta' }, { value: 'quarter', label: 'Çeyrek' }, { value: 'year', label: 'Yıl' }], attributes: { 'x-model': 'node.period' } })
+    </template>
+    <template x-if="node.type === 'chart' && !needs(node.look, 'single')">
+      @component('ui::components/select', { size: size, id: 'b-split', label: 'Kırılım', hint: 'Her değeri ayrı bir seri olur.', attributes: { 'x-model': 'node.split' } })
+        <option value="" x-show="!needs(node.look, 'split')">Yok</option>
+        <template x-for="f in fieldsOf(node.source).filter((x) => x.name !== node.group)" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.split"></option></template>
+      @end
     </template>
 
     <template x-if="node.type === 'records'">
@@ -123,8 +129,22 @@
       @end
     </template>
 
-    <template x-if="node.type === 'stat-card' && node.measure">
+    <template x-if="node.type === 'chart' && needs(node.look, 'against')">
+      @component('ui::components/select', { size: size, id: 'b-against', label: 'Dikey eksen', attributes: { 'x-model': 'node.against' } })
+        <template x-for="f in fieldsOf(node.source, ['number'])" :key="f.name"><option :value="f.name" x-text="f.label" :selected="f.name === node.against"></option></template>
+      @end
+    </template>
+
+    <template x-if="(node.type === 'stat-card' || (node.type === 'chart' && !['histogram', 'boxplot', 'scatter'].includes(node.look))) && node.measure">
       @!component('ui::components/select', { size: size, id: 'b-calc', label: 'Hesap', options: [{ value: '', label: 'Toplam' }, { value: 'avg', label: 'Ortalama' }, { value: 'min', label: 'En düşük' }, { value: 'max', label: 'En yüksek' }], attributes: { 'x-model': 'node.calc' } })
+    </template>
+    <template x-if="node.type === 'chart'">
+      <div style="display: grid; gap: 10px">
+        @!component('ui::components/input', { size: size, id: 'b-target', type: 'number', min: 0, label: 'Hedef', hint: 'Çizgi olarak çizilir; göstergede üst sınırdır.', attributes: { 'x-model': 'node.target', 'step': 'any' } })
+        @!component('ui::components/select', { size: size, id: 'b-size', label: 'Yükseklik', options: [{ value: '', label: 'Orta' }, { value: 'small', label: 'Kısa' }, { value: 'large', label: 'Uzun' }], attributes: { 'x-model': 'node.size' } })
+        <label class="ax-check"><input type="checkbox" x-model="node.average" /><span class="ax-check__text"><span>Ortalama çizgisi</span></span></label>
+        <label class="ax-check"><input type="checkbox" x-model="node.trend" /><span class="ax-check__text"><span>Eğilim çizgisi</span></span></label>
+      </div>
     </template>
     <template x-if="node.type === 'progress'">
       <div style="display: grid; gap: 10px">
@@ -161,7 +181,7 @@
     </template>
 
     <template x-if="node.limit !== undefined">
-      @!component('ui::components/input', { size: size, id: 'b-limit', type: 'number', min: 1, max: 100, label: 'En çok satır', attributes: { 'x-model': 'node.limit' } })
+      @!component('ui::components/input', { size: size, id: 'b-limit', type: 'number', min: 1, max: 400, label: 'En çok satır ya da grup', attributes: { 'x-model': 'node.limit' } })
     </template>
 
     <template x-if="node.where">

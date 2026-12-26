@@ -37,7 +37,7 @@ export function reportContracts(c: EntityContext): string {
   const named = (list: ReadonlyArray<{ readonly name: string; readonly label: string }>) =>
     `[${list.map((x) => `{ name: ${q(x.name)}, label: ${q(x.label)} }`).join(', ')}]`
   return `/** ${c.pluralLabel}: dışa aktarma${hasReports(c) ? ' ve raporlar' : ''} (üreten: atlas make:entity). */
-import { defineQuery${hasReports(c) ? ', type ReportGroup, type ReportTotals' : ''} } from '@atlas/sdk'
+import { defineQuery${hasReports(c) ? ', type ReportCuts, type ReportGroup, type ReportTotals' : ''} } from '@atlas/sdk'
 import type { ${c.pascal}Dto } from './${c.name}.ts'
 
 /** İzin: ${perm(c, 'export')}. Bütün kayıtlar. */
@@ -80,10 +80,13 @@ export interface ${c.pascal}ReportInput {
   readonly to?: string
   /** Verilmezse kayıtlar tek tek listelenir */
   readonly group?: string
+  /** Grafikte seriler; gruplamayla birlikte verilir */
+  readonly split?: string
   /** Ölçüt adı → değer */
   readonly filters?: Readonly<Record<string, string>>
 }
-export interface ${c.pascal}ReportDto {
+/** \`cells\` ve \`panels\` grafikler içindir. */
+export interface ${c.pascal}ReportDto extends ReportCuts {
   /** Gruplama verilmişse dolu */
   readonly groups: readonly ReportGroup[]
   /** Gruplama verilmemişse dolu */
@@ -124,7 +127,7 @@ export function reportApplication(c: EntityContext): string {
   return `/**
  * ${c.pluralLabel}: dışa aktarma${reports.length ? ' ve raporlar' : ''} (üreten: atlas make:entity).${reports.length ? '\n * Hesaplanan ölçüler (kâr, yaş gibi) RULES içindeki `totals` işlevlerine elle eklenir.' : ''}
  */
-import { ${[...(reports.length ? ['InputReader'] : []), ...(created ? ['localDate'] : []), ...(reports.length ? ['summarize'] : []), 'type QueryHandlerRegistration', ...(reports.length ? ['type ReportValue'] : []), 'type ScopedTable', ...(reports.length ? ['type TableWhere'] : [])].join(', ')} } from '@atlas/sdk'
+import { ${[...(reports.length ? ['InputReader'] : []), ...(created ? ['localDate'] : []), ...(reports.length ? ['reportCuts', 'summarize'] : []), 'type QueryHandlerRegistration', ...(reports.length ? ['type ReportValue'] : []), 'type ScopedTable', ...(reports.length ? ['type TableWhere'] : [])].join(', ')} } from '@atlas/sdk'
 import {
   ${[
     exportQuery(c),
@@ -167,10 +170,12 @@ function readInput(input: unknown): ${c.pascal}ReportInput {
   const from = r.text('from', { max: 10, pattern: DATE })
   const to = r.text('to', { max: 10, pattern: DATE })
   const group = r.text('group', { max: 60 })
+  const split = r.text('split', { max: 60 })
   // Rapor geçersizse öbür girdiler onun kurallarıyla denetlenemez.
   r.done()
   const rule = RULES[report]
   if (group && !Object.hasOwn(rule.groups, group)) r.issues.push({ path: 'group', message: 'bu raporda böyle bir gruplama yok' })
+  if (split && (!group || split === group || !Object.hasOwn(rule.groups, split))) r.issues.push({ path: 'split', message: 'bu gruplamayla kullanılamaz' })
   const nested = r.nested('filters')
   const filters: Record<string, string> = {}
   for (const name of Object.keys(rule.filters)) {
@@ -179,7 +184,7 @@ function readInput(input: unknown): ${c.pascal}ReportInput {
   }
   r.absorb('filters', nested)
   r.done()
-  return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), filters }
+  return { report, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
 }
 `
     : ''
@@ -202,7 +207,7 @@ ${
     const { from = '', to = '9999-12-31' } = input
     const records = input.from || input.to ? found.filter((d) => rule.date(d) && rule.date(d) >= from && rule.date(d) <= to) : found
     const { groups, total } = summarize(records, { group: input.group ? rule.groups[input.group] : undefined, totals: rule.totals })
-    return { groups, records: input.group ? [] : records, total }
+    return { groups, ...reportCuts(records, rule, input), records: input.group ? [] : records, total }
   }
   const report: QueryHandlerRegistration<${c.pascal}ReportInput, ${c.pascal}ReportDto> = {
     query: ${reportQuery(c)},
@@ -260,7 +265,7 @@ export function reportController(c: EntityContext): string {
   const file = `${c.plural}-`
   const columnsCall = hasGuarded(c) ? `await columnsOf(ctx${choices ? ', options' : ''})` : `columnsOf(${choices ? 'options' : ''})`
   return `/** ${c.module.name} · ${c.pluralLabel}: dışa aktarma${reports.length ? ' ve rapor ekranları' : ''} (üreten: atlas make:entity). */
-${relations.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { localDate, ${reports.length ? 'respond, ' : ''}toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+${relations.length ? "import { AuthorizationError } from '@atlas/kernel'\n" : ''}import { localDate, ${grouped ? 'reportCharts, ' : ''}${reports.length ? 'respond, ' : ''}toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   ${[
     exportQuery(c),
@@ -373,22 +378,25 @@ function criteria(ctx: HttpRequestContext, id: ${c.pascal}ReportId): ${c.pascal}
   const date = (k: string) => (/^\\d{4}-\\d{2}-\\d{2}$/.test(text(k)) ? text(k) : '')
   const report = reportOf(id)
   const group = report.groups.some((g) => g.name === text('group')) ? text('group') : ''
+  const split = group && text('split') !== group && report.groups.some((g) => g.name === text('split')) ? text('split') : ''
   const filters = Object.fromEntries(report.filters.map((f): [string, string] => [f.name, text(\`f_\${f.name}\`)]).filter(([, v]) => v))
-  return { report: id, ...(date('from') ? { from: date('from') } : {}), ...(date('to') ? { to: date('to') } : {}), ...(group ? { group } : {}), filters }
+  return { report: id, ...(date('from') ? { from: date('from') } : {}), ...(date('to') ? { to: date('to') } : {}), ...(group ? { group } : {}), ...(split ? { split } : {}), filters }
 }
 ${
   grouped
     ? `
+/** Gruplanan değerin ekrandaki adı */
+function groupLabel(${choices ? 'options: Options, ' : ''}group: string, key: string): string {
+  if (!key) return 'Belirtilmemiş'
+${month ? "  if (group === 'month') return key.split('-').reverse().join('.')\n" : ''}${choices ? '  const list = (options as Readonly<Record<string, readonly Option[]>>)[group]\n  return list ? labelOf(list, key) : key' : '  return key'}
+}
+
 /** Grupları etiketler ve sıralar: ay eskiden yeniye, öbürleri büyükten küçüğe. */
 function groupsOf(input: ${c.pascal}ReportInput, data: ${c.pascal}ReportDto${choices ? ', options: Options' : ''}) {
   const first = reportOf(input.report).totals[0]?.name
   const size = (g: ${c.pascal}ReportDto['groups'][number]) => (first ? Number(g.totals[first]) : g.count)
-${choices ? '  const lists: Readonly<Record<string, readonly Option[]>> = options\n' : ''}  const label = (key: string) => {
-    if (!key) return 'Belirtilmemiş'
-${month ? "    if (input.group === 'month') return key.split('-').reverse().join('.')\n" : ''}${choices ? '    const list = lists[input.group ?? ""]\n    return list ? labelOf(list, key) : key'.replace('""', "''") : '    return key'}
-  }
   return data.groups
-    .map((g) => ({ ...g, label: label(g.key), size: size(g) }))
+    .map((g) => ({ ...g, label: groupLabel(${choices ? 'options, ' : ''}input.group ?? '', g.key), size: size(g) }))
     .sort((a, b) => ${month ? "(input.group === 'month' ? a.key.localeCompare(b.key) : b.size - a.size || a.label.localeCompare(b.label, 'tr'))" : "b.size - a.size || a.label.localeCompare(b.label, 'tr')"})
 }
 `
@@ -400,7 +408,7 @@ export const report = (id: ${c.pascal}ReportId) => async (ctx: HttpRequestContex
   const [data, ${choices ? 'options, ' : ''}canExport] = await Promise.all([ctx.queries.ask(${reportQuery(c)}, input), ${choices ? 'optionsOf(ctx), ' : ''}ctx.can(${q(perm(c, 'export'))})])
   const totalText = (name: string, v: string) => num(v, TOTAL_DIGITS[name] ?? 0)
   const columns = ${hasGuarded(c) ? `(${columnsCall})` : columnsCall}.filter((x) => x.listed)
-${grouped ? `  const groups = groupsOf(input, data${choices ? ', options' : ''})\n  const groupLabel = meta.groups.find((g) => g.name === input.group)?.label ?? ''\n` : ''}${choices ? '  const lists: Readonly<Record<string, readonly Option[]>> = options\n' : ''}  const query = new URLSearchParams(Object.entries(ctx.query).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== ''))
+${grouped ? `  const groups = groupsOf(input, data${choices ? ', options' : ''})\n  const groupName = meta.groups.find((g) => g.name === input.group)?.label ?? ''\n` : ''}${choices ? '  const lists: Readonly<Record<string, readonly Option[]>> = options\n' : ''}  const query = new URLSearchParams(Object.entries(ctx.query).filter((x): x is [string, string] => typeof x[1] === 'string' && x[1] !== ''))
   const href = (name: string) => (query.size ? \`\${ctx.url(name)}?\${query}\` : ctx.url(name))
   return respond.view(${q(`${c.module.id}::${c.plural}/report`)}, {
     title: meta.label,
@@ -410,26 +418,20 @@ ${grouped ? `  const groups = groupsOf(input, data${choices ? ', options' : ''})
     ],
     count: data.total.count,
     dateLabel: meta.date,
-    values: { from: input.from ?? '', to: input.to ?? '', group: input.group ?? '' },
+    values: { from: input.from ?? '', to: input.to ?? '', group: input.group ?? '', split: input.split ?? '' },
     filters: ${choices ? "meta.filters.map((f) => ({ name: `f_${f.name}`, label: f.label, value: input.filters?.[f.name] ?? '', options: lists[f.name] ?? [] }))" : '[]'},
     groups: meta.groups.map((g) => ({ value: g.name, label: g.label })),
     totals: meta.totals.map((t) => ({ label: t.label, value: totalText(t.name, data.total.totals[t.name] ?? '0') })),
 ${
   grouped
-    ? `    chart: input.group
-      ? {
-          title: \`\${meta.totals[0]?.label ?? 'Kayıt sayısı'}, \${groupLabel.toLocaleLowerCase('tr-TR')} bazında\`,
-          type: ${month ? "input.group === 'month' ? 'column' : 'bar'" : "'bar'"},
-          items: groups.map((g) => ({ label: g.label, value: g.size, text: meta.totals[0] ? totalText(meta.totals[0].name, g.totals[meta.totals[0].name] ?? '0') : String(g.count) })),
-        }
-      : null,
+    ? `    charts: reportCharts({ report: meta, input, data, digits: TOTAL_DIGITS, label: (group, key) => groupLabel(${choices ? 'options, ' : ''}group, key), query, action: ctx.url(\`\${PREFIX}.report-\${id}\`) }),
     heads: input.group
-      ? [{ label: groupLabel, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
+      ? [{ label: groupName, num: false }, { label: 'Kayıt', num: true }, ...meta.totals.map((t) => ({ label: t.label, num: true }))]
       : columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: input.group
       ? groups.map((g) => ({ href: '', cells: [g.label, String(g.count), ...meta.totals.map((t) => totalText(t.name, g.totals[t.name] ?? '0'))] }))
       : `
-    : `    chart: null,
+    : `    charts: [],
     heads: columns.map((x) => ({ label: x.label, num: x.digits !== undefined })),
     rows: `
 }data.records.map((d) => ({
@@ -466,6 +468,12 @@ ${
 
 export function reportView(c: EntityContext): string {
   return `{{-- ${c.module.name} · ${c.pluralLabel} raporu: ölçütler, grafik, tablo ve toplamlar (üreten: atlas make:entity) --}}
+@let(day = (iso) => (iso ? iso.split('-').reverse().join('.') : '…'))
+@let(summary = [
+  { label: dateLabel, value: values.from || values.to ? day(values.from) + ' – ' + day(values.to) : 'Hepsi' },
+  ...filters.filter((f) => f.value).map((f) => ({ label: f.label, value: (f.options.find((o) => o.value === f.value) || f).label })),
+  { label: 'Gruplama', value: (groups.find((g) => g.value === values.group) || { label: 'Yok' }).label }
+])
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     tabs: tabs,
@@ -476,7 +484,7 @@ export function reportView(c: EntityContext): string {
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.pluralLabel)} }, { label: title }], meta: [{ text: count + ' kayıt' }] })
   <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
-    @component('ui::components/accordion', { title: 'Ölçütler', open: true })
+    @component('ui::components/accordion', { title: 'Ölçütler', open: !rows.length, summary: summary })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Dönem' })
           @!component('ui::components/datepicker', { name: 'from', label: dateLabel + ', başlangıç', value: values.from })
@@ -492,6 +500,7 @@ export function reportView(c: EntityContext): string {
         @if(groups.length)
           @component('ui::components/field_group', { title: 'Gruplama' })
             @!component('ui::components/select', { name: 'group', label: 'Grupla', value: values.group, options: [{ value: '', label: 'Gruplama yok' }, ...groups] })
+            @!component('ui::components/select', { name: 'split', label: 'Grafikte kırılım', value: values.split, options: [{ value: '', label: 'Kırılım yok' }, ...groups.filter((g) => g.value !== values.group)], hint: 'Gruplama seçiliyken her değeri ayrı bir seri olur.' })
           @end
         @end
       </div>
@@ -507,8 +516,14 @@ export function reportView(c: EntityContext): string {
       </div>
       <div style="height: 12px"></div>
     @end
-    @if(chart)
-      @!component('ui::components/chart', chart)
+    @if(charts.length)
+      <turbo-frame id="report-charts" target="_top">
+        <div class="ax-charts">
+          @each(chart in charts)
+            @!component('ui::components/chart', chart)
+          @end
+        </div>
+      </turbo-frame>
       <div style="height: 12px"></div>
     @end
     @component('ui::components/data_table', { columnFilters: false })

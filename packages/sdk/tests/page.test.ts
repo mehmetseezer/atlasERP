@@ -54,12 +54,30 @@ describe('sayfa blokları', () => {
   })
 
   it('grafik tarih alanını aya, öbürlerini değere göre gruplar', () => {
-    expect(props({ type: 'chart', source: 'visit', group: 'dueOn' })).toMatchObject({ type: 'column', items: [{ label: '01.2026' }, { label: '03.2026' }] })
+    expect(props({ type: 'chart', source: 'visit', group: 'dueOn' })).toMatchObject({ type: 'column', items: [{ label: '01.2026' }, { label: '02.2026', value: 0 }, { label: '03.2026' }] })
     expect(props({ type: 'chart', source: 'visit', group: 'partnerId', measure: 'amountTotal' })).toMatchObject({
       title: 'Tutar, cari bazında',
       type: 'bar',
       items: [{ label: 'C2 · Can', text: '1.000,20' }, { label: 'C1 · Ayşe', text: '15,10' }],
     })
+  })
+
+  it('kırılım seri olur; ortalamada kayıtsız ay sıfır sayılmaz', () => {
+    expect(props({ type: 'chart', source: 'visit', group: 'partnerId', split: 'status' })).toMatchObject({
+      type: 'stacked-bar',
+      series: [{ name: 'Açık', values: expect.any(Array) }, { name: 'Bitti', values: expect.any(Array) }],
+    })
+    const average = props({ type: 'chart', source: 'visit', group: 'dueOn', measure: 'amountTotal', calc: 'avg' })
+    expect(average).toMatchObject({ additive: false, items: [{ label: '01.2026', value: 10.1 }, { label: '03.2026', value: 1000.2 }] })
+  })
+
+  it('dağılım grafikleri kayıtların kendisinden çizilir', () => {
+    const block = { type: 'chart', source: 'visit', group: 'partnerId', measure: 'amountTotal' } as const
+    const bins = props({ ...block, look: 'histogram' }).items as { value: number }[]
+    expect(bins.reduce((n, b) => n + b.value, 0)).toBe(3)
+    expect((props({ ...block, look: 'boxplot' }).boxes as unknown[])[0]).toMatchObject({ label: 'C1 · Ayşe', values: [5, 6.275, 7.55, 8.825, 10.1] })
+    expect((props({ ...block, look: 'scatter', against: 'amountTotal' }).points as unknown[])[0]).toMatchObject({ x: 10.1, y: 10.1, href: '/servis/visits/a' })
+    expect(props({ ...block, look: 'gauge', target: 2000 })).toMatchObject({ target: 2000, items: [{ value: 1015.3 }] })
   })
 
   it('sayfa süzgeci aynı kaynağın bütün bloklarını süzer', () => {

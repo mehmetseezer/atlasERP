@@ -1,0 +1,24 @@
+{{--
+  Atlas v4 — Çalışma alanındaki grafikler. Sayfayı bekletmez: grafikler ekrana gelince rapor sayfasından okunur, izinler de
+  o sayfanınkidir. Rapor açılamıyorsa ya da veri yoksa bölüm görünmez.
+  Props: title (varsayılan "Göstergeler"), src (içinde `report-charts` çerçevesi olan rapor), charts [chart props; table.src ile]
+--}}
+@let(src = $props.get('src') || '')
+@let(charts = $props.get('charts') || [])
+@if(src || charts.length)
+  <section class="ax-ws__charts">
+    <h2 class="ax-ws__title">{{ $props.get('title') || 'Göstergeler' }}</h2>
+    @if(src)
+      <turbo-frame id="report-charts" src="{{ src }}" loading="lazy" target="_top" x-data @turbo:frame-missing.prevent="$el.closest('section').remove()">
+        <p class="ax-muted" style="margin: 0" role="status">Grafikler hazırlanıyor…</p>
+      </turbo-frame>
+    @end
+    @if(charts.length)
+      <div class="ax-charts">
+        @each(chart in charts)
+          @!component('ui::components/chart', chart)
+        @end
+      </div>
+    @end
+  </section>
+@end

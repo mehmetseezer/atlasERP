@@ -78,7 +78,7 @@
             <p class="ax-dash__note ax-muted">{{ c.empty || 'Kayıt yok.' }}</p>
           @end
         @elseif(w.kind === 'chart')
-          @!component('ui::components/chart', { type: c.look, items: c.items, empty: c.empty })
+          @!component('ui::components/chart', { type: c.look, name: w.title, items: c.items, empty: c.empty, size: 'small' })
         @elseif(w.kind === 'modules')
           <div class="ax-dash__modules" data-testid="module-shortcuts">
             @each(menu in sidebarMenus)

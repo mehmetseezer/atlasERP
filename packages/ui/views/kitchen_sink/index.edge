@@ -351,10 +351,45 @@
   {{-- ─── Data ────────────────────────────────────────────────── --}}
   <h2 class="text-base font-semibold" id="cat-data">{{ registry.categories.data }}</h2>
   @component('ui::kitchen_sink/block', { key: 'chart', stack: true })
-    @!component('ui::components/chart', { title: 'Tutar, müşteri bazında', items: [{ label: 'Acme Ticaret A.Ş.', value: 48200, text: '48.200,00' }, { label: 'Yıldız Makine', value: 31750, text: '31.750,00' }, { label: 'Deniz Lojistik', value: 9400, text: '9.400,00' }] })
-    @!component('ui::components/chart', { title: 'Servis sayısı, ay bazında', type: 'column', items: [{ label: '01.2026', value: 14, text: '14' }, { label: '02.2026', value: 22, text: '22' }, { label: '03.2026', value: 9, text: '9' }] })
-    @!component('ui::components/chart', { title: 'Ciro, ay bazında', type: 'line', items: [{ label: '01.2026', value: 14, text: '14' }, { label: '02.2026', value: 22, text: '22' }, { label: '03.2026', value: 9, text: '9' }] })
-    @!component('ui::components/chart', { title: 'Sipariş durumu', type: 'donut', items: [{ label: 'Açık', value: 14, text: '14' }, { label: 'Sevk edildi', value: 22, text: '22' }, { label: 'İptal', value: 3, text: '3' }] })
+    @let(months = ['01.2026', '02.2026', '03.2026', '04.2026', '05.2026', '06.2026', '07.2026', '08.2026'])
+    @let(sales = [182400, 164900, 211300, 198750, 240100, 226800, 251600, 263900])
+    @let(regions = [{ name: 'Marmara', values: [82, 71, 96, 90, 104, 99, 110, 118] }, { name: 'Ege', values: [41, 38, 52, 47, 60, 55, 63, 61] }, { name: 'Akdeniz', values: [28, 31, 34, 30, 39, 41, 45, 44] }, { name: 'İç Anadolu', values: [31, 24, 29, 31, 37, 31, 33, 41] }])
+    @let(customers = [['Acme Ticaret A.Ş.', 48200], ['Yıldız Makine', 31750], ['Deniz Lojistik', 19400], ['Kuzey Gıda', 12900], ['Ada Tekstil', 7350], ['Ege Kimya', 4100]].map((x) => ({ label: x[0], value: x[1] })))
+    @let(pipeline = [['Yeni', 420], ['Nitelikli', 260], ['Teklif', 140], ['Pazarlık', 74], ['Kazanıldı', 38]].map((x) => ({ label: x[0], value: x[1] })))
+    @let(monthly = months.map((label, i) => ({ label, value: sales[i] })))
+    @let(daily = Array.from({ length: 150 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10).split('-').reverse().join('.')).map((label, i) => ({ label, value: Math.round(20 + 14 * Math.sin(i / 9) + ((i * 7) % 11)) })))
+    <div><div class="ax-charts">
+      @!component('ui::components/chart', { title: 'Ciro, ay bazında', type: 'area', unit: 'TRY', items: monthly, target: 230000, average: true })
+      @!component('ui::components/chart', { title: 'Tutar, müşteri bazında', unit: 'TRY', items: customers })
+      @!component('ui::components/chart', { title: 'Günlük sipariş (yakınlaştırılabilir)', type: 'line', items: daily, trend: true })
+      @!component('ui::components/chart', { title: 'Günlük yoğunluk', type: 'calendar', items: daily })
+      @!component('ui::components/chart', { title: 'Bölgeye göre ciro', type: 'stacked', labels: months, series: regions })
+      @!component('ui::components/chart', { title: 'Bölge payları', type: 'percent', labels: months, series: regions })
+      @!component('ui::components/chart', { title: 'Bölge karşılaştırması', type: 'line', labels: months, series: regions })
+      @!component('ui::components/chart', { title: 'Bölge ve ay yoğunluğu', type: 'heatmap', labels: months, series: regions })
+      @!component('ui::components/chart', { title: 'Yığılmış alan', type: 'stacked-area', labels: months, series: regions })
+      @!component('ui::components/chart', { title: 'Sipariş durumu', type: 'donut', items: pipeline })
+      @!component('ui::components/chart', { title: 'Satış hunisi', type: 'funnel', items: pipeline })
+      @!component('ui::components/chart', { title: 'Müşteri payı', type: 'treemap', items: customers })
+      @!component('ui::components/chart', { title: 'Pareto', type: 'pareto', items: customers })
+      @!component('ui::components/chart', { title: 'Nakit köprüsü', type: 'waterfall', items: [{ label: 'Açılış', value: 120 }, { label: 'Tahsilat', value: 86 }, { label: 'Ödeme', value: -64 }, { label: 'Maaş', value: -38 }, { label: 'Vergi', value: -17 }] })
+      @!component('ui::components/chart', { title: 'Yetkinlik', type: 'radar', labels: ['Kalite', 'Teslimat', 'Fiyat', 'İletişim', 'Esneklik'], series: [{ name: 'Tedarikçi A', values: [80, 65, 90, 70, 60] }, { name: 'Tedarikçi B', values: [60, 85, 70, 80, 75] }] })
+      @!component('ui::components/chart', { title: 'Kaynaktan sonuca', type: 'sankey', labels: ['Web', 'Fuar', 'Tavsiye'], series: [{ name: 'Kazanıldı', values: [12, 5, 14] }, { name: 'Kaybedildi', values: [20, 9, 4] }, { name: 'Açık', values: [8, 3, 6] }] })
+      @!component('ui::components/chart', { title: 'Bölge ve kanal', type: 'sunburst', labels: ['Bayi', 'Mağaza', 'Web'], series: [{ name: 'Marmara', values: [40, 30, 22] }, { name: 'Ege', values: [18, 12, 9] }] })
+      @!component('ui::components/chart', { title: 'Gül', type: 'rose', items: pipeline })
+      @!component('ui::components/chart', { title: 'Hedefe göre satış', type: 'bullet', items: [{ label: 'Ayşe', value: 82, target: 90 }, { label: 'Mert', value: 104, target: 95 }, { label: 'Selin', value: 61, target: 80 }] })
+      @!component('ui::components/chart', { title: 'Yıllık hedef', type: 'gauge', items: [{ label: 'Ciro', value: 68 }], max: 100, unit: '%' })
+      @!component('ui::components/chart', { title: 'Fiyat ve miktar', type: 'scatter', axes: { x: 'Birim fiyat', y: 'Miktar' }, points: Array.from({ length: 40 }, (_, i) => ({ x: 20 + ((i * 37) % 90), y: 10 + ((i * 53) % 70), label: 'Ürün ' + (i + 1), group: ['Hammadde', 'Mamul'][i % 2] })) })
+      @!component('ui::components/chart', { title: 'Teslim süresi (gün)', type: 'boxplot', boxes: [{ label: 'Kargo', values: [1, 2, 3, 5, 9], count: 40 }, { label: 'Ambar', values: [2, 4, 6, 8, 14], count: 22 }] })
+      @!component('ui::components/chart', { title: 'Sipariş tutarı dağılımı', type: 'histogram', items: [{ label: '0–1.000', value: 8 }, { label: '1.000–2.000', value: 21 }, { label: '2.000–3.000', value: 34 }, { label: '3.000–4.000', value: 18 }, { label: '4.000–5.000', value: 6 }] })
+      @!component('ui::components/chart', { title: 'Birikimli ciro', type: 'cumulative', items: monthly })
+      @!component('ui::components/chart', { title: 'Ölçü seçilebilir', type: 'step', measures: [{ label: 'Ciro', items: monthly, unit: 'TRY' }, { label: 'Kayıt sayısı', items: months.map((label, i) => ({ label, value: 12 + i * 3 })) }] })
+      @!component('ui::components/chart', { title: 'Verisi olmayan grafik', items: [] })
+    </div></div>
+  @end
+
+  @component('ui::kitchen_sink/block', { key: 'report-charts', stack: true })
+    @!component('ui::components/report_charts', { charts: [{ title: 'Açık sipariş', type: 'donut', items: [{ label: 'Onaylı', value: 14 }, { label: 'Sevkte', value: 9 }] }] })
   @end
 
   @component('ui::kitchen_sink/block', { key: 'stat-card', stack: true })
@@ -527,6 +562,9 @@
     <form action="#" method="GET" data-confirm="Bu kaydı silmek istediğinize emin misiniz?" data-confirm-title="Kaydı sil" onsubmit="return false">
       @!component('ui::components/button', { text: 'Onay iste', variant: 'danger', type: 'submit', icon: 'ti ti-trash' })
     </form>
+  @end
+  @component('ui::kitchen_sink/block', { key: 'shell.shortcuts-dialog' })
+    @!component('ui::components/button', { text: 'Kısayolları göster', variant: 'secondary', icon: 'ti ti-keyboard', attributes: { '@click': "$dispatch('open-modal', 'ax-shortcuts')" } })
   @end
   @component('ui::kitchen_sink/block', { key: 'shell.table-column-filter', stack: true })
     <p class="text-xs">Tablo örneğindeki başlık filtre menüsü bu partial ile render edilir (<a class="text-[#0f6cbd] underline" href="#ks-table">table</a>).</p>

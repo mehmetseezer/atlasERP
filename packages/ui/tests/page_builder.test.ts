@@ -142,7 +142,7 @@ describe('palet', () => {
     { title: 'Veri', items: [item('progress', 'progress'), item('line', 'chart', { look: 'line' }), item('board', 'board'), item('time', 'records', { look: 'timeline' }), item('calendar', 'calendar')] },
   ]
   const e = open(undefined)
-  e.$root.dataset.state = JSON.stringify({ module: 'servis', sources: [SOURCES[1], SOURCES[0]], groups: GROUPS })
+  e.$root.dataset.state = JSON.stringify({ module: 'servis', sources: [SOURCES[1], SOURCES[0]], groups: GROUPS, looks: { line: { needs: ['date'] } } })
   e.init()
   const made = (id: string) => e.block(e.make(id))
 

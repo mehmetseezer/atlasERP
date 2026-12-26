@@ -1,4 +1,5 @@
 import type { QueryBus } from './messages.ts'
+import type { ChartLook } from './page.ts'
 import type { StateTone } from './process.ts'
 
 /**
@@ -38,7 +39,7 @@ export interface ListWidget {
   readonly href?: string
 }
 export interface ChartWidget {
-  readonly look: 'bar' | 'column' | 'line' | 'donut'
+  readonly look: ChartLook
   readonly items: ReadonlyArray<{ readonly label: string; readonly value: number; readonly text: string; readonly href?: string }>
   readonly empty?: string
   readonly href?: string

@@ -26,6 +26,11 @@
   </div>
   <div style="height: 16px"></div>
   @if(rows.length)
+    <div class="ax-charts">
+      @!component('ui::components/chart', { title: 'Açık sipariş tutarı, müşteri bazında', type: 'treemap', table: { label: 'Müşteri', values: ['Genel toplam (TRY)'] } })
+      @!component('ui::components/chart', { title: 'Sevk durumu', type: 'donut', table: { label: 'Sevk', count: true } })
+    </div>
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Sipariş</th>

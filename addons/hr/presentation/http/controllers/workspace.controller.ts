@@ -70,6 +70,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('hr.overview-page.read')) links.push({ label: 'İK panosu', href: ctx.url('pages.overview') })
   // atlas:tiles
   return respond.view('hr::workspace', {
+    charts: (await ctx.can('hr.employee.report')) ? ctx.url('employees.report-headcount') : '',
     tiles,
     sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [],
   })

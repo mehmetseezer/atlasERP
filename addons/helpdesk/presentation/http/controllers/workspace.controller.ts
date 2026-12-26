@@ -57,5 +57,6 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     if (broken) tiles.push({ title: 'Okunamayan posta kutusu', value: String(broken), icon: 'ti ti-alert-triangle', href: ctx.url('mailboxes.index'), color: 'rose' })
   }
   // atlas:tiles
-  return respond.view('helpdesk::workspace', { tiles, mine, sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [] })
+  return respond.view('helpdesk::workspace', {
+    charts: (await ctx.can('helpdesk.ticket.report')) ? ctx.url('tickets.report-summary') : '', tiles, mine, sideLinks: links.length ? [{ title: 'Kayıtlar', links }] : [] })
 }

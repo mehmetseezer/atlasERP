@@ -758,7 +758,8 @@ html.sidebar-collapsed .ax-side [data-collapse-show] {
 @media (max-width: 639px) {
   .ax-dock {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     position: fixed;
     left: 0;
     right: 0;

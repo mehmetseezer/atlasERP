@@ -16,6 +16,7 @@
           @!component('ui::components/empty_state', { icon: 'ti ti-apps', title: 'Gösterilecek kayıt yok', description: 'Vardiya ve fişleri görmek için yetki gerekir.' })
         @end
       </section>
+      @!component('ui::components/report_charts', { charts: charts })
       @if(waiting.length)
         <section>
           <h2 class="ax-ws__title">Finansa aktarılmayan vardiyalar</h2>
