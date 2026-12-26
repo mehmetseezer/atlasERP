@@ -9,19 +9,22 @@ export function registerListFactbox(Alpine) {
   Alpine.data('axListFact', function () {
     return {
       sel: null,
+      _row: null,
       rows() {
         return Array.from(this.$root.querySelectorAll('.ax-workarea__main table tbody tr')).filter(
           (tr) => tr.querySelector('td') && tr.offsetParent !== null
         )
       },
       init() {
-        this.$nextTick(() => {
-          const rows = this.rows()
-          rows.forEach((tr) => {
-            if (!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex', '-1')
-          })
-          if (rows.length) this.select(rows[0], false)
+        this.$nextTick(() => this.afterRefresh())
+      },
+      /** Canlı yenilemede de çağrılır: seçili satır listede duruyorsa seçili kalır. */
+      afterRefresh() {
+        const rows = this.rows()
+        rows.forEach((tr) => {
+          if (!tr.hasAttribute('tabindex')) tr.setAttribute('tabindex', '-1')
         })
+        if (rows.length) this.select(rows.includes(this._row) ? this._row : rows[0], false)
       },
       read(tr) {
         if (tr.dataset.fact) {
@@ -48,6 +51,7 @@ export function registerListFactbox(Alpine) {
           r.classList.toggle('is-selected', r === tr)
           r.setAttribute('aria-selected', r === tr ? 'true' : 'false')
         })
+        this._row = tr
         this.sel = this.read(tr)
         if (focus) tr.focus({ preventScroll: false })
       },

@@ -54,6 +54,13 @@ export function registerGridOptions(Alpine) {
       this.linkRows()
     },
 
+    /** Canlı yenileme satırları değiştirdi. */
+    afterRefresh() {
+      if (!this._table?.isConnected) return this.connect()
+      this.paint()
+      this.markRows()
+    },
+
     paint() {
       if (!this._table) return
       const hidden = new Set(this.columns.filter((c) => !c.visible).map((c) => c.index))
@@ -64,9 +71,14 @@ export function registerGridOptions(Alpine) {
       this._table.closest('.ax-grid')?.classList.toggle('ax-grid--comfortable', this.comfortable)
     },
 
-    linkRows() {
-      if (this._table.closest('[x-data^="axListFact"]')) return
+    markRows() {
+      if (this._table.closest('[x-data^="axListFact"]')) return false
       for (const row of this._table.tBodies[0].rows) if (rowLink(row)) row.dataset.rowLink = ''
+      return true
+    },
+
+    linkRows() {
+      if (!this.markRows()) return
       this._table.tBodies[0].addEventListener('click', (event) => {
         const row = event.target.closest('tr[data-row-link]')
         if (!row || event.target.closest(INTERACTIVE) || String(window.getSelection())) return

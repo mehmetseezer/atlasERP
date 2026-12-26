@@ -371,6 +371,9 @@ node apps/server/bin/console.ts db:restore <yedek>          # yedek dizini ya da
   }
   ```
 
+  Tarayıcıya HTTP/2 ile hizmet verin (nginx'te HTTPS sunucusuna `http2 on;`): HTTP/1.1'de tarayıcı bir adrese en çok 6 bağlantı açar.
+  Canlı iletim bütün sekmelerde tek bağlantı kullanır, yine de sayfalar HTTP/2 ile daha hızlı açılır.
+
 - **Yedek (ADR-0055):** veritabanı ve yüklenen dosyalar `ATLAS_BACKUP_DIR` altına yedeklenir. Günleri, saati ve saklama sayısı
   **Sistem yönetimi > Yedekleme** ekranından belirlenir (varsayılan her gece 02.00, son 14 yedek). Dizini başka bir diske verin. `.env` yedeğe girmez: `APP_KEY` ve `ATLAS_FIELD_KEYS` olmadan şifreli alanlar okunamaz, ayrıca saklayın.
 - **Parola sıfırlama (ADR-0057):** `ATLAS_MAIL_TRANSPORT=smtp` ve doğru `APP_URL` ister; yoksa parolayı yönetici belirler.
