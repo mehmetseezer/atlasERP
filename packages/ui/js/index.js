@@ -46,7 +46,7 @@ import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
 window.Alpine = Alpine
-Turbo.setProgressBarDelay(150)
+Turbo.config.drive.progressBarDelay = 150
 Alpine.plugin(focus)
 window.Sortable = Sortable
 
