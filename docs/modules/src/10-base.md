@@ -64,7 +64,7 @@ Zorunlu ve opsiyonel bağımlılığı yoktur. Hiçbir modüle komut vermez, hi�
 | `base_user_companies` (global) | Kullanıcının yetkili olduğu şirketler | `user_id`, `company_id`, `is_default` |
 | **`base_roles`** | Rol | `name`, `description`, `template_key` (şablondan geliyorsa) |
 | `base_role_permissions` | Role atanmış izinler | `role_id`, `permission` |
-| `base_user_permissions` | Kişiye verilen ya da kişiden alınan izinler (ADR-0034) | `user_id`, `company_id`, `permission`, `effect` |
+| `base_user_permissions` | Kişiye verilen ya da kişiden alınan izinler (ADR-0036) | `user_id`, `company_id`, `permission`, `effect` |
 | `base_access_delegates` | Kullanıcının yetkilerini dağıtabildiği modüller | `user_id`, `company_id`, `module` (`*` hepsi) |
 | `base_user_roles` | Kullanıcı–rol (şirket bazında) | `user_id`, `role_id` |
 | `base_record_rules` | Kayıt düzeyi kısıt | `role_id`, `resource`, `rule` (`own`, `department`, `warehouses:[…]`) |

@@ -4,6 +4,9 @@
  */
 import { defineEvent } from '@atlas/sdk'
 
+/** Muhasebe fişinin tutarları (TL): net = kıdem + ihbar + izin − `sgkEmployee` − `incomeTax` − `stampTax`. */
+const ACCOUNTING = ['costCenter', 'sgkEmployee', 'sgkEmployer', 'incomeTax', 'stampTax'] as const
+
 export interface TerminationCalculatedV1Payload {
   readonly terminationId: string
   readonly number: string
@@ -13,6 +16,14 @@ export interface TerminationCalculatedV1Payload {
   readonly noticePay: string
   readonly leavePay: string
   readonly net: string
+  /** Personelin masraf merkezi kodu; yoksa boş */
+  readonly costCenter?: string
+  /** SGK ve işsizlik, işçi payı */
+  readonly sgkEmployee?: string
+  /** SGK ve işsizlik, işveren payı */
+  readonly sgkEmployer?: string
+  readonly incomeTax?: string
+  readonly stampTax?: string
 }
 
 export const TerminationCalculatedV1 = defineEvent<TerminationCalculatedV1Payload>('payroll.termination-calculated.v1')
@@ -28,6 +39,7 @@ export function parseTerminationCalculatedV1(payload: unknown): TerminationCalcu
   if (typeof v.noticePay !== 'string') throw new Error('noticePay metin olmalı')
   if (typeof v.leavePay !== 'string') throw new Error('leavePay metin olmalı')
   if (typeof v.net !== 'string') throw new Error('net metin olmalı')
+  for (const key of ACCOUNTING) if (v[key] !== undefined && typeof v[key] !== 'string') throw new Error(`${key} metin olmalı`)
   return {
     terminationId: v.terminationId!,
     number: v.number!,
@@ -37,5 +49,6 @@ export function parseTerminationCalculatedV1(payload: unknown): TerminationCalcu
     noticePay: v.noticePay!,
     leavePay: v.leavePay!,
     net: v.net!,
+    ...Object.fromEntries(ACCOUNTING.flatMap((key) => (v[key] === undefined ? [] : [[key, v[key]]]))),
   }
 }

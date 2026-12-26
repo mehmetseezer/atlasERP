@@ -1,5 +1,5 @@
 /**
- * Kullanıcı bazlı yetki (ADR-0034). Sistem yöneticisi her modülde, yetki dağıtma hakkı verilen kullanıcı yalnızca
+ * Kullanıcı bazlı yetki (ADR-0036). Sistem yöneticisi her modülde, yetki dağıtma hakkı verilen kullanıcı yalnızca
  * kendisine verilen modüllerde başkalarının izinlerini düzenler; kimse kendi yetkisini değiştiremez.
  */
 import { createHash } from 'node:crypto'

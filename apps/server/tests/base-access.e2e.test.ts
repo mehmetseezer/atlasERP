@@ -1,5 +1,5 @@
 /**
- * Kullanıcı bazlı yetki (ADR-0034) ve modül açıp kapatma: rolün üstüne kişiye verilen/alınan izin, yetki dağıtma
+ * Kullanıcı bazlı yetki (ADR-0036) ve modül açıp kapatma: rolün üstüne kişiye verilen/alınan izin, yetki dağıtma
  * hakkının sınırları, bağımlılıklarıyla açılıp kapanan modüller.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

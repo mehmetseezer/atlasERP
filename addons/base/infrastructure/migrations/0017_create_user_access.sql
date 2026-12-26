@@ -1,4 +1,4 @@
--- Kullanıcı bazlı yetki (ADR-0034): role ek olarak kişiye verilen ya da kişiden alınan izinler ve hangi
+-- Kullanıcı bazlı yetki (ADR-0036): role ek olarak kişiye verilen ya da kişiden alınan izinler ve hangi
 -- kullanıcının hangi modülün yetkilerini dağıtabileceği. Kimlik sağlayıcısı şirket bağlamı açılmadan
 -- okuduğu için globaldir; satırlar company_id kolonunu açıkça taşır.
 CREATE TABLE base_user_permissions (

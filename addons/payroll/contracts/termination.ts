@@ -24,6 +24,8 @@ export interface TerminationDto {
   readonly incomeTax: string | null
   readonly stampTax: string | null
   readonly net: string | null
+  /** Son geri almanın nedeni */
+  readonly reverseReason: string
   readonly notes: string
   readonly status: TerminationStatus
   readonly version: number
@@ -73,6 +75,7 @@ export const TerminationMachine = {
   ],
   transitions: [
     { id: 'approve', label: 'Kesinleştir', from: ['draft'], to: 'approved', group: 'Onay' },
+    { id: 'reverse', label: 'Kesinleşmeyi geri al', from: ['approved'], to: 'draft', group: 'Onay' },
   ],
 } as const satisfies {
   initial: TerminationStatus
@@ -84,6 +87,11 @@ export const TerminationMachine = {
 export const ApproveTermination = defineCommand<{ readonly id: string; readonly version: number }, TerminationDto>(
   'payroll.approve-termination.v1'
 )
+/** İzin: payroll.termination.reverse. Kesinleşmeyi geri al: approved → draft. Ödenmiş talep varsa önce ödeme fişi iptal edilir. */
+export const ReverseTermination = defineCommand<
+  { readonly id: string; readonly version: number; readonly reverseReason: string },
+  TerminationDto
+>('payroll.reverse-termination.v1')
 /** İzin: payroll.termination.read. Başka modüldeki bağlı kayıtların seçim listesi. */
 export const ListTerminationLinkChoices = defineQuery<
   { readonly source: 'hrEmployee' },

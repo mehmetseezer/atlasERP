@@ -1,6 +1,6 @@
 /** Bordro · Kıdem ve ihbar hesabı: liste, kayıt ve silme ekranları (üreten: atlas make:entity). */
 import { AuthorizationError } from '@atlas/kernel'
-import { pageGrid, pageRequest, processSteps, respond, stateTone, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { pageGrid, pageRequest, processSteps, respond, stateTone, type CommandDefinition, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CreateTermination,
   DeleteTermination,
@@ -8,6 +8,8 @@ import {
   PageTerminations,
   UpdateTermination,
   ApproveTermination,
+  ReverseTermination,
+  TerminationPanel,
   TerminationMachine,
   ListTerminationLinkChoices,
   type TerminationDto,
@@ -44,10 +46,15 @@ const withCurrent = (options: Option[], value: string | undefined): Option[] =>
 const hrEmployeeOptions = (ctx: HttpRequestContext): Promise<Option[]> =>
   readable(() => ctx.queries.ask(ListTerminationLinkChoices, { source: 'hrEmployee' }))
 const statusLabel = (id: string) => TerminationMachine.states.find((st) => st.id === id)?.label ?? id
-const TRANSITIONS = {
+const TRANSITIONS: Readonly<Record<(typeof TerminationMachine.transitions)[number]['id'], CommandDefinition<{ readonly id: string; readonly version: number }, TerminationDto>>> = {
   'approve': ApproveTermination,
-} as const
+  'reverse': ReverseTermination,
+}
 type TransitionId = keyof typeof TRANSITIONS
+/** Düğmenin iletişim kutusunda sorduğu alanlar */
+const ASKS: Readonly<Partial<Record<TransitionId, readonly string[]>>> = {
+  'reverse': ['reverseReason'],
+}
 
 /** Süreç adımları, durum rozeti ve "Süreç" düğmeleri durum makinesinden üretilir. */
 async function process(ctx: HttpRequestContext, record: TerminationDto) {
@@ -63,6 +70,7 @@ async function process(ctx: HttpRequestContext, record: TerminationDto) {
           id: t.id,
           text: t.label,
           group: t.group,
+          ask: t.id in ASKS,
           disabled: !ready,
           title: ready ? t.label : `Bu durumda yapılamaz (şu an: ${statusLabel(record.status)})`,
         }
@@ -109,7 +117,7 @@ async function form(
   ctx: HttpRequestContext,
   record: TerminationDto | undefined,
   values: Partial<Values>,
-  extra: { failure?: FormFailure; saved?: string },
+  extra: { failure?: FormFailure; saved?: string; asking?: { id: TransitionId; values: Record<string, string> } },
   status?: number
 ): Promise<HttpResponse> {
   const [canCreate, canUpdate, canDelete] = await can(ctx)
@@ -127,7 +135,9 @@ async function form(
         employeeId: withCurrent(hrEmployeeChoices, values.employeeId),
       },
       editable: record ? canUpdate && open : canCreate,
-      system: record ? { seniorityDays: record.seniorityDays === null ? '' : String(record.seniorityDays), noticeWeeks: record.noticeWeeks === null ? '' : String(record.noticeWeeks), severance: money(record.severance), noticePay: money(record.noticePay), leavePay: money(record.leavePay), sgkTotal: money(record.sgkTotal), sgkBase: money(record.sgkBase), sgkEmployer: money(record.sgkEmployer), taxBase: money(record.taxBase), incomeTax: money(record.incomeTax), stampTax: money(record.stampTax), net: money(record.net) } : {},
+      system: record ? { seniorityDays: record.seniorityDays === null ? '' : String(record.seniorityDays), noticeWeeks: record.noticeWeeks === null ? '' : String(record.noticeWeeks), severance: money(record.severance), noticePay: money(record.noticePay), leavePay: money(record.leavePay), sgkTotal: money(record.sgkTotal), sgkBase: money(record.sgkBase), sgkEmployer: money(record.sgkEmployer), taxBase: money(record.taxBase), incomeTax: money(record.incomeTax), stampTax: money(record.stampTax), net: money(record.net), reverseReason: record.reverseReason } : {},
+      asking: null,
+      panels: record ? await ctx.panels(TerminationPanel, { terminationId: record.id, status: record.status }) : [],
       deletable: !!record && canDelete && open,
       ...flow,
       ...extra,
@@ -238,14 +248,16 @@ export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpRespon
 export function act(transition: TransitionId) {
   return async (ctx: HttpRequestContext): Promise<HttpResponse> => {
     const record = await ctx.queries.ask(GetTermination, { id: ctx.params.id! })
+    const asked = ASKS[transition] && Object.fromEntries(ASKS[transition].map((name) => [name, str(ctx.body[name])]))
     try {
       await ctx.commands.dispatch(TRANSITIONS[transition], {
         id: record.id,
         version: Number(ctx.body.version) || record.version,
+        ...asked,
       })
       return respond.redirect(`${ctx.url(`${PREFIX}.show`, { id: record.id })}?saved=1`)
     } catch (error) {
-      return form(ctx, record, valuesOf(record), { failure: formFailure(error) }, 422)
+      return form(ctx, record, valuesOf(record), { failure: formFailure(error), ...(asked ? { asking: { id: transition, values: asked } } : {}) }, 422)
     }
   }
 }

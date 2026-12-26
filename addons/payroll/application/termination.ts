@@ -25,6 +25,7 @@ import {
   PageTerminations,
   UpdateTermination,
   ApproveTermination,
+  ReverseTermination,
   TerminationMachine,
   type TerminationStatus,
   type TerminationDto,
@@ -58,6 +59,7 @@ export type TerminationRow = {
   net: string | null
   /** 1: ayın bordro satırından sonra hesaplandı, önceki matraha o satır da katıldı */
   after_slip: number
+  reverse_reason: string
   notes: string
   status: string
   version: number
@@ -104,6 +106,7 @@ export function toTermination(r: TerminationRow): TerminationDto {
     incomeTax: r.income_tax,
     stampTax: r.stamp_tax,
     net: r.net,
+    reverseReason: r.reverse_reason,
     notes: r.notes,
     status: r.status as TerminationStatus,
     version: r.version,
@@ -175,7 +178,7 @@ async function assertRefs(refs: TerminationRefs, input: TerminationInput, before
 
 /** Geçmişte görünen alan farkı */
 export const terminationChanges = (before: TerminationRow, after: TerminationRow) =>
-  auditDiff({ ...toTermination(before) }, { ...toTermination(after) }, ['employeeId', 'hiredOn', 'lastDay', 'monthlyWage', 'benefits', 'severanceDue', 'noticeDue', 'unusedLeaveDays', 'seniorityDays', 'noticeWeeks', 'severance', 'noticePay', 'leavePay', 'sgkTotal', 'sgkBase', 'sgkEmployer', 'taxBase', 'incomeTax', 'stampTax', 'net', 'notes', 'status'])
+  auditDiff({ ...toTermination(before) }, { ...toTermination(after) }, ['employeeId', 'hiredOn', 'lastDay', 'monthlyWage', 'benefits', 'severanceDue', 'noticeDue', 'unusedLeaveDays', 'seniorityDays', 'noticeWeeks', 'severance', 'noticePay', 'leavePay', 'sgkTotal', 'sgkBase', 'sgkEmployer', 'taxBase', 'incomeTax', 'stampTax', 'net', 'reverseReason', 'notes', 'status'])
 
 const statusLabel = (id: string) => TerminationMachine.states.find((st) => st.id === id)?.label ?? id
 
@@ -188,16 +191,17 @@ function assertEditable(row: TerminationRow) {
     )
 }
 
-/** Onayda son kez hesaplar, sonucu yayımlar ve yazılacak kolonları döner. */
-export type TerminationApproval = (row: TerminationRow, ctx: HandlerContext) => Promise<Partial<TerminationRow>>
+type StepId = (typeof TerminationMachine.transitions)[number]['id']
+/** Geçişin iş kuralı; sonucu yayımlar ve yazılacak kolonları döner. `reason`: geri almada sorulan neden. */
+export type TerminationSteps = Readonly<Record<StepId, (row: TerminationRow, ctx: HandlerContext, reason: string) => Promise<Partial<TerminationRow>>>>
 
 /** Durum geçişi: kaynak durumu denetler, durumu sürüm kontrolüyle yazar, audit'e işler. */
-function transition(
+function transition<I extends { readonly id: string; readonly version: number }>(
   table: ScopedTable<TerminationRow>,
-  command: CommandHandlerRegistration<{ id: string; version: number }, TerminationDto>['command'],
-  id: (typeof TerminationMachine.transitions)[number]['id'],
-  run: TerminationApproval
-): CommandHandlerRegistration<{ id: string; version: number }, TerminationDto> {
+  command: CommandHandlerRegistration<I, TerminationDto>['command'],
+  id: StepId,
+  steps: TerminationSteps
+): CommandHandlerRegistration<I & { readonly reverseReason?: string }, TerminationDto> {
   const step = TerminationMachine.transitions.find((t) => t.id === id)!
   return {
     command: command,
@@ -206,15 +210,16 @@ function transition(
       const r = new InputReader(input)
       const recordId = r.text('id', { required: true, pattern: ID }) ?? ''
       const version = r.int('version', { required: true, min: 1 }) ?? 0
+      const reason = id === 'reverse' ? { reverseReason: r.text('reverseReason', { required: true, max: 200 }) ?? '' } : {}
       r.done()
-      return { id: recordId, version }
+      return { id: recordId, version, ...reason } as unknown as I
     },
     async handle(input, ctx) {
       const before = await table.lockForUpdate({ id: input.id })
       if (!before) throw new NotFoundError('Çıkış hesabı bulunamadı.')
       if (!(step.from as readonly string[]).includes(before.status))
         throw new ValidationError(`"${step.label}" bu durumda yapılamaz (şu an: ${statusLabel(before.status)}).`, [])
-      const patch = { ...(await run(before, ctx)), status: step.to, updated_at: ctx.now().toISOString() }
+      const patch = { ...(await steps[id](before, ctx, input.reverseReason ?? '')), status: step.to, updated_at: ctx.now().toISOString() }
       const version = await table.updateVersioned({ id: before.id }, input.version, patch)
       const after: TerminationRow = { ...before, ...patch, version }
       ctx.audit.resource(RESOURCE, after.id, terminationChanges(before, after))
@@ -263,7 +268,7 @@ export function terminationQueryHandlers(table: ScopedTable<TerminationRow>) {
   return [list, page, get]
 }
 
-export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, refs: TerminationRefs, rules: RecordRules<TerminationInput, TerminationRow>, approval: TerminationApproval) {
+export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, refs: TerminationRefs, rules: RecordRules<TerminationInput, TerminationRow>, steps: TerminationSteps) {
   const create: CommandHandlerRegistration<TerminationInput, TerminationDto> = {
     command: CreateTermination,
     access: CREATE,
@@ -295,6 +300,7 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
         stamp_tax: null,
         net: null,
         after_slip: 0,
+        reverse_reason: '',
         ...derived,
         status: TerminationMachine.initial,
         version: 1,
@@ -357,5 +363,5 @@ export function terminationCommandHandlers(table: ScopedTable<TerminationRow>, r
     },
   }
 
-  return [create, update, remove, transition(table, ApproveTermination, 'approve', approval)]
+  return [create, update, remove, transition(table, ApproveTermination, 'approve', steps), transition(table, ReverseTermination, 'reverse', steps)]
 }

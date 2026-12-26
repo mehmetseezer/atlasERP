@@ -1,4 +1,4 @@
-/** Kullanıcı bazlı yetki sözleşmeleri (Base, "Yetki yönetimi"; ADR-0034). */
+/** Kullanıcı bazlı yetki sözleşmeleri (Base, "Yetki yönetimi"; ADR-0036). */
 import { defineCommand, defineQuery } from '@atlas/sdk'
 
 export type AccessLevelDto = 'none' | 'read' | 'partial' | 'full'

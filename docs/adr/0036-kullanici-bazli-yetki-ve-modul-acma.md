@@ -1,4 +1,4 @@
-# ADR-0034: Kullanıcı bazlı yetki ve modül açıp kapatma
+# ADR-0036: Kullanıcı bazlı yetki ve modül açıp kapatma
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-26

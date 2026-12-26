@@ -1,4 +1,4 @@
-/** Yetki yönetimi ekranları (ADR-0034): kullanıcı × modül özeti ve bir kullanıcının modül yetkileri. */
+/** Yetki yönetimi ekranları (ADR-0036): kullanıcı × modül özeti ve bir kullanıcının modül yetkileri. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   GetUserAccess,

@@ -1,4 +1,4 @@
-/** Kullanıcı bazlı yetki kuralları (ADR-0034). */
+/** Kullanıcı bazlı yetki kuralları (ADR-0036). */
 
 export type Effect = 'allow' | 'deny'
 export type AccessLevel = 'none' | 'read' | 'partial' | 'full'

@@ -76,7 +76,7 @@ export function eventPeriodIssue(date: string, period: PeriodRow | undefined, mo
   if (!period) return `${date.slice(0, 4)} mali yılı açılmamış`
   const name = periodName(date)
   if (period.status === 'locked') return `${name} muhasebe dönemi kilitli`
-  if (modulesOf(period).includes(module)) return `${name} dönemi finans kayıtlarına kapalı`
+  if (modulesOf(period).includes(module)) return `${name} dönemi bu modülün kayıtlarına kapalı`
   return undefined
 }
 
