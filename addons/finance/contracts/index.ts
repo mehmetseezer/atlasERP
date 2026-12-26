@@ -13,4 +13,5 @@ export * from './reports.ts'
 export * from './bank.ts'
 export * from './fx.ts'
 export * from './events/fx.v1.ts'
+export * from './payment-runs.ts'
 // atlas:exports

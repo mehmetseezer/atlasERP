@@ -83,6 +83,13 @@ export const FX_REVALUATION_SEQUENCE = {
 /** Kur farkı faturasının kaynağı */
 export const FX_SOURCE = { module: 'finance', type: 'fx-difference' } as const
 
+export const PAYMENT_RUN_SEQUENCE = {
+  code: 'finance.payment-run',
+  pattern: 'OO-{YYYY}-{SEQ:6}',
+  reset: 'yearly',
+  label: 'Ödeme önerisi',
+} as const
+
 type Caller = Pick<HandlerContext, 'principal' | 'can'>
 /** Handler içi ek izin (sistem işlemleri serbest). */
 export const allowed = async (ctx: Caller, permission: string) =>

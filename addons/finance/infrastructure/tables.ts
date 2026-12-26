@@ -24,6 +24,8 @@ import type {
   MoneyMoveRow,
   PaymentRequestRow,
   PaymentRow,
+  PaymentRunLineRow,
+  PaymentRunRow,
   ReconciliationRow,
   SettingsRow,
 } from '../application/rows.ts'
@@ -56,6 +58,8 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     fxDifferences: data.table<FxDifferenceRow>('finance_fx_differences'),
     fxRevaluations: data.table<FxRevaluationRow>('finance_fx_revaluations'),
     fxRevaluationLines: data.table<FxRevaluationLineRow>('finance_fx_revaluation_lines'),
+    paymentRuns: data.table<PaymentRunRow>('finance_payment_runs'),
+    paymentRunLines: data.table<PaymentRunLineRow>('finance_payment_run_lines'),
     // atlas:tables
   }
 }

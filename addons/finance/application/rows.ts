@@ -494,3 +494,32 @@ export type FxRevaluationLineRow = {
   valued: string
   difference: string
 }
+
+export type PaymentRunRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  bank_account_id: string
+  currency_code: string
+  due_until: string
+  status: 'draft' | 'posted'
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PaymentRunLineRow = {
+  id: string
+  company_id: string
+  run_id: string
+  partner_id: string
+  invoice_id: string
+  installment_id: string | null
+  invoice_no: string
+  due_date: string
+  amount: string
+  selected: number
+  payment_id: string | null
+}

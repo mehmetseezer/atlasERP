@@ -24,6 +24,8 @@ import type {
   MoneyMoveRow,
   PaymentRequestRow,
   PaymentRow,
+  PaymentRunLineRow,
+  PaymentRunRow,
   ReconciliationRow,
   SettingsRow,
 } from './rows.ts'
@@ -55,5 +57,7 @@ export interface FinanceTables {
   fxDifferences: ScopedTable<FxDifferenceRow>
   fxRevaluations: ScopedTable<FxRevaluationRow>
   fxRevaluationLines: ScopedTable<FxRevaluationLineRow>
+  paymentRuns: ScopedTable<PaymentRunRow>
+  paymentRunLines: ScopedTable<PaymentRunLineRow>
   // atlas:table-types
 }

@@ -93,6 +93,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'finance.payment.read',
           },
           {
+            id: 'finance.payment-run-list',
+            label: 'Ödeme önerisi',
+            icon: 'ti ti-list-check',
+            route: 'payment-runs.index',
+            permission: 'finance.payment.read',
+          },
+          {
             id: 'finance.payment-request-list',
             label: 'Ödeme talepleri',
             icon: 'ti ti-user-dollar',

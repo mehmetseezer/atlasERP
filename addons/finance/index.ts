@@ -16,6 +16,7 @@ import {
   FX_REVALUATION_SEQUENCE,
   INSTRUMENT_SLIP_SEQUENCE,
   INVOICE_RESOURCE,
+  PAYMENT_RUN_SEQUENCE,
   PAYMENT_SEQUENCES,
   SEQUENCES,
   type FinanceDeps,
@@ -46,6 +47,7 @@ import { bankRuleCommandHandlers, bankRuleQueryHandlers } from './application/ba
 import { bankStatementCommandHandlers, bankStatementQueryHandlers } from './application/bank-statements.ts'
 import { fxDifferenceCommandHandlers, fxDifferenceQueryHandlers } from './application/fx-differences.ts'
 import { fxRevaluationCommandHandlers, fxRevaluationQueryHandlers } from './application/fx-revaluation.ts'
+import { paymentRunCommandHandlers, paymentRunQueryHandlers } from './application/payment-runs.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -77,7 +79,7 @@ export default defineModule({
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: INVOICE_RESOURCE, label: 'Fatura' })
-    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE, FX_DIFFERENCE_SEQUENCE, FX_REVALUATION_SEQUENCE])
+    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE, FX_DIFFERENCE_SEQUENCE, FX_REVALUATION_SEQUENCE, PAYMENT_RUN_SEQUENCE])
       ctx.sequences.define(s)
     const settings = settingsHandlers(deps)
     const cashEntries = cashEntryCommandHandlers(deps)
@@ -97,6 +99,7 @@ export default defineModule({
       ...bankRuleCommandHandlers(deps),
       ...fxDifferenceCommandHandlers(deps),
       ...fxRevaluationCommandHandlers(deps),
+      ...paymentRunCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -117,6 +120,7 @@ export default defineModule({
       ...bankRuleQueryHandlers(deps),
       ...fxDifferenceQueryHandlers(deps),
       ...fxRevaluationQueryHandlers(deps),
+      ...paymentRunQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)

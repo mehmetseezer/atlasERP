@@ -128,6 +128,14 @@
       {
         "name": "finance_fx_revaluation_lines",
         "scope": "company"
+      },
+      {
+        "name": "finance_payment_runs",
+        "scope": "company"
+      },
+      {
+        "name": "finance_payment_run_lines",
+        "scope": "company"
       }
     ]
   },

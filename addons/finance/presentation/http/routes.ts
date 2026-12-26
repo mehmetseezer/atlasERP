@@ -9,6 +9,7 @@ import * as instruments from './controllers/instruments.controller.ts'
 import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
 import * as bank from './controllers/bank.controller.ts'
+import * as paymentRuns from './controllers/payment-runs.controller.ts'
 import * as fx from './controllers/fx.controller.ts'
 // atlas:imports
 
@@ -169,6 +170,12 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
+    ['GET', '/payment-runs', 'payment-runs.index', p('finance.payment.read'), paymentRuns.index],
+    ['POST', '/payment-runs', 'payment-runs.store', p('finance.payment.create'), paymentRuns.store],
+    ['GET', '/payment-runs/:id', 'payment-runs.show', p('finance.payment.read'), paymentRuns.show],
+    ['POST', '/payment-runs/:id', 'payment-runs.update', p('finance.payment.create'), paymentRuns.update],
+    ['POST', '/payment-runs/:id/delete', 'payment-runs.delete', p('finance.payment.create'), paymentRuns.remove],
+    ['GET', '/payment-runs/:id/file', 'payment-runs.file', p('finance.payment.post'), paymentRuns.file],
     ['GET', '/reports/fx', 'reports.fx', p('finance.report.read'), fx.differences],
     ['GET', '/reports/fx/export', 'reports.fx-export', p('finance.report.read'), fx.differencesExport],
     ['POST', '/reports/fx/:id/invoice', 'reports.fx-invoice', p('finance.fx.manage'), fx.createInvoice],
