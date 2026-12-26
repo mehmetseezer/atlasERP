@@ -1,0 +1,19 @@
+{{-- İnsan kaynakları · Zimmetler: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Zimmet no</th>
+    <th scope="col">Verilen eşya</th>
+    <th scope="col">Tür</th>
+    <th scope="col">Demirbaş no</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/hr/asset-issues/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

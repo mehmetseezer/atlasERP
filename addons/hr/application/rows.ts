@@ -4,6 +4,12 @@
  */
 import type { ScopedTable } from '@atlas/sdk'
 import type { DepartmentRow } from './department.ts'
+import type { DocumentRequirementRow } from './document-requirement.ts'
+import type { DocumentTypeRow } from './document-type.ts'
+import type { ExpenseCategoryRow } from './expense-category.ts'
+import type { ExpenseLineRow } from './expense-line.ts'
+import type { ShiftRow } from './shift.ts'
+import type { PositionRow } from './position.ts'
 import type { HolidayRow } from './holiday.ts'
 import type { LeaveEntitlementRow } from './leave-entitlement.ts'
 import type { LeaveTypeRow } from './leave-type.ts'
@@ -98,6 +104,78 @@ export type EmployeeIdentityRow = {
   updated_at: string
 }
 
+export type AssetIssueRow = {
+  id: string
+  company_id: string
+  number: string
+  employee_id: string
+  item: string
+  category: string
+  asset_ref: string
+  serial_no: string
+  issued_on: string
+  due_on: string | null
+  issue_condition: string
+  issued_by_user_id: string | null
+  returned_on: string | null
+  return_condition: string
+  notes: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type EmployeeDocumentRow = {
+  id: string
+  company_id: string
+  number: string
+  employee_id: string
+  type_id: string
+  document_no: string
+  issued_on: string
+  valid_until: string | null
+  responsible_user_id: string | null
+  notes: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ShiftAssignmentRow = {
+  id: string
+  company_id: string
+  employee_id: string
+  shift_id: string
+  start_date: string
+  end_date: string | null
+  planned_by_user_id: string | null
+  notes: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ExpenseRow = {
+  id: string
+  company_id: string
+  number: string
+  employee_id: string
+  subject: string
+  approver_user_id: string | null
+  reject_reason: string
+  payment_no: string
+  notes: string
+  status: string
+  approval_request_id: string | null
+  approval_note: string
+  tax_amount_total: string | null
+  amount_total: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
 /** Kimin kimi gördüğünü belirleyen tablolar */
 export interface PeopleTables {
   readonly employees: ScopedTable<EmployeeRow>
@@ -113,4 +191,20 @@ export interface LeaveTables extends PeopleTables {
 }
 export interface EmploymentTables extends LeaveTables {
   readonly terminationCodes: ScopedTable<TerminationCodeRow>
+}
+
+export interface DocumentTypeTables {
+  readonly documentTypes: ScopedTable<DocumentTypeRow>
+}
+/** Belge takibi, vardiya planı, masraf ve self servis ekranlarının okuduğu tablolar */
+export interface StaffTables extends EmploymentTables, DocumentTypeTables {
+  readonly positions: ScopedTable<PositionRow>
+  readonly assetIssues: ScopedTable<AssetIssueRow>
+  readonly documentRequirements: ScopedTable<DocumentRequirementRow>
+  readonly employeeDocuments: ScopedTable<EmployeeDocumentRow>
+  readonly shifts: ScopedTable<ShiftRow>
+  readonly shiftAssignments: ScopedTable<ShiftAssignmentRow>
+  readonly expenses: ScopedTable<ExpenseRow>
+  readonly expenseLines: ScopedTable<ExpenseLineRow>
+  readonly expenseCategories: ScopedTable<ExpenseCategoryRow>
 }

@@ -1,0 +1,164 @@
+{{-- İnsan kaynakları · Bilgilerim (personel self servis) --}}
+@let(err = (k) => typeof failure !== 'undefined' && failure && failure.fields[k])
+@component('ui::components/layout')
+  @if(!me)
+    @!component('ui::components/action_pane', { tabs: [{ label: 'Bilgilerim', active: true }], groups: [] })
+    @!component('ui::components/page_header', { title: 'Bilgilerim', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Bilgilerim' }] })
+    @!component('ui::components/empty_state', { icon: 'ti ti-user-question', title: 'Personel kaydınız bağlı değil', description: 'İnsan kaynakları, personel kaydınızdaki "Kullanıcı" alanına sizi seçince bilgileriniz burada görünür.' })
+  @else
+    @!component('ui::components/action_pane', {
+      tabs: [{ label: 'Bilgilerim', active: true }],
+      groups: [...(links.leave || links.expense ? [{ caption: 'Yeni', items: [...(links.leave ? [{ text: 'İzin iste', icon: 'ti ti-calendar-plus', variant: 'primary', href: links.leave }] : []), ...(links.expense ? [{ text: 'Masraf gir', icon: 'ti ti-receipt-2', href: links.expense }] : [])] }] : [])]
+    })
+    @!component('ui::components/page_header', { title: me.name, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Bilgilerim' }], meta: [{ text: me.number }] })
+    @include('hr::partials/_messages')
+    <div class="ax-tiles">
+      @each(t in tiles)
+        @!component('ui::components/stat_card', t)
+      @end
+    </div>
+    <div style="height: 16px"></div>
+    @component('ui::components/accordion', { title: 'Kişisel bilgiler', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Görev' })
+          @!component('ui::components/kv_list', { items: card })
+        @end
+        @component('ui::components/field_group', { title: 'İletişim' })
+          <form method="POST" action="{{ links.contact }}" data-turbo="false" class="ax-form-group">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ me.version }}" />
+            @!component('ui::components/input', { name: 'phone', label: 'Telefon', value: values.phone, error: err('phone') })
+            @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 2 })
+            @!component('ui::components/input', { name: 'emergencyName', label: 'Acil durumda aranacak kişi', value: values.emergencyName, error: err('emergencyName') })
+            @!component('ui::components/input', { name: 'emergencyPhone', label: 'Acil durum telefonu', value: values.emergencyPhone, error: err('emergencyPhone') })
+            <div>
+              @!component('ui::components/button', { text: 'İletişim bilgilerini kaydet', type: 'submit', variant: 'primary' })
+            </div>
+          </form>
+        @end
+      </div>
+    @end
+    @if(week.length)
+      @component('ui::components/accordion', { title: 'Bu haftaki vardiyam', open: true, flush: true })
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            @each(c in week)
+              <th scope="col">{{ c.day }}<div style="font-weight: 400">{{ c.date }}</div></th>
+            @end
+          @end
+          <tr>
+            @each(c in week)
+              <td>
+                @include('hr::staff/_shift_cell')
+              </td>
+            @end
+          </tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'İzinlerim', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: 'İzin talebiniz yok.' })
+        @slot('header')
+          <th scope="col">Talep no</th>
+          <th scope="col">İzin türü</th>
+          <th scope="col">Başlangıç</th>
+          <th scope="col">Bitiş</th>
+          <th scope="col" class="ax-num">Gün</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(r in leaves)
+          <tr>
+            <td>
+              @if(r.href)
+                <a href="{{ r.href }}">{{ r.text }}</a>
+              @else
+                {{ r.text }}
+              @end
+            </td>
+            <td>{{ r.cells[0] }}</td>
+            <td>{{ r.cells[1] }}</td>
+            <td>{{ r.cells[2] }}</td>
+            <td class="ax-num">{{ r.cells[3] }}</td>
+            <td>
+              @!component('ui::components/badge', r.badge)
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Masraflarım', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Masraf talebiniz yok.' })
+        @slot('header')
+          <th scope="col">Talep no</th>
+          <th scope="col">Konu</th>
+          <th scope="col" class="ax-num">Tutar</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(r in expenses)
+          <tr>
+            <td>
+              @if(r.href)
+                <a href="{{ r.href }}">{{ r.text }}</a>
+              @else
+                {{ r.text }}
+              @end
+            </td>
+            <td>{{ r.cells[0] }}</td>
+            <td class="ax-num">{{ r.cells[1] }}</td>
+            <td>
+              @!component('ui::components/badge', r.badge)
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Belgelerim', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Kayıtlı belgeniz yok.' })
+        @slot('header')
+          <th scope="col">Belge</th>
+          <th scope="col">Veriliş</th>
+          <th scope="col">Geçerlilik sonu</th>
+          <th scope="col">Durum</th>
+        @end
+        @each(g in gaps.filter((x) => x.state === 'missing'))
+          <tr>
+            <td>{{ g.typeName }}</td>
+            <td></td>
+            <td></td>
+            <td>
+              @!component('ui::components/badge', g.badge)
+            </td>
+          </tr>
+        @end
+        @each(d in documents)
+          <tr>
+            <td>{{ d.name }}</td>
+            <td>{{ d.issued }}</td>
+            <td>{{ d.until }}</td>
+            <td>Kayıtlı</td>
+          </tr>
+        @end
+      @end
+    @end
+    @component('ui::components/accordion', { title: 'Üzerimdeki zimmetler', open: true, flush: true })
+      @component('ui::components/data_table', { columnFilters: false, emptyText: 'Üzerinizde zimmet yok.' })
+        @slot('header')
+          <th scope="col">Zimmet no</th>
+          <th scope="col">Varlık</th>
+          <th scope="col">Seri ya da demirbaş no</th>
+          <th scope="col">Teslim</th>
+          <th scope="col">İade edilecek</th>
+        @end
+        @each(a in assets)
+          <tr>
+            <td>{{ a.number }}</td>
+            <td>{{ a.item }}</td>
+            <td>{{ a.serial }}</td>
+            <td>{{ a.issued }}</td>
+            <td>{{ a.due }}</td>
+          </tr>
+        @end
+      @end
+    @end
+  @end
+@end

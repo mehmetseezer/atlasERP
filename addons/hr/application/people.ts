@@ -6,7 +6,7 @@ import { matchesAny, type HandlerContext, type TableFilter } from '@atlas/sdk'
 import type { DepartmentRow } from './department.ts'
 import type { EmployeeRow, LeaveRequestRow, PeopleTables } from './rows.ts'
 
-type Viewer = Pick<HandlerContext, 'principal' | 'can'>
+export type Viewer = Pick<HandlerContext, 'principal' | 'can'>
 
 function resolver(employees: readonly EmployeeRow[], departments: readonly DepartmentRow[]) {
   const people = new Map(employees.map((e) => [e.id, e]))
@@ -62,6 +62,12 @@ export async function visibleEmployee(ctx: Viewer, t: PeopleTables): Promise<(ro
   return (row) => matchesAny<EmployeeRow>(scope, row)
 }
 
+/** Görülebilen personelin kimlikleri: kendisi ve ekibi. `readAll` izni olan ve sistem herkesi görür (undefined). */
+export async function staffScope(ctx: Viewer, t: PeopleTables, readAll: string): Promise<string[] | undefined> {
+  if (ctx.principal?.kind === 'system' || (await ctx.can(readAll))) return undefined
+  return [...(await teamOf(t, ctx.principal?.userId))]
+}
+
 /** hr.leave-request.read-all izni olmayan kullanıcı kendisinin, ekibinin ve onayına gelen talepleri görür. */
 export async function leaveRequestScope(ctx: Viewer, t: PeopleTables): Promise<Array<TableFilter<LeaveRequestRow>>> {
   if (ctx.principal?.kind === 'system' || (await ctx.can('hr.leave-request.read-all'))) return [{}]
@@ -74,9 +80,9 @@ export async function visibleLeaveRequest(ctx: Viewer, t: PeopleTables): Promise
 }
 
 /** Talebi sonuçlandırabilen: atanan yönetici ya da İK (read-all); kişi kendi talebini sonuçlandıramaz. */
-export async function canDecide(ctx: Viewer, row: Pick<LeaveRequestRow, 'approver_user_id'>, employee: Pick<EmployeeRow, 'user_id'> | undefined): Promise<boolean> {
+export async function canDecide(ctx: Viewer, row: Pick<LeaveRequestRow, 'approver_user_id'>, employee: Pick<EmployeeRow, 'user_id'> | undefined, readAll = 'hr.leave-request.read-all'): Promise<boolean> {
   if (ctx.principal?.kind === 'system') return true
   const me = ctx.principal?.userId
   if (!me || employee?.user_id === me) return false
-  return row.approver_user_id === me || (await ctx.can('hr.leave-request.read-all'))
+  return row.approver_user_id === me || (await ctx.can(readAll))
 }

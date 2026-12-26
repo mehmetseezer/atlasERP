@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "name": "document-type",
+  "plural": "document-types",
+  "label": "Belge türü",
+  "pluralLabel": "Belge türleri",
+  "icon": "ti ti-file-certificate",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Belge türü"
+    },
+    {
+      "name": "requirement",
+      "type": "select",
+      "required": true,
+      "label": "Kimden istenir",
+      "default": "optional",
+      "options": [
+        {
+          "value": "all",
+          "label": "Bütün personelden"
+        },
+        {
+          "value": "positions",
+          "label": "Belirli pozisyonlardan"
+        },
+        {
+          "value": "optional",
+          "label": "İsteğe bağlı"
+        }
+      ]
+    },
+    {
+      "name": "validityMonths",
+      "type": "int",
+      "label": "Geçerlilik süresi (ay)",
+      "help": "Süresiz belgede boş bırakın; girilirse bitiş tarihi kendiliğinden hesaplanır",
+      "min": "1",
+      "max": "600"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "KIMLIK",
+      "name": "Kimlik fotokopisi",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "SOZLESME",
+      "name": "İş sözleşmesi",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "SGK-GIRIS",
+      "name": "SGK işe giriş bildirgesi",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "SAGLIK",
+      "name": "İşe giriş ve periyodik muayene formu",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "ISG",
+      "name": "İş güvenliği eğitim belgesi",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "KVKK",
+      "name": "KVKK aydınlatma metni",
+      "requirement": "all",
+      "active": "true"
+    },
+    {
+      "code": "DIPLOMA",
+      "name": "Diploma",
+      "requirement": "optional",
+      "active": "true"
+    },
+    {
+      "code": "ADLI-SICIL",
+      "name": "Adli sicil kaydı",
+      "requirement": "optional",
+      "active": "true"
+    },
+    {
+      "code": "EHLIYET",
+      "name": "Sürücü belgesi",
+      "requirement": "positions",
+      "active": "true"
+    },
+    {
+      "code": "SRC",
+      "name": "SRC belgesi",
+      "requirement": "positions",
+      "active": "true"
+    },
+    {
+      "code": "PSIKOTEKNIK",
+      "name": "Psikoteknik belgesi",
+      "requirement": "positions",
+      "validityMonths": "60",
+      "active": "true"
+    },
+    {
+      "code": "MYK",
+      "name": "Mesleki yeterlilik belgesi",
+      "requirement": "positions",
+      "validityMonths": "60",
+      "active": "true"
+    }
+  ],
+  "panelSlot": true
+}
