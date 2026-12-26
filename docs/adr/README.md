@@ -39,5 +39,6 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0033](0033-perakende-satis-ve-yazar-kasa.md) | Perakende satış, yazar kasa ve çevrim dışı satış | Öneri |
 | [0034](0034-stok-sabit-kiymet-ve-cikis-fisleri.md) | Stok, sabit kıymet ve çıkış hesabı muhasebe fişleri | Öneri |
 | [0036](0036-kullanici-bazli-yetki-ve-modul-acma.md) | Kullanıcı bazlı yetki, yetki dağıtma ve modül açıp kapatma | Öneri |
+| [0039](0039-moduller-arasi-iade-odeme-ve-gider-baglari.md) | Modüller arası iade, ödeme ve gider bağları | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

@@ -260,6 +260,28 @@ describe('Satın alma · mal kabul ve iade (stock kurulu)', () => {
     expect((await get(o.id)).lines[0]!.qtyReturned).toBe('4')
   })
 
+  it('ekrandan: karantina seçeneği iadeye kaydedilir, kabul emri düğmesi emri açar', async () => {
+    const o = await confirmed([{ variantId: stockable, qty: '5', unitPrice: '10' }])
+    const [t] = await bySource('purchase.order', o.id)
+    await run('stock.cancel-transfer.v1', { id: t!.id })
+    await harness.drainOutbox()
+    const web = harness.client()
+    await web.login(ADMIN.email, ADMIN.password)
+    const page = await web.get(`/purchase/orders/${o.id}`)
+    expect(page.text).toContain('Mal kabul emri aç')
+    expect(page.text).toContain('id="act-request-receipt"')
+    const opened = await web.post(`/purchase/orders/${o.id}/actions/request-receipt`, { version: String((await get(o.id)).version) })
+    expect(opened.status).toBe(303)
+    const again = (await bySource('purchase.order', o.id)).find((x) => x.status !== 'cancelled')!
+    await validate(again)
+
+    expect((await web.get(`/purchase/returns/new?orderId=${o.id}`)).text).toContain('Karantinadaki malı iade et')
+    const saved = await web.post('/purchase/returns', { orderId: o.id, returnDate: '', reason: '', fromQuarantine: 'true', [`qty_${o.lines[0]!.id}`]: '1' })
+    expect(saved.status).toBe(303)
+    const [ret] = await q<Array<{ id: string }>>('purchase.list-returns.v1', { orderId: o.id })
+    expect(await q('purchase.get-return.v1', { id: ret!.id })).toMatchObject({ fromQuarantine: true })
+  })
+
   it('iptal edilen mal kabul emrinin yerine kalan miktar için yenisi açılır', async () => {
     const o = await confirmed([{ variantId: stockable, qty: '10', unitPrice: '10' }])
     await validate((await bySource('purchase.order', o.id))[0]!, '4')
