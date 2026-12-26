@@ -67,6 +67,14 @@
       {
         "name": "accounting_settings",
         "scope": "company"
+      },
+      {
+        "name": "accounting_vat_returns",
+        "scope": "company"
+      },
+      {
+        "name": "accounting_recurring_entries",
+        "scope": "company"
       }
     ]
   },

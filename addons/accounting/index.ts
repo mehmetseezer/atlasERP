@@ -3,7 +3,7 @@ import { defineModule, type CommandBus, type QueryBus } from '@atlas/sdk'
 import { accountingTables } from './infrastructure/tables.ts'
 import { baseApprovals, baseReferences } from './infrastructure/adapters/base.ts'
 import { contactsPartners, registerPartnerChecks } from './infrastructure/adapters/contacts.ts'
-import { registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
+import { financeVatDocuments, registerFinancePeriodCheck, registerInvoicePanel } from './infrastructure/adapters/finance.ts'
 import { registerPayrollExtensions } from './infrastructure/adapters/payroll.ts'
 import { registerStockExtensions } from './infrastructure/adapters/stock.ts'
 import { registerAssetExtensions } from './infrastructure/adapters/assets.ts'
@@ -28,6 +28,9 @@ import { settingsHandlers } from './application/settings.ts'
 import { vatOffsetHandlers } from './application/vat-offsets.ts'
 import { statementHandlers } from './application/statements.ts'
 import { yearEndHandlers } from './application/year-end.ts'
+import { vatReturnHandlers } from './application/vat-returns.ts'
+import { recurringHandlers } from './application/recurring.ts'
+import { costCenterReportHandlers } from './application/cost-center-report.ts'
 // atlas:imports
 
 let queryBus: QueryBus | undefined
@@ -50,6 +53,7 @@ export default defineModule({
       refs: baseReferences(bus),
       products: productCategories(bus, () => available?.('product') ?? false),
       approvals: baseApprovals(commandsBus),
+      vatDocuments: financeVatDocuments(bus),
     }
     registerPermissions(ctx.permissions)
     registerPartnerChecks(ctx.extensions, deps.t)
@@ -70,6 +74,8 @@ export default defineModule({
     const settings = settingsHandlers(deps)
     const vatOffsets = vatOffsetHandlers(deps)
     const yearEnd = yearEndHandlers(deps)
+    const vatReturns = vatReturnHandlers(deps)
+    const recurring = recurringHandlers(deps)
     const commands: unknown[] = [
       ...accounts.commands,
       ...periods.commands,
@@ -80,6 +86,8 @@ export default defineModule({
       ...settings.commands,
       ...vatOffsets.commands,
       ...yearEnd.commands,
+      ...vatReturns.commands,
+      ...recurring.commands,
       // atlas:commands
     ]
     const queries: unknown[] = [
@@ -94,6 +102,9 @@ export default defineModule({
       ...reportHandlers(deps).queries,
       ...statementHandlers(deps).queries,
       ...yearEnd.queries,
+      ...vatReturns.queries,
+      ...recurring.queries,
+      ...costCenterReportHandlers(deps).queries,
       // atlas:queries
     ]
     for (const handler of commands) ctx.commands.register(handler as never)

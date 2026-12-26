@@ -2,7 +2,8 @@
  * finance sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden): dönem kontrolü (finance iş kuralı 14),
  * fatura ekranında muhasebe kaydı paneli ve olayların çözülmesi.
  */
-import { allow, deny, type EventDefinition, type ExtensionRegistry } from '@atlas/sdk'
+import { AuthorizationError } from '@atlas/kernel'
+import { allow, deny, type EventDefinition, type ExtensionRegistry, type QueryBus } from '@atlas/sdk'
 import {
   BankTransferCancelledV1,
   BankTransferPostedV1,
@@ -13,6 +14,7 @@ import {
   FxDifferencePostedV1,
   FxRevaluationCancelledV1,
   FxRevaluationPostedV1,
+  GetVatReport,
   InstrumentSlipCancelledV1,
   InstrumentSlipPostedV1,
   InvoiceCancelledV1,
@@ -34,9 +36,24 @@ import {
   parsePaymentPostedV1,
 } from '@atlas/addon-finance/contracts'
 import { IsPeriodOpen } from '../../contracts/index.ts'
+import type { VatDocuments } from '../../application/ports/vat-documents.ts'
 import type { SourceEventDocument } from '../../application/ports/source-documents.ts'
 import { sourceEntries, type PanelView } from './panels.ts'
 import type { SourceEventReader } from './reader.ts'
+
+export function financeVatDocuments(bus: () => QueryBus): VatDocuments {
+  return {
+    async list(from, to) {
+      try {
+        return (await bus().ask(GetVatReport, { from, to })).documents
+      } catch (error) {
+        if (error instanceof AuthorizationError)
+          throw new AuthorizationError('KDV hazırlığı için rolünüzde finans raporlarını görüntüleme (finance.report.read) izni de olmalı.', { cause: error })
+        throw error
+      }
+    },
+  }
+}
 
 export function registerFinancePeriodCheck(extensions: ExtensionRegistry): void {
   extensions.decide(CanPostOnDate, async ({ date }, ctx) => {

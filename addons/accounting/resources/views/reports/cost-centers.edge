@@ -1,0 +1,58 @@
+{{-- Genel muhasebe · Mali tablolar · Masraf merkezi raporu --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Masraf merkezi raporu', active: true }],
+    groups: [
+      { caption: 'Rapor', items: [{ text: 'Yenile', icon: 'ti ti-refresh', type: 'submit', form: 'report-form', variant: 'primary' }] },
+      { caption: 'Veri', items: links.export ? [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] : [] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Masraf merkezi raporu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Mali tablolar' }, { label: 'Masraf merkezi raporu' }], meta: period ? [{ text: period }, { text: 'Kesinleşmiş fişler' }, { text: 'Tutarlar TRY' }] : [] })
+  @include('accounting::partials/_messages')
+  <form id="report-form" method="GET" action="{{ links.self }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px">
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: filter.from, error: err('from') })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: filter.to, error: err('to') })
+    @!component('ui::components/select', { name: 'costCenterId', label: 'Masraf merkezi', value: filter.costCenterId, options: centers, searchable: true, placeholder: 'Tümü' })
+  </form>
+  @if(report && report.rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Masraf merkezi / hesap</th>
+        <th scope="col">Tür</th>
+        <th scope="col" class="ax-num">Kendi gideri</th>
+        <th scope="col" class="ax-num">Alt merkezlerle</th>
+      @end
+      @each(r in report.rows)
+        <tr>
+          <td style="font-weight: 600; padding-left: {{ r.indent }}px"><span class="ax-mono">{{ r.code }}</span> {{ r.name }}</td>
+          <td>{{ r.type }}</td>
+          <td class="ax-num" style="font-weight: 600">{{ r.own }}</td>
+          <td class="ax-num" style="font-weight: 600">{{ r.total }}</td>
+        </tr>
+        @each(a in r.accounts)
+          <tr>
+            <td style="padding-left: {{ r.indent + 20 }}px">
+              @if(a.href)
+                <a class="ax-mono" href="{{ a.href }}">{{ a.code }}</a>
+              @else
+                <span class="ax-mono">{{ a.code }}</span>
+              @end
+              {{ a.name }}
+            </td>
+            <td></td>
+            <td class="ax-num">{{ a.amount }}</td>
+            <td></td>
+          </tr>
+        @end
+      @end
+      <tr>
+        <td style="font-weight: 600" colspan="3">Toplam gider</td>
+        <td class="ax-num" style="font-weight: 600">{{ report.total }}</td>
+      </tr>
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Gider hesaplarının borç eksi alacak tutarıdır. Yansıtma, fark ve kapanış kayıtları sayılmaz.</p>
+  @elseif(report)
+    @!component('ui::components/empty_state', { icon: 'ti ti-hierarchy', title: 'Gider kaydı yok', description: 'Bu aralıkta kesinleşmiş gider bulunmuyor.' })
+  @end
+@end

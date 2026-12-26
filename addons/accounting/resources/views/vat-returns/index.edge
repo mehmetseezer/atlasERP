@@ -1,0 +1,29 @@
+{{-- Genel muhasebe · Vergi · KDV hazırlık --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'KDV hazırlık', active: true }],
+    groups: [{ caption: 'Mali yıl', items: [{ text: String(year - 1), icon: 'ti ti-chevron-left', href: links.previous }, { text: String(year + 1), icon: 'ti ti-chevron-right', href: links.next }] }]
+  })
+  @!component('ui::components/page_header', { title: 'KDV hazırlık', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Vergi' }, { label: 'KDV hazırlık' }], meta: [{ text: year + ' mali yılı' }] })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Dönem</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Ödenecek KDV</th>
+        <th scope="col" class="ax-num">Devreden KDV</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>@!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })</td>
+          <td class="ax-num">{{ r.payable }}</td>
+          <td class="ax-num">{{ r.carriedOut }}</td>
+        </tr>
+      @end
+    @end
+    <p class="ax-muted" style="margin: 12px 0 0">Tablo kesinleşmiş faturalardan hesaplanır. Ödenecek ve devreden tutar, hazırlık kesinleşince burada görünür. Beyanname buradan gönderilmez.</p>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: year + ' mali yılı açılmamış', description: 'Hazırlık, açılmış mali yılın dönemlerinde yapılır.' })
+  @end
+@end

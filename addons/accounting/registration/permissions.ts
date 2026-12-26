@@ -16,6 +16,6 @@ export function registerPermissions(permissions: PermissionRegistry): void {
   permissions.define('accounting.entry.record', { label: 'Kaynak modül olayından fiş üret (yalnızca sistem)' })
   permissions.define('accounting.mapping.manage', { label: 'Hesap belirleme kuralları ve eşlenemeyen olaylar' })
   permissions.define('accounting.report.read', { label: 'Defterleri, mizanı, bilançoyu ve gelir tablosunu görüntüle' })
-  permissions.define('accounting.vat.manage', { label: 'KDV mahsubunu görüntüle, oluştur ve iptal et' })
+  permissions.define('accounting.vat.manage', { label: 'KDV mahsubunu ve beyanname hazırlığını görüntüle, oluştur ve iptal et' })
   // atlas:permissions
 }

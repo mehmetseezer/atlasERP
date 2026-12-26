@@ -81,6 +81,17 @@ export const VAT_OFFSET_STATUS: Record<string, Badge> = {
   pending: { text: 'Bekliyor', variant: 'warning' },
   empty: { text: 'KDV yok', variant: 'neutral' },
 }
+export const VAT_RETURN_STATUS: Record<string, Badge> = {
+  none: { text: 'Başlanmadı', variant: 'neutral' },
+  draft: { text: 'Taslak', variant: 'warning' },
+  final: { text: 'Kesinleşti', variant: 'success' },
+}
+export const RECURRING_STATUS: Record<string, Badge> = {
+  active: { text: 'Sürüyor', variant: 'warning' },
+  done: { text: 'Tamamlandı', variant: 'success' },
+  stopped: { text: 'Durduruldu', variant: 'neutral' },
+}
+export const RECURRING_KIND: Record<string, string> = { expense: 'Gider dağıtımı', income: 'Gelir dağıtımı' }
 export const PENDING_APPROVAL: Badge = { text: 'Onayda', variant: 'warning' }
 export const toOptions = (map: Record<string, string>) =>
   Object.entries(map).map(([value, label]) => ({ value, label }))

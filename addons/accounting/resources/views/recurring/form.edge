@@ -1,0 +1,33 @@
+{{-- Genel muhasebe · Yeni dağıtım şablonu --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@let(v = values)
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Yeni dağıtım şablonu', active: true }],
+    groups: [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'recurring-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }]
+  })
+  @!component('ui::components/page_header', { title: 'Yeni dağıtım şablonu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dağıtım şablonları', url: links.index }, { label: 'Yeni' }] })
+  @include('accounting::partials/_messages')
+  <form id="recurring-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Tanım' })
+          @!component('ui::components/input', { name: 'name', label: 'Ad', value: v.name, required: true, error: err('name'), placeholder: 'İşyeri sigortası 2026' })
+          @!component('ui::components/select', { name: 'kind', label: 'Tür', value: v.kind, options: kinds, required: true, error: err('kind') })
+        @end
+        @component('ui::components/field_group', { title: 'Hesaplar' })
+          @!component('ui::components/select', { name: 'accountFrom', label: 'Bekleyen tutarın hesabı', value: v.accountFrom, options: from, searchable: true, required: true, placeholder: '180, 280, 380 ya da 480', error: err('accountFrom') })
+          @!component('ui::components/select', { name: 'accountTo', label: 'Gider ya da gelir hesabı', value: v.accountTo, options: to, searchable: true, required: true, placeholder: 'Hesap seçin', error: err('accountTo') })
+          @!component('ui::components/select', { name: 'costCenterId', label: 'Masraf merkezi', value: v.costCenterId, options: centers, searchable: true, placeholder: 'Yok', error: err('costCenterId') })
+        @end
+        @component('ui::components/field_group', { title: 'Dağıtım' })
+          @!component('ui::components/input', { name: 'total', label: 'Toplam tutar (TRY)', value: v.total, required: true, error: err('total'), attributes: { inputmode: 'decimal' } })
+          @!component('ui::components/input', { name: 'startMonth', label: 'İlk ay', type: 'month', value: v.startMonth, required: true, placeholder: 'YYYY-AA', error: err('startMonth') })
+          @!component('ui::components/input', { name: 'months', label: 'Ay sayısı', value: v.months, required: true, error: err('months'), attributes: { inputmode: 'numeric' } })
+        @end
+      </div>
+    @end
+  </form>
+@end

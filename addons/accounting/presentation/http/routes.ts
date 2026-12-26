@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent } from '../../contracts/index.ts'
+import { GetAccount, GetFiscalYear, GetJournalEntry, GetPostingEvent, GetRecurringEntry } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as accounts from './controllers/accounts.controller.ts'
 import * as periods from './controllers/periods.controller.ts'
@@ -12,6 +12,9 @@ import * as settings from './controllers/settings.controller.ts'
 import * as vatOffsets from './controllers/vat-offsets.controller.ts'
 import * as statements from './controllers/statements.controller.ts'
 import * as yearEnd from './controllers/year-end.controller.ts'
+import * as vatReturns from './controllers/vat-returns.controller.ts'
+import * as recurring from './controllers/recurring.controller.ts'
+import * as costCenterReport from './controllers/cost-center-report.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -24,6 +27,8 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'vat-offsets.index': {},
   'year-end.index': {},
   'cost-centers.index': {},
+  'vat-returns.index': {},
+  'recurring.index': {},
   // atlas:lists
 }
 
@@ -33,6 +38,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'entries.show': { type: 'accounting.entry', read: GetJournalEntry, edit: 'accounting.entry.create' },
   'postings.show': { type: 'accounting.posting-event', read: GetPostingEvent, edit: 'accounting.entry.create' },
   'year-end.show': { type: 'accounting.fiscal-year', read: GetFiscalYear, edit: 'accounting.year.close' },
+  'recurring.show': { type: 'accounting.recurring-entry', read: GetRecurringEntry, edit: 'accounting.entry.create' },
   // atlas:records
 }
 
@@ -115,6 +121,23 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/cost-centers/:id/delete', 'cost-centers.destroy', p('accounting.account.manage'), costCenters.destroy],
     ['GET', '/settings', 'settings.show', p('accounting.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('accounting.settings.manage'), settings.update],
+    ['GET', '/vat-returns', 'vat-returns.index', p('accounting.vat.manage'), vatReturns.index],
+    ['GET', '/vat-returns/:id', 'vat-returns.show', p('accounting.vat.manage'), vatReturns.show],
+    ['GET', '/vat-returns/:id/export', 'vat-returns.export', p('accounting.vat.manage'), vatReturns.exportCsv],
+    ['POST', '/vat-returns/:id/carried', 'vat-returns.carried', p('accounting.vat.manage'), vatReturns.saveCarried],
+    ['POST', '/vat-returns/:id/adjustments', 'vat-returns.adjust', p('accounting.vat.manage'), vatReturns.addAdjustment],
+    ['POST', '/vat-returns/:id/adjustments/:index/delete', 'vat-returns.unadjust', p('accounting.vat.manage'), vatReturns.removeAdjustment],
+    ['POST', '/vat-returns/:id/finalize', 'vat-returns.finalize', p('accounting.vat.manage'), vatReturns.finalize],
+    ['POST', '/vat-returns/:id/reopen', 'vat-returns.reopen', p('accounting.vat.manage'), vatReturns.reopen],
+    ['GET', '/recurring', 'recurring.index', p('accounting.entry.read'), recurring.index],
+    ['GET', '/recurring/new', 'recurring.new', p('accounting.entry.create'), recurring.create],
+    ['POST', '/recurring', 'recurring.store', p('accounting.entry.create'), recurring.store],
+    ['POST', '/recurring/run', 'recurring.run', p('accounting.entry.post'), recurring.run],
+    ['GET', '/recurring/:id', 'recurring.show', p('accounting.entry.read'), recurring.show],
+    ['POST', '/recurring/:id/stop', 'recurring.stop', p('accounting.entry.create'), recurring.stop],
+    ['POST', '/recurring/:id/delete', 'recurring.destroy', p('accounting.entry.create'), recurring.destroy],
+    ['GET', '/cost-center-report', 'reports.cost-centers', p('accounting.report.read'), costCenterReport.show],
+    ['GET', '/cost-center-report/export', 'reports.cost-centers-export', p('accounting.report.read'), costCenterReport.exportCsv],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
