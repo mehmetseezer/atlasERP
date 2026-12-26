@@ -9,7 +9,7 @@
   @if(record)
     @each(a in actions)
       @if(a.id !== 'reject')
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -21,7 +21,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('project::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -63,7 +63,7 @@
   </form>
   @if(canReject)
     @component('ui::components/accordion', { title: 'Reddetme nedeni', open: true })
-      <form id="act-reject" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+      <form id="act-reject" method="POST" action="{{ links.act('reject') }}">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
         <div class="ax-form-grid">

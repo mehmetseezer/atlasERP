@@ -17,7 +17,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="currency-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="currency-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ currency.version }}" />
         @component('ui::components/accordion', { title: 'Genel', open: true, summary: currency.code === 'TRY' ? [{ label: 'Kur', value: '1,0000' }] : (days.length ? [{ label: 'Döviz alış', value: days[0].buying }, { label: 'Döviz satış', value: days[0].selling }, { label: 'Bülten', value: days[0].date }, { label: 'Günlük', value: days[0].change || '–' }] : [{ label: 'Kur', value: 'henüz yok' }]) })

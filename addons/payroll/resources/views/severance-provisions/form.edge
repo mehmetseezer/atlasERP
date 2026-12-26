@@ -10,11 +10,11 @@
     ]
   })
   @if(doc)
-    <form id="provision-post" method="POST" action="{{ links.post }}" data-turbo="false" data-confirm="Karşılık güncel verilerle yeniden hesaplanıp kesinleştirilsin mi?" hidden>
+    <form id="provision-post" method="POST" action="{{ links.post }}" data-confirm="Karşılık güncel verilerle yeniden hesaplanıp kesinleştirilsin mi?" hidden>
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
     </form>
-    <form id="provision-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+    <form id="provision-delete" method="POST" action="{{ links.remove }}" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
       {{ csrfField() }}
     </form>
     <div style="height: 14px"></div>
@@ -23,7 +23,7 @@
     @!component('ui::components/page_header', { title: 'Yeni kıdem karşılığı', breadcrumbs: [{ label: 'Bordro' }, { label: 'Kıdem karşılığı', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('payroll::partials/_messages')
-  <form id="provision-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="provision-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />
@@ -86,7 +86,7 @@
     @end
     @if(canReverse)
       @component('ui::components/accordion', { title: 'Geri alma', open: !!err('reason') })
-        <form method="POST" action="{{ links.reverse }}" data-turbo="false">
+        <form method="POST" action="{{ links.reverse }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">

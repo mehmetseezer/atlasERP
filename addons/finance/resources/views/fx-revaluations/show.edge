@@ -9,7 +9,7 @@
   @end
   @include('finance::fx-revaluations/_lines')
   @if(revaluation.status === 'posted')
-    <form id="cancel-form" method="POST" action="{{ links.cancel }}" data-turbo="false" style="max-width: 480px; margin-top: 16px">
+    <form id="cancel-form" method="POST" action="{{ links.cancel }}" style="max-width: 480px; margin-top: 16px">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ revaluation.version }}" />
       @!component('ui::components/input', { name: 'reason', label: 'İptal gerekçesi', value: reason, required: true, hint: 'Yalnızca para biriminin son değerlemesi iptal edilebilir.', error: failure ? failure.fields.reason : undefined })

@@ -1,5 +1,6 @@
 {{-- e-Belge · Çalışma alanı (Modül Kitapçığı edocument, "Ekranlar ve menü") --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'edocument', events: ['edocument.document-sent.v1', 'edocument.document-delivered.v1', 'edocument.document-rejected.v1', 'edocument.document-failed.v1', 'edocument.inbox-received.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'e-Belge', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'e-Belge', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Çalışma alanı' }] })
   <div class="ax-ws">

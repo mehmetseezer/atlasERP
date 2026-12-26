@@ -7,7 +7,7 @@
   @component('ui::components/accordion', { title: 'Ekstredeki hareket', open: true })
     @!component('ui::components/kv_list', { items: [{ label: 'Tarih', value: line.date }, { label: 'Valör', value: line.valueDate }, { label: 'Tutar', value: line.amount }, { label: 'Açıklama', value: line.description || '-' }, { label: 'Karşı taraf', value: [line.counterpartyName, line.counterpartyIban].filter(Boolean).join(' · ') || '-' }, { label: 'Referans', value: line.reference || '-' }, ...(line.proposal ? [{ label: 'Öneri', value: line.proposal }] : [])] })
   @end
-  <form id="match-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="match-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ line.version }}" />
     @component('ui::components/accordion', { title: 'Karşılık', open: true })

@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('maintenance::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -68,7 +68,7 @@
     @if(actions.some((a) => a.id === 'down' && !a.disabled))
       <div x-data="{ ask_down: {{ asking && asking.id === 'down' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_down', title: 'Arızalı işaretle', mode: 'dialog' })
-          <form id="act-down" class="ax-form-group" method="POST" action="{{ links.act('down') }}" data-turbo="false">
+          <form id="act-down" class="ax-form-group" method="POST" action="{{ links.act('down') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/input', { id: 'ask-down-downReason', name: 'downReason', label: 'Duruş nedeni', value: asked('down', 'downReason'), error: askError('down', 'downReason'), required: true })

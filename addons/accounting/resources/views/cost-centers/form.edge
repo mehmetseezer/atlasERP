@@ -10,11 +10,11 @@
   @!component('ui::components/page_header', { title: doc ? doc.code + ' ' + doc.name : 'Yeni masraf merkezi', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Masraf merkezleri', url: links.index }, { label: doc ? doc.code : 'Yeni' }] })
   @include('accounting::partials/_messages')
   @if(doc && !locked)
-    <form id="center-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Masraf merkezi kalıcı olarak silinir." data-confirm-title="Masraf merkezini sil">
+    <form id="center-delete" method="POST" action="{{ links.remove }}" hidden data-confirm="Masraf merkezi kalıcı olarak silinir." data-confirm-title="Masraf merkezini sil">
       {{ csrfField() }}
     </form>
   @end
-  <form id="center-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="center-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />

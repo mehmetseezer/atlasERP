@@ -8,7 +8,7 @@
   @!component('ui::components/page_header', { title: 'Dönem kilitleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Dönem kilitleri' }], meta: [{ text: rows.length ? rows[0].period + ' ve öncesi kilitli' : 'Kilitli dönem yok' }] })
   @include('stock::partials/_messages')
   @if(canLock)
-    <form id="lock-form" method="POST" action="{{ links.lock }}" data-turbo="false" class="ax-form-grid" style="margin-bottom: 12px">
+    <form id="lock-form" method="POST" action="{{ links.lock }}" class="ax-form-grid" style="margin-bottom: 12px">
       {{ csrfField() }}
       @component('ui::components/field_group', { title: 'Kilitlenecek ay' })
         @!component('ui::components/input', { name: 'period', label: 'Ay (YYYY-AA)', value: period, error: err('period'), hint: 'Bu aya ve öncesine kabul, sevk, transfer, sayım ve üretim hareketi yazılamaz. Muhasebe dönemi ve maliyet kapanışından bağımsızdır.' })
@@ -28,7 +28,7 @@
           <td>{{ r.locked }}</td>
           <td>
             @if(canLock && r.canUnlock)
-              <form method="POST" action="{{ links.unlock }}" data-turbo="false">
+              <form method="POST" action="{{ links.unlock }}">
                 {{ csrfField() }}
                 <input type="hidden" name="period" value="{{ r.period }}" />
                 @!component('ui::components/button', { text: 'Kilidi aç', icon: 'ti ti-lock-open', type: 'submit', size: 'sm' })

@@ -13,11 +13,11 @@
   @!component('ui::components/page_header', { title: doc ? doc.code + ' ' + doc.name : 'Yeni hesap', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Hesap planı', url: links.index }, { label: doc ? doc.code : 'Yeni' }], meta: text ? [{ text: text.type }, { text: 'Normal bakiye: ' + text.balance }, { text: doc.isPostable ? 'Kayıt alır' : 'Kayıt almaz' }] : [] })
   @include('accounting::partials/_messages')
   @if(canDelete)
-    <form id="account-delete" method="POST" action="{{ links.remove }}" data-turbo="false" hidden data-confirm="Hesap kalıcı olarak silinir." data-confirm-title="Hesabı sil">
+    <form id="account-delete" method="POST" action="{{ links.remove }}" hidden data-confirm="Hesap kalıcı olarak silinir." data-confirm-title="Hesabı sil">
       {{ csrfField() }}
     </form>
   @end
-  <form id="account-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="account-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />

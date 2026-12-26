@@ -12,15 +12,15 @@
     ]
   })
   @if(doc)
-    <form id="retro-approve" method="POST" action="{{ links.approve }}" data-turbo="false" data-confirm="Fark yeniden hesaplanıp açık dönemin bordrosuna eklensin mi?" hidden>
+    <form id="retro-approve" method="POST" action="{{ links.approve }}" data-confirm="Fark yeniden hesaplanıp açık dönemin bordrosuna eklensin mi?" hidden>
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
     </form>
-    <form id="retro-reopen" method="POST" action="{{ links.reopen }}" data-turbo="false" data-confirm="Fark dönemin bordrosundan çıkarılsın mı?" hidden>
+    <form id="retro-reopen" method="POST" action="{{ links.reopen }}" data-confirm="Fark dönemin bordrosundan çıkarılsın mı?" hidden>
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
     </form>
-    <form id="retro-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+    <form id="retro-delete" method="POST" action="{{ links.remove }}" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
       {{ csrfField() }}
     </form>
     <div style="height: 14px"></div>
@@ -33,7 +33,7 @@
     @!component('ui::components/alert', { variant: 'info', message: 'Hesaba alınmayanlar: ' + doc.skipped, layout: 'singleline' })
     <div style="height: 12px"></div>
   @end
-  <form id="retro-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="retro-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(doc)
       <input type="hidden" name="version" value="{{ doc.version }}" />

@@ -19,7 +19,7 @@
       <td class="ax-num" style="white-space: nowrap">{{ s.fx || '–' }}</td>
       @if(undoUrl)
         <td style="text-align: right">
-          <form method="POST" action="{{ undoUrl(s.id) }}" data-turbo="false" style="display: inline">
+          <form method="POST" action="{{ undoUrl(s.id) }}" style="display: inline">
             {{ csrfField() }}
             @!component('ui::components/button', { text: 'Geri al', icon: 'ti ti-arrow-back-up', variant: 'subtle', size: 'sm', type: 'submit' })
           </form>

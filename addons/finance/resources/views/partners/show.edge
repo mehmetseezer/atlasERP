@@ -101,12 +101,12 @@
           @end
         @end
         @if(canSettle && debitOptions.length && creditOptions.length)
-          <form method="POST" action="{{ links.settle }}" data-turbo="false" style="margin: 12px 0 16px">
+          <form method="POST" action="{{ links.settle }}" style="margin: 12px 0 16px">
             {{ csrfField() }}
             @!component('ui::components/button', { text: 'Otomatik kapat', icon: 'ti ti-link', variant: 'secondary', type: 'submit' })
             <span class="ax-muted" style="margin-left: 8px">Açık tahsilat ve ödemeleri en eski vadeli faturadan başlayarak dağıtır.</span>
           </form>
-          <form method="POST" action="{{ links.match }}" data-turbo="false">
+          <form method="POST" action="{{ links.match }}">
             {{ csrfField() }}
             <div class="ax-form-grid">
               @component('ui::components/field_group', { title: 'Elle kapat' })

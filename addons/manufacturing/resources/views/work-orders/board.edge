@@ -1,5 +1,6 @@
 {{-- Üretim · İş emirleri panosu (üreten: atlas make:entity) --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'manufacturing', events: ['manufacturing.work-order-released.v1', 'manufacturing.operation-done.v1', 'manufacturing.work-order-done.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: 'İş emri panosu', active: true }],
     groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni iş emri', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), { caption: 'Görünüm', items: views }]

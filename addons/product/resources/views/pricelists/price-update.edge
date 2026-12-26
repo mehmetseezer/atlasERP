@@ -67,7 +67,7 @@
       @elseif(!preview.negative.length)
         <p class="ax-muted" style="margin: 0">Bu seçimle değişecek fiyat yok.</p>
       @end
-      <form id="apply-form" method="POST" action="{{ links.apply }}" data-turbo="false">
+      <form id="apply-form" method="POST" action="{{ links.apply }}">
         {{ csrfField() }}
         @each(k in Object.keys(values))
           <input type="hidden" name="{{ k }}" value="{{ values[k] }}" />

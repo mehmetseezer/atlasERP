@@ -36,7 +36,7 @@
           </td>
           <td style="min-width: 260px">
             @if(r.open && canResolve)
-              <form method="POST" action="{{ links.resolve(r.id) }}" data-turbo="false" style="display: flex; gap: 6px; align-items: center">
+              <form method="POST" action="{{ links.resolve(r.id) }}" style="display: flex; gap: 6px; align-items: center">
                 {{ csrfField() }}
                 <input type="hidden" name="version" value="{{ r.version }}" />
                 <input class="ax-input ax-input--sm" name="note" placeholder="Not (ret için zorunlu)" aria-label="Not: {{ r.orderNo }}" style="width: 140px" />

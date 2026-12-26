@@ -1,5 +1,6 @@
 {{-- Üretim · Çalışma alanı --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'manufacturing', events: ['manufacturing.work-order-released.v1', 'manufacturing.operation-done.v1', 'manufacturing.work-order-done.v1'] })
   @!component('ui::components/action_pane', { tabs: [{ label: 'Üretim', active: true }], groups: [] })
   @!component('ui::components/page_header', { title: 'Üretim', breadcrumbs: [{ label: 'Üretim' }, { label: 'Çalışma alanı' }] })
   <div class="ax-ws">

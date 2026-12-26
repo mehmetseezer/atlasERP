@@ -40,7 +40,7 @@
             @if(r.invoice)
               <a href="{{ r.invoice.href }}">{{ r.invoice.text }}</a>
             @elseif(r.create)
-              <form method="POST" action="{{ r.create }}" data-turbo="false" style="display: inline">
+              <form method="POST" action="{{ r.create }}" style="display: inline">
                 {{ csrfField() }}
                 @!component('ui::components/button', { text: 'Taslak aç', icon: 'ti ti-file-plus', variant: 'subtle', size: 'sm', type: 'submit' })
               </form>

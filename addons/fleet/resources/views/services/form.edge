@@ -7,13 +7,13 @@
     groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(bill && (bill.action || bill.open) ? [{ caption: 'Fatura', items: [...(bill.open ? [{ text: 'Satıcı faturasını aç', icon: 'ti ti-file-invoice', href: bill.open }] : []), ...(bill.action ? [{ text: 'Satıcı faturası taslağı', icon: 'ti ti-file-plus', type: 'submit', form: 'bill-form', attributes: { title: 'Kaydedilmiş tutar ve tedarikçiyle finansta taslak açar' } }] : [])] }] : [])]
   })
   @if(bill && bill.action)
-    <form id="bill-form" method="POST" action="{{ bill.action }}" data-turbo="false" hidden>
+    <form id="bill-form" method="POST" action="{{ bill.action }}" hidden>
       {{ csrfField() }}
     </form>
   @end
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Filo' }, { label: 'Servisler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
   @include('fleet::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />

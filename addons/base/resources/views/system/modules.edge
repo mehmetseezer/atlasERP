@@ -14,7 +14,7 @@
     @!component('ui::components/alert', { variant: 'warning', message: pending.map((m) => m.name + (m.on ? ' açılacak' : ' kapanacak')).join(', ') + '. Değişiklik sunucu yeniden başlayınca geçerli olur' + (restart.available ? '; kullanıcılar birkaç saniye sayfa açamaz.' : '. Sunucuyu elle yeniden başlatın.') })
     <div style="height: 12px"></div>
     @if(canManage && restart.available)
-      <form id="restart-form" method="POST" action="{{ links.restart }}" data-turbo="false" hidden data-confirm="Sunucu yeniden başlar; bu sırada kaydedilmemiş formlar gönderilemez. Bütün şirketler etkilenir." data-confirm-title="Yeniden başlat ve uygula" data-confirm-ok="Yeniden başlat">
+      <form id="restart-form" method="POST" action="{{ links.restart }}" hidden data-confirm="Sunucu yeniden başlar; bu sırada kaydedilmemiş formlar gönderilemez. Bütün şirketler etkilenir." data-confirm-title="Yeniden başlat ve uygula" data-confirm-ok="Yeniden başlat">
         {{ csrfField() }}
       </form>
     @end
@@ -50,7 +50,7 @@
             @if(m.locked)
               <span class="ax-muted">Zorunlu</span>
             @elseif(m.canToggle)
-              <form method="POST" action="{{ links.toggle(m.id) }}" data-turbo="false" data-confirm="{{ m.confirm.message }}" data-confirm-title="{{ m.confirm.title }}" data-confirm-ok="{{ m.on ? 'Kapat' : 'Aç' }}">
+              <form method="POST" action="{{ links.toggle(m.id) }}" data-confirm="{{ m.confirm.message }}" data-confirm-title="{{ m.confirm.title }}" data-confirm-ok="{{ m.on ? 'Kapat' : 'Aç' }}">
                 {{ csrfField() }}
                 <input type="hidden" name="enabled" value="{{ m.on ? 'false' : 'true' }}" />
                 @!component('ui::components/button', { text: m.on ? 'Kapat' : 'Aç', type: 'submit', variant: 'secondary', size: 'sm' })

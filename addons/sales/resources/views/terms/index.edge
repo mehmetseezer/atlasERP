@@ -34,7 +34,7 @@
     @!component('ui::components/empty_state', { icon: 'ti ti-users', title: 'Henüz müşteriye özel ayar yok', description: 'Bir müşteriye özel fiyat listesi bağladığınızda teklif ve siparişte önce o listeye bakılır.' })
   @end
   @if(canManage)
-    <form id="terms-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+    <form id="terms-form" method="POST" action="{{ links.action }}" style="margin-top: 16px">
       {{ csrfField() }}
       @component('ui::components/accordion', { title: values.customerId ? 'Müşteri ayarını düzenle' : 'Müşteri ayarı ekle', open: true })
         <div class="ax-form-grid">

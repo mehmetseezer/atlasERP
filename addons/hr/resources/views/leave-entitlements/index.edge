@@ -7,7 +7,7 @@
   @!component('ui::components/page_header', { title: 'İzin hak edişleri', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'İzin hak edişleri' }], meta: [{ text: grid.total + ' kayıt' }] })
   @include('hr::partials/_messages')
   @if(calculate)
-    <form id="calculate-form" method="POST" action="{{ calculate }}" data-turbo="false">{{ csrfField() }}</form>
+    <form id="calculate-form" method="POST" action="{{ calculate }}">{{ csrfField() }}</form>
   @end
   @if(grid.shown)
     @component('ui::components/data_table', grid)

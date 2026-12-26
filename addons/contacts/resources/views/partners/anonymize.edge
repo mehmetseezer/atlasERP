@@ -12,7 +12,7 @@
   })
   @include('contacts::partials/_messages')
   @!component('ui::components/alert', { variant: 'warning', message: 'Ad "Anonim kişi" olur; telefon, e-posta, adres satırları, iletişim kişileri ve banka hesapları silinir; TCKN yasal saklama için maskelenir. Kart pasife alınır ve bir daha değiştirilemez. Geçmiş belgeler açılmaya devam eder. Bu işlem geri alınamaz.', layout: 'multiline' })
-  <form id="anonymize-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+  <form id="anonymize-form" method="POST" action="{{ links.action }}" style="margin-top: 16px">
     {{ csrfField() }}
     @!component('ui::components/textarea', { name: 'reason', label: 'Gerekçe (ör. ilgili kişinin silme talebi)', value: reason, error: err('reason'), rows: 2, required: true })
   </form>

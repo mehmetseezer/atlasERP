@@ -12,7 +12,7 @@
     breadcrumbs: [{ label: 'Cariler' }, { label: 'Kurulum' }, { label: 'Cari ayarları' }]
   })
   @include('contacts::partials/_messages')
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="settings-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Cari kartı', open: true })

@@ -56,7 +56,7 @@
     @end
   @end
   @if(custom.definitions.length)
-    <form id="lot-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    <form id="lot-form" method="POST" action="{{ links.action }}">
       {{ csrfField() }}
       @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
         @!component('ui::components/custom_fields', { definitions: custom.definitions, values: custom.values, errors: custom.errors, disabled: !canEdit })

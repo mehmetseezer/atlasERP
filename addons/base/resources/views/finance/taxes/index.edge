@@ -87,7 +87,7 @@
         @end
       @end
       @if(canManage)
-        <form method="POST" action="{{ links.limit }}" data-turbo="false" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px">
+        <form method="POST" action="{{ links.limit }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px">
           {{ csrfField() }}
           @!component('ui::components/datepicker', { name: 'validFrom', label: 'Geçerlilik başlangıcı', value: limitValues.validFrom, error: failure ? failure.fields.validFrom : undefined })
           @!component('ui::components/input', { name: 'amount', label: 'Sınır (TRY)', value: limitValues.amount, error: failure ? failure.fields.amount : undefined, attributes: { inputmode: 'decimal' } })

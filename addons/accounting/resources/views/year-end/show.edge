@@ -42,7 +42,7 @@
     <form id="preview-form" method="GET" action="{{ links.self }}" hidden>
       <input type="hidden" x-ref="tax" name="tax" value="{{ tax }}" />
     </form>
-    <form id="close-form" method="POST" action="{{ links.close }}" data-turbo="false" style="margin-top: 16px">
+    <form id="close-form" method="POST" action="{{ links.close }}" style="margin-top: 16px">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ version }}" />
       <input type="hidden" name="profitBeforeTax" value="{{ profitBeforeTax }}" />
@@ -86,7 +86,7 @@
     <section id="reopen" style="margin-top: 16px">
       @component('ui::components/accordion', { title: 'Kapanışı geri al', open: !!err('reason') })
         <p class="ax-muted" style="margin: 0 0 12px">Bütün yıl sonu fişleri aynı tarihli ters fişlerle kapanır; mali yıl ve Aralık dönemi yeniden açılır, diğer dönemler kilitli kalır.</p>
-        <form method="POST" action="{{ links.reopen }}" data-turbo="false">
+        <form method="POST" action="{{ links.reopen }}">
           {{ csrfField() }}
           <div class="ax-form-grid">
             @component('ui::components/field_group', { title: 'Geri alma' })

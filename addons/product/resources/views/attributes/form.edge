@@ -8,7 +8,7 @@
   })
   @!component('ui::components/page_header', { title: attribute ? attribute.name : 'Yeni özellik', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Özellikler', url: links.index }, { label: attribute ? attribute.name : 'Yeni' }], meta: attribute ? [{ text: attribute.values.length + ' değer' }] : [] })
   @include('product::partials/_messages')
-  <form id="attribute-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="attribute-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(attribute)
       <input type="hidden" name="version" value="{{ attribute.version }}" />

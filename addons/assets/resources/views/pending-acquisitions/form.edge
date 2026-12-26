@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions)
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -27,7 +27,7 @@
     @!component('ui::components/kv_list', { items: details })
   @end
   @if(canCard)
-    <form id="card-form" method="POST" action="{{ links.card }}" data-turbo="false">
+    <form id="card-form" method="POST" action="{{ links.card }}">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ record.version }}" />
       @component('ui::components/accordion', { title: 'Karta dönüştür', open: true })

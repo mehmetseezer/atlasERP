@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('quality::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -93,7 +93,7 @@
     @if(actions.some((a) => a.id === 'verify' && !a.disabled))
       <div x-data="{ ask_verify: {{ asking && asking.id === 'verify' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_verify', title: 'Doğrulamaya gönder', mode: 'dialog' })
-          <form id="act-verify" class="ax-form-group" method="POST" action="{{ links.act('verify') }}" data-turbo="false">
+          <form id="act-verify" class="ax-form-group" method="POST" action="{{ links.act('verify') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/datepicker', { id: 'ask-verify-checkOn', name: 'checkOn', label: 'Etkinlik kontrol tarihi', value: asked('verify', 'checkOn'), error: askError('verify', 'checkOn') })
@@ -108,7 +108,7 @@
     @if(actions.some((a) => a.id === 'close' && !a.disabled))
       <div x-data="{ ask_close: {{ asking && asking.id === 'close' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_close', title: 'Etkili, kapat', mode: 'dialog' })
-          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}" data-turbo="false">
+          <form id="act-close" class="ax-form-group" method="POST" action="{{ links.act('close') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/textarea', { id: 'ask-close-checkNote', name: 'checkNote', label: 'Etkinlik değerlendirmesi', value: asked('close', 'checkNote'), error: askError('close', 'checkNote'), rows: 3 })
@@ -123,7 +123,7 @@
     @if(actions.some((a) => a.id === 'reopen' && !a.disabled))
       <div x-data="{ ask_reopen: {{ asking && asking.id === 'reopen' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_reopen', title: 'Etkisiz, aksiyona dön', mode: 'dialog' })
-          <form id="act-reopen" class="ax-form-group" method="POST" action="{{ links.act('reopen') }}" data-turbo="false">
+          <form id="act-reopen" class="ax-form-group" method="POST" action="{{ links.act('reopen') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/textarea', { id: 'ask-reopen-checkNote', name: 'checkNote', label: 'Etkinlik değerlendirmesi', value: asked('reopen', 'checkNote'), error: askError('reopen', 'checkNote'), required: true, rows: 3 })

@@ -259,7 +259,7 @@ export const view = (c: SettingsContext) => `{{-- ${c.module.name} · ${c.label}
   })
   @!component('ui::components/page_header', { title: ${q(c.label)}, breadcrumbs: [{ label: ${q(c.module.name)} }, { label: ${q(c.label)} }] })
   @include(${q(`${c.module.id}::partials/_messages`)})
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="settings-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Genel', open: true })

@@ -13,7 +13,7 @@
   })
   @if(doc)
     @each(a in actions.filter((x) => x.form))
-      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" data-turbo="false" hidden>
+      <form id="{{ a.form }}" method="POST" action="{{ links.act(a.form.replace('act-', '')) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ doc.version }}" />
       </form>
@@ -36,7 +36,7 @@
     @!component('ui::components/page_header', { title: 'Yeni iade · ' + order.number, breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'İade siparişleri', url: links.index }, { label: 'Yeni' }] })
   @end
   @include('sales::partials/_messages')
-  <form id="return-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="return-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="orderId" value="{{ order.id }}" />
     @if(doc)

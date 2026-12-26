@@ -5,7 +5,7 @@
     groups: [{ caption: 'Bakım', items: canRebuild ? [{ text: 'Yeniden hesapla', icon: 'ti ti-chart-bar', type: 'submit', form: 'scores-rebuild' }] : [] }]
   })
   @if(canRebuild)
-    <form id="scores-rebuild" method="POST" action="{{ links.rebuild }}" data-turbo="false" hidden>
+    <form id="scores-rebuild" method="POST" action="{{ links.rebuild }}" hidden>
       {{ csrfField() }}
     </form>
   @end

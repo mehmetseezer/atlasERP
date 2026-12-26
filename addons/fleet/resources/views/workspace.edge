@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', { tabs: [{ label: 'Filo', active: true }], groups: fuelUrl || runUrl ? [{ caption: 'İşlem', items: [...(fuelUrl ? [{ text: 'Yakıt kaydı', icon: 'ti ti-gas-station', href: fuelUrl, variant: 'primary' }] : []), ...(runUrl ? [{ text: 'Hatırlatmaları çalıştır', icon: 'ti ti-bell', type: 'submit', form: 'daily-form' }] : [])] }] : [] })
   @if(runUrl)
-    <form id="daily-form" method="POST" action="{{ runUrl }}" data-turbo="false" hidden>
+    <form id="daily-form" method="POST" action="{{ runUrl }}" hidden>
       {{ csrfField() }}
     </form>
   @end

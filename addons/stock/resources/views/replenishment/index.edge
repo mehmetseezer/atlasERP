@@ -11,7 +11,7 @@
   @include('stock::partials/_messages')
   @if(rows.length)
     <p class="ax-field__hint">Öngörülen stok = eldeki + gelecek − ayrılan. En az miktarın altına inen ürün en çok miktara tamamlanır. Kurallar her sabah kendiliğinden çalışır; buradan hemen gönderebilirsiniz.</p>
-    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false">
+    <form id="run-form" method="POST" action="{{ links.run }}">
       {{ csrfField() }}
       @component('ui::components/data_table', { columnFilters: false })
         @slot('header')

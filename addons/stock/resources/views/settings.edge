@@ -10,7 +10,7 @@
   })
   @!component('ui::components/page_header', { title: 'Stok ayarları', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Kurulum' }, { label: 'Stok ayarları' }] })
   @include('stock::partials/_messages')
-  <form id="settings-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="settings-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @component('ui::components/accordion', { title: 'Stok ve maliyet', open: true })
@@ -63,7 +63,7 @@
   @if(canEdit)
     @component('ui::components/accordion', { title: 'Tutarlılık', open: !!consistency })
       <p class="ax-field__hint">Anlık stok (quants) hareketlerden türetilir. Denetim ikisini karşılaştırır; düzeltme farkları hareketlere göre yazar ve denetim kaydına geçer.</p>
-      <form method="POST" action="{{ links.consistency }}" data-turbo="false" style="display: flex; gap: 8px">
+      <form method="POST" action="{{ links.consistency }}" style="display: flex; gap: 8px">
         {{ csrfField() }}
         @!component('ui::components/button', { text: 'Denetle', icon: 'ti ti-list-details', type: 'submit' })
         @!component('ui::components/button', { text: 'Denetle ve düzelt', icon: 'ti ti-tool', type: 'submit', attributes: { name: 'repair', value: '1' } })

@@ -4,7 +4,7 @@
   @!component('ui::components/action_pane', { backUrl: links.statements, tabs: [{ label: 'Eşleştirme kuralları', active: true }], groups: [{ caption: 'Kural', items: [{ text: editing ? 'Değişikliği kaydet' : 'Kural ekle', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'rule-form' }, ...(editing ? [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : [])] }] })
   @!component('ui::components/page_header', { title: 'Eşleştirme kuralları', breadcrumbs: [{ label: 'Finans' }, { label: 'Kurulum' }, { label: 'Eşleştirme kuralları' }], meta: [{ text: rows.length + ' kural' }] })
   @include('finance::partials/_messages')
-  <form id="rule-form" method="POST" action="{{ links.save }}" data-turbo="false">
+  <form id="rule-form" method="POST" action="{{ links.save }}">
     {{ csrfField() }}
     @if(editing)
       <input type="hidden" name="version" value="{{ editing.version }}" />
@@ -50,7 +50,7 @@
           </td>
           <td style="text-align: right; white-space: nowrap">
             @!component('ui::components/button', { text: 'Düzenle', icon: 'ti ti-pencil', variant: 'subtle', size: 'sm', href: r.edit })
-            <form method="POST" action="{{ r.remove }}" data-turbo="false" data-confirm="Kural silinir; verilmiş eşleşmeler değişmez." data-confirm-title="Kuralı sil" style="display: inline">
+            <form method="POST" action="{{ r.remove }}" data-confirm="Kural silinir; verilmiş eşleşmeler değişmez." data-confirm-title="Kuralı sil" style="display: inline">
               {{ csrfField() }}
               @!component('ui::components/button', { text: 'Sil', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
             </form>

@@ -1,5 +1,5 @@
 {{-- Asıl faturaya bağlı taslak iade: satır başına iade miktarı --}}
-<form method="POST" action="{{ links.returnLines }}" data-turbo="false">
+<form method="POST" action="{{ links.returnLines }}">
   {{ csrfField() }}
   <input type="hidden" name="version" value="{{ doc.version }}" />
   <p class="ax-muted" style="margin: 0 0 12px">Fiyat, iskonto, vergi ve tevkifat asıl faturadan gelir. İade edilmeyecek satırın miktarını boş bırakın.</p>

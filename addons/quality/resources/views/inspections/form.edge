@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -19,7 +19,7 @@
     @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
   @end
   @include('quality::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -78,7 +78,7 @@
     @if(actions.some((a) => a.id === 'deviate' && !a.disabled))
       <div x-data="{ ask_deviate: {{ asking && asking.id === 'deviate' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_deviate', title: 'Şartlı kabul et', mode: 'dialog' })
-          <form id="act-deviate" class="ax-form-group" method="POST" action="{{ links.act('deviate') }}" data-turbo="false">
+          <form id="act-deviate" class="ax-form-group" method="POST" action="{{ links.act('deviate') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/textarea', { id: 'ask-deviate-decisionNote', name: 'decisionNote', label: 'Karar notu', value: asked('deviate', 'decisionNote'), error: askError('deviate', 'decisionNote'), required: true, rows: 3 })
@@ -93,7 +93,7 @@
     @if(actions.some((a) => a.id === 'reject' && !a.disabled))
       <div x-data="{ ask_reject: {{ asking && asking.id === 'reject' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_reject', title: 'Reddet', mode: 'dialog' })
-          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/input', { id: 'ask-reject-qtyRejected', name: 'qtyRejected', label: 'Reddedilen', value: asked('reject', 'qtyRejected'), error: askError('reject', 'qtyRejected'), required: true, hint: 'En az 0.001', inputmode: 'decimal' })

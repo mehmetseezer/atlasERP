@@ -41,16 +41,16 @@
     </p>
   @end
   @if(canDecide)
-    <form id="ignore-form" method="POST" action="{{ links.ignore }}" data-turbo="false">
+    <form id="ignore-form" method="POST" action="{{ links.ignore }}">
       {{ csrfField() }}
     </form>
   @end
   @if(canReopen)
-    <form id="reopen-form" method="POST" action="{{ links.reopen }}" data-turbo="false">
+    <form id="reopen-form" method="POST" action="{{ links.reopen }}">
       {{ csrfField() }}
     </form>
   @end
-  <form id="accept-form" method="POST" action="{{ links.accept }}" data-turbo="false">
+  <form id="accept-form" method="POST" action="{{ links.accept }}">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ version }}" />
     @if(planned)

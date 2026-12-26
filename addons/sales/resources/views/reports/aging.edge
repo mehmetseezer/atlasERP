@@ -9,7 +9,7 @@
     breadcrumbs: [{ label: 'Satış ve pazarlama' }, { label: 'Raporlar' }, { label: 'Açık sipariş yaşlandırma' }],
     meta: [{ text: asOfText + ' itibarıyla' }, { text: rows.length + ' açık sipariş' }]
   })
-  <form id="report-form" method="GET" action="{{ links.action }}" data-turbo="false">
+  <form id="report-form" method="GET" action="{{ links.action }}">
     @component('ui::components/accordion', { title: 'Ölçütler', open: false, summary: [{ label: 'Tarih', value: asOfText }] })
       <div class="ax-form-grid">
         @component('ui::components/field_group', { title: 'Tarih' })

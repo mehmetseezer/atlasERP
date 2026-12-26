@@ -8,7 +8,7 @@
   })
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Personeller', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
   @include('hr::partials/_messages')
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -63,7 +63,7 @@
           @!component('ui::components/input', { name: 'masked_national_id', label: 'TCKN', value: identity.nationalId, readonly: true })
           @!component('ui::components/input', { name: 'masked_iban', label: 'IBAN', value: identity.iban, readonly: true })
           @if(canSensitive)
-            <form method="POST" action="{{ links.identity }}" data-turbo="false">
+            <form method="POST" action="{{ links.identity }}">
               {{ csrfField() }}
               @!component('ui::components/button', { text: 'Göster ve düzenle', icon: 'ti ti-lock-open', type: 'submit' })
             </form>

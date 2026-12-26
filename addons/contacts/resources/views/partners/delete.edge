@@ -11,7 +11,7 @@
   })
   @include('contacts::partials/_messages')
   @!component('ui::components/alert', { variant: 'warning', message: 'Cari kartı adresleri, iletişim kişileri ve banka hesaplarıyla birlikte kalıcı olarak silinir; bu işlem geri alınamaz. Belgesi olan cari silinemez; onun yerine kartı pasife alın.', layout: 'multiline' })
-  <form id="delete-form" method="POST" action="{{ links.action }}" data-turbo="false" style="margin-top: 16px">
+  <form id="delete-form" method="POST" action="{{ links.action }}" style="margin-top: 16px">
     {{ csrfField() }}
     @!component('ui::components/kv_list', { items: [{ label: 'Kod', value: partner.code }, { label: 'Unvan', value: partner.name }, { label: 'Adres', value: String(partner.addresses.length) }, { label: 'İletişim kişisi', value: String(partner.people.length) }, { label: 'Banka hesabı', value: String(partner.bankAccounts.length) }] })
   </form>

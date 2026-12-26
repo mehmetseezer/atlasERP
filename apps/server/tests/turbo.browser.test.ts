@@ -85,8 +85,9 @@ describe.skipIf(!browser)('Turbo · tarayıcı', () => {
     await page.press('input[name=password]', 'Enter')
     await page.waitForSelector('#app-sidebar')
     // Tanıtım turu ekranı kaplar; kendi testi tours.browser.test.ts içindedir.
-    await page.waitForFunction('window.Alpine?.store("tour")')
-    await page.evaluate('Alpine.store("tour").setEnabled(false)')
+    const _csrf = (await page.locator('meta[name="csrf-token"]').getAttribute('content'))!
+    const response = await page.request.post('/tours/auto', { form: { _csrf, on: '0' } })
+    expect(response.status()).toBe(204)
     return page
   }
 
@@ -224,6 +225,49 @@ describe.skipIf(!browser)('Turbo · tarayıcı', () => {
     expect(await marked(page)).toBe(true)
     await page.reload()
     await expect.poll(() => scroll(page, '#main-content')).toBe(top)
+    await page.context().close()
+  }, 60_000)
+
+  it('kayıt sayfayı baştan yüklemez, yerini korur; "geri" listeye döner', async () => {
+    const page = await signIn()
+    await page.goto('/sales/orders')
+    await mark(page)
+    await page.locator(`#main-content a[href*="${orders[5]!.id}"]`).first().click()
+    await page.waitForSelector('#header-form')
+    for (const value of ['PO-1', 'PO-2']) {
+      await page.locator('#header-form').getByRole('button', { name: /^Genel/ }).click()
+      await page.locator('#customerPoNo').fill(value)
+      const top = await scroll(page, '#main-content', 60)
+      expect(top).toBeGreaterThan(20)
+      const form = await page.locator('#header-form').elementHandle()
+      await page.keyboard.press('Control+s')
+      await expect.poll(() => form!.evaluate((el) => el.isConnected)).toBe(false)
+      await expect.poll(() => page.evaluate('location.search')).toBe('')
+      await expect.poll(() => scroll(page, '#main-content')).toBe(top)
+      expect(await page.locator('#customerPoNo').inputValue()).toBe(value)
+    }
+    expect(await marked(page)).toBe(true)
+    await page.goBack()
+    await page.waitForURL(/\/sales\/orders$/)
+    expect(await marked(page)).toBe(true)
+    await page.context().close()
+  }, 60_000)
+
+  it('hatalı form aynı sayfada hatasını gösterir; düzeltilince kaydedilir', async () => {
+    const page = await signIn()
+    await page.goto('/product/categories/new')
+    await mark(page)
+    await page.locator('#category-form').evaluate((form) => form.setAttribute('novalidate', ''))
+    await page.locator('button[form=category-form]').first().click()
+    const invalid = page.locator('#category-form [aria-invalid=true]').first()
+    await invalid.waitFor()
+    await expect.poll(() => invalid.evaluate((el) => el.matches(':focus'))).toBe(true)
+    expect(new URL(page.url()).pathname).toBe('/product/categories/new')
+    expect(await marked(page)).toBe(true)
+    for (const field of await page.locator('#category-form input[type=text]:visible').all()) await field.fill('ELEKTRONIK')
+    await page.locator('button[form=category-form]').first().click()
+    await page.waitForURL((url) => !url.pathname.endsWith('/new'))
+    expect(await marked(page)).toBe(true)
     await page.context().close()
   }, 60_000)
 })

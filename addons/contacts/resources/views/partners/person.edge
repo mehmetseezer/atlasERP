@@ -14,11 +14,11 @@
   @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'Cariler', url: links.index }, { label: partner.code + ' · ' + partner.name, url: links.partner }, { label: title }] })
   @include('contacts::partials/_messages')
   @if(!isNew && canEdit)
-    <form id="remove-form" method="POST" action="{{ links.remove }}" data-turbo="false">
+    <form id="remove-form" method="POST" action="{{ links.remove }}">
       {{ csrfField() }}
     </form>
   @end
-  <form id="child-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="child-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Kişi', open: true })
       <div class="ax-form-grid">

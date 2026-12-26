@@ -6,7 +6,7 @@
   })
   @!component('ui::components/page_header', { title: 'Bakım planları', breadcrumbs: [{ label: 'Bakım' }, { label: 'Bakım planları' }], meta: [{ text: grid.total + ' kayıt' }] })
   @if(canRun)
-    <form id="run-form" method="POST" action="{{ links.run }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+    <form id="run-form" method="POST" action="{{ links.run }}" hidden>{{ csrfField() }}</form>
   @end
   @if(ran)
     @!component('ui::components/alert', { variant: 'success', message: Number(ran) ? Number(ran) + ' iş emri açıldı.' : 'Günü gelen plan yok; iş emri açılmadı.', layout: 'singleline' })

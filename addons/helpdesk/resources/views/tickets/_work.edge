@@ -30,7 +30,7 @@
 @end
 @component('ui::components/accordion', { title: 'Harcanan süre', open: work.time.entries.length > 0 || !!work.draft.hours, summary: [{ label: 'Toplam', value: work.time.total + ' saat' }, ...(work.time.project ? [{ label: 'Proje', value: work.time.project }] : [])] })
   @if(work.time.projectAction)
-    <form method="POST" action="{{ work.time.projectAction }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+    <form method="POST" action="{{ work.time.projectAction }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
       {{ csrfField() }}
       <div style="flex: 0 1 420px">
         @!component('ui::components/select', { name: 'projectId', id: 'work-project', label: 'Proje', value: work.time.projectId, options: work.time.projects, searchable: true, error: err('projectId'), hint: 'Bağlandıktan sonra yazılan süreler projeye de işlenir' })
@@ -39,7 +39,7 @@
     </form>
   @end
   @if(work.time.action)
-    <form method="POST" action="{{ work.time.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
+    <form method="POST" action="{{ work.time.action }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px">
       {{ csrfField() }}
       <div style="width: 160px">
         @!component('ui::components/datepicker', { name: 'workDate', label: 'Tarih', value: work.draft.workDate || work.time.today, error: err('workDate') })
@@ -77,7 +77,7 @@
           <td>{{ e.inProject }}</td>
           <td>
             @if(e.remove)
-              <form method="POST" action="{{ e.remove }}" data-turbo="false">
+              <form method="POST" action="{{ e.remove }}">
                 {{ csrfField() }}
                 @!component('ui::components/button', { text: 'Sil', type: 'submit', variant: 'secondary', size: 'sm' })
               </form>
@@ -92,7 +92,7 @@
 @end
 @if(work.merge)
   @component('ui::components/accordion', { title: 'Birleştir', open: !!err('targetId') })
-    <form method="POST" action="{{ work.merge.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
+    <form method="POST" action="{{ work.merge.action }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ record.version }}" />
       <div style="flex: 0 1 480px">
@@ -116,7 +116,7 @@
       <p>Anket {{ work.survey.sent }} tarihinde gönderildi; henüz puan verilmedi.</p>
     @end
     @if(work.survey.action)
-      <form method="POST" action="{{ work.survey.action }}" data-turbo="false" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
+      <form method="POST" action="{{ work.survey.action }}" style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap">
         {{ csrfField() }}
         <div style="width: 180px">
           @!component('ui::components/select', { name: 'score', label: 'Müşterinin puanı', value: work.draft.score, required: true, error: err('score'), options: [{ value: '5', label: '5, çok iyi' }, { value: '4', label: '4, iyi' }, { value: '3', label: '3, orta' }, { value: '2', label: '2, kötü' }, { value: '1', label: '1, çok kötü' }] })

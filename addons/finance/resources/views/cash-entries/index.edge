@@ -1,5 +1,6 @@
 {{-- Finans · Kasa ve banka fişleri, virmanlar --}}
 @component('ui::components/layout')
+  @!component('ui::components/realtime', { module: 'finance', events: ['finance.cash-entry-posted.v1', 'finance.cash-entry-cancelled.v1', 'finance.bank-transfer-posted.v1', 'finance.bank-transfer-cancelled.v1'] })
   @!component('ui::components/action_pane', {
     tabs: [{ label: title, active: true }],
     groups: [{ caption: 'Kayıt', items: canManage ? [{ text: active === 'Virman' ? 'Yeni virman' : 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] : [] }]

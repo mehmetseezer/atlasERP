@@ -35,12 +35,12 @@
     @end
   @end
   <div style="height: 12px"></div>
-  <form id="test-form" method="POST" action="{{ links.test }}" data-turbo="false">
+  <form id="test-form" method="POST" action="{{ links.test }}">
     {{ csrfField() }}
     <input type="hidden" name="providerCode" value="{{ s.providerCode }}" />
     <input type="hidden" name="environment" value="{{ s.environment }}" />
   </form>
-  <form id="provider-form" method="POST" action="{{ links.action }}" data-turbo="false" autocomplete="off">
+  <form id="provider-form" method="POST" action="{{ links.action }}" autocomplete="off">
     {{ csrfField() }}
     <input type="hidden" name="version" value="{{ s.version }}" />
     <input type="hidden" name="providerCode" value="{{ s.providerCode }}" />

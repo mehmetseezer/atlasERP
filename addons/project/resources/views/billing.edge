@@ -14,7 +14,7 @@
   <div class="ax-ws">
     <div class="ax-ws__main">
       @if(rows.length + expenses.length)
-        <form id="billing-form" method="POST" action="{{ links.invoice }}" data-turbo="false" x-data>
+        <form id="billing-form" method="POST" action="{{ links.invoice }}" x-data>
           {{ csrfField() }}
           <input type="hidden" name="projectId" value="{{ project.id }}" />
           <div style="max-width: 260px; margin-bottom: 16px">

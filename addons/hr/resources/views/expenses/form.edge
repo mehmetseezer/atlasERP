@@ -8,7 +8,7 @@
   })
   @if(record)
     @each(a in actions.filter((x) => !x.ask))
-      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
       </form>
@@ -36,7 +36,7 @@
     @end
     <div style="height: 12px"></div>
   @end
-  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="record-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @if(record)
       <input type="hidden" name="version" value="{{ record.version }}" />
@@ -75,7 +75,7 @@
     @if(actions.some((a) => a.id === 'reject' && !a.disabled))
       <div x-data="{ ask_reject: {{ asking && asking.id === 'reject' ? 'true' : 'false' }} }">
         @component('ui::components/modal', { id: 'ask_reject', title: 'Reddet', mode: 'dialog' })
-          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}" data-turbo="false">
+          <form id="act-reject" class="ax-form-group" method="POST" action="{{ links.act('reject') }}">
             {{ csrfField() }}
             <input type="hidden" name="version" value="{{ record.version }}" />
             @!component('ui::components/input', { id: 'ask-reject-rejectReason', name: 'rejectReason', label: 'Ret nedeni', value: asked('reject', 'rejectReason'), error: askError('reject', 'rejectReason'), required: true })

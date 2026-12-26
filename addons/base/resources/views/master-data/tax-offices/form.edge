@@ -20,7 +20,7 @@
   @include('base::partials/_messages')
   <div class="ax-workarea">
     <div class="ax-workarea__main">
-      <form id="tax-office-form" method="POST" action="{{ links.action }}" data-turbo="false">
+      <form id="tax-office-form" method="POST" action="{{ links.action }}">
         {{ csrfField() }}
         @if(office)
           <input type="hidden" name="version" value="{{ office.version }}" />

@@ -9,7 +9,7 @@
   })
   @!component('ui::components/page_header', { title: 'Yeni dağıtım şablonu', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'Dağıtım şablonları', url: links.index }, { label: 'Yeni' }] })
   @include('accounting::partials/_messages')
-  <form id="recurring-form" method="POST" action="{{ links.action }}" data-turbo="false">
+  <form id="recurring-form" method="POST" action="{{ links.action }}">
     {{ csrfField() }}
     @component('ui::components/accordion', { title: 'Genel', open: true })
       <div class="ax-form-grid">

@@ -20,7 +20,7 @@
     ]
   })
   @if(canIgnore || canRestore)
-    <form id="ignore-form" method="POST" action="{{ links.ignore }}" data-turbo="false" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /><input type="hidden" name="ignored" value="{{ canIgnore ? 'true' : 'false' }}" /></form>
+    <form id="ignore-form" method="POST" action="{{ links.ignore }}" hidden>{{ csrfField() }}<input type="hidden" name="version" value="{{ doc.version }}" /><input type="hidden" name="ignored" value="{{ canIgnore ? 'true' : 'false' }}" /></form>
   @end
   <div style="height: 14px"></div>
   @!component('ui::components/record_header', { number: doc.documentNo, title: doc.senderName, variant: 'neutral', badge: badge, meta: meta, figs: [] })
@@ -39,7 +39,7 @@
     <div style="height: 12px"></div>
   @end
   @if(conversion && !conversion.blocker)
-    <form id="convert-form" method="POST" action="{{ links.convert }}" data-turbo="false">
+    <form id="convert-form" method="POST" action="{{ links.convert }}">
       {{ csrfField() }}
       <input type="hidden" name="version" value="{{ doc.version }}" />
       @component('ui::components/accordion', { title: conversion.target === 'bill' ? 'Alış faturasına dönüştür' : 'Mal kabule dönüştür', open: true })
@@ -86,7 +86,7 @@
   @if(canRespond)
     <section id="yanit">
       @component('ui::components/accordion', { title: 'Yanıt ver', open: true })
-        <form method="POST" action="{{ links.respond }}" data-turbo="false">
+        <form method="POST" action="{{ links.respond }}">
           {{ csrfField() }}
           <input type="hidden" name="version" value="{{ doc.version }}" />
           <p style="margin: 0 0 12px">{{ deadlineText }}</p>
