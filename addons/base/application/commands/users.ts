@@ -231,6 +231,9 @@ async function assignRoles(
         user_id: userId,
         company_id: companyId,
       })
+    // Şirketten çıkan kullanıcı yeniden eklenirse eski kişisel yetkileriyle dönmez.
+    await deps.t.userPermissions.delete({ user_id: userId, company_id: companyId })
+    await deps.t.accessDelegates.delete({ user_id: userId, company_id: companyId })
   } else {
     const hasDefault = (await deps.t.userCompanies.count({ user_id: userId, is_default: 1 })) > 0
     const makeDefault = isDefault === true || (!hasDefault && !membership)

@@ -35,6 +35,8 @@ import { registerPosTerminal } from './components/pos_terminal.js'
 import { installPageScripts } from './modules/page_scripts.js'
 import { installShowWhen } from './modules/show_when.js'
 import { installBulkSelect } from './modules/bulk_select.js'
+import { installAccessEditor } from './modules/access_editor.js'
+import { installRestartWatch } from './modules/restart_watch.js'
 import { installTurboHooks } from './lifecycle/turbo_hooks.js'
 import { installSubmitGuard } from './lifecycle/submit_guard.js'
 
@@ -78,5 +80,7 @@ installSubmitGuard(Alpine)
 installPageScripts()
 installShowWhen()
 installBulkSelect()
+installAccessEditor()
+installRestartWatch()
 
 Alpine.start()

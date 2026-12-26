@@ -27,6 +27,7 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-shield',
             route: 'roles.index',
           },
+          { id: 'admin.user-access', label: 'Yetki yönetimi', icon: 'ti ti-shield-check', route: 'access.index' },
         ],
       },
       {

@@ -46,6 +46,21 @@ export interface ModuleInfoDto {
   readonly installedAt: string | null
   readonly failure: string | null
   readonly dependencies: readonly string[]
+  /** Kayıtlı durum; `installState`ten farklıysa değişiklik yeniden başlatmayı bekler. */
+  readonly nextState: string
+  /** Zorunlu modül kapatılamaz. */
+  readonly locked: boolean
+  /** Açılınca birlikte açılacak modüller. */
+  readonly opensWith: readonly string[]
+  /** Kapatılınca birlikte kapanacak modüller. */
+  readonly closesWith: readonly string[]
+}
+
+export interface RestartStatusDto {
+  /** Çalışan sürecin açılış anı. */
+  readonly startedAt: string
+  /** Yanlışsa sunucu elle yeniden başlatılır. */
+  readonly available: boolean
 }
 
 export interface AuditEntryDto {
@@ -91,6 +106,14 @@ export const UpdateCompanySettings = defineCommand<{ readonly values: Readonly<R
 )
 
 export const ListModules = defineQuery<Record<string, never>, ModuleInfoDto[]>('base.list-modules.v1')
+/** Modülü bağımlılıklarıyla açar ya da bağlı modüllerle kapatır; değişen modülleri döner. İzin: base.module.manage */
+export const SetModuleEnabled = defineCommand<
+  { readonly id: string; readonly enabled: boolean },
+  { readonly changed: readonly string[] }
+>('base.set-module-enabled.v1')
+export const GetRestartStatus = defineQuery<Record<string, never>, RestartStatusDto>('base.get-restart-status.v1')
+/** Bekleyen modül değişikliklerini uygulamak için sunucuyu yeniden başlatır. */
+export const RestartApplication = defineCommand<Record<string, never>, void>('base.restart-application.v1')
 export const SearchAuditLog = defineQuery<
   AuditSearchInput,
   { readonly entries: AuditEntryDto[]; readonly page: number; readonly hasMore: boolean }
