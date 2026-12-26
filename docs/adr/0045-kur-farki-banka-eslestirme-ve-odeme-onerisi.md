@@ -1,4 +1,4 @@
-# ADR-0043: Kur farkı, banka eşleştirme, ödeme önerisi ve mutabakat
+# ADR-0045: Kur farkı, banka eşleştirme, ödeme önerisi ve mutabakat
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-26

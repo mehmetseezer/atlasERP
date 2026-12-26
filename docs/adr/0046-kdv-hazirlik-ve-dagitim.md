@@ -1,4 +1,4 @@
-# ADR-0044: KDV hazırlık, dağıtım şablonları ve masraf merkezi raporu
+# ADR-0046: KDV hazırlık, dağıtım şablonları ve masraf merkezi raporu
 
 - **Durum:** Öneri
 - **Tarih:** 2026-12-26
