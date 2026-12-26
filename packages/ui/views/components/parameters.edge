@@ -1,0 +1,31 @@
+{{--
+  Atlas v4 — Parametre sayfası (D365 "Parameters"): solda bölüm listesi, sağda seçili bölümün alanları.
+  Props: sections [{ id, title, count, fields }] (fields: bölümdeki alan adları), errors (alan adı → ileti)
+  Slots: her bölüm için bölümün id'si
+  Hatalı alan varsa o bölüm açık gelir; kapalı bölümde tarayıcı doğrulaması takılırsa bölüm açılır.
+--}}
+@let(sections = $props.get('sections') || [])
+@let(errors = $props.get('errors') || {})
+@let(active = (sections.find((s) => (s.fields || []).some((f) => errors[f])) || sections[0]).id)
+<div class="ax-toc" x-data="{ sec: {{ JSON.stringify(active) }} }"
+  x-on:invalid.capture="sec = $event.target.closest('[data-section]').dataset.section">
+  <nav class="ax-toc__nav" aria-label="Ayar bölümleri">
+    @each(s in sections)
+      <button type="button" class="ax-toc__item" x-on:click="sec = {{ JSON.stringify(s.id) }}"
+        :aria-current="sec === {{ JSON.stringify(s.id) }} ? 'true' : null">
+        <span>{{ s.title }}</span>
+        @if(s.count !== undefined)
+          <span class="ax-toc__count">{{ String(s.count) }}</span>
+        @end
+      </button>
+    @end
+  </nav>
+  <div class="ax-toc__body">
+    @each(s in sections)
+      <section class="ax-toc__section" data-section="{{ s.id }}" x-show="sec === {{ JSON.stringify(s.id) }}" {{ s.id === active ? '' : html.attrs({ 'x-cloak': true }) }}>
+        <h2 class="ax-toc__title">{{ s.title }}</h2>
+        {{{ await $slots[s.id]() }}}
+      </section>
+    @end
+  </div>
+</div>

@@ -870,51 +870,40 @@ a.ax-kpi:hover,
   font: var(--ax-body1);
   color: var(--ax-fg-2);
 }
-/* Simge zemini kutucuğun durum rengini taşır; durum yoksa marka rengindedir. */
+/* Durumu simge ve sayı gösterir; durum yoksa simge marka renginde, sayı metin rengindedir. */
 .ax-kpi {
   --_tone: var(--ax-brand-fg);
-  --_tone-bg: var(--ax-brand-bg-subtle);
+  --_value: var(--ax-fg);
 }
 .ax-kpi--success {
   --_tone: var(--ax-success);
-  --_tone-bg: var(--ax-success-bg);
 }
 .ax-kpi--danger {
   --_tone: var(--ax-danger);
-  --_tone-bg: var(--ax-danger-bg);
+  --_value: var(--ax-danger);
 }
 .ax-kpi--warning,
 .ax-kpi--alert {
   --_tone: var(--ax-warning);
-  --_tone-bg: var(--ax-warning-bg);
+  --_value: var(--ax-warning);
+}
+.ax-kpi--highlight {
+  --_value: var(--ax-brand-fg);
 }
 .ax-kpi--zero {
   --_tone: var(--ax-fg-3);
-  --_tone-bg: var(--ax-subtle);
-}
-.ax-kpi--highlight {
-  --_tone: currentColor;
-  --_tone-bg: rgba(255, 255, 255, 0.16);
-}
-.ax-kpi__title::before {
-  content: '';
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--ax-r-lg);
-  background: var(--_tone-bg);
+  --_value: var(--ax-fg-3);
 }
 .ax-kpi__icon {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  font-size: 18px;
+  top: 12px;
+  right: 12px;
+  font-size: 20px;
   color: var(--_tone);
 }
 .ax-kpi__value {
   margin-top: auto;
+  color: var(--_value);
   font: 600 28px/36px var(--ax-font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -940,57 +929,9 @@ a.ax-kpi:hover,
 .ax-kpi__trend--down {
   color: var(--ax-danger);
 }
-.ax-kpi--highlight {
-  background: var(--ax-primary);
-  color: var(--ax-on-primary);
-}
-.ax-kpi--highlight .ax-kpi__title,
-.ax-kpi--highlight .ax-kpi__icon,
-.ax-kpi--highlight .ax-kpi__foot {
-  color: inherit;
-  opacity: 0.85;
-}
 /* Uzun tutar kesilmez, küçülür. */
 .ax-kpi--long .ax-kpi__value {
   font-size: 20px;
-}
-.ax-kpi--zero .ax-kpi__value {
-  color: var(--ax-fg-3);
-}
-.ax-kpi--zero::before {
-  content: none !important;
-}
-.ax-kpi--alert::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--ax-accent);
-}
-.ax-kpi--success::before,
-.ax-kpi--danger::before,
-.ax-kpi--warning::before,
-.ax-kpi--info::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-}
-.ax-kpi--success::before {
-  background: var(--ax-success);
-}
-.ax-kpi--danger::before {
-  background: var(--ax-danger);
-}
-.ax-kpi--warning::before {
-  background: var(--ax-warning);
-}
-.ax-kpi--info::before {
-  background: var(--ax-primary);
 }
 
 /* ── İlerleme, döner, iskelet ──────────────────────────── */
@@ -2139,7 +2080,6 @@ a.ax-step:hover .ax-step__text > span {
 .ax-tabs {
   display: flex;
   align-items: stretch;
-  gap: 18px;
   overflow-x: auto;
   margin-bottom: 12px;
 }
@@ -2150,7 +2090,7 @@ a.ax-step:hover .ax-step__text > span {
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--ax-r-md);
   background: none;
@@ -2170,7 +2110,7 @@ a.ax-step:hover .ax-step__text > span {
 .ax-tab::after {
   content: '';
   position: absolute;
-  inset: auto 0 0;
+  inset: auto 10px 0;
   height: 3px;
   border-radius: 999px;
 }

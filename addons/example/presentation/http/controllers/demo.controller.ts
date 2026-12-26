@@ -1,4 +1,4 @@
-import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import { respond, workspaceList, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 
 /**
  * Tasarım önizlemesi: docs/design/kurumsal-v4 ekranlarının gerçek
@@ -61,7 +61,39 @@ function links(ctx: HttpRequestContext) {
 
 export async function demoWorkspace(ctx: HttpRequestContext): Promise<HttpResponse> {
   const pending = orders().filter((o) => ['Onay bekliyor', 'Kredi limiti aşıldı', 'Kısmi sevk', 'Taslak'].includes(o.status.text))
-  return respond.view('example::demo/workspace', { links: links(ctx), rows: [...pending, orders()[1]].slice(0, 6) })
+  const to = links(ctx)
+  const list = (id: string, label: string, items: ReturnType<typeof orders>) =>
+    workspaceList(
+      id,
+      label,
+      ['Sipariş no', 'Müşteri adı', 'Teslim tarihi', 'Sorumlu', 'Durum', '#Tutar (TRY)'],
+      items,
+      (o) => ({ href: to.record, cells: [o.no, o.customer, o.dueDate, o.owner, { text: o.status.text, badge: o.status.variant }, o.amount] }),
+      { more: to.list, empty: 'Kayıt yok.' }
+    )
+  const shipped = orders().filter((o) => o.status.text === 'Sevk edildi')
+  return respond.view('example::demo/workspace', {
+    workspace: {
+      title: 'Satış yönetimi',
+      filter: { name: 'period', label: 'Dönem', value: 'month', options: [{ value: 'month', label: 'Bu ay' }, { value: 'quarter', label: 'Çeyrek' }, { value: 'year', label: 'Yıl' }] },
+      groups: [
+        { caption: 'Yeni', items: [{ text: 'Satış siparişi', icon: 'ti ti-plus', variant: 'primary', href: to.create }, { text: 'Teklif', icon: 'ti ti-file-description' }, { text: 'Müşteri', icon: 'ti ti-user-plus' }] },
+        { caption: 'Analiz', items: [{ text: 'Satış raporları', icon: 'ti ti-report-analytics' }] },
+      ],
+      tiles: [
+        { title: 'Bekleyen siparişler', value: String(pending.length), icon: 'ti ti-circle-check', href: '#pending' },
+        { title: 'Kredi limitini aşan', value: '3', icon: 'ti ti-alert-triangle', color: 'rose', href: to.list },
+        { title: 'Sevk edilenler', value: String(shipped.length), icon: 'ti ti-truck', href: '#shipped' },
+        { title: 'Açık teklifler', value: '37', icon: 'ti ti-file-description' },
+        { title: 'Aylık ciro', value: '2,18', suffix: 'M TRY', icon: 'ti ti-trending-up' },
+      ],
+      lists: [list('pending', 'Bekleyen siparişler', pending), list('shipped', 'Sevk edilenler', shipped)],
+      links: [
+        { title: 'Listeler', links: [{ label: 'Tüm satış siparişleri', href: to.list }, { label: 'Satış teklifleri' }, { label: 'Müşteriler' }] },
+        { title: 'Raporlar', links: [{ label: 'Müşteri bazında satış' }, { label: 'Ürün bazında satış' }] },
+      ],
+    },
+  })
 }
 
 export async function demoOrders(ctx: HttpRequestContext): Promise<HttpResponse> {

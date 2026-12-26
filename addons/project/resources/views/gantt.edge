@@ -14,7 +14,7 @@
     <form id="shift-form" method="POST" action="{{ links.shift }}" data-turbo="false">
       {{ csrfField() }}
     </form>
-    <form method="GET" action="{{ links.self }}" x-data style="max-width: 420px; margin-bottom: 16px">
+    <form method="GET" action="{{ links.self }}" x-data class="ax-filterbar">
       @!component('ui::components/select', { name: 'projectId', label: 'Proje', value: project.id, options: projects, attributes: { 'x-on:change': '$el.form.requestSubmit()' } })
     </form>
     @if(conflicts)

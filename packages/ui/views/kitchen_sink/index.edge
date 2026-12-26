@@ -392,6 +392,21 @@
     @!component('ui::components/report_charts', { charts: [{ title: 'Açık sipariş', type: 'donut', items: [{ label: 'Onaylı', value: 14 }, { label: 'Sevkte', value: 9 }] }] })
   @end
 
+  @component('ui::kitchen_sink/block', { key: 'workspace', stack: true })
+    @!component('ui::components/workspace', { title: 'Satın alma', tiles: [{ title: 'Geciken teslimatlar', value: '1', icon: 'ti ti-truck-delivery', href: '#late' }], lists: [{ id: 'late', label: 'Geciken teslimatlar', count: 1, heads: [{ text: 'Sipariş' }, { text: 'Gecikme (gün)', num: true }], rows: [{ href: '#', cells: ['SA-2026-00001', '6'] }], more: '#', empty: '' }], links: [{ title: 'Kayıtlar', links: [{ label: 'Siparişler', href: '#' }] }] })
+  @end
+
+  @component('ui::kitchen_sink/block', { key: 'parameters', stack: true })
+    @component('ui::components/parameters', { sections: [{ id: 's1', title: 'Mal kabul', fields: ['ks_tolerance'] }, { id: 's2', title: 'Fatura', fields: ['ks_price'] }] })
+      @slot('s1')
+        @!component('ui::components/input', { name: 'ks_tolerance', label: 'Kabul toleransı (%)', value: '5' })
+      @end
+      @slot('s2')
+        @!component('ui::components/input', { name: 'ks_price', label: 'Fiyat toleransı (%)', value: '2' })
+      @end
+    @end
+  @end
+
   @component('ui::kitchen_sink/block', { key: 'stat-card', stack: true })
     <div class="grid sm:grid-cols-3 gap-4">
       @!component('ui::components/stat_card', { title: 'Açık siparişler', value: '134', icon: 'ti ti-shopping-cart', trend: '+12%', trendType: 'up', trendLabel: 'geçen aya göre' })

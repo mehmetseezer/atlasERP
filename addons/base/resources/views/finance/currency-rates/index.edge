@@ -18,7 +18,7 @@
     {{ csrfField() }}
     <input type="hidden" name="date" value="{{ date }}" />
   </form>
-  <form method="GET" action="{{ links.index }}" class="ax-inline-form" style="display:flex;gap:12px;align-items:flex-end;margin:0 0 16px">
+  <form method="GET" action="{{ links.index }}" class="ax-filterbar">
     @!component('ui::components/datepicker', { name: 'date', label: 'Tarih', value: date, hint: 'O gün veya öncesindeki son iş gününün kuru gösterilir' })
     @!component('ui::components/button', { text: 'Göster', type: 'submit', variant: 'secondary' })
   </form>

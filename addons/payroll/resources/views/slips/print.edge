@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: back,
-    tabs: [{ label: 'Pusula', active: true }],
+    title: 'Ücret pusulası',
     groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Döneme dön', icon: 'ti ti-x', href: back }] }]
   })
   @each((s, i) in slips)

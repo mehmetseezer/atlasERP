@@ -5,14 +5,12 @@
     groups: [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }]
   })
   @!component('ui::components/page_header', { title: 'Ölü stok', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Raporlar' }, { label: 'Ölü stok' }], meta: [{ text: report.idleDays + ' gündür tüketilmeyen' }, { text: 'Toplam ' + report.totalValue + ' ' + report.currencyCode }] })
-  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
     @if(warehouseId)
       <input type="hidden" name="warehouseId" value="{{ warehouseId }}" />
     @end
-    @component('ui::components/field_group', { title: 'Süre' })
-      @!component('ui::components/input', { name: 'idleDays', label: 'Kaç gündür tüketilmeyen', type: 'number', value: String(report.idleDays) })
-      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
-    @end
+    @!component('ui::components/input', { name: 'idleDays', label: 'Kaç gündür tüketilmeyen', type: 'number', value: String(report.idleDays) })
+    @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
   </form>
   @if(rows.length)
     <div class="ax-charts">

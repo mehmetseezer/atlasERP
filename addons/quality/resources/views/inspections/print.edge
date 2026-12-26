@@ -2,7 +2,7 @@
 @component('ui::components/layout')
   @!component('ui::components/action_pane', {
     backUrl: back,
-    tabs: [{ label: 'Çıktı', active: true }],
+    title: 'Muayene çıktısı',
     groups: [{ caption: 'Çıktı', items: [{ text: 'Yazdır', icon: 'ti ti-printer', variant: 'primary', type: 'button', attributes: { 'x-data': '', 'x-on:click': 'window.print()' } }, { text: 'Muayeneye dön', icon: 'ti ti-x', href: back }] }]
   })
   <article class="ax-print-doc" style="max-width: 960px; margin: 16px 0">

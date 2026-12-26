@@ -5,18 +5,21 @@
     groups: [{ caption: 'Hesap rolü', items: filters }]
   })
   @!component('ui::components/page_header', { title: 'Stok değerleme', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'Değerleme' }, { label: 'Stok değerleme' }], meta: [{ text: range }, { text: rows.length + ' kayıt' }] })
-  <form method="GET" action="{{ links.self }}" class="ax-form-grid" style="margin-bottom: 12px">
+  <form method="GET" action="{{ links.self }}" class="ax-filterbar">
     @if(role)
       <input type="hidden" name="role" value="{{ role }}" />
     @end
-    @component('ui::components/field_group', { title: 'Dönem' })
-      @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: data.from })
-      @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: data.to })
-      @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
-    @end
+    @!component('ui::components/datepicker', { name: 'from', label: 'Başlangıç', value: data.from })
+    @!component('ui::components/datepicker', { name: 'to', label: 'Bitiş', value: data.to })
+    @!component('ui::components/button', { text: 'Göster', icon: 'ti ti-filter', type: 'submit' })
   </form>
   @if(rows.length)
-    @!component('ui::components/kv_list', { items: totals.map((t) => ({ label: t.label, value: t.value + ' ' + data.currencyCode })) })
+    <div class="ax-tiles">
+      @each(t in totals)
+        @!component('ui::components/stat_card', { title: t.label, value: t.value, suffix: data.currencyCode })
+      @end
+    </div>
+    <div style="height: 12px"></div>
     @component('ui::components/data_table', {})
       @slot('header')
         <th scope="col">Tarih</th>

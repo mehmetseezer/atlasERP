@@ -31,42 +31,42 @@
   --ax-brand-stroke-subtle: var(--ax-brand-140);
   --ax-accent: #b8642a; /* bakır: yalnızca metin dışı vurgu */
 
-  /* Nötrler */
+  /* Nötrler ve durum renkleri: Fluent 2 webLightTheme / webDarkTheme (@fluentui/tokens) */
   --ax-canvas: #fafafa; /* sayfa zemini (D365) */
   --ax-surface: #ffffff;
-  --ax-surface-2: #f8f9fa;
-  --ax-subtle: #eceef1;
-  --ax-hover: #f0f2f5;
-  --ax-pressed: #e6e9ee;
+  --ax-surface-2: #fafafa;
+  --ax-subtle: #f0f0f0;
+  --ax-hover: #f5f5f5;
+  --ax-pressed: #e0e0e0;
   --ax-selected: #ebf3fc;
   /* Yarı saydam dolgular: dolgusuz (subtle) düğme, sekme ve menü öğeleri her zeminde okunur */
   --ax-fill-selected: rgba(0, 0, 0, 0.05);
   --ax-fill-hover: rgba(0, 0, 0, 0.065);
   --ax-fill-active: rgba(0, 0, 0, 0.12);
-  --ax-border: #e1e4e8;
-  --ax-border-strong: #d1d5db;
-  --ax-stroke-accessible: #6b7380;
-  --ax-fg: #1b1f24;
-  --ax-fg-2: #48505c;
-  --ax-fg-3: #636b77;
-  --ax-fg-disabled: #a3a9b2;
-  --ax-bg-disabled: #f2f3f5;
+  --ax-border: #e0e0e0;
+  --ax-border-strong: #d1d1d1;
+  --ax-stroke-accessible: #616161;
+  --ax-fg: #242424;
+  --ax-fg-2: #424242;
+  --ax-fg-3: #616161;
+  --ax-fg-disabled: #bdbdbd;
+  --ax-bg-disabled: #f0f0f0;
   --ax-opacity-disabled: 0.6;
 
   /* Durum */
-  --ax-success: #237a45;
-  --ax-success-bg: #e2f2e7;
-  --ax-success-stroke: #a8d5b6;
-  --ax-warning: #9a5a00;
-  --ax-warning-bg: #fbefd6;
-  --ax-warning-stroke: #ecc984;
-  --ax-danger: #b3261e;
-  --ax-danger-bg: #fbe4e2;
-  --ax-danger-stroke: #f0b4af;
+  --ax-success: #0e700e;
+  --ax-success-bg: #f1faf1;
+  --ax-success-stroke: #9fd89f;
+  --ax-warning: #bc4b09;
+  --ax-warning-bg: #fff9f5;
+  --ax-warning-stroke: #fdcfb4;
+  --ax-danger: #b10e1c;
+  --ax-danger-bg: #fdf3f4;
+  --ax-danger-stroke: #eeacb2;
   --ax-info: var(--ax-brand-80);
   --ax-info-bg: var(--ax-brand-160);
   --ax-info-stroke: var(--ax-brand-140);
-  --ax-neutral-bg: #eceef1;
+  --ax-neutral-bg: #f0f0f0;
 
   /* Üst çubuk */
   --ax-hdr-bg: var(--ax-brand-20); /* D365 finans ve operasyon: her iki temada lacivert */
@@ -77,7 +77,7 @@
   --ax-hdr-on: rgba(255, 255, 255, 0.2);
 
   /* Odak (Fluent çift halka) */
-  --ax-focus-outer: #1b1f24;
+  --ax-focus-outer: #000000;
   --ax-focus-inner: #ffffff;
 
   /* Yazı */
@@ -89,14 +89,14 @@
   --ax-body1: 400 14px/20px var(--ax-font);
   --ax-body1-strong: 600 14px/20px var(--ax-font);
   --ax-subtitle2: 600 16px/22px var(--ax-font);
-  --ax-subtitle1: 600 20px/26px var(--ax-font);
+  --ax-subtitle1: 600 20px/28px var(--ax-font);
   --ax-title3: 600 24px/32px var(--ax-font);
   --ax-title2: 600 28px/36px var(--ax-font);
 
   /* Şekil */
   --ax-r-sm: 2px;
   --ax-r-md: 4px;
-  --ax-r-lg: 8px;
+  --ax-r-lg: 4px;
   --ax-r-xl: 12px;
 
   /* Yükselti (Fluent: ortam + anahtar gölge) */
@@ -144,38 +144,38 @@
   --ax-brand-stroke-subtle: #1b4a75;
   --ax-accent: #d98a52;
 
-  --ax-canvas: #101317;
-  --ax-surface: #171b21;
-  --ax-surface-2: #1c2129;
-  --ax-subtle: #222833;
-  --ax-hover: #222a35;
-  --ax-pressed: #2a3340;
-  --ax-selected: #0c2a45;
+  --ax-canvas: #1f1f1f;
+  --ax-surface: #292929;
+  --ax-surface-2: #1f1f1f;
+  --ax-subtle: #333333;
+  --ax-hover: #3d3d3d;
+  --ax-pressed: #1f1f1f;
+  --ax-selected: #082338;
   --ax-fill-selected: rgba(255, 255, 255, 0.075);
   --ax-fill-hover: rgba(255, 255, 255, 0.125);
   --ax-fill-active: rgba(0, 0, 0, 0.3);
-  --ax-border: #2b323d;
-  --ax-border-strong: #3c4553;
-  --ax-stroke-accessible: #8b94a1;
-  --ax-fg: #e7eaee;
-  --ax-fg-2: #aab2bd;
-  --ax-fg-3: #8b94a1;
-  --ax-fg-disabled: #5b636e;
-  --ax-bg-disabled: #1c2129;
+  --ax-border: #525252;
+  --ax-border-strong: #666666;
+  --ax-stroke-accessible: #adadad;
+  --ax-fg: #ffffff;
+  --ax-fg-2: #d6d6d6;
+  --ax-fg-3: #adadad;
+  --ax-fg-disabled: #5c5c5c;
+  --ax-bg-disabled: #141414;
 
-  --ax-success: #5cc283;
-  --ax-success-bg: #163222;
-  --ax-success-stroke: #24553a;
-  --ax-warning: #e3a53d;
-  --ax-warning-bg: #3a2a10;
-  --ax-warning-stroke: #5f4519;
-  --ax-danger: #f07a70;
-  --ax-danger-bg: #3d1a18;
-  --ax-danger-stroke: #6a2b27;
+  --ax-success: #54b054;
+  --ax-success-bg: #052505;
+  --ax-success-stroke: #107c10;
+  --ax-warning: #faa06b;
+  --ax-warning-bg: #4a1e04;
+  --ax-warning-stroke: #f7630c;
+  --ax-danger: #dc626d;
+  --ax-danger-bg: #3b0509;
+  --ax-danger-stroke: #c50f1f;
   --ax-info: var(--ax-brand-120);
-  --ax-info-bg: #0c2a45;
+  --ax-info-bg: #082338;
   --ax-info-stroke: #1b4a75;
-  --ax-neutral-bg: #262d38;
+  --ax-neutral-bg: #333333;
 
   --ax-focus-outer: #ffffff;
   --ax-focus-inner: #000000;

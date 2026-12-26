@@ -1,17 +1,18 @@
 /** Genel muhasebe · Çalışma alanı: taslak ve dengesiz fişler, dönem durumu. */
-import { localDate, respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
+import {
+  localDate,
+  respond,
+  workspaceList,
+  type HttpRequestContext,
+  type HttpResponse,
+  type WorkspaceList,
+  type WorkspaceTile,
+} from '@atlas/sdk'
 import { GetTrialBalance, ListFiscalYears, ListJournalEntries, ListPostingEvents, ListVatOffsets } from '../../../contracts/index.ts'
-import { trMoney } from '../form-errors.ts'
+import { dmy, trMoney } from '../form-errors.ts'
 import { PERIOD_STATUS, VAT_OFFSET_STATUS } from '../labels.ts'
 // atlas:imports
 
-interface Tile {
-  title: string
-  value: string
-  icon: string
-  href: string
-  alert?: boolean
-}
 
 export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   const [canEntries, canAccounts, canSetup, canMapping, canReport, canVat, years] = await Promise.all([
@@ -23,7 +24,8 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     ctx.can('accounting.vat.manage'),
     ctx.queries.ask(ListFiscalYears, {}),
   ])
-  const tiles: Tile[] = []
+  const tiles: WorkspaceTile[] = []
+  const lists: WorkspaceList[] = []
   const links: Array<{ label: string; href: string }> = []
   const today = localDate(new Date())
   const periods = years.flatMap((y) => y.periods)
@@ -45,19 +47,20 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   if (canEntries) {
     // Mali yıl açılmadan gelen olaylar da burada birikir; yıl açılınca yeniden işlenir.
-    const failed = (await ctx.queries.ask(ListPostingEvents, { status: 'failed' })).length
+    const failedEvents = await ctx.queries.ask(ListPostingEvents, { status: 'failed' })
+    const failed = failedEvents.length
+    const drafts = years.length ? await ctx.queries.ask(ListJournalEntries, { status: 'draft' }) : []
     if (years.length || failed)
       tiles.push({
         title: 'Eşlenemeyen olay',
         value: String(failed),
         icon: 'ti ti-alert-triangle',
-        href: ctx.url('postings.index'),
+        href: '#failed',
         alert: failed > 0,
       })
     if (years.length) {
-      const drafts = await ctx.queries.ask(ListJournalEntries, { status: 'draft' })
       const unbalanced = drafts.filter((e) => !e.isBalanced).length
-      const href = `${ctx.url('entries.index')}?status=draft`
+      const href = '#drafts'
       tiles.push({ title: 'Taslak fiş', value: String(drafts.length), icon: 'ti ti-notes', href })
       tiles.push({
         title: 'Dengesiz taslak',
@@ -66,6 +69,29 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
         href,
         alert: unbalanced > 0,
       })
+    }
+    if (years.length || failed) {
+      lists.push(
+        workspaceList(
+          'drafts',
+          'Taslak fişler',
+          ['Fiş', 'Tarih', 'Açıklama', '#Borç', '#Alacak', 'Denge'],
+          drafts,
+          (e) => ({
+            href: ctx.url('entries.show', { id: e.id }),
+            cells: [e.number, dmy(e.date), e.description, trMoney(e.totalDebit), trMoney(e.totalCredit), e.isBalanced ? 'Dengeli' : { text: 'Dengesiz', badge: 'danger' }],
+          }),
+          { more: `${ctx.url('entries.index')}?status=draft`, empty: 'Taslak fiş yok.' }
+        ),
+        workspaceList(
+          'failed',
+          'Eşlenemeyen olaylar',
+          ['Belge', 'Tarih', 'Hata'],
+          failedEvents,
+          (e) => ({ href: ctx.url('postings.show', { id: e.id }), cells: [e.source.no || e.eventType, dmy(e.date), e.error] }),
+          { more: ctx.url('postings.index'), empty: 'Muhasebeye aktarılamayan belge yok.' }
+        )
+      )
     }
     links.push({ label: 'Yevmiye fişleri', href: ctx.url('entries.index') })
     links.push({ label: 'Dağıtım şablonları', href: ctx.url('recurring.index') })
@@ -114,11 +140,15 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (canMapping) links.push({ label: 'Hesap belirleme kuralları', href: ctx.url('mapping.index') })
   // atlas:tiles
   return respond.view('accounting::workspace', {
-    charts: (await ctx.can('accounting.report.read')) ? [{ title: 'Hesap bakiyeleri', type: 'bar', class: 'ax-chart--wide', table: { src: ctx.url('reports.trial'), label: 'Hesap', values: ['Borç bakiyesi', 'Alacak bakiyesi'] } }] : [],
-    started: years.length > 0,
-    tiles,
-    canSetup,
-    setupUrl: ctx.url('periods.index'),
-    sideLinks: [{ title: 'Kayıtlar', links }],
+    start: years.length ? null : { canSetup, href: ctx.url('periods.index') },
+    workspace: {
+      title: 'Genel muhasebe',
+      groups: [{ caption: 'Kayıt', items: years.length && (await ctx.can('accounting.entry.create')) ? [{ text: 'Yeni fiş', icon: 'ti ti-plus', variant: 'primary', href: ctx.url('entries.new') }] : [] }],
+      tiles,
+      lists,
+      charts: (await ctx.can('accounting.report.read')) ? [{ title: 'Hesap bakiyeleri', type: 'bar', class: 'ax-chart--wide', table: { src: ctx.url('reports.trial'), label: 'Hesap', values: ['Borç bakiyesi', 'Alacak bakiyesi'] } }] : [],
+      links: [{ title: 'Kayıtlar', links }],
+      empty: null,
+    },
   })
 }

@@ -86,7 +86,7 @@
   fill: var(--ax-brand-90);
 }
 .ax-header__brand b {
-  font: 700 15px/1 var(--ax-font);
+  font: 600 14px/20px var(--ax-font);
   letter-spacing: 0.005em;
 }
 .ax-header__brand small {
@@ -129,8 +129,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--ax-r-sm);
-  font: 600 11px/1 var(--ax-font);
-  letter-spacing: 0.04em;
+  font: var(--ax-caption1-strong);
   background: var(--ax-warning-bg);
   color: var(--ax-warning);
 }
