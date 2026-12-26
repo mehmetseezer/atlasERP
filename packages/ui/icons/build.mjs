@@ -5,8 +5,10 @@
  * Fluent ikonuna eşlenir ("ad:filled" dolu varyantı seçer). Çıktı CSS mask kullanır:
  * renk `currentColor`, boyut `font-size` ile gelir. Yeni ikon eklemek için map.json'a
  * satır ekleyip `npm run icons -w @atlas/ui` çalıştırın.
+ *
+ * `--ti-on` aynı ikonun dolu hâlidir; Fluent Nav gibi seçili öğeler onu gösterir.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,8 +27,10 @@ const encode = (svg) =>
 const rules = []
 for (const [name, target] of Object.entries(map).sort(([a], [b]) => a.localeCompare(b))) {
   const [icon, style = 'regular'] = target.split(':')
-  const svg = readFileSync(join(iconsDir, `${icon}_20_${style}.svg`), 'utf8').trim()
-  rules.push(`.ti-${name}{--ti:url("data:image/svg+xml,${encode(svg)}")}`)
+  const file = (variant) => join(iconsDir, `${icon}_20_${variant}.svg`)
+  const url = (variant) => `url("data:image/svg+xml,${encode(readFileSync(file(variant), 'utf8').trim())}")`
+  const on = style === 'regular' && existsSync(file('filled')) ? `;--ti-on:${url('filled')}` : ''
+  rules.push(`.ti-${name}{--ti:${url(style)}${on}}`)
 }
 
 const css = `/* Üretilmiş dosya: packages/ui/icons/build.mjs. Elle düzenlemeyin.
