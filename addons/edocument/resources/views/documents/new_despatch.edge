@@ -1,0 +1,11 @@
+{{-- e-Belge · e-İrsaliye düzenle: e-İrsaliyesi olmayan tamamlanmış sevk --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.back, tabs: [{ label: 'e-İrsaliye düzenle', active: true }], groups: [{ caption: 'İşlem', items: [{ text: 'Düzenle', icon: 'ti ti-truck-delivery', variant: 'primary', type: 'submit', form: 'issue-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.back }] }] })
+  @!component('ui::components/page_header', { title: 'e-İrsaliye düzenle', breadcrumbs: [{ label: 'e-Belge' }, { label: 'Giden' }, { label: 'e-İrsaliyeler', url: links.index }, { label: 'Düzenle' }] })
+  @include('edocument::partials/_messages')
+  <form id="issue-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    <input type="hidden" name="transferId" value="{{ transferId }}" />
+    <p>Sevkin tarihi, alıcısı, satırları ve taşıma bilgisiyle e-İrsaliye düzenlenir ve gönderim kuyruğuna girer. Araç plakası ile sürücü ya da taşıyıcı bilgisi eksikse belge gönderilmez; sevk ekranında tamamlayıp yeniden gönderebilirsiniz.</p>
+  </form>
+@end

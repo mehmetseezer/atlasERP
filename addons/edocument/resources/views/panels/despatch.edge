@@ -1,0 +1,17 @@
+{{-- Transfer ekranında "e-İrsaliye" paneli (genişleme noktası stock.transfer-panel) --}}
+@if(doc)
+  <p style="margin: 0 0 8px">
+    <a href="{{ doc.href }}">{{ doc.no }}</a>
+    @!component('ui::components/badge', { text: doc.badge.text, variant: doc.badge.variant })
+  </p>
+  @if(doc.detail)
+    <p style="margin: 0 0 8px">{{ doc.detail }}</p>
+  @end
+  @if(doc.fixable)
+    <p class="ax-muted" style="margin: 0 0 8px">Araç ve sürücü eksikse Taşıma bölümünden tamamlayın, sonra irsaliyeyi yeniden gönderin.</p>
+  @end
+  <p class="ax-muted" style="margin: 0">ETTN <span class="ax-mono">{{ doc.uuid }}</span></p>
+@else
+  <p style="margin: 0 0 8px">Bu sevkin e-İrsaliyesi yok.</p>
+  <p style="margin: 0"><a href="{{ issue }}">e-İrsaliye düzenle</a></p>
+@end

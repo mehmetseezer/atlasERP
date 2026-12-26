@@ -3,6 +3,9 @@ import type { EDocumentTables } from '../application/tables.ts'
 import type {
   ContentRow,
   DocumentRow,
+  InboxContentRow,
+  InboxRow,
+  ItemMatchRow,
   ProviderRow,
   RetailSaleRow,
   SeriesRow,
@@ -22,6 +25,9 @@ export function edocumentTables(data: RegisterContext['data']): EDocumentTables 
     taxpayers: data.table<TaxpayerRow>('edocument_taxpayers', { sealed: { vkn: { index: 'vkn_index' } } }),
     providers: data.table<ProviderRow>('edocument_providers'),
     settings: data.table<SettingsRow>('edocument_settings'),
+    inbox: data.table<InboxRow>('edocument_inbox', { sealed: { sender_vkn: { index: 'sender_vkn_index' } } }),
+    inboxContents: data.table<InboxContentRow>('edocument_inbox_contents', { sealed: { xml: {} } }),
+    itemMatches: data.table<ItemMatchRow>('edocument_item_matches'),
     // atlas:tables
   }
 }

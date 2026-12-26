@@ -30,6 +30,7 @@ import { LOCAL_CURRENCY } from '../domain/entry.ts'
 import {
   ASSET_DISPOSED,
   ASSET_REVALUED,
+  EXPENSE_APPROVED,
   DEPRECIATION_POSTED,
   INSTRUMENT_SLIP_POSTED,
   PAYROLL_POSTED,
@@ -233,6 +234,7 @@ const LATER_ROLES: Partial<Record<PostedDocument['kind'], readonly string[]>> = 
   depreciation: ASSET_EVENTS,
   disposal: ASSET_EVENTS,
   revaluation: ASSET_EVENTS,
+  expense: [EXPENSE_APPROVED],
 }
 
 /** Belgedeki masraf merkezleri, kaynak modülde yazılan koduyla; tanımsız ya da pasif olanlar sorun döner. */

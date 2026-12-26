@@ -1,0 +1,15 @@
+{{-- İnsan kaynakları · Vardiya atamaları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Başlangıç</th>
+    <th scope="col">Bitiş (dahil)</th>
+    <th scope="col">Not</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/hr/shift-assignments/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td>{{ r.cells[2] }}</td>
+    </tr>
+  @end
+@end

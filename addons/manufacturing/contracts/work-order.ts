@@ -6,6 +6,7 @@ export const WorkOrderSourceOptions = [
   { value: 'manual', label: 'Elle' },
   { value: 'sales', label: 'Satış siparişi' },
   { value: 'mrp', label: 'İhtiyaç planlaması' },
+  { value: 'reorder', label: 'Yeniden sipariş kuralı' },
 ] as const
 export type WorkOrderSource = (typeof WorkOrderSourceOptions)[number]['value']
 

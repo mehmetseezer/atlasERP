@@ -13,7 +13,7 @@
       "base": "^1.0.0",
       "contacts": "^1.0.0",
       "product": "^1.0.0",
-      "stock": ">=0.6.0 <2.0.0"
+      "stock": ">=0.9.0 <2.0.0"
     },
     "optional": {
       "hr": ">=0.1.0 <2.0.0",
@@ -135,6 +135,7 @@
     ],
     "subscribes": [
       "stock.receipt-done.v1",
+      "stock.reorder-suggested.v1",
       "stock.delivery-done.v1",
       "stock.transfer-cancelled.v1",
       "sales.order-confirmed.v1",

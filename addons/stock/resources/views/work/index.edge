@@ -1,0 +1,73 @@
+{{-- Stok yönetimi · İşlemler · Depo işleri (toplama, paketleme, sevk, yerleştirme) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Depo işleri', active: true }],
+    groups: filters.length > 2 ? [{ caption: 'Depo', items: filters.map((f) => ({ text: f.label, href: f.href, variant: f.active ? 'primary' : undefined })) }] : []
+  })
+  @!component('ui::components/page_header', { title: 'Depo işleri', breadcrumbs: [{ label: 'Stok yönetimi' }, { label: 'İşlemler' }, { label: 'Depo işleri' }] })
+  @!component('ui::components/tabs', { tabs: tabs })
+  <div style="height: 12px"></div>
+  @if(tab === 'pick' && pick.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Raf</th>
+        <th scope="col">Ürün</th>
+        <th scope="col">Lot / seri</th>
+        <th scope="col" class="ax-num">Miktar</th>
+        <th scope="col">Sevk emri</th>
+        <th scope="col">Kaynak belge</th>
+        <th scope="col">Depo</th>
+        <th scope="col">Planlanan</th>
+      @end
+      @each(r in pick)
+        <tr>
+          <td>{{ r.locationPath }}</td>
+          <td>{{ r.variantCode }} · {{ r.variantName }}</td>
+          <td>{{ r.lotCode || '' }}</td>
+          <td class="ax-num">{{ r.qty }} {{ r.uomCode }}</td>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.transferNo }}</a></td>
+          <td>{{ r.sourceNo }}</td>
+          <td>{{ r.warehouse }}</td>
+          <td>{{ r.scheduled }}</td>
+        </tr>
+      @end
+    @end
+  @elseif(tab !== 'pick' && orders.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Numara</th>
+        @if(tab === 'putaway')
+          <th scope="col">İş</th>
+          <th scope="col">Mal kabul</th>
+        @else
+          <th scope="col">Kaynak belge</th>
+        @end
+        <th scope="col">Depo</th>
+        <th scope="col">Planlanan</th>
+        <th scope="col" class="ax-num">Satır</th>
+        @if(tab !== 'putaway')
+          <th scope="col" class="ax-num">Koli</th>
+        @end
+      @end
+      @each(r in orders)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ r.href }}">{{ r.number }}</a></td>
+          @if(tab === 'putaway')
+            <td>{{ r.stageLabel }}</td>
+            <td>{{ r.originNo }}</td>
+          @else
+            <td>{{ r.sourceNo }}</td>
+          @end
+          <td>{{ r.warehouse }}</td>
+          <td>{{ r.scheduled }}</td>
+          <td class="ax-num">{{ r.lineCount }}</td>
+          @if(tab !== 'putaway')
+            <td class="ax-num">{{ r.packageCount }}</td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-circle-check', title: 'Bekleyen iş yok', description: 'Adımlı akış depo kartından açılır: iki ya da üç adımlı depoların onaylı emirleri burada sıralanır.' })
+  @end
+@end

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "name": "shift-assignment",
+  "plural": "shift-assignments",
+  "label": "Vardiya ataması",
+  "pluralLabel": "Vardiya atamaları",
+  "icon": "ti ti-calendar-user",
+  "menu": "Vardiya",
+  "fields": [
+    {
+      "name": "employeeId",
+      "type": "relation",
+      "required": true,
+      "label": "Personel",
+      "target": "employee"
+    },
+    {
+      "name": "shiftId",
+      "type": "relation",
+      "required": true,
+      "label": "Vardiya",
+      "target": "shift"
+    },
+    {
+      "name": "startDate",
+      "type": "date",
+      "required": true,
+      "label": "Başlangıç",
+      "default": "today"
+    },
+    {
+      "name": "endDate",
+      "type": "date",
+      "label": "Bitiş (dahil)",
+      "help": "Süresiz atamada boş bırakın"
+    },
+    {
+      "name": "plannedByUserId",
+      "type": "relation",
+      "label": "Planlayan",
+      "default": "me",
+      "target": "base.user"
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "label": "Not"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.employee-panel",
+      "input": "employeeId",
+      "field": "employeeId",
+      "title": "Vardiyalar"
+    }
+  ],
+  "export": true,
+  "timeline": true,
+  "ownership": {
+    "field": "plannedByUserId"
+  },
+  "list": {
+    "columns": [
+      "employeeId",
+      "shiftId",
+      "startDate",
+      "endDate"
+    ],
+    "sort": {
+      "field": "startDate",
+      "desc": true
+    }
+  }
+}

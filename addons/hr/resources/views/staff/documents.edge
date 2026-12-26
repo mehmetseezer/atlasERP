@@ -1,0 +1,47 @@
+{{-- İnsan kaynakları · Belge takibi --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Belge takibi', active: true }], groups: [{ caption: 'Kayıtlar', items: [{ text: 'Personel belgeleri', icon: 'ti ti-files', href: links.all }] }] })
+  @!component('ui::components/page_header', { title: 'Belge takibi', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Belge takibi' }], meta: [{ text: rows.length + ' belge' }] })
+  <div class="ax-tiles">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  <div style="height: 16px"></div>
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Personel</th>
+        <th scope="col">Sicil no</th>
+        <th scope="col">Belge türü</th>
+        <th scope="col">Durum</th>
+        <th scope="col">Geçerlilik sonu</th>
+        <th scope="col" data-no-filter>İşlem</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.employee(r.employeeId) }}">{{ r.employeeName }}</a></td>
+          <td>{{ r.employeeNumber }}</td>
+          <td>
+            @if(r.documentId)
+              <a href="{{ links.document(r.documentId) }}">{{ r.typeName }}</a>
+            @else
+              {{ r.typeName }}
+            @end
+          </td>
+          <td>
+            @!component('ui::components/badge', r.badge)
+          </td>
+          <td>{{ r.until }}</td>
+          <td>
+            @if(canCreate)
+              <a href="{{ links.create(r) }}">{{ r.state === 'missing' ? 'Belge ekle' : 'Yenisini ekle' }}</a>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-check', title: 'Bekleyen belge yok', description: 'Zorunlu belgeler tamam; 30 gün içinde süresi dolacak belge de yok.' })
+  @end
+@end

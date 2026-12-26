@@ -1,9 +1,10 @@
 /** Cari ve adres sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
-import { NotFoundError } from '@atlas/kernel'
-import type { QueryBus } from '@atlas/sdk'
+import { DomainError, NotFoundError } from '@atlas/kernel'
+import type { CommandBus, QueryBus } from '@atlas/sdk'
 import { ListCities, ListCountries, ListDistricts, ListTaxOffices } from '@atlas/addon-base/contracts'
-import { GetPartner, ListPartners } from '@atlas/addon-contacts/contracts'
+import { CreatePartner, GetPartner, ListPartners, PagePartners, SavePartnerAddress } from '@atlas/addon-contacts/contracts'
 import type { Receivers } from '../../application/ports/sources.ts'
+import type { InboxPartners } from '../../application/ports/targets.ts'
 
 export {
   PartnerCreatedV1,
@@ -66,6 +67,57 @@ export function contactsReceivers(bus: () => QueryBus): Receivers {
       for (const p of partners)
         ids.push(p.kind === 'person' ? taxIdOf(await bus().ask(GetPartner, { id: p.id })) : p.taxId)
       return [...new Set(ids.filter((id) => /^\d{10,11}$/.test(id)))]
+    },
+  }
+}
+
+/** "KADIKÖY VERGİ DAİRESİ MÜDÜRLÜĞÜ", "Kadıköy V.D." → "kadıköy" */
+const plain = (text: string) =>
+  text
+    .toLocaleLowerCase('tr-TR')
+    .replace(/vergi dairesi( müdürlüğü| başkanlığı)?|\bv\.?\s?d\.?(?=\s|$)/g, '')
+    .replace(/[^\p{L}\d]+/gu, ' ')
+    .trim()
+
+export function contactsInboxPartners(bus: () => QueryBus, commands: () => CommandBus): InboxPartners {
+  return {
+    async find(taxId) {
+      const { rows } = await bus().ask(PagePartners, { grid: { page: 1, perPage: 10, field: 'taxId', term: taxId } })
+      // Arama VKN'nin başına bakar, TCKN'yi tam arar. Gerçek kişinin özetinde VKN'si yazabilir.
+      const found = rows.find((p) => p.taxId === taxId) ?? (taxId.length === 11 ? rows[0] : undefined)
+      return found && { id: found.id, name: found.name }
+    },
+    async create(party) {
+      const person = party.taxId.length === 11
+      const offices = party.taxOffice ? await bus().ask(ListTaxOffices, {}) : []
+      const office = offices.find((o) => plain(o.name) === plain(party.taxOffice))
+      if (!person && !office)
+        throw new DomainError(
+          `${party.name} için cari kartı açılamadı: belgedeki vergi dairesi (${party.taxOffice || 'boş'}) listede yok. Cari kartını VKN ${party.taxId} ile elle açıp yeniden deneyin.`
+        )
+      const created = await commands().dispatch(CreatePartner, {
+        kind: person ? 'person' : 'company',
+        name: party.name,
+        countryCode: 'TR',
+        roles: ['supplier'],
+        ...(person ? { nationalId: party.taxId } : { taxNumber: party.taxId, taxOfficeId: office!.id }),
+        ...(party.phone ? { phone: party.phone } : {}),
+        ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(party.email) ? { email: party.email } : {}),
+      })
+      const city = (await bus().ask(ListCities, {})).find((c) => plain(c.name) === plain(party.city))
+      const district = city && (await bus().ask(ListDistricts, { cityCode: city.code })).find((d) => plain(d.name) === plain(party.district))
+      if (party.street)
+        await commands().dispatch(SavePartnerAddress, {
+          partnerId: created.id,
+          type: 'invoice',
+          line1: party.street.slice(0, 200),
+          countryCode: 'TR',
+          isDefault: true,
+          ...(city ? { cityCode: city.code } : {}),
+          ...(district ? { districtId: district.id } : {}),
+          ...(/^\d{5}$/.test(party.postalCode) ? { postalCode: party.postalCode } : {}),
+        })
+      return { id: created.id, name: created.name }
     },
   }
 }

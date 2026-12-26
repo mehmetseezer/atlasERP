@@ -1,7 +1,7 @@
 /**
  * Depolar (Modül Kitapçığı stock, "Varlıklar"). Depo açılırken ana iç lokasyonu (kod = depo
- * kodu) ve şirketin sanal lokasyonları açılır. MVP tek adımlı kabul/sevk çalıştırır; iki ve üç
- * adımlı akış v1.1'dedir. İskelet `atlas make:entity stock warehouse` ile üretildi.
+ * kodu) ve şirketin sanal lokasyonları açılır. Kabul ve sevk bir, iki ya da üç adımda
+ * yürür (ADR-0043). İskelet `atlas make:entity stock warehouse` ile üretildi.
  */
 import { ConflictError, NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type QueryHandlerRegistration } from '@atlas/sdk'
@@ -18,11 +18,9 @@ import {
 import { LOCATION_RESOURCE, READ, WAREHOUSE_MANAGE, WAREHOUSE_RESOURCE, type StockDeps } from './deps.ts'
 import { CODE, VIRTUAL_ROOT, ensureVirtualLocations } from './locations.ts'
 import type { WarehouseRow } from './rows.ts'
+import { loadSettings } from './settings.ts'
 
 const TYPES: readonly WarehouseType[] = ['main', 'store', 'transit', 'consignment']
-/** Bu sürümde çalışan adım sayısı (kitapçık "Sürüm aşamaları": iki/üç adım v1.1). */
-export const SUPPORTED_STEPS = [1] as const
-
 export function toWarehouse(r: WarehouseRow, locationCount = 0): WarehouseDto {
   return {
     id: r.id,
@@ -41,13 +39,6 @@ export function toWarehouse(r: WarehouseRow, locationCount = 0): WarehouseDto {
   }
 }
 
-function readSteps(r: InputReader, path: 'deliverySteps' | 'receiptSteps'): number {
-  const v = r.int(path, { min: 1, max: 3 }) ?? 1
-  if (!(SUPPORTED_STEPS as readonly number[]).includes(v))
-    r.issues.push({ path, message: 'bu sürümde tek adımlı akış çalışır; iki ve üç adım sonraki sürümde' })
-  return v
-}
-
 /** Girdiyi doğrular ve temizler; hatalar `r.issues` içinde toplanır. */
 export function readWarehouseInput(r: InputReader): WarehouseInput {
   const code = (r.text('code', { required: true, max: 10 }) ?? '').toUpperCase()
@@ -57,18 +48,19 @@ export function readWarehouseInput(r: InputReader): WarehouseInput {
   const type = (r.text('type') ?? 'main') as WarehouseType
   if (!TYPES.includes(type)) r.issues.push({ path: 'type', message: 'ana, mağaza, transit ya da konsinye olmalı' })
   const address = r.text('address', { max: 2000 }) ?? ''
-  const deliverySteps = readSteps(r, 'deliverySteps')
-  const receiptSteps = readSteps(r, 'receiptSteps')
+  const deliverySteps = r.int('deliverySteps', { min: 1, max: 3 })
+  const receiptSteps = r.int('receiptSteps', { min: 1, max: 3 })
   const isActive = r.bool('isActive') ?? true
-  return { code, name, type, address, deliverySteps, receiptSteps, isActive }
+  return { code, name, type, address, ...(deliverySteps ? { deliverySteps } : {}), ...(receiptSteps ? { receiptSteps } : {}), isActive }
 }
 
-const columnsOf = (input: WarehouseInput) => ({
+/** Adım sayısı verilmezse yeni depoda stok ayarındaki varsayılan, güncellemede depodaki değer kullanılır. */
+const columnsOf = (input: WarehouseInput, steps: Pick<WarehouseRow, 'delivery_steps' | 'receipt_steps'>) => ({
   name: input.name,
   type: input.type,
   address: input.address ?? '',
-  delivery_steps: input.deliverySteps ?? 1,
-  receipt_steps: input.receiptSteps ?? 1,
+  delivery_steps: input.deliverySteps ?? steps.delivery_steps,
+  receipt_steps: input.receiptSteps ?? steps.receipt_steps,
   is_active: input.isActive === false ? 0 : 1,
 })
 
@@ -131,7 +123,7 @@ export function warehouseCommandHandlers(deps: StockDeps) {
         id,
         company_id: ctx.companyId!,
         code: input.code,
-        ...columnsOf(input),
+        ...columnsOf(input, await loadSettings(deps)),
         stock_location_id: locationId,
         version: 1,
         created_at: now,
@@ -180,7 +172,7 @@ export function warehouseCommandHandlers(deps: StockDeps) {
         throw new ValidationError('Geçersiz girdi', [
           { path: 'code', message: 'depo kodu değiştirilemez (lokasyon yolları bu koda bağlı)' },
         ])
-      const patch = { ...columnsOf(input), updated_at: ctx.now().toISOString() }
+      const patch = { ...columnsOf(input, before), updated_at: ctx.now().toISOString() }
       const version = await deps.t.warehouses.updateVersioned({ id: before.id }, input.version, patch)
       if (input.name !== before.name)
         await deps.t.locations.update({ id: before.stock_location_id }, { name: input.name, updated_at: patch.updated_at })

@@ -61,10 +61,10 @@ describe('Stok yönetimi · kurulum', () => {
     expect(again).toHaveLength(1)
   })
 
-  it('aynı depo kodu ve iki adımlı akış reddedilir; depo kodu değişmez', async () => {
+  it('aynı depo kodu ve üçten çok adım reddedilir; depo kodu değişmez', async () => {
     await expect(run('stock.create-warehouse.v1', { code: 'MRK', name: 'Kopya' })).rejects.toThrow(/Geçersiz girdi/)
     await expect(
-      run('stock.create-warehouse.v1', { code: 'ANK', name: 'Ankara', deliverySteps: 2 })
+      run('stock.create-warehouse.v1', { code: 'ANK', name: 'Ankara', deliverySteps: 4 })
     ).rejects.toThrow(/Geçersiz girdi/)
     await expect(
       run('stock.update-warehouse.v1', { id: main.id, version: main.version, code: 'MRK2', name: 'Merkez' })

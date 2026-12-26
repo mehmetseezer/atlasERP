@@ -1,0 +1,36 @@
+{{-- Proje · Hakedişler (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Hakedişler', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni hakediş', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Hakedişler', breadcrumbs: [{ label: 'Proje' }, { label: 'Hakedişler' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Hakediş no</th>
+        <th scope="col">Proje</th>
+        <th scope="col">Dönem sonu</th>
+        <th scope="col" class="ax-num">Kümülatif ilerleme (%)</th>
+        <th scope="col" class="ax-num">Sözleşme bedeli</th>
+        <th scope="col" class="ax-num">Kümülatif tutar</th>
+        <th scope="col">Durum</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap"><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td class="ax-num">{{ r.cells[3] }}</td>
+          <td class="ax-num">{{ r.cells[4] }}</td>
+          <td class="ax-num">{{ r.cells[5] }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.cells[6], variant: r.tone })
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-percentage', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni hakediş" düğmesiyle açın.' })
+  @end
+@end

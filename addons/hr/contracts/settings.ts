@@ -12,6 +12,8 @@ export interface HrSettingsDto {
   readonly probationMonths: number
   /** Kıdem hak edişinin hesaplanacağı ilk tarih */
   readonly accrualFrom: string | null
+  /** Masrafın ödeneceği gün (onaydan sonra) */
+  readonly expensePaymentDays: number
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

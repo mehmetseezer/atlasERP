@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "name": "document-requirement",
+  "plural": "document-requirements",
+  "label": "Belge zorunluluğu",
+  "pluralLabel": "Belge zorunlulukları",
+  "icon": "ti ti-file-alert",
+  "menu": "Kurulum",
+  "fields": [
+    {
+      "name": "typeId",
+      "type": "relation",
+      "required": true,
+      "label": "Belge türü",
+      "target": "document-type"
+    },
+    {
+      "name": "positionId",
+      "type": "relation",
+      "required": true,
+      "label": "Pozisyon",
+      "target": "position"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "hr.document-type-panel",
+      "input": "documentTypeId",
+      "field": "typeId",
+      "title": "İstendiği pozisyonlar"
+    }
+  ],
+  "unique": [
+    {
+      "fields": [
+        "typeId",
+        "positionId"
+      ]
+    }
+  ]
+}

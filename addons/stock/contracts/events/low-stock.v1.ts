@@ -1,6 +1,6 @@
 /**
- * stock.low-stock.v1: ürünün depodaki kullanılabilir miktarı kritik seviyeye düştü. Yeniden sipariş
- * kuralları (v1.1) gelene kadar kritik seviye sıfırdır: çıkış sonrası kullanılabilir ≤ 0.
+ * stock.low-stock.v1: ürünün depodaki kullanılabilir miktarı kritik seviyeye düştü. Kritik seviye yeniden sipariş
+ * kuralının en az miktarıdır; kuralı olmayan üründe sıfırdır (çıkış sonrası kullanılabilir ≤ 0).
  */
 import { defineEvent } from '@atlas/sdk'
 import { decimal, obj, text } from './parse.ts'
@@ -11,7 +11,7 @@ export interface LowStockV1Payload {
   /** Stok biriminde, ölçek 3 */
   readonly onHand: string
   readonly available: string
-  /** Kritik seviye (şimdilik 0) */
+  /** Kritik seviye: kuralın en az miktarı, kural yoksa 0 */
   readonly threshold: string
 }
 

@@ -4,6 +4,7 @@
 import type { JobContext, JobRegistration, ScheduleRegistration } from '@atlas/sdk'
 import { ProviderError, type EDocumentProvider, type ProviderContext } from '../contracts/index.ts'
 import type { EDocumentDeps } from './deps.ts'
+import { despatchRoute } from './despatch-content.ts'
 import {
   BeginSend,
   GetCancelRequest,
@@ -16,24 +17,34 @@ import {
   type SendResult,
 } from './documents.ts'
 import {
+  FinishInboxSync,
+  GetInboxCursor,
+  GetInboxResponse,
+  ReceiveInbox,
+  RecordInboxResponse,
+  ReviewInboxDeadlines,
+} from './inbox.ts'
+import {
   CancelDocumentJob,
   CheckTaxpayerJob,
   PollDocumentsJob,
   RefreshTaxpayersJob,
+  RespondInboxJob,
   SendDocumentJob,
+  SyncInboxJob,
   TestConnectionJob,
 } from './job-definitions.ts'
 import { GetConnection, RecordConnectionTest, providerContext, providerFailure, type ProviderKey } from './providers.ts'
 import { GetTaxpayerNumber, ListStaleTaxpayers, REFRESH_LIMIT, RecordTaxpayer } from './taxpayers.ts'
 
 /** İşler tabloya doğrudan erişmez; bağlantıyı sorgudan, şifreleri kasadan alır. `via` verilmezse etkin entegratör. */
-async function connect(ctx: JobContext, via?: ProviderKey): Promise<{ provider: EDocumentProvider; context: ProviderContext }> {
+async function connect(ctx: JobContext, via?: ProviderKey): Promise<{ provider: EDocumentProvider; context: ProviderContext; via: ProviderKey }> {
   const c = await ctx.queries.ask(GetConnection, via ?? {})
   if (!c.provider)
     throw new ProviderError(`"${c.providerCode}" entegratörünün modülü kurulu değil; Kurulum · Entegratör ekranından başka bir entegratör seçin.`, {
       transient: false,
     })
-  return { provider: c.provider, context: await providerContext(c, ctx.secrets) }
+  return { provider: c.provider, context: await providerContext(c, ctx.secrets), via: { providerCode: c.providerCode, environment: c.environment } }
 }
 
 export function jobHandlers(deps: EDocumentDeps) {
@@ -51,8 +62,12 @@ export function jobHandlers(deps: EDocumentDeps) {
       const { provider, context } = await connect(ctx, request.via)
       let document = request.document
       if (request.recheckTaxpayer) {
-        const info = await provider.queryTaxpayer(document.receiverVkn, context)
-        await ctx.commands.dispatch(RecordTaxpayer, { vkn: document.receiverVkn, info })
+        const info = await provider.queryTaxpayer(request.partyVkn, context)
+        await ctx.commands.dispatch(RecordTaxpayer, { vkn: request.partyVkn, info })
+        if (document.kind === 'eirsaliye') {
+          const route = despatchRoute(request.partyVkn, info.despatch, request.issueDate)
+          return { outcome: 'sent', ref: (await provider.send({ ...document, receiverVkn: route.vkn, receiverAlias: route.alias }, context)).ref }
+        }
         const isUser = info.isEInvoiceUser && (!info.efaturaSince || info.efaturaSince <= request.issueDate)
         if (isUser !== (document.kind === 'efatura'))
           return {
@@ -161,9 +176,49 @@ export function jobHandlers(deps: EDocumentDeps) {
       await ctx.commands.dispatch(RecordConnectionTest, { ...via, error })
     },
   }
-  const schedules = (cron: { poll: string; refresh: string }): ScheduleRegistration[] => [
+  const syncInbox: JobRegistration<void> = {
+    job: SyncInboxJob,
+    maxAttempts: 1,
+    async handle(_payload, ctx) {
+      await ctx.commands.dispatch(ReviewInboxDeadlines, {})
+      const cursor = await ctx.queries.ask(GetInboxCursor, {})
+      if (!cursor) return
+      let received = 0
+      const errors: string[] = []
+      try {
+        const { provider, context, via } = await connect(ctx)
+        if (!provider.listInbox) throw new ProviderError(`${provider.name} gelen belgeleri iletmiyor.`, { transient: false })
+        for (const document of await provider.listInbox(cursor, context)) {
+          const result = await ctx.commands.dispatch(ReceiveInbox, { via, document })
+          if (result.outcome === 'received') received++
+          else if (result.outcome === 'unreadable') errors.push(`${document.ref}: ${result.reason}`)
+        }
+      } catch (error) {
+        errors.push(providerFailure(error).message)
+      }
+      await ctx.commands.dispatch(FinishInboxSync, { received, error: errors.slice(0, 5).join(' ').slice(0, 1000) })
+    },
+  }
+  const respondInbox: JobRegistration<{ inboxId: string }> = {
+    job: RespondInboxJob,
+    async handle({ inboxId: id }, ctx) {
+      const request = await ctx.queries.ask(GetInboxResponse, { id })
+      if (!request) return
+      let error: ReturnType<typeof providerFailure> | undefined
+      try {
+        const { provider, context } = await connect(ctx, request.via)
+        if (!provider.respond) throw new ProviderError(`${provider.name} yanıt iletmiyor; yanıtı entegratörün ekranından verin.`, { transient: false })
+        await provider.respond(request.response, context)
+      } catch (e) {
+        error = providerFailure(e)
+      }
+      await ctx.commands.dispatch(RecordInboxResponse, { id, ...(error ? { error } : {}) })
+    },
+  }
+  const schedules = (cron: { poll: string; refresh: string; inbox: string }): ScheduleRegistration[] => [
     { name: 'edocument.poll-documents', job: PollDocumentsJob, cron: cron.poll },
     { name: 'edocument.refresh-taxpayers', job: RefreshTaxpayersJob, cron: cron.refresh },
+    { name: 'edocument.sync-inbox', job: SyncInboxJob, cron: cron.inbox },
   ]
-  return { jobs: [send, cancel, poll, check, refresh, testConnection] as unknown[], schedules }
+  return { jobs: [send, cancel, poll, check, refresh, testConnection, syncInbox, respondInbox] as unknown[], schedules }
 }

@@ -1,0 +1,40 @@
+{{-- İnsan kaynakları · Haftalık vardiya planı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vardiya planı', active: true }],
+    groups: [
+      ...(canCreate ? [{ caption: 'Yeni', items: [{ text: 'Vardiya ata', icon: 'ti ti-plus', variant: 'primary', href: links.create() }] }] : []),
+      { caption: 'Hafta', items: [{ text: 'Önceki hafta', icon: 'ti ti-chevron-left', href: links.previous }, { text: 'Bu hafta', icon: 'ti ti-calendar', href: links.current }, { text: 'Sonraki hafta', icon: 'ti ti-chevron-right', href: links.next }] },
+      { caption: 'Kayıtlar', items: [{ text: 'Vardiya atamaları', icon: 'ti ti-list', href: links.assignments }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: 'Vardiya planı', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Vardiya planı' }], meta: [{ text: range }] })
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false, comfortable: true })
+      @slot('header')
+        <th scope="col">Personel</th>
+        @each(d in days)
+          <th scope="col">{{ d.name }}<div style="font-weight: 400">{{ d.date }}{{ d.today ? ' (bugün)' : '' }}</div></th>
+        @end
+      @end
+      @each(r in rows)
+        <tr>
+          <td style="white-space: nowrap">
+            @if(canCreate)
+              <a href="{{ links.create(r.employeeId) }}">{{ r.name }}</a>
+            @else
+              {{ r.name }}
+            @end
+          </td>
+          @each(c in r.cells)
+            <td>
+              @include('hr::staff/_shift_cell')
+            </td>
+          @end
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-user', title: 'Çalışan personel yok', description: 'Personelin istihdam dönemi başlatılınca burada görünür.' })
+  @end
+@end

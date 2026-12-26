@@ -1,0 +1,63 @@
+{{-- İnsan kaynakları · Masraf talebi satırları (üreten: atlas make:entity). Satır ekleme ve silme: axLineRows (packages/ui/js) --}}
+@component('ui::components/accordion', { title: 'Masraf satırları', open: true, summary: editable ? [] : [{ label: 'Satır', value: String(lines.cells.length) }] })
+  @if(err('lines'))
+    @!component('ui::components/alert', { variant: 'danger', message: err('lines'), layout: 'singleline' })
+  @end
+  @if(editable)
+    <div x-data="axLineRows()" @input="touched = true" @change="touched = true" data-testid="document-lines">
+      <input type="hidden" name="lineCount" value="{{ lines.rows.length }}" x-ref="count" />
+      @component('ui::components/data_table', { columnFilters: false, class: 'ax-lines' })
+        @slot('header')
+          <th scope="col" style="min-width: 150px">Tarih <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 220px">Masraf türü <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col" style="min-width: 180px">Açıklama</th>
+          <th scope="col" style="min-width: 180px">Fiş ya da fatura no</th>
+          <th scope="col" class="ax-num" style="min-width: 120px">İçindeki KDV</th>
+          <th scope="col" class="ax-num" style="min-width: 120px">Tutar (KDV dahil, TL) <span class="ax-field__req" aria-hidden="true">*</span></th>
+          <th scope="col"><span class="sr-only">İşlemler</span></th>
+        @end
+        @each((l, i) in lines.rows)
+          @include('hr::expenses/_line')
+        @end
+      @end
+      <template x-ref="blank">
+        @each(l in [lines.blank])
+          @let(i = '__i__')
+          @include('hr::expenses/_line')
+        @end
+      </template>
+      <div style="margin-top: 8px">
+        @!component('ui::components/button', { variant: 'secondary', size: 'sm', icon: 'ti ti-plus', text: 'Satır ekle', attributes: { '@click': 'addLine()', 'data-testid': 'add-line' } })
+      </div>
+      <p class="ax-muted" style="margin: 8px 0 0" x-show="touched" x-cloak>Toplamlar kaydedince yeniden hesaplanır.</p>
+    </div>
+  @elseif(lines.cells.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+          <th scope="col">Tarih</th>
+          <th scope="col">Masraf türü</th>
+          <th scope="col">Açıklama</th>
+          <th scope="col">Fiş ya da fatura no</th>
+          <th scope="col" class="ax-num">İçindeki KDV</th>
+          <th scope="col" class="ax-num">Tutar (KDV dahil, TL)</th>
+      @end
+      @each(cells in lines.cells)
+        <tr>
+          <td>{{ cells[0] }}</td>
+          <td>{{ cells[1] }}</td>
+          <td>{{ cells[2] }}</td>
+          <td>{{ cells[3] }}</td>
+          <td class="ax-num">{{ cells[4] }}</td>
+          <td class="ax-num">{{ cells[5] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    <p class="ax-muted" style="margin: 0">Satır yok.</p>
+  @end
+  @if(totals)
+    <div style="display: flex; justify-content: flex-end; margin-top: 16px">
+      @!component('ui::components/totals', { rows: totals.rows, grand: totals.grand })
+    </div>
+  @end
+@end

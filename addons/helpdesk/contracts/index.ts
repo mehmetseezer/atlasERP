@@ -13,5 +13,8 @@ export * from './events/ticket-created.v1.ts'
 export * from './events/ticket-resolved.v1.ts'
 export * from './events/ticket-closed.v1.ts'
 export * from './events/sla-breached.v1.ts'
+export * from './article.ts'
+export * from './article-reports.ts'
+export * from './ticket-work.ts'
 // atlas:exports
 export {}

@@ -1,6 +1,6 @@
 /** İnsan kaynakları · Çalışma alanı: kayıt sayıları ve bağlantılar. Üreten: atlas module:new */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
-import { ListDepartments, ListEmployees, ListEmployments, ListHolidays, ListLeaveEntitlements, ListLeaveRequests, ListLeaveTypes, ListPositions, ListTerminationCodes } from '../../../contracts/index.ts'
+import { ListAssetIssues, ListDepartments, ListDocumentRequirements, ListDocumentTypes, ListEmployeeDocuments, ListEmployees, ListEmployments, ListExpenseCategories, ListExpenses, ListHolidays, ListLeaveEntitlements, ListLeaveRequests, ListLeaveTypes, ListPositions, ListShiftAssignments, ListShifts, ListTerminationCodes } from '../../../contracts/index.ts'
 // atlas:imports
 
 interface Tile {
@@ -68,6 +68,58 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Resmî tatiller', href })
   }
   if (await ctx.can('hr.overview-page.read')) links.push({ label: 'İK panosu', href: ctx.url('pages.overview') })
+  if (await ctx.can('hr.asset-issue.read')) {
+    const href = ctx.url('asset-issues.index')
+    const count = (await ctx.queries.ask(ListAssetIssues, {})).length
+    tiles.push({ title: 'Zimmetler', value: String(count), icon: 'ti ti-device-laptop', href })
+    links.push({ label: 'Zimmetler', href })
+  }
+  if (await ctx.can('hr.document-type.read')) {
+    const href = ctx.url('document-types.index')
+    const count = (await ctx.queries.ask(ListDocumentTypes, {})).length
+    tiles.push({ title: 'Belge türleri', value: String(count), icon: 'ti ti-file-certificate', href })
+    links.push({ label: 'Belge türleri', href })
+  }
+  if (await ctx.can('hr.document-requirement.read')) {
+    const href = ctx.url('document-requirements.index')
+    const count = (await ctx.queries.ask(ListDocumentRequirements, {})).length
+    tiles.push({ title: 'Belge zorunlulukları', value: String(count), icon: 'ti ti-file-alert', href })
+    links.push({ label: 'Belge zorunlulukları', href })
+  }
+  if (await ctx.can('hr.employee-document.read')) {
+    const href = ctx.url('employee-documents.index')
+    const count = (await ctx.queries.ask(ListEmployeeDocuments, {})).length
+    tiles.push({ title: 'Personel belgeleri', value: String(count), icon: 'ti ti-files', href })
+    links.push({ label: 'Personel belgeleri', href })
+  }
+  if (await ctx.can('hr.shift.read')) {
+    const href = ctx.url('shifts.index')
+    const count = (await ctx.queries.ask(ListShifts, {})).length
+    tiles.push({ title: 'Vardiyalar', value: String(count), icon: 'ti ti-clock-hour-8', href })
+    links.push({ label: 'Vardiyalar', href })
+  }
+  if (await ctx.can('hr.shift-assignment.read')) {
+    const href = ctx.url('shift-assignments.index')
+    const count = (await ctx.queries.ask(ListShiftAssignments, {})).length
+    tiles.push({ title: 'Vardiya atamaları', value: String(count), icon: 'ti ti-calendar-user', href })
+    links.push({ label: 'Vardiya atamaları', href })
+  }
+  if (await ctx.can('hr.expense-category.read')) {
+    const href = ctx.url('expense-categories.index')
+    const count = (await ctx.queries.ask(ListExpenseCategories, {})).length
+    tiles.push({ title: 'Masraf türleri', value: String(count), icon: 'ti ti-category-2', href })
+    links.push({ label: 'Masraf türleri', href })
+  }
+  if (await ctx.can('hr.expense.read')) {
+    const href = ctx.url('expenses.index')
+    const count = (await ctx.queries.ask(ListExpenses, {})).length
+    tiles.push({ title: 'Masraf talepleri', value: String(count), icon: 'ti ti-receipt-2', href })
+    links.push({ label: 'Masraf talepleri', href })
+  }
+  if (await ctx.can('hr.self-service.use')) links.unshift({ label: 'Bilgilerim', href: ctx.url('me.show') })
+  if (await ctx.can('hr.employee-document.read')) links.push({ label: 'Belge takibi', href: ctx.url('document-gaps.index') })
+  if (await ctx.can('hr.shift-assignment.read')) links.push({ label: 'Vardiya planı', href: ctx.url('shift-plan.index') })
+  if (await ctx.can('hr.department.read')) links.push({ label: 'Organizasyon şeması', href: ctx.url('organization.index') })
   // atlas:tiles
   return respond.view('hr::workspace', {
     charts: (await ctx.can('hr.employee.report')) ? ctx.url('employees.report-headcount') : '',

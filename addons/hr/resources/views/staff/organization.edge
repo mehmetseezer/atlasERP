@@ -1,0 +1,39 @@
+{{-- İnsan kaynakları · Organizasyon şeması --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Organizasyon şeması', active: true }], groups: [{ caption: 'Kayıtlar', items: [{ text: 'Departmanlar', icon: 'ti ti-hierarchy', href: links.index }] }] })
+  @!component('ui::components/page_header', { title: 'Organizasyon şeması', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Organizasyon şeması' }], meta: [{ text: units.length + ' departman, ' + people + ' personel' }] })
+  @if(units.length)
+    <div role="tree" aria-label="Departmanlar">
+      @each(u in units)
+        <div role="treeitem" aria-level="{{ u.depth + 1 }}" aria-expanded="true" style="margin-left: {{ u.depth * 32 }}px; margin-bottom: 12px; padding-left: {{ u.depth ? 12 : 0 }}px; {{ u.depth ? 'border-left: 2px solid var(--ax-border, #d1d1d1)' : '' }}">
+          @component('ui::components/card', { title: u.name })
+            <div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline">
+              <a href="{{ links.department(u.id) }}">{{ u.code }}</a>
+              <span>Yönetici: {{ u.managerName || 'atanmamış' }}</span>
+              <span>{{ u.people.length }} personel</span>
+              @each(o in u.open)
+                @!component('ui::components/badge', { text: o, variant: 'warning' })
+              @end
+            </div>
+            @if(u.people.length)
+              <ul style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none">
+                @each(e in u.people)
+                  <li>
+                    @if(e.manages)
+                      <strong>{{ e.name }}</strong>
+                    @else
+                      {{ e.name }}
+                    @end
+                    <div class="ax-muted">{{ e.position || 'Pozisyon belirtilmemiş' }}</div>
+                  </li>
+                @end
+              </ul>
+            @end
+          @end
+        </div>
+      @end
+    </div>
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-hierarchy', title: 'Departman yok', description: 'Şema departmanlardan ve personelin bağlı olduğu departmandan oluşur.' })
+  @end
+@end

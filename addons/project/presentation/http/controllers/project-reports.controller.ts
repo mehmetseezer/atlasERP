@@ -74,10 +74,12 @@ const columnsOf = (o: Options): Column[] => [
   { label: 'Bitiş', listed: false, text: (d) => dmy(d.endDate) },
   { label: 'Bütçe (saat)', listed: false, digits: 0, text: (d) => d.budgetHours ?? '' },
   { label: 'Bütçe (tutar)', listed: false, digits: 2, text: (d) => d.budgetAmount ?? '' },
+  { label: 'Sözleşme bedeli', listed: false, digits: 2, text: (d) => d.contractAmount ?? '' },
   { label: 'Para birimi', listed: false, text: (d) => labelOf(o.currencyCode, d.currencyCode) },
   { label: 'Saat ücreti', listed: false, digits: 2, text: (d) => d.hourlyRate ?? '' },
   { label: 'Fatura vergisi', listed: false, text: (d) => labelOf(o.taxId, d.taxId) },
   { label: 'Açıklama', listed: false, text: (d) => d.description },
+  { label: 'Satış siparişi', listed: false, text: (d) => d.salesOrderRef },
   { label: 'Durum', listed: true, text: (d) => labelOf(o.status, d.status) },
 ]
 

@@ -1,0 +1,62 @@
+{{-- Stok yönetimi · Sayım · Mobil sayım: tek sütun, büyük alanlar; el terminali okuyucusu ya da telefon kamerası. --}}
+{{-- Beklenen miktar bilerek gösterilmez (kör sayım). JavaScript kapalıyken de çalışır; yalnızca kamera ister. --}}
+@component('ui::components/layout')
+  <div style="max-width: 520px; margin: 0 auto; padding: 12px 0">
+    @!component('ui::components/page_header', { title: doc.number, breadcrumbs: [{ label: 'Sayımlar', url: links.index }, { label: doc.number, url: links.count }, { label: 'Mobil sayım' }], meta: [{ text: doc.countedCount + ' / ' + doc.lineCount + ' satır sayıldı' }] })
+    @include('stock::partials/_messages')
+    <form method="POST" action="{{ links.scan }}" data-turbo="false" x-data="axScanField" style="display: grid; gap: 12px">
+      {{ csrfField() }}
+      <input type="hidden" name="locationId" value="{{ location ? location.id : '' }}" />
+      <div class="ax-input ax-input--lg">
+        <i class="ti ti-barcode ax-input__icon" aria-hidden="true"></i>
+        <input class="ax-input__control" x-ref="code" name="code" placeholder="{{ location ? 'Ürün, lot ya da raf okutun' : 'Önce raf barkodunu okutun' }}" aria-label="Barkod" autocomplete="off" autocapitalize="off" {{ product ? '' : 'autofocus' }} required />
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        @!component('ui::components/button', { text: 'Getir', type: 'submit', variant: 'primary', size: 'lg' })
+        <button type="button" class="ax-btn ax-btn--lg" x-show="hasCamera" x-cloak @click="camera()"><i class="ti ti-photo" aria-hidden="true"></i> Kamera</button>
+        <label style="display: flex; gap: 6px; align-items: center"><input type="checkbox" class="ax-native-choice" name="each" value="1" {{ each ? 'checked' : '' }} /> Her okutma 1 sayılır</label>
+      </div>
+    </form>
+    <div style="height: 16px"></div>
+    @if(!location)
+      <form method="GET" action="{{ links.self }}" data-turbo="false">
+        @!component('ui::components/select', { name: 'locationId', label: 'Barkodsuz raf', value: '', options: locations, searchable: true, placeholder: 'Raf seçin' })
+        <div style="height: 8px"></div>
+        @!component('ui::components/button', { text: 'Bu rafı say', type: 'submit' })
+      </form>
+    @else
+      <section class="ax-card" style="padding: 12px">
+        <div style="display: flex; justify-content: space-between; gap: 8px">
+          <b><i class="ti ti-map-pin" aria-hidden="true"></i> {{ location.path }}</b>
+          <a href="{{ links.self }}">Raf değiştir</a>
+        </div>
+        @if(product)
+          <form method="POST" action="{{ links.save }}" data-turbo="false" style="display: grid; gap: 12px; margin-top: 12px">
+            {{ csrfField() }}
+            <input type="hidden" name="locationId" value="{{ location.id }}" />
+            <input type="hidden" name="variantId" value="{{ product.variantId }}" />
+            <div>{{ product.variantCode }} · {{ product.variantName }}</div>
+            @if(product.tracking !== 'none')
+              @!component('ui::components/input', { name: 'lotCode', label: product.tracking === 'serial' ? 'Seri numarası' : 'Lot', value: product.lotCode, required: true, size: 'lg', error: fields.lotCode })
+            @end
+            @!component('ui::components/input', { name: 'qty', label: product.uomCode ? 'Sayılan (' + product.uomCode + ')' : 'Sayılan', value: product.qty, required: true, size: 'lg', error: fields.qtyCounted, hint: product.counted ? 'Bu rafta daha önce ' + product.counted + ' sayıldı; yeni değer onun yerine geçer.' : '', attributes: { inputmode: 'decimal', autofocus: true } })
+            @!component('ui::components/button', { text: 'Kaydet', type: 'submit', variant: 'primary', size: 'lg' })
+          </form>
+        @end
+      </section>
+      <div style="height: 16px"></div>
+      @if(lines.length)
+        <ul style="list-style: none; margin: 0; padding: 0">
+          @each(l in lines)
+            <li style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ax-border)">
+              <a href="{{ l.href }}">{{ l.variantCode }} · {{ l.variantName }}{{ l.lotCode ? ' · ' + l.lotCode : '' }}</a>
+              <span style="white-space: nowrap">{{ l.qtyCounted === null ? 'sayılmadı' : l.qtyCounted }}</span>
+            </li>
+          @end
+        </ul>
+      @else
+        <p class="ax-field__hint">Bu rafta kayıtlı ürün yok. Bulduğunuz ürünü okutun; sayıma yeni satır olarak eklenir.</p>
+      @end
+    @end
+  </div>
+@end

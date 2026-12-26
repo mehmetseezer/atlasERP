@@ -25,8 +25,8 @@
           @!component('ui::components/switch', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin', disabled: !editable })
         @end
         @component('ui::components/field_group', { title: 'Akış' })
-          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: values.receiptSteps, options: stepOptions, disabled: !editable, error: err('receiptSteps') })
-          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: values.deliverySteps, options: stepOptions, disabled: !editable, error: err('deliverySteps'), hint: 'Toplama → paketleme → sevk akışı sonraki sürümde.' })
+          @!component('ui::components/select', { name: 'receiptSteps', label: 'Mal kabul', value: values.receiptSteps, options: stepOptions.receipt, disabled: !editable, error: err('receiptSteps') })
+          @!component('ui::components/select', { name: 'deliverySteps', label: 'Sevkiyat', value: values.deliverySteps, options: stepOptions.delivery, disabled: !editable, error: err('deliverySteps'), hint: 'Toplama → paketleme → sevk akışı sonraki sürümde.' })
         @end
         @component('ui::components/field_group', { title: 'Adres' })
           @!component('ui::components/textarea', { name: 'address', label: 'Adres', value: values.address, error: err('address'), rows: 3, readonly: !editable, hint: 'İrsaliyede sevk eden adresi olarak kullanılır.' })

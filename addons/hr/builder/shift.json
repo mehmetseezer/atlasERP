@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "name": "shift",
+  "plural": "shifts",
+  "label": "Vardiya",
+  "pluralLabel": "Vardiyalar",
+  "icon": "ti ti-clock-hour-8",
+  "menu": "Vardiya",
+  "fields": [
+    {
+      "name": "code",
+      "type": "code",
+      "required": true,
+      "label": "Kod"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Vardiya adı"
+    },
+    {
+      "name": "startTime",
+      "type": "text",
+      "required": true,
+      "label": "Başlangıç saati",
+      "format": "time"
+    },
+    {
+      "name": "endTime",
+      "type": "text",
+      "required": true,
+      "label": "Bitiş saati",
+      "format": "time",
+      "help": "Başlangıçtan küçükse vardiya ertesi gün biter"
+    },
+    {
+      "name": "breakMinutes",
+      "type": "int",
+      "required": true,
+      "label": "Ara dinlenmesi (dakika)",
+      "default": "60",
+      "min": "0",
+      "max": "480"
+    },
+    {
+      "name": "monday",
+      "type": "bool",
+      "label": "Pazartesi",
+      "default": "true"
+    },
+    {
+      "name": "tuesday",
+      "type": "bool",
+      "label": "Salı",
+      "default": "true"
+    },
+    {
+      "name": "wednesday",
+      "type": "bool",
+      "label": "Çarşamba",
+      "default": "true"
+    },
+    {
+      "name": "thursday",
+      "type": "bool",
+      "label": "Perşembe",
+      "default": "true"
+    },
+    {
+      "name": "friday",
+      "type": "bool",
+      "label": "Cuma",
+      "default": "true"
+    },
+    {
+      "name": "saturday",
+      "type": "bool",
+      "label": "Cumartesi"
+    },
+    {
+      "name": "sunday",
+      "type": "bool",
+      "label": "Pazar"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "seeds": [
+    {
+      "code": "GUNDUZ",
+      "name": "Gündüz",
+      "startTime": "08:00",
+      "endTime": "16:00",
+      "breakMinutes": "60",
+      "monday": "true",
+      "tuesday": "true",
+      "wednesday": "true",
+      "thursday": "true",
+      "friday": "true",
+      "active": "true"
+    },
+    {
+      "code": "AKSAM",
+      "name": "Akşam",
+      "startTime": "16:00",
+      "endTime": "00:00",
+      "breakMinutes": "60",
+      "monday": "true",
+      "tuesday": "true",
+      "wednesday": "true",
+      "thursday": "true",
+      "friday": "true",
+      "active": "true"
+    },
+    {
+      "code": "GECE",
+      "name": "Gece",
+      "startTime": "00:00",
+      "endTime": "08:00",
+      "breakMinutes": "60",
+      "monday": "true",
+      "tuesday": "true",
+      "wednesday": "true",
+      "thursday": "true",
+      "friday": "true",
+      "active": "true"
+    }
+  ]
+}

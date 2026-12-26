@@ -33,6 +33,8 @@ export interface ReplyTicketInput {
   readonly internal?: boolean
   /** Yanıttan sonra geçilecek durum; o düğmenin izni de gerekir */
   readonly status?: ReplyStatus
+  /** Yanıta metni eklenen bilgi bankası makalesi; kullanım sayısı artar */
+  readonly articleId?: string
 }
 /** İzin: helpdesk.ticket.reply. Talep edenin e-postası varsa yanıt e-postayla da gider. */
 export const ReplyTicket = defineCommand<ReplyTicketInput, TicketMessageDto>('helpdesk.reply-ticket.v1')

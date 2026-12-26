@@ -22,6 +22,18 @@ import { GetMember, GetMemberTimeline } from '../../contracts/member.ts'
 import { GetTaskStatus } from '../../contracts/task-status.ts'
 import { GetTask, GetTaskTimeline } from '../../contracts/task.ts'
 import { GetTimesheet, GetTimesheetTimeline } from '../../contracts/timesheet.ts'
+import { GetTaskLink } from '../../contracts/task-link.ts'
+import * as taskLink from './controllers/task-link.controller.ts'
+import { GetMilestone, GetMilestoneTimeline } from '../../contracts/milestone.ts'
+import * as milestone from './controllers/milestone.controller.ts'
+import * as milestoneReports from './controllers/milestone-reports.controller.ts'
+import { GetProgressBill, GetProgressBillTimeline } from '../../contracts/progress-bill.ts'
+import * as progressBill from './controllers/progress-bill.controller.ts'
+import * as progressBillReports from './controllers/progress-bill-reports.controller.ts'
+import { GetExpense, GetExpenseTimeline } from '../../contracts/expense.ts'
+import * as expense from './controllers/expense.controller.ts'
+import * as expenseReports from './controllers/expense-reports.controller.ts'
+import * as planning from './controllers/planning.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -31,6 +43,10 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'task-statuses.index': {},
   'tasks.index': { mine: true, open: true },
   'timesheets.index': { mine: true, open: true },
+  'task-links.index': { mine: true },
+  'milestones.index': { mine: true, open: true },
+  'progress-bills.index': { mine: true, open: true },
+  'expenses.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -41,6 +57,10 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'task-statuses.show': { type: 'project.task-status', read: GetTaskStatus, edit: 'project.task-status.update' },
   'tasks.show': { type: 'project.task', read: GetTask, edit: 'project.task.update', timeline: GetTaskTimeline },
   'timesheets.show': { type: 'project.timesheet', read: GetTimesheet, edit: 'project.timesheet.update', timeline: GetTimesheetTimeline },
+  'task-links.show': { type: 'project.task-link', read: GetTaskLink, edit: 'project.task-link.update' },
+  'milestones.show': { type: 'project.milestone', read: GetMilestone, edit: 'project.milestone.update', timeline: GetMilestoneTimeline },
+  'progress-bills.show': { type: 'project.progress-bill', read: GetProgressBill, edit: 'project.progress-bill.update', timeline: GetProgressBillTimeline },
+  'expenses.show': { type: 'project.expense', read: GetExpense, edit: 'project.expense.update', timeline: GetExpenseTimeline },
   // atlas:records
 }
 
@@ -51,6 +71,10 @@ export function registerRoutes(http: HttpRegistry): void {
   type Handler = (ctx: HttpRequestContext) => Promise<HttpResponse>
   const routes: Array<[Method, string, string, RouteAccess, Handler]> = [
     ['GET', '/workspace', 'workspace.index', p('project.workspace.read'), workspace.index],
+    ['GET', '/gantt', 'gantt.index', p('project.task.read'), planning.gantt],
+    ['POST', '/gantt/:id/shift', 'gantt.shift', p('project.task.update'), planning.shift],
+    ['GET', '/capacity', 'capacity.index', p('project.capacity.read'), planning.capacity],
+    ['GET', '/profitability', 'profitability.index', p('project.cost.read'), planning.profitability],
     ['GET', '/settings', 'settings.show', p('project.settings.manage'), settings.show],
     ['POST', '/settings', 'settings.update', p('project.settings.manage'), settings.update],
     ['GET', '/projects', 'projects.index', p('project.project.read'), project.index],
@@ -120,6 +144,48 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/timesheets/:id/reject', 'timesheets.reject', p('project.timesheet.reject'), timesheet.act('reject')],
     ['POST', '/timesheets/:id/withdraw', 'timesheets.withdraw', p('project.timesheet.withdraw'), timesheet.act('withdraw')],
     ['GET', '/pages/overview', 'pages.overview', p('project.overview-page.read'), overviewPage.show],
+    ['GET', '/task-links', 'task-links.index', p('project.task-link.read'), taskLink.index],
+    ['GET', '/task-links/new', 'task-links.new', p('project.task-link.create'), taskLink.create],
+    ['POST', '/task-links', 'task-links.store', p('project.task-link.create'), taskLink.store],
+    ['GET', '/task-links/:id', 'task-links.show', p('project.task-link.read'), taskLink.show],
+    ['POST', '/task-links/:id', 'task-links.update', p('project.task-link.update'), taskLink.update],
+    ['GET', '/task-links/:id/delete', 'task-links.delete', p('project.task-link.delete'), taskLink.confirmDelete],
+    ['POST', '/task-links/:id/delete', 'task-links.destroy', p('project.task-link.delete'), taskLink.destroy],
+    ['GET', '/milestones', 'milestones.index', p('project.milestone.read'), milestone.index],
+    ['GET', '/milestones/new', 'milestones.new', p('project.milestone.create'), milestone.create],
+    ['GET', '/milestones/export', 'milestones.export', p('project.milestone.export'), milestoneReports.exportAll],
+    ['POST', '/milestones', 'milestones.store', p('project.milestone.create'), milestone.store],
+    ['GET', '/milestones/:id', 'milestones.show', p('project.milestone.read'), milestone.show],
+    ['POST', '/milestones/:id', 'milestones.update', p('project.milestone.update'), milestone.update],
+    ['GET', '/milestones/:id/delete', 'milestones.delete', p('project.milestone.delete'), milestone.confirmDelete],
+    ['POST', '/milestones/:id/delete', 'milestones.destroy', p('project.milestone.delete'), milestone.destroy],
+    ['POST', '/milestones/:id/reach', 'milestones.reach', p('project.milestone.reach'), milestone.act('reach')],
+    ['POST', '/milestones/:id/reopen', 'milestones.reopen', p('project.milestone.reopen'), milestone.act('reopen')],
+    ['POST', '/milestones/:id/invoice', 'milestones.invoice', p('project.milestone.invoice'), milestone.act('invoice')],
+    ['GET', '/progress-bills', 'progress-bills.index', p('project.progress-bill.read'), progressBill.index],
+    ['GET', '/progress-bills/new', 'progress-bills.new', p('project.progress-bill.create'), progressBill.create],
+    ['GET', '/progress-bills/export', 'progress-bills.export', p('project.progress-bill.export'), progressBillReports.exportAll],
+    ['POST', '/progress-bills', 'progress-bills.store', p('project.progress-bill.create'), progressBill.store],
+    ['GET', '/progress-bills/:id', 'progress-bills.show', p('project.progress-bill.read'), progressBill.show],
+    ['POST', '/progress-bills/:id', 'progress-bills.update', p('project.progress-bill.update'), progressBill.update],
+    ['GET', '/progress-bills/:id/delete', 'progress-bills.delete', p('project.progress-bill.delete'), progressBill.confirmDelete],
+    ['POST', '/progress-bills/:id/delete', 'progress-bills.destroy', p('project.progress-bill.delete'), progressBill.destroy],
+    ['POST', '/progress-bills/:id/approve', 'progress-bills.approve', p('project.progress-bill.approve'), progressBill.act('approve')],
+    ['POST', '/progress-bills/:id/reopen', 'progress-bills.reopen', p('project.progress-bill.reopen'), progressBill.act('reopen')],
+    ['POST', '/progress-bills/:id/invoice', 'progress-bills.invoice', p('project.progress-bill.invoice'), progressBill.act('invoice')],
+    ['GET', '/expenses', 'expenses.index', p('project.expense.read'), expense.index],
+    ['GET', '/expenses/new', 'expenses.new', p('project.expense.create'), expense.create],
+    ['GET', '/expenses/export', 'expenses.export', p('project.expense.export'), expenseReports.exportAll],
+    ['GET', '/expenses/reports/summary', 'expenses.report-summary', p('project.expense.report'), expenseReports.report('summary')],
+    ['GET', '/expenses/reports/summary/export', 'expenses.report-summary-export', p('project.expense.export'), expenseReports.exportReport('summary')],
+    ['POST', '/expenses', 'expenses.store', p('project.expense.create'), expense.store],
+    ['GET', '/expenses/:id', 'expenses.show', p('project.expense.read'), expense.show],
+    ['POST', '/expenses/:id', 'expenses.update', p('project.expense.update'), expense.update],
+    ['GET', '/expenses/:id/delete', 'expenses.delete', p('project.expense.delete'), expense.confirmDelete],
+    ['POST', '/expenses/:id/delete', 'expenses.destroy', p('project.expense.delete'), expense.destroy],
+    ['POST', '/expenses/:id/approve', 'expenses.approve', p('project.expense.approve'), expense.act('approve')],
+    ['POST', '/expenses/:id/reopen', 'expenses.reopen', p('project.expense.reopen'), expense.act('reopen')],
+    ['POST', '/expenses/:id/invoice', 'expenses.invoice', p('project.expense.invoice'), expense.act('invoice')],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

@@ -28,6 +28,15 @@
       "name": "accrualFrom",
       "type": "date",
       "label": "Kıdem hak edişinin hesaplanacağı ilk tarih"
+    },
+    {
+      "name": "expensePaymentDays",
+      "type": "int",
+      "required": true,
+      "label": "Masrafın ödeneceği gün (onaydan sonra)",
+      "default": "7",
+      "min": "0",
+      "max": "90"
     }
   ]
 }

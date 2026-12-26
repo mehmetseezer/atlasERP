@@ -1,0 +1,25 @@
+{{-- Masraf talebi satırı: l satırın değerleri, i sırası (üreten: atlas make:entity) --}}
+<tr>
+  <td>
+    <input type="hidden" name="l{{ i }}_id" value="{{ l.id }}" />
+    @!component('ui::components/datepicker', { name: 'l' + i + '_spentOn', value: l.spentOn, size: 'sm', error: err('lines.' + i + '.spentOn') })
+  </td>
+  <td>
+    @!component('ui::components/select', { name: 'l' + i + '_categoryId', value: l.categoryId, size: 'sm', error: err('lines.' + i + '.categoryId'), options: lines.options.categoryId, searchable: true })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_description', value: l.description, size: 'sm', error: err('lines.' + i + '.description'), attributes: { 'aria-label': 'Açıklama' } })
+  </td>
+  <td>
+    @!component('ui::components/input', { name: 'l' + i + '_receiptNo', value: l.receiptNo, size: 'sm', error: err('lines.' + i + '.receiptNo'), attributes: { 'aria-label': 'Fiş ya da fatura no' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_taxAmount', value: l.taxAmount, size: 'sm', error: err('lines.' + i + '.taxAmount'), inputmode: 'decimal', attributes: { 'aria-label': 'İçindeki KDV' } })
+  </td>
+  <td class="ax-num">
+    @!component('ui::components/input', { name: 'l' + i + '_amount', value: l.amount, size: 'sm', error: err('lines.' + i + '.amount'), inputmode: 'decimal', attributes: { 'aria-label': 'Tutar (KDV dahil, TL)' } })
+  </td>
+  <td style="text-align: right">
+    @!component('ui::components/button', { variant: 'subtle', size: 'sm', icon: 'ti ti-trash', attributes: { '@click': 'removeLine($el)', 'aria-label': 'Satırı sil', 'title': 'Satırı sil' } })
+  </td>
+</tr>

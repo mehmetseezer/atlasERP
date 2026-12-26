@@ -20,6 +20,7 @@ export type SettingsRow = {
   allow_advance: number
   probation_months: number
   accrual_from: string | null
+  expense_payment_days: number
   version: number
   updated_at: string
 }
@@ -35,6 +36,7 @@ export const SETTINGS_DEFAULTS: HrSettingsDto = {
   allowAdvance: false,
   probationMonths: 2,
   accrualFrom: null,
+  expensePaymentDays: 7,
   version: 0,
 }
 
@@ -48,6 +50,7 @@ export async function loadSettings(table: ScopedTable<SettingsRow>): Promise<HrS
     allowAdvance: row.allow_advance === 1,
     probationMonths: row.probation_months,
     accrualFrom: row.accrual_from,
+    expensePaymentDays: row.expense_payment_days,
     version: row.version,
   }
 }
@@ -60,12 +63,14 @@ export function readSettingsInput(r: InputReader) {
   const allowAdvance = r.bool('allowAdvance') ?? false
   const probationMonths = r.int('probationMonths', { required: true, min: 0 })
   const accrualFrom = r.text('accrualFrom', { max: 10, pattern: DATE, patternMessage: 'YYYY-AA-GG biçiminde tarih' }) || undefined
+  const expensePaymentDays = r.int('expensePaymentDays', { required: true, min: 0, max: 90 })
   return {
     saturdayWorkday,
     sundayWorkday,
     allowAdvance,
     probationMonths: probationMonths as number,
     ...(accrualFrom !== undefined ? { accrualFrom } : {}),
+    expensePaymentDays: expensePaymentDays as number,
   }
 }
 
@@ -99,6 +104,7 @@ export function updateSettings(table: ScopedTable<SettingsRow>): CommandHandlerR
         allow_advance: input.allowAdvance ? 1 : 0,
         probation_months: input.probationMonths,
         accrual_from: input.accrualFrom ?? null,
+        expense_payment_days: input.expensePaymentDays,
         updated_at: ctx.now().toISOString(),
       }
       if (row) await table.updateVersioned({ id: row.id }, input.version, values)

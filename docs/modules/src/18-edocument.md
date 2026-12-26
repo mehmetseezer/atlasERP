@@ -23,7 +23,7 @@ Finans ve stok belgelerini Gelir İdaresi Başkanlığı'nın (GİB) elektronik 
 
 ## Bağımlılıklar
 
-Zorunlu: `base`, `contacts`, `finance`. Opsiyonel: `stock`. Komut verdiği: `finance` (`CreateVendorBillDraft`, gelen e-faturadan) ve `stock` (`CreateReceiptOrder`, gelen e-irsaliyeden). Dinlediği olaylar: `finance.invoice-posted.v1`, `finance.invoice-cancelled.v1`, `stock.delivery-done.v1`, `stock.receipt-done.v1`. Sağladığı genişleme noktaları: `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.invoice-panel`, `stock.transfer-panel`.
+Zorunlu: `base`, `contacts`, `finance`. Opsiyonel: `stock`, `product` (gelen satırın ürün eşleşmesi). Komut verdiği: `finance` (`CreateVendorBillDraft`, gelen e-faturadan) ve `stock` (`CreateReceiptOrder`, gelen e-irsaliyeden). Dinlediği olaylar: `finance.invoice-posted.v1`, `finance.invoice-cancelled.v1`, `stock.delivery-done.v1`, `stock.return-shipped.v1`. Sağladığı genişleme noktaları: `finance.invoice-numbering`, `finance.can-cancel-invoice`, `finance.invoice-panel`, `stock.transfer-panel`.
 
 ## Varlıklar
 
@@ -131,7 +131,7 @@ Yoktur. Belge içeriği kaynak belgeden gelir.
 
 ## Uygulama durumu
 
-İlk dilim MVP kapsamını test entegratörüyle karşılar. Kitapçıktan ayrılan ya da sonraya kalan noktalar:
+MVP ve v1.1 kapsamı (gerçek entegratör dışında) test entegratörüyle karşılanır. Kitapçıktan ayrılan ya da sonraya kalan noktalar:
 
 - **Belge türü kesinleşme anında seçilir**, `finance.invoice-posted` olayında değil: numara serisi belge türüne bağlıdır ve numara kesinleşirken verilir. Transaction içinde ağ çağrısı yapılmadığı için mükellef durumu önbellekten okunur; alıcı hiç sorgulanmadıysa fatura kesinleşmez. Eskimiş bilgi göndermeden önce yeniden sorulur; tür değiştiyse belge `error` olur.
 - **Eksik bilgi kesinleşmeden önce yakalanır:** VKN/TCKN, adres, istisna kodu ve tek belgeye sığmayan tip karışımı fatura panelinde listelenir ve kesinleştirmeyi durdurur.
@@ -141,15 +141,27 @@ Yoktur. Belge içeriği kaynak belgeden gelir.
 - **Gönderim** Core outbox yerine iş kuyruğuyla yapılır; bekleme süreleri modülündür (30 saniyeden 4 saate).
 - **e-Arşiv iptal süresi** `edocument.earsiv-cancel-days` parametresidir (varsayılan 8 gün) ve düzenleme tarihinden sayılır.
 - **Entegratör** olarak yalnızca `test` vardır; belge GİB'e iletilmez. Gerçek entegratör ayrı modüldür (aşağıda).
-- **Sonraya kalanlar:** PDF ve önizleme, görsel şablon, e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, gelen kutusu, e-İrsaliye.
+- **Sonraya kalanlar:** görsel şablon (XSLT), e-posta ile teslim, raporlar, bildirimlerin rol bazlı alıcıları, şube serisi, giden irsaliyeye gelen kısmi kabulün miktarları.
 - **Perakende e-Arşiv** (`IssueRetailEArchive`, `CancelRetailEArchive`) perakende satış modülü için eklendi; karar ADR-0033'tedir.
+
+### Gelen kutusu, e-İrsaliye ve çıktı
+
+Karar ADR-0044'tedir.
+
+- **Alma** 15 dakikada bir (`ATLAS_EDOCUMENT_INBOX_CRON`) ve "Şimdi al" düğmesiyle yapılır; aynı ETTN ikinci kez kaydedilmez. Okunamayan belge listeye girmez, gerekçesi gelen kutusu ekranında yazar.
+- **Belgenin durumu ile yanıtı ayrıdır:** `status` yeni, dönüştürüldü ya da yok sayıldıdır; kabul ve ret `response`, iletilmesi `response_state` alanındadır. Kabul edilmiş belge böylece hâlâ dönüştürülebilir. XML `edocument_inbox_contents` tablosundadır.
+- **Yanıt süresi** ticari faturada 8, irsaliyede 7 gündür (parametre) ve belgenin alındığı günden sayılır. Süre dolunca belge kabul edilmiş sayılır; iki gün kala seçilen kullanıcılara bildirilir.
+- **Dönüştürme** fatura için taslak alış faturası, irsaliye için mal kabul emri açar ya da var olan kayda bağlar. Cari yoksa tedarikçi kartı açılır. Ürün seçimi tedarikçi başına hatırlanır (`edocument_item_matches`). Oluşan kayıt silinir ya da iptal edilirse belge yeniden dönüştürülebilir. Müşterinin iade faturası dönüştürülmez; finansta asıl satıştan iade açılır.
+- **e-İrsaliye** sevk ve tedarikçiye iade tamamlanınca düzenlenir; carisiz çıkışta düzenlenmez. Plaka ve sürücü ya da taşıyıcı eksikse belge `error` olur, sevkin Taşıma bölümünde tamamlanıp yeniden gönderilir. Kullanıcı olmayan alıcının irsaliyesi GİB sanal alıcısına (3900892152) iletilir; içinde gerçek alıcı yazar. Taşıyıcının il ve ilçesi sistemde tutulmadığı için şemanın istediği alana "-" yazılır.
+- **PDF ve önizleme** saklanan XML'den üretilir (ADR-0041). Karekod GİB'in belge görüntüsündeki alanları taşır; hukuken geçerli olan XML'dir.
+- **Test entegratörünün gelen kutusunda** üç örnek belge vardır: temel fatura, ticari fatura ve irsaliye.
 
 ### Entegratör eklemek ve değiştirmek
 
 Entegratör, `edocument` koduna dokunmadan eklenen ayrı bir modüldür:
 
 1. `npm run atlas -- module:new <id> --name "..."` ile modül açılır; `module.json` ve `package.json` bağımlılıklarına `edocument` eklenir.
-2. `EDocumentProvider` uygulanır (`@atlas/addon-edocument/contracts`): gönderim, durum, iptal, mükellef sorgusu ve bağlantı sınaması. İstenen bağlantı bilgileri `fields` ile bildirilir (metin, adres, şifre, seçim); ekran bunlardan kurulur.
+2. `EDocumentProvider` uygulanır (`@atlas/addon-edocument/contracts`): gönderim, durum, iptal, mükellef sorgusu ve bağlantı sınaması. Gelen kutusu için `listInbox` ve `respond` isteğe bağlıdır; yoksa gelen belge alınmaz. İstenen bağlantı bilgileri `fields` ile bildirilir (metin, adres, şifre, seçim); ekran bunlardan kurulur.
 3. `register` içinde katkı yapılır: `ctx.extensions.provide(EDocumentIntegrators, () => [provider])`.
 
 Örnek: `apps/server/tests/fixtures/addons/demointegrator`. Kurallar:

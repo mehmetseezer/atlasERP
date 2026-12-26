@@ -1,8 +1,9 @@
 /** base şirket ve vergi kodu sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden). */
 import { AuthorizationError } from '@atlas/kernel'
 import type { QueryBus } from '@atlas/sdk'
-import { GetCompany, ListTaxExemptions, ListWithholdingTypes } from '@atlas/addon-base/contracts'
+import { GetCompany, ListColleagues, ListTaxExemptions, ListTaxes, ListUoms, ListWithholdingTypes } from '@atlas/addon-base/contracts'
 import type { References } from '../../application/ports/sources.ts'
+import type { InboxReferences } from '../../application/ports/targets.ts'
 
 export function baseReferences(bus: () => QueryBus): References {
   return {
@@ -35,5 +36,16 @@ export function baseReferences(bus: () => QueryBus): References {
           { name: w.name, percent: Math.round((w.rate.numerator * 100) / w.rate.denominator) },
         ])
       ),
+  }
+}
+
+export function baseInboxReferences(bus: () => QueryBus): InboxReferences {
+  return {
+    taxes: async (date) =>
+      (await bus().ask(ListTaxes, { date }))
+        .filter((t) => t.scope !== 'sale')
+        .map((t) => ({ id: t.id, gibCode: t.gibCode, rate: t.rate })),
+    units: async () => new Set((await bus().ask(ListUoms, {})).map((u) => u.code)),
+    users: async () => (await bus().ask(ListColleagues, {})).map((u) => ({ id: u.id, name: u.name })),
   }
 }

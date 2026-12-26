@@ -19,6 +19,8 @@ export interface HelpdeskSettingsDto {
   readonly autoCloseDays: number
   /** Çözülünce müşteriye e-posta gönder */
   readonly notifyResolved: boolean
+  /** Çözülünce memnuniyet anketi gönder */
+  readonly sendSurvey: boolean
   /** Hiç kaydedilmediyse 0 */
   readonly version: number
 }

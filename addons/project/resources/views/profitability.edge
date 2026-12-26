@@ -1,0 +1,49 @@
+{{-- Proje · Kârlılık --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { tabs: [{ label: 'Kârlılık', active: true }], groups: [{ caption: 'Görünüm', items: [{ text: all ? 'Yalnızca açık projeler' : 'Kapananları da göster', icon: 'ti ti-filter', href: links.toggle }] }] })
+  @!component('ui::components/page_header', { title: 'Kârlılık', breadcrumbs: [{ label: 'Proje' }, { label: 'Kârlılık' }], meta: [{ text: rows.length + ' proje' }] })
+  @if(unrated)
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: '* Saatlik maliyeti girilmemiş süre var; maliyet eksik, kâr fazla görünüyor.' })
+    <div style="height: 12px"></div>
+  @end
+  @if(unknown)
+    @!component('ui::components/alert', { variant: 'warning', layout: 'singleline', message: 'Siparişten açılan bazı projelerin geliri okunamadı. Satış modülü etkin olmalı ve rolünüzde siparişleri görme izni bulunmalı.' })
+    <div style="height: 12px"></div>
+  @end
+  @if(rows.length)
+    @component('ui::components/data_table', {})
+      @slot('header')
+        <th scope="col">Proje</th>
+        <th scope="col">Durum</th>
+        <th scope="col" class="ax-num">Sözleşme bedeli</th>
+        <th scope="col" class="ax-num">Faturalanan</th>
+        <th scope="col" class="ax-num">Zaman maliyeti</th>
+        <th scope="col" class="ax-num">Masraf</th>
+        <th scope="col" class="ax-num">Kâr</th>
+        <th scope="col">Kâr oranı</th>
+        <th scope="col" class="ax-num">Kalan bütçe</th>
+        <th scope="col" class="ax-num">Faturalanmamış iş</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td>{{ r.status }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.cells[0] }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.cells[1] || 'Okunamadı' }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.cells[2] }}{{ r.unrated ? ' *' : '' }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.cells[3] }}</td>
+          <td class="ax-num" style="white-space: nowrap; {{ r.loss ? 'color: var(--ax-danger)' : '' }}">{{ r.cells[4] }}</td>
+          <td>
+            @if(r.margin)
+              @!component('ui::components/badge', r.margin)
+            @end
+          </td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.rest[0] }}</td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.rest[1] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-chart-line', title: 'Açık proje yok', description: 'Projelerin geliri, maliyeti ve kârı burada görünür.' })
+  @end
+@end

@@ -1,8 +1,9 @@
 /** e-Belge ayarları ve entegratör seçimi (Modül Kitapçığı edocument, "Ayarlar"). */
 import { ConflictError } from '@atlas/kernel'
-import type { CommandHandlerRegistration, InputIssue, QueryHandlerRegistration } from '@atlas/sdk'
+import { ID, type CommandHandlerRegistration, type InputIssue, type QueryHandlerRegistration } from '@atlas/sdk'
 import {
   GetEDocumentSettings,
+  ListInboxUsers,
   UpdateEDocumentSettings,
   type EDocumentSettingsDto,
 } from '../contracts/index.ts'
@@ -18,12 +19,14 @@ export async function loadSettings(deps: EDocumentDeps): Promise<EDocumentSettin
   return {
     efaturaSince: s?.efatura_since ?? '',
     earsivSince: s?.earsiv_since ?? '',
+    eirsaliyeSince: s?.eirsaliye_since ?? '',
     defaultProfile: s?.default_profile ?? 'TEMELFATURA',
     earsivDelivery: s?.earsiv_delivery ?? 'electronic',
     autoSend: s ? s.auto_send === 1 : true,
     taxpayerCacheHours: s?.taxpayer_cache_hours ?? 24,
     senderCity: s?.sender_city ?? '',
     senderDistrict: s?.sender_district ?? '',
+    inboxUserIds: (s?.inbox_user_ids ?? '').split(',').filter(Boolean),
     version: s?.version ?? 0,
   }
 }
@@ -59,10 +62,15 @@ export function settingsHandlers(deps: EDocumentDeps) {
     access: SETTINGS,
     handle: () => loadSettings(deps),
   }
+  const users: QueryHandlerRegistration<Record<string, never>, ReadonlyArray<{ id: string; name: string }>> = {
+    query: ListInboxUsers,
+    access: SETTINGS,
+    handle: () => deps.inboxRefs.users(),
+  }
   const update: CommandHandlerRegistration<SettingsInput, EDocumentSettingsDto> = {
     command: UpdateEDocumentSettings,
     access: SETTINGS,
-    validate: validator((r) => {
+    validate: validator((r, input) => {
       const out: Record<string, unknown> = { version: r.int('version', { required: true, min: 0 }) ?? 0 }
       const put = (key: string, value: unknown) => {
         if (value !== undefined) out[key] = value
@@ -72,7 +80,7 @@ export function settingsHandlers(deps: EDocumentDeps) {
         if (v !== undefined && !allowed.includes(v)) r.issues.push({ path, message: 'geçersiz seçim' })
         put(path, v)
       }
-      for (const path of ['efaturaSince', 'earsivSince'])
+      for (const path of ['efaturaSince', 'earsivSince', 'eirsaliyeSince'])
         put(path, r.text(path, { pattern: DATE, patternMessage: 'YYYY-AA-GG' }))
       oneOf('defaultProfile', ['TEMELFATURA', 'TICARIFATURA'])
       oneOf('earsivDelivery', ['electronic', 'paper'])
@@ -80,6 +88,7 @@ export function settingsHandlers(deps: EDocumentDeps) {
       put('taxpayerCacheHours', r.int('taxpayerCacheHours', { min: 1, max: 720 }))
       put('senderCity', r.text('senderCity', { max: 60 }))
       put('senderDistrict', r.text('senderDistrict', { max: 60 }))
+      if ('inboxUserIds' in ((input ?? {}) as object)) put('inboxUserIds', [...new Set(r.list('inboxUserIds', { pattern: ID, max: 20 }))])
       return out as unknown as SettingsInput
     }),
     async handle(input, ctx) {
@@ -87,7 +96,17 @@ export function settingsHandlers(deps: EDocumentDeps) {
       if (before.version !== input.version)
         throw new ConflictError('Ayarlar siz düzenlerken değişti; sayfayı yenileyin.')
       const after = { ...before, ...input }
-      if (after.efaturaSince || after.earsivSince) {
+      if (input.inboxUserIds?.length) {
+        const known = new Set((await deps.inboxRefs.users()).map((u) => u.id))
+        if (input.inboxUserIds.some((id) => !known.has(id))) failOn([{ path: 'inboxUserIds', message: 'kullanıcı bulunamadı' }])
+      }
+      if (after.eirsaliyeSince && !before.eirsaliyeSince) {
+        if (!deps.stock.installed()) failOn([{ path: 'eirsaliyeSince', message: 'e-İrsaliye stok sevkinden düzenlenir; Stok modülü açık olmalı' }])
+        // Sevk serisiz de tamamlanır; numara verilemeyen irsaliye sonradan fark edilirdi.
+        if (!(await deps.t.series.count({ kind: 'eirsaliye' })))
+          failOn([{ path: 'eirsaliyeSince', message: 'önce Seriler ekranından e-İrsaliye serisi ekleyin' }])
+      }
+      if (after.efaturaSince || after.earsivSince || after.eirsaliyeSince) {
         const issues: InputIssue[] = []
         if (!after.senderCity) issues.push({ path: 'senderCity', message: 'e-Belge için gerekli' })
         if (!after.senderDistrict) issues.push({ path: 'senderDistrict', message: 'e-Belge için gerekli' })
@@ -95,20 +114,22 @@ export function settingsHandlers(deps: EDocumentDeps) {
         const missing = senderIssues(await senderParty(deps, after))
         if (missing.length) throw new ConflictError(`e-Belge açılamaz. ${missing.join(' ')}`)
       }
-      const patch: Omit<SettingsRow, 'id' | 'company_id' | 'version'> = {
+      const patch: Omit<SettingsRow, 'id' | 'company_id' | 'version' | 'inbox_synced_at' | 'inbox_error'> = {
         efatura_since: after.efaturaSince,
         earsiv_since: after.earsivSince,
+        eirsaliye_since: after.eirsaliyeSince,
         default_profile: after.defaultProfile,
         earsiv_delivery: after.earsivDelivery,
         auto_send: after.autoSend ? 1 : 0,
         taxpayer_cache_hours: after.taxpayerCacheHours,
         sender_city: after.senderCity,
         sender_district: after.senderDistrict,
+        inbox_user_ids: after.inboxUserIds.join(','),
         updated_at: ctx.now().toISOString(),
       }
       const row = await deps.t.settings.findOne({})
       if (row) await deps.t.settings.updateVersioned({ id: row.id }, input.version, patch)
-      else await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, version: 1 } as SettingsRow)
+      else await deps.t.settings.insert({ id: ctx.newId(), company_id: ctx.companyId!, ...patch, inbox_synced_at: '', inbox_error: '', version: 1 } as SettingsRow)
       // Fatura kesilmeye başlamadan carilerin mükellef durumu öğrenilir.
       if (after.efaturaSince && !before.efaturaSince)
         await ctx.jobs.enqueue(RefreshTaxpayersJob, undefined, { uniqueKey: 'enable' })
@@ -122,5 +143,5 @@ export function settingsHandlers(deps: EDocumentDeps) {
       return saved
     },
   }
-  return { queries: [get], commands: [update] }
+  return { queries: [get, users], commands: [update] }
 }

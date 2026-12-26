@@ -48,6 +48,7 @@
     @end
     <form id="reply-form" method="POST" action="{{ links.reply }}" data-turbo="false" style="max-width: 860px; margin-top: 16px">
       {{ csrfField() }}
+      <input type="hidden" name="articleId" value="{{ reply.articleId }}" />
       @!component('ui::components/textarea', { name: 'body', label: 'Yanıt', value: reply.body, error: failure && failure.fields.body, rows: 6, hint: reply.hint })
       <div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px">
         @if(reply.statuses.length)

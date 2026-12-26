@@ -47,10 +47,12 @@ export interface ProjectDto {
   readonly endDate: string | null
   readonly budgetHours: string | null
   readonly budgetAmount: string | null
+  readonly contractAmount: string | null
   readonly currencyCode: ProjectCurrencyCode
   readonly hourlyRate: string | null
   readonly taxId: string | null
   readonly description: string
+  readonly salesOrderRef: string
   readonly status: ProjectStatus
   readonly version: number
   readonly createdAt: string
@@ -68,6 +70,7 @@ export interface ProjectInput {
   readonly endDate?: string
   readonly budgetHours?: string
   readonly budgetAmount?: string
+  readonly contractAmount?: string
   readonly currencyCode: ProjectCurrencyCode
   readonly hourlyRate?: string
   readonly taxId?: string

@@ -21,10 +21,33 @@ export type TicketRow = {
   created_by: string | null
   /** Biletin geldiği destek adresi; yanıt aynı adresten gider */
   mailbox_id: string | null
+  /** Birleştirildiği asıl bilet; birleştirilen bilet iptal olur */
+  merged_into_id: string | null
+  /** Harcanan sürenin yazıldığı proje; project modülü yoksa boş */
+  project_id: string | null
+  survey_sent_at: string | null
+  csat_score: number | null
+  csat_comment: string
+  csat_at: string | null
   status: string
   version: number
   created_at: string
   updated_at: string
+}
+
+export type TimeRow = {
+  id: string
+  company_id: string
+  ticket_id: string
+  user_id: string
+  work_date: string
+  hours: string
+  description: string
+  billable: number
+  /** Süre projeye de yazıldıysa projedeki kaydı */
+  project_id: string | null
+  project_entry_id: string | null
+  created_at: string
 }
 
 export type MessageRow = {
@@ -86,6 +109,15 @@ export interface ContactMatch {
   readonly partnerId: string
   readonly personName: string
 }
+/** Harcanan sürenin projeye yazılması; project modülü isteğe bağlıdır. */
+export interface TicketProjects {
+  ready(): boolean
+  /** Kullanıcının süre yazabileceği açık projeler */
+  open(): Promise<ReadonlyArray<{ readonly id: string; readonly label: string; readonly partnerId: string | null }>>
+  /** Projedeki zaman kaydının kimliği */
+  log(entry: { readonly projectId: string; readonly userId: string; readonly workDate: string; readonly hours: string; readonly billable: boolean; readonly description: string }): Promise<string>
+  remove(entryId: string): Promise<void>
+}
 /** Başka modüllerden okunanlar (infrastructure/adapters/services.ts bağlar) */
 export interface HelpdeskServices {
   /** Çalışma günleri: hr kuruluysa şirket takvimi, değilse hafta içi */
@@ -97,4 +129,5 @@ export interface HelpdeskServices {
   /** Carinin grubu; cari görülemiyorsa null */
   groupOf(partnerId: string): Promise<string | null>
   contactByEmail(email: string): Promise<ContactMatch | null>
+  readonly projects: TicketProjects
 }

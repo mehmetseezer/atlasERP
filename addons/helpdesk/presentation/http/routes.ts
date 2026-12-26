@@ -18,6 +18,10 @@ import { GetSlaPolicy } from '../../contracts/sla-policy.ts'
 import { GetMacro } from '../../contracts/macro.ts'
 import { GetMailbox } from '../../contracts/mailbox.ts'
 import { GetTicket, GetTicketTimeline } from '../../contracts/ticket.ts'
+import { GetArticle, GetArticleTimeline } from '../../contracts/article.ts'
+import * as article from './controllers/article.controller.ts'
+import * as articleReports from './controllers/article-reports.controller.ts'
+import * as ticketWork from './controllers/ticket-work.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -29,6 +33,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'macros.index': {},
   'mailboxes.index': {},
   'tickets.index': { mine: true, open: true },
+  'articles.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -41,6 +46,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'macros.show': { type: 'helpdesk.macro', read: GetMacro, edit: 'helpdesk.macro.update' },
   'mailboxes.show': { type: 'helpdesk.mailbox', read: GetMailbox, edit: 'helpdesk.mailbox.update' },
   'tickets.show': { type: 'helpdesk.ticket', read: GetTicket, edit: 'helpdesk.ticket.update', timeline: GetTicketTimeline },
+  'articles.show': { type: 'helpdesk.article', read: GetArticle, edit: 'helpdesk.article.update', timeline: GetArticleTimeline },
   // atlas:records
 }
 
@@ -121,6 +127,22 @@ export function registerRoutes(http: HttpRegistry): void {
     ['POST', '/tickets/:id/move', 'tickets.move', p('helpdesk.ticket.read'), ticketBoard.move],
     ['POST', '/tickets/:id/reply', 'tickets.reply', p('helpdesk.ticket.reply'), ticketReply.reply],
     ['POST', '/tickets/:id/messages/:messageId/resend', 'tickets.resend', p('helpdesk.ticket.reply'), ticketReply.resend],
+    ['GET', '/articles', 'articles.index', p('helpdesk.article.read'), article.index],
+    ['GET', '/articles/new', 'articles.new', p('helpdesk.article.create'), article.create],
+    ['GET', '/articles/export', 'articles.export', p('helpdesk.article.export'), articleReports.exportAll],
+    ['POST', '/articles', 'articles.store', p('helpdesk.article.create'), article.store],
+    ['GET', '/articles/:id', 'articles.show', p('helpdesk.article.read'), article.show],
+    ['POST', '/articles/:id', 'articles.update', p('helpdesk.article.update'), article.update],
+    ['GET', '/articles/:id/delete', 'articles.delete', p('helpdesk.article.delete'), article.confirmDelete],
+    ['POST', '/articles/:id/delete', 'articles.destroy', p('helpdesk.article.delete'), article.destroy],
+    ['POST', '/articles/:id/publish', 'articles.publish', p('helpdesk.article.publish'), article.act('publish')],
+    ['POST', '/articles/:id/archive', 'articles.archive', p('helpdesk.article.archive'), article.act('archive')],
+    ['POST', '/tickets/:id/merge', 'tickets.merge', p('helpdesk.ticket.merge'), ticketWork.merge],
+    ['POST', '/tickets/:id/project', 'tickets.project', p('helpdesk.ticket.log-time'), ticketWork.project],
+    ['POST', '/tickets/:id/time', 'tickets.time', p('helpdesk.ticket.log-time'), ticketWork.logTime],
+    ['POST', '/tickets/:id/time/:entryId/delete', 'tickets.time-delete', p('helpdesk.ticket.log-time'), ticketWork.deleteTime],
+    ['POST', '/tickets/:id/survey', 'tickets.survey', p('helpdesk.ticket.survey'), ticketWork.survey],
+    ['GET', '/satisfaction', 'satisfaction.index', p('helpdesk.ticket.report'), ticketWork.satisfaction],
     // atlas:routes
   ]
   for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })

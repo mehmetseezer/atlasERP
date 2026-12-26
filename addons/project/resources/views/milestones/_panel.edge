@@ -1,0 +1,19 @@
+{{-- Proje · Kilometre taşları: başka modülün ekranındaki panel (üreten: atlas make:entity) --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Kilometre taşı</th>
+    <th scope="col">Hedef tarih</th>
+    <th scope="col" class="ax-num">Faturalanacak tutar</th>
+    <th scope="col">Ulaşıldığı gün</th>
+    <th scope="col">Durum</th>
+  @end
+  @each(r in rows)
+    <tr>
+      <td><a href="/project/milestones/{{ r.id }}">{{ r.cells[0] || 'Aç' }}</a></td>
+      <td>{{ r.cells[1] }}</td>
+      <td class="ax-num">{{ r.cells[2] }}</td>
+      <td>{{ r.cells[3] }}</td>
+      <td>{{ r.cells[4] }}</td>
+    </tr>
+  @end
+@end

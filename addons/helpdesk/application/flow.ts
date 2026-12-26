@@ -15,7 +15,7 @@ export interface HelpdeskDeps {
   readonly t: HelpdeskTables
   readonly s: HelpdeskServices
 }
-export type TicketColumns = Omit<TicketRow, 'id' | 'company_id' | 'number' | 'status' | 'version' | 'created_at' | 'updated_at' | 'created_by' | 'mailbox_id'>
+export type TicketColumns = Omit<TicketRow, 'id' | 'company_id' | 'number' | 'status' | 'version' | 'created_at' | 'updated_at' | 'created_by' | 'mailbox_id' | 'merged_into_id' | 'project_id' | 'survey_sent_at' | 'csat_score' | 'csat_comment' | 'csat_at'>
 
 /** Boş ekip ve öncelik kategoriden, öncelik yoksa ayarlardan gelir; temsilci seçilmediyse ekibin atama kuralı çalışır. */
 export async function openTicket(d: HelpdeskDeps, ctx: HandlerContext, given: TicketColumns, mailboxId: string | null = null): Promise<TicketRow> {
@@ -34,6 +34,12 @@ export async function openTicket(d: HelpdeskDeps, ctx: HandlerContext, given: Ti
     assignee_id: assigneeId,
     created_by: ctx.principal?.kind === 'system' ? null : (ctx.principal?.userId ?? null),
     mailbox_id: mailboxId,
+    merged_into_id: null,
+    project_id: null,
+    survey_sent_at: null,
+    csat_score: null,
+    csat_comment: '',
+    csat_at: null,
     status: assigneeId ? 'open' : 'new',
     version: 1,
     created_at: now,
@@ -67,6 +73,6 @@ export async function changeTicket(
   await syncClock(t, s, ctx, before, after)
   ctx.audit.resource(RESOURCE, after.id, ticketChanges(before, after))
   await signalTicket(t, ctx, on, toTicket(after), toTicket(before))
-  if (before.status !== 'resolved' && after.status === 'resolved' && !options.answered) await noticeResolved(d, ctx, after)
+  if (before.status !== 'resolved' && after.status === 'resolved') await noticeResolved(d, ctx, after, options.answered)
   return after
 }

@@ -1,10 +1,13 @@
 /**
  * Giden e-belge kuralları (Modül Kitapçığı edocument, "Durum makinesi" ve iş kuralları 1–4, 10). Saf TypeScript: I/O yok.
  */
-export type Kind = 'efatura' | 'earsiv'
+export type Kind = 'efatura' | 'earsiv' | 'eirsaliye'
+export type InvoiceKind = Exclude<Kind, 'eirsaliye'>
 export type InvoiceProfile = 'TEMELFATURA' | 'TICARIFATURA'
-export type Profile = InvoiceProfile | 'EARSIVFATURA'
+export type Profile = InvoiceProfile | 'EARSIVFATURA' | 'TEMELIRSALIYE'
 export type UblInvoiceType = 'SATIS' | 'IADE' | 'TEVKIFAT' | 'ISTISNA' | 'OZELMATRAH' | 'IHRACKAYITLI'
+/** e-İrsaliyede tek tip vardır */
+export type DocumentType = UblInvoiceType | 'SEVK'
 export type Status =
   | 'queued'
   | 'sending'
@@ -33,9 +36,11 @@ export const canConfirmPortalCancel = (kind: Kind, status: Status) => kind === '
 export const canRetryCancel = (kind: Kind, status: Status, failures: number) =>
   kind === 'earsiv' && status === 'cancel_requested' && failures > 0
 
-/** Entegratörden durumu sorulacak belge: ticari faturada alıcının yanıtı da beklenir. */
-export const needsPolling = (d: { status: Status; profile: string }) =>
-  d.status === 'sent' || (d.status === 'delivered' && d.profile === 'TICARIFATURA')
+/** Alıcının yanıt verebildiği senaryolar */
+export const ANSWERED_PROFILES: readonly Profile[] = ['TICARIFATURA', 'TEMELIRSALIYE']
+/** Entegratörden durumu sorulacak belge: ticari faturada ve irsaliyede alıcının yanıtı da beklenir. */
+export const needsPolling = (d: { status: Status; profile: Profile }) =>
+  d.status === 'sent' || (d.status === 'delivered' && ANSWERED_PROFILES.includes(d.profile))
 
 /** Bu kadar geçici hatadan sonra belge `failed` olur (iş kuralı 7). */
 export const MAX_ATTEMPTS = 10
@@ -82,7 +87,7 @@ export const ANONYMOUS_NAME = 'Nihai Tüketici'
  * e-Belge türü (iş kuralı 1): alıcı ve şirket e-Fatura kullanıcısıysa e-Fatura; değilse şirket e-Arşiv
  * kullanıyorsa e-Arşiv; ikisi de değilse kâğıt fatura (undefined).
  */
-export function chooseKind(use: { efatura: boolean; earsiv: boolean }, receiverIsUser: boolean): Kind | undefined {
+export function chooseKind(use: { efatura: boolean; earsiv: boolean }, receiverIsUser: boolean): InvoiceKind | undefined {
   if (use.efatura && receiverIsUser) return 'efatura'
   return use.earsiv ? 'earsiv' : undefined
 }
@@ -90,7 +95,7 @@ export function chooseKind(use: { efatura: boolean; earsiv: boolean }, receiverI
 export const isActiveOn = (since: string, date: string) => since !== '' && since <= date
 
 /** Senaryo (iş kuralı 2): iade yalnızca temel faturayla düzenlenir. */
-export function chooseProfile(kind: Kind, type: UblInvoiceType, receiver: InvoiceProfile | '', company: InvoiceProfile): Profile {
+export function chooseProfile(kind: InvoiceKind, type: UblInvoiceType, receiver: InvoiceProfile | '', company: InvoiceProfile): Profile {
   if (kind === 'earsiv') return 'EARSIVFATURA'
   return type === 'IADE' ? 'TEMELFATURA' : receiver || company
 }

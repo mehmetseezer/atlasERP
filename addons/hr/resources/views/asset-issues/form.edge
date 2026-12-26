@@ -1,0 +1,94 @@
+{{-- İnsan kaynakları · Zimmet kaydı (üreten: atlas make:entity) --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: record ? 'Zimmet' : 'Yeni zimmet', active: true }],
+    groups: [...(editable || deletable || links.print ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(links.print ? [{ text: 'Tutanak', icon: 'ti ti-printer', href: links.print }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
+  })
+  @if(record)
+    @each(a in actions.filter((x) => !x.ask))
+      <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ record.version }}" />
+      </form>
+    @end
+  @end
+  @!component('ui::components/page_header', { title: title, breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Zimmetler', url: links.index }, { label: record ? (number || title) : 'Yeni' }] })
+  @if(record)
+    @!component('ui::components/record_header', { number: number, title: title, badge: badge, steps: steps })
+  @end
+  @include('hr::partials/_messages')
+  <form id="record-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(record)
+      <input type="hidden" name="version" value="{{ record.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Zimmet' })
+          @!component('ui::components/input', { name: 'number', label: 'Zimmet no', value: number, placeholder: 'Kaydedince verilir', readonly: true })
+          @!component('ui::components/select', { name: 'employeeId', label: 'Personel', value: values.employeeId, error: err('employeeId'), required: true, options: options.employeeId, searchable: true, disabled: !editable })
+          @!component('ui::components/input', { name: 'item', label: 'Verilen eşya', value: values.item, error: err('item'), required: true, readonly: !editable })
+          @!component('ui::components/select', { name: 'category', label: 'Tür', value: values.category, error: err('category'), required: true, options: options.category, disabled: !editable })
+          @!component('ui::components/input', { name: 'assetRef', label: 'Demirbaş no', value: values.assetRef, error: err('assetRef'), readonly: !editable })
+          @!component('ui::components/input', { name: 'serialNo', label: 'Seri no', value: values.serialNo, error: err('serialNo'), readonly: !editable })
+          @!component('ui::components/datepicker', { name: 'issuedOn', label: 'Teslim tarihi', value: values.issuedOn, error: err('issuedOn'), required: true, disabled: !editable })
+          @!component('ui::components/datepicker', { name: 'dueOn', label: 'İade beklenen tarih', value: values.dueOn, error: err('dueOn'), hint: 'Süresiz verilen eşyada boş bırakın', disabled: !editable })
+          @!component('ui::components/input', { name: 'issueCondition', label: 'Teslimdeki durumu', value: values.issueCondition, error: err('issueCondition'), hint: 'Örnek: sıfır, kullanılmış, ekranı çizik', readonly: !editable })
+          @!component('ui::components/select', { name: 'issuedByUserId', label: 'Teslim eden', value: values.issuedByUserId, error: err('issuedByUserId'), options: options.issuedByUserId, searchable: true, disabled: !editable })
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'returnedOn', label: 'İade tarihi', value: system.returnedOn, readonly: true })
+          @end
+          @if(record)
+            @!component('ui::components/input', { name: '', id: 'returnCondition', label: 'İadedeki durumu', value: system.returnCondition, readonly: true })
+          @end
+        @end
+        @component('ui::components/field_group', { title: 'Notlar' })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
+        @end
+      </div>
+    @end
+    @if(customFields.definitions.length)
+      @component('ui::components/accordion', { title: 'Ek bilgiler', open: true })
+        @!component('ui::components/custom_fields', { definitions: customFields.definitions, values: customFields.values, errors: customFields.errors, disabled: !editable })
+      @end
+    @end
+  </form>
+  @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : askValues[name]))
+  @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+  @if(record)
+    @if(actions.some((a) => a.id === 'return' && !a.disabled))
+      <div x-data="{ ask_return: {{ asking && asking.id === 'return' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_return', title: 'İade al', mode: 'dialog' })
+          <form id="act-return" class="ax-form-group" method="POST" action="{{ links.act('return') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/datepicker', { id: 'ask-return-returnedOn', name: 'returnedOn', label: 'İade tarihi', value: asked('return', 'returnedOn'), error: askError('return', 'returnedOn'), required: true })
+            @!component('ui::components/input', { id: 'ask-return-returnCondition', name: 'returnCondition', label: 'İadedeki durumu', value: asked('return', 'returnCondition'), error: askError('return', 'returnCondition') })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_return = false' } })
+            @!component('ui::components/button', { text: 'İade al', variant: 'primary', type: 'submit', attributes: { form: 'act-return' } })
+          @end
+        @end
+      </div>
+    @end
+    @if(actions.some((a) => a.id === 'lose' && !a.disabled))
+      <div x-data="{ ask_lose: {{ asking && asking.id === 'lose' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_lose', title: 'Kayıp ya da hasarlı', mode: 'dialog' })
+          <form id="act-lose" class="ax-form-group" method="POST" action="{{ links.act('lose') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/datepicker', { id: 'ask-lose-returnedOn', name: 'returnedOn', label: 'İade tarihi', value: asked('lose', 'returnedOn'), error: askError('lose', 'returnedOn'), required: true })
+            @!component('ui::components/input', { id: 'ask-lose-returnCondition', name: 'returnCondition', label: 'İadedeki durumu', value: asked('lose', 'returnCondition'), error: askError('lose', 'returnCondition'), required: true })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_lose = false' } })
+            @!component('ui::components/button', { text: 'Kayıp ya da hasarlı', variant: 'primary', type: 'submit', attributes: { form: 'act-lose' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
+@end

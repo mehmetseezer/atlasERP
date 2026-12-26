@@ -1,0 +1,28 @@
+{{-- İnsan kaynakları · Vardiya atamaları (üreten: atlas make:entity) --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    tabs: [{ label: 'Vardiya atamaları', active: true }],
+    groups: [...(canCreate ? [{ caption: 'Kayıt', items: [{ text: 'Yeni vardiya ataması', icon: 'ti ti-plus', variant: 'primary', href: links.create }] }] : []), ...(reports.length ? [{ caption: 'Veri', items: reports }] : [])]
+  })
+  @!component('ui::components/page_header', { title: 'Vardiya atamaları', breadcrumbs: [{ label: 'İnsan kaynakları' }, { label: 'Vardiya atamaları' }], meta: [{ text: grid.total + ' kayıt' }] })
+  @if(grid.shown)
+    @component('ui::components/data_table', grid)
+      @slot('header')
+        <th scope="col">Personel</th>
+        <th scope="col">Vardiya</th>
+        <th scope="col">Başlangıç</th>
+        <th scope="col">Bitiş (dahil)</th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td><a href="{{ links.show(r.id) }}">{{ r.cells[0] || 'Aç' }}</a></td>
+          <td>{{ r.cells[1] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[2] }}</td>
+          <td style="white-space: nowrap">{{ r.cells[3] }}</td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-calendar-user', title: 'Henüz kayıt yok', description: 'İlk kaydı "Yeni vardiya ataması" düğmesiyle açın.' })
+  @end
+@end

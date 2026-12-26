@@ -13,6 +13,7 @@
         @component('ui::components/field_group', { title: 'Kullanım başlangıcı' })
           @!component('ui::components/datepicker', { name: 'efaturaSince', label: 'e-Fatura', value: v.efaturaSince, error: err('efaturaSince'), hint: 'Bu tarihten sonraki faturalar e-Fatura olur. Boşsa kapalı.' })
           @!component('ui::components/datepicker', { name: 'earsivSince', label: 'e-Arşiv fatura', value: v.earsivSince, error: err('earsivSince'), hint: 'Alıcı e-Fatura kullanıcısı değilse kullanılır. Boşsa kapalı.' })
+          @!component('ui::components/datepicker', { name: 'eirsaliyeSince', label: 'e-İrsaliye', value: v.eirsaliyeSince, error: err('eirsaliyeSince'), hint: 'Bu tarihten sonra doğrulanan sevkler ve tedarikçiye iadeler e-İrsaliye olur. Önce e-İrsaliye serisi ekleyin. Boşsa kapalı.' })
         @end
         @component('ui::components/field_group', { title: 'Gönderim' })
           @!component('ui::components/select', { name: 'autoSend', label: 'Gönderim zamanı', value: v.autoSend, options: sending, required: true, error: err('autoSend') })
@@ -23,6 +24,18 @@
         @component('ui::components/field_group', { title: 'Gönderici adresi' })
           @!component('ui::components/input', { name: 'senderDistrict', label: 'İlçe', value: v.senderDistrict, error: err('senderDistrict') })
           @!component('ui::components/input', { name: 'senderCity', label: 'İl', value: v.senderCity, error: err('senderCity'), hint: 'Unvan, VKN, vergi dairesi ve açık adres şirket kartından alınır.' })
+        @end
+        @component('ui::components/field_group', { title: 'Gelen belge bildirimleri' })
+          <div class="ax-field">
+            <span class="ax-field__label">Alıcılar</span>
+            @each(u in users)
+              @!component('ui::components/checkbox', { name: 'inboxUserIds[]', id: 'inbox-' + u.value, value: u.value, checked: inboxUserIds.includes(u.value), label: u.label })
+            @end
+            @if(err('inboxUserIds'))
+              <span class="ax-field__error">{{ err('inboxUserIds') }}</span>
+            @end
+            <p class="ax-field__hint">Yeni gelen belge, dolmak üzere olan yanıt süresi ve iletilemeyen yanıt bu kişilere bildirilir.</p>
+          </div>
         @end
       </div>
     @end

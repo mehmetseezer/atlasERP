@@ -35,3 +35,23 @@ export function documentPanel(doc: EDocumentDto | null, plan: InvoicePlanDto): R
     },
   }
 }
+
+/** Transfer ekranındaki "e-İrsaliye" paneli; e-İrsaliyesi olmayan tamamlanmış sevkte düzenleme düğmesi taşır. */
+export function despatchPanel(
+  doc: EDocumentDto | null,
+  transfer: { readonly id: string; readonly due: boolean }
+): Readonly<Record<string, unknown>> | undefined {
+  if (doc)
+    return {
+      doc: {
+        no: doc.documentNo,
+        uuid: doc.uuid,
+        badge: DOCUMENT_STATUS[doc.status],
+        detail: doc.statusDetail || doc.responseReason,
+        fixable: doc.status === 'error',
+        href: `/edocument/eirsaliye/${doc.id}`,
+      },
+      issue: '',
+    }
+  return transfer.due ? { doc: null, issue: `/edocument/eirsaliye/new?transfer=${transfer.id}` } : undefined
+}

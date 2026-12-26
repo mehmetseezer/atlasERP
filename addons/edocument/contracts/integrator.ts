@@ -37,10 +37,11 @@ export interface ProviderContext {
 }
 
 export interface OutgoingDocument {
-  readonly kind: 'efatura' | 'earsiv'
+  readonly kind: 'efatura' | 'earsiv' | 'eirsaliye'
   readonly documentNo: string
   /** ETTN */
   readonly uuid: string
+  /** e-İrsaliyede alıcı kullanıcı değilse GİB sanal alıcısı; belgenin içinde gerçek alıcı yazar */
   readonly receiverVkn: string
   readonly receiverAlias: string
   readonly deliveryMethod: 'electronic' | 'paper'
@@ -59,6 +60,28 @@ export interface TaxpayerInfo {
   readonly isEInvoiceUser: boolean
   readonly efaturaSince: string
   readonly aliases: readonly string[]
+  /** e-İrsaliye kullanıcılığı; verilmezse alıcı kullanıcı değil sayılır */
+  readonly despatch?: { readonly isUser: boolean; readonly since: string; readonly aliases: readonly string[] }
+}
+
+/** Gelen kutusundaki belge; numarası, göndereni ve tutarı XML'den okunur. */
+export interface IncomingDocument {
+  /** Entegratörün referansı; yanıt bununla verilir */
+  readonly ref: string
+  readonly xml: string
+  /** Posta kutusuna ulaştığı an (ISO); yanıt süresi bundan sayılır */
+  readonly receivedAt: string
+}
+/** Ticari faturaya ya da irsaliyeye verilen yanıt; UBL yanıt belgesini entegratör üretir. */
+export interface IncomingResponse {
+  readonly ref: string
+  readonly kind: 'efatura' | 'eirsaliye'
+  /** ETTN */
+  readonly uuid: string
+  readonly accept: boolean
+  readonly reason: string
+  /** İrsaliyede satır satır teslim alınan ve reddedilen miktar */
+  readonly lines: ReadonlyArray<{ readonly lineNo: string; readonly received: string; readonly rejected: string }>
 }
 
 export interface EDocumentProvider {
@@ -76,6 +99,13 @@ export interface EDocumentProvider {
   getStatus(ref: string, ctx: ProviderContext): Promise<ProviderStatus>
   /** e-Arşiv faturayı iptal eder */
   cancel(ref: string, ctx: ProviderContext): Promise<void>
+  /**
+   * `since`ten bu yana posta kutusuna düşen e-Fatura ve e-İrsaliyeler. Aynı belge yeniden dönebilir; ETTN ile ayıklanır.
+   * Yoksa gelen kutusu bu entegratörde çalışmaz.
+   */
+  listInbox?(input: { readonly since: string }, ctx: ProviderContext): Promise<readonly IncomingDocument[]>
+  /** Aynı yanıt ikinci kez gelirse hata vermemelidir: sonucu alınamayan yanıt yeniden denenir. */
+  respond?(response: IncomingResponse, ctx: ProviderContext): Promise<void>
   queryTaxpayer(vkn: string, ctx: ProviderContext): Promise<TaxpayerInfo>
   /** "Bağlantıyı sına": belge göndermeden oturum açmayı dener; başarısızsa ProviderError fırlatır. */
   testConnection(ctx: ProviderContext): Promise<void>

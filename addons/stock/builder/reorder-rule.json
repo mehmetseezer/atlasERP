@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "name": "reorder-rule",
+  "plural": "reorder-rules",
+  "label": "Yeniden sipariş kuralı",
+  "pluralLabel": "Yeniden sipariş kuralları",
+  "icon": "ti ti-refresh",
+  "menu": "Planlama",
+  "fields": [
+    {
+      "name": "variantId",
+      "type": "relation",
+      "required": true,
+      "label": "Ürün",
+      "target": "product.variant"
+    },
+    {
+      "name": "warehouseId",
+      "type": "relation",
+      "required": true,
+      "label": "Depo",
+      "target": "warehouse"
+    },
+    {
+      "name": "minQty",
+      "type": "decimal",
+      "required": true,
+      "label": "En az miktar",
+      "help": "Kullanılabilir ve yoldaki miktar bunun altına inince öneri çıkar.",
+      "min": "0"
+    },
+    {
+      "name": "maxQty",
+      "type": "decimal",
+      "required": true,
+      "label": "En çok miktar",
+      "help": "Öneri, stoku bu miktara tamamlar.",
+      "min": "0"
+    },
+    {
+      "name": "multipleQty",
+      "type": "decimal",
+      "label": "Sipariş katı",
+      "help": "Öneri bu miktarın katına yukarı yuvarlanır (koli, palet).",
+      "min": "0"
+    },
+    {
+      "name": "route",
+      "type": "select",
+      "required": true,
+      "label": "Temin yolu",
+      "default": "buy",
+      "options": [
+        {
+          "value": "buy",
+          "label": "Satın alma"
+        },
+        {
+          "value": "manufacture",
+          "label": "Üretim"
+        }
+      ]
+    },
+    {
+      "name": "leadDays",
+      "type": "int",
+      "label": "Temin süresi (gün)",
+      "min": "0",
+      "max": "365"
+    },
+    {
+      "name": "active",
+      "type": "bool",
+      "label": "Etkin",
+      "default": "true"
+    }
+  ],
+  "export": true,
+  "unique": [
+    {
+      "fields": [
+        "variantId",
+        "warehouseId"
+      ]
+    }
+  ]
+}

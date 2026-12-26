@@ -7,7 +7,7 @@ import { TicketClosedV1, TicketCreatedV1, TicketResolvedV1, type TicketDto } fro
 import type { HelpdeskTables } from './tables.ts'
 
 /** E-postanın değiştirdiği bilet 'email' ile gelir. Ne oldu: yeni kayıt, düzenleme (olay ve pano dahil) ya da düğme */
-export type TicketSignal = 'create' | 'update' | 'take' | 'wait' | 'resume' | 'resolve' | 'reopen' | 'close' | 'cancel' | 'reply' | 'email'
+export type TicketSignal = 'create' | 'update' | 'take' | 'wait' | 'resume' | 'resolve' | 'reopen' | 'close' | 'cancel' | 'reply' | 'email' | 'merge'
 
 /** İşlemi yapan kullanıcıya bildirim gitmez (Core); boş alıcı atlanır. */
 async function notify(ctx: HandlerContext, to: ReadonlyArray<string | null>, kind: string, title: string, record: TicketDto): Promise<void> {

@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "milestone",
+  "plural": "milestones",
+  "label": "Kilometre taşı",
+  "pluralLabel": "Kilometre taşları",
+  "icon": "ti ti-flag",
+  "fields": [
+    {
+      "name": "projectId",
+      "type": "relation",
+      "required": true,
+      "label": "Proje",
+      "target": "project"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Kilometre taşı"
+    },
+    {
+      "name": "dueDate",
+      "type": "date",
+      "label": "Hedef tarih"
+    },
+    {
+      "name": "amount",
+      "type": "money",
+      "label": "Faturalanacak tutar",
+      "help": "Vergi hariç; faturası olmayan kilometre taşında boş bırakın",
+      "min": "0"
+    },
+    {
+      "name": "taskId",
+      "type": "relation",
+      "label": "Bağlı görev",
+      "target": "task",
+      "help": "Bu görev tamamlanınca kilometre taşına ulaşılmış sayılır"
+    },
+    {
+      "name": "reachedOn",
+      "type": "date",
+      "label": "Ulaşıldığı gün",
+      "readOnly": true
+    },
+    {
+      "name": "invoiceId",
+      "type": "text",
+      "label": "Fatura",
+      "readOnly": true
+    },
+    {
+      "name": "notes",
+      "type": "textarea",
+      "label": "Notlar"
+    }
+  ],
+  "states": [
+    {
+      "id": "planned",
+      "label": "Planlandı"
+    },
+    {
+      "id": "reached",
+      "label": "Ulaşıldı",
+      "tone": "info"
+    },
+    {
+      "id": "invoiced",
+      "label": "Faturalandı",
+      "tone": "success"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "reach",
+      "label": "Ulaşıldı",
+      "from": [
+        "planned"
+      ],
+      "to": "reached"
+    },
+    {
+      "id": "reopen",
+      "label": "Geri al",
+      "from": [
+        "reached"
+      ],
+      "to": "planned"
+    },
+    {
+      "id": "invoice",
+      "label": "Faturala",
+      "from": [
+        "reached"
+      ],
+      "to": "invoiced",
+      "group": "Fatura"
+    }
+  ],
+  "panels": [
+    {
+      "slot": "project.project-panel",
+      "input": "projectId",
+      "field": "projectId",
+      "title": "Kilometre taşları"
+    }
+  ],
+  "export": true,
+  "timeline": true
+}
