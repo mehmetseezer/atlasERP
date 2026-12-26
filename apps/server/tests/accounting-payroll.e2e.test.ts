@@ -206,6 +206,36 @@ describe('Genel muhasebe · bordrodan fiş', () => {
     expect((await live(second)).lines.filter((l) => cents(l.debit)).map((l) => [l.accountCode, l.costCenterCode]).sort()).toEqual([['720', 'MNT'], ['760', 'SAT'], ['770', '']])
   })
 
+  it('çıkış hesabı son çalışma gününe fiş yazar; geri alınınca ters kaydedilir, düzeltilip yeniden kesinleşir', async () => {
+    const employeeId = people.Satış!
+    const input = { employeeId, hiredOn: '2025-01-01', lastDay: '2026-04-15', monthlyWage: '80000', severanceDue: true, noticeDue: true, unusedLeaveDays: '6' }
+    interface Termination extends Doc { status: string; severance: string; noticePay: string; leavePay: string; sgkTotal: string; sgkEmployer: string; incomeTax: string; stampTax: string; net: string }
+    const get = () => q<Termination>('payroll.get-termination', { id })
+    const entriesOf = () => q<Entry[]>('accounting.get-entries-by-source', { module: 'payroll', type: 'termination', id })
+    const { id } = await cmd('payroll.create-termination', input)
+    await cmd('payroll.approve-termination', { id, version: (await get()).version })
+    await settle()
+    const t = await get()
+    const [entry] = await entriesOf()
+    expect(entry!.date).toBe('2026-04-15')
+    expect(entry!.totalDebit).toBe(entry!.totalCredit)
+    const [debit, credit] = [byAccount(entry!, 'debit'), byAccount(entry!, 'credit')]
+    expect(debit).toEqual({ 760: cents(t.severance) + cents(t.noticePay) + cents(t.leavePay) + cents(t.sgkEmployer) })
+    expect(credit['335']).toBe(cents(t.net))
+    expect(credit['360']).toBe(cents(t.incomeTax) + cents(t.stampTax))
+    expect(JSON.stringify(entry)).not.toContain('Yılmaz')
+    expect((await web.get(`/payroll/terminations/${id}`)).text).toContain('data-panel="accounting.termination-entries"')
+
+    await cmd('payroll.reverse-termination', { id, version: t.version, reverseReason: 'İzin günü yanlış' })
+    await settle()
+    expect((await entriesOf()).find((e) => e.reversalOf?.id === entry!.id)).toMatchObject({ date: '2026-04-15', totalDebit: entry!.totalDebit })
+    await cmd('payroll.update-termination', { id, version: (await get()).version, ...input, unusedLeaveDays: '3' })
+    await cmd('payroll.approve-termination', { id, version: (await get()).version })
+    await settle()
+    const again = (await entriesOf()).find((e) => e.status === 'posted' && !e.reversalOf)!
+    expect(cents(again.totalDebit)).toBeLessThan(cents(entry!.totalDebit))
+  })
+
   it('ekranlar: dönem sayfasında muhasebe kaydı, kural formunda masraf merkezi', async () => {
     const page = await web.get(`/payroll/periods/${period}`)
     expect(page.status).toBe(200)

@@ -75,9 +75,9 @@ export const payrollServices = (bus: () => Buses): PayrollServices => ({
       ? {
           request: (o) =>
             explain('finance.payment-request.create', async () => {
-              await bus().commands.dispatch(CreatePaymentRequest, { payeeName: o.payee, amount: o.amount, dueDate: o.dueDate, description: o.description, sourceType: SLIP, sourceId: o.sourceId, sourceNo: o.sourceNo })
+              await bus().commands.dispatch(CreatePaymentRequest, { payeeName: o.payee, amount: o.amount, dueDate: o.dueDate, description: o.description, sourceType: o.sourceType ?? SLIP, sourceId: o.sourceId, sourceNo: o.sourceNo })
             }),
-          cancel: (sourceId) => explain('finance.payment-request.create', () => bus().commands.dispatch(CancelPaymentRequest, { sourceType: SLIP, sourceId })),
+          cancel: (sourceId, sourceType = SLIP) => explain('finance.payment-request.create', () => bus().commands.dispatch(CancelPaymentRequest, { sourceType, sourceId })),
         }
       : undefined,
 })

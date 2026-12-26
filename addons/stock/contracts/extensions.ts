@@ -19,6 +19,9 @@ export interface CanShipInput {
 /** Sevk emri doğrulanmadan önce sorulur; bir katkı "hayır" derse gerekçesiyle durur. */
 export const CanShip = defineDecisionPoint<CanShipInput>('stock.can-ship')
 
+/** Kapalı muhasebe dönemine tarihli stok hareketi yapılamaz (iş kuralı 9); dönemi accounting bilir (ADR-0034). */
+export const CanMoveStockOnDate = defineDecisionPoint<{ readonly date: string }>('stock.can-move-on-date')
+
 export interface TransferPanelInput {
   readonly transferId: string
   readonly type: string
@@ -27,6 +30,9 @@ export interface TransferPanelInput {
 
 /** Transfer kaydında başka modüllerin paneli (e-İrsaliye, kalite muayenesi). */
 export const TransferPanel = definePanelSlot<TransferPanelInput>('stock.transfer-panel')
+
+/** Sayım kaydında başka modüllerin paneli */
+export const CountPanel = definePanelSlot<{ readonly countId: string; readonly status: string }>('stock.count-panel')
 
 export interface ReceiptDestinationInput {
   readonly warehouseId: string

@@ -1,7 +1,18 @@
 /** Kaynak belgenin fiş taslağı: başlık, belge bilgisi ve satırlar. */
 import type { SourceEventDocument } from './ports/source-documents.ts'
 import type { DraftLine } from '../domain/posting.ts'
-import { cashEntryLines, instrumentLines, invoiceLines, isInvoiceType, paymentLines, payrollLines } from '../domain/posting.ts'
+import {
+  cashEntryLines,
+  depreciationLines,
+  disposalLines,
+  instrumentLines,
+  invoiceLines,
+  isInvoiceType,
+  paymentLines,
+  payrollLines,
+  stockLines,
+  terminationLines,
+} from '../domain/posting.ts'
 import { LOCAL_CURRENCY, type EntryType } from '../domain/entry.ts'
 import type { PartnerRef, ProductRef } from './ports/catalog.ts'
 import type { CostCenterRow } from './rows.ts'
@@ -25,6 +36,9 @@ const SLIP_LABEL: Record<string, string> = {
   to_portfolio: 'portföye alma',
 }
 
+const DISPOSAL_LABEL: Record<string, string> = { sale: 'Sabit kıymet satışı', scrap: 'Sabit kıymet hurda', loss: 'Sabit kıymet kaybı' }
+const STOCK_LABEL = { stock_transfer: 'Stok hareketi', stock_count: 'Sayım farkı', stock_move: 'Fire ve hurda' } as const
+
 export interface EntryDraft {
   readonly type: EntryType
   readonly title: string
@@ -37,16 +51,36 @@ export interface EntryDraft {
 
 export type PostedDocument = Exclude<SourceEventDocument, { kind: 'cancelled' }>
 
-/** Belgenin carileri; çek/senet bordrosunda birden çok olabilir, kasa fişi, virman ve bordroda yoktur. */
+/** Belgedeki ürünler: stok ve gider hesabı ürün kategorisine göre değişebilir. */
+export const variantsOf = (doc: PostedDocument): string[] =>
+  doc.kind === 'invoice'
+    ? doc.payload.lines.flatMap((l) => (l.variantId ? [l.variantId] : []))
+    : doc.kind === 'stock'
+      ? doc.payload.entries.map((e) => e.variantId)
+      : []
+
+/** Belgede koduyla geçen masraf merkezleri */
+export function centerCodesOf(doc: PostedDocument): string[] {
+  if (doc.kind === 'payroll') return doc.payload.costCenters.map((c) => c.costCenter)
+  if (doc.kind === 'termination') return [doc.payload.costCenter ?? '']
+  if (doc.kind === 'depreciation') return doc.payload.lines.map((l) => l.costCenter)
+  return []
+}
+
+const WITHOUT_PARTNER = ['cash_entry', 'payroll', 'termination', 'stock', 'depreciation', 'disposal'] as const
+const hasNoPartner = (doc: PostedDocument): doc is Extract<PostedDocument, { kind: (typeof WITHOUT_PARTNER)[number] }> =>
+  (WITHOUT_PARTNER as readonly string[]).includes(doc.kind)
+
+/** Belgenin carileri; çek/senet bordrosunda birden çok olabilir. */
 export function partnersOf(doc: PostedDocument): string[] {
-  if (doc.kind === 'cash_entry' || doc.kind === 'payroll') return []
+  if (hasNoPartner(doc)) return []
   if (doc.kind !== 'instrument_slip') return [doc.payload.partnerId]
   return [...new Set(doc.payload.instruments.flatMap((i) => [i.partnerId, ...(i.endorsedToPartnerId ? [i.endorsedToPartnerId] : [])]))]
 }
 
 /**
  * `partner`: belgenin tek carisi; bordroda ve kasa fişinde yoktur. `partners`: belgede geçen bütün cariler.
- * `products`: fatura satırlarındaki ürünler. `centers`: bordrodaki masraf merkezleri, koduyla.
+ * `products`: belgedeki ürünler. `centers`: belgedeki masraf merkezleri, koduyla.
  */
 export function draftOf(
   doc: PostedDocument,
@@ -121,6 +155,23 @@ export function draftOf(
       lines: payrollLines(p, (code) => centers.get(code)),
     }
   }
+  const local = { type: 'general', currencyCode: LOCAL_CURRENCY, rate: '1', documentType: 'other', documentNo: doc.source.no } as const
+  const titled = (label: string) => `${label} ${doc.source.no}`.trim()
+  if (doc.kind === 'termination')
+    return { ...local, title: titled('Çıkış hesabı'), lines: terminationLines(doc.payload, (code) => centers.get(code)) }
+  if (doc.kind === 'stock') {
+    const { adjusts } = doc.payload
+    const label = adjusts ? 'Stok maliyet düzeltmesi' : STOCK_LABEL[doc.source.type as keyof typeof STOCK_LABEL]
+    return { ...local, title: titled(label), lines: stockLines(doc.payload) }
+  }
+  if (doc.kind === 'depreciation')
+    return {
+      ...local,
+      title: titled(`Amortisman ${doc.payload.period} ·`),
+      lines: depreciationLines(doc.payload, (code) => centers.get(code)),
+    }
+  if (doc.kind === 'disposal')
+    return { ...local, title: titled(DISPOSAL_LABEL[doc.payload.kind] ?? 'Elden çıkarma'), lines: disposalLines(doc.payload) }
   const p = doc.payload
   const label = p.type === 'transfer' ? 'Virman' : `${p.cashboxId ? 'Kasa' : 'Banka'} ${p.type === 'in' ? 'girişi' : 'çıkışı'}`
   return {

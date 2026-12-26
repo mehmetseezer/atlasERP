@@ -95,6 +95,10 @@
       {
         "name": "payroll.termination-calculated.v1",
         "realtime": false
+      },
+      {
+        "name": "payroll.termination-reversed.v1",
+        "realtime": false
       }
     ],
     "subscribes": [
@@ -159,6 +163,7 @@
     "payroll.termination.update",
     "payroll.termination.delete",
     "payroll.termination.approve",
+    "payroll.termination.reverse",
     "payroll.report.read",
     "payroll.payment.export"
   ]

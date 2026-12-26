@@ -118,7 +118,14 @@ export function costAdjustCommandHandlers(deps: StockDeps) {
         }
       }
       if (entries.length)
-        ctx.publish(ValuationPostedV1, { transferId: transfers.length === 1 ? transfers[0]!.id : null, date: localDate(ctx.now()), currencyCode: await deps.catalog.currencyCode(), entries })
+        ctx.publish(ValuationPostedV1, {
+          transferId: transfers.length === 1 ? transfers[0]!.id : null,
+          documentNo: transfers[0]!.number,
+          adjusts: transfers[0]!.type === 'production_in' ? 'production' : 'receipt',
+          date: localDate(ctx.now()),
+          currencyCode: await deps.catalog.currencyCode(),
+          entries,
+        })
       if (adjusted)
         for (const t of transfers)
           await ctx.activity.note(TRANSFER_RESOURCE, t.id, `Maliyet düzeltmesi: ${input.reason ?? 'kaynak belge fiyat farkı'} (birim maliyet ${input.unitCost}).`)

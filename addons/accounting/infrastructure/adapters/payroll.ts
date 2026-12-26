@@ -1,6 +1,6 @@
 /**
  * payroll sözleşmeleri (Mimari Kitapçık 4.4: yalnızca adapters/ içinden; isteğe bağlı bağımlılık): dönem kontrolü,
- * bordro dönemi ekranında muhasebe kaydı paneli ve olayların çözülmesi (ADR-0032).
+ * bordro dönemi ve çıkış hesabı ekranında muhasebe kaydı paneli, olayların çözülmesi (ADR-0032, ADR-0034).
  */
 import { allow, deny, type EventDefinition, type ExtensionRegistry } from '@atlas/sdk'
 import {
@@ -10,12 +10,18 @@ import {
   PayrollReversedV1,
   parsePayrollPostedV1,
   parsePayrollReversedV1,
+  TerminationCalculatedV1,
+  TerminationPanel,
+  TerminationReversedV1,
+  parseTerminationCalculatedV1,
+  parseTerminationReversedV1,
 } from '@atlas/addon-payroll/contracts'
 import { IsPeriodOpen } from '../../contracts/index.ts'
 import type { SourceEventReader } from './reader.ts'
 import { sourceEntries, type PanelView } from './panels.ts'
 
 const TYPE = 'payroll_period'
+const TERMINATION = 'termination'
 
 export function registerPayrollExtensions(extensions: ExtensionRegistry, view: PanelView): void {
   extensions.decide(CanPostPayrollOnDate, async ({ date }, ctx) => {
@@ -31,6 +37,16 @@ export function registerPayrollExtensions(extensions: ExtensionRegistry, view: P
       const { entries, events } = await sourceEntries(ctx.queries, { module: 'payroll', type: TYPE, id: periodId })
       // Geri alınan dönemde de asıl fiş ve ters kaydı görünür.
       return status === 'posted' || entries.length || events.length ? view(entries, events) : undefined
+    },
+  })
+  extensions.panel(TerminationPanel, {
+    id: 'termination-entries',
+    title: 'Muhasebe kaydı',
+    template: 'accounting::panels/entries',
+    permission: 'accounting.entry.read',
+    async load({ terminationId: id, status }, ctx) {
+      const { entries, events } = await sourceEntries(ctx.queries, { module: 'payroll', type: TERMINATION, id })
+      return status === 'approved' || entries.length || events.length ? view(entries, events) : undefined
     },
   })
 }
@@ -49,6 +65,21 @@ export const PAYROLL_READERS: readonly SourceEventReader[] = [
     (raw) => {
       const { periodId: id, number: no, date, reason } = parsePayrollReversedV1(raw)
       return { kind: 'cancelled', reason, source: { type: TYPE, id, no, date: date ?? '' } }
+    },
+  ],
+  [
+    TerminationCalculatedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const payload = parseTerminationCalculatedV1(raw)
+      const { terminationId: id, number: no, lastDay: date } = payload
+      return { kind: 'termination', payload, source: { type: TERMINATION, id, no, date } }
+    },
+  ],
+  [
+    TerminationReversedV1 as EventDefinition<unknown>,
+    (raw) => {
+      const { terminationId: id, number: no, lastDay: date, reason } = parseTerminationReversedV1(raw)
+      return { kind: 'cancelled', reason, source: { type: TERMINATION, id, no, date } }
     },
   ],
 ]

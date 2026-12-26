@@ -43,8 +43,46 @@
     },
     {
       "name": "accountRoleSet",
-      "type": "text",
-      "label": "Muhasebe hesap grubu"
+      "type": "select",
+      "label": "Muhasebe hesap grubu",
+      "options": [
+        {
+          "value": "land",
+          "label": "Arazi ve arsa (250)"
+        },
+        {
+          "value": "building",
+          "label": "Bina (252)"
+        },
+        {
+          "value": "machinery",
+          "label": "Tesis, makine ve cihaz (253)"
+        },
+        {
+          "value": "vehicle",
+          "label": "Taşıt (254)"
+        },
+        {
+          "value": "fixture",
+          "label": "Demirbaş (255)"
+        },
+        {
+          "value": "other_tangible",
+          "label": "Diğer maddi duran varlık (256)"
+        },
+        {
+          "value": "rights",
+          "label": "Haklar (260)"
+        },
+        {
+          "value": "leasehold",
+          "label": "Özel maliyet (264)"
+        },
+        {
+          "value": "other_intangible",
+          "label": "Diğer maddi olmayan duran varlık (267)"
+        }
+      ]
     },
     {
       "name": "isIntangible",
@@ -62,57 +100,66 @@
       "code": "BINA",
       "name": "İdare ve büro binaları",
       "defaultLifeMonths": "600",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "building"
     },
     {
       "code": "FABRIKA",
       "name": "Fabrika ve atölye binaları",
       "defaultLifeMonths": "480",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "building"
     },
     {
       "code": "MAKINE",
       "name": "Makine ve cihazlar",
       "defaultLifeMonths": "120",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "machinery"
     },
     {
       "code": "TASIT",
       "name": "Otomobiller",
       "defaultLifeMonths": "60",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "vehicle"
     },
     {
       "code": "KAMYONET",
       "name": "Hafif kamyon ve kamyonetler",
       "defaultLifeMonths": "48",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "vehicle"
     },
     {
       "code": "BILGISAYAR",
       "name": "Bilgisayar ve donanımları",
       "defaultLifeMonths": "48",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "fixture"
     },
     {
       "code": "MOBILYA",
       "name": "Büro mobilyası ve demirbaş",
       "defaultLifeMonths": "60",
-      "defaultMethod": "straight"
+      "defaultMethod": "straight",
+      "accountRoleSet": "fixture"
     },
     {
       "code": "YAZILIM",
       "name": "Bilgisayar yazılımları",
       "defaultLifeMonths": "36",
       "defaultMethod": "straight",
-      "isIntangible": "true"
+      "isIntangible": "true",
+      "accountRoleSet": "rights"
     },
     {
       "code": "HAKLAR",
       "name": "Haklar (patent, lisans, telif)",
       "defaultLifeMonths": "180",
       "defaultMethod": "straight",
-      "isIntangible": "true"
+      "isIntangible": "true",
+      "accountRoleSet": "rights"
     }
   ],
   "customFields": true

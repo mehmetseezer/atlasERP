@@ -139,6 +139,7 @@ export function quarantineCommandHandlers(deps: StockDeps) {
       }
       ctx.publish(ValuationPostedV1, {
         transferId: null,
+        ...(input.source.no ? { documentNo: input.source.no } : {}),
         date: input.date,
         currencyCode: await deps.catalog.currencyCode(),
         entries: posted

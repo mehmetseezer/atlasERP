@@ -15,7 +15,7 @@ export interface MappingRuleInput {
   readonly productCategoryId?: string
   readonly taxId?: string
   readonly currencyCode?: string
-  /** Alt merkezler de girer; yalnızca ücret gideri rollerinde */
+  /** Alt merkezler de girer; yalnızca ücret ve amortisman gideri rollerinde */
   readonly costCenterId?: string
   /** Büyük olan önce; eşitse koşulu çok olan kural geçerlidir. Varsayılan 0 */
   readonly priority?: number

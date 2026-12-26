@@ -9,6 +9,7 @@ import {
   DefaultClasses,
   LoadDefaultClasses,
   AssetClassDefaultMethodOptions,
+  AssetAccountGroupOptions,
   GetAssetClassCustomFields,
   type AssetClassDto,
   type AssetClassInput,
@@ -61,7 +62,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
       ctx.query,
       rows.map((d) => ({
         id: d.id,
-        cells: [d.code, d.name, d.defaultLifeMonths === null ? '' : String(d.defaultLifeMonths), optionLabel(AssetClassDefaultMethodOptions, d.defaultMethod), d.accountRoleSet, d.isIntangible ? 'Evet' : 'Hayır'],
+        cells: [d.code, d.name, d.defaultLifeMonths === null ? '' : String(d.defaultLifeMonths), optionLabel(AssetClassDefaultMethodOptions, d.defaultMethod), optionLabel(AssetAccountGroupOptions, d.accountRoleSet), d.isIntangible ? 'Evet' : 'Hayır'],
       })),
       [
         { value: 'code', label: 'Kod', text: (r) => r.cells[0]! },
@@ -101,6 +102,7 @@ async function form(
       values,
       options: {
         defaultMethod: AssetClassDefaultMethodOptions,
+        accountRoleSet: AssetAccountGroupOptions,
       },
       editable: record ? canUpdate : canCreate,
       deletable: !!record && canDelete,
@@ -146,7 +148,7 @@ const inputOf = (v: Values) =>
     name: v.name,
     ...(v.defaultLifeMonths ? { defaultLifeMonths: Number(v.defaultLifeMonths) } : {}),
     ...(v.defaultMethod ? { defaultMethod: v.defaultMethod } : {}),
-    accountRoleSet: v.accountRoleSet,
+    ...(v.accountRoleSet ? { accountRoleSet: v.accountRoleSet } : {}),
     isIntangible: v.isIntangible === 'true',
     notes: v.notes,
     ...(v.custom ? { custom: v.custom } : {}),
@@ -197,7 +199,7 @@ export async function update(ctx: HttpRequestContext): Promise<HttpResponse> {
 export async function confirmDelete(ctx: HttpRequestContext): Promise<HttpResponse> {
   const record = await ctx.queries.ask(GetAssetClass, { id: ctx.params.id! })
   return respond.view('assets::classes/delete', {
-    record,
+    record: { ...record, accountRoleSet: optionLabel(AssetAccountGroupOptions, record.accountRoleSet) },
     title: record.name,
     links: {
       show: ctx.url(`${PREFIX}.show`, { id: record.id }),

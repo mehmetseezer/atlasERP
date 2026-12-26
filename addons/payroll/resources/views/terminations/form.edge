@@ -4,10 +4,10 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: record ? 'Çıkış hesabı' : 'Yeni çıkış hesabı', active: true }],
-    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', type: 'submit', form: 'act-' + a.id, group: a.group, disabled: a.disabled, attributes: { title: a.title } })) }] : [])]
+    groups: [...(editable || deletable ? [{ caption: 'Kayıt', items: [...(editable ? [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'record-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : []), ...(deletable ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', href: links.remove }] : [])] }] : []), ...(actions.length ? [{ caption: 'Süreç', items: actions.map((a) => ({ text: a.text, icon: 'ti ti-arrow-right', ...(a.ask ? {} : { type: 'submit', form: 'act-' + a.id }), group: a.group, disabled: a.disabled, attributes: { title: a.title, ...(a.ask ? { 'x-on:click': "$dispatch('open-modal', 'ask_" + a.id.replaceAll('-', '_') + "')" } : {}) } })) }] : [])]
   })
   @if(record)
-    @each(a in actions)
+    @each(a in actions.filter((x) => !x.ask))
       <form id="act-{{ a.id }}" method="POST" action="{{ links.act(a.id) }}" data-turbo="false" hidden>
         {{ csrfField() }}
         <input type="hidden" name="version" value="{{ record.version }}" />
@@ -48,6 +48,9 @@
           @!component('ui::components/input', { name: '', id: 'incomeTax', label: 'Gelir vergisi (TL)', value: system.incomeTax, readonly: true })
           @!component('ui::components/input', { name: '', id: 'stampTax', label: 'Damga vergisi (TL)', value: system.stampTax, readonly: true })
           @!component('ui::components/input', { name: '', id: 'net', label: 'Net ödenecek (TL)', value: system.net, readonly: true })
+          @if(system.reverseReason)
+            @!component('ui::components/input', { name: '', id: 'reverseReason', label: 'Geri alma nedeni', value: system.reverseReason, readonly: true })
+          @end
         @end
         @component('ui::components/field_group', { title: 'Notlar' })
           @!component('ui::components/textarea', { name: 'notes', label: 'Not', value: values.notes, error: err('notes'), rows: 3, readonly: !editable })
@@ -55,4 +58,28 @@
       </div>
     @end
   </form>
+  @each(p in panels)
+    @component('ui::components/accordion', { title: p.title, open: true })
+      <div data-panel="{{ p.id }}">{{{ p.html }}}</div>
+    @end
+  @end
+  @if(record)
+    @let(asked = (step, name) => (asking && asking.id === step ? asking.values[name] : ''))
+    @let(askError = (step, name) => (asking && asking.id === step && failure ? failure.fields[name] : ''))
+    @if(actions.some((a) => a.id === 'reverse' && !a.disabled))
+      <div x-data="{ ask_reverse: {{ asking && asking.id === 'reverse' ? 'true' : 'false' }} }">
+        @component('ui::components/modal', { id: 'ask_reverse', title: 'Kesinleşmeyi geri al', mode: 'dialog' })
+          <form id="act-reverse" class="ax-form-group" method="POST" action="{{ links.act('reverse') }}" data-turbo="false">
+            {{ csrfField() }}
+            <input type="hidden" name="version" value="{{ record.version }}" />
+            @!component('ui::components/input', { id: 'ask-reverse-reverseReason', name: 'reverseReason', label: 'Geri alma nedeni', value: asked('reverse', 'reverseReason'), error: askError('reverse', 'reverseReason'), required: true })
+          </form>
+          @slot('footer')
+            @!component('ui::components/button', { text: 'Vazgeç', variant: 'secondary', attributes: { 'x-on:click': 'ask_reverse = false' } })
+            @!component('ui::components/button', { text: 'Kesinleşmeyi geri al', variant: 'primary', type: 'submit', attributes: { form: 'act-reverse' } })
+          @end
+        @end
+      </div>
+    @end
+  @end
 @end

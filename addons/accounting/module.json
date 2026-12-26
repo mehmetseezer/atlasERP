@@ -16,7 +16,9 @@
     },
     "optional": {
       "product": "^1.0.0",
-      "payroll": ">=0.1.0 <2.0.0"
+      "payroll": ">=0.1.0 <2.0.0",
+      "stock": ">=0.1.0 <2.0.0",
+      "assets": ">=0.1.0 <2.0.0"
     }
   },
   "capabilities": [
@@ -96,6 +98,11 @@
       "finance.instrument-slip-cancelled.v1",
       "payroll.payroll-posted.v1",
       "payroll.payroll-reversed.v1",
+      "payroll.termination-calculated.v1",
+      "payroll.termination-reversed.v1",
+      "stock.valuation-posted.v1",
+      "assets.depreciation-posted.v1",
+      "assets.disposed.v1",
       "base.approval-granted.v1",
       "base.approval-rejected.v1",
       "base.approval-withdrawn.v1"

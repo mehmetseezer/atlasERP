@@ -28,8 +28,10 @@ export interface Letterhead {
   readonly address: string
   readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>
 }
-/** Net ücretin finanstaki ödeme talebi */
+/** Net ücretin ya da çıkış ödemesinin finanstaki ödeme talebi */
 export interface PaymentOrder {
+  /** Verilmezse bordro satırı */
+  readonly sourceType?: string
   readonly sourceId: string
   readonly sourceNo: string
   readonly payee: string
@@ -49,7 +51,7 @@ export interface PayrollServices {
   /** Açık IBAN; önceden `recordIbanView` ister */
   iban(employeeId: string): Promise<string>
   /** finance kurulu değilse undefined */
-  payments(): { request(order: PaymentOrder): Promise<void>; cancel(sourceId: string): Promise<void> } | undefined
+  payments(): { request(order: PaymentOrder): Promise<void>; cancel(sourceId: string, sourceType?: string): Promise<void> } | undefined
 }
 export interface PayrollDeps {
   readonly t: PayrollTables

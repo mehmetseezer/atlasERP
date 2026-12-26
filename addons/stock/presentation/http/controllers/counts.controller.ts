@@ -19,6 +19,7 @@ import {
   type CountEntryInput,
   type CountStatus,
   type CountType,
+  CountPanel,
 } from '../../../contracts/index.ts'
 import { flag, formFailure, str, type FormFailure } from '../form-errors.ts'
 
@@ -91,9 +92,11 @@ async function page(ctx: HttpRequestContext, doc: CountDto | undefined, header: 
   if (doc && canCreate && (s === 'draft' || s === 'in_progress' || s === 'review')) actions.push({ text: 'İptal et', icon: 'ti ti-ban', form: 'act-cancel' })
   const current = FLOW.indexOf(s ?? 'draft')
   const scoped = doc ? locations.filter((l) => l.id === doc.locationId || l.path.startsWith(`${doc.locationPath}/`)) : []
+  const panels = doc ? await ctx.panels(CountPanel, { countId: doc.id, status: doc.status }) : []
   return respond.view(
     'stock::counts/form',
     {
+      panels,
       doc: doc ?? null,
       header,
       editable: !doc && canCreate,

@@ -4,7 +4,7 @@ import { InputReader } from '@atlas/sdk'
 import { readAssetClassInput } from '../../application/asset-class.ts'
 import { DefaultClasses } from '../../contracts/index.ts'
 
-const VALID = { code: 'A-01', name: 'Örnek ad', defaultLifeMonths: 3, defaultMethod: 'straight', accountRoleSet: 'Örnek muhasebe hesap grubu', isIntangible: true, notes: 'Örnek not' }
+const VALID = { code: 'A-01', name: 'Örnek ad', defaultLifeMonths: 3, defaultMethod: 'straight', accountRoleSet: 'rights', isIntangible: true, notes: 'Örnek not' }
 
 const read = (input: unknown) => {
   const r = new InputReader(input)
