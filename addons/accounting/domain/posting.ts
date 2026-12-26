@@ -357,7 +357,7 @@ const MAINTENANCE_ORDER = 'maintenance.work-order'
 export interface StockSource {
   readonly currencyCode: string
   /** Maliyet düzeltmesiyse düzeltilen giriş */
-  readonly adjusts?: 'receipt' | 'production'
+  readonly adjusts?: 'receipt' | 'production' | 'landed'
   /** Hareketi isteyen belgenin türü */
   readonly sourceType?: string
   readonly entries: ReadonlyArray<{
@@ -372,6 +372,7 @@ export interface StockSource {
  * Stok değerleme kayıtları (ADR-0034). Satın alınan malın girişini ve iadesini fatura yazar; burada atlanır.
  * Çıkış: 621 / stok. Sayım: stok / 397 ya da 197 / stok. Fire: 659 / stok. Üretime çıkış: 710 / stok ve
  * 151 / 711; üretimden giriş: stok / 151. Bakımda kullanılan parça gider yazılır, yarı mamule girmez: 770 / stok. Fiyat farkının çıkmış mala düşen payı: 621 / stok.
+ * Sonradan eklenen masraf payı: stok ve 621 / 159.
  */
 export function stockLines(doc: StockSource): DraftLine[] {
   if (doc.currencyCode !== LOCAL_CURRENCY)
@@ -385,6 +386,7 @@ export function stockLines(doc: StockSource): DraftLine[] {
         { role: up ? debit : credit, side: 'debit', amount, variantId: e.variantId },
         { role: up ? credit : debit, side: 'credit', amount, variantId: e.variantId },
       ])
+    if (doc.adjusts === 'landed') return pair(e.accountRole === 'variance' ? 'stock_price_variance' : 'purchase_goods', 'stock_landed_cost')
     if (doc.adjusts) {
       if (e.accountRole === 'variance')
         return pair('stock_price_variance', doc.adjusts === 'production' ? 'stock_wip' : 'purchase_goods')

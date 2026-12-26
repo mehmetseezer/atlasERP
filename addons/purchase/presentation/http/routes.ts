@@ -1,9 +1,10 @@
 import { respond, type HttpRegistry, type HttpRequestContext, type HttpResponse, type ListDefinition, type RecordDefinition, type RouteAccess } from '@atlas/sdk'
-import { GetAgreement, GetPurchaseOrder, GetPurchaseRequisition, GetPurchaseReturn, GetRfq, GetSupplierPriceRecord } from '../../contracts/index.ts'
+import { GetAgreement, GetPurchaseOrder, GetPurchaseRequisition, GetImportFile, GetPurchaseReturn, GetRfq, GetSupplierPriceRecord } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as orders from './controllers/orders.controller.ts'
 import * as supplierPrices from './controllers/supplier-prices.controller.ts'
 import * as settings from './controllers/settings.controller.ts'
+import * as imports from './controllers/imports.controller.ts'
 import * as returns from './controllers/returns.controller.ts'
 import * as requisitions from './controllers/requisitions.controller.ts'
 import * as match from './controllers/match.controller.ts'
@@ -31,6 +32,7 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'orders.index': { mine: true, open: true },
   'supplier-prices.index': {},
   'returns.index': { mine: true, open: true },
+  'imports.index': { mine: true, open: true },
   // atlas:lists
 }
 
@@ -41,6 +43,7 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'agreements.show': { type: 'purchase.agreement', read: GetAgreement, edit: 'purchase.agreement.manage' },
   'orders.show': { type: 'purchase.order', read: GetPurchaseOrder, edit: 'purchase.order.update' },
   'returns.show': { type: 'purchase.return', read: GetPurchaseReturn, edit: 'purchase.return.create' },
+  'imports.show': { type: 'purchase.import-file', read: GetImportFile, edit: 'purchase.import.manage' },
   'supplier-prices.show': { type: 'purchase.supplier-price', read: GetSupplierPriceRecord, edit: 'purchase.supplier-price.manage' },
   // atlas:records
 }
@@ -133,6 +136,18 @@ export function registerRoutes(http: HttpRegistry): void {
       p('purchase.supplier-price.manage'),
       supplierPrices.destroy,
     ],
+    ['GET', '/imports', 'imports.index', p('purchase.import.read'), imports.index],
+    ['GET', '/imports/new', 'imports.new', p('purchase.import.manage'), imports.create],
+    ['POST', '/imports', 'imports.store', p('purchase.import.manage'), imports.store],
+    ['GET', '/imports/:id', 'imports.show', p('purchase.import.read'), imports.show],
+    ['POST', '/imports/:id', 'imports.update', p('purchase.import.manage'), imports.update],
+    ['POST', '/imports/:id/orders', 'imports.add-order', p('purchase.import.manage'), imports.addOrder],
+    ['POST', '/imports/:id/lines/:lineId/delete', 'imports.remove-line', p('purchase.import.manage'), imports.removeLine],
+    ['POST', '/imports/:id/costs', 'imports.add-cost', p('purchase.import.manage'), imports.addCost],
+    ['POST', '/imports/:id/costs/:costId/delete', 'imports.remove-cost', p('purchase.import.manage'), imports.removeCost],
+    ['POST', '/imports/:id/allocate', 'imports.allocate', p('purchase.import.allocate'), imports.act('allocate')],
+    ['POST', '/imports/:id/undo', 'imports.undo', p('purchase.import.allocate'), imports.act('undo')],
+    ['POST', '/imports/:id/delete', 'imports.destroy', p('purchase.import.manage'), imports.destroy],
     ['GET', '/returns', 'returns.index', p('purchase.return.read'), returns.index],
     ['GET', '/returns/new', 'returns.new', p('purchase.return.create'), returns.create],
     ['POST', '/returns', 'returns.store', p('purchase.return.create'), returns.store],

@@ -115,3 +115,24 @@ export interface AdjustReceiptCostResult {
  * kabul edildiğinde): eldeki kısım stok değerine, tüketilmiş kısım maliyet farkına yazılır.
  */
 export const AdjustReceiptCost = defineCommand<AdjustReceiptCostInput, AdjustReceiptCostResult>('stock.adjust-receipt-cost.v1')
+
+export interface AddReceiptCostInput {
+  /** Maliyeti artan malın geldiği belge (ör. satın alma siparişi) satır satır verilir */
+  readonly lines: ReadonlyArray<{
+    readonly source: SourceRef
+    readonly sourceLineId: string
+    /** Payı alan miktar, satırın biriminde; kabuller geliş sırasıyla sayılır, `skipQty` kadarı atlanır */
+    readonly qty: string
+    readonly skipQty: string
+    /** Miktarın tamamına düşen tutar, yerel para (ölçek 2); eksi tutar daha önce eklenen payı geri alır */
+    readonly amount: string
+  }>
+  /** Masrafı dağıtan belgenin numarası (ör. ithalat dosyası) */
+  readonly documentNo: string
+}
+
+/**
+ * İzin: stock.order.request. Navlun ve gümrük gibi sonradan gelen masrafı tamamlanmış mal kabulünün maliyetine ekler:
+ * eldeki kısım stok değerine, tüketilmiş kısım maliyet farkına yazılır. Tutar kuruşu kuruşuna dağıtılır.
+ */
+export const AddReceiptCost = defineCommand<AddReceiptCostInput, AdjustReceiptCostResult>('stock.add-receipt-cost.v1')

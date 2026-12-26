@@ -378,3 +378,53 @@ export type CreditRow = {
   created_at: string
   updated_at: string
 }
+
+/** İthalat dosyası (0012_import_files.sql) */
+export type ImportFileRow = {
+  id: string
+  company_id: string
+  number: string
+  title: string
+  status: 'open' | 'allocated'
+  transport_no: string
+  declaration_no: string
+  declaration_date: string | null
+  arrival_date: string | null
+  notes: string
+  allocated_at: string | null
+  inventory_value: string
+  variance_value: string
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ImportLineRow = {
+  id: string
+  company_id: string
+  file_id: string
+  sequence: number
+  order_id: string
+  order_line_id: string
+  variant_id: string
+  qty: string
+  weight: string | null
+  skip_qty: string
+  allocated: string
+}
+
+export type ImportCostRow = {
+  id: string
+  company_id: string
+  file_id: string
+  sequence: number
+  kind: string
+  basis: string
+  description: string
+  supplier_id: string | null
+  document_no: string
+  currency_code: string
+  amount: string
+  rate: string
+  amount_local: string
+}

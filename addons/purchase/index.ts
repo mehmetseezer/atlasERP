@@ -40,6 +40,7 @@ import {
 import { reorderCommandHandlers, reorderQueryHandlers } from './application/reorder.ts'
 import { expectedLines, supplierLeadDays } from './application/expected-supply.ts'
 import { subcontractCommandHandlers, subcontractHooks, subcontractServices } from './application/subcontracts.ts'
+import { IMPORT_RESOURCE, IMPORT_SEQUENCE, importCommandHandlers, importQueryHandlers } from './application/imports.ts'
 import { scoreCommandHandlers, scoreQueryHandlers } from './application/scores.ts'
 import { PurchaseOrderPanel } from './contracts/index.ts'
 // atlas:imports
@@ -78,10 +79,12 @@ export default defineModule({
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: ORDER_RESOURCE, label: 'Satın alma siparişi' })
     ctx.customFields.target({ type: RETURN_RESOURCE, label: 'Satın alma iadesi' })
+    ctx.customFields.target({ type: IMPORT_RESOURCE, label: 'İthalat dosyası' })
     ctx.customFields.target({ type: REQUISITION_RESOURCE, label: 'Satın alma talebi' })
     ctx.customFields.target({ type: AGREEMENT_RESOURCE, label: 'Çerçeve sözleşme' })
     ctx.sequences.define(ORDER_SEQUENCE)
     ctx.sequences.define(RETURN_SEQUENCE)
+    ctx.sequences.define(IMPORT_SEQUENCE)
     ctx.sequences.define(REQUISITION_SEQUENCE)
     ctx.sequences.define(RFQ_SEQUENCE)
     ctx.sequences.define(AGREEMENT_SEQUENCE)
@@ -99,6 +102,7 @@ export default defineModule({
       ...billingCommandHandlers(deps),
       ...returnCommandHandlers(deps),
       ...returnBillingCommandHandlers(deps),
+      ...importCommandHandlers(deps),
       ...settingsCommandHandlers(deps),
       // atlas:commands
     ]
@@ -115,6 +119,7 @@ export default defineModule({
       ...reorderQueryHandlers(deps),
       ...scoreQueryHandlers(deps),
       ...reportQueryHandlers(deps),
+      ...importQueryHandlers(deps),
       ...settingsQueryHandlers(deps),
       // atlas:queries
     ]

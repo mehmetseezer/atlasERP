@@ -1,0 +1,202 @@
+{{-- Satın alma · İthalat dosyası --}}
+@let(err = (k) => failure && failure.fields[k])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: doc ? 'İthalat dosyası' : 'Yeni ithalat dosyası', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'import-form' }, ...(doc ? [{ text: 'Sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'import-delete' }] : [])] }] : []),
+      ...(canAllocate ? [{ caption: 'Maliyet', items: [{ text: 'Maliyete dağıt', icon: 'ti ti-circle-check', type: 'submit', form: 'import-allocate' }] }] : []),
+      ...(canUndo ? [{ caption: 'Maliyet', items: [{ text: 'Dağıtımı geri al', icon: 'ti ti-arrow-back-up', type: 'submit', form: 'import-undo' }] }] : [])
+    ]
+  })
+  @if(doc)
+    <form id="import-allocate" method="POST" action="{{ links.allocate }}" data-turbo="false" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="import-undo" method="POST" action="{{ links.undo }}" data-turbo="false" data-confirm="Masraf payı stok maliyetinden çıkarılsın mı?" hidden>
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    </form>
+    <form id="import-delete" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="{{ doc.number }} kalıcı olarak silinsin mi?" hidden>
+      {{ csrfField() }}
+    </form>
+    <div style="height: 14px"></div>
+    @!component('ui::components/record_header', { number: doc.number, title: doc.title, variant: badge.variant === 'success' ? 'success' : 'neutral', badge: badge, meta: meta })
+  @else
+    @!component('ui::components/page_header', { title: 'Yeni ithalat dosyası', breadcrumbs: [{ label: 'Satın alma' }, { label: 'İthalat dosyaları', url: links.index }, { label: 'Yeni' }] })
+  @end
+  @include('purchase::partials/_messages')
+  @if(result)
+    @!component('ui::components/alert', { variant: 'info', message: result, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(problem)
+    @!component('ui::components/alert', { variant: 'info', message: problem, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <form id="import-form" method="POST" action="{{ links.action }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(doc)
+      <input type="hidden" name="version" value="{{ doc.version }}" />
+    @end
+    @component('ui::components/accordion', { title: 'Genel', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Dosya' })
+          @!component('ui::components/input', { name: 'title', label: 'Tanım', value: values.title, required: true, readonly: !editable, error: err('title'), hint: 'Örnek: Şanghay konteyneri, Ocak' })
+          @!component('ui::components/datepicker', { name: 'arrivalDate', label: 'Varış tarihi', value: values.arrivalDate, disabled: !editable, error: err('arrivalDate') })
+          @!component('ui::components/textarea', { name: 'notes', label: 'Notlar', value: values.notes, rows: 2, readonly: !editable, error: err('notes') })
+        @end
+        @component('ui::components/field_group', { title: 'Taşıma ve gümrük' })
+          @!component('ui::components/input', { name: 'transportNo', label: 'Konşimento, CMR ya da AWB no', value: values.transportNo, readonly: !editable, error: err('transportNo') })
+          @!component('ui::components/input', { name: 'declarationNo', label: 'Gümrük beyannamesi no', value: values.declarationNo, readonly: !editable, error: err('declarationNo') })
+          @!component('ui::components/datepicker', { name: 'declarationDate', label: 'Beyanname tarihi', value: values.declarationDate, disabled: !editable, error: err('declarationDate') })
+        @end
+      </div>
+    @end
+    @if(doc)
+      @component('ui::components/accordion', { title: 'Mal', open: true })
+        @if(lines.length)
+          @component('ui::components/data_table', { columnFilters: false })
+            @slot('header')
+              <th scope="col">Sipariş</th>
+              <th scope="col">Tedarikçi</th>
+              <th scope="col">Ürün</th>
+              <th scope="col" class="ax-num">Miktar</th>
+              <th scope="col">Birim</th>
+              <th scope="col" class="ax-num">Ağırlık (kg)</th>
+              <th scope="col" class="ax-num">Mal bedeli (TL)</th>
+              <th scope="col" class="ax-num">Masraf payı (TL)</th>
+              <th scope="col" class="ax-num">Masraflı birim maliyet</th>
+              @if(editable)
+                <th scope="col"><span class="ax-sr-only">İşlem</span></th>
+              @end
+            @end
+            @each(l in lines)
+              <tr>
+                <td style="white-space: nowrap"><a href="{{ l.orderHref }}">{{ l.orderNo }}</a></td>
+                <td>{{ l.supplier }}</td>
+                <td>{{ l.name }} <span class="ax-muted ax-mono">{{ l.code }}</span></td>
+                <td class="ax-num">
+                  @if(editable)
+                    <input class="ax-input ax-input--sm" name="qty_{{ l.id }}" value="{{ l.qty }}" inputmode="decimal" aria-label="Miktar: {{ l.name }}" title="En çok {{ l.available }}" style="text-align: right; width: 100px" />
+                    @if(err('lines.' + l.id + '.qty'))
+                      <p class="ax-field__error" style="margin: 4px 0 0">{{ err('lines.' + l.id + '.qty') }}</p>
+                    @end
+                  @else
+                    {{ l.qty }}
+                  @end
+                </td>
+                <td class="ax-mono">{{ l.uomCode }}</td>
+                <td class="ax-num">
+                  @if(editable)
+                    <input class="ax-input ax-input--sm" name="weight_{{ l.id }}" value="{{ l.weight }}" inputmode="decimal" aria-label="Ağırlık: {{ l.name }}" style="text-align: right; width: 100px" />
+                    @if(err('lines.' + l.id + '.weight'))
+                      <p class="ax-field__error" style="margin: 4px 0 0">{{ err('lines.' + l.id + '.weight') }}</p>
+                    @end
+                  @else
+                    {{ l.weight }}
+                  @end
+                </td>
+                <td class="ax-num">{{ l.goods }}</td>
+                <td class="ax-num">{{ l.share }}</td>
+                <td class="ax-num">{{ l.unit }}</td>
+                @if(editable)
+                  <td>
+                    @!component('ui::components/button', { text: 'Çıkar', variant: 'subtle', size: 'sm', type: 'submit', attributes: { formaction: l.remove, formnovalidate: true, 'aria-label': l.name + ' satırını çıkar' } })
+                  </td>
+                @end
+              </tr>
+            @end
+          @end
+          @if(editable)
+            <p class="ax-muted" style="margin: 8px 0 0">Miktar ya da ağırlığı değiştirince "Kaydet" ile paylar yeniden hesaplanır.</p>
+          @end
+        @else
+          <p class="ax-muted" style="margin: 0">Dosyada mal yok.</p>
+        @end
+      @end
+    @end
+  </form>
+  @if(doc && editable)
+    <form method="POST" action="{{ links.addOrder }}" data-turbo="false" style="margin-top: 12px">
+      {{ csrfField() }}
+      @if(orders.length)
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
+          <div style="flex: 1 1 280px; max-width: 460px">
+            @!component('ui::components/select', { name: 'orderId', label: 'Sipariş ekle', value: '', options: [{ value: '', label: 'Seçin' }, ...orders], searchable: orders.length > 10, error: err('orderId') })
+          </div>
+          @!component('ui::components/button', { text: 'Ekle', variant: 'secondary', type: 'submit', icon: 'ti ti-plus' })
+        </div>
+      @else
+        <p class="ax-muted" style="margin: 0">Eklenebilecek sipariş yok. Mal önce stoka kabul edilmiş olmalı.</p>
+      @end
+    </form>
+  @end
+  @if(doc)
+    <div style="height: 12px"></div>
+    @component('ui::components/accordion', { title: 'Masraflar', open: true })
+      @if(costs.length)
+        @component('ui::components/data_table', { columnFilters: false })
+          @slot('header')
+            <th scope="col">Tür</th>
+            <th scope="col">Açıklama</th>
+            <th scope="col">Cari</th>
+            <th scope="col">Belge no</th>
+            <th scope="col">Dağıtım</th>
+            <th scope="col" class="ax-num">Tutar</th>
+            <th scope="col" class="ax-num">Kur</th>
+            <th scope="col" class="ax-num">Tutar (TL)</th>
+            @if(editable)
+              <th scope="col"><span class="ax-sr-only">İşlem</span></th>
+            @end
+          @end
+          @each(c in costs)
+            <tr>
+              @each(x in c.texts)
+                <td>{{ x }}</td>
+              @end
+              <td class="ax-num">{{ c.amount }}</td>
+              <td class="ax-num">{{ c.rate }}</td>
+              <td class="ax-num">{{ c.local }}</td>
+              @if(editable)
+                <td>
+                  <form method="POST" action="{{ c.remove }}" data-turbo="false">
+                    {{ csrfField() }}
+                    @!component('ui::components/button', { text: 'Sil', variant: 'subtle', size: 'sm', type: 'submit', attributes: { 'aria-label': c.label + ' masrafını sil' } })
+                  </form>
+                </td>
+              @end
+            </tr>
+          @end
+        @end
+      @else
+        <p class="ax-muted" style="margin: 0">Masraf yok.</p>
+      @end
+      @if(editable)
+        <form method="POST" action="{{ links.addCost }}" data-turbo="false" style="margin-top: 16px">
+          {{ csrfField() }}
+          <div class="ax-form-grid">
+            @component('ui::components/field_group', { title: 'Yeni masraf' })
+              @!component('ui::components/select', { name: 'kind', label: 'Tür', value: costValues.kind, options: costOptions.kinds, error: err('kind') })
+              @!component('ui::components/select', { name: 'basis', label: 'Neye göre dağıtılsın', value: costValues.basis, options: costOptions.bases, error: err('basis') })
+              @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: costValues.description, error: err('description') })
+            @end
+            @component('ui::components/field_group', { title: 'Tutar' })
+              @!component('ui::components/input', { name: 'amount', label: 'Tutar (KDV hariç)', value: costValues.amount, required: true, error: err('amount'), attributes: { inputmode: 'decimal' } })
+              @!component('ui::components/select', { name: 'currencyCode', label: 'Para birimi', value: costValues.currencyCode, options: costOptions.currencies, error: err('currencyCode') })
+              @!component('ui::components/input', { name: 'rate', label: 'Kur', value: costValues.rate, error: err('rate'), hint: 'Boşsa bugünün kuru', attributes: { inputmode: 'decimal' } })
+            @end
+            @component('ui::components/field_group', { title: 'Belge' })
+              @!component('ui::components/select', { name: 'supplierId', label: 'Cari', value: costValues.supplierId, options: [{ value: '', label: 'Seçilmedi' }, ...costOptions.suppliers], searchable: costOptions.suppliers.length > 10, error: err('supplierId') })
+              @!component('ui::components/input', { name: 'documentNo', label: 'Belge no', value: costValues.documentNo, error: err('documentNo') })
+            @end
+          </div>
+          @!component('ui::components/button', { text: 'Masraf ekle', variant: 'secondary', type: 'submit', icon: 'ti ti-plus' })
+        </form>
+        <p class="ax-muted" style="margin: 12px 0 0">Dağıtım fişi masrafı 159 hesabından alır. Navlun ve gümrük faturalarının da 159'a yazılması için bu hizmetlerin ürün kategorisine muhasebe eşlemesinde "Alış (hizmet)" kuralı ekleyin.</p>
+      @end
+    @end
+  @end
+@end

@@ -258,6 +258,10 @@ describe('stok, sabit kıymet ve çıkış hesabı satırları', () => {
     expect(text(stockLines({ currencyCode: 'TRY', entries: [entry('cogs', '-10.00')] }))).toEqual(['stock_cogs B 10.00', 'purchase_goods A 10.00'])
     // Düzeltmede artı `variance` çıkmış malın maliyet artışıdır: stok azalır.
     expect(text(stockLines({ currencyCode: 'TRY', adjusts: 'receipt', entries: [entry('inventory', '6.00'), entry('variance', '4.00')] }))).toEqual(['stock_price_variance B 4.00', 'purchase_goods A 4.00'])
+    // Masraf payı ara hesaptan stoka ve çıkmış malın maliyetine geçer; geri almada taraflar yer değiştirir.
+    expect(text(stockLines({ currencyCode: 'TRY', adjusts: 'landed', entries: [entry('inventory', '6.00'), entry('variance', '-4.00')] }))).toEqual([
+      'purchase_goods B 6.00', 'stock_landed_cost A 6.00', 'stock_landed_cost B 4.00', 'stock_price_variance A 4.00',
+    ])
     expect(() => stockLines({ currencyCode: 'EUR', entries: [] })).toThrow(/EUR/)
   })
 

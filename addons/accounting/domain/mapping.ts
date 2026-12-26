@@ -150,6 +150,8 @@ export const ROLES = {
   payroll_deduction: payroll('Diğer ücret kesintisi', ['369']),
   stock_cogs: stock('Satılan malın maliyeti', '621'),
   stock_price_variance: stock('Çıkmış malın maliyet farkı', '621'),
+  // Navlun ve gümrük bu hesapta toplanır, ithalat dosyası dağıtılınca kapanır (ADR-0042).
+  stock_landed_cost: stock('Dağıtılacak alış masrafı (navlun, gümrük)', '159'),
   stock_count_surplus: stock('Sayım fazlası', '397'),
   stock_count_shortage: stock('Sayım noksanı', '197'),
   stock_scrap: stock('Fire ve hurda', '659'),

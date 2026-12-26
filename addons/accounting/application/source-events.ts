@@ -162,7 +162,7 @@ export function draftOf(
     return { ...local, title: titled('Çıkış hesabı'), lines: terminationLines(doc.payload, (code) => centers.get(code)) }
   if (doc.kind === 'stock') {
     const { adjusts } = doc.payload
-    const label = adjusts ? 'Stok maliyet düzeltmesi' : STOCK_LABEL[doc.source.type as keyof typeof STOCK_LABEL]
+    const label = adjusts === 'landed' ? 'Alış masrafı dağıtımı' : adjusts ? 'Stok maliyet düzeltmesi' : STOCK_LABEL[doc.source.type as keyof typeof STOCK_LABEL]
     return { ...local, title: titled(label), lines: stockLines(doc.payload) }
   }
   if (doc.kind === 'depreciation')

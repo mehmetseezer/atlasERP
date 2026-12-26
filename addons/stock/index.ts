@@ -22,6 +22,7 @@ import { quarantineCommandHandlers } from './application/quarantine.ts'
 import { planningCommandHandlers, planningQueryHandlers } from './application/planning.ts'
 import { subcontractCommandHandlers, subcontractQueryHandlers } from './application/subcontract.ts'
 import { costAdjustCommandHandlers } from './application/cost-adjust.ts'
+import { landedCostCommandHandlers } from './application/landed-cost.ts'
 import { countCommandHandlers, countQueryHandlers } from './application/counts.ts'
 import { reportQueryHandlers } from './application/reports.ts'
 import { analysisQueryHandlers } from './application/analysis.ts'
@@ -61,6 +62,7 @@ export default defineModule({
       ...transferCommandHandlers(deps),
       ...orderCommandHandlers(deps),
       ...costAdjustCommandHandlers(deps),
+      ...landedCostCommandHandlers(deps),
       ...productionCommandHandlers(deps),
       ...quarantineCommandHandlers(deps),
       ...planningCommandHandlers(),
