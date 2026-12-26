@@ -1,4 +1,4 @@
--- payroll · Kıdem tazminatı karşılığı (ADR-0043). Tutarlar TL, ölçek 2.
+-- payroll · Kıdem tazminatı karşılığı (ADR-0052). Tutarlar TL, ölçek 2.
 CREATE TABLE payroll_severance_provisions (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

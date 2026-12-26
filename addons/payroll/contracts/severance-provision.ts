@@ -1,4 +1,4 @@
-/** Kıdem tazminatı karşılığı sözleşmeleri (ADR-0043). */
+/** Kıdem tazminatı karşılığı sözleşmeleri (ADR-0052). */
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface SeveranceProvisionDto {

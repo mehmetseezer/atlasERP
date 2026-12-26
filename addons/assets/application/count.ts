@@ -31,21 +31,8 @@ import {
   type CountDto,
   type CountInput,
 } from '../contracts/index.ts'
+import type { CountRow } from './value-rows.ts'
 import { closeCountLines, openCountLines, type CountTables } from './count-lines.ts'
-
-export type CountRow = {
-  id: string
-  company_id: string
-  number: string
-  counted_on: string
-  location_id: string | null
-  counter_user_id: string | null
-  notes: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
 
 const READ = { permission: 'assets.count.read' } as const
 const CREATE = { permission: 'assets.count.create' } as const

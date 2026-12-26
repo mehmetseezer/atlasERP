@@ -92,7 +92,7 @@
       @if(sheet.canTransfer)
         <form method="POST" action="{{ links.transfer }}" data-turbo="false" style="margin-top: 12px">
           {{ csrfField() }}
-          @!component('ui::components/button', { text: 'Beklenmeyenler için transfer aç', variant: 'primary', type: 'submit', icon: 'ti ti-transfer' })
+          @!component('ui::components/button', { text: 'Beklenmeyenler için transfer aç', variant: 'primary', type: 'submit', icon: 'ti ti-arrows-exchange' })
         </form>
       @end
     @end

@@ -64,14 +64,14 @@ export function registerNavigation(navigation: NavigationRegistry): void {
           {
             id: 'assets.revaluations',
             label: 'Yeniden değerlemeler',
-            icon: 'ti ti-chart-arrows-vertical',
+            icon: 'ti ti-trending-up',
             route: 'revaluations.index',
             permission: 'assets.revaluation.read',
           },
           {
             id: 'assets.transfers',
             label: 'Kıymet transferleri',
-            icon: 'ti ti-transfer',
+            icon: 'ti ti-arrows-exchange',
             route: 'transfers.index',
             permission: 'assets.transfer.read',
           },

@@ -99,6 +99,7 @@ const NO_LIST_VIEWS: readonly string[] = [
   'base.geo.index',
   'base.modules.index',
   'base.settings.index',
+  'contacts.consents.index',
   'example.notes.index',
   'finance.aging.index',
   'finance.partners.index',

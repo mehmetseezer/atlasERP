@@ -34,26 +34,11 @@ import {
   RevaluedV1,
 } from '../contracts/index.ts'
 import { CURRENCY, percentOf, PERIOD, periodEnd } from '../domain/depreciation.ts'
+import type { RevaluationRow } from './value-rows.ts'
 import { revaluationLines, total } from './revaluation-lines.ts'
 import type { ScheduleTables } from './rows.ts'
 import { postedLines } from './schedule.ts'
 import { assertCaughtUp, changeValue, invalid, openAsset } from './value-change.ts'
-
-export type RevaluationRow = {
-  id: string
-  company_id: string
-  number: string
-  period: string
-  rate: string
-  class_id: string | null
-  cost_increase: string | null
-  accumulated_increase: string | null
-  notes: string
-  status: string
-  version: number
-  created_at: string
-  updated_at: string
-}
 
 const READ = { permission: 'assets.revaluation.read' } as const
 const CREATE = { permission: 'assets.revaluation.create' } as const

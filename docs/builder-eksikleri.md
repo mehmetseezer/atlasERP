@@ -386,7 +386,7 @@ Modül Kitapçığı 23'ün MVP'si. Kayıt türleri builder ile üretildi; tanı
 
 - Çıkış ödemesinin (kıdem, ihbar, izin) muhasebe fişi ve finansta ödeme talebi.
 - SGK ve GİB'e doğrudan gönderim; listeler dosya olarak alınır.
-- Prim tavanını aşan ikramiyenin sonraki aylara devri ve otomatik fark bordrosu.
+- Prim tavanını aşan ikramiyenin sonraki aylara devri.
 - Yöneticinin ekibinin ücretini görmesi, şube bazında kayıt kuralı, hatırlatma bildirimleri.
 
 # Perakende satış (pos)

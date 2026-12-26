@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCountTimeline, type CountTimelineItem } from '../contracts/index.ts'
-import { type CountRow } from './count.ts'
+import { type CountRow } from './value-rows.ts'
 
 const READ = { permission: 'assets.count.read' } as const
 const RESOURCE = 'assets.count'

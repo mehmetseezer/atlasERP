@@ -1,4 +1,4 @@
-/** Fark bordrosu ve kıdem karşılığı (ADR-0043): hesap, bordroya geçiş, ek prim listesi, muhasebe fişi, geri alma. */
+/** Fark bordrosu ve kıdem karşılığı (ADR-0052): hesap, bordroya geçiş, ek prim listesi, muhasebe fişi, geri alma. */
 import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startHttpApp, type CookieClient, type HttpHarness } from './http-harness.ts'

@@ -79,7 +79,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ],
     ['POST', '/products/:id/images/:childId/first', 'products.images.first', update, products.firstImage],
     ['POST', '/products/:id/images/:childId/delete', 'products.images.remove', update, products.removeImage],
-    ['GET', '/images/:id', 'images.show', read, products.image],
+    ['GET', '/images/:id', 'images.file', read, products.image],
     ['GET', '/variants', 'variants.index', read, variants.index],
     ['GET', '/variants/:id', 'variants.show', read, variants.show],
     ['POST', '/variants/:id', 'variants.update', update, variants.update],

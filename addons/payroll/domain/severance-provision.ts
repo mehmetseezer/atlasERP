@@ -1,4 +1,4 @@
-/** Kıdem tazminatı karşılığı (ADR-0043). Saf TypeScript: I/O yok. */
+/** Kıdem tazminatı karşılığı (ADR-0052). Saf TypeScript: I/O yok. */
 import type { Money } from '@atlas/kernel'
 import { rate, tl, ZERO } from './legal.ts'
 

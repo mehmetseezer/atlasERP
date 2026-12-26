@@ -25,17 +25,7 @@ import {
   type BrandInput,
 } from '../contracts/index.ts'
 import { READ, SETTINGS } from './deps.ts'
-
-export type BrandRow = {
-  id: string
-  company_id: string
-  name: string
-  website: string
-  is_active: number
-  version: number
-  created_at: string
-  updated_at: string
-}
+import type { BrandRow } from './rows.ts'
 
 // Marka, kategori ve özellik gibi kurulum kaydıdır: ürünü gören görür, ayarları yöneten değiştirir.
 const CREATE = SETTINGS

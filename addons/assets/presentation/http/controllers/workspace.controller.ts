@@ -70,13 +70,13 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   if (await ctx.can('assets.revaluation.read')) {
     const href = ctx.url('revaluations.index')
     const count = (await ctx.queries.ask(ListRevaluations, {})).length
-    tiles.push({ title: 'Yeniden değerlemeler', value: String(count), icon: 'ti ti-chart-arrows-vertical', href })
+    tiles.push({ title: 'Yeniden değerlemeler', value: String(count), icon: 'ti ti-trending-up', href })
     links.push({ label: 'Yeniden değerlemeler', href })
   }
   if (await ctx.can('assets.transfer.read')) {
     const href = ctx.url('transfers.index')
     const count = (await ctx.queries.ask(ListTransfers, {})).length
-    tiles.push({ title: 'Kıymet transferleri', value: String(count), icon: 'ti ti-transfer', href })
+    tiles.push({ title: 'Kıymet transferleri', value: String(count), icon: 'ti ti-arrows-exchange', href })
     links.push({ label: 'Kıymet transferleri', href })
   }
   if (await ctx.can('assets.count.read')) {

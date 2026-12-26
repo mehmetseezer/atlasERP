@@ -1,4 +1,4 @@
-/** Fark bordrosu ve kıdem karşılığı hesabı (ADR-0043) */
+/** Fark bordrosu ve kıdem karşılığı hesabı (ADR-0052) */
 import { describe, expect, it } from 'vitest'
 import { Legal, tl, ZERO } from '../../domain/legal.ts'
 import { retroMonth } from '../../domain/retro-pay.ts'

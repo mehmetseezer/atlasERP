@@ -1,5 +1,5 @@
 /**
- * Fark bordrosu (ADR-0043): geriye dönük artışın bir aya düşen farkı ve primi. Prim, farkın ait olduğu ayın oranı ve
+ * Fark bordrosu (ADR-0052): geriye dönük artışın bir aya düşen farkı ve primi. Prim, farkın ait olduğu ayın oranı ve
  * tavanıyla bulunur (5510 md. 80 ve 82); gelir ve damga vergisi ödendiği ayda kesilir. Saf TypeScript: I/O yok.
  */
 import { ratio, type Money } from '@atlas/kernel'

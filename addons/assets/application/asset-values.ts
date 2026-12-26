@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetAssetValues, GetRevaluationLines, type AssetEventType, type AssetValuesDto, type RevaluationLineDto } from '../contracts/index.ts'
-import type { RevaluationRow } from './revaluation.ts'
+import type { RevaluationRow } from './value-rows.ts'
 import { revaluationLines } from './revaluation-lines.ts'
 import type { ScheduleTables } from './rows.ts'
 import { accumulatedOf, costOf, postedLines } from './schedule.ts'

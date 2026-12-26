@@ -49,7 +49,7 @@ sabit kıymet faturasıyla nasıl birleşeceğini ve maliyet düzeltmesinin yeri
 - Mamul, işçilik ve genel üretim payı dahil maliyetle girer; 151'e yalnızca malzeme aktarılır. 720 ve 730'un 151'e yansıtılması dağıtım
   şablonları gelene kadar elle fiştir. Ay sonunda 710/711 kapanışı da elledir.
 - Sabit kıymet alışının hesabını şirket tanımlar; fatura satırı sınıfı bilmez.
-- Kıdem karşılığı (372/472) ayıran şirket, karşılıktan gidere aktarımı elle yapar.
+- Kıdem karşılığı (472) ve ayrılan personelin karşılığının gidere aktarımı ADR-0052'dedir.
 
 ## Değerlendirilen alternatifler
 

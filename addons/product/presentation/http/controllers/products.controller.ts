@@ -318,7 +318,7 @@ async function productForm(
       categoryOptions: categories.map((c) => ({ value: c.id, label: c.path, sublabel: c.code })),
       // Pasif marka yalnızca ürünün kendi markasıysa listede kalır.
       brandOptions: brands.filter((b) => b.isActive || b.id === product?.brandId).map((b) => ({ value: b.id, label: b.name })),
-      images: images.map((i) => ({ ...i, url: ctx.url('images.show', { id: i.id }) })),
+      images: images.map((i) => ({ ...i, url: ctx.url('images.file', { id: i.id }) })),
       taxGroupOptions: taxGroups.map((g) => ({ value: g.id, label: g.name, sublabel: g.code })),
       canCost,
       canDelete,

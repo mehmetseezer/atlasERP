@@ -12,8 +12,8 @@ import type { AdvanceRow } from './advance.ts'
 import type { GarnishmentRow } from './garnishment.ts'
 import type { TerminationRow } from './termination.ts'
 import type { SlipLineRow, SlipRow } from './slip.ts'
-import type { RetroLineRow, RetroPersonRow, RetroRunRow } from './retro-run.ts'
-import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from './severance-provision.ts'
+import type { RetroLineRow, RetroPersonRow, RetroRunRow } from './retro-rows.ts'
+import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from './severance-provision-rows.ts'
 // atlas:row-imports
 
 export interface PayrollTables {

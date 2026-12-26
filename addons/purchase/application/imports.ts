@@ -1,5 +1,5 @@
 /**
- * İthalat dosyası (ADR-0042, D365 "Landed cost"): stoka kabul edilmiş mala navlun, gümrük ve sigorta gibi masraflar
+ * İthalat dosyası (ADR-0051, D365 "Landed cost"): stoka kabul edilmiş mala navlun, gümrük ve sigorta gibi masraflar
  * bedele, miktara ya da ağırlığa göre dağıtılır ve stok maliyetine eklenir. Açık → dağıtıldı; dağıtım geri alınabilir.
  */
 import { DomainError, Money, NotFoundError, ValidationError, convertMoney } from '@atlas/kernel'

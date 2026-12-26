@@ -5,7 +5,7 @@
 import { Money } from '@atlas/kernel'
 import { CURRENCY, percentOf, periodEnd } from '../domain/depreciation.ts'
 import { groupOf } from './asset-class.ts'
-import type { RevaluationRow } from './revaluation.ts'
+import type { RevaluationRow } from './value-rows.ts'
 import type { AssetRow, ScheduleTables } from './rows.ts'
 import { accumulatedOf, costOf, postedLines } from './schedule.ts'
 

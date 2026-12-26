@@ -1,4 +1,4 @@
--- payroll · Fark bordrosu (ADR-0043): geriye dönük ücret artışının geçmiş aylara düşen farkı. Tutarlar TL, ölçek 2.
+-- payroll · Fark bordrosu (ADR-0052): geriye dönük ücret artışının geçmiş aylara düşen farkı. Tutarlar TL, ölçek 2.
 CREATE TABLE payroll_retro_runs (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

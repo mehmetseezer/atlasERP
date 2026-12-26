@@ -1,4 +1,4 @@
--- purchase modülü: ithalat dosyası (ADR-0042). Navlun, gümrük ve sigorta gibi masraflar dosyadaki kabul edilmiş
+-- purchase modülü: ithalat dosyası (ADR-0051). Navlun, gümrük ve sigorta gibi masraflar dosyadaki kabul edilmiş
 -- mala dağıtılır. Tutarlar yerel para ölçek 2, miktar ve ağırlık ölçek 3.
 CREATE TABLE purchase_import_files (
   id TEXT PRIMARY KEY,

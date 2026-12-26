@@ -1,5 +1,5 @@
 /**
- * Kıdem tazminatı karşılığı (ADR-0043): ay sonunda herkes ayrılsa ödenecek kıdem hesaplanır, önceki karşılığa göre
+ * Kıdem tazminatı karşılığı (ADR-0052): ay sonunda herkes ayrılsa ödenecek kıdem hesaplanır, önceki karşılığa göre
  * farkı muhasebeye gider. Taslak → kesinleşti; yalnızca son kesinleşen geri alınır.
  */
 import { ConflictError, NotFoundError, ValidationError, type Money } from '@atlas/kernel'
@@ -25,41 +25,10 @@ import { centerChanges, provisionOf } from '../domain/severance-provision.ts'
 import { seniority, severancePay } from '../domain/termination.ts'
 import type { Ctx, PayrollDeps, Person } from './deps.ts'
 import { legalReader, missingText } from './legal-values.ts'
+import type { SeveranceProvisionLineRow, SeveranceProvisionRow } from './severance-provision-rows.ts'
 import { grossWage } from './termination-calc.ts'
 import { monthPeople, requireAllPeople } from './timesheet-fill.ts'
 import { contractAt } from './year-base.ts'
-
-export type SeveranceProvisionRow = {
-  id: string
-  company_id: string
-  number: string
-  month: string
-  leaver_rate: string
-  notes: string
-  status: 'draft' | 'posted'
-  previous_id: string | null
-  total: string
-  previous_total: string
-  reverse_reason: string
-  version: number
-  created_at: string
-  updated_at: string
-}
-export type SeveranceProvisionLineRow = {
-  id: string
-  company_id: string
-  provision_id: string
-  employee_id: string
-  employee_no: string
-  employee_name: string
-  cost_center: string
-  hired_on: string
-  years: number
-  days: number
-  wage: string
-  liability: string
-  provision: string
-}
 
 export const SEVERANCE_PROVISION = 'payroll.severance-provision'
 export const SeveranceProvisionSequence = { code: SEVERANCE_PROVISION, pattern: 'KK-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Kıdem karşılığı' } as const

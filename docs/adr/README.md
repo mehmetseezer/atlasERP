@@ -44,5 +44,10 @@ bu klasöre yazılır; yeni ADR için `template.md` kopyalanır.
 | [0038](0038-mali-tablolar-ve-yil-sonu-kapanisi.md) | Bilanço, gelir tablosu ve yıl sonu kapanışı | Öneri |
 | [0039](0039-moduller-arasi-iade-odeme-ve-gider-baglari.md) | Modüller arası iade, ödeme ve gider bağları | Öneri |
 | [0040](0040-grafik-motoru.md) | Grafik motoru ve ortak grafik bileşeni | Öneri |
+| [0050](0050-oee-ve-surec-yeterliligi.md) | OEE ve süreç yeterliliği raporları | Öneri |
+| [0051](0051-ithalat-dosyasi-ve-masraf-dagitimi.md) | İthalat dosyası ve alış masrafının maliyete dağıtılması | Öneri |
+| [0052](0052-fark-bordrosu-ve-kidem-karsiligi.md) | Fark bordrosu ve kıdem tazminatı karşılığı | Öneri |
+| [0053](0053-sabit-kiymet-olaylari-ve-sayim.md) | Sabit kıymette değer artışı, yeniden değerleme, transfer ve sayım | Öneri |
+| [0054](0054-modul-dosyalari-ve-formullu-fiyat.md) | Modülün kendi dosyaları ve formüllü fiyat | Öneri |
 
 Durum değerleri: **Öneri** → **Kabul edildi** / **Reddedildi** → (gerekirse) **Yerine geçildi (ADR-XXXX)**.

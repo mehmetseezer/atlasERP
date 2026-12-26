@@ -1,5 +1,5 @@
 /**
- * İthalat dosyası (ADR-0042): navlun ve gümrüğün kabul edilmiş malın stok maliyetine dağıtılması, geri alınması,
+ * İthalat dosyası (ADR-0051): navlun ve gümrüğün kabul edilmiş malın stok maliyetine dağıtılması, geri alınması,
  * muhasebe fişi ve fiyat farkıyla birlikte çalışması; ekranlar.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

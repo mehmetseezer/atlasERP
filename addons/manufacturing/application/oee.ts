@@ -1,4 +1,4 @@
-/** Ekipman etkinliği (OEE): iş merkezinin takvimi ve duruşları ile dönemde biten operasyonlardan hesaplanır (ADR-0041). */
+/** Ekipman etkinliği (OEE): iş merkezinin takvimi ve duruşları ile dönemde biten operasyonlardan hesaplanır (ADR-0050). */
 import { ValidationError } from '@atlas/kernel'
 import { ID, InputReader, localDate, type HandlerContext, type QueryHandlerRegistration } from '@atlas/sdk'
 import { RunOee, type OeeInput, type OeeReport, type OeeRow, type WorkcenterStatus } from '../contracts/index.ts'

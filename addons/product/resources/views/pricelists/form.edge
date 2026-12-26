@@ -7,7 +7,7 @@
   @!component('ui::components/action_pane', {
     backUrl: links.index,
     tabs: [{ label: list ? 'Fiyat listesi' : 'Yeni fiyat listesi', active: true }],
-    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'pricelist-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }, ...(list ? [{ caption: 'Fiyatlar', items: [{ text: 'Toplu güncelle', icon: 'ti ti-percentage', href: links.priceUpdate }] }] : [])] : []
+    groups: canManage ? [{ caption: 'Kayıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'pricelist-form' }, { text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] }, ...(list ? [{ caption: 'Fiyatlar', items: [{ text: 'Toplu güncelle', icon: 'ti ti-chart-percent', href: links.priceUpdate }] }] : [])] : []
   })
   @!component('ui::components/page_header', { title: list ? list.name : 'Yeni fiyat listesi', breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: 'Fiyat listeleri', url: links.index }, { label: list ? list.code : 'Yeni' }], meta: list ? [{ text: list.currencyCode }, { text: list.includesTax ? 'KDV dahil' : 'KDV hariç' }, { text: list.itemCount + ' satır' }] : [] })
   @include('product::partials/_messages')

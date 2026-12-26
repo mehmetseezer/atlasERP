@@ -1,5 +1,5 @@
 /**
- * Alış masrafının (navlun, gümrük, sigorta) mal kabulün maliyetine eklenmesi (ADR-0042). Tutar, payı alan kabul
+ * Alış masrafının (navlun, gümrük, sigorta) mal kabulün maliyetine eklenmesi (ADR-0051). Tutar, payı alan kabul
  * hareketlerine miktarla bölünür. Eldeki kısım stok değerini, tüketilmiş kısım maliyet farkını artırır.
  */
 import { ValidationError } from '@atlas/kernel'

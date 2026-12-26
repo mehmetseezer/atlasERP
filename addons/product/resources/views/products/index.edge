@@ -10,7 +10,7 @@
   @!component('ui::components/page_header', {
     title: title,
     breadcrumbs: [{ label: 'Ürün bilgileri' }, { label: title }],
-    meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : []), ...(brandName ? [{ icon: 'ti ti-badge-tm', text: brandName }] : [])]
+    meta: [{ text: grid.total + (title === 'Hizmetler' ? ' hizmet' : ' ürün') }, ...(categoryName ? [{ icon: 'ti ti-category', text: categoryName }] : []), ...(brandName ? [{ icon: 'ti ti-rosette-discount-check', text: brandName }] : [])]
   })
   @include('product::partials/_messages')
   @if(grid.shown)

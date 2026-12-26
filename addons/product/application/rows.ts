@@ -1,7 +1,17 @@
 import type { ScopedTable } from '@atlas/sdk'
 import type { AttributeDisplay, BarcodeType, Lifecycle, ProductType, TrackingType } from '../domain/product.ts'
 import type { PriceBasis } from '../domain/price-formula.ts'
-import type { BrandRow } from './brand.ts'
+
+export type BrandRow = {
+  id: string
+  company_id: string
+  name: string
+  website: string
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
 
 export type CategoryRow = {
   id: string

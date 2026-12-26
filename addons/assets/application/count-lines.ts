@@ -5,7 +5,7 @@
 import { NotFoundError, ValidationError } from '@atlas/kernel'
 import { ID, InputReader, type CommandHandlerRegistration, type HandlerContext, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetCountLines, OpenCountTransfer, SaveCountLines, ScanCountAsset, type CountLineDto, type CountResult, type TransferDocumentInput } from '../contracts/index.ts'
-import type { CountRow } from './count.ts'
+import type { CountRow } from './value-rows.ts'
 import type { AssetRow, ScheduleTables } from './rows.ts'
 import { invalid } from './value-change.ts'
 

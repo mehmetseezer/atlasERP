@@ -1,4 +1,4 @@
-/** Süreç yeterliliği: dönemde karara bağlanan muayenelerin sayısal ölçümlerinden hesaplanır (ADR-0041). */
+/** Süreç yeterliliği: dönemde karara bağlanan muayenelerin sayısal ölçümlerinden hesaplanır (ADR-0050). */
 import { ID, InputReader, type QueryHandlerRegistration } from '@atlas/sdk'
 import { RunCapability, type CapabilityInput, type CapabilityRow } from '../contracts/index.ts'
 import { capability } from '../domain/capability.ts'

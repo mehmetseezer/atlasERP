@@ -4,7 +4,7 @@
   "plural": "transfers",
   "label": "Kıymet transferi",
   "pluralLabel": "Kıymet transferleri",
-  "icon": "ti ti-transfer",
+  "icon": "ti ti-arrows-exchange",
   "menu": "İşlemler",
   "fields": [
     {

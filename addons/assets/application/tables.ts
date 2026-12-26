@@ -10,10 +10,10 @@ import type { SettingsRow } from './settings.ts'
 import type { AssetEventRow, DepreciationLineRow } from './rows.ts'
 import type { CountLineRow } from './count-lines.ts'
 import type { ImprovementRow } from './improvement.ts'
-import type { RevaluationRow } from './revaluation.ts'
+import type { RevaluationRow } from './value-rows.ts'
 import type { TransferRow } from './transfer.ts'
 import type { TransferLineRow } from './transfer-line.ts'
-import type { CountRow } from './count.ts'
+import type { CountRow } from './value-rows.ts'
 // atlas:row-imports
 
 export interface AssetsTables {

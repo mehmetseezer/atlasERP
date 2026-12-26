@@ -1,7 +1,7 @@
 /** Sabit kıymetler · Kıymet etiketleri: tek kart, sınıf ya da yer için yazdırılabilir çizgi kodlu etiketler. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import { ListAssets, ListClasses, ListLocations } from '../../../contracts/index.ts'
-import { code128 } from '../../../domain/code128.ts'
+import { code128 } from '../code128.ts'
 import { str } from '../form-errors.ts'
 
 const MAX = 500

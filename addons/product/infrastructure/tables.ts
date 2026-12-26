@@ -15,7 +15,7 @@ import type {
   TemplateRow,
   VariantRow,
 } from '../application/rows.ts'
-import type { BrandRow } from '../application/brand.ts'
+import type { BrandRow } from '../application/rows.ts'
 // atlas:row-imports
 
 export function productTables(data: RegisterContext['data']): ProductTables {

@@ -1,4 +1,4 @@
--- manufacturing · İş merkezinin arıza ve bakım duruşları (elle yazıldı, ADR-0041). OEE raporu bunlardan hesaplanır.
+-- manufacturing · İş merkezinin arıza ve bakım duruşları (elle yazıldı, ADR-0050). OEE raporu bunlardan hesaplanır.
 CREATE TABLE manufacturing_workcenter_downtimes (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL,

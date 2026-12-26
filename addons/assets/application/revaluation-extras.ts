@@ -2,7 +2,7 @@
 import { NotFoundError } from '@atlas/kernel'
 import { ID, InputReader, type QueryHandlerRegistration, type ScopedTable } from '@atlas/sdk'
 import { GetRevaluationTimeline, type RevaluationTimelineItem } from '../contracts/index.ts'
-import { type RevaluationRow } from './revaluation.ts'
+import { type RevaluationRow } from './value-rows.ts'
 
 const READ = { permission: 'assets.revaluation.read' } as const
 const RESOURCE = 'assets.revaluation'

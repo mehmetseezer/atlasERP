@@ -4,7 +4,7 @@
   "plural": "brands",
   "label": "Marka",
   "pluralLabel": "Markalar",
-  "icon": "ti ti-badge-tm",
+  "icon": "ti ti-rosette-discount-check",
   "fields": [
     {
       "name": "name",

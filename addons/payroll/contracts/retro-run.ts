@@ -1,4 +1,4 @@
-/** Fark bordrosu sözleşmeleri (ADR-0043). */
+/** Fark bordrosu sözleşmeleri (ADR-0052). */
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 
 export interface RetroRunDto {

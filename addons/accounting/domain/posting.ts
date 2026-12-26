@@ -356,7 +356,7 @@ export interface SeveranceProvisionSource {
   readonly costCenters: ReadonlyArray<{ readonly costCenter: string; readonly change: string }>
 }
 
-/** Kıdem karşılığı: artış gidere borç, karşılığa alacak; azalış aynı hesapların tersine yazılır (ADR-0043). */
+/** Kıdem karşılığı: artış gidere borç, karşılığa alacak; azalış aynı hesapların tersine yazılır (ADR-0052). */
 export function severanceProvisionLines(doc: SeveranceProvisionSource, centerOf: CenterOf): DraftLine[] {
   return filled(
     doc.costCenters.flatMap((c): DraftLine[] => {

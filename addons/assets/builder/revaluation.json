@@ -4,7 +4,7 @@
   "plural": "revaluations",
   "label": "Yeniden değerleme",
   "pluralLabel": "Yeniden değerlemeler",
-  "icon": "ti ti-chart-arrows-vertical",
+  "icon": "ti ti-trending-up",
   "menu": "İşlemler",
   "fields": [
     {

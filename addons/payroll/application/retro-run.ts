@@ -1,5 +1,5 @@
 /**
- * Fark bordrosu (ADR-0043): geriye dönük ücret artışının kesinleşmiş aylara düşen farkı. Onaylanan fark, açık dönemin
+ * Fark bordrosu (ADR-0052): geriye dönük ücret artışının kesinleşmiş aylara düşen farkı. Onaylanan fark, açık dönemin
  * bordrosunda ayrı kazanç satırı olur; primi ait olduğu aylara, vergisi ödendiği aya yazılır.
  */
 import { ConflictError, NotFoundError, ratio, ValidationError, type Money } from '@atlas/kernel'
@@ -25,42 +25,11 @@ import type { PayrollDeps } from './deps.ts'
 import { legalReader } from './legal-values.ts'
 import { monthlyWage } from './monthly-wage.ts'
 import type { PeriodRow } from './period.ts'
+import type { RetroRunRow } from './retro-rows.ts'
 import { loadSettings } from './settings.ts'
 import type { SlipRow } from './slip.ts'
 import type { PayrollTables } from './tables.ts'
 import { monthPeople, requireAllPeople } from './timesheet-fill.ts'
-
-export type RetroRunRow = {
-  id: string
-  company_id: string
-  number: string
-  from_month: string
-  to_month: string
-  reason: string
-  status: 'draft' | 'approved'
-  period_id: string | null
-  skipped: string
-  gross_total: string
-  version: number
-  created_at: string
-  updated_at: string
-}
-export type RetroPersonRow = { id: string; company_id: string; run_id: string; employee_id: string; employee_no: string; employee_name: string; old_wage: string; new_wage: string }
-export type RetroLineRow = {
-  id: string
-  company_id: string
-  run_id: string
-  employee_id: string
-  month: string
-  paid: string
-  settled: string
-  gross: string
-  sgk_base: string
-  sgk_employee: string
-  unemployment_employee: string
-  sgk_employer: string
-  unemployment_employer: string
-}
 
 export const RETRO_RUN = 'payroll.retro-run'
 export const RetroRunSequence = { code: RETRO_RUN, pattern: 'FB-{YYYY}-{SEQ:5}', reset: 'yearly', label: 'Fark bordrosu' } as const

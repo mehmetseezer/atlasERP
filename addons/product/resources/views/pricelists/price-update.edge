@@ -7,7 +7,7 @@
     tabs: [{ label: 'Toplu fiyat güncelleme', active: true }],
     groups: [
       { caption: 'Güncelleme', items: [
-        { text: 'Önizle', icon: 'ti ti-eye', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'preview-form' },
+        { text: 'Önizle', icon: 'ti ti-zoom-check', variant: ready ? 'secondary' : 'primary', type: 'submit', form: 'preview-form' },
         ...(ready ? [{ text: preview.rows.length + ' fiyatı güncelle', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'apply-form' }] : [])
       ] },
       ...(links.list ? [{ caption: 'Liste', items: [{ text: 'Fiyat listesini aç', icon: 'ti ti-tag', href: links.list }] }] : [])
