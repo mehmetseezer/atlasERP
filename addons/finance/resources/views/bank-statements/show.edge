@@ -1,0 +1,85 @@
+{{-- Finans · Banka ekstresi: satırlar, öneriler ve onay --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Ekstre', active: true }],
+    groups: [
+      ...(statement.openCount ? [{ caption: 'Eşleştirme', items: [...(pickable ? [{ text: 'Seçilenleri onayla', icon: 'ti ti-check', variant: 'primary', type: 'submit', form: 'confirm-form' }] : []), { text: 'Önerileri yenile', icon: 'ti ti-refresh', type: 'submit', form: 'refresh-form' }] }] : []),
+      { caption: 'Kayıt', items: [{ text: 'Ekstreyi sil', icon: 'ti ti-trash', variant: 'danger', type: 'submit', form: 'delete-form' }] }
+    ]
+  })
+  <form id="refresh-form" method="POST" action="{{ links.refresh }}" data-turbo="false" hidden>{{ csrfField() }}</form>
+  <form id="delete-form" method="POST" action="{{ links.remove }}" data-turbo="false" data-confirm="Ekstre ve satırları silinir. Açılmış tahsilat, ödeme ve fişler etkilenmez." data-confirm-title="Ekstreyi sil" hidden>
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ statement.version }}" />
+  </form>
+  <div style="height: 14px"></div>
+  @!component('ui::components/record_header', { number: statement.format, title: statement.accountName, variant: statement.status === 'done' ? 'primary' : 'neutral', badge: statement.badge, meta: [{ icon: 'ti ti-calendar', text: statement.period }, { icon: 'ti ti-file', text: statement.fileName }, { icon: 'ti ti-list', text: statement.lineCount + ' hareket' }], figs: figures })
+  @include('finance::partials/_messages')
+  @if(warning)
+    @!component('ui::components/alert', { variant: 'warning', message: warning, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @!component('ui::components/page_header', { title: 'Hareketler', view: { label: active, items: views } })
+  @if(rows.length)
+    <form id="confirm-form" method="POST" action="{{ links.confirm }}" data-turbo="false">{{ csrfField() }}</form>
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        @if(pickable)
+          <th scope="col">Seç</th>
+        @end
+        <th scope="col">Tarih</th>
+        <th scope="col">Açıklama</th>
+        <th scope="col" class="ax-num">Tutar ({{ statement.currencyCode }})</th>
+        <th scope="col">Karşılık</th>
+        <th scope="col">Durum</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          @if(pickable)
+            <td>
+              @if(r.proposal)
+                <input type="checkbox" form="confirm-form" name="pick_{{ r.id }}" value="{{ r.version }}" aria-label="{{ r.date }} {{ r.amount }} önerisini seç" />
+              @end
+            </td>
+          @end
+          <td style="white-space: nowrap">{{ r.date }}</td>
+          <td>
+            {{ r.text || r.reference }}
+            @if(r.party)
+              <div class="ax-muted">{{ r.party }}</div>
+            @end
+          </td>
+          <td class="ax-num" style="white-space: nowrap">{{ r.amount }}</td>
+          <td>
+            @if(r.document)
+              <a class="ax-mono" href="{{ r.document.href }}">{{ r.document.no }}</a>
+            @else
+              {{ r.proposal }}
+            @end
+          </td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td style="text-align: right; white-space: nowrap">
+            @if(r.open)
+              @!component('ui::components/button', { text: 'Eşleştir', icon: 'ti ti-link', variant: 'subtle', size: 'sm', href: r.href })
+            @else
+              <form method="POST" action="{{ r.undo }}" data-turbo="false" style="display: inline">
+                {{ csrfField() }}
+                <input type="hidden" name="version" value="{{ r.version }}" />
+                @!component('ui::components/button', { text: 'Geri al', icon: 'ti ti-arrow-back-up', variant: 'subtle', size: 'sm', type: 'submit' })
+              </form>
+            @end
+          </td>
+        </tr>
+      @end
+    @end
+    @if(hidden)
+      <p class="ax-muted">{{ hidden }} hareket daha var; öndekiler sonuçlandıkça listeye gelir.</p>
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-check', title: 'Bu görünümde hareket yok', description: 'Başka bir görünüm seçin.' })
+  @end
+@end

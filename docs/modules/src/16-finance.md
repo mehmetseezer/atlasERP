@@ -50,8 +50,10 @@ Zorunlu: `base`, `contacts`. Opsiyonel: `product` (fatura satırında ürün se�
 | `finance_instrument_moves` | Çek/senet hareketi | `instrument_id`, `date`, `from_state`, `to_state`, `slip_id`, `partner_id`, `bank_account_id`, `note`, `cancelled_at` |
 | `finance_instrument_slips` | Bordro | `number`, `direction`, `kind`, `type` (`receive`, `issue`, `endorse`, `to_collection`, `to_guarantee`, `collected`, `bounced`, `return`, `to_portfolio`), `date`, `partner_id`, `cashbox_id`, `bank_account_id`, `currency_code`, `status` |
 | `finance_instrument_slip_lines` | Bordro satırı | `slip_id`, `instrument_id` |
-| `finance_fx_revaluations` | Kur değerlemesi | `date`, `currency_code`, `rate`, `status`, `lines` |
-| `finance_payment_runs` | Ödeme önerisi | `date`, `bank_account_id`, `due_until`, `status`, `file_id` |
+| `finance_fx_differences` | Kur farkı | `number`, `date`, `partner_id`, `partner_role`, `currency_code`, `amount` (TL, kâr artı), `invoice_id` (kur farkı faturası), `status` |
+| `finance_fx_revaluations`, `finance_fx_revaluation_lines` | Kur değerlemesi | `number`, `date`, `currency_code`, `rate`, `status`; satırda cari, kasa ya da banka, döviz bakiyesi, defter değeri, fark |
+| `finance_payment_runs`, `finance_payment_run_lines` | Ödeme önerisi | `number`, `date`, `bank_account_id`, `due_until`, `status`; satırda belge, taksit, tutar, seçili mi, ödeme |
+| `finance_balance_letters` | Mutabakat mektubu | `number`, `partner_id`, `date`, bakiye, yanıt durumu ve notu |
 
 Para alanları Money (INTEGER küçük birim) olarak tutulur. Dövizli kayıtta hem işlem para birimi tutarı hem yerel tutar saklanır; kur belge tarihinde sabitlenir.
 
@@ -79,14 +81,18 @@ Tahsilat/ödeme: `draft` → `posted` → (`cancelled`, ters kayıt). Kasa fişi
 5. Kesinleşmiş fatura değiştirilemez. Düzeltme iade faturası veya iptal ile yapılır. e-Belge gönderilmiş faturanın iptali `edocument`'in onayına bağlıdır (genişleme noktası `finance.can-cancel-invoice` bir "hayır" ve gerekçe dönebilir).
 6. `CancelInvoice` yalnızca kapatılmamış (`residual = total`) faturada yapılabilir; önce kapatmalar geri alınır.
 7. Cari hareket defteri yalnızca ekleme ile değişir; silme yoktur. İptal ters kayıt olarak yazılır.
-8. Kapatma: tahsilat bir veya birden fazla faturaya dağıtılır; dağıtılmayan kısım avans olarak kalır. Otomatik kapatma vadesi en eski açık kalemden başlar (FIFO); ancak fatura kesinleşmeden önce aynı kaynak belgeye (ör. kasa vardiyası) ödeme alınmışsa önce o ödeme kapatılır. Döviz kapatmada kapatma kuruyla belge kuru arasındaki fark `fx_diff` olarak yazılır ve kur farkı faturası önerisi oluşturulur (ayar: otomatik taslak / yalnızca rapor).
-9. Dönem sonu kur değerlemesi açık dövizli cari, banka ve kasa bakiyelerini değerleme kuruyla yerel paraya çevirir; fark `finance.fx-revaluation-posted.v1` olarak yayımlanır ve bir sonraki gün ters çevrilir (ayar).
+8. Kapatma: tahsilat bir veya birden fazla faturaya dağıtılır; dağıtılmayan kısım avans olarak kalır. Otomatik kapatma vadesi en eski açık kalemden başlar (FIFO); ancak fatura kesinleşmeden önce aynı kaynak belgeye (ör. kasa vardiyası) ödeme alınmışsa önce o ödeme kapatılır. Döviz kapatmada kapatma kuruyla belge kuru arasındaki fark `fx_diff` olarak yazılır ve kur farkı raporundan tek tıkla kur farkı faturası taslağı açılır (ADR-0045).
+9. Dönem sonu kur değerlemesi açık dövizli cari, banka ve kasa bakiyelerini değerleme kuruyla yerel paraya çevirir; fark `finance.fx-revaluation-posted.v1` olarak yayımlanır. Cari farkı bir sonraki gün ters çevrilir; kasa ve banka farkı kalıcıdır (ADR-0045).
 10. Çek/senet: aynı seri numarası ve banka için mükerrer kayıt engellenir. Vadesi geçmiş ve portföyde duran çekler çalışma alanında çıkar. Karşılıksız çek müşterinin cari hesabına geri borç kaydı yazar ve risk kuralını tetikler.
 11. Risk kullanımı = cari açık bakiye + (ayar açıksa) portföydeki ve ciro edilmiş, vadesi gelmemiş müşteri çekleri. Sales açık siparişleri bu tutara kendi tarafında ekler. Risk kuralı "uyar" veya "engelle" olabilir; "engelle" seçiliyse kullanılan tutar limiti aştığında `contacts.SetPartnerRiskStatus(blocked)` çağrılabilir (ayar).
 12. Banka ekstresi eşleştirmesi sırası: referansla birebir (ödeme no, fatura no), tutar + karşı IBAN, kural tablosu, tutar + tarih yakınlığı. Önerilen eşleşme kullanıcı onayı olmadan kesinleşmez.
 13. Kasa bakiyesi eksiye düşemez (ayar ile kapatılabilir). Gün sonu raporu kasa sorumlusuna aittir: sayılan tutar kasa bakiyesiyle karşılaştırılır, fark varsa açıklama zorunludur. Sayım kasayı kilitlemez ve farkı kendiliğinden kaydetmez; sonradan güne hareket eklenirse sayım "değişti" olarak işaretlenir ve gün yeniden sayılabilir.
 14. Kapalı muhasebe dönemine tarihli fatura, tahsilat veya ödeme kesinleştirilemez: `accounting` kuruluysa genişleme noktası `finance.can-post-on-date` dönem kontrolünü yapar. İptalde hem belgenin tarihi hem ters kaydın yazılacağı tarih denetlenir. Finance bu kuralı muhasebeyi bilmeden uygular.
 15. Fatura oluşturma komutları (`CreateInvoiceDraft`, `CreateVendorBillDraft`) her zaman taslak üretir; kesinleştirme kullanıcı işlemidir. Aynı kaynak satır için faturalanabilir miktarın aşılmasını kaynak modül denetler; finance gelen komutun `idempotency_key` değerini kontrol ederek çift taslağı engeller.
+
+16. Serbest meslek makbuzu ve gider pusulası alış tarafının belgeleridir; alış izinlerini kullanır, ödeme önerisine ve KDV indirimine girer. Stopaj satırda ayrı seçilir, ödenecek tutardan düşer ve 360'a yazılır. Makbuzda karşı tarafın makbuz numarası zorunludur; gider pusulasında numara aranmaz ve KDV hesaplanmaz. İkisinden de iade faturası açılmaz, belge iptal edilir.
+17. Ödeme önerisi vadesi gelen alış belgelerini cari bazında toplar, seçilenleri cari başına tek ödemeyle yazar ve talimat dosyasını (pain.001 ya da CSV) verir. Dosya bankaya kendiliğinden gönderilmez.
+18. Nakit akış açık belgeleri, çek ve senetleri vade haftasına ya da ayına dağıtır; kasa ve banka bakiyesinden başlar. Dağıtılmamış avans ve teminattaki evrak dahil değildir.
 
 ## Ekranlar ve menü
 
@@ -115,6 +121,8 @@ Modül seçicide **Finans** adıyla görünür.
 | Sorgu | `GetPartnerExposure(partnerId)` | açık bakiye + risk sayılan çekler; sales risk kontrolü |
 | Sorgu | `GetInvoice(id)`, `ListInvoicesBySource(source)` | kaynak belgenin fatura durumunu görmek için |
 | Sorgu | `GetOpenItems(partnerId)` | portal ve mutabakat |
+| Komut | `ImportBankStatement`, `MatchBankLine`… | Banka ekstresi (`contracts/bank.ts`) |
+| Komut, sorgu | Kur farkı, değerleme, ödeme önerisi, mutabakat mektubu | `contracts/fx.ts`, `contracts/payment-runs.ts`, `contracts/balance-letters.ts` |
 | Sorgu | `GetVatReport(from?, to?)`, `GetPartnerTurnover(side, from?, to?, threshold?)`, `GetCashReport(from?, to?, cashboxId?)`, `ListUninvoicedDispatches()` | raporlar |
 | Komut | `CloseCashDay(cashboxId, date, counted, note?)` | gün sonu sayımı |
 | Olay | `finance.invoice-posted.v1` | fatura, yön, tür, cari, satırlar (kaynak satır, miktar, tutar, vergi), vergi dökümü, toplamlar, kur |
@@ -132,7 +140,7 @@ Olay adlarının tamamı `*-posted` / `*-cancelled` kalıbına uyar; `accounting
 
 ## İzinler
 
-`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.fx.manage`, `finance.report.read`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
+`finance.invoice.read|create|update|delete|post|cancel|export`, `finance.vendor-bill.read|create|post|cancel`, `finance.payment.read|create|post|cancel`, `finance.cash.read|manage`, `finance.bank.read|manage|reconcile`, `finance.instrument.read|manage`, `finance.ledger.read`, `finance.fx.manage`, `finance.balance-letter.manage`, `finance.report.read`, `finance.settings.manage`. Kayıt kuralları: kasa bazında ("yalnızca sorumlu olduğu kasa"), banka hesabı bazında, satış temsilcisinin kendi carileri (contacts kuralını kullanır).
 
 ## Ayarlar
 
@@ -153,7 +161,7 @@ Fatura onaya düştü → onaylayıcı; vadesi geçen alacak (günlük özet) �
 - KDV oranları %1, %10, %20 (8 ve 18 geçmiş tarihli belgeler için tanımlı kalır); oranlar `base` vergi tanımında, tarih aralığıyla.
 - Tevkifat kodları ve oranları (GİB listesi: yapım işleri, etüt-proje, temizlik, yemek, işgücü, güvenlik, taşımacılık vb.), tam tevkifat ve belirlenmiş alıcılar.
 - İstisna kodları (ör. 301 ihracat, 351 istisna olmayan diğer) e-Fatura vergi muafiyet kodu olarak satırda tutulur.
-- Serbest meslek makbuzu (stopaj, KDV tevkifatı) ve gider pusulası (stopaj) türleri.
+- Serbest meslek makbuzu (stopaj, KDV tevkifatı) ve gider pusulası (stopaj) türleri. Hazır stopaj oranları: serbest meslek %20, telif %17; esnafa ödemede hurda ve imalat %2, diğer mal %5, hizmet %10 (2009/14592 sayılı karar). Oranlar `base` vergi tanımıdır, değiştirilebilir.
 - Fatura düzenleme süresi (7 gün), fatura üzerinde irsaliye bilgisi, VKN/TCKN zorunluluğu (e-Arşiv'de nihai tüketici için TCKN veya 11111111111).
 - Çek Kanunu'na uygun çek bilgileri (keşide yeri, seri no, karekod alanı isteğe bağlı) ve senet (bono) takibi.
 - Ba/Bs bildirim yükümlülüğü Eylül 2024 döneminden itibaren kaldırıldı (VUK Genel Tebliği 565); liste cari mutabakatı içindir: belge sayısı ve KDV hariç tutar.

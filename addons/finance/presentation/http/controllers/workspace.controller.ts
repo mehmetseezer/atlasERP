@@ -1,6 +1,7 @@
 /** Finans · Çalışma alanı: onay bekleyen ve taslak faturalar, vadesi geçen alacak ve borçlar. */
 import { respond, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
+  CountOpenBankLines,
   GetInstrumentMaturity,
   ListInvoices,
   ListPartnerBalances,
@@ -57,7 +58,7 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
     links.push({ label: 'Satış faturaları', href: ctx.url('invoices.index') })
   }
   if (canBills) {
-    const docs = await ctx.queries.ask(ListVendorBills, { type: 'purchase' })
+    const docs = await ctx.queries.ask(ListVendorBills, { excludeReturns: true })
     tiles.push({
       title: 'Taslak alış faturası',
       value: String(docs.filter((d) => d.status === 'draft').length),
@@ -137,6 +138,12 @@ export async function index(ctx: HttpRequestContext): Promise<HttpResponse> {
   }
   if (canCash) links.push({ label: 'Kasalar', href: ctx.url('cashboxes.index') })
   if (canBank) links.push({ label: 'Banka hesapları', href: ctx.url('bank-accounts.index') })
+  if (await ctx.can('finance.bank.reconcile')) {
+    const open = await ctx.queries.ask(CountOpenBankLines, {})
+    const href = ctx.url('bank-statements.index')
+    tiles.push({ title: 'Eşleşmeyen banka satırı', value: String(open), icon: 'ti ti-file-import', href })
+    links.push({ label: 'Banka ekstreleri', href })
+  }
   // atlas:tiles
   return respond.view('finance::workspace', {
     charts: [...(canLedger ? [{ title: 'Alacak yaşlandırma', type: 'treemap', table: { src: ctx.url('aging.index'), label: 'Cari' } }, { title: 'Borç yaşlandırma', type: 'treemap', table: { src: `${ctx.url('aging.index')}?side=payable`, label: 'Cari' } }] : []), ...(canCash ? [{ title: 'Kasa giriş ve çıkışı', type: 'column', table: { src: ctx.url('reports.cash'), label: 'Gün', values: ['Giriş', 'Çıkış'] } }] : []), ...(canInstruments ? [{ title: 'Çek ve senet vadeleri', type: 'column', table: { src: ctx.url('reports.instruments'), label: 'Vade', values: ['Tahsil edilecek', 'Ödenecek'] } }] : [])],

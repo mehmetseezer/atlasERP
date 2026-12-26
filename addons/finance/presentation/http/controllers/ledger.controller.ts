@@ -24,6 +24,8 @@ const DOC: Record<string, string> = {
   instrument_return: 'Çek / senet iadesi, karşılıksız',
   instrument_cancel: 'Çek / senet bordrosu iptali',
   opening: 'Açılış',
+  fx_difference: 'Kur farkı',
+  fx_difference_cancel: 'Kur farkı iptali',
 }
 const docText = (i: OpenItemDto) =>
   i.invoiceType === 'sale_return' || i.invoiceType === 'purchase_return'

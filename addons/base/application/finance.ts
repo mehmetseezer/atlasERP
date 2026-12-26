@@ -334,6 +334,14 @@ function readRate(r: InputReader): { numerator: number; denominator: number } {
 const VAT_HISTORY_START = '2008-01-01'
 // 2023/7346 sayılı Cumhurbaşkanı Kararı: %8 → %10, %18 → %20 (10.07.2023).
 const VAT_2023 = '2023-07-10'
+const STOPAJ_2009 = '2009-02-03'
+const STOPAJ_RATES: ReadonlyArray<readonly [string, number]> = [
+  ['Stopaj %20 (serbest meslek)', 20],
+  ['Stopaj %17 (telif)', 17],
+  ['Stopaj %2 (esnaf, hurda ve imalat)', 2],
+  ['Stopaj %5 (esnaf, diğer mal)', 5],
+  ['Stopaj %10 (esnaf, hizmet)', 10],
+]
 
 /**
  * Yeni şirkete varsayılan KDV oranlarını (geçmiş oranlar dahil) ve sık kullanılan ödeme
@@ -374,6 +382,9 @@ export async function seedFinanceDefaults(
     { ...tax('KDV %18', 18, VAT_HISTORY_START, addDays(VAT_2023, -1)), replaced_by_id: vat20.id },
     { ...tax('KDV %8', 8, VAT_HISTORY_START, addDays(VAT_2023, -1)), replaced_by_id: vat10.id },
   ]
+  // Gelir vergisi stopajı (2009/14592 sayılı karar): serbest meslek makbuzu ve gider pusulası.
+  const stopaj = (name: string, rate: number): TaxRow => ({ ...tax(name, rate, STOPAJ_2009), type: 'income_withholding', scope: 'purchase', gib_code: '0003' })
+  rows.push(...STOPAJ_RATES.map(([name, rate]) => stopaj(name, rate)))
   for (const row of rows) await deps.f.taxes.insert(row)
 
   const terms: Array<[string, Array<[number, number]>]> = [

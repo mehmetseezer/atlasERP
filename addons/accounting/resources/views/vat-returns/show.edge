@@ -1,0 +1,127 @@
+{{-- Genel muhasebe · Vergi · KDV hazırlık dönemi --}}
+@let(err = (key) => typeof failure !== 'undefined' && failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'KDV hazırlık', active: true }],
+    groups: [
+      ...(problem ? [] : [{ caption: 'İşlem', items: [final ? { text: 'Yeniden aç', icon: 'ti ti-lock-open', type: 'submit', form: 'state-form' } : { text: 'Kesinleştir', icon: 'ti ti-circle-check', variant: 'primary', type: 'submit', form: 'state-form' }] }]),
+      { caption: 'Veri', items: [{ text: 'Dışa aktar', icon: 'ti ti-download', href: links.export, attributes: { 'data-turbo': 'false', download: '' } }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: name + ' KDV hazırlığı', breadcrumbs: [{ label: 'Genel muhasebe' }, { label: 'KDV hazırlık', url: links.index }, { label: name }], meta: [{ text: badge.text }, { text: 'Tutarlar TRY' }] })
+  @include('accounting::partials/_messages')
+  <form id="state-form" method="POST" action="{{ final ? links.reopen : links.finalize }}" data-turbo="false" hidden>
+    {{ csrfField() }}
+    <input type="hidden" name="version" value="{{ version }}" />
+  </form>
+  @if(problem)
+    @!component('ui::components/alert', { variant: 'warning', message: problem, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @if(checks.some((c) => !c.ok))
+    @!component('ui::components/alert', { variant: 'warning', message: 'Belgeler ile defterdeki KDV tutmuyor. Elle girilen fişleri ve eşlenemeyen olayları kontrol edin; gerekiyorsa aşağıdan satır ekleyin.', layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  <div class="ax-tiles">
+    @each(t in tiles)
+      @!component('ui::components/stat_card', t)
+    @end
+  </div>
+  <div style="height: 12px"></div>
+  @if(sections.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Satır</th>
+        <th scope="col" class="ax-num">Belge</th>
+        <th scope="col" class="ax-num">Matrah</th>
+        <th scope="col" class="ax-num">KDV</th>
+        <th scope="col" class="ax-num">Tevkif edilen</th>
+        <th scope="col" class="ax-num">Beyan edilen</th>
+        <th scope="col"><span class="ax-sr-only">İşlem</span></th>
+      @end
+      @each(s in sections)
+        <tr><td colspan="7" style="font-weight: 600">{{ s.title }}</td></tr>
+        @each(r in s.rows)
+          <tr>
+            <td style="padding-left: 28px">{{ r.label }}</td>
+            <td class="ax-num">{{ r.count }}</td>
+            <td class="ax-num">{{ r.base }}</td>
+            <td class="ax-num">{{ r.vat }}</td>
+            <td class="ax-num">{{ r.withheld }}</td>
+            <td class="ax-num">{{ r.declared }}</td>
+            <td>
+              @if(r.remove)
+                <form method="POST" action="{{ r.remove }}" data-turbo="false">
+                  {{ csrfField() }}
+                  <input type="hidden" name="version" value="{{ version }}" />
+                  @!component('ui::components/button', { icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit', attributes: { 'aria-label': r.label + ' satırını sil' } })
+                </form>
+              @end
+            </td>
+          </tr>
+        @end
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-file-invoice', title: 'KDV’li belge yok', description: 'Bu dönemde kesinleşmiş fatura bulunmuyor.' })
+  @end
+  <div style="height: 12px"></div>
+  @component('ui::components/accordion', { title: 'Önceki dönemden devreden KDV: ' + carried.text, open: !!err('carriedIn') })
+    <p class="ax-muted" style="margin: 0 0 12px">{{ carried.source }}.</p>
+    @if(!final)
+      <form method="POST" action="{{ links.carried }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ version }}" />
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Devir' })
+            @!component('ui::components/input', { name: 'carriedIn', label: 'Devreden KDV', value: carried.value, error: err('carriedIn'), hint: 'Boş bırakılırsa kendiliğinden bulunur.', attributes: { inputmode: 'decimal' } })
+            <div>
+              @!component('ui::components/button', { text: 'Devri kaydet', icon: 'ti ti-device-floppy', variant: 'secondary', type: 'submit' })
+            </div>
+          @end
+        </div>
+      </form>
+    @end
+  @end
+  @if(!final)
+    @component('ui::components/accordion', { title: 'Elle satır ekle', open: !!(err('description') || err('vat') || err('base') || err('section')) })
+      <p class="ax-muted" style="margin: 0 0 12px">Faturadan gelmeyen işlemler içindir: zayi mal, kanunen kabul edilmeyen gider ya da elle girilmiş fiş KDV’si.</p>
+      <form method="POST" action="{{ links.adjust }}" data-turbo="false">
+        {{ csrfField() }}
+        <input type="hidden" name="version" value="{{ version }}" />
+        <div class="ax-form-grid">
+          @component('ui::components/field_group', { title: 'Satır' })
+            @!component('ui::components/select', { name: 'section', label: 'Bölüm', value: values.section || 'other', options: [{ value: 'other', label: 'Diğer işlemler (hesaplanan KDV)' }, { value: 'deduction', label: 'İndirimler' }], required: true, error: err('section') })
+            @!component('ui::components/input', { name: 'description', label: 'Açıklama', value: values.description, required: true, error: err('description') })
+          @end
+          @component('ui::components/field_group', { title: 'Tutar' })
+            @!component('ui::components/input', { name: 'base', label: 'Matrah', value: values.base, error: err('base'), attributes: { inputmode: 'decimal' } })
+            @!component('ui::components/input', { name: 'vat', label: 'KDV', value: values.vat, required: true, error: err('vat'), attributes: { inputmode: 'decimal' } })
+          @end
+        </div>
+        <div style="margin-top: 8px">
+          @!component('ui::components/button', { text: 'Satırı ekle', icon: 'ti ti-plus', variant: 'secondary', type: 'submit' })
+        </div>
+      </form>
+    @end
+  @end
+  @component('ui::components/accordion', { title: 'Defterle karşılaştırma', open: checks.some((c) => !c.ok) })
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col">Hesap</th>
+        <th scope="col" class="ax-num">Belgelere göre</th>
+        <th scope="col" class="ax-num">Defterde</th>
+        <th scope="col" class="ax-num">Fark</th>
+      @end
+      @each(c in checks)
+        <tr>
+          <td class="ax-mono">{{ c.account }}</td>
+          <td class="ax-num">{{ c.expected }}</td>
+          <td class="ax-num">{{ c.ledger }}</td>
+          <td class="ax-num">{{ c.difference }}</td>
+        </tr>
+      @end
+    @end
+  @end
+@end

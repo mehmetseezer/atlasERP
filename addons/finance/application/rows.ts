@@ -7,6 +7,7 @@ import type {
   PaymentMethod,
 } from '../domain/settlement.ts'
 import type { InstrumentDirection, InstrumentKind, InstrumentState, SlipType } from '../domain/instrument.ts'
+import type { RuleAction, RuleField, SuggestedBy, Suggestion } from '../domain/bank-match.ts'
 import type { Direction, InvoiceStatus, InvoiceType } from '../domain/invoice.ts'
 
 export type InvoiceRow = {
@@ -113,7 +114,7 @@ export type LedgerRow = {
   partner_id: string
   date: string
   due_date: string
-  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel'
+  doc_type: 'invoice' | 'invoice_cancel' | 'payment' | 'payment_cancel' | 'opening' | 'instrument' | 'instrument_return' | 'instrument_cancel' | 'fx_difference' | 'fx_difference_cancel'
   doc_id: string
   doc_no: string
   description: string
@@ -269,6 +270,7 @@ export type MoneyMoveRow = {
   currency_code: string
   amount_in: string
   amount_out: string
+  amount_local: string
   created_at: string
 }
 
@@ -282,6 +284,8 @@ export type SettingsRow = {
   block_on_bounce: number
   instrument_notice_days: number
   instrument_owner_user_id: string | null
+  bank_match_days: number
+  bank_match_tolerance: string
   version: number
   updated_at: string
 }
@@ -380,6 +384,159 @@ export type PaymentRequestRow = {
   description: string
   status: 'open' | 'paid' | 'cancelled'
   cash_entry_id: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type BankStatementRow = {
+  id: string
+  company_id: string
+  bank_account_id: string
+  format: 'csv' | 'mt940' | 'camt053'
+  file_name: string
+  period_from: string
+  period_to: string
+  opening_balance: string
+  closing_balance: string
+  status: 'imported' | 'reconciling' | 'done'
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type BankLineRow = {
+  id: string
+  company_id: string
+  statement_id: string
+  bank_account_id: string
+  sequence: number
+  date: string
+  value_date: string
+  amount: string
+  description: string
+  counterparty_iban: string
+  counterparty_name: string
+  reference: string
+  fingerprint: string
+  match_status: 'unmatched' | 'suggested' | 'matched' | 'ignored'
+  suggested_kind: Suggestion['kind'] | ''
+  suggested_by: SuggestedBy | ''
+  suggested_ref: string
+  suggested_partner_id: string
+  move_id: string | null
+  doc_type: 'payment' | 'entry' | 'instrument' | ''
+  doc_id: string
+  doc_no: string
+  version: number
+  updated_at: string
+}
+
+export type BankRuleRow = {
+  id: string
+  company_id: string
+  priority: number
+  field: RuleField
+  pattern: string
+  direction: 'any' | 'in' | 'out'
+  action: RuleAction
+  partner_id: string
+  is_active: number
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type FxDifferenceRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  partner_id: string
+  partner_role: 'customer' | 'supplier'
+  reconciliation_id: string
+  invoice_id: string | null
+  description: string
+  currency_code: string
+  amount_currency: string
+  amount: string
+  status: 'posted' | 'invoiced' | 'cancelled'
+  created_at: string
+  updated_at: string
+}
+
+export type FxRevaluationRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  currency_code: string
+  rate: string
+  gain: string
+  loss: string
+  status: 'posted' | 'cancelled'
+  cancel_reason: string
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type FxRevaluationLineRow = {
+  id: string
+  company_id: string
+  revaluation_id: string
+  kind: 'customer' | 'supplier' | 'cashbox' | 'bank'
+  ref_id: string
+  amount_currency: string
+  carrying: string
+  valued: string
+  difference: string
+}
+
+export type PaymentRunRow = {
+  id: string
+  company_id: string
+  number: string
+  date: string
+  bank_account_id: string
+  currency_code: string
+  due_until: string
+  status: 'draft' | 'posted'
+  created_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type PaymentRunLineRow = {
+  id: string
+  company_id: string
+  run_id: string
+  partner_id: string
+  invoice_id: string
+  installment_id: string | null
+  invoice_no: string
+  due_date: string
+  amount: string
+  selected: number
+  payment_id: string | null
+}
+
+export type BalanceLetterRow = {
+  id: string
+  company_id: string
+  number: string
+  partner_id: string
+  date: string
+  balance: string
+  currencies: string
+  status: 'open' | 'agreed' | 'disputed' | 'cancelled'
+  answer_date: string
+  answer_balance: string
+  answer_note: string
+  created_by: string | null
   version: number
   created_at: string
   updated_at: string

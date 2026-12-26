@@ -69,6 +69,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             route: 'aging.index',
             permission: 'finance.ledger.read',
           },
+          {
+            id: 'finance.balance-letters',
+            label: 'Mutabakat',
+            icon: 'ti ti-mail-check',
+            route: 'balance-letters.index',
+            permission: 'finance.ledger.read',
+          },
         ],
       },
       {
@@ -90,6 +97,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             label: 'Ödemeler',
             icon: 'ti ti-arrow-up',
             route: 'payments.index',
+            permission: 'finance.payment.read',
+          },
+          {
+            id: 'finance.payment-run-list',
+            label: 'Ödeme önerisi',
+            icon: 'ti ti-list-check',
+            route: 'payment-runs.index',
             permission: 'finance.payment.read',
           },
           {
@@ -157,6 +171,20 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-receipt',
             route: 'cash-entries.index',
           },
+          {
+            id: 'finance.bank-statements',
+            label: 'Banka ekstreleri',
+            icon: 'ti ti-file-import',
+            route: 'bank-statements.index',
+            permission: 'finance.bank.reconcile',
+          },
+          {
+            id: 'finance.fx-revaluations',
+            label: 'Kur değerlemesi',
+            icon: 'ti ti-calendar-dollar',
+            route: 'fx-revaluations.index',
+            permission: 'finance.fx.manage',
+          },
         ],
       },
       {
@@ -180,6 +208,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             permission: 'finance.report.read',
           },
           {
+            id: 'finance.cash-flow',
+            label: 'Nakit akış',
+            icon: 'ti ti-chart-line',
+            route: 'reports.cash-flow',
+            permission: 'finance.report.read',
+          },
+          {
             id: 'finance.cash-report',
             label: 'Kasa raporu ve gün sonu',
             icon: 'ti ti-wallet',
@@ -192,6 +227,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-calendar-due',
             route: 'reports.instruments',
             permission: 'finance.instrument.read',
+          },
+          {
+            id: 'finance.fx-report',
+            label: 'Kur farkları',
+            icon: 'ti ti-arrows-exchange',
+            route: 'reports.fx',
+            permission: 'finance.report.read',
           },
           {
             id: 'finance.dispatch-report',
@@ -215,6 +257,13 @@ export function registerNavigation(navigation: NavigationRegistry): void {
             icon: 'ti ti-adjustments',
             route: 'settings.show',
             permission: 'finance.settings.manage',
+          },
+          {
+            id: 'finance.bank-rules',
+            label: 'Eşleştirme kuralları',
+            icon: 'ti ti-filter-cog',
+            route: 'bank-rules.index',
+            permission: 'finance.bank.reconcile',
           },
         ],
       },

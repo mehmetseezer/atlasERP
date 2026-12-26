@@ -17,6 +17,7 @@ export interface PartnerRef {
   readonly isDesignatedBuyer: boolean
   readonly salesRepUserId: string | null
   readonly riskStatus: string
+  readonly email: string
   readonly taxProfile: Readonly<Record<string, unknown>>
   /** Kartta türü "fatura" olan adres var mı */
   readonly hasInvoiceAddress: boolean
@@ -35,6 +36,8 @@ export interface Partners {
   get(id: string): Promise<PartnerRef | undefined>
   list(role?: 'customer' | 'supplier'): Promise<Array<{ id: string; code: string; name: string }>>
   names(filter: NameFilter): Promise<Array<{ id: string; code: string; name: string }>>
+  /** Carilerin banka hesapları; görme yetkisi olmayan cariler gelmez */
+  bankAccounts(ids?: readonly string[]): Promise<Array<{ partnerId: string; iban: string; currencyCode: string; isDefault: boolean }>>
   /** Cariyi bloke eder (karşılıksız evrak ayarı); izin cariler modülünde denetlenir. */
   block(id: string, reason: string): Promise<void>
 }
@@ -70,6 +73,8 @@ export interface References {
   /** 1 birimin TL karşılığı (6 ondalık); kur yoksa undefined. */
   rate(currencyCode: string, date: string): Promise<string | undefined>
   currencies(): Promise<string[]>
+  /** Belge başlığı ve ödeme talimatı için şirket kartı */
+  company(): Promise<{ name: string; address: string; taxNumber: string; taxOffice: string; phone: string; email: string }>
   banks(): Promise<Array<{ id: string; name: string }>>
   /** Şirketin etkin kullanıcıları (kasa sorumlusu seçimi) */
   users(): Promise<Array<{ id: string; name: string }>>

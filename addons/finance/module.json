@@ -104,6 +104,42 @@
       {
         "name": "finance_payment_requests",
         "scope": "company"
+      },
+      {
+        "name": "finance_bank_statements",
+        "scope": "company"
+      },
+      {
+        "name": "finance_bank_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_bank_rules",
+        "scope": "company"
+      },
+      {
+        "name": "finance_fx_differences",
+        "scope": "company"
+      },
+      {
+        "name": "finance_fx_revaluations",
+        "scope": "company"
+      },
+      {
+        "name": "finance_fx_revaluation_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_payment_runs",
+        "scope": "company"
+      },
+      {
+        "name": "finance_payment_run_lines",
+        "scope": "company"
+      },
+      {
+        "name": "finance_balance_letters",
+        "scope": "company"
       }
     ]
   },
@@ -152,6 +188,22 @@
       {
         "name": "finance.instrument-slip-cancelled.v1",
         "realtime": true
+      },
+      {
+        "name": "finance.fx-difference-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-difference-cancelled.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-revaluation-posted.v1",
+        "realtime": false
+      },
+      {
+        "name": "finance.fx-revaluation-cancelled.v1",
+        "realtime": false
       }
     ],
     "subscribes": [
@@ -175,6 +227,7 @@
     "finance.vendor-bill.post",
     "finance.vendor-bill.cancel",
     "finance.ledger.read",
+    "finance.balance-letter.manage",
     "finance.payment.read",
     "finance.payment.create",
     "finance.payment.post",
@@ -188,8 +241,10 @@
     "finance.bank.read",
     "finance.bank.manage",
     "finance.bank-balance.read",
+    "finance.bank.reconcile",
     "finance.instrument.read",
     "finance.instrument.manage",
+    "finance.fx.manage",
     "finance.report.read",
     "finance.settings.manage"
   ]

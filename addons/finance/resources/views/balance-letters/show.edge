@@ -1,0 +1,29 @@
+{{-- Finans · Mutabakat mektubu kaydı --}}
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', {
+    backUrl: links.index,
+    tabs: [{ label: 'Mutabakat mektubu', active: true }],
+    groups: [
+      ...(editable ? [{ caption: 'Yanıt', items: [{ text: 'Kaydet', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'answer-form' }] }] : []),
+      { caption: 'Çıktı', items: [{ text: 'Mektubu aç', icon: 'ti ti-printer', href: links.print }, { text: 'Cari ekstre', icon: 'ti ti-list-details', href: links.ledger }] }
+    ]
+  })
+  @!component('ui::components/page_header', { title: letter.number, breadcrumbs: [{ label: 'Finans' }, { label: 'Mutabakat' }, { label: letter.number }], badges: [letter.badge], meta: [{ text: letter.partnerName }, { text: letter.date }] })
+  @include('finance::partials/_messages')
+  @if(changed)
+    @!component('ui::components/alert', { variant: 'warning', message: changed, layout: 'singleline' })
+    <div style="height: 12px"></div>
+  @end
+  @!component('ui::components/kv_list', { items: [{ label: 'Bildirilen bakiye', value: letter.balance }, ...(letter.foreign ? [{ label: 'Döviz bakiyesi', value: letter.foreign }] : []), ...(letter.answerDate ? [{ label: 'Yanıt tarihi', value: letter.answerDate }] : []), ...(letter.answerBalance ? [{ label: 'Carinin bildirdiği bakiye', value: letter.answerBalance }] : []), ...(letter.answerNote ? [{ label: 'Not', value: letter.answerNote }] : [])] })
+  @if(editable)
+    <form id="answer-form" method="POST" action="{{ links.answer }}" data-turbo="false" style="max-width: 480px; margin-top: 16px">
+      {{ csrfField() }}
+      <input type="hidden" name="version" value="{{ letter.version }}" />
+      @!component('ui::components/select', { name: 'status', label: 'Carinin yanıtı', value: values.status, options: statuses, required: true, error: failure ? failure.fields.status : undefined })
+      <fieldset data-when="status" data-when-in="disputed" {{ values.status === 'disputed' ? '' : 'hidden disabled' }}>
+        @!component('ui::components/input', { name: 'answerBalance', label: 'Carinin bildirdiği bakiye (TRY)', value: values.answerBalance, hint: 'Cari alacaklıysa eksi yazın.', error: failure ? failure.fields.answerBalance : undefined })
+      </fieldset>
+      @!component('ui::components/input', { name: 'note', label: 'Not', value: values.note, error: failure ? failure.fields.note : undefined })
+    </form>
+  @end
+@end

@@ -9,7 +9,9 @@ import type {
   MappingRuleRow,
   PeriodRow,
   PostingLogRow,
+  RecurringEntryRow,
   SettingsRow,
+  VatReturnRecord,
 } from '../application/rows.ts'
 // atlas:row-imports
 
@@ -24,6 +26,8 @@ export function accountingTables(data: RegisterContext['data']): AccountingTable
     postingLog: data.table<PostingLogRow>('accounting_posting_log'),
     costCenters: data.table<CostCenterRow>('accounting_cost_centers'),
     settings: data.table<SettingsRow>('accounting_settings'),
+    vatReturns: data.table<VatReturnRecord>('accounting_vat_returns'),
+    recurring: data.table<RecurringEntryRow>('accounting_recurring_entries'),
     // atlas:tables
   }
 }

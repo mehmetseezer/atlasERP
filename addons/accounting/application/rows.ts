@@ -164,3 +164,35 @@ export type SettingsRow = {
   version: number
   updated_at: string
 }
+
+export type VatReturnRecord = {
+  id: string
+  company_id: string
+  period_id: string
+  status: 'draft' | 'final'
+  carried_in: string
+  adjustments: string
+  content: string
+  finalized_at: string
+  finalized_by: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type RecurringEntryRow = {
+  id: string
+  company_id: string
+  name: string
+  kind: 'expense' | 'income'
+  account_from_id: string
+  account_to_id: string
+  cost_center_id: string | null
+  total: string
+  start_month: string
+  months: number
+  is_stopped: number
+  version: number
+  created_at: string
+  updated_at: string
+}

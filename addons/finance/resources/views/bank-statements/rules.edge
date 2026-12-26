@@ -1,0 +1,64 @@
+{{-- Finans · Kurulum · Eşleştirme kuralları --}}
+@let(err = (key) => failure && failure.fields[key])
+@component('ui::components/layout')
+  @!component('ui::components/action_pane', { backUrl: links.statements, tabs: [{ label: 'Eşleştirme kuralları', active: true }], groups: [{ caption: 'Kural', items: [{ text: editing ? 'Değişikliği kaydet' : 'Kural ekle', icon: 'ti ti-device-floppy', variant: 'primary', type: 'submit', form: 'rule-form' }, ...(editing ? [{ text: 'Vazgeç', icon: 'ti ti-x', href: links.index }] : [])] }] })
+  @!component('ui::components/page_header', { title: 'Eşleştirme kuralları', breadcrumbs: [{ label: 'Finans' }, { label: 'Kurulum' }, { label: 'Eşleştirme kuralları' }], meta: [{ text: rows.length + ' kural' }] })
+  @include('finance::partials/_messages')
+  <form id="rule-form" method="POST" action="{{ links.save }}" data-turbo="false">
+    {{ csrfField() }}
+    @if(editing)
+      <input type="hidden" name="version" value="{{ editing.version }}" />
+    @end
+    @component('ui::components/accordion', { title: editing ? 'Kuralı düzenle' : 'Yeni kural', open: true })
+      <div class="ax-form-grid">
+        @component('ui::components/field_group', { title: 'Koşul' })
+          @!component('ui::components/select', { name: 'field', label: 'Alan', value: values.field, options: options.fields, required: true, error: err('field') })
+          @!component('ui::components/input', { name: 'pattern', label: 'İçinde geçen metin', value: values.pattern, required: true, error: err('pattern'), hint: 'Büyük/küçük harf ayrılmaz. En az 3 karakter.' })
+          @!component('ui::components/select', { name: 'direction', label: 'Yön', value: values.direction, options: options.directions, error: err('direction') })
+        @end
+        @component('ui::components/field_group', { title: 'Öneri' })
+          @!component('ui::components/select', { name: 'action', label: 'Önerilecek işlem', value: values.action, options: options.actions, required: true, error: err('action') })
+          <fieldset data-when="action" data-when-in="partner" {{ values.action === 'partner' ? '' : 'hidden disabled' }}>
+            @!component('ui::components/select', { name: 'partnerId', label: 'Cari', value: values.partnerId, options: options.partners, searchable: true, placeholder: 'Cari seçin', error: err('partnerId') })
+          </fieldset>
+        @end
+        @component('ui::components/field_group', { title: 'Sıra' })
+          @!component('ui::components/input', { name: 'priority', label: 'Öncelik', value: values.priority, error: err('priority'), hint: 'Küçük olan önce denenir.', attributes: { inputmode: 'numeric' } })
+          @!component('ui::components/checkbox', { name: 'isActive', value: 'true', checked: values.isActive === 'true', label: 'Etkin' })
+        @end
+      </div>
+    @end
+  </form>
+  @if(rows.length)
+    @component('ui::components/data_table', { columnFilters: false })
+      @slot('header')
+        <th scope="col" class="ax-num">Öncelik</th>
+        <th scope="col">Koşul</th>
+        <th scope="col">Yön</th>
+        <th scope="col">Öneri</th>
+        <th scope="col">Durum</th>
+        <th scope="col" aria-label="İşlem"></th>
+      @end
+      @each(r in rows)
+        <tr>
+          <td class="ax-num">{{ r.priority }}</td>
+          <td>{{ r.condition }}</td>
+          <td>{{ r.direction }}</td>
+          <td>{{ r.action }}</td>
+          <td>
+            @!component('ui::components/badge', { text: r.badge.text, variant: r.badge.variant })
+          </td>
+          <td style="text-align: right; white-space: nowrap">
+            @!component('ui::components/button', { text: 'Düzenle', icon: 'ti ti-pencil', variant: 'subtle', size: 'sm', href: r.edit })
+            <form method="POST" action="{{ r.remove }}" data-turbo="false" data-confirm="Kural silinir; verilmiş eşleşmeler değişmez." data-confirm-title="Kuralı sil" style="display: inline">
+              {{ csrfField() }}
+              @!component('ui::components/button', { text: 'Sil', icon: 'ti ti-trash', variant: 'subtle', size: 'sm', type: 'submit' })
+            </form>
+          </td>
+        </tr>
+      @end
+    @end
+  @else
+    @!component('ui::components/empty_state', { icon: 'ti ti-filter-cog', title: 'Henüz kural yok', description: 'Banka masrafı ya da kira gibi tekrar eden hareketler için kural tanımlayın.' })
+  @end
+@end

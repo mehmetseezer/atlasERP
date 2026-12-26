@@ -1,0 +1,21 @@
+{{-- Değerleme satırları --}}
+@component('ui::components/data_table', { columnFilters: false })
+  @slot('header')
+    <th scope="col">Tür</th>
+    <th scope="col">Hesap</th>
+    <th scope="col" class="ax-num">Döviz bakiyesi</th>
+    <th scope="col" class="ax-num">Defter değeri (TRY)</th>
+    <th scope="col" class="ax-num">Güncel değer (TRY)</th>
+    <th scope="col" class="ax-num">Fark (TRY)</th>
+  @end
+  @each(l in lines)
+    <tr>
+      <td>{{ l.kind }}</td>
+      <td>{{ l.name }}</td>
+      <td class="ax-num">{{ l.amount }}</td>
+      <td class="ax-num">{{ l.carrying }}</td>
+      <td class="ax-num">{{ l.valued }}</td>
+      <td class="ax-num">{{ l.difference }}</td>
+    </tr>
+  @end
+@end

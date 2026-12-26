@@ -39,3 +39,9 @@ export function balanceText(value: string): string {
   if (!/[1-9]/.test(value)) return trMoney('0')
   return value.startsWith('-') ? `${trMoney(value.slice(1))} A` : `${trMoney(value)} B`
 }
+/** "1/5" → "%20" */
+export const rateLabel = (r: string) => {
+  const [n, d] = r.split('/').map(Number)
+  if (!d || !n) return '%0'
+  return `%${String(Math.round((n / d) * 10000) / 100).replace('.', ',')}`
+}

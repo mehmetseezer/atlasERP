@@ -146,6 +146,10 @@ export interface FinanceSettingsDto {
   readonly instrumentNoticeDays: number
   /** Çek/senet bildirimlerini alan kullanıcı; boşsa evrakı kaydeden */
   readonly instrumentOwnerUserId: string | null
+  /** Ekstre satırı ile defter kaydı ya da fatura vadesi arasında kabul edilen en çok gün */
+  readonly bankMatchDays: number
+  /** Ekstre tutarı ile fatura açık tutarı arasında öneride kabul edilen fark */
+  readonly bankMatchTolerance: string
   readonly version: number
 }
 
@@ -203,6 +207,8 @@ export const UpdateFinanceSettings = defineCommand<
     readonly instrumentNoticeDays?: number
     /** Boş metin seçimi kaldırır */
     readonly instrumentOwnerUserId?: string
+    readonly bankMatchDays?: number
+    readonly bankMatchTolerance?: string
     readonly version: number
   },
   FinanceSettingsDto

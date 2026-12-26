@@ -4,6 +4,10 @@ import {
   BankTransferPostedV1,
   CashEntryCancelledV1,
   CashEntryPostedV1,
+  FxDifferenceCancelledV1,
+  FxDifferencePostedV1,
+  FxRevaluationCancelledV1,
+  FxRevaluationPostedV1,
   InstrumentSlipCancelledV1,
   InstrumentSlipPostedV1,
   InvoiceCancelledV1,
@@ -13,6 +17,10 @@ import {
   PaymentPostedV1,
   parseCashEntryCancelledV1,
   parseCashEntryPostedV1,
+  parseFxDifferenceCancelledV1,
+  parseFxDifferencePostedV1,
+  parseFxRevaluationCancelledV1,
+  parseFxRevaluationPostedV1,
   parseInstrumentSlipCancelledV1,
   parseInstrumentSlipPostedV1,
   parseInvoiceCancelledV1,
@@ -34,4 +42,8 @@ export function registerPublishers(publish: PublisherRegistry): void {
   publish.register({ event: BankTransferCancelledV1, validate: parseCashEntryCancelledV1 })
   publish.register({ event: InstrumentSlipPostedV1, validate: parseInstrumentSlipPostedV1 })
   publish.register({ event: InstrumentSlipCancelledV1, validate: parseInstrumentSlipCancelledV1 })
+  publish.register({ event: FxDifferencePostedV1, validate: parseFxDifferencePostedV1 })
+  publish.register({ event: FxDifferenceCancelledV1, validate: parseFxDifferenceCancelledV1 })
+  publish.register({ event: FxRevaluationPostedV1, validate: parseFxRevaluationPostedV1 })
+  publish.register({ event: FxRevaluationCancelledV1, validate: parseFxRevaluationCancelledV1 })
 }

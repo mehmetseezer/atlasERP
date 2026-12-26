@@ -2,10 +2,17 @@ import type { RegisterContext } from '@atlas/sdk'
 import type { FinanceTables } from '../application/tables.ts'
 import type {
   AllocationRow,
+  BalanceLetterRow,
   BankAccountRow,
+  BankLineRow,
+  BankRuleRow,
+  BankStatementRow,
   CashClosingRow,
   CashEntryRow,
   CashboxRow,
+  FxDifferenceRow,
+  FxRevaluationLineRow,
+  FxRevaluationRow,
   InstallmentRow,
   InstrumentMoveRow,
   InstrumentRow,
@@ -18,6 +25,8 @@ import type {
   MoneyMoveRow,
   PaymentRequestRow,
   PaymentRow,
+  PaymentRunLineRow,
+  PaymentRunRow,
   ReconciliationRow,
   SettingsRow,
 } from '../application/rows.ts'
@@ -44,6 +53,15 @@ export function financeTables(data: RegisterContext['data']): FinanceTables {
     instrumentSlipLines: data.table<InstrumentSlipLineRow>('finance_instrument_slip_lines'),
     instrumentMoves: data.table<InstrumentMoveRow>('finance_instrument_moves'),
     paymentRequests: data.table<PaymentRequestRow>('finance_payment_requests'),
+    bankStatements: data.table<BankStatementRow>('finance_bank_statements'),
+    bankLines: data.table<BankLineRow>('finance_bank_lines', { sealed: { counterparty_iban: {} } }),
+    bankRules: data.table<BankRuleRow>('finance_bank_rules'),
+    fxDifferences: data.table<FxDifferenceRow>('finance_fx_differences'),
+    fxRevaluations: data.table<FxRevaluationRow>('finance_fx_revaluations'),
+    fxRevaluationLines: data.table<FxRevaluationLineRow>('finance_fx_revaluation_lines'),
+    paymentRuns: data.table<PaymentRunRow>('finance_payment_runs'),
+    paymentRunLines: data.table<PaymentRunLineRow>('finance_payment_run_lines'),
+    balanceLetters: data.table<BalanceLetterRow>('finance_balance_letters'),
     // atlas:tables
   }
 }

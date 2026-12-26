@@ -4,7 +4,7 @@ import { dmy, trMoney } from './form-errors.ts'
 
 /** Fatura kaydının adresi: iade, tarafının ekranındadır. */
 export const invoiceHref = (id: string, type: InvoiceTypeDto | null) =>
-  `/finance/${type === 'purchase' || type === 'purchase_return' ? 'bills' : 'invoices'}/${id}`
+  `/finance/${type && !type.startsWith('sale') ? 'bills' : 'invoices'}/${id}`
 
 /** `ownId` verilirse yalnızca karşı belge gösterilir. */
 export function settlementRows(rows: readonly SettlementDto[], ownId?: string) {

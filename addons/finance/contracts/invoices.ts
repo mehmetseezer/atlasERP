@@ -9,7 +9,10 @@
 import { defineCommand, defineQuery, type PageRequest, type PageResult } from '@atlas/sdk'
 import type { SettlementDto } from './ledger.ts'
 
-export type InvoiceTypeDto = 'sale' | 'purchase' | 'sale_return' | 'purchase_return'
+/** `freelance`: serbest meslek makbuzu, `expense_slip`: gider pusulası; ikisi de alış tarafındadır. */
+export type InvoiceTypeDto = 'sale' | 'purchase' | 'sale_return' | 'purchase_return' | 'freelance' | 'expense_slip'
+/** Alış faturası dışında elle açılan alış belgeleri */
+export type PurchaseDocumentDto = 'freelance' | 'expense_slip'
 export type InvoiceDirectionDto = 'out' | 'in'
 export type InvoiceStatusDto = 'draft' | 'pending_approval' | 'posted' | 'cancelled'
 export type PaymentStateDto = 'unpaid' | 'partial' | 'paid'
@@ -246,6 +249,8 @@ export interface InvoiceFilter {
   readonly status?: InvoiceStatusDto
   readonly partnerId?: string
   readonly type?: InvoiceTypeDto
+  /** İade faturaları listelenmez */
+  readonly excludeReturns?: boolean
 }
 
 /** Kaynak modülden gelen satış yönlü taslak (iş kuralı 15). */
@@ -354,9 +359,10 @@ export const ExportVendorBills = defineQuery<
   { columns: Array<{ key: string; label: string }>; rows: Array<Record<string, string>> }
 >('finance.export-vendor-bills.v1')
 /** `isReturn`: asıl faturası sistemde olmayan alış iadesi (elle satır girilir). */
-export const CreateVendorBill = defineCommand<InvoiceInput & { readonly isReturn?: boolean }, InvoiceDetailDto>(
-  'finance.create-vendor-bill.v1'
-)
+export const CreateVendorBill = defineCommand<
+  InvoiceInput & { readonly isReturn?: boolean; readonly document?: PurchaseDocumentDto },
+  InvoiceDetailDto
+>('finance.create-vendor-bill.v1')
 export const UpdateVendorBill = defineCommand<InvoiceInput & Ref, InvoiceDetailDto>('finance.update-vendor-bill.v1')
 export const SaveVendorBillLines = defineCommand<Lines, InvoiceDetailDto>('finance.save-vendor-bill-lines.v1')
 export const PostVendorBill = defineCommand<Ref, InvoiceDetailDto>('finance.post-vendor-bill.v1')

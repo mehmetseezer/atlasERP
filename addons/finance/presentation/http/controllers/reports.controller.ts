@@ -2,10 +2,13 @@
 import { respond, toCsv, type HttpRequestContext, type HttpResponse } from '@atlas/sdk'
 import {
   CloseCashDay,
+  GetCashFlow,
   GetCashReport,
   GetPartnerTurnover,
   GetVatReport,
   ListUninvoicedDispatches,
+  type CashFlowAmountsDto,
+  type CashFlowKindDto,
   type InvoiceTypeDto,
 } from '../../../contracts/index.ts'
 import { dmy, formFailure, rateLabel, str, trMoney, type FormFailure } from '../form-errors.ts'
@@ -17,6 +20,8 @@ const TYPE: Record<InvoiceTypeDto, string> = {
   purchase: 'Alış',
   sale_return: 'Satış iadesi',
   purchase_return: 'Alış iadesi',
+  freelance: 'Serbest meslek makbuzu',
+  expense_slip: 'Gider pusulası',
 }
 
 /** Adres çubuğundan dönem; ters girilen uçlar yer değiştirir. */
@@ -312,4 +317,53 @@ export async function dispatches(ctx: HttpRequestContext): Promise<HttpResponse>
       overdue: d.overdue,
     })),
   })
+}
+
+// --- Nakit akış ---------------------------------------------------------------------------------
+
+const FLOW: ReadonlyArray<{ key: CashFlowKindDto; label: string; sign: '+' | '−' }> = [
+  { key: 'receivables', label: 'Müşteri alacakları', sign: '+' },
+  { key: 'instruments_in', label: 'Alınan çek, senet', sign: '+' },
+  { key: 'payables', label: 'Satıcı borçları', sign: '−' },
+  { key: 'instruments_out', label: 'Verilen çek, senet', sign: '−' },
+  { key: 'requests', label: 'Ödeme talepleri', sign: '−' },
+]
+const flowFilter = (ctx: HttpRequestContext) => ({
+  unit: ctx.query.unit === 'month' ? ('month' as const) : ('week' as const),
+  withOverdue: ctx.query.overdue !== '0',
+})
+
+export async function cashFlow(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetCashFlow, flowFilter(ctx))
+  const self = ctx.url('reports.cash-flow')
+  const link = (unit: string, overdue: boolean) => `${self}${queryText({ unit, overdue: overdue ? '1' : '0' })}`
+  const money = (v: string) => (Number(v) ? trMoney(v) : '–')
+  const row = (label: string, amounts: CashFlowAmountsDto) => ({ label, cells: FLOW.map((f) => money(amounts[f.key])) })
+  const first = r.periods.find((p) => p.closing?.startsWith('-'))
+  return respond.view('finance::reports/cash-flow', {
+    tabs: [
+      { label: 'Haftalık', href: link('week', r.withOverdue), active: r.unit === 'week' },
+      { label: 'Aylık', href: link('month', r.withOverdue), active: r.unit === 'month' },
+    ],
+    overdueLink: { text: r.withOverdue ? 'Gecikenleri çıkar' : 'Gecikenleri kat', href: link(r.unit, !r.withOverdue) },
+    withOverdue: r.withOverdue,
+    opening: r.opening === null ? 'Görme izniniz yok' : `${trMoney(r.opening)} TRY`,
+    visible: r.opening !== null,
+    warning: first ? `Tahmini bakiye ${dmy(first.to)} sonunda eksiye düşüyor: ${trMoney(first.closing!)} TRY.` : '',
+    oldRates: r.oldRates.length ? `${r.oldRates.join(', ')} için bugünün kuru yok; bu tutarlar belge kuruyla çevrildi.` : '',
+    columns: FLOW.map((f) => `${f.label} (${f.sign})`),
+    overdue: row('Vadesi geçmiş', r.overdue),
+    later: row('Sonrası', r.later),
+    rows: r.periods.map((p) => ({ ...row(`${dmy(p.from)} – ${dmy(p.to)}`, p.amounts), net: trMoney(p.net), closing: p.closing === null ? '' : trMoney(p.closing), low: !!p.closing?.startsWith('-') })),
+    links: { export: `${ctx.url('reports.cash-flow-export')}${queryText({ unit: r.unit, overdue: r.withOverdue ? '1' : '0' })}` },
+  })
+}
+
+export async function cashFlowExport(ctx: HttpRequestContext): Promise<HttpResponse> {
+  const r = await ctx.queries.ask(GetCashFlow, flowFilter(ctx))
+  return csv(
+    'nakit-akis',
+    ['Başlangıç', 'Bitiş', ...FLOW.map((f) => f.label), 'Net', 'Tahmini bakiye'],
+    r.periods.map((p) => [p.from, p.to, ...FLOW.map((f) => p.amounts[f.key]), p.net, p.closing ?? ''])
+  )
 }

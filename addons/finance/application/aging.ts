@@ -22,6 +22,8 @@ const zero = () => Money.zero(LOCAL_CURRENCY)
 export interface OpenSlice {
   readonly entry: LedgerRow
   readonly dueDate: string
+  /** Kalan tutar, belge para birimi; borç pozitif, alacak negatif */
+  readonly amount: Money
   /** Kalan tutar, yerel para (hareketin kuruyla); borç pozitif, alacak negatif */
   readonly local: Money
 }
@@ -72,7 +74,7 @@ export async function openSlicesAt(
       : [{ dueDate: entry.due_date, left: residual(entry.id, entry.amount_currency, entry.currency_code) }]
     return slices
       .filter((s) => !s.left.isZero())
-      .map((s) => ({ entry, dueDate: s.dueDate, local: signed.multiply(ratio(s.left.amount, total.amount)) }))
+      .map((s) => ({ entry, dueDate: s.dueDate, amount: isDebit(entry) ? s.left : s.left.negate(), local: signed.multiply(ratio(s.left.amount, total.amount)) }))
   })
 }
 

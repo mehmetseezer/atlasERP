@@ -235,6 +235,12 @@ export async function buildLines(
       if (!(error instanceof NotFoundError || error instanceof ValidationError)) throw error
       at('taxIds', error.message)
     }
+    // Vergiden muaf satıcı KDV hesaplamaz: üründen gelen KDV düşer, elle seçilen reddedilir.
+    if (ctx.type === 'expense_slip') {
+      if (input.taxIds && taxes.some((t) => t.type === 'vat' && t.rate.numerator > 0))
+        at('taxIds', 'gider pusulasında KDV hesaplanmaz')
+      taxes = taxes.filter((t) => t.type !== 'vat')
+    }
     if (w && !taxes.some((t) => t.type === 'vat')) at('withholdingCode', 'tevkifat yalnızca KDV’li satırda uygulanır')
     const lineTaxes: LineTax[] = taxes.map((t) => ({ taxId: t.id, type: t.type, gibCode: t.gibCode, rate: t.rate }))
     domain.push({

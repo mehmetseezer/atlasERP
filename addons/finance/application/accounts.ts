@@ -139,6 +139,8 @@ export async function addMove(
   move: {
     direction: 'in' | 'out'
     amount: Money
+    /** Belge kuruyla yerel karşılığı */
+    local: string
     date: string
     docType: MoneyMoveRow['doc_type']
     docId: string
@@ -176,6 +178,7 @@ export async function addMove(
     currency_code: account.currency,
     amount_in: out ? '0.00' : text,
     amount_out: out ? text : '0.00',
+    amount_local: move.local,
     created_at: ctx.now().toISOString(),
   })
 }

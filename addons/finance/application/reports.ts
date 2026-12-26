@@ -18,7 +18,7 @@ import {
   type VatWithholdingRowDto,
 } from '../contracts/index.ts'
 import { daysBetween } from '../domain/aging.ts'
-import { TYPE_INFO, parseRate, type InvoiceType } from '../domain/invoice.ts'
+import { TYPE_INFO, isPurchase, parseRate, type InvoiceType } from '../domain/invoice.ts'
 import { LOCAL_CURRENCY, REPORT_READ, today, type FinanceDeps } from './deps.ts'
 import { readAmount, readDate, validator } from './documents.ts'
 import { partnerNames } from './invoices.ts'
@@ -77,7 +77,7 @@ const groupIn = (groups: Map<string, Group>, key: string) => {
  * Alışta KDV'nin tamamı indirilir: tevkif edilen kısım 2 No.lu beyannameyle ayrıca ödenir. Satışta ve
  * iadelerde yalnızca tevkif edilmeyen kısım beyana girer.
  */
-const declaredVat = (type: InvoiceType, g: Group) => (type === 'purchase' ? g.vat : g.vat.subtract(g.withheld))
+const declaredVat = (type: InvoiceType, g: Group) => (isPurchase(type) ? g.vat : g.vat.subtract(g.withheld))
 
 const rateOrder = (a: VatRowDto, b: VatRowDto) => {
   const value = (r: string) => parseRate(r).numerator / parseRate(r).denominator
@@ -129,7 +129,7 @@ export function reportQueryHandlers(deps: FinanceDeps) {
         const declared = declaredVat(type, g)
         if (TYPE_INFO[type].direction === 'out') output = output.add(declared)
         else inputVat = inputVat.add(declared)
-        if (type === 'purchase') reverseCharge = reverseCharge.add(g.withheld)
+        if (isPurchase(type)) reverseCharge = reverseCharge.add(g.withheld)
         return {
           type,
           rate,

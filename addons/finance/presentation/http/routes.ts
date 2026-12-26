@@ -1,5 +1,5 @@
 import type { HttpRegistry, HttpRequestContext, HttpResponse, ListDefinition, RecordDefinition, RouteAccess } from '@atlas/sdk'
-import { GetBankAccount, GetCashEntry, GetCashbox, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetVendorBill } from '../../contracts/index.ts'
+import { GetBalanceLetter, GetBankAccount, GetBankStatement, GetCashEntry, GetCashbox, GetFxRevaluation, GetInstrument, GetInstrumentSlip, GetInvoice, GetPayment, GetPaymentRun, GetVendorBill } from '../../contracts/index.ts'
 import * as workspace from './controllers/workspace.controller.ts'
 import * as ledger from './controllers/ledger.controller.ts'
 import { invoiceController, returnsExport, returnsIndex } from './controllers/invoices.controller.ts'
@@ -8,6 +8,10 @@ import * as treasury from './controllers/treasury.controller.ts'
 import * as instruments from './controllers/instruments.controller.ts'
 import * as paymentRequests from './controllers/payment-requests.controller.ts'
 import * as reports from './controllers/reports.controller.ts'
+import * as letters from './controllers/balance-letters.controller.ts'
+import * as bank from './controllers/bank.controller.ts'
+import * as paymentRuns from './controllers/payment-runs.controller.ts'
+import * as fx from './controllers/fx.controller.ts'
 // atlas:imports
 
 /** Görünüm seçici gösterilen listeler */
@@ -22,6 +26,11 @@ const LISTS: Readonly<Record<string, ListDefinition>> = {
   'instruments.index': { mine: true, open: true },
   'issued-instruments.index': { mine: true, open: true },
   'instrument-slips.index': { mine: true, open: true },
+  'balance-letters.index': {},
+  'payment-runs.index': {},
+  'fx-revaluations.index': {},
+  'bank-statements.index': {},
+  'bank-rules.index': {},
   // atlas:lists
 }
 
@@ -37,8 +46,15 @@ const RECORDS: Readonly<Record<string, RecordDefinition>> = {
   'instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
   'issued-instruments.show': { type: 'finance.instrument', read: GetInstrument, edit: 'finance.instrument.manage' },
   'instrument-slips.show': { type: 'finance.instrument-slip', read: GetInstrumentSlip, edit: 'finance.instrument.manage' },
+  'balance-letters.show': { type: 'finance.balance-letter', read: GetBalanceLetter, edit: 'finance.balance-letter.manage', messages: { permission: 'finance.balance-letter.manage', email: 'partnerEmail' } },
+  'bank-statements.show': { type: 'finance.bank-statement', read: GetBankStatement, edit: 'finance.bank.reconcile' },
+  'fx-revaluations.show': { type: 'finance.fx-revaluation', read: GetFxRevaluation, edit: 'finance.fx.manage' },
+  'payment-runs.show': { type: 'finance.payment-run', read: GetPaymentRun, edit: 'finance.payment.create' },
   // atlas:records
 }
+
+/** Dosya kabul eden yollar */
+const UPLOADS: ReadonlySet<string> = new Set(['bank-statements.import'])
 
 /** Finans ekranları: /finance/... (Modül Kitapçığı finance, "Ekranlar ve menü"). */
 export function registerRoutes(http: HttpRegistry): void {
@@ -98,6 +114,7 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', `/${prefix}`, `${prefix}.index`, p('finance.instrument.read'), c.index],
     ['GET', `/${prefix}/:id`, `${prefix}.show`, p('finance.instrument.read'), c.show],
   ]
+  const reconcile = p('finance.bank.reconcile')
   const slip = p('finance.instrument.manage')
   // Fişin yetkisi dokunduğu hesaba göredir (kasa ya da banka); komut ve sorgu denetler.
   const entry = p('finance.workspace.read')
@@ -163,7 +180,41 @@ export function registerRoutes(http: HttpRegistry): void {
     ['GET', '/reports/dispatches', 'reports.dispatches', p('finance.invoice.read'), reports.dispatches],
     ['GET', '/settings', 'settings.show', p('finance.settings.manage'), treasury.settingsShow],
     ['POST', '/settings', 'settings.update', p('finance.settings.manage'), treasury.settingsUpdate],
+    ['GET', '/balance-letters', 'balance-letters.index', p('finance.ledger.read'), letters.index],
+    ['POST', '/balance-letters', 'balance-letters.store', p('finance.balance-letter.manage'), letters.store],
+    ['GET', '/balance-letters/print', 'balance-letters.print', p('finance.ledger.read'), letters.print],
+    ['GET', '/balance-letters/:id', 'balance-letters.show', p('finance.ledger.read'), letters.show],
+    ['GET', '/balance-letters/:id/print', 'balance-letters.print-one', p('finance.ledger.read'), letters.printOne],
+    ['POST', '/balance-letters/:id', 'balance-letters.answer', p('finance.balance-letter.manage'), letters.answer],
+    ['GET', '/payment-runs', 'payment-runs.index', p('finance.payment.read'), paymentRuns.index],
+    ['POST', '/payment-runs', 'payment-runs.store', p('finance.payment.create'), paymentRuns.store],
+    ['GET', '/payment-runs/:id', 'payment-runs.show', p('finance.payment.read'), paymentRuns.show],
+    ['POST', '/payment-runs/:id', 'payment-runs.update', p('finance.payment.create'), paymentRuns.update],
+    ['POST', '/payment-runs/:id/delete', 'payment-runs.delete', p('finance.payment.create'), paymentRuns.remove],
+    ['GET', '/payment-runs/:id/file', 'payment-runs.file', p('finance.payment.post'), paymentRuns.file],
+    ['GET', '/reports/cash-flow', 'reports.cash-flow', p('finance.report.read'), reports.cashFlow],
+    ['GET', '/reports/cash-flow/export', 'reports.cash-flow-export', p('finance.report.read'), reports.cashFlowExport],
+    ['GET', '/reports/fx', 'reports.fx', p('finance.report.read'), fx.differences],
+    ['GET', '/reports/fx/export', 'reports.fx-export', p('finance.report.read'), fx.differencesExport],
+    ['POST', '/reports/fx/:id/invoice', 'reports.fx-invoice', p('finance.fx.manage'), fx.createInvoice],
+    ['GET', '/fx-revaluations', 'fx-revaluations.index', p('finance.fx.manage'), fx.revaluations],
+    ['POST', '/fx-revaluations', 'fx-revaluations.store', p('finance.fx.manage'), fx.postRevaluation],
+    ['GET', '/fx-revaluations/:id', 'fx-revaluations.show', p('finance.fx.manage'), fx.revaluation],
+    ['POST', '/fx-revaluations/:id/cancel', 'fx-revaluations.cancel', p('finance.fx.manage'), fx.cancelRevaluation],
+    ['GET', '/bank-statements', 'bank-statements.index', reconcile, bank.index],
+    ['POST', '/bank-statements', 'bank-statements.import', reconcile, bank.importFile],
+    ['GET', '/bank-statements/:id', 'bank-statements.show', reconcile, bank.show],
+    ['POST', '/bank-statements/:id/confirm', 'bank-statements.confirm', reconcile, bank.confirm],
+    ['POST', '/bank-statements/:id/refresh', 'bank-statements.refresh', reconcile, bank.refresh],
+    ['POST', '/bank-statements/:id/delete', 'bank-statements.delete', reconcile, bank.remove],
+    ['GET', '/bank-lines/:id', 'bank-lines.candidates', reconcile, bank.line],
+    ['POST', '/bank-lines/:id', 'bank-lines.match', reconcile, bank.match],
+    ['POST', '/bank-lines/:id/undo', 'bank-lines.undo', reconcile, bank.undo],
+    ['GET', '/bank-rules', 'bank-rules.index', reconcile, bank.rules],
+    ['POST', '/bank-rules', 'bank-rules.store', reconcile, bank.saveRule],
+    ['POST', '/bank-rules/:id', 'bank-rules.update', reconcile, bank.saveRule],
+    ['POST', '/bank-rules/:id/delete', 'bank-rules.delete', reconcile, bank.deleteRule],
     // atlas:routes
   ]
-  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name] })
+  for (const [method, path, name, access, handle] of routes) http.route({ method, path, name, access, handle, record: RECORDS[name], list: LISTS[name], ...(UPLOADS.has(name) ? { uploads: true } : {}) })
 }

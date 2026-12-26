@@ -11,9 +11,13 @@ import { registerNavigation } from './registration/navigation.ts'
 import { registerWidgets } from './registration/widgets.ts'
 import { registerRoutes } from './presentation/http/routes.ts'
 import {
+  BALANCE_LETTER_SEQUENCE,
   CASH_ENTRY_SEQUENCE,
+  FX_DIFFERENCE_SEQUENCE,
+  FX_REVALUATION_SEQUENCE,
   INSTRUMENT_SLIP_SEQUENCE,
   INVOICE_RESOURCE,
+  PAYMENT_RUN_SEQUENCE,
   PAYMENT_SEQUENCES,
   SEQUENCES,
   type FinanceDeps,
@@ -40,6 +44,13 @@ import {
   InvoicePanel,
   UninvoicedDispatches,
 } from './contracts/index.ts'
+import { bankRuleCommandHandlers, bankRuleQueryHandlers } from './application/bank-rules.ts'
+import { bankStatementCommandHandlers, bankStatementQueryHandlers } from './application/bank-statements.ts'
+import { fxDifferenceCommandHandlers, fxDifferenceQueryHandlers } from './application/fx-differences.ts'
+import { fxRevaluationCommandHandlers, fxRevaluationQueryHandlers } from './application/fx-revaluation.ts'
+import { paymentRunCommandHandlers, paymentRunQueryHandlers } from './application/payment-runs.ts'
+import { cashFlowQueryHandlers } from './application/cash-flow.ts'
+import { balanceLetterCommandHandlers, balanceLetterQueryHandlers } from './application/balance-letters.ts'
 // atlas:imports
 
 let queries: QueryBus | undefined
@@ -71,7 +82,7 @@ export default defineModule({
     registerPublishers(ctx.events.publish)
     registerSubscribers(ctx.events.subscribe)
     ctx.customFields.target({ type: INVOICE_RESOURCE, label: 'Fatura' })
-    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE])
+    for (const s of [...Object.values(SEQUENCES), ...Object.values(PAYMENT_SEQUENCES), CASH_ENTRY_SEQUENCE, INSTRUMENT_SLIP_SEQUENCE, FX_DIFFERENCE_SEQUENCE, FX_REVALUATION_SEQUENCE, PAYMENT_RUN_SEQUENCE, BALANCE_LETTER_SEQUENCE])
       ctx.sequences.define(s)
     const settings = settingsHandlers(deps)
     const cashEntries = cashEntryCommandHandlers(deps)
@@ -87,6 +98,12 @@ export default defineModule({
       ...cashReportCommandHandlers(deps),
       ...instrumentSlipCommandHandlers(deps),
       ...instrumentReminderHandlers(deps),
+      ...bankStatementCommandHandlers(deps, { create: createEntry, post: postEntry }),
+      ...bankRuleCommandHandlers(deps),
+      ...fxDifferenceCommandHandlers(deps),
+      ...fxRevaluationCommandHandlers(deps),
+      ...paymentRunCommandHandlers(deps),
+      ...balanceLetterCommandHandlers(deps),
       // atlas:commands
     ]
     const queryHandlers: unknown[] = [
@@ -103,6 +120,13 @@ export default defineModule({
       ...cashReportQueryHandlers(deps),
       ...instrumentQueryHandlers(deps),
       ...instrumentSlipQueryHandlers(deps),
+      ...bankStatementQueryHandlers(deps),
+      ...bankRuleQueryHandlers(deps),
+      ...fxDifferenceQueryHandlers(deps),
+      ...fxRevaluationQueryHandlers(deps),
+      ...paymentRunQueryHandlers(deps),
+      ...cashFlowQueryHandlers(deps),
+      ...balanceLetterQueryHandlers(deps),
       // atlas:queries
     ]
     for (const handler of commandHandlers) ctx.commands.register(handler as never)
